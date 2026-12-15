@@ -13,7 +13,7 @@ import net.neoforged.fml.config.ModConfig;
 /**
  * Stand-ins for Forge 1.20.1 members that translated mods look up by REFLECTION ({@code ObfuscationReflectionHelper.findMethod}) and that NeoForge 1.21.1
  * no longer has. The lookup ({@link Round7Compat#findMethod}) hands out one of these static methods; the mod's {@code Method.invoke(receiver, args)} (routed
- * to {@code ForgeApi1201.methodInvoke}) calls it with the receiver as the first argument. Each stand-in takes the old receiver type first.
+ * to {@code Reflect1201.methodInvoke}) calls it with the receiver as the first argument. Each stand-in takes the old receiver type first.
  *
  * <p>Known use: libraries that load their common config during mod construction, before FML 4 loads common configs ({@code ModConfig.setConfigData} and
  * {@code ConfigFileTypeHandler.setupConfigFile}, read reflectively by Zeta and similar config helpers).
@@ -30,10 +30,76 @@ public final class ReflectiveAdapters1201 {
                     && params[0] == ModConfig.class && params[1] == Path.class && params[2] == ConfigFormat.class)
                 return ReflectiveAdapters1201.class.getMethod("setupConfigFile", legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class,
                         ModConfig.class, Path.class, ConfigFormat.class);
+            // Forge's RegistryObject is NeoForge's DeferredHolder: its private empty() and updateReference(registry | event) (Registrate reads all three in
+            // RegistryEntry's static initializer; one missing lookup fails every Registrate mod)
+            if (owner == net.neoforged.neoforge.registries.DeferredHolder.class && "empty".equals(name) && params.length == 0)
+                return ReflectiveAdapters1201.class.getMethod("emptyHolder", Object.class);
+            if (owner == net.neoforged.neoforge.registries.DeferredHolder.class && "updateReference".equals(name) && params.length == 1)
+                return ReflectiveAdapters1201.class.getMethod("updateReference", net.neoforged.neoforge.registries.DeferredHolder.class, Object.class);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException(e);
         }
         return null;
+    }
+
+    /** The members a marker handed out by {@link #missing} stands for (weak identity keys: each lookup gets its own copy of the marker). */
+    private static final java.util.Map<Method, String> MISSING = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+    private static final java.util.Set<String> MISSING_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The marker method: never called ({@code Early1201.methodInvoke} throws for it first). */
+    public static void missingMember() {
+        throw new IllegalStateException("missing member marker called directly");
+    }
+
+    /**
+     * A reflective lookup of a Minecraft or NeoForge member 1.21.1 no longer has: like a direct call to such a member (soft-linked), the lookup
+     * succeeds and the call fails. On Forge the lookup found the member; a mod that looks up several members in one static initializer (and calls
+     * only some, guarded) failed whole on the first missing one. The answer is a marker; {@code Method.invoke} of it throws
+     * {@link SoftLinkException} wrapped in an {@code InvocationTargetException}, as a failing call would.
+     */
+    public static Method missing(Class<?> owner, String name, Class<?>... params) {
+        StringBuilder symbol = new StringBuilder(owner.getName()).append('.').append(name).append('(');
+        for (int i = 0; params != null && i < params.length; i++) symbol.append(i == 0 ? "" : ",").append(params[i].getName());
+        symbol.append(')');
+        Method marker;
+        try {
+            marker = ReflectiveAdapters1201.class.getMethod("missingMember");
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
+        String s = symbol.toString();
+        MISSING.put(marker, s);
+        if (MISSING_LOGGED.add(s)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/SoftLink").warn(
+                "Reflective lookup of {}: missing in 1.21.1, the lookup succeeds and a call fails", s);
+        return marker;
+    }
+
+    /** The member a marker from {@link #missing} stands for, or null when {@code m} is not one. */
+    public static String missingSymbol(Method m) {
+        return m.getDeclaringClass() == ReflectiveAdapters1201.class && m.getName().equals("missingMember") ? MISSING.getOrDefault(m, "?") : null;
+    }
+
+    /** Made on first use: a holder tries to bind when it is built, which reads the registries (this class also serves the early config lookups). */
+    private static final class EmptyHolder {
+        static final net.neoforged.neoforge.registries.DeferredHolder<Object, Object> INSTANCE = net.neoforged.neoforge.registries.DeferredHolder.create(
+                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "empty")),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "empty"));
+    }
+
+    /**
+     * {@code RegistryObject.empty()} (Forge 1.20.1, static): the one holder of nothing. It never binds (its registry does not exist), so as on Forge
+     * {@code isPresent()} is false and {@code get()} throws. The receiver argument is the {@code null} of the static call.
+     */
+    public static net.neoforged.neoforge.registries.DeferredHolder<Object, Object> emptyHolder(Object staticReceiver) {
+        return EmptyHolder.INSTANCE;
+    }
+
+    /**
+     * {@code RegistryObject.updateReference(IForgeRegistry | RegisterEvent)} (Forge 1.20.1, package-private): Forge pushed the registered value into the
+     * object. A {@code DeferredHolder} looks its value up itself when first read, so there is nothing to push.
+     */
+    public static void updateReference(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder, Object registryOrEvent) {
+        // bound on access
     }
 
     /** Whether a method came from {@link #find}: it is called with the receiver as its first argument. */

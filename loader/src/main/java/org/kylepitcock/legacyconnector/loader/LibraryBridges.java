@@ -306,16 +306,25 @@ public final class LibraryBridges {
      */
     static Set<String> modernModIds(Path modsDir) {
         Set<String> ids = new HashSet<>();
+        java.util.Map<String, Path> jarById = new java.util.HashMap<>();
         java.util.List<Path> nativeJars = new java.util.ArrayList<>();
         if (!Files.isDirectory(modsDir)) return ids;
         try (Stream<Path> files = Files.list(modsDir)) {
             for (Path p : files.filter(f -> f.toString().endsWith(".jar")).toList()) {
                 try (ZipFile zip = new ZipFile(p.toFile())) {
                     ZipEntry e = zip.getEntry("META-INF/neoforge.mods.toml");
-                    if (e == null || LegacyApiProviders.keptOut(p)) continue;
+                    if (LegacyApiProviders.keptOut(p)) continue;
+                    if (e == null) {
+                        // a native library jar without metadata of its own (Kotlin for Forge 5: its mod and language loader are nested jars)
+                        if (zip.getEntry("META-INF/mods.toml") == null) nestedModIds(zip, ids);
+                        continue;
+                    }
                     nativeJars.add(p);
                     try (InputStream in = zip.getInputStream(e)) {
-                        ids.addAll(StandIns.declaredModIds(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
+                        for (String id : StandIns.declaredModIds(new String(in.readAllBytes(), StandardCharsets.UTF_8))) {
+                            ids.add(id);
+                            jarById.putIfAbsent(id, p);
+                        }
                     }
                     nestedModIds(zip, ids);
                 } catch (IOException | RuntimeException ignored) {
@@ -326,7 +335,41 @@ public final class LibraryBridges {
             // no mods folder access
         }
         org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeJars);
+        nativeJarById = java.util.Map.copyOf(jarById);
+        NATIVE_ASSETS.clear();
         return ids;
+    }
+
+    /** The top-level native jar declaring each modern mod id (a mod nested in another jar's {@code META-INF/jarjar/} is not listed). */
+    private static volatile java.util.Map<String, Path> nativeJarById = java.util.Map.of();
+    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<Set<String>>> NATIVE_ASSETS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The {@code assets/<id>/} entry names of the top-level native jar that declares mod {@code id}, or null when no such jar is known (a nested mod)
+     * or it cannot be read. A side-by-side 1.20.1 copy keeps the asset files its native build lacks (addons' models parent them).
+     */
+    public static Set<String> nativeAssetPaths(String id) {
+        Path jar = nativeJarById.get(id);
+        if (jar == null) return null;
+        return NATIVE_ASSETS.computeIfAbsent(id, k -> {
+            String prefix = "assets/" + k + "/";
+            try (ZipFile zip = new ZipFile(jar.toFile())) {
+                Set<String> out = new HashSet<>();
+                zip.stream().map(ZipEntry::getName).filter(n -> n.startsWith(prefix) && !n.endsWith("/")).forEach(out::add);
+                return java.util.Optional.of(Set.copyOf(out));
+            } catch (IOException | RuntimeException e) {
+                return java.util.Optional.empty();
+            }
+        }).orElse(null);
+    }
+
+    /** The answer to a recorded {@code native-assets} question: a digest of the native jar's asset paths for that id ("-" when unknown). */
+    public static String nativeAssetsAnswer(String id) {
+        Set<String> paths = nativeAssetPaths(id);
+        if (paths == null) return "-";
+        java.util.List<String> sorted = new java.util.ArrayList<>(paths);
+        java.util.Collections.sort(sorted);
+        return Integer.toHexString(String.join("\n", sorted).hashCode()) + "/" + sorted.size();
     }
 
     /** The mods a native jar carries in {@code META-INF/jarjar/}: FML loads them too. */
@@ -346,6 +389,11 @@ public final class LibraryBridges {
     public static Bridge replacing(LegacyJar jar, List<Bridge> active) {
         Bridge lib = NativeLibraries1201.replacing(jar, installedModern);
         if (lib != null) return lib;
+        return bridgedBy(jar, active);
+    }
+
+    /** The active bridge (an outdated library mapped onto its modern equivalent: JEI, Patchouli, Curios...) that replaces this jar, if any. */
+    public static Bridge bridgedBy(LegacyJar jar, List<Bridge> active) {
         for (Bridge b : active) {
             for (LegacyModDecl m : jar.mods) if (b.legacyModId != null && m.legacyId.equalsIgnoreCase(b.legacyModId)) return b;
             if (b.legacyModId != null && jar.mods.isEmpty() && jar.containerModIds.stream().anyMatch(id -> id.equalsIgnoreCase(b.legacyModId))) return b;

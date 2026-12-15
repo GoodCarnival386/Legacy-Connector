@@ -93,23 +93,36 @@ public final class NativeLibraries1201 {
                 + " (mods that need it will report it as missing)";
     }
 
+    /** A 1.20.1 jar whose mandatory dependency is a native-only library whose 1.21.1 build is missing. */
+    public record RefusedDep(String ownerName, String depId, String reason, String installHint) {}
+
     /**
      * The 1.20.1 jars that cannot load because a MANDATORY dependency is a {@code nativeOnly} library without its 1.21.1 build: skipped with the reason
-     * (the game starts without them; FML would stop the whole launch on the missing mod).
+     * and reported on NeoForge's missing-dependency screen.
      */
     public static Map<LegacyJar, String> dependentsOfRefused(List<LegacyJar> jars, Set<String> modernIds) {
+        Map<LegacyJar, String> out = new java.util.IdentityHashMap<>();
+        dependentsOfRefusedDetails(jars, modernIds).forEach((j, r) -> out.put(j, r.reason()));
+        return out;
+    }
+
+    public static Map<LegacyJar, RefusedDep> dependentsOfRefusedDetails(List<LegacyJar> jars, Set<String> modernIds) {
         Map<String, Library> refused = new java.util.HashMap<>();
         for (LegacyJar j : jars) if (refusedFallback(j, modernIds) != null) {
             for (LegacyModDecl m : j.mods) refused.put(m.legacyId.toLowerCase(Locale.ROOT), table().get(m.legacyId.toLowerCase(Locale.ROOT)));
         }
-        Map<LegacyJar, String> out = new java.util.IdentityHashMap<>();
+        Map<LegacyJar, RefusedDep> out = new java.util.IdentityHashMap<>();
         if (refused.isEmpty()) return out;
         for (LegacyJar j : jars) {
             if (j.version != LegacyVersion.V1_20_1 || j.mods.isEmpty() || refusedFallback(j, modernIds) != null) continue;
+            LegacyModDecl first = j.mods.get(0);
+            String owner = first.name != null && !first.name.isBlank() ? first.name : first.legacyId;
             for (Map.Entry<String, Boolean> d : dependencies(j).entrySet()) {
                 Library lib = refused.get(d.getKey());
                 if (lib != null && d.getValue()) {
-                    out.put(j, "not loaded: needs " + lib.name() + ", which only works as its NeoForge 1.21.1 build; install " + lib.url());
+                    String hint = "Install the NeoForge 1.21.1 build of " + lib.name() + " (" + lib.url() + ")";
+                    String reason = "not loaded: needs " + lib.name() + ", which only works as its NeoForge 1.21.1 build; install " + lib.url();
+                    out.put(j, new RefusedDep(owner, d.getKey(), reason, hint));
                     break;
                 }
             }
@@ -185,6 +198,10 @@ public final class NativeLibraries1201 {
     public static LibraryBridges.Bridge replacing(LegacyJar jar, Set<String> modernIds) {
         if (isolated.contains(jar)) return null; // loaded side by side with the native build (SideBySidePlanner)
         if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) return null;
+        if (replacedByNative.contains(jar)) {   // a content mod whose native build is installed (SideBySidePlanner.nativeWins)
+            String id = jar.mods.get(0).legacyId;
+            return new LibraryBridges.Bridge(id, "", id.toLowerCase(Locale.ROOT), "native1201");
+        }
         for (LegacyModDecl m : jar.mods) {
             String id = m.legacyId.toLowerCase(Locale.ROOT);
             if (!table().containsKey(id) || !modernIds.contains(id)) return null;
@@ -219,6 +236,19 @@ public final class NativeLibraries1201 {
             }
         }
         return roots;
+    }
+
+    private static volatile Set<LegacyJar> replacedByNative = Set.of();
+
+    /** The 1.20.1 content mods left out for their installed native build ({@code SideBySidePlanner.nativeWins}). */
+    static void setReplacedByNative(Set<LegacyJar> jars) {
+        Set<LegacyJar> s = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        s.addAll(jars);
+        replacedByNative = s;
+    }
+
+    static boolean replacedByNative(LegacyJar jar) {
+        return replacedByNative.contains(jar);
     }
 
     /** A table library nested in a mod jar: its mod ids and the package roots of its classes. */

@@ -613,6 +613,7 @@ public final class ClientEvents1122 {
             handCanceled = false;
             if (wants(RenderHandEvent.class)) {
                 RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+                RenderContext.setCull(true); // 1.12's hand pass ran with GL_CULL_FACE on
                 try {
                     handCanceled = post(new RenderHandEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()),
                             e.getPartialTick(), 2), "hand");
@@ -627,6 +628,10 @@ public final class ClientEvents1122 {
         }
         if (!wants(RenderSpecificHandEvent.class)) return;
         RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        // 1.12's hand pass ran with GL_CULL_FACE on (EntityRenderer.renderWorldPass enabled it before renderHand). A mod's zero-thickness model boxes
+        // (ModelBook's covers: Botania's Lexica in hand) have a front and a back face in one plane, the cover texture and the page texture: drawn from
+        // both sides they fought for the pixels, the flicker of #470.
+        RenderContext.setCull(true);
         try {
             if (post(new RenderSpecificHandEvent(legacyconnector.v1_12_2.net.minecraft.util.EnumHand.mcc$of(e.getHand()), e.getPartialTick(),
                     e.getInterpolatedPitch(), e.getSwingProgress(), e.getEquipProgress(), Stacks1122.view(e.getItemStack())), "specific hand")) {

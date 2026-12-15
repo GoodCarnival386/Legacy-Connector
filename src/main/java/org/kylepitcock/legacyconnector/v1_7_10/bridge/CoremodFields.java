@@ -72,6 +72,7 @@ public final class CoremodFields {
     private record Registry(Map<String, Spec> byKey, Map<String, Map<String, Spec>> byClass, Map<String, String> stores) {}
 
     private static final class Holder {
+        /** Null only where the bridges run unlinked (the coremod pass): read it null-safe. */
         static final Registry REGISTRY = load();
     }
 
@@ -151,7 +152,8 @@ public final class CoremodFields {
     }
 
     private static Spec spec(String field) {
-        return Holder.REGISTRY.byKey().get(field);
+        Registry registry = Holder.REGISTRY;
+        return registry == null ? null : registry.byKey().get(field);
     }
 
     /** The initial constant of a primitive (or String) field, or null. */
@@ -221,7 +223,8 @@ public final class CoremodFields {
 
     /** The state key of the added field the transformer stored the result of the hook at this place into ({@code SimpleClass.field}), or null. */
     public static String storeOf(String siteKey) {
-        return Holder.REGISTRY.stores().get(siteKey);
+        Registry registry = Holder.REGISTRY;
+        return registry == null ? null : registry.stores().get(siteKey);
     }
 
     // ---------------------------------------------------------------- reflection
@@ -242,7 +245,9 @@ public final class CoremodFields {
     public static Field reflect(Class<?> owner, String name, boolean declared) {
         if (owner == null || name == null) return null;
         Registry registry = Holder.REGISTRY;
-        if (registry.byClass().isEmpty()) return null;
+        // null in the coremod pass's class loader, which cuts the bridges' calls that name shim-root text (load() returns a Registry of
+        // org/kylepitcock/legacyconnector/v1_7_10/...): no coremod has added a field yet there
+        if (registry == null || registry.byClass().isEmpty()) return null;
         for (Class<?> c = owner; c != null; c = declared ? null : c.getSuperclass()) {
             String legacy = legacyName(c);
             if (legacy == null) continue;

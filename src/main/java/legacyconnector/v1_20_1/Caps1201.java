@@ -78,7 +78,20 @@ public final class Caps1201 {
 
     /** {@code super.getCapability(cap, side)} of a legacy class whose parent is a Minecraft class: what the base object offers by itself. */
     public static <T> LazyOptional<T> superGetCapability(Object recv, Capability<T> cap, Direction side) {
-        return nativeGet(recv, cap, side, false);
+        LazyOptional<T> found = nativeGet(recv, cap, side, false);
+        if (!found.isPresent() && selfProvidingTemplate(recv)) return new HandlerProvider(recv).getCapability(cap, side);
+        return found;
+    }
+
+    /**
+     * Forge's fluid handler templates for item stacks ({@code FluidHandlerItemStack}, {@code ...Simple}, {@code FluidBucketWrapper}) were capability
+     * providers of themselves: {@code initCapabilities} returned such a handler and its {@code getCapability} answered {@code FLUID_HANDLER_ITEM} with it.
+     * NeoForge's templates are no providers, so a legacy subclass that passes other capabilities to {@code super.getCapability} still answers itself.
+     */
+    private static boolean selfProvidingTemplate(Object recv) {
+        return recv instanceof net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack
+                || recv instanceof net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStackSimple
+                || recv instanceof net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
     }
 
     public static <T> LazyOptional<T> superGetCapability(Object recv, Capability<T> cap) {

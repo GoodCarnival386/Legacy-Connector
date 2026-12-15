@@ -29,16 +29,30 @@ public final class SideBySidePlanner {
      * @param crossVersion  units for mod ids that two legacy versions share (see {@code LegacyModLocator.dropDuplicateMods}), id isolation only
      */
     public static Result plan(List<LegacyJar> legacy, Set<String> modernIds, Properties config, List<SideBySide.Unit> crossVersion) {
+        return plan(legacy, modernIds, config, crossVersion, jar -> false);
+    }
+
+    /**
+     * {@code bridged}: a jar an active library bridge replaces (its legacy API calls go to the native build, see LibraryBridges) never becomes a side-by-side
+     * unit: the locator leaves the jar out, so a unit would rename its dependents' requirements to a mod id nothing provides.
+     */
+    public static Result plan(List<LegacyJar> legacy, Set<String> modernIds, Properties config, List<SideBySide.Unit> crossVersion,
+            java.util.function.Predicate<LegacyJar> bridged) {
         Map<LegacyJar, String> notes = new IdentityHashMap<>();
-        if (!SideBySide.enabled(config)) return new Result(SideBySide.NONE, notes);
         Set<String> include = SideBySide.idList(config, "include");
+        NativeLibraries1201.setReplacedByNative(nativeWins(legacy, modernIds, include, notes));
+        if (!SideBySide.enabled(config)) return new Result(SideBySide.NONE, notes);
         Set<String> exclude = SideBySide.idList(config, "exclude");
         List<SideBySide.Unit> units = new ArrayList<>(crossVersion);
         Set<LegacyJar> isolated = Collections.newSetFromMap(new IdentityHashMap<>());
         for (LegacyJar jar : legacy) {
             if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
+            if (bridged.test(jar)) continue;
+            // an engine mod (engine-mods.tsv: ModernFix, FerriteCore, Clumps of a 1.19.2 pack) is never loaded: its native build is the only copy, and
+            // a hosted copy would answer the other mods' integration calls with classes the layer never loads
+            if (LibraryBridges.obsoleteReason(jar) != null) continue;
             String id = jar.mods.get(0).modernId();
-            if (exclude.contains(id) || !modernIds.contains(id)) continue;
+            if (exclude.contains(id) || !modernIds.contains(id) || NativeLibraries1201.replacedByNative(jar)) continue;
             NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
             String why = null;
             if (lib != null && !lib.preferSideBySide() && !include.contains(id)) {
@@ -55,7 +69,7 @@ public final class SideBySidePlanner {
             if (roots.isEmpty()) continue;
             for (LegacyModDecl m : jar.mods) {
                 String newId = SideBySide.newIdFor(m.modernId(), jar.version);
-                units.add(new SideBySide.Unit(jar.version, m.modernId(), newId, roots, why != null ? why : "native " + id + " (NeoForge 1.21.1) is installed"));
+                units.add(new SideBySide.Unit(SideBySide.unitVersion(jar), m.modernId(), newId, roots, why != null ? why : "native " + id + " (NeoForge 1.21.1) is installed"));
             }
             isolated.add(jar);
         }
@@ -64,7 +78,7 @@ public final class SideBySidePlanner {
         for (SideBySide.Unit u : units) byKey.put(u.version().id() + ":" + u.modId(), u);
         for (LegacyJar jar : legacy) {
             for (LegacyModDecl m : jar.mods) {
-                SideBySide.Unit u = byKey.get(jar.version.id() + ":" + m.modernId());
+                SideBySide.Unit u = byKey.get(SideBySide.unitVersion(jar).id() + ":" + m.modernId());
                 if (u == null || !u.roots().isEmpty() && !isolated.contains(jar) || u.roots().isEmpty() && !crossVersion.contains(u)) continue;
                 m.fmlIdOverride = u.newId();
                 // two legacy versions of one mod, both hosted in full: the older 1.7.10-family copy registers under its own namespace
@@ -81,6 +95,32 @@ public final class SideBySidePlanner {
     }
 
     /**
+     * 1.20.1 jars that are not libraries of the table ({@code libraries.tsv}), whose every mod id a native 1.21.1 build installs: the native build wins
+     * and the jar is left out (its dependents link against the native build; members it lacks are reported as soft links). Only libraries are hosted as a
+     * second copy next to their native build; a mod would otherwise exist twice (its blocks, items and recipe types registered by both copies).
+     * {@code experimental.sideBySideLibraries.include} keeps a jar as a unit. The note names the content the copy would have doubled, when it has any
+     * ({@link LibraryState1201#content}).
+     */
+    static Set<LegacyJar> nativeWins(List<LegacyJar> legacy, Set<String> modernIds, Set<String> include, Map<LegacyJar, String> notes) {
+        Set<LegacyJar> out = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (LegacyJar jar : legacy) {
+            if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
+            boolean all = true;
+            for (LegacyModDecl m : jar.mods) {
+                String id = m.modernId();
+                all &= modernIds.contains(id) && !NativeLibraries1201.table().containsKey(id) && !include.contains(id);
+            }
+            if (!all) continue;
+            out.add(jar);
+            String content = LibraryState1201.content(jar.existing());
+            notes.put(jar, "  left out: the pack has this mod twice, as this 1.20.1 jar and as its native 1.21.1 build, and it is not a library (only"
+                    + " libraries run as a second copy next to their native build" + (content == null ? "" : "; this copy adds content of its own: " + content)
+                    + "); the native build is used and the mods that need it link against it. Remove one of the two copies from the mods folder\n");
+        }
+        return out;
+    }
+
+    /**
      * Whether a copy of this version isolated next to another legacy version's copy takes its unit id as registry namespace: the 1.7.10 family only
      * (1.2.5 to 1.7.10), whose model and blockstate files are generated from the registered names. A 1.12.2 or 1.20.1 copy names its own asset files
      * after its registry ids, so moving its namespace would leave them behind.
@@ -94,12 +134,21 @@ public final class SideBySidePlanner {
      * ({@link LibraryState1201}: evidence in the jar, overridable by the table flags) and a mod that depends on it has references the native build does not have
      * ({@link LibraryApiCheck1201}), the 1.20.1 copy is isolated next to the native one instead of leaving those references unresolved. Returns the reason for
      * the unit, or null to keep the bridge (stateful library, or every reference links).
+     *
+     * <p>A copy of an OLDER generation of the library (a 1.18.2 or 1.19.2 jar, {@link LegacyJar#sourceVersion}) is judged by its dependents' references
+     * alone: the table's bridges ({@code lib-*.tsv}) describe the 1.20.1 API, and an older API that the native build no longer has (Balm 3's block entity
+     * and registry classes, Bookshelf 13's registry API) would leave its dependents without their library at all, while the old copy in the pack runs
+     * as it did with them. Its own state (registries, network channels) lives under the unit's id, apart from the native build's.</p>
      */
     static String codeOnlyFallback(LegacyJar libJar, NativeLibraries1201.Library lib, List<LegacyJar> legacy, Map<LegacyJar, String> notes) {
         boolean codeOnly;
         String evidence;
-        if ("stateful".equals(lib.state())) return null;
-        if ("codeonly".equals(lib.state())) {
+        boolean older = libJar.sourceVersion != null && libJar.sourceVersion != LegacyVersion.V1_20_1;
+        if (older) {
+            codeOnly = true;
+            evidence = "a " + libJar.sourceVersion.id() + " copy, an older API than the bridged 1.20.1 one";
+        } else if ("stateful".equals(lib.state())) return null;
+        else if ("codeonly".equals(lib.state())) {
             codeOnly = true;
             evidence = "table flag codeOnly";
         } else {
@@ -121,6 +170,7 @@ public final class SideBySidePlanner {
         List<String> broken = new ArrayList<>();
         for (LegacyJar dep : legacy) {
             if (dep == libJar || dep.version != LegacyVersion.V1_20_1 || dep.mods.isEmpty()) continue;
+            if (older && dep.sourceVersion != libJar.sourceVersion) continue; // a 1.20.1 dependent links against the native build, as before
             if (!NativeLibraries1201.dependencies(dep).containsKey(id)) continue;
             Set<String> un = org.kylepitcock.legacyconnector.loader.transform.LibraryApiCheck1201.unresolved(dep.existing(), classes::contains);
             if (!un.isEmpty()) broken.add(dep.fileName() + " (" + un.size() + (un.size() >= 40 ? "+" : "") + ", e.g. " + un.iterator().next() + ")");

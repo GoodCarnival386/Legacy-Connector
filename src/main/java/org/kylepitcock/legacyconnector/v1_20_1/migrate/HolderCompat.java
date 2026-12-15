@@ -47,6 +47,7 @@ public final class HolderCompat {
 
     /** The holder, or null while the data-driven registry is not there (a tags-updated handler of a mod reads enchantment levels while the data packs load: there is no level to read yet). */
     private static Holder<Enchantment> holderOrNull(LegacyEnchantment e) {
+        if (e == null) return null;   // an enchantment field of an absent mod: 1.20.1 read level 0 for it
         try {
             return e.holder();
         } catch (IllegalStateException noRegistry) {
@@ -145,7 +146,10 @@ public final class HolderCompat {
     public static void setEnchantments(java.util.Map<LegacyEnchantment, Integer> map, ItemStack stack) {
         net.minecraft.world.item.enchantment.ItemEnchantments.Mutable m = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(
                 net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
-        map.forEach((e, lvl) -> m.set(holder(e), lvl));
+        map.forEach((e, lvl) -> {
+            Holder<Enchantment> h = stackHolder(e);
+            if (h != null) m.set(h, lvl);
+        });
         EnchantmentHelper.setEnchantments(stack, m.toImmutable());
     }
 
@@ -155,7 +159,29 @@ public final class HolderCompat {
             stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, Boolean.TRUE);
             return;
         }
-        stack.enchant(holder(e), level);
+        Holder<Enchantment> h = stackHolder(e);
+        if (h != null) stack.enchant(h, level);
+    }
+
+    private static volatile boolean warnedNoWorld;
+
+    /**
+     * The holder to put on a stack. A mod's own enchantment is data-driven in 1.21.1 and has no holder before a world is loaded; a mod that builds an
+     * enchanted display stack while it loads (creative tab entries in common setup) got that stack on Forge. The entry is left off the stack then (logged
+     * once): throwing stopped the rest of the mod's setup. Stacks built in a world are unaffected.
+     */
+    private static Holder<Enchantment> stackHolder(LegacyEnchantment e) {
+        try {
+            return holder(e);
+        } catch (IllegalStateException noWorld) {
+            if (MigrateContext.registries().registry(net.minecraft.core.registries.Registries.ENCHANTMENT).isPresent()) throw noWorld;
+            if (!warnedNoWorld) {
+                warnedNoWorld = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod enchanted a stack before any world was loaded; its own enchantments are"
+                        + " left off such stacks ({})", noWorld.getMessage());
+            }
+            return null;
+        }
     }
 
     public static net.minecraft.world.item.enchantment.EnchantmentInstance newEnchantmentInstance(LegacyEnchantment e, int level) {
@@ -286,7 +312,18 @@ public final class HolderCompat {
                         };
                     }
                     try {
-                        net.minecraft.core.Registry<Enchantment> real = MigrateContext.registries().registryOrThrow(Registries.ENCHANTMENT);
+                        java.util.Optional<net.minecraft.core.Registry<Enchantment>> found = MigrateContext.registries().registry(Registries.ENCHANTMENT);
+                        if (found.isEmpty()) {
+                            // before a world exists (a mod's constructor or config load): 1.21.1 has no enchantment registry yet, only the legacy
+                            // mods' own enchantments (LegacyEnchantments.REGISTRY) exist; the vanilla ones join once the world's registries load
+                            if (args != null && args.length == 1 && idOf(args[0]) != null && (name.equals("get") || name.equals("getOptional"))) {
+                                LegacyEnchantment own = LegacyEnchantments.REGISTRY.get(idOf(args[0]));
+                                return name.equals("get") ? own : java.util.Optional.ofNullable(own);
+                            }
+                            if (args != null && args.length == 1 && name.equals("getKey") && args[0] instanceof LegacyEnchantment e) return e.wrappedId();
+                            return method.invoke(LegacyEnchantments.REGISTRY, args);
+                        }
+                        net.minecraft.core.Registry<Enchantment> real = found.get();
                         if (args != null && args.length == 1) {
                             ResourceLocation id = idOf(args[0]);
                             if (id != null && name.equals("get")) return LegacyEnchantments.lookupLegacy(id);
@@ -301,6 +338,15 @@ public final class HolderCompat {
                                 if (e != null) all.add(e);
                             }
                             return name.equals("iterator") ? all.iterator() : all.stream();
+                        }
+                        if (args == null && name.equals("entrySet")) {
+                            // key-value pairs with the legacy wrappers as values, like the iteration above
+                            java.util.Set<java.util.Map.Entry<net.minecraft.resources.ResourceKey<Enchantment>, Object>> entries = new java.util.LinkedHashSet<>();
+                            for (net.minecraft.resources.ResourceKey<Enchantment> key : real.registryKeySet()) {
+                                LegacyEnchantment e = LegacyEnchantments.lookupLegacy(key.location());
+                                if (e != null) entries.add(java.util.Map.entry(key, e));
+                            }
+                            return java.util.Collections.unmodifiableSet(entries);
                         }
                         return method.invoke(real, args);
                     } catch (java.lang.reflect.InvocationTargetException e) {

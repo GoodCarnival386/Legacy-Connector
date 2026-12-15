@@ -35,12 +35,20 @@ public class Configuration {
     public static final String CATEGORY_SPLITTER = ".";
     public static final String NEW_LINE = System.lineSeparator();
     public static final String COMMENT_SEPARATOR = "##########################################################################################################";
+    // Declared in Forge 10.13.4's order: mods read these by index (ObfuscationReflectionHelper.getPrivateValue(Configuration.class, c, 12)
+    // is the category map)
+    private static final String CONFIG_VERSION_MARKER = "~CONFIG_VERSION";
     private static final Pattern CONFIG_START = Pattern.compile("START: \"([^\\\"]+)\"");
     private static final Pattern CONFIG_END = Pattern.compile("END: \"([^\\\"]+)\"");
+    /** The characters a name may hold without quotes. */
+    public static final com.google.common.base.CharMatcher allowedProperties =
+            com.google.common.base.CharMatcher.forPredicate(Character::isLetterOrDigit).or(com.google.common.base.CharMatcher.anyOf(ALLOWED_CHARS));
+    /** Forge's global-config parent; never set here (the global config is off, as by default). */
+    private static Configuration PARENT = null;
 
+    private final File file;
     private final Map<String, ConfigCategory> categories = new TreeMap<>();
     private final Map<String, Configuration> children = new TreeMap<>();
-    private final File file;
     private boolean caseSensitiveCustomCategories;
     public String defaultEncoding = DEFAULT_ENCODING;
     private String fileName;
@@ -722,10 +730,6 @@ public class Configuration {
 
     public static void enableGlobalConfig() {
     }
-
-    /** The characters a name may hold without quotes. */
-    public static final com.google.common.base.CharMatcher allowedProperties =
-            com.google.common.base.CharMatcher.forPredicate(Character::isLetterOrDigit).or(com.google.common.base.CharMatcher.anyOf(ALLOWED_CHARS));
 
     /** The config screen's entry class of a category. */
     public Configuration setCategoryConfigEntryClass(String category, Class<? extends legacyconnector.v1_7_10.cpw.mods.fml.client.config.GuiConfigEntries.IConfigEntry> clazz) {
