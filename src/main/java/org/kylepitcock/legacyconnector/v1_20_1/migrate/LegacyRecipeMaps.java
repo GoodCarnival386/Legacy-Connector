@@ -22,6 +22,8 @@ import net.minecraft.world.item.crafting.RecipeType;
 public final class LegacyRecipeMaps {
     private LegacyRecipeMaps() {}
 
+    private static final Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** {@code RecipeManager.recipes} (field read). */
     public static Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> recipes(RecipeManager manager) {
         return new ByType(manager);
@@ -34,11 +36,19 @@ public final class LegacyRecipeMaps {
 
     /** Adds {@code recipe} as {@code id} to the manager, replacing a recipe of that id. */
     static void add(RecipeManager manager, ResourceLocation id, Recipe<?> recipe) {
+        if (id == null || recipe == null) {
+            if (WARNED.add(recipe == null ? "null" : recipe.getClass().getName())) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").warn("A legacy mod put a recipe without an id into the recipe manager ({}); left out",
+                        recipe == null ? "null" : recipe.getClass().getName());
+            }
+            return;
+        }
         synchronized (manager) {
             if (!(manager.byType instanceof ArrayListMultimap)) manager.byType = ArrayListMultimap.create(manager.byType);
             if (!(manager.byName instanceof HashMap)) manager.byName = new LinkedHashMap<>(manager.byName);
             RecipeHolder<?> old = manager.byName.get(id);
-            if (old != null) manager.byType.remove(old.value().getType(), old);
+            // by identity: a holder's equals reads its id
+            if (old != null) manager.byType.get(old.value().getType()).removeIf(h -> h == old);
             RecipeHolder<?> holder = new RecipeHolder<>(id, recipe);
             manager.byName.put(id, holder);
             manager.byType.put(recipe.getType(), holder);

@@ -150,6 +150,9 @@ public final class RecipeCompat {
             try {
                 net.minecraft.resources.ResourceLocation declared = ownId(recipe);
                 if (declared != null) return declared;
+                // a recipe a legacy mod built in code with an id (the 1.21.1 constructor took none)
+                net.minecraft.resources.ResourceLocation built = LegacyRecipeIds.of(recipe);
+                if (built != null) return built;
             } finally {
                 IN_OWN_ID.set(false);
             }

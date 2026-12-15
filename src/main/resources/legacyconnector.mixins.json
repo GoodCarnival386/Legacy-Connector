@@ -21,6 +21,7 @@
     "ScatteredOreFeatureEmulationMixin",
     "RecipeManagerEmulationMixin",
     "LootModifierListMissingEntryMixin",
+    "LegacyRecipeIdBindMixin",
     "ModLoadedConditionLegacyMixin",
     "MinecraftServerLevelAliasMixin",
     "AdvancementAnnouncementAchievementMixin",
