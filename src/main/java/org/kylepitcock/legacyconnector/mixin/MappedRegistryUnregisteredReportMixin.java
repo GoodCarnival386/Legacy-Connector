@@ -39,11 +39,14 @@ public abstract class MappedRegistryUnregisteredReportMixin {
                     key.location(), dropped.size(), dropped);
         // objects a failed supplier was building when a plain stand-in took its id (ForgeApi1201.standIn): the failure is already reported
         int orphans = pending.size();
-        pending.keySet().removeIf(org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201::orphan);
+        // and objects of mods that failed and were contained: their later registration never ran
+        java.util.Set<String> failedMods = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.failed().keySet();
+        pending.keySet().removeIf(v -> org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.orphan(v)
+                || org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.ofFailedMod(v, failedMods));
         orphans -= pending.size();
         if (orphans > 0)
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Registry {}: {} half-built object(s) of entries replaced by a stand-in are dropped",
-                    key.location(), orphans);
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn(
+                    "Registry {}: {} object(s) of entries replaced by a stand-in or of mods that failed to load are dropped", key.location(), orphans);
         if (pending.isEmpty()) return;
         java.util.List<String> names = new java.util.ArrayList<>();
         for (Object value : pending.keySet()) {
