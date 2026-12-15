@@ -87,6 +87,7 @@ public final class Registry1182 {
         // names block items without a block (a registry walk in a mod fails on them without an id)
         org.kylepitcock.legacyconnector.v1_20_1.migrate.BlockItemCheck1201.install(layerBus);
         org.kylepitcock.legacyconnector.v1_18_2.world.structure.Structures1182.install(layerBus);
+        org.kylepitcock.legacyconnector.v1_18_2.compat.RegistryEntryAcceptorCompat1182.install();
     }
 
     /** The entry class the 1.18.2 event of {@code key} was typed with, or null (no Forge registry in 1.18.2). */
