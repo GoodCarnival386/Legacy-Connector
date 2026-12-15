@@ -861,6 +861,13 @@ public final class Mc1201Migration {
             next = in.getNext(); // InsnList.set/remove clear the replaced node's links
             if (in instanceof TypeInsnNode ti && ti.getOpcode() == Opcodes.NEW) {
                 news.push(ti);
+            } else if (in instanceof TypeInsnNode ti && (ti.getOpcode() == Opcodes.CHECKCAST || ti.getOpcode() == Opcodes.INSTANCEOF)
+                    && ti.desc.equals("java/util/function/Supplier")) {
+                // Forge's Holder was a Supplier: a getDelegate(..) holder kept in a Supplier list and cast back is one again (HolderCompat.supplier)
+                boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
+                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/HolderCompat",
+                        cast ? "supplier" : "isSupplier", cast ? "(Ljava/lang/Object;)Ljava/util/function/Supplier;" : "(Ljava/lang/Object;)Z", false));
+                c.calls++;
             } else if (in instanceof MethodInsnNode call) {
                 if (sizesEquipmentSlotSwitchTable(m, call)) continue;
                 if (rewriteSelectionListPosition(call, h)) {

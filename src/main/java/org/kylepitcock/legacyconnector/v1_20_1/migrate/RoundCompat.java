@@ -411,9 +411,20 @@ public final class RoundCompat {
                 net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false));
     }
 
-    /** {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. */
+    /**
+     * {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. 1.20.1 and older took any hex number
+     * after {@code #} (a mod's data with {@code "#6238757"}, seven digits); 1.21.1 refuses one above {@code 0xFFFFFF}: such a value is taken as before.
+     */
     public static net.minecraft.network.chat.TextColor parseColor(String text) {
-        return net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
+        net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
+        if (color == null && text != null && text.startsWith("#")) {
+            try {
+                color = net.minecraft.network.chat.TextColor.fromRgb(Integer.parseInt(text.substring(1), 16));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return color;
     }
 
     /** {@code EntityType.updateCustomEntityTag(level, player, entity, tag)}: the tag is custom data now. */

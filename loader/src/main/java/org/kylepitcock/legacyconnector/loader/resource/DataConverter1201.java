@@ -84,6 +84,10 @@ public final class DataConverter1201 {
             Map.entry("forge:swim_speed", "neoforge:swim_speed"),
             Map.entry("forge:block_reach", "minecraft:player.block_interaction_range"),
             Map.entry("forge:entity_reach", "minecraft:player.entity_interaction_range"),
+            // Forge 1.19.2's names of the reach attributes (1.20 renamed them block_reach / entity_reach)
+            Map.entry("forge:reach_distance", "minecraft:player.block_interaction_range"),
+            Map.entry("forge:attack_range", "minecraft:player.entity_interaction_range"),
+            Map.entry("forge:nametag_distance", "neoforge:nametag_distance"),
             Map.entry("generic.movement_speed", "minecraft:generic.movement_speed"),
             // 1.16 renamed the camel case names (mods kept writing them: Forge 1.20.1 read them through the data fixer, 1.21.1 does not); 1.20.5 renamed the horse one
             Map.entry("generic.maxHealth", "minecraft:generic.max_health"), Map.entry("generic.followRange", "minecraft:generic.follow_range"),
@@ -916,6 +920,15 @@ public final class DataConverter1201 {
                     if (o.has(rename.getKey()) && !o.has(rename.getValue())) {
                         o.add(rename.getValue(), o.remove(rename.getKey()));
                         c.hit("renamed_ids");
+                    }
+                }
+                // a map keyed by attribute id ({"forge:reach_distance": [modifiers]}): Forge's attribute ids are renamed (keys of other namespaces stay)
+                for (String k : new ArrayList<>(o.keySet())) {
+                    if (!k.startsWith("forge:")) continue;
+                    String r = mapAttributeId(k);
+                    if (!r.equals(k) && !o.has(r)) {
+                        o.add(r, o.remove(k));
+                        c.hit("attribute_ids");
                     }
                 }
             }
