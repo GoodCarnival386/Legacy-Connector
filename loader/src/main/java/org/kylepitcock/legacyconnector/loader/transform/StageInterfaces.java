@@ -218,9 +218,32 @@ public final class StageInterfaces {
                         indy.bsmArgs[i] = new Handle(tag, h.getOwner(), h.getName(), h.getDesc(), true);
                         n++;
                     }
+                    n += receiverOwner(indy, interfaces);
                 }
             }
         }
         return n;
+    }
+
+    /**
+     * A method reference on a value of a type that became an interface, to a method its old super class declared: javac names the declaring class
+     * in the handle ({@code Registry.BLOCK::getOrCreateTag} is {@code REF_invokeVirtual MappedRegistry.getOrCreateTag} with a {@code DefaultedRegistry}
+     * receiver), where a direct call names the receiver's type. 1.19.2's {@code DefaultedRegistry} extended {@code MappedRegistry}; the interface does
+     * not, so {@code LambdaMetafactory} rejects the receiver ({@code BootstrapMethodError}). The handle names the receiver's type instead, as the direct
+     * call does, and becomes an interface handle; the method is found through the interface's own hierarchy.
+     */
+    static int receiverOwner(InvokeDynamicInsnNode indy, Set<String> interfaces) {
+        if (!"java/lang/invoke/LambdaMetafactory".equals(indy.bsm.getOwner()) || indy.bsmArgs.length < 3) return 0;
+        if (!(indy.bsmArgs[1] instanceof Handle h) || h.getTag() != Opcodes.H_INVOKEVIRTUAL || h.isInterface()) return 0;
+        if (!(indy.bsmArgs[2] instanceof org.objectweb.asm.Type instantiated)) return 0;
+        // the receiver: the first captured value, else the first parameter of the function's own method
+        org.objectweb.asm.Type[] captured = org.objectweb.asm.Type.getArgumentTypes(indy.desc);
+        org.objectweb.asm.Type receiver = captured.length > 0 ? captured[0]
+                : instantiated.getSort() == org.objectweb.asm.Type.METHOD && instantiated.getArgumentTypes().length > 0 ? instantiated.getArgumentTypes()[0] : null;
+        if (receiver == null || receiver.getSort() != org.objectweb.asm.Type.OBJECT) return 0;
+        String type = receiver.getInternalName();
+        if (type.equals(h.getOwner()) || h.getOwner().equals("java/lang/Object") || !interfaces.contains(type)) return 0;
+        indy.bsmArgs[1] = new Handle(Opcodes.H_INVOKEINTERFACE, type, h.getName(), h.getDesc(), true);
+        return 1;
     }
 }

@@ -45,6 +45,39 @@ public final class Tags1171 {
         return NamedTag1171.of(registry, ResourceLocation.withDefaultNamespace(name.toLowerCase(java.util.Locale.ROOT)));
     }
 
+    // ---- Forge's tag constants (Tags.Items, Tags.Blocks, Tags.Fluids: IOptionalNamedTag in Forge 36 and 37)
+    /** Forge constants NeoForge has no field for: the tag they named (1.16/1.17 Forge ids; DIRT is the game's own tag since 1.17). */
+    private static final java.util.Map<String, String> FORGE_GONE = java.util.Map.of(
+            "DIRT", "minecraft:dirt",
+            "STAINED_GLASS", "forge:stained_glass",
+            "STAINED_GLASS_PANES", "forge:stained_glass_panes",
+            "STORAGE_BLOCKS_QUARTZ", "forge:storage_blocks/quartz",
+            "DUSTS_PRISMARINE", "forge:dusts/prismarine",
+            "HEADS", "forge:heads");
+
+    static <T> NamedTag1171<T> forgeField(Class<?> owner, ResourceKey<? extends Registry<T>> registry, String name) {
+        try {
+            Object v = owner.getField(name).get(null);
+            if (v instanceof TagKey<?> k) return new NamedTag1171<>((TagKey<T>) k);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // a constant NeoForge dropped: the Forge tag it named
+        }
+        String id = FORGE_GONE.get(name);
+        return named(registry, id != null ? id : "forge:" + name.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    public static Tag1171.Named<net.minecraft.world.item.Item> forgeItemField(String name) {
+        return forgeField(net.neoforged.neoforge.common.Tags.Items.class, Registries.ITEM, name);
+    }
+
+    public static Tag1171.Named<net.minecraft.world.level.block.Block> forgeBlockField(String name) {
+        return forgeField(net.neoforged.neoforge.common.Tags.Blocks.class, Registries.BLOCK, name);
+    }
+
+    public static Tag1171.Named<net.minecraft.world.level.material.Fluid> forgeFluidField(String name) {
+        return forgeField(net.neoforged.neoforge.common.Tags.Fluids.class, Registries.FLUID, name);
+    }
+
     // ---- BlockTags
     public static Tag1171.Named<net.minecraft.world.level.block.Block> blockBind(String id) {
         return named(Registries.BLOCK, id);

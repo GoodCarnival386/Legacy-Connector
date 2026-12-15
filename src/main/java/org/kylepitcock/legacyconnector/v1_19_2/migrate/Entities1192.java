@@ -60,6 +60,7 @@ public final class Entities1192 {
     }
 
     /** {@code material.getDefenseForSlot(slot)}. */
+
     public static int defenseForSlot(LegacyArmorMaterial material, EquipmentSlot slot) {
         return material.getDefenseForType(armorType(slot));
     }

@@ -150,3 +150,18 @@ net/minecraft/world/level/chunk/ChunkGenerator	fillFromNoise	(Ljava/util/concurr
 net/minecraft/world/effect/MobEffectInstance	save	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	save	()Lnet/minecraft/nbt/Tag;	RoundCompat.emptyTag@this	-	-
 # --- ATM8 run: LivingEntity.eat(Level, ItemStack) is final in 1.21.1; the override (set aside by mc-overrides.tsv) answers eat(Level, ItemStack, FoodProperties) (Create's deployer player)
 net/minecraft/world/entity/LivingEntity	mcc$disabled$eat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	eat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/food/FoodProperties;)Lnet/minecraft/world/item/ItemStack;	0,1	-	-
+# TestFunction getters are record accessors in 1.21.1: an override of the old getter (a mod's own test function naming its tests) answers the accessor
+net/minecraft/gametest/framework/TestFunction	getTestName	()Ljava/lang/String;	testName	()Ljava/lang/String;	-	-	-
+net/minecraft/gametest/framework/TestFunction	getStructureName	()Ljava/lang/String;	structureName	()Ljava/lang/String;	-	-	-
+net/minecraft/gametest/framework/TestFunction	getMaxTicks	()I	maxTicks	()I	-	-	-
+net/minecraft/gametest/framework/TestFunction	isRequired	()Z	required	()Z	-	-	-
+net/minecraft/gametest/framework/TestFunction	getBatchName	()Ljava/lang/String;	batchName	()Ljava/lang/String;	-	-	-
+net/minecraft/gametest/framework/TestFunction	getSetupTicks	()J	setupTicks	()J	-	-	-
+net/minecraft/gametest/framework/TestFunction	getRotation	()Lnet/minecraft/world/level/block/Rotation;	rotation	()Lnet/minecraft/world/level/block/Rotation;	-	-	-
+net/minecraft/gametest/framework/TestFunction	getMaxAttempts	()I	maxAttempts	()I	-	-	-
+net/minecraft/gametest/framework/TestFunction	getRequiredSuccesses	()I	requiredSuccesses	()I	-	-	-
+# SpriteSource.SpriteSupplier was a Supplier<SpriteContents> and is a Function<SpriteResourceLoader, SpriteContents> in 1.21.1: the sprite loader calls
+# the erased Function.apply(Object), which a 1.20.1 supplier lacked ("FrameInstance.apply(Object) is abstract" failed the first resource reload)
+net/minecraft/client/renderer/texture/atlas/SpriteSource$SpriteSupplier	get	()Lnet/minecraft/client/renderer/texture/SpriteContents;	apply	(Ljava/lang/Object;)Ljava/lang/Object;	-	-	-
+# CompositeEntryBase.compose(children[]): 1.21.1 hands the composed children over as a list (LibX AllLootEntry)
+net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	compose	([Lnet/minecraft/world/level/storage/loot/entries/ComposableEntryContainer;)Lnet/minecraft/world/level/storage/loot/entries/ComposableEntryContainer;	compose	(Ljava/util/List;)Lnet/minecraft/world/level/storage/loot/entries/ComposableEntryContainer;	Round4Compat.composableArray@0	-	-

@@ -15,6 +15,7 @@ import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
@@ -100,9 +101,56 @@ public final class SoftLink1201 implements Opcodes {
     private final Map<String, ClassNode> mod = new HashMap<>();
     final Stats stats = new Stats();
 
+    /**
+     * What the jar's own mixins add to their target classes: the interfaces a mixin class implements (KubeJS's {@code ItemStackKJS} on
+     * {@code ItemStack}, whose default methods the mod calls on an {@code ItemStack} receiver) and the methods it declares that are not
+     * {@code @Shadow}. Those members exist once Mixin has run, so a call to them links.
+     */
+    private final Map<String, Set<String>> mixinSupers = new HashMap<>();
+    private final Map<String, Set<String>> mixinMethods = new HashMap<>();
+    private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
+
     SoftLink1201(Iterable<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
         this.hierarchy = hierarchy;
         for (ClassNode n : nodes) mod.put(n.name, n);
+        for (ClassNode n : nodes) {
+            List<String> targets = mixinTargets(n);
+            if (targets.isEmpty()) continue;
+            for (String t : targets) {
+                if (n.interfaces != null) mixinSupers.computeIfAbsent(t, k -> new LinkedHashSet<>()).addAll(n.interfaces);
+                Set<String> ms = mixinMethods.computeIfAbsent(t, k -> new HashSet<>());
+                for (MethodNode m : n.methods) {
+                    if (m.name.startsWith("<") || has(m.visibleAnnotations, SHADOW) || has(m.invisibleAnnotations, SHADOW)) continue;
+                    ms.add(m.name + m.desc);
+                }
+            }
+        }
+    }
+
+    private static boolean has(List<AnnotationNode> as, String desc) {
+        if (as == null) return false;
+        for (AnnotationNode a : as) if (desc.equals(a.desc)) return true;
+        return false;
+    }
+
+    /** The classes a {@code @Mixin} class targets ({@code value} and {@code targets}), slashed; empty for any other class. */
+    static List<String> mixinTargets(ClassNode n) {
+        List<String> out = new ArrayList<>();
+        for (List<AnnotationNode> as : java.util.Arrays.asList(n.invisibleAnnotations, n.visibleAnnotations)) {
+            if (as == null) continue;
+            for (AnnotationNode a : as) {
+                if (!MIXIN.equals(a.desc) || a.values == null) continue;
+                for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                    Object v = a.values.get(i + 1);
+                    if (!(v instanceof List<?> l)) continue;
+                    for (Object o : l) {
+                        if (o instanceof Type t && t.getSort() == Type.OBJECT) out.add(t.getInternalName());
+                        else if (o instanceof String str) out.add(str.replace('.', '/'));
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     // ---- resolution ------------------------------------------------------------------------------------------------------------
@@ -180,10 +228,25 @@ public final class SoftLink1201 implements Opcodes {
             }
         } else {
             McMembers1201.Members mm = McMembers1201.get(owner);
-            if (mm == null) return method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
-            if ((method ? mm.methods() : mm.fields()).contains(key)) return Res.FOUND;
+            if (mm == null && !mixinSupers.containsKey(owner) && !mixinMethods.containsKey(owner))
+                return method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
+            if (mm == null) {
+                Res nat = method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
+                if (nat == Res.FOUND) return nat;
+            } else if ((method ? mm.methods() : mm.fields()).contains(key)) return Res.FOUND;
         }
         Res result = Res.MISSING;
+        if (n == null && McMembers1201.get(owner) == null && NativeClasses1201.info(owner) == null) {
+            // a class neither Minecraft nor a native library holds, that a mixin of the jar targets (GTCEu's mixin on its nested Registrate's AbstractRegistrate):
+            // another legacy jar's class, whose members are not known here; what the mixin adds is checked first, then the answer is unknown, never missing
+            result = Res.UNKNOWN;
+        }
+        if (method && mixinMethods.getOrDefault(owner, Set.of()).contains(key)) return Res.FOUND;
+        for (String s : mixinSupers.getOrDefault(owner, Set.of())) {
+            Res r = resolve(s, key, method, seen);
+            if (r == Res.FOUND) return Res.FOUND;
+            if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+        }
         for (String s : hierarchy.supers(owner)) {
             Res r = resolve(s, key, method, seen);
             if (r == Res.FOUND) return Res.FOUND;
@@ -579,6 +642,17 @@ public final class SoftLink1201 implements Opcodes {
     private static boolean isMixin(ClassNode node) {
         return (node.invisibleAnnotations != null && node.invisibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)))
                 || (node.visibleAnnotations != null && node.visibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)));
+    }
+
+    /** The symbols of the stand-ins in each method ({@code name+desc}) of {@code owner} (applied already), whatever their treatment. */
+    Map<String, Set<String>> standInsIn(String owner) {
+        Map<String, Set<String>> out = new java.util.TreeMap<>();
+        String prefix = owner + ".";
+        for (var e : holders.entrySet()) {
+            // a nested class's methods are keyed by its own name: "Outer$Inner.m" does not start with "Outer."
+            if (e.getKey().startsWith(prefix) && !e.getValue().isEmpty()) out.put(e.getKey().substring(prefix.length()), e.getValue());
+        }
+        return out;
     }
 
     /** Methods that hold stand-ins ({@code class.name+desc} to the symbols), for the load-path analysis ({@link LoadPath1201}). */

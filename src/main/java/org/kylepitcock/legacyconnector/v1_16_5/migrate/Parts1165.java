@@ -169,4 +169,8 @@ public final class Parts1165 {
     public static void setTexHeight(Model model, int height) {
         TEXTURE_SIZES.computeIfAbsent(model, m -> new int[] {64, 32})[1] = height;
     }
+
+    /** {@code Model.accept(part)}: 1.16 models were part consumers that ignored the parts (vanilla's accept did nothing). */
+    public static void accept(Object model, Object part) {
+    }
 }

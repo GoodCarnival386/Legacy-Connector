@@ -142,4 +142,9 @@ public final class Loot1192 {
         items.addAll(splittable);
         net.minecraft.Util.shuffle(items, random);
     }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> tableKey(ResourceLocation id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
+    }
+
 }

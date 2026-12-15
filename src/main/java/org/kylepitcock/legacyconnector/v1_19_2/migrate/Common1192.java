@@ -23,6 +23,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -35,6 +36,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -140,6 +142,13 @@ public final class Common1192 {
         return CommandBuildContext.simple(access, FeatureFlags.REGISTRY.allFlags());
     }
 
+    /**
+     * {@code context.missingTagAccessPolicy(policy)} (1.19.2): 1.21.1's command context has no such setting (a mod's dev command set it before
+     * building its arguments); nothing changes.
+     */
+    public static void missingTagAccessPolicy(CommandBuildContext context, MissingTagAccessPolicy1192 policy) {
+    }
+
     // ---- registries and world generation ---------------------------------------------------------------------------------------------
 
     /** {@code RegistryAccess.BUILTIN}: the built-in registries (the world's once one is loaded), see {@link BuiltinRegistries1192#access()}. */
@@ -147,25 +156,73 @@ public final class Common1192 {
         return () -> (RegistryAccess.Frozen) BuiltinRegistries1192.access();
     }
 
-    private static final java.util.Set<ResourceKey<?>> LATE_ROOT_ENTRIES = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
     /**
-     * {@code WritableRegistry.register(key, value, lifecycle)}: the lifecycle as registration info. 1.18.2 never froze the root registry, so a mod could
-     * add a registry of its own to it at any time (Repurposed Structures does when a class first loads at server start); 1.21.1 freezes it after loading
-     * and syncs it to clients. A late entry for the frozen root stays outside it: the mod gets a holder of its own object (logged once per key); a lookup of
-     * the key in the root does not find it. Any other frozen registry throws as before.
+     * {@code WritableRegistry.register(key, value, lifecycle)}: the lifecycle as registration info. A 1.19.2 mod that makes a registry of its own at the
+     * end of {@code BuiltinRegistries.bootstrap} (Repurposed Structures' json conditions) does so at the end of 1.21.1's
+     * {@code BuiltInRegistries.createContents}, where the root registry is still writable (a C row of {@code mixin-targets.tsv}). When such a registry
+     * still arrives after the root was frozen (a class first initialized later), it is added late, as a fallback: only a registry in a translated mod's
+     * namespace, only on the thread that owns the registries (main, server or render thread; never a reload worker), refrozen in all cases, and counted
+     * as a {@code workaround} problem. Otherwise the mod keeps its registry object alone (a direct holder), counted as {@code dropped_data}: other mods
+     * cannot look it up.
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Holder<T> register(WritableRegistry<T> registry, ResourceKey<T> key, T value, Lifecycle lifecycle) {
-        if ((Object) registry == net.minecraft.core.registries.BuiltInRegistries.REGISTRY && registry instanceof net.minecraft.core.MappedRegistry<T> mapped
-                && mapped.frozen) {
-            if (LATE_ROOT_ENTRIES.add(key)) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("A legacy mod added registry {} to the root registry after it was frozen "
-                        + "(1.18.2 allowed that); the mod keeps its own registry, the root registry does not list it", key.location());
-            }
-            return Holder.direct(value);
+        RegistrationInfo info = new RegistrationInfo(Optional.empty(), lifecycle);
+        try {
+            return registry.register(key, value, info);
+        } catch (IllegalStateException e) {
+            if (registry != net.minecraft.core.registries.BuiltInRegistries.REGISTRY || !(value instanceof net.minecraft.core.Registry<?>)) throw e;
+            return registerLateRegistry(registry, key, value, info, e);
         }
-        return registry.register(key, value, new RegistrationInfo(Optional.empty(), lifecycle));
+    }
+
+    private static boolean ownsRegistries(Thread t) {
+        String name = t.getName();
+        return name.equals("main") || name.equals("Server thread") || name.equals("Render thread");
+    }
+
+    private static boolean translatedNamespace(String ns) {
+        try {
+            return org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(ns);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    private static synchronized <T> Holder<T> registerLateRegistry(WritableRegistry<T> root, ResourceKey<T> key, T value, RegistrationInfo info,
+            IllegalStateException frozen) {
+        var log = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201");
+        String why;
+        if (!translatedNamespace(key.location().getNamespace())) {
+            why = "its namespace is not a translated mod's";
+        } else if (!ownsRegistries(Thread.currentThread())) {
+            why = "it was made on " + Thread.currentThread().getName() + ", not on the thread that owns the registries";
+        } else if (!(root instanceof net.minecraft.core.MappedRegistry<T> mapped)) {
+            why = "the root registry cannot be unfrozen";
+        } else {
+            why = null;
+            try {
+                mapped.unfreeze();
+                Holder<T> holder = mapped.register(key, value, info);
+                log.warn("1.19.2 registry {} was made after the registries were frozen; it was added to the root registry late", key.location());
+                org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.WORKAROUND,
+                        key.location(), "registry made after the registries were frozen, added to the root registry late");
+                return holder;
+            } catch (RuntimeException e) {
+                frozen.addSuppressed(e);
+                why = "adding it failed: " + e;
+            } finally {
+                try {
+                    mapped.freeze();
+                } catch (RuntimeException e) {
+                    log.warn("Refreezing the root registry after adding {} failed", key.location(), e);
+                }
+            }
+        }
+        log.warn("1.19.2 registry {} is made after the registries were frozen and stays the mod's own ({}); other mods cannot look it up",
+                key.location(), why, frozen);
+        org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_DATA,
+                key.location(), "registry made after the registries were frozen, not in the root registry (" + why + ")");
+        return Holder.direct(value);
     }
 
     /** {@code new NoiseBasedChunkGenerator(structureSets, noises, biomeSource, settings)}: the generator needs only the last two since 1.19.3. */
@@ -177,6 +234,16 @@ public final class Common1192 {
     /** {@code StructureTemplatePool.getFallback()}: the fallback pool's id (a holder since 1.19.3); {@code minecraft:empty} for an unregistered one. */
     public static ResourceLocation poolFallback(StructureTemplatePool pool) {
         return pool.getFallback().unwrapKey().map(ResourceKey::location).orElse(ResourceLocation.withDefaultNamespace("empty"));
+    }
+
+    /**
+     * The replaceable-blocks predicate 1.20 added to {@code HugeFungusConfiguration} (its 1.19.2 constructor, also a mod subclass's super call, gets
+     * it inserted before {@code planted}). 1.19.2 let an unplanted fungus replace any plant; the trees' replaceable blocks, saplings and small flowers
+     * stand for those (tags, read when the fungus grows, so nothing is bound while mods load).
+     */
+    public static BlockPredicate fungusReplaceable(boolean planted) {
+        return BlockPredicate.anyOf(BlockPredicate.matchesTag(BlockTags.REPLACEABLE_BY_TREES), BlockPredicate.matchesTag(BlockTags.SAPLINGS),
+                BlockPredicate.matchesTag(BlockTags.SMALL_FLOWERS));
     }
 
     /** {@code StructureTemplate.load(tag)}: the game's block registry, as 1.19.2 read it. */

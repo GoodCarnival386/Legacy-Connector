@@ -121,3 +121,13 @@ net/minecraft/world/level/pathfinder/FlyNodeEvaluator	getGoal	(DDD)Lnet/minecraf
 net/minecraft/world/level/pathfinder/SwimNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
 net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
 net/minecraft/world/InteractionResult	shouldAwardStats	()Z	indicateItemUse
+# TestFunction is a record in 1.21.1: the 1.20.1 getters are its accessors (a mod subclass's overrides follow, Create's CreateTestFunction)
+net/minecraft/gametest/framework/TestFunction	getBatchName	()Ljava/lang/String;	batchName
+net/minecraft/gametest/framework/TestFunction	getTestName	()Ljava/lang/String;	testName
+net/minecraft/gametest/framework/TestFunction	getStructureName	()Ljava/lang/String;	structureName
+net/minecraft/gametest/framework/TestFunction	getRotation	()Lnet/minecraft/world/level/block/Rotation;	rotation
+net/minecraft/gametest/framework/TestFunction	getMaxTicks	()I	maxTicks
+net/minecraft/gametest/framework/TestFunction	getSetupTicks	()J	setupTicks
+net/minecraft/gametest/framework/TestFunction	isRequired	()Z	required
+net/minecraft/gametest/framework/TestFunction	getMaxAttempts	()I	maxAttempts
+net/minecraft/gametest/framework/TestFunction	getRequiredSuccesses	()I	requiredSuccesses

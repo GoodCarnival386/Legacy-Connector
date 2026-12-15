@@ -70,7 +70,50 @@ public final class Round6Compat {
     public static ResourceLocation criterionId(CriterionTriggerInstance instance) {
         if (instance instanceof LegacyCriterionInstance legacy) return legacy.getCriterion();
         if (instance instanceof InventoryChangeTrigger.TriggerInstance) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED);
-        return null;
+        if (instance == null) return null;
+        net.minecraft.advancements.CriterionTrigger<?> made = MADE_BY.get(instance);
+        if (made != null) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(made);
+        // a vanilla condition is nested in its trigger's class: the one registered trigger of that class (several triggers share a class: no answer)
+        Class<?> triggerClass = instance.getClass().getEnclosingClass();
+        if (triggerClass == null) return null;
+        ResourceLocation found = null;
+        for (var e : net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.entrySet()) {
+            if (e.getValue().getClass() != triggerClass) continue;
+            if (found != null) return null;
+            found = e.getKey().location();
+        }
+        return found;
+    }
+
+    /** The trigger of each condition a 1.21.1 factory made as a {@code Criterion} that a legacy call got back as the bare condition ({@link #condition}). */
+    private static final java.util.Map<CriterionTriggerInstance, net.minecraft.advancements.CriterionTrigger<?>> MADE_BY =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** A 1.21.1 factory's {@code Criterion} as the 1.20.1 factory's bare condition; its trigger is remembered for {@link #newCriterion}. */
+    static <T extends CriterionTriggerInstance> T condition(net.minecraft.advancements.Criterion<T> criterion) {
+        MADE_BY.put(criterion.triggerInstance(), criterion.trigger());
+        return criterion.triggerInstance();
+    }
+
+    /**
+     * The {@code =post} helper of the trigger factory rows ({@code mc-calls.tsv}): a 1.21.1 factory's {@code Criterion} as the condition the 1.20.1 factory
+     * returned, its trigger remembered for {@link #newCriterion}.
+     */
+    public static Object conditionOf(net.minecraft.advancements.Criterion<?> criterion) {
+        return condition(criterion);
+    }
+
+    /** {@code ConsumeItemTrigger.TriggerInstance.usedItem(ItemPredicate)}: 1.21.1 only has the builder and item forms; the same condition, any player. */
+    public static net.minecraft.advancements.critereon.ConsumeItemTrigger.TriggerInstance usedItem(ItemPredicate item) {
+        var condition = new net.minecraft.advancements.critereon.ConsumeItemTrigger.TriggerInstance(Optional.empty(), Optional.ofNullable(item));
+        MADE_BY.put(condition, net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM);
+        return condition;
+    }
+
+    /** {@code ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(location, tool)}: returned the condition in 1.20.1, a {@code Criterion} in 1.21.1. */
+    public static net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance itemUsedOnBlock(
+            net.minecraft.advancements.critereon.LocationPredicate.Builder location, ItemPredicate.Builder tool) {
+        return condition(net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(location, tool));
     }
 
     /**
@@ -128,37 +171,42 @@ public final class Round6Compat {
         return trim.outerTexture(ArmorCompat.holder(material));
     }
 
-    /**
-     * {@code RecipeManager.recipes} (field read): recipes by type and id, the shape 1.20.1 kept. A copy: the recipes are the 1.21.1 objects (holders
-     * unwrapped), so a mod changes the manager through {@link #setRecipes}.
-     */
+    /** {@code RecipeManager.recipes} (field read): recipes by type and id, the shape 1.20.1 kept, written through to the manager ({@link LegacyRecipeMaps}). */
     public static java.util.Map<net.minecraft.world.item.crafting.RecipeType<?>, java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>> recipes(
             net.minecraft.world.item.crafting.RecipeManager manager) {
-        java.util.Map<net.minecraft.world.item.crafting.RecipeType<?>, java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>> out = new java.util.HashMap<>();
-        for (net.minecraft.world.item.crafting.RecipeHolder<?> h : manager.getRecipes()) {
-            out.computeIfAbsent(h.value().getType(), t -> new java.util.LinkedHashMap<>()).put(h.id(), h.value());
-            RecipeCompat.rememberId(h.value(), h.id());
-        }
-        return out;
+        return LegacyRecipeMaps.recipes(manager);
     }
 
-    /** {@code RecipeManager.recipes = map} (field write): the manager takes exactly these recipes. */
+    /**
+     * {@code RecipeManager.recipes = map} (field write): the manager takes exactly these recipes. 1.20.1 kept the map as it was given, so an entry under a
+     * null key (a recipe a mod keyed by a {@code getId()} that had no answer) sat there unused; 1.21.1's holders need an id, so such an entry is keyed by
+     * the recipe's own id when it has one and otherwise left out with a warning, instead of failing the whole data load.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setRecipes(net.minecraft.world.item.crafting.RecipeManager manager, java.util.Map map) {
         java.util.List<net.minecraft.world.item.crafting.RecipeHolder<?>> holders = new java.util.ArrayList<>();
+        int dropped = 0;
+        String first = null;
         for (Object byId : map.values()) {
             for (Object e : ((java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>) byId).entrySet()) {
                 java.util.Map.Entry<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> entry = (java.util.Map.Entry) e;
-                if (entry.getKey() == null || entry.getValue() == null) {
-                    // a recipe a mod put in without an id (its getId() found none): 1.21.1 cannot hold it; counted, the others still load
-                    Object r = entry.getValue();
+                ResourceLocation id = entry.getKey();
+                net.minecraft.world.item.crafting.Recipe<?> recipe = entry.getValue();
+                if (id == null && recipe != null) id = RecipeCompat.getId(recipe);
+                if (id == null || id == RecipeCompat.UNKNOWN_ID || recipe == null) {
+                    // a recipe a mod put in without an id its getId() can answer: 1.21.1 cannot hold it; counted, the others still load
+                    if (first == null) first = recipe == null ? "null" : recipe.getClass().getName();
+                    dropped++;
                     org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_RECIPE,
-                            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.OTHER, "recipe without id: " + (r == null ? "null" : r.getClass().getName()),
+                            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.OTHER, "recipe without id: " + (recipe == null ? "null" : recipe.getClass().getName()),
                             "a mod put a recipe into the recipe manager's map without an id; left out");
                     continue;
                 }
-                holders.add(new net.minecraft.world.item.crafting.RecipeHolder(entry.getKey(), entry.getValue()));
+                holders.add(new net.minecraft.world.item.crafting.RecipeHolder(id, recipe));
             }
+        }
+        if (dropped > 0) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").warn("{} recipe(s) handed to the recipe manager without an id were left out (first: {})", dropped, first);
         }
         manager.replaceRecipes(holders);
     }
@@ -167,6 +215,12 @@ public final class Round6Compat {
      * {@code RecipeManager.fromJson(id, json)} (static): the recipe of a JSON file, through the recipe codec (every registered serializer, vanilla and
      * mod). A recipe nested in another one (Botania's gog_alternation) is still in the 1.20.1 form, so its result is read as the 1.21.1 stack first. Needs the running server's registries; throws {@code JsonParseException} on a bad file as before.
      */
+    /** Forge's {@code RecipeManager.fromJson(id, json, context)} (Create's sequenced assembly reads its nested steps with it): the same as without the context. */
+    public static net.minecraft.world.item.crafting.Recipe<?> recipeFromJson(ResourceLocation id, com.google.gson.JsonObject json,
+            net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
+        return recipeFromJson(id, json);
+    }
+
     public static net.minecraft.world.item.crafting.Recipe<?> recipeFromJson(ResourceLocation id, com.google.gson.JsonObject json) {
         // the server is not "current" yet while its first data load runs (a mod's nested recipe, Botania's gog_alternation, reads its base recipe then): the
         // registries the data load itself works with are the ones the migration context remembers
@@ -293,6 +347,19 @@ public final class Round6Compat {
     }
 
     /** The mixin accessor {@code WorldGenRegion.structureManager}: the field is gone, the structure manager of the region's level is the same object. */
+    /**
+     * The accessor of Forge's {@code StrictNBTIngredient.stack}: the stack of a 1.20.1 subclass (moved onto {@code LegacyStrictNBTIngredient}), else the first
+     * item of the ingredient ({@code StrictNBTIngredient.of} makes a native data-component ingredient of one stack), else empty.
+     */
+    public static net.minecraft.world.item.ItemStack strictIngredientStack(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyStrictNBTIngredient l) return l.stack;
+        if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i) {
+            net.minecraft.world.item.ItemStack[] items = i.getItems();
+            if (items.length > 0) return items[0];
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
     public static net.minecraft.world.level.StructureManager worldGenRegionStructureManager(Object region) {
         return ((net.minecraft.server.level.WorldGenRegion) region).getLevel().structureManager();
     }

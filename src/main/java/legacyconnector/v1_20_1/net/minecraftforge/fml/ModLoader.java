@@ -76,4 +76,27 @@ public final class ModLoader {
     public boolean hasErrors() {
         return net.neoforged.fml.ModLoader.hasErrors();
     }
+
+    /** Forge 1.20.1's loading states in the order they complete (the state names mods pass to {@link #hasCompletedState}). */
+    static final java.util.List<String> STATES = java.util.List.of("CONSTRUCT", "CREATE_REGISTRIES", "OBJECT_HOLDERS", "INJECT_CAPABILITIES",
+            "UNFREEZE_DATA", "LOAD_REGISTRIES", "CONFIG_LOAD", "COMMON_SETUP", "SIDED_SETUP", "ENQUEUE_IMC", "PROCESS_IMC", "COMPLETE", "FREEZE_DATA",
+            "NETWORK_LOCK");
+
+    /** How many of {@link #STATES} have completed, moved forward by the native lifecycle events ({@code Forge1201Runtime}). */
+    private static volatile int completed;
+
+    /** The layer's lifecycle listeners: every state up to and including {@code state} has completed. */
+    public static void completed(String state) {
+        int i = STATES.indexOf(state) + 1;
+        if (i > completed) completed = i;
+    }
+
+    /**
+     * {@code ModLoader.get().hasCompletedState("LOAD_REGISTRIES")} (Moonlight loads its configs at once when the registries are in, or queues them). An unknown
+     * name answers false, as Forge's did.
+     */
+    public boolean hasCompletedState(String state) {
+        int i = STATES.indexOf(state);
+        return i >= 0 && i < completed;
+    }
 }

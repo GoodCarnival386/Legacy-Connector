@@ -110,6 +110,42 @@ public final class PackResources1192 {
         }
     }
 
+    private static volatile java.lang.reflect.Field fallbackType;
+
+    /**
+     * 1.19.2's {@code FallbackResourceManager.createResourceGetter(id, pack)} (removed in 1.19.3; a mod reaches it through an {@code @Invoker}, Repurposed
+     * Structures reading every pack's copy of a file): a supplier that opens {@code id} in {@code pack} for the manager's pack type, failing as 1.19.2 did
+     * (FileNotFoundException on open) when the pack lacks it.
+     */
+    public static IoSupplier<InputStream> createResourceGetter(net.minecraft.server.packs.resources.FallbackResourceManager manager, ResourceLocation id,
+            PackResources pack) {
+        PackType type = typeOf(manager);
+        return () -> {
+            IoSupplier<InputStream> supplier = pack.getResource(type, id);
+            if (supplier == null) throw new FileNotFoundException(id.toString());
+            return supplier.get();
+        };
+    }
+
+    private static PackType typeOf(net.minecraft.server.packs.resources.FallbackResourceManager manager) {
+        try {
+            java.lang.reflect.Field f = fallbackType;
+            if (f == null) {
+                for (java.lang.reflect.Field c : net.minecraft.server.packs.resources.FallbackResourceManager.class.getDeclaredFields()) {
+                    if (c.getType() == PackType.class && !java.lang.reflect.Modifier.isStatic(c.getModifiers())) {
+                        c.setAccessible(true);
+                        f = c;
+                    }
+                }
+                fallbackType = f;
+            }
+            if (f != null && f.get(manager) instanceof PackType type) return type;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // the server's data is what such mods read
+        }
+        return PackType.SERVER_DATA;
+    }
+
     /**
      * {@code FallbackResourceManager.fallbacks} (1.19.2: the packs; 1.19.3 made it a list of the manager's own pack entries, which carry a filter): the
      * packs in the same order. A copy: what a mod adds to it does not reach the manager.
@@ -118,27 +154,14 @@ public final class PackResources1192 {
         return manager.listPacks().toList();
     }
 
-    private static java.lang.reflect.Field fallbackType;
-
     /**
      * {@code FallbackResourceManager.getWrappedResource(location, pack)} (protected until 1.19.2, gone in 1.19.3): the resource of the manager's pack type
      * opened from that pack; {@link java.io.FileNotFoundException} when the pack has none, as the pack's own lookup threw then.
      */
-    public static java.io.InputStream getWrappedResource(net.minecraft.server.packs.resources.FallbackResourceManager manager, net.minecraft.resources.ResourceLocation location,
-            net.minecraft.server.packs.PackResources pack) throws java.io.IOException {
-        net.minecraft.server.packs.PackType type;
-        try {
-            if (fallbackType == null) {
-                java.lang.reflect.Field f = net.minecraft.server.packs.resources.FallbackResourceManager.class.getDeclaredField("type");
-                f.setAccessible(true);
-                fallbackType = f;
-            }
-            type = (net.minecraft.server.packs.PackType) fallbackType.get(manager);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            type = net.minecraft.server.packs.PackType.SERVER_DATA;
-        }
-        net.minecraft.server.packs.resources.IoSupplier<java.io.InputStream> in = pack.getResource(type, location);
-        if (in == null) throw new java.io.FileNotFoundException(location + " in " + pack.packId());
+    public static InputStream getWrappedResource(net.minecraft.server.packs.resources.FallbackResourceManager manager, ResourceLocation location,
+            PackResources pack) throws java.io.IOException {
+        IoSupplier<InputStream> in = pack.getResource(typeOf(manager), location);
+        if (in == null) throw new FileNotFoundException(location + " in " + pack.packId());
         return in.get();
     }
 }

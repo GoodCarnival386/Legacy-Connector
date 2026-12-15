@@ -136,8 +136,9 @@ class Stage1192ChainTest {
 
     /** ATM7 run 91: Repurposed Structures' own registry extends 1.18.2's abstract WritableRegistry and implements all of it. */
     @Test
-    void aClassExtendingWritableRegistryBecomesAMappedRegistryWithoutItsOwnStorageMethods() {
-        String old = "net/minecraft/core/WritableRegistry", now = "net/minecraft/core/MappedRegistry";
+    void aClassExtendingRegistryBecomesAMappedRegistryWithoutItsOwnStorageMethods() {
+        // WritableRegistry has its own successor (LegacyWritableRegistry1192, which keeps a mod's 1.19.2 register override); the abstract Registry has this one
+        String old = "net/minecraft/core/Registry", now = "net/minecraft/core/MappedRegistry";
         assertEquals(now, StageInterfaces.successors("1.19.2").get(old));
         ClassNode node = new ClassNode();
         node.version = Opcodes.V17;
@@ -188,6 +189,42 @@ class Stage1192ChainTest {
     }
 
     @Test
+    void aMethodReferenceToTheOldSuperClassNamesTheReceiversInterface() {
+        // Registry.BLOCK::getOrCreateTag: javac names MappedRegistry (the declaring class), the captured receiver is a DefaultedRegistry
+        String desc = "(Lnet/minecraft/tags/TagKey;)Lnet/minecraft/core/HolderSet$Named;";
+        Handle metafactory = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", "()V", false);
+        Handle ref = new Handle(Opcodes.H_INVOKEVIRTUAL, "net/minecraft/core/MappedRegistry", "getOrCreateTag", desc, false);
+        InvokeDynamicInsnNode bound = new InvokeDynamicInsnNode("apply", "(Lnet/minecraft/core/DefaultedRegistry;)Ljava/util/function/Function;",
+                metafactory, Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), ref, Type.getType(desc));
+        // unbound: the receiver is the first parameter of the function
+        InvokeDynamicInsnNode unbound = new InvokeDynamicInsnNode("apply", "()Ljava/util/function/BiFunction;", metafactory,
+                Type.getType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"), ref,
+                Type.getType("(Lnet/minecraft/core/DefaultedRegistry;Lnet/minecraft/tags/TagKey;)Lnet/minecraft/core/HolderSet$Named;"));
+        // a receiver typed as the class itself stays as it is
+        InvokeDynamicInsnNode own = new InvokeDynamicInsnNode("apply", "(Lnet/minecraft/core/MappedRegistry;)Ljava/util/function/Function;",
+                metafactory, Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), ref, Type.getType(desc));
+        ClassNode node = new ClassNode();
+        node.name = "x/Serializer";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "()V", null, null);
+        m.instructions.add(bound);
+        m.instructions.add(unbound);
+        m.instructions.add(own);
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(m);
+        assertEquals(2, StageInterfaces.apply(node, "1.19.2"));
+        for (InvokeDynamicInsnNode indy : List.of(bound, unbound)) {
+            Handle fixed = (Handle) indy.bsmArgs[1];
+            assertEquals(Opcodes.H_INVOKEINTERFACE, fixed.getTag());
+            assertEquals("net/minecraft/core/DefaultedRegistry", fixed.getOwner());
+            assertEquals("getOrCreateTag", fixed.getName());
+            assertEquals(desc, fixed.getDesc());
+            assertTrue(fixed.isInterface());
+        }
+        assertSame(ref, own.bsmArgs[1]);
+        assertEquals(0, StageInterfaces.apply(node, "1.19.2"));   // idempotent
+    }
+
+    @Test
     void aClassExtendingCraftingContainerExtendsTransientCraftingContainer() {
         String old = "net/minecraft/world/inventory/CraftingContainer";
         String now = "net/minecraft/world/inventory/TransientCraftingContainer";
@@ -214,6 +251,26 @@ class Stage1192ChainTest {
         assertEquals(Opcodes.INVOKEINTERFACE, get.getOpcode());   // a call on the old type itself is an interface call
         assertTrue(get.itf);
         assertEquals(0, StageInterfaces.apply(node, "1.19.2"));   // idempotent
+    }
+
+    @Test
+    void aClassExtendingWritableRegistryExtendsTheWorkingStandIn() {
+        String old = "net/minecraft/core/WritableRegistry";
+        String now = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyWritableRegistry1192";
+        String desc = "(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;)V";
+        assertEquals(now, StageInterfaces.successors("1.19.2").get(old));
+        ClassNode node = new ClassNode();
+        node.name = "x/MyRegistry";
+        node.superName = old;
+        MethodNode init = new MethodNode(0, "<init>", desc, null, null);
+        MethodInsnNode superInit = new MethodInsnNode(Opcodes.INVOKESPECIAL, old, "<init>", desc, false);
+        init.instructions.add(superInit);
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(init);
+        StageInterfaces.apply(node, "1.19.2");
+        assertEquals(now, node.superName);
+        assertEquals(now, superInit.owner);
+        assertFalse(superInit.itf);
     }
 
     @Test

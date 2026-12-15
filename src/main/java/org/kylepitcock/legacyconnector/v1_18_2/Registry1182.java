@@ -82,6 +82,8 @@ public final class Registry1182 {
         org.kylepitcock.legacyconnector.v1_19_2.migrate.DataRegisters1192.install(layerBus);
         // 1.19.2 command arguments that need the build context of the command registration (Commands1192)
         org.kylepitcock.legacyconnector.v1_19_2.migrate.Commands1192.install();
+        // names block items without a block (a registry walk in a mod fails on them without an id)
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.BlockItemCheck1201.install(layerBus);
         org.kylepitcock.legacyconnector.v1_18_2.world.structure.Structures1182.install(layerBus);
     }
 
@@ -235,5 +237,29 @@ public final class Registry1182 {
      */
     public static void afterDispatch(java.util.function.Consumer<Object> hook) {
         AFTER_DISPATCH.add(hook);
+    }
+
+    /**
+     * A 1.18.2-or-older mod's {@code instanceof IForgeRegistryEntry} (Forge 41 removed the interface): whether {@code value} is an entry of a registry.
+     * Blocks and items always are (Forge 40's classes implemented it); any other value is one when a built-in registry holds it.
+     */
+    public static boolean isRegistryEntry(Object value) {
+        if (value == null) return false;
+        if (value instanceof net.minecraft.world.level.block.Block || value instanceof net.minecraft.world.item.Item) return true;
+        if (value instanceof CharSequence || value instanceof Number || value instanceof net.minecraft.world.item.ItemStack
+                || value instanceof net.minecraft.world.item.crafting.Ingredient || value.getClass().isArray()) return false;
+        for (net.minecraft.core.Registry<?> registry : net.minecraft.core.registries.BuiltInRegistries.REGISTRY) {
+            if (contains(registry, value)) return true;
+        }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> boolean contains(net.minecraft.core.Registry<T> registry, Object value) {
+        try {
+            return registry.getResourceKey((T) value).isPresent();
+        } catch (ClassCastException e) {
+            return false;
+        }
     }
 }

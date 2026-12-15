@@ -443,7 +443,96 @@ public final class MiscCompat {
     // ------------------------------------------------------------------ ingredients
 
     public static Ingredient ingredientFromJson(JsonElement json) {
-        return Ingredient.CODEC.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+        try {
+            return parseIngredient(json, Ingredient.CODEC);
+        } catch (RuntimeException e) {
+            Ingredient legacy = legacyTypedIngredient(json);
+            if (legacy != null) return legacy;
+            throw e;
+        }
+    }
+
+    /**
+     * An ingredient of a type a 1.20.1 mod registered ({@code CraftingHelper.register}) read by its own serializer, as Forge's {@code Ingredient.fromJson}
+     * did. NeoForge's codec refuses one that is empty when it is read (an exclusion of a tag: data loaders run before the reload binds the tags, and
+     * Forge resolved the tag on first use, not while parsing); null when the JSON names no such type or the serializer fails too.
+     */
+    private static Ingredient legacyTypedIngredient(JsonElement json) {
+        if (json == null || !json.isJsonObject() || !json.getAsJsonObject().has("type")) return null;
+        try {
+            var serializer = legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.mcc$serializer(
+                    ResourceLocation.tryParse(json.getAsJsonObject().get("type").getAsString()));
+            return serializer == null ? null : serializer.parse(json.getAsJsonObject());
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * A 1.20.1 ingredient JSON through a 1.21.1 ingredient codec; Forge's NBT ingredients ({@code forge:nbt}, {@code forge:partial_nbt}, which the data
+     * converter's id mapping writes as {@code neoforge:...} in the original JSON a hosted serializer reads) are not 1.21.1 types and become data
+     * component ingredients ({@link #legacyNbtIngredient}), also inside an array.
+     */
+    public static Ingredient parseIngredient(JsonElement json, com.mojang.serialization.Codec<Ingredient> codec) {
+        Ingredient nbt = legacyNbtIngredient(json);
+        if (nbt != null) return nbt;
+        if (json != null && json.isJsonArray()) {
+            boolean anyNbt = false;
+            for (JsonElement e : json.getAsJsonArray()) anyNbt |= nbtIngredientType(e) != null;
+            if (anyNbt) {
+                List<Ingredient> parts = new ArrayList<>();
+                for (JsonElement e : json.getAsJsonArray()) parts.add(parseIngredient(e, Ingredient.CODEC_NONEMPTY));
+                return net.neoforged.neoforge.common.crafting.CompoundIngredient.of(parts.toArray(Ingredient[]::new));
+            }
+        }
+        return codec.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    /** True for strict, false for partial NBT matching, null when the JSON is no Forge NBT ingredient. */
+    static Boolean nbtIngredientType(JsonElement json) {
+        if (json == null || !json.isJsonObject() || !(json.getAsJsonObject().get("type") instanceof com.google.gson.JsonPrimitive p) || !p.isString()) return null;
+        return switch (p.getAsString()) {
+            case "forge:nbt", "neoforge:nbt", "forge:strict_nbt", "neoforge:strict_nbt" -> Boolean.TRUE;
+            case "forge:partial_nbt", "neoforge:partial_nbt" -> Boolean.FALSE;
+            default -> null;
+        };
+    }
+
+    /**
+     * Forge's NBT ingredient ({@code {"type": "forge:nbt", "item": id, "nbt": {..} or "{snbt}"}}, partial: {@code "items": [..]}) as a NeoForge data
+     * component ingredient: the item's stack with that NBT set the way a hosted mod sets it ({@link ItemStackNbt#setTag}), matched by the components that
+     * NBT sets. APPROXIMATION: also for Forge's strict {@code nbt} (a strict data component match also compares the components {@code setTag} removes,
+     * which a stack the mod made carries as removals and the ingredient's stack does not, so it never matched), and custom data is compared as a whole.
+     * Null when the JSON is no NBT ingredient.
+     */
+    public static Ingredient legacyNbtIngredient(JsonElement json) {
+        Boolean strict = nbtIngredientType(json);
+        if (strict == null) return null;
+        com.google.gson.JsonObject o = json.getAsJsonObject();
+        List<Item> items = new ArrayList<>();
+        JsonElement names = o.has("item") ? o.get("item") : o.get("items");
+        if (names != null && names.isJsonArray()) {
+            for (JsonElement n : names.getAsJsonArray()) items.add(nbtIngredientItem(n));
+        } else if (names != null) {
+            items.add(nbtIngredientItem(names));
+        }
+        if (items.isEmpty()) throw new com.google.gson.JsonSyntaxException("An NBT ingredient needs an item");
+        CompoundTag tag = o.has("nbt") ? legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getNBT(o.get("nbt")) : new CompoundTag();
+        List<Ingredient> parts = new ArrayList<>();
+        for (Item item : items) {
+            ItemStack stack = new ItemStack(item);
+            ItemStackNbt.setTag(stack, tag.copy());
+            var components = net.minecraft.core.component.PatchedDataComponentMap.fromPatch(net.minecraft.core.component.DataComponentMap.EMPTY, stack.getComponentsPatch());
+            parts.add(net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.allOf(components), item));
+        }
+        return parts.size() == 1 ? parts.get(0) : net.neoforged.neoforge.common.crafting.CompoundIngredient.of(parts.toArray(Ingredient[]::new));
+    }
+
+    private static Item nbtIngredientItem(JsonElement name) {
+        String id = name.isJsonObject() && name.getAsJsonObject().has("item") ? name.getAsJsonObject().get("item").getAsString() : name.getAsString();
+        Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(id)).orElse(null);
+        if (item == null || item == net.minecraft.world.item.Items.AIR) throw new com.google.gson.JsonSyntaxException("Unknown item '" + id + "'");
+        return item;
     }
 
     /**
@@ -629,6 +718,8 @@ public final class MiscCompat {
      */
     @SuppressWarnings("unchecked")
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
+        // the deferred register whose supplier this is registers the value right after (a second registration fails on 1.21.1)
+        if (legacyconnector.v1_20_1.ForgeApi1201.suppliedByDeferredRegister(registry, id)) return value;
         // a legacy Codec registered into a host registry that holds MapCodecs since 1.20.5 (biome sources, chunk generators): the map codec is
         // registered, as on the DeferredRegister path (ForgeApi1201.legacyCodecValue); the caller gets back what it passed
         Object stored = registry == null ? value : legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(registry.key(), value);
@@ -836,6 +927,17 @@ public final class MiscCompat {
         return builder.build().fixer();
     }
 
+    /**
+     * {@code DataFixerBuilder.buildOptimized(types, executor)} (Datafixer Upper 6): 8 builds a result holding the fixer, and its {@code optimize} starts the
+     * same background rule optimisation for those types. No set (null: mods that ran with a lazy-DFU mod, which never read it) optimises nothing.
+     */
+    public static com.mojang.datafixers.DataFixer buildOptimized(com.mojang.datafixers.DataFixerBuilder builder,
+            java.util.Set<com.mojang.datafixers.DSL.TypeReference> types, java.util.concurrent.Executor executor) {
+        com.mojang.datafixers.DataFixerBuilder.Result result = builder.build();
+        if (types != null && !types.isEmpty()) result.optimize(types, executor);
+        return result.fixer();
+    }
+
     /** Minecraft 1.20.1's data version. */
     static final int DATA_VERSION_1201 = 3465;
 
@@ -852,6 +954,13 @@ public final class MiscCompat {
 
     /** {@code new ShapedRecipe(id, group, category, width, height, ingredients, result)}: the shape is a pattern object now. */
     public static net.minecraft.world.item.crafting.ShapedRecipePattern pattern(int width, int height, NonNullList<Ingredient> ingredients) {
+        // 1.21.1's pattern reads width x height ingredients when it is made; 1.20.1's shaped recipe took any list (a recipe that overrides
+        // getIngredients/matches and fills its own list later passed an empty one: Index 0 out of bounds). A short list is padded with empty ingredients.
+        if (ingredients.size() < width * height) {
+            NonNullList<Ingredient> padded = NonNullList.withSize(width * height, Ingredient.EMPTY);
+            for (int i = 0; i < ingredients.size(); i++) padded.set(i, ingredients.get(i));
+            ingredients = padded;
+        }
         return new net.minecraft.world.item.crafting.ShapedRecipePattern(width, height, ingredients, java.util.Optional.empty());
     }
 
@@ -1087,6 +1196,35 @@ public final class MiscCompat {
         return ingredient;
     }
 
+    private static final java.lang.reflect.Field TEMPT_ITEMS = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+            net.minecraft.world.entity.ai.goal.TemptGoal.class, "items");
+    private static final java.util.Map<java.util.function.Predicate<?>, Ingredient> TEMPT_INGREDIENTS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * 1.20.1 {@code TemptGoal.items}, an {@link Ingredient} then, a {@code Predicate<ItemStack>} in 1.21.1 (vanilla animals tempt with a lambda over an
+     * item tag). A goal built from an ingredient answers it; otherwise the ingredient of every item the predicate accepts (computed once per predicate).
+     * A mod that read the field to test an item (what breeds or tempts this animal) failed with a ClassCastException on each vanilla animal.
+     */
+    @SuppressWarnings("unchecked")
+    public static Ingredient temptItems(net.minecraft.world.entity.ai.goal.TemptGoal goal) {
+        Object items;
+        try {
+            items = TEMPT_ITEMS.get(goal);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+        if (items instanceof Ingredient ingredient) return ingredient;
+        if (!(items instanceof java.util.function.Predicate<?> predicate)) return Ingredient.EMPTY;
+        java.util.function.Predicate<ItemStack> test = (java.util.function.Predicate<ItemStack>) predicate;
+        return TEMPT_INGREDIENTS.computeIfAbsent(predicate, k -> {
+            net.minecraft.world.level.ItemLike[] accepted = BuiltInRegistries.ITEM.stream()
+                    .filter(item -> item != net.minecraft.world.item.Items.AIR && test.test(new ItemStack(item)))
+                    .toArray(net.minecraft.world.level.ItemLike[]::new);
+            return accepted.length == 0 ? Ingredient.EMPTY : Ingredient.of(accepted);
+        });
+    }
+
     public static net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings setKeepLiquids(
             net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings settings, boolean keep) {
         return settings.setLiquidSettings(keep ? net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING
@@ -1288,5 +1426,36 @@ public final class MiscCompat {
      */
     public static net.minecraft.world.food.FoodProperties foodOf(LivingEntity entity, ItemStack stack) {
         return stack.getFoodProperties(entity);
+    }
+
+    /** The 1.20.1 value of {@code RealmsPlayerScreen.OPTIONS_BACKGROUND}, which 1.21.1 removed (its realms screens draw the shared menu background). */
+    public static final ResourceLocation LEGACY_REALMS_OPTIONS_BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/options_background.png");
+
+    private static volatile ResourceLocation realmsOptionsBackground = LEGACY_REALMS_OPTIONS_BACKGROUND;
+
+    /** {@code RealmsPlayerScreen.OPTIONS_BACKGROUND} read through a mixin accessor: the value last set, else the 1.20.1 one. */
+    public static ResourceLocation realmsOptionsBackground() {
+        return realmsOptionsBackground;
+    }
+
+    /**
+     * {@code RealmsPlayerScreen.OPTIONS_BACKGROUND = x} through a mixin accessor (Cumulus applies a menu theme's background and the vanilla value back): kept
+     * for reads, but 1.21.1 draws nothing from it, so another background is a loss, counted once on the mod that set it.
+     */
+    public static void setRealmsOptionsBackground(ResourceLocation texture) {
+        realmsOptionsBackground = texture == null ? LEGACY_REALMS_OPTIONS_BACKGROUND : texture;
+        if (texture != null && !LEGACY_REALMS_OPTIONS_BACKGROUND.equals(texture))
+            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
+                    texture.getNamespace(), "RealmsPlayerScreen.OPTIONS_BACKGROUND", "1.21.1 realms screens draw the shared menu background; " + texture + " is not shown");
+    }
+
+    /** 1.20.1's {@code ConcretePowderBlock.concrete} (the state the powder turns into in water): 1.21.1 keeps the Block, whose default state 1.20.1 stored. */
+    public static net.minecraft.world.level.block.state.BlockState concretePowderSolid(net.minecraft.world.level.block.ConcretePowderBlock block) {
+        return block.concrete.defaultBlockState();
+    }
+
+    /** An item where 1.21.1 takes its registry holder (the {@code LootItem} constructor). */
+    public static net.minecraft.core.Holder<net.minecraft.world.item.Item> itemHolder(net.minecraft.world.item.Item item) {
+        return item.builtInRegistryHolder();
     }
 }

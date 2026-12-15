@@ -82,6 +82,14 @@ class Mc1192JarsTest {
     }
 
     @Test
+    void forge43WithoutMinecraftRangeButALaterNameOrApiIsNot() throws IOException {
+        // a 1.20.1 jar that kept its template's Forge [43,) and names no Minecraft version (Baubley Heart Canisters 1.20.1)
+        assertNull(inspect(jar("bhc-1.20.1-1.1.1.jar", toml("[43,)", "[43,)", null), null)).sourceVersion);
+        // or one whose classes use API added in 1.19.3 (the creative tab builder)
+        assertNull(inspect(jar("k.jar", toml("[43,)", "[43,)", null), "net/minecraft/world/item/CreativeModeTab$Builder")).sourceVersion);
+    }
+
+    @Test
     void the120JarsStay120Jars() throws IOException {
         LegacyJar j = inspect(jar("f.jar", toml("[47,)", "[47,)", "[1.20.1,1.21)"), null));
         assertEquals(LegacyVersion.V1_20_1, j.version);

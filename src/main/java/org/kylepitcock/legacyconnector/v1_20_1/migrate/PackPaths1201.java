@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
@@ -25,7 +26,18 @@ public final class PackPaths1201 {
     private static final Map<String, String> TAGS = Map.of("block", "blocks", "item", "items", "fluid", "fluids", "entity_type", "entity_types",
             "game_event", "game_events", "function", "functions");
 
+    /**
+     * The location each resource handed out here was asked for by: up to 1.18.2 a {@code Resource} knew its location ({@code getLocation()}), the
+     * 1.19+ class does not. Weak keys (a resource is a pack entry the mod drops after reading); identity, {@code Resource} keeps {@code Object.equals}.
+     */
+    private static final Map<Resource, ResourceLocation> LOCATIONS = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
     private PackPaths1201() {}
+
+    /** The location a resource from {@link #getResource}/{@link #getResourceStack} was asked for by, or null for one that came another way. */
+    public static ResourceLocation locationOf(Resource resource) {
+        return LOCATIONS.get(resource);
+    }
 
     /** A 1.21.1 data path in the 1.20.1 spelling. */
     static String toLegacy(String path) {
@@ -63,6 +75,14 @@ public final class PackPaths1201 {
         return path;
     }
 
+    /**
+     * A mixin's shadow of {@code TagLoader.directory} (loader {@code ShadowFieldValues1201}): the 1.20.1 spelling ({@code "tags/items"}), which the
+     * mixin compares against; other directories (a mod's own registry, {@code "tags/my_registry"}) are unchanged.
+     */
+    public static String legacyTagDirectory(String directory) {
+        return directory == null ? null : toLegacy(directory);
+    }
+
     public static ResourceLocation location(PackType type, ResourceLocation loc) {
         return type == PackType.SERVER_DATA ? ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath())) : loc;
     }
@@ -87,9 +107,33 @@ public final class PackPaths1201 {
         ResourceLocation modern = modern(loc);
         if (modern != null) {
             Optional<Resource> found = provider.getResource(modern);
-            if (found.isPresent()) return found;
+            if (found.isPresent()) return remember(found.map(r -> legacyRecipe(loc, r)), loc);
         }
-        return provider.getResource(loc);
+        return remember(provider.getResource(loc), loc);
+    }
+
+    /**
+     * A recipe file the mod asked for under the 1.20.1 folder ({@code recipes/}): the data converter wrote it in the 1.21.1 shape ({@code result.id}),
+     * the mod parses it itself in the shape it wrote (a library reading a recipe as a template for its generated ones reads {@code result.item}).
+     * The file is handed over in that shape ({@link RecipeCompat#legacyFile}); a file that is not JSON is handed over unchanged.
+     */
+    static Resource legacyRecipe(ResourceLocation asked, Resource found) {
+        if (!asked.getPath().startsWith("recipes/") || !asked.getPath().endsWith(".json")) return found;
+        return new Resource(found.source(), () -> {
+            byte[] bytes;
+            try (InputStream in = found.open()) {
+                bytes = in.readAllBytes();
+            }
+            try {
+                com.google.gson.JsonElement json = com.google.gson.JsonParser.parseString(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                if (json instanceof com.google.gson.JsonObject o) {
+                    bytes = RecipeCompat.legacyFile(o).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                }
+            } catch (RuntimeException notJson) {
+                // handed over as it is
+            }
+            return new java.io.ByteArrayInputStream(bytes);
+        }, found::metadata);
     }
 
     /** {@code ResourceProvider.getResourceOrThrow(location)}: the exception names the location as the mod asked for it. */
@@ -107,9 +151,19 @@ public final class PackPaths1201 {
         ResourceLocation modern = modern(loc);
         if (modern != null) {
             List<Resource> found = manager.getResourceStack(modern);
-            if (!found.isEmpty()) return found;
+            if (!found.isEmpty()) return remember(found.stream().map(r -> legacyRecipe(loc, r)).toList(), loc);
         }
-        return manager.getResourceStack(loc);
+        return remember(manager.getResourceStack(loc), loc);
+    }
+
+    private static Optional<Resource> remember(Optional<Resource> resource, ResourceLocation loc) {
+        resource.ifPresent(r -> LOCATIONS.put(r, loc));
+        return resource;
+    }
+
+    private static List<Resource> remember(List<Resource> resources, ResourceLocation loc) {
+        for (Resource r : resources) LOCATIONS.put(r, loc);
+        return resources;
     }
 
     public static PackResources.ResourceOutput output(PackType type, PackResources.ResourceOutput out) {

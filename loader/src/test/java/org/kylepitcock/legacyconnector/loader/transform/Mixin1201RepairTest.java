@@ -337,6 +337,29 @@ class Mixin1201RepairTest implements Opcodes {
         assertTrue(st.repair.notes.stream().anyMatch(s -> s.contains("GoneMixin.onGone") && s.contains("dropped") && s.contains("noSuchMethodInAnyMinecraft")), st.repair.notes.toString());
     }
 
+    /**
+     * A name-only {@code @Inject} at RETURN whose handler reads the 1.20.1 return type ({@code CallbackInfoReturnable<PathPackResources>}) into a method
+     * that now returns an unrelated type ({@code Pack.ResourcesSupplier}): the handler's cast would fail inside the target, so it is dropped alone.
+     */
+    @Test
+    void injectionReadingAReturnTypeThatChangedIsDropped() {
+        String loader = "net/neoforged/neoforge/resource/ResourcePackLoader";
+        String info = "Lnet/neoforged/neoforgespi/language/IModFileInfo;";
+        ClassNode n = mixin("m/PackLoaderMixin", loader);
+        MethodNode stale = handler(n, "onCreate", "(" + info + CIR + ")V");
+        stale.access |= ACC_STATIC;
+        stale.signature = "(" + info + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Llegacyconnector/v1_20_1/net/minecraftforge/resource/PathPackResources;>;)V";
+        injector(stale, INJECT, "createPackForMod", "RETURN", null);
+        MethodNode fits = handler(n, "onCreateFits", "(" + info + CIR + ")V");
+        fits.access |= ACC_STATIC;
+        fits.signature = "(" + info + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/server/packs/repository/Pack$ResourcesSupplier;>;)V";
+        injector(fits, INJECT, "createPackForMod", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertFalse(n.methods.contains(stale), "the handler reading the old return type is removed");
+        assertTrue(n.methods.contains(fits), "a handler of the new return type stays");
+        assertTrue(st.repair.notes.stream().anyMatch(x -> x.contains("onCreate") && x.contains("return type")), st.repair.notes.toString());
+    }
+
     @Test
     void oneDeadSelectorOfSeveralIsRemovedFromItsAnnotation() {
         ClassNode n = mixin("m/TwoMixin", ENTITY);

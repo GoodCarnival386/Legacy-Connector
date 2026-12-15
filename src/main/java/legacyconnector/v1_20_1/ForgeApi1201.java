@@ -433,9 +433,12 @@ public final class ForgeApi1201 {
 
     /** Forge accepted {@code bus.register(obj)} for an object without subscriber methods (a mod registering its main class "just in case"); NeoForge throws. */
     public static void busRegister(net.neoforged.bus.api.IEventBus bus, Object target) {
+        // Forge's register returned at once for a target the bus already had, whichever path put it there (Subscriptions1201)
+        if (target == null || !org.kylepitcock.legacyconnector.v1_20_1.Subscriptions1201.claim(bus, target)) return;
         try {
             busRegister0(bus, target);
         } catch (RuntimeException | LinkageError e) {
+            if (!otherDist(e)) org.kylepitcock.legacyconnector.v1_20_1.Subscriptions1201.release(bus, target);
             // listing the listener's methods resolves every signature: a method typed with a class of the other dist (a client-only particle factory
             // getter on a dedicated server) fails the whole registration. Its handlers are found in the class file and bound one by one instead.
             if (!otherDist(e)) throw e;
@@ -447,6 +450,12 @@ public final class ForgeApi1201 {
             registerFromClassFile(bus, target);
             onModBus(bus, target);
         }
+    }
+
+    /** {@code IEventBus.unregister(target)} of a translated mod: the target may be registered again afterwards, as in Forge. */
+    public static void busUnregister(net.neoforged.bus.api.IEventBus bus, Object target) {
+        org.kylepitcock.legacyconnector.v1_20_1.Subscriptions1201.release(bus, target);
+        bus.unregister(target);
     }
 
     /** A class of the other physical side: missing ({@code NoClassDefFoundError}) or refused by the dist cleaner. */
@@ -521,11 +530,14 @@ public final class ForgeApi1201 {
                 return;
             }
         }
-        // an object a translated mod puts on its own mod bus goes through the guarded per-method path: a load-phase handler that throws is contained
+        // an object or class a translated mod puts on its own mod bus goes through the guarded per-method path: a load-phase handler that throws is contained
+        // (a class's static handlers too: Apotheosis registers its client module class, whose item colour handler stopped the client from Minecraft's
+        // constructor when one of its items was missing)
         String active = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
-        if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active) && !(target instanceof Class<?>)
-                && (bus == legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() || hasRegisterEventSubscriber(target.getClass()))
-                && hasSubscriber(target.getClass())) {
+        Class<?> listenerType = target instanceof Class<?> c ? c : target.getClass();
+        if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active)
+                && (bus == legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() || hasRegisterEventSubscriber(listenerType))
+                && hasSubscriber(listenerType)) {
             registerEachMethod(bus, target);
             // the object is on its mod bus now: a game bus registration of it must not route its mod bus handlers there a second time (registerSplit)
             onModBus(bus, target);
@@ -595,9 +607,28 @@ public final class ForgeApi1201 {
             if (copyOnGameBus(target, type)) return;
             registerEachMethod(target, type);
         } catch (ClassNotFoundException | LinkageError e) {
-            // a failed static initializer: its own exception is the one that says why (the class's later uses only say "Could not initialize class")
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString(),
-                    e instanceof ExceptionInInitializerError ? e : null);
+            // contained like the subscriber classes FML would have registered: put on the mod, its other classes still register
+            String mod = null;
+            try {
+                mod = net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getModId();
+            } catch (RuntimeException ignored) {
+                // no active mod: logged below
+            }
+            boolean contained = false;
+            if (mod != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(mod)
+                    && org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containmentEnabled()) {
+                try {
+                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containSubscriber(mod, className, e);
+                    contained = true;
+                } catch (Throwable notContained) {
+                    // after loading: only the warning, as before
+                }
+            }
+            if (!contained) {
+                // a failed static initializer: its own exception is the one that says why (the class's later uses only say "Could not initialize class")
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString(),
+                        e instanceof ExceptionInInitializerError ? e : null);
+            }
         }
     }
 
@@ -609,9 +640,23 @@ public final class ForgeApi1201 {
      */
     static java.util.List<java.lang.reflect.Method> listenerCandidates(Class<?> type, boolean isClass) {
         if (isClass) return java.util.Arrays.asList(type.getMethods());
-        java.util.List<java.lang.reflect.Method> all = new java.util.ArrayList<>();
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) all.addAll(java.util.Arrays.asList(c.getDeclaredMethods()));
-        return all;
+        // one method per signature, as Forge's getMethods() gave: a subclass that overrides an @SubscribeEvent method of its parent (Apotheosis's
+        // ModularDeferredHelper.register over Placebo's DeferredHelper.register) had a listener for each declaration, and the parent's Method, invoked on the
+        // instance, dispatched to the override again: every RegisterEvent reached it twice ("Adding duplicate key"). The most derived declaration is kept, or
+        // the parent's when only the parent carries the annotation (invoking it still reaches the override, as on Forge). Private methods override nothing.
+        java.util.Map<String, java.lang.reflect.Method> bySignature = new java.util.LinkedHashMap<>();
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                if (m.isBridge() || m.isSynthetic()) continue;
+                String key = (java.lang.reflect.Modifier.isPrivate(m.getModifiers()) ? c.getName() + "#" : "") + m.getName()
+                        + java.util.Arrays.toString(m.getParameterTypes());
+                java.lang.reflect.Method seen = bySignature.get(key);
+                if (seen == null) bySignature.put(key, m);
+                else if (!seen.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class) && m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class))
+                    bySignature.put(key, m);
+            }
+        }
+        return new java.util.ArrayList<>(bySignature.values());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -769,6 +814,9 @@ public final class ForgeApi1201 {
                     throw new IllegalStateException(ex);
                 }
             };
+            // a mod-bus handler (setup, registration, config events) gets the load guard, as one added with addListener does: a translated mod that
+            // throws there is contained instead of stopping every mod's start
+            if (modEvent) listener = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener);
             // Forge delivered every subclass's event to a listener of an abstract one (BlockUI's RenderGuiOverlayEvent handler); NeoForge refuses the type
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = java.lang.reflect.Modifier.isAbstract(eventType.getModifiers())
                     ? concreteEvents(eventType) : java.util.List.of(eventType);
@@ -782,6 +830,26 @@ public final class ForgeApi1201 {
      * {@code MapCodec} inside it (registries of codecs such as the global loot modifier serializers hold map codecs in 1.21.1).
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
+    /** The registry and id whose deferred-register supplier runs on this thread (see {@link #suppliedByDeferredRegister}). */
+    private static final ThreadLocal<String[]> SUPPLYING = new ThreadLocal<>();
+
+    /**
+     * Whether {@code id} of {@code registry} is the entry whose deferred-register supplier is running on this thread. A supplier that also registers its
+     * value under its own id ({@code Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, tab)} inside it: Balm's creative tabs) was harmless on
+     * Forge 1.20.1, which let an entry be registered again; 1.21.1 refuses the deferred register's own registration that follows ("Adding duplicate key").
+     * That inner registration is left to the deferred register.
+     */
+    public static boolean suppliedByDeferredRegister(net.minecraft.core.Registry<?> registry, ResourceLocation id) {
+        String[] s = SUPPLYING.get();
+        return s != null && s[1].equals(id.toString()) && s[0].equals(registry.key().location().toString());
+    }
+
+    /** The id whose deferred-register supplier for {@code registry} runs on this thread, or null (a constructor that needs its entry's id). */
+    public static ResourceLocation supplyingId(net.minecraft.resources.ResourceKey<?> registry) {
+        String[] s = SUPPLYING.get();
+        return s != null && s[0].equals(registry.location().toString()) ? ResourceLocation.tryParse(s[1]) : null;
+    }
+
     public static DeferredHolder drRegister(DeferredRegister register, String name, Supplier supplier) {
         if (addonCallIntoCopy()) ADDON_ENTRIES.add(register.getRegistryKey().location() + "|" + register.getNamespace() + ":" + name);
         // Forge 1.20.1 let a mod replace a built-in entry (a deferred register in the minecraft namespace re-registering minecraft:poison); 1.21.1 refuses
@@ -798,6 +866,8 @@ public final class ForgeApi1201 {
             Object value;
             java.util.List<Object> outer = org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.begin();
             boolean failed = true;
+            String[] outerSupplying = SUPPLYING.get();
+            SUPPLYING.set(new String[] {register.getRegistryKey().location().toString(), id.toString()});
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
@@ -808,6 +878,7 @@ public final class ForgeApi1201 {
                 value = standIn(register.getRegistryKey(), register.getNamespace() + ":" + name, ex);
             } finally {
                 if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
+                SUPPLYING.set(outerSupplying);
             }
             return deferredValue(register.getRegistryKey(), value);
         });
@@ -898,7 +969,6 @@ public final class ForgeApi1201 {
         }
     }
 
-    /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
     /** A registry made by a translated legacy mod (its namespace is that mod's id): it holds what the mod registers, unchanged. */
     static boolean ownRegistryOfTranslatedMod(net.minecraft.resources.ResourceKey<?> registryKey) {
         String ns = registryKey.location().getNamespace();
@@ -910,6 +980,7 @@ public final class ForgeApi1201 {
         }
     }
 
+    /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
     private static boolean mapCodecRegistry(net.minecraft.resources.ResourceKey<?> key) {
         return key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
                 || key.equals(net.minecraft.core.registries.Registries.CHUNK_GENERATOR)
@@ -968,7 +1039,56 @@ public final class ForgeApi1201 {
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod overrides the vanilla entry {} of {} with {}; NeoForge has no registry overrides, the vanilla entry stays",
                 id, registry.key().location(), value.getClass().getName());
+        if (registry.get(id) instanceof net.minecraft.world.level.block.Block vanilla) {
+            returnStates(vanilla, value);
+            synchronized (REFUSED_BLOCK_OVERRIDES) {
+                REFUSED_BLOCK_OVERRIDES.put(vanilla, value);
+            }
+        }
         return true;
+    }
+
+    /** Refused block overrides (vanilla block to the mod's replacement): see {@link #returnRefusedStates}. */
+    private static final java.util.Map<net.minecraft.world.level.block.Block, Object> REFUSED_BLOCK_OVERRIDES = new java.util.IdentityHashMap<>();
+
+    /**
+     * Placebo 1.19.2's {@code registerOverride} registers the replacement first and takes over the vanilla states after (its 1.20.1 build does it
+     * before): at the refusal there is nothing to give back yet, and every placed vanilla state then answered the unregistered replacement (Apotheosis'
+     * enchanting table: "Invalid block entity" stopped a village's chunk). Called after each registry's event, it gives back what was taken since.
+     */
+    public static void returnRefusedStates() {
+        java.util.List<java.util.Map.Entry<net.minecraft.world.level.block.Block, Object>> pairs;
+        synchronized (REFUSED_BLOCK_OVERRIDES) {
+            if (REFUSED_BLOCK_OVERRIDES.isEmpty()) return;
+            pairs = new java.util.ArrayList<>(REFUSED_BLOCK_OVERRIDES.entrySet());
+        }
+        for (var pair : pairs) returnStates(pair.getKey(), pair.getValue());
+    }
+
+    /**
+     * A replacement block may have taken over the vanilla block's states before registering (Placebo's {@code overrideStates}: the states and their
+     * definition name the replacement as their owner, so that the overriding registry entry and the placed states agree). With the override refused,
+     * the states go back to the vanilla block: otherwise every placed vanilla state answers an unregistered block (block entity checks fail, chunk
+     * generation stops on "Invalid block entity").
+     */
+    private static void returnStates(net.minecraft.world.level.block.Block vanilla, Object replacement) {
+        var definition = vanilla.getStateDefinition();
+        if (definition.getOwner() != replacement && vanilla.defaultBlockState().getBlock() != replacement) return;
+        try {
+            java.lang.reflect.Field definitionOwner = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                    net.minecraft.world.level.block.state.StateDefinition.class, "owner");
+            java.lang.reflect.Field stateOwner = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                    net.minecraft.world.level.block.state.StateHolder.class, "owner");
+            if (definitionOwner.get(definition) == replacement) definitionOwner.set(definition, vanilla);
+            for (net.minecraft.world.level.block.state.BlockState state : definition.getPossibleStates()) {
+                if (stateOwner.get(state) == replacement) stateOwner.set(state, vanilla);
+            }
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").info("The states of {} went back to the vanilla block from {}",
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(vanilla), replacement.getClass().getName());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not give the states of {} back to the vanilla block: {}",
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(vanilla), e.toString());
+        }
     }
 
     /** RegisterEvent also accepts legacy codecs for host registries whose entries became map codecs. */
@@ -1184,6 +1304,14 @@ public final class ForgeApi1201 {
      * The handler the loader puts around the body of a translated {@code @Mod} constructor: a failure while the game loads is put on that mod
      * ({@code LoadGuard1201}) and the constructor returns; any other is thrown again.
      */
+    /**
+     * The last step of a translated mod's generated entry constructor, where FML registers the mod's {@code @EventBusSubscriber} classes next: the layer
+     * registers them instead, each class contained on its own ({@code AutoSubscribers1201}).
+     */
+    public static void injectSubscribers(Class<?> entry) {
+        org.kylepitcock.legacyconnector.v1_20_1.AutoSubscribers1201.inject(entry);
+    }
+
     public static void containModConstruction(Throwable failure, String modId) {
         org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containConstruction(modId, failure);
     }
@@ -1747,6 +1875,11 @@ public final class ForgeApi1201 {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
+    }
+
+    /** {@code DungeonHooks.getRandomDungeonMob(random)}: a monster room's spawner mob, drawn by weight from the {@code neoforge:monster_room_mobs} data map. */
+    public static net.minecraft.world.entity.EntityType<?> getRandomDungeonMob(net.minecraft.util.RandomSource random) {
+        return net.neoforged.neoforge.common.MonsterRoomHooks.getRandomMonsterRoomMob(random);
     }
 
     /** {@code DungeonHooks.addDungeonMob(type, rate)}. */

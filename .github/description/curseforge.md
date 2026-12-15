@@ -39,7 +39,7 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
 | 1.19.2 | `mods/1.19.2/` | 🧪 Alpha (started) | Forge 1.19.2 mods, renamed to 1.20.1 and run on the 1.20.1 support; early, link-checked only |
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha (started) | Forge 1.18.2 mods, renamed to 1.19.2 and 1.20.1 and run on the 1.20.1 support; early: an ATM 7 server gets through mod loading but does not start yet, structures not yet |
-| 1.16.5 | `mods/1.16.5/` | 🧪 Alpha (started) | Forge 1.16.5 mods, translated stage by stage up to 1.20.1 and run on the 1.20.1 support; early, link-checked only |
+| 1.16.5 | `mods/1.16.5/` | 🧪 Alpha (started) | Forge 1.16.5 mods, translated stage by stage up to 1.20.1 and run on the 1.20.1 support; early: a server with an ATM 6 set starts and generates the world; not played in a client yet |
 
 Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, alpha), then 1.10.2, 1.9.4 and 1.8.9. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
 
@@ -212,7 +212,7 @@ Settings are in `config/legacyconnector.properties`. The file is created with co
 | --- | --- | --- |
 | `mods.skip` | empty | Legacy mod ids to leave out entirely |
 | `bridges.<name>.enabled` | `true` | `false` loads the legacy library (`baubles`, `waila`, `theoneprobe1122`, `nei`, `cofhEnergy`, `patchouli`, `mixinbooter`, `crafttweaker1122`, `avaritia1122`, `betterquesting`, `betterquesting1122`, `hqm`, `gtnhmixins`, `minetweaker1710`, `thaumcraft1710`, `tconstruct1710`, `tconstruct1122`, `forestry`) instead of its modern replacement |
-| `versions.minecraft125`, `versions.minecraft172`, `versions.minecraft1112`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1165`, `experimental.forge1201` | `true` | Turn 1.2.5, 1.7.2, 1.11.2, 1.19.2, 1.18.2, 1.16.5 or Forge 1.20.1 support off |
+| `versions.minecraft125`, `versions.minecraft172`, `versions.minecraft1112`, `versions.minecraft1182`, `versions.minecraft1192`, `versions.minecraft1165`, `experimental.forge1201` | `true` | Turn 1.2.5, 1.7.2, 1.11.2, 1.18.2, 1.19.2, 1.16.5 or Forge 1.20.1 support off |
 | `deepLayer.enabled` | `true` | Spreads legacy ores down to the modern world bottom, with the same amount per chunk as the original mod |
 | `legacyBiomeFrequency` | `1.0` | How much overworld land legacy biomes take (`0` = none in new chunks) |
 | `worldgen.modernDimensionTerrain` | `false` | `eligible`: 1.7.10 mod dimensions built on the standard height noise get modern terrain, blended smoothly across biome borders; `true`: every mod dimension (map-driven ones lose their shape); `false`: none |
