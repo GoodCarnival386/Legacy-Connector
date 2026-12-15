@@ -59,6 +59,17 @@ def read_mods_toml(z):
         return None
 
 
+def optional_deps(t):
+    """Mod ids a 1.20.1 mods.toml names as optional dependencies (an integration the mod runs only when that mod is present)."""
+    out = set()
+    dl = t.get("dependencies") or {}
+    for owner, lst in (dl.items() if isinstance(dl, dict) else ()):
+        for d in (lst if isinstance(lst, list) else ()):
+            if isinstance(d, dict) and d.get("modId") and d.get("mandatory", d.get("type", "")) not in (True, "required"):
+                out.add(d["modId"])
+    return out
+
+
 def required_deps(t):
     """Required mod ids a 1.20.1 mods.toml names (mandatory=true or type="required"), less the built-in ones."""
     deps = set()
@@ -86,12 +97,13 @@ def jar_info(path):
         t = read_mods_toml(z)
         if t is None:
             return None
-        ids, deps, ver = set(), set(), ""
+        ids, deps, opt, ver = set(), set(), set(), ""
         for m in t.get("mods", []):
             if m.get("modId"):
                 ids.add(m["modId"])
                 ver = ver or str(m.get("version", ""))
         deps |= required_deps(t)
+        opt |= optional_deps(t)
         for n in z.namelist():
             if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
                 try:
@@ -108,7 +120,7 @@ def jar_info(path):
         loader = str(t.get("modLoader", "javafml"))
         if loader in LANG_NATIVES:
             deps.add(loader)
-        return {"ids": ids, "deps": deps, "version": ver}
+        return {"ids": ids, "deps": deps, "opt": opt - deps - ids, "version": ver}
 
 
 LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}
@@ -1159,7 +1171,8 @@ def main():
     icache_file = out / "implicit-deps-v2.json"
     icache = json.loads(icache_file.read_text()) if icache_file.exists() else {}
     for p, i in index.items():
-        i["deps"] |= implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"]
+        # classes naming a library the jar declares optional are its integration with it (Mekanism's CraftTweaker support), not a need of it
+        i["deps"] |= implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"] - i.get("opt", set())
     icache_file.write_text(json.dumps(icache, indent=0, sort_keys=True))
     by_id = {}
     for p, i in index.items():

@@ -122,3 +122,9 @@ class DisplacingNativesTest(unittest.TestCase):
             "botania.jar": {"ids": {"botania"}, "deps": set()},                     # CraftTweaker is only optional there: not in deps
         }
         self.assertEqual({"balm": "balm", "kotlinforforge": "kotlin-for-forge"}, cr.needed_libs(libs, index))
+
+    def test_an_optional_dependency_is_not_required(self):
+        t = {"dependencies": {"mekanism": [{"modId": "crafttweaker", "mandatory": False}, {"modId": "forge", "mandatory": True},
+                                           {"modId": "jei", "type": "optional"}, {"modId": "curios", "type": "required"}]}}
+        self.assertEqual({"crafttweaker", "jei"}, cr.optional_deps(t))
+        self.assertEqual({"curios"}, cr.required_deps(t))
