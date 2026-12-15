@@ -99,6 +99,18 @@ class Stage1182ChainTest {
         assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/WorldGenRegion", "structureFeatureManager", "*"));
     }
 
+    /** ATM7 run 103: an access transformer line opening a field 1.19 renamed opens the renamed field (the mod reads it directly). */
+    @Test
+    void anAccessTransformerLineFollowsTheRenames() {
+        Forge1201Transformer older = transformer(LegacyVersion.V1_18_2);
+        assertEquals("public net.minecraft.server.level.WorldGenRegion structureManager # structureFeatureManager",
+                older.renamedAtMember("public net.minecraft.server.level.WorldGenRegion structureFeatureManager # structureFeatureManager"));
+        // a class line and an unrenamed member stay as they are
+        assertEquals("public net.minecraft.server.level.WorldGenRegion", older.renamedAtMember("public net.minecraft.server.level.WorldGenRegion"));
+        assertEquals("public net.minecraft.server.level.WorldGenRegion level", older.renamedAtMember("public net.minecraft.server.level.WorldGenRegion level"));
+        assertTrue(older.accessTransformer("public net.minecraft.server.level.WorldGenRegion structureFeatureManager\n").contains("WorldGenRegion structureManager"));
+    }
+
     /** ATM7 run 101: 1.18.2's ServerLevel.structureFeatureManager() is structureManager() since 1.19 (Structure Gel's lake hook). */
     @Test
     void theStructureFeatureManagerGetterIsStructureManager() {
