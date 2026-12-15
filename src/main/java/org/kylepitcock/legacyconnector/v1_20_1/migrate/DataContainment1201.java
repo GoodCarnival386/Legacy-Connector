@@ -46,8 +46,15 @@ public final class DataContainment1201 {
     private DataContainment1201() {}
 
     /** True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}). */
+    /** The id of the layer's generated server data pack ({@code GeneratedPack}). */
+    static final String GENERATED_DATA_PACK = "legacyconnector_legacy_data";
+
     public static boolean legacyPack(String sourcePackId) {
-        if (sourcePackId == null || !sourcePackId.startsWith("mod/")) return false;
+        if (sourcePackId == null) return false;
+        // the layer's generated data pack holds only legacy content (worldgen objects legacy mods registered in code, written as data): one of its
+        // files that names a left-out entry is left out with it
+        if (sourcePackId.equals(GENERATED_DATA_PACK)) return true;
+        if (!sourcePackId.startsWith("mod/")) return false;
         Set<String> ids = legacyPacks;
         if (ids == null) {
             ids = new HashSet<>();
@@ -148,6 +155,60 @@ public final class DataContainment1201 {
             if (id.startsWith("minecraft:") && json.contains("\"" + id.substring(10) + "\"")) return id;
         }
         return null;
+    }
+
+    private static final Set<String> COUNTED_OPTIONAL = ConcurrentHashMap.newKeySet();
+
+    /**
+     * After a successful load: an optional entry of a legacy pack's tag that names nothing in the loaded registry is skipped silently by 1.21.1; it is
+     * counted on the tag's mod ({@code dropped_data}, once per entry), so a converted tag whose entries never came to exist (structures a mod registers in
+     * code, not translated) still shows as a loss.
+     */
+    public static void countUnresolvedOptionalTagEntries(ResourceManager rm, net.minecraft.core.RegistryAccess access, List<RegistryDataLoader.RegistryData<?>> registries) {
+        try {
+            for (var rd : registries) {
+                var registry = access.registry(rd.key()).orElse(null);
+                if (registry == null) continue;
+                FileToIdConverter conv = FileToIdConverter.json(Registries.tagsDirPath(rd.key()));
+                for (var res : conv.listMatchingResources(rm).entrySet()) {
+                    if (!legacyPack(res.getValue().sourcePackId())) continue;
+                    ResourceLocation tag = conv.fileToId(res.getKey());
+                    String text;
+                    try (Reader r = res.getValue().openAsReader()) {
+                        java.io.StringWriter w = new java.io.StringWriter();
+                        r.transferTo(w);
+                        text = w.toString();
+                    } catch (Exception e) {
+                        continue;
+                    }
+                    for (String id : optionalElementIds(text)) {
+                        ResourceLocation loc = ResourceLocation.tryParse(id);
+                        if (loc == null || registry.containsKey(loc)) continue;
+                        String subject = "tags/" + rd.key().location().getPath() + "/" + tag + " -> " + id;
+                        if (!COUNTED_OPTIONAL.add(subject)) continue;
+                        LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, tag.getNamespace(), subject,
+                                "optional tag entry names " + id + ", which does not exist (left out of the tag)");
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            LOG.debug("Legacy Connector: counting unresolved optional tag entries failed", e);
+        }
+    }
+
+    /** The element ids (not {@code #tags}) a tag file lists as {@code {"id": ..., "required": false}}. */
+    public static List<String> optionalElementIds(String json) {
+        List<String> out = new ArrayList<>();
+        var root = com.google.gson.JsonParser.parseString(json);
+        if (!root.isJsonObject() || !root.getAsJsonObject().has("values") || !root.getAsJsonObject().get("values").isJsonArray()) return out;
+        for (var v : root.getAsJsonObject().getAsJsonArray("values")) {
+            if (!v.isJsonObject()) continue;
+            var o = v.getAsJsonObject();
+            if (!o.has("id") || !o.has("required") || o.get("required").getAsBoolean()) continue;
+            String id = o.get("id").getAsString();
+            if (!id.startsWith("#")) out.add(id);
+        }
+        return out;
     }
 
     public static Map<String, String> droppedForTest() {

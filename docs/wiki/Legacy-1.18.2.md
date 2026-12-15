@@ -79,6 +79,12 @@ reference it.
 
 - Structures: 1.18.2's `StructureFeature` (a codec and a piece generator, configured and registered in code) became the data-driven `Structure`
   and `StructureType` in 1.19. Not adapted: mods that add structures (28 ATM 7 jars reference the API) fail to link where they use it.
+  Their data stays loadable: a structure tag of such a mod keeps only the structures that exist (its entries are made optional), and what it
+  names but cannot get (in ATM 7: BYG's four rock arches) is a counted loss on the mod.
+- A feature a mod configures in code is written into the world generation data. When it cannot be written (its trunk placer or another part has
+  no registered type, or the encoder fails), it places nothing: a no-op feature keeps its id so that what names it still loads, and the loss is
+  counted on the mod that registered it (`dropped_data`; found from the stack, so a feature a mod puts under `minecraft:` is still its loss). In ATM 7: Integrated Dynamics' menril tree. Files the layer writes for such code-registered objects are contained like a mod's own data: one that names a left-out entry (a structure set of a structure that could not be written) is left out with it. An optional tag entry of a legacy pack that names nothing is counted on the tag's mod.
+- `RegistryManager.getRegistry(name)` answers null for a vanilla registry Forge 40 had no Forge registry for (trunk placer types, ...), as Forge did: Architectury then registers such entries into the vanilla registry during the block event, instead of waiting for a `RegistryEvent.Register` of that type that 1.18.2 never posted (ATM 7: a rubber-tree mod's trunk placer, so its tree could not be written as data).
 - Textures a Forge 1.18.2 model listed in `getMaterials` no longer decide what is stitched: 1.19.3+ atlases list their own sources (all of
   `textures/block` and `textures/item` are in the block atlas).
 - Mixins aimed at members 1.19 removed (`RegistryAccess$Writable`, `DimensionType.registerBuiltin`) fail to apply; the mod loads without them.
