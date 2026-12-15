@@ -130,6 +130,12 @@ public final class Forge1201Runtime {
         int contained = LoadGuard1201.failedCount();
         if (contained > 0) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained, left out on the next launch): {}", LoadGuard1201.failed());
         LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds().size() - contained, contained);
+        // a block item registered before its block resolved (a supplier read too early) answers getBlock() null: other mods iterating the items throw
+        java.util.List<String> blockless = new java.util.ArrayList<>();
+        for (var item : BuiltInRegistries.ITEM) {
+            if (item instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() == null) blockless.add(String.valueOf(BuiltInRegistries.ITEM.getKey(item)) + " (" + item.getClass().getName() + ")");
+        }
+        if (!blockless.isEmpty()) LOG.error("Block items without a block ({}): {}", blockless.size(), blockless);
         LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds().size(), sb);
     }
 
