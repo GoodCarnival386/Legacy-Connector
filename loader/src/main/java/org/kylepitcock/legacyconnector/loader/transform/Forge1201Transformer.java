@@ -714,12 +714,17 @@ public final class Forge1201Transformer {
                 continue;
             }
             ClassNode node = new ClassNode();
+            boolean registryEntry;
             try {
-                new ClassReader(e.getValue()).accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new ClassRemapper(node, mapper))), 0);
+                ClassReader reader = new ClassReader(e.getValue());
+                // the superclass before the rename: Forge 40's ForgeRegistryEntry becomes Object (RegistryEntry1182Pass)
+                registryEntry = RegistryEntry1182Pass.ENTRY.equals(reader.getSuperName());
+                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new ClassRemapper(node, mapper))), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
             }
+            if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node);
             hierarchy.add(node);
             nodes.add(node);
         }
