@@ -462,6 +462,8 @@ public final class DataConverter1201 {
         entries = applyOverlays(entries, stats);
         // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201)
         entries = PatchouliBooks1201.apply(entries, stats);
+        // 1.16 noise settings with the biomes of the dimensions that use them (an approximation: NoiseSettings1165)
+        entries = NoiseSettings1165.applyAll(entries, stats);
         boolean hasAssets = false;
         boolean hasData = false;
         for (String n : entries.keySet()) {

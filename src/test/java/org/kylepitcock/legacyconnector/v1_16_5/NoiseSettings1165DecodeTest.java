@@ -69,5 +69,48 @@ class NoiseSettings1165DecodeTest {
         assertEquals(Blocks.STONE, s.defaultBlock().getBlock());
         assertFalse(s.aquifersEnabled());
         assertTrue(s.useLegacyRandomSource());
+        // 1.16's surface for a plain biome: about y 65 (gradient + depth term) * scale term crosses zero there
+        var initial = s.noiseRouter().initialDensityWithoutJaggedness();
+        assertTrue(initial.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(0, 58, 0)) > 0);
+        assertTrue(initial.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(0, 72, 0)) < 0);
+    }
+
+    /** Every 1.16 builder type's surface rule (SurfaceRules1165) decodes as a 1.21.1 surface rule. */
+    @Test
+    void everySurfaceBuilderPatternDecodes() {
+        String[] types = {"default", "mountain", "shattered_savanna", "gravelly_mountain", "giant_tree_taiga", "swamp", "badlands",
+                "wooded_badlands", "eroded_badlands", "frozen_ocean", "nether", "nether_forest", "soul_sand_valley", "basalt_deltas", "nope", "m:own"};
+        for (String type : types) {
+            String biome = "{\"depth\":0.45,\"scale\":0.3,\"surface_builder\":{\"type\":\"" + (type.contains(":") ? type : "minecraft:" + type)
+                    + "\",\"config\":{\"top_material\":{\"Name\":\"minecraft:red_sand\"},\"under_material\":{\"Name\":\"minecraft:white_terracotta\"},"
+                    + "\"underwater_material\":{\"Name\":\"minecraft:gravel\"}}}}";
+            Map<String, byte[]> jar = new java.util.LinkedHashMap<>();
+            jar.put("data/m/worldgen/noise_settings/n.json", OVERWORLD_LIKE.getBytes(StandardCharsets.UTF_8));
+            jar.put("data/m/worldgen/biome/b.json", biome.getBytes(StandardCharsets.UTF_8));
+            jar.put("data/m/dimension/d.json", ("{\"type\":\"m:d\",\"generator\":{\"type\":\"minecraft:noise\",\"settings\":\"m:n\","
+                    + "\"biome_source\":{\"type\":\"minecraft:fixed\",\"biome\":\"m:b\"}}}").getBytes(StandardCharsets.UTF_8));
+            Map<String, byte[]> out = DataConverter1201.convertAll(jar, new DataConverter1201.Stats());
+            JsonElement converted = JsonParser.parseString(new String(out.get("data/m/worldgen/noise_settings/n.json"), StandardCharsets.UTF_8));
+            NoiseGeneratorSettings s = NoiseGeneratorSettings.DIRECT_CODEC.parse(JsonOps.INSTANCE, converted)
+                    .getOrThrow(m -> new AssertionError(type + ": " + m + "\n" + converted));
+            assertNotNull(s.surfaceRule(), type);
+        }
+    }
+
+    @Test
+    void checkerboardTerrainBlendsTheBiomesAroundAColumn() {
+        var flat = new org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165.Entry(0.125F, 0.05F, 0, 0, 0, 0, 0);
+        var hills = new org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165.Entry(1.0F, 0.5F, 0, 0, 0, 0, 0);
+        var zero = net.minecraft.world.level.levelgen.DensityFunctions.zero();
+        var depth = new org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165("depth", false, "checkerboard", 4, List.of(flat, hills), zero, zero,
+                zero, zero);
+        // checker cells are 16 quarts (64 blocks) wide: inside one, all 25 neighbours are the same biome
+        assertEquals(org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165.value("depth", 0.125F, 0.05F),
+                depth.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(32, 0, 32)), 1e-6);
+        assertEquals(org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165.value("depth", 1.0F, 0.5F),
+                depth.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(96, 0, 32)), 1e-6);
+        // at the border the blend lies between the two
+        double edge = depth.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(64, 0, 32));
+        assertTrue(edge > depth.minValue() && edge < depth.maxValue(), String.valueOf(edge));
     }
 }

@@ -1896,7 +1896,7 @@ public final class Forge1201Transformer {
         Integer approximated = dataStats.counts.get("noise_settings_approximated");
         if (approximated != null) {
             result.notes.add("Approximated, not translated: " + approximated + " 1.16 noise settings rebuilt as a look-alike 1.21 noise router"
-                    + " (the terrain resembles the original, not block for block; structure spacing and biome surfaces are lost)");
+                    + " (biome heights, surface patterns and structure starts carried; the terrain resembles the original, not block for block)");
         }
         int[] shaderFiles = {0};
         outResources = new LinkedHashMap<>(Shaders1201.convertAll(outResources, shaderFiles));
