@@ -379,8 +379,12 @@ public class FluidAttributes1182 {
         private final net.neoforged.neoforge.fluids.FluidType type;
 
         Foreign(Fluid fluid) {
+            this(fluid, fluid.getFluidType());
+        }
+
+        Foreign(Fluid fluid, net.neoforged.neoforge.fluids.FluidType type) {
             super(fluid);
-            this.type = fluid.getFluidType();
+            this.type = type;
         }
 
         @Override public ItemStack getBucket(FluidStack stack) { return type.getBucket(stack); }

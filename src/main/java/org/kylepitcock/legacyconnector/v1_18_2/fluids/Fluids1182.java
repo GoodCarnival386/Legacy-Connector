@@ -77,9 +77,31 @@ public final class Fluids1182 {
 
     /** {@code fluid.getAttributes()}. */
     public static FluidAttributes1182 attributes(Fluid fluid) {
-        FluidType type = fluid.getFluidType();
+        FluidType type;
+        try {
+            type = fluid.getFluidType();
+        } catch (NullPointerException unbound) {
+            // NeoForge binds the vanilla fluids' types at the fluid type event, after blocks; Forge 40 had their attributes at block construction
+            // (Mekanism's light level of a block state reads the empty fluid's luminosity there). Not cached: later calls get the real type.
+            FluidType early = earlyVanillaType(fluid);
+            if (early == null) throw unbound;
+            return new FluidAttributes1182.Foreign(fluid, early);
+        }
         if (type instanceof LegacyFluidType1182 own) return own.attributes();
         return FOREIGN.computeIfAbsent(fluid, FluidAttributes1182.Foreign::new);
+    }
+
+    private static final Map<Fluid, FluidType> EARLY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A type with the values of NeoForge's type of a vanilla fluid (NeoForgeMod's EMPTY/WATER/LAVA types), for use before those are bound. */
+    static FluidType earlyVanillaType(Fluid fluid) {
+        FluidType.Properties props;
+        if (fluid == Fluids.EMPTY) props = FluidType.Properties.create().descriptionId("block.minecraft.air").density(0).temperature(0).viscosity(0);
+        else if (fluid == Fluids.WATER || fluid == Fluids.FLOWING_WATER) props = FluidType.Properties.create().descriptionId("block.minecraft.water");
+        else if (fluid == Fluids.LAVA || fluid == Fluids.FLOWING_LAVA) props = FluidType.Properties.create().descriptionId("block.minecraft.lava")
+                .lightLevel(15).density(3000).viscosity(6000).temperature(1300);
+        else return null;
+        return EARLY.computeIfAbsent(fluid, f -> new FluidType(props));
     }
 
     /** The registered types of the hosted mods' fluids (client extensions, atlas sprites). */
