@@ -141,15 +141,33 @@ public final class Round6Compat {
         return out;
     }
 
-    /** {@code RecipeManager.recipes = map} (field write): the manager takes exactly these recipes. */
+    /**
+     * {@code RecipeManager.recipes = map} (field write): the manager takes exactly these recipes. 1.20.1 kept the map as it was given, so an entry under a
+     * null key (a recipe a mod keyed by a {@code getId()} that had no answer) sat there unused; 1.21.1's holders need an id, so such an entry is keyed by
+     * the recipe's own id when it has one and otherwise left out with a warning, instead of failing the whole data load.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setRecipes(net.minecraft.world.item.crafting.RecipeManager manager, java.util.Map map) {
         java.util.List<net.minecraft.world.item.crafting.RecipeHolder<?>> holders = new java.util.ArrayList<>();
+        int dropped = 0;
+        String first = null;
         for (Object byId : map.values()) {
             for (Object e : ((java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>) byId).entrySet()) {
                 java.util.Map.Entry<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> entry = (java.util.Map.Entry) e;
-                holders.add(new net.minecraft.world.item.crafting.RecipeHolder(entry.getKey(), entry.getValue()));
+                ResourceLocation id = entry.getKey();
+                net.minecraft.world.item.crafting.Recipe<?> recipe = entry.getValue();
+                if (recipe == null) continue;
+                if (id == null) id = RecipeCompat.getId(recipe);
+                if (id == null || id == RecipeCompat.UNKNOWN_ID) {
+                    if (first == null) first = recipe.getClass().getName();
+                    dropped++;
+                    continue;
+                }
+                holders.add(new net.minecraft.world.item.crafting.RecipeHolder(id, recipe));
             }
+        }
+        if (dropped > 0) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").warn("{} recipe(s) handed to the recipe manager without an id were left out (first: {})", dropped, first);
         }
         manager.replaceRecipes(holders);
     }

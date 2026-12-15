@@ -76,6 +76,7 @@ public final class RecipeCompat {
             RecipeHolder<?> holder = existing.get(recipe);
             if (holder == null) {
                 net.minecraft.resources.ResourceLocation id = ownId(recipe);
+                if (id == null) id = BUILT_IDS.get(recipe);
                 if (id == null) throw new IllegalArgumentException("Cannot replace recipes with an unregistered recipe without an id: " + recipe);
                 holder = new RecipeHolder<>(id, recipe);
             }
@@ -142,6 +143,19 @@ public final class RecipeCompat {
 
     private static final ThreadLocal<Boolean> IN_OWN_ID = ThreadLocal.withInitial(() -> false);
 
+    /**
+     * The id a 1.20.1 recipe was constructed with ({@code new ShapedRecipe(id, ...)}, {@code super(id, category)}): 1.21.1's constructors take no id, so the
+     * migrated constructor call hands it here (mc-calls.tsv, {@code ;RecipeCompat.rememberId}). Weak identity keys: a recipe nobody holds is forgotten.
+     * Recipes a mod builds in code outside a data load (one posted through a library's own recipe-manager event and keyed by {@code getId()}) are held by
+     * no manager yet, so this is the only place their id is.
+     */
+    private static final java.util.Map<Object, net.minecraft.resources.ResourceLocation> BUILT_IDS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** Post hook of the migrated 1.20.1 recipe constructors: the new recipe and the id its constructor no longer takes. */
+    public static void rememberId(Object recipe, Object id) {
+        if (recipe != null && id instanceof net.minecraft.resources.ResourceLocation rl) BUILT_IDS.put(recipe, rl);
+    }
+
     /** {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager (null for a recipe it does not hold). */
     public static net.minecraft.resources.ResourceLocation getId(net.minecraft.world.item.crafting.Recipe<?> recipe) {
         // a recipe class that declares its own getId() (1.20.1 recipes carried their id) answers it
@@ -154,6 +168,8 @@ public final class RecipeCompat {
                 IN_OWN_ID.set(false);
             }
         }
+        net.minecraft.resources.ResourceLocation built = BUILT_IDS.get(recipe);
+        if (built != null) return built;
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
             for (net.minecraft.world.item.crafting.RecipeHolder<?> h : server.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
@@ -196,7 +212,7 @@ public final class RecipeCompat {
         return id != null ? id : UNKNOWN_ID;
     }
 
-    private static final net.minecraft.resources.ResourceLocation UNKNOWN_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
+    static final net.minecraft.resources.ResourceLocation UNKNOWN_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
 
     private static java.lang.reflect.Method legacy(Object serializer, String name, Class<?>... params) {
         try {

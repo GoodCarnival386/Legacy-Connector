@@ -1665,8 +1665,8 @@ class Mc1201MigrationTest implements Opcodes {
         apply(c);
         MethodInsnNode sup = find(init, custom, "<init>");
         assertEquals("(L" + cat + ";)V", sup.desc);
-        assertEquals(POP, sup.getPrevious().getOpcode());
-        assertEquals(SWAP, sup.getPrevious().getPrevious().getOpcode());
+        // the id is not lost: it goes to RecipeCompat.rememberId once the super constructor ran (getId() of the recipe answers it)
+        assertNotNull(find(init, MIGRATE + "RecipeCompat", "rememberId"));
     }
 
     @Test
@@ -2692,6 +2692,58 @@ class Mc1201MigrationTest implements Opcodes {
             assertTrue(method.instructions.indexOf(hook) > method.instructions.indexOf(ctor), "the hook runs after the constructor");
         }
         assertEquals(1, stackAt(user, m, ARETURN), "the new item, once");
+        assertEquals(0, stackAt(sub, init, RETURN));
+    }
+
+    @Test
+    void aRecipeConstructorThatLostItsIdHandsItToTheIdHook() throws Exception {
+        // 1.20.1 new ShapedRecipe(id, group, category, w, h, ingredients, result) and a CustomRecipe subclass's super(id, category): 1.21.1 takes no id,
+        // so the id goes to RecipeCompat.rememberId once the recipe is built (a recipe made in code keeps answering getId())
+        String shaped = "net/minecraft/world/item/crafting/ShapedRecipe";
+        String custom = "net/minecraft/world/item/crafting/CustomRecipe";
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        String cat = "Lnet/minecraft/world/item/crafting/CraftingBookCategory;";
+        String list = "Lnet/minecraft/core/NonNullList;";
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        ClassNode user = cls("test/Recipes", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "make", "(" + rl + cat + list + stack + ")L" + shaped + ";");
+        m.instructions.add(new TypeInsnNode(NEW, shaped));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(""));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new InsnNode(ICONST_3));
+        m.instructions.add(new InsnNode(ICONST_3));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, shaped, "<init>", "(" + rl + "Ljava/lang/String;" + cat + "II" + list + stack + ")V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 9;
+        m.maxLocals = 4;
+        ClassNode sub = cls("test/DyeRecipe", custom);
+        MethodNode init = method(sub, ACC_PUBLIC, "<init>", "(" + rl + cat + ")V");
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new VarInsnNode(ALOAD, 2));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, custom, "<init>", "(" + rl + cat + ")V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 3;
+        init.maxLocals = 3;
+
+        apply(user, sub);
+
+        MethodInsnNode ctor = find(m, shaped, "<init>");
+        assertEquals("(Ljava/lang/String;" + cat + "Lnet/minecraft/world/item/crafting/ShapedRecipePattern;" + stack + ")V", ctor.desc);
+        MethodInsnNode superCall = find(init, custom, "<init>");
+        assertEquals("(" + cat + ")V", superCall.desc);
+        for (MethodNode method : new MethodNode[] {m, init}) {
+            MethodInsnNode ctorCall = find(method, method == m ? shaped : custom, "<init>");
+            MethodInsnNode hook = find(method, MIGRATE + "RecipeCompat", "rememberId");
+            assertNotNull(hook);
+            assertEquals("(Ljava/lang/Object;Ljava/lang/Object;)V", hook.desc);
+            assertTrue(method.instructions.indexOf(hook) > method.instructions.indexOf(ctorCall), "the hook runs after the constructor");
+        }
+        assertEquals(1, stackAt(user, m, ARETURN), "the new recipe, once");
         assertEquals(0, stackAt(sub, init, RETURN));
     }
 
