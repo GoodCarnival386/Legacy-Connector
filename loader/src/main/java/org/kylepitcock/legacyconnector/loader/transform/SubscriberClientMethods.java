@@ -26,39 +26,70 @@ final class SubscriberClientMethods {
         AnnotationNode subscriber = annotation(node.visibleAnnotations, SUBSCRIBER);
         if (subscriber == null || clientOnly(subscriber) || annotation(node.visibleAnnotations, ONLY_IN) != null) return 0;
         java.util.Set<MethodNode> marked = new java.util.HashSet<>();
+        java.util.Set<MethodNode> onlyIn = new java.util.HashSet<>();
         for (MethodNode m : node.methods) {
-            if (annotation(m.visibleAnnotations, ONLY_IN) == null && namesClientClass(m.desc)) marked.add(m);
+            if (annotation(m.visibleAnnotations, ONLY_IN) != null) onlyIn.add(m);
+            else if (namesClientClass(m.desc)) marked.add(m);
+        }
+        if (marked.isEmpty()) return 0;
+        java.util.Map<MethodNode, java.util.Set<MethodNode>> users = users(node);
+        // a private method only client-only code uses is client-only too (its lambdas and helpers go with it)
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (MethodNode m : node.methods) {
+                if ((m.access & org.objectweb.asm.Opcodes.ACC_PRIVATE) == 0 || marked.contains(m) || onlyIn.contains(m)) continue;
+                java.util.Set<MethodNode> u = users.get(m);
+                if (u == null || u.isEmpty()) continue;
+                boolean client = true;
+                for (MethodNode x : u) if (!marked.contains(x) && !onlyIn.contains(x)) client = false;
+                if (client && marked.add(m)) changed = true;
+            }
         }
         // a method that code kept on the server still calls (or takes a handle of) stays: stripping it would break that code
-        boolean changed = true;
-        while (changed && !marked.isEmpty()) {
+        changed = true;
+        while (changed) {
             changed = false;
-            for (MethodNode user : node.methods) {
-                if (marked.contains(user) || annotation(user.visibleAnnotations, ONLY_IN) != null || user.instructions == null) continue;
-                for (org.objectweb.asm.tree.AbstractInsnNode in : user.instructions) {
-                    MethodNode target = null;
-                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals(node.name)) target = find(node, c.name, c.desc);
-                    else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
-                        for (Object a : d.bsmArgs) {
-                            if (a instanceof org.objectweb.asm.Handle h && h.getOwner().equals(node.name)) {
-                                MethodNode t = find(node, h.getName(), h.getDesc());
-                                if (t != null && marked.remove(t)) changed = true;
-                            }
-                        }
-                    } else if (in instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof org.objectweb.asm.Handle h && h.getOwner().equals(node.name)) {
-                        target = find(node, h.getName(), h.getDesc());
+            for (MethodNode m : new ArrayList<>(marked)) {
+                java.util.Set<MethodNode> u = users.get(m);
+                if (u == null) continue;
+                for (MethodNode x : u) {
+                    if (!marked.contains(x) && !onlyIn.contains(x)) {
+                        marked.remove(m);
+                        changed = true;
+                        break;
                     }
-                    if (target != null && marked.remove(target)) changed = true;
                 }
             }
         }
         for (MethodNode m : marked) {
             if (m.visibleAnnotations == null) m.visibleAnnotations = new ArrayList<>();
-            AnnotationNode onlyIn = new AnnotationNode(ONLY_IN);
-            onlyIn.visitEnum("value", DIST, "CLIENT");
-            m.visibleAnnotations.add(onlyIn);
+            AnnotationNode mark = new AnnotationNode(ONLY_IN);
+            mark.visitEnum("value", DIST, "CLIENT");
+            m.visibleAnnotations.add(mark);
         }
         return marked.size();
+    }
+
+    /** For each method of the class, the methods of the class that call it or take a handle of it. */
+    private static java.util.Map<MethodNode, java.util.Set<MethodNode>> users(ClassNode node) {
+        java.util.Map<MethodNode, java.util.Set<MethodNode>> users = new java.util.HashMap<>();
+        for (MethodNode user : node.methods) {
+            if (user.instructions == null) continue;
+            for (org.objectweb.asm.tree.AbstractInsnNode in : user.instructions) {
+                List<MethodNode> targets = new ArrayList<>();
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals(node.name)) targets.add(find(node, c.name, c.desc));
+                else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
+                    for (Object a : d.bsmArgs) {
+                        if (a instanceof org.objectweb.asm.Handle h && h.getOwner().equals(node.name)) targets.add(find(node, h.getName(), h.getDesc()));
+                    }
+                } else if (in instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof org.objectweb.asm.Handle h && h.getOwner().equals(node.name)) {
+                    targets.add(find(node, h.getName(), h.getDesc()));
+                }
+                for (MethodNode t : targets) if (t != null && t != user) users.computeIfAbsent(t, k -> new java.util.HashSet<>()).add(user);
+            }
+        }
+        return users;
     }
 
     private static MethodNode find(ClassNode node, String name, String desc) {

@@ -46,4 +46,17 @@ class SubscriberClientMethodsTest {
                 c.methods.get(0).desc, false));
         assertEquals(0, SubscriberClientMethods.apply(c));
     }
+    @Test
+    void aPrivateHelperOfClientCodeGoesWithIt() {
+        ClassNode c = subscriber(null);
+        // onModelBake (@OnlyIn CLIENT) -> replaceModels (neutral signature, private) -> lambda (client signature)
+        MethodNode bake = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "onModelBake", "(Ljava/lang/Object;)V", null, null);
+        bake.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(new AnnotationNode(SubscriberClientMethods.ONLY_IN)));
+        MethodNode replace = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "replaceModels", "(Ljava/util/Map;)V", null, null);
+        bake.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, "m/Particles", "replaceModels", replace.desc, false));
+        replace.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, "m/Particles", "registerFactory", c.methods.get(0).desc, false));
+        c.methods.add(bake);
+        c.methods.add(replace);
+        assertEquals(2, SubscriberClientMethods.apply(c));
+    }
 }
