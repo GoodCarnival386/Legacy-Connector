@@ -172,7 +172,9 @@ public final class WorldgenData1192 {
                 if (r.result().isPresent()) return r;
             } catch (RuntimeException e) {
                 // an unbound reference written whole (plain JSON) throws instead of failing
-                String message = String.valueOf(e.getMessage());
+                // a message-less exception (a NullPointerException inside a codec) names its type and where it was thrown
+                StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
+                String message = (e.getMessage() != null ? e.getMessage() : e.toString()) + (at != null && e.getMessage() == null ? " at " + at : "");
                 r = DataResult.error(() -> message);
             }
             if (first == null) first = r;
