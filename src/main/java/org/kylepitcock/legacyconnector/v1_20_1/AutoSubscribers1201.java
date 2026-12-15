@@ -42,7 +42,8 @@ import org.slf4j.LoggerFactory;
  * </ul>
  * FML would then register the same classes a second time: the first mod of a file to get here takes the file's {@code @EventBusSubscriber} entries out of
  * the scan data FML's {@code inject} reads (the same object, {@code IModFile.getScanResult()}), and every mod of the file registers from that taken list.
- * Native mods and files shared with a native mod stay on FML's path, as does everything when load containment is off.
+ * Native mods and files shared with a native mod stay on FML's path, as does everything when load containment is off. A mod of another language
+ * provider (Kotlin for Forge) gets that provider's rule for Kotlin {@code object} subscribers: the object's instance is registered ({@link #registerObject}).
  */
 public final class AutoSubscribers1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Subscribers");
@@ -69,8 +70,10 @@ public final class AutoSubscribers1201 {
         ModFileScanData scan = file.getFile().getScanResult();
         if (scan == null || !declaresMod(scan, entry.getName())) return; // the active container is not this entry's mod: leave it to FML
         String modId = container.getModId();
+        // a mod of another language provider (Kotlin for Forge) registers Kotlin objects by their instance, as that provider does
+        boolean objects = !(container instanceof net.neoforged.fml.javafmlmod.FMLModContainer);
         register(modId, take(scan), modClasses(scan), entry.getModule().getClassLoader(), net.neoforged.fml.loading.FMLEnvironment.dist,
-                container.getEventBus(), net.neoforged.fml.loading.FMLLoader.getBindings().getGameBus(),
+                container.getEventBus(), net.neoforged.fml.loading.FMLLoader.getBindings().getGameBus(), objects,
                 (className, t) -> LoadGuard1201.containSubscriber(modId, className, t));
     }
 
@@ -117,19 +120,87 @@ public final class AutoSubscribers1201 {
      */
     static void register(String modId, List<ModFileScanData.AnnotationData> subscribers, Map<String, String> modClasses, ClassLoader loader, Dist dist,
             IEventBus modBus, IEventBus gameBus, BiConsumer<String, Throwable> contain) {
+        register(modId, subscribers, modClasses, loader, dist, modBus, gameBus, false, contain);
+    }
+
+    /** @param objects the mod's language provider registers Kotlin {@code object} subscribers by their instance (Kotlin for Forge) */
+    static void register(String modId, List<ModFileScanData.AnnotationData> subscribers, Map<String, String> modClasses, ClassLoader loader, Dist dist,
+            IEventBus modBus, IEventBus gameBus, boolean objects, BiConsumer<String, Throwable> contain) {
         for (ModFileScanData.AnnotationData a : subscribers) {
             EnumSet<Dist> sides = AutomaticEventSubscriber.getSides(a.annotationData().get("value"));
             String className = a.clazz().getClassName();
             Object target = a.annotationData().getOrDefault("modid", modClasses.getOrDefault(className, modId));
             if (!modId.equals(target) || !sides.contains(dist)) continue;
             try {
-                registerClass(Class.forName(className, true, loader), modBus, gameBus);
+                Class<?> type = Class.forName(className, true, loader);
+                Object instance = objects ? objectInstance(type) : null;
+                if (instance != null) registerObject(instance, modBus, gameBus);
+                else registerClass(type, modBus, gameBus);
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
                 contain.accept(className, t);
             }
         }
+    }
+
+    /** The {@code INSTANCE} of a Kotlin {@code object} (no public constructor, a static final {@code INSTANCE} of its own type), else null. */
+    static Object objectInstance(Class<?> type) throws IllegalAccessException {
+        if (type.getConstructors().length != 0) return null;
+        java.lang.reflect.Field f;
+        try {
+            f = type.getDeclaredField("INSTANCE");
+        } catch (NoSuchFieldException e) {
+            return null;
+        }
+        int mods = f.getModifiers();
+        if (f.getType() != type || !Modifier.isStatic(mods) || !Modifier.isFinal(mods)) return null;
+        f.setAccessible(true);
+        return f.get(null);
+    }
+
+    /**
+     * Kotlin for Forge 5's registration of an {@code object} subscriber: its {@code @SubscribeEvent} functions decide the bus; the instance is registered on
+     * the mod bus or the game bus, and an object with both kinds per function.
+     */
+    private static void registerObject(Object instance, IEventBus modBus, IEventBus gameBus) {
+        List<Method> modListeners = new ArrayList<>();
+        List<Method> gameListeners = new ArrayList<>();
+        for (Method m : instance.getClass().getDeclaredMethods()) {
+            if (!m.isAnnotationPresent(SubscribeEvent.class)) continue;
+            if (m.getParameterCount() != 1 || !Event.class.isAssignableFrom(m.getParameterTypes()[0]))
+                throw new IllegalArgumentException("Method " + m + " annotated with @SubscribeEvent must have only one parameter that is an Event subtype");
+            (IModBusEvent.class.isAssignableFrom(m.getParameterTypes()[0]) ? modListeners : gameListeners).add(m);
+        }
+        if (modListeners.isEmpty()) {
+            gameBus.register(instance);
+        } else if (gameListeners.isEmpty()) {
+            modBus.register(instance);
+        } else {
+            for (Method m : modListeners) addMember(modBus, instance, m);
+            for (Method m : gameListeners) addMember(gameBus, instance, m);
+        }
+        LOG.debug("Registered Kotlin object subscriber {}", instance.getClass().getName());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void addMember(IEventBus bus, Object instance, Method m) {
+        SubscribeEvent sub = m.getAnnotation(SubscribeEvent.class);
+        m.setAccessible(true);
+        bus.addListener(sub.priority(), sub.receiveCanceled(), (Class<Event>) m.getParameterTypes()[0], event -> {
+            try {
+                m.invoke(instance, event);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw AutoSubscribers1201.<RuntimeException>sneaky(e.getCause());
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <E extends Throwable> E sneaky(Throwable t) throws E {
+        throw (E) t;
     }
 
     private static void registerClass(Class<?> type, IEventBus modBus, IEventBus gameBus) {

@@ -48,10 +48,33 @@ class AutoSubscribers1201Test {
         public static void onWhat(String notAnEvent) {}
     }
 
+    /** The shape Kotlin compiles {@code object GameObject { @SubscribeEvent fun onStart(e: ServerStartingEvent) {} }} to. */
+    public static final class GameObject {
+        public static final GameObject INSTANCE = new GameObject();
+
+        private GameObject() {}
+
+        @SubscribeEvent
+        public void onStart(ServerStartingEvent e) {}
+    }
+
+    public static final class MixedObject {
+        public static final MixedObject INSTANCE = new MixedObject();
+
+        private MixedObject() {}
+
+        @SubscribeEvent
+        public void onSetup(FMLCommonSetupEvent e) {}
+
+        @SubscribeEvent
+        public void onStart(ServerStartingEvent e) {}
+    }
+
     /** A bus that records what is registered on it. */
     private static IEventBus recording(List<Object> registered) {
         return (IEventBus) Proxy.newProxyInstance(IEventBus.class.getClassLoader(), new Class<?>[] {IEventBus.class}, (p, m, a) -> {
             if (m.getName().equals("register")) registered.add(a[0]);
+            if (m.getName().equals("addListener")) registered.add(a[a.length - 2]); // the event type of the 4-argument form
             return null;
         });
     }
@@ -73,10 +96,31 @@ class AutoSubscribers1201Test {
     private record Run(List<Object> mod, List<Object> game, Map<String, Throwable> contained) {}
 
     private static Run register(String modId, List<ModFileScanData.AnnotationData> subscribers, Dist dist) {
+        return register(modId, subscribers, dist, false);
+    }
+
+    private static Run register(String modId, List<ModFileScanData.AnnotationData> subscribers, Dist dist, boolean objects) {
         Run r = new Run(new ArrayList<>(), new ArrayList<>(), new LinkedHashMap<>());
         AutoSubscribers1201.register(modId, subscribers, Map.of(), AutoSubscribers1201Test.class.getClassLoader(), dist, recording(r.mod()), recording(r.game()),
-                r.contained()::put);
+                objects, r.contained()::put);
         return r;
+    }
+
+    @Test
+    void aKotlinObjectOfAKotlinModIsRegisteredByItsInstanceAsKotlinForForgeDoes() {
+        Run kotlin = register("a", List.of(subscriber(GameObject.class, Map.of())), Dist.CLIENT, true);
+        assertEquals(List.of(GameObject.INSTANCE), kotlin.game());
+        assertTrue(kotlin.contained().isEmpty());
+
+        Run java = register("a", List.of(subscriber(GameObject.class, Map.of())), Dist.CLIENT, false);
+        assertTrue(java.contained().get(GameObject.class.getName()) instanceof IllegalArgumentException, "FML refuses instance methods: contained, as before");
+    }
+
+    @Test
+    void aKotlinObjectWithBothKindsGetsOneListenerPerFunction() {
+        Run r = register("a", List.of(subscriber(MixedObject.class, Map.of())), Dist.CLIENT, true);
+        assertEquals(List.of(FMLCommonSetupEvent.class), r.mod());
+        assertEquals(List.of(ServerStartingEvent.class), r.game());
     }
 
     @Test
