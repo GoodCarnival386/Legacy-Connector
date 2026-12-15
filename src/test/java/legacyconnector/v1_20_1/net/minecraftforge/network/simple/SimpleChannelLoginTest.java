@@ -76,6 +76,28 @@ class SimpleChannelLoginTest {
         assertArrayEquals(new byte[] {3, 0, 0, 0, 2}, payloads.get(1).wireBytes());
     }
 
+    /**
+     * A relocated copy of a library (GeckoLib 3 shaded into another mod) asks {@code NetworkRegistry.findTarget} and builds a second channel of the same
+     * name: the first is found, and a packet of that name stays bytes until each channel decodes it with its own index table.
+     */
+    @Test
+    void secondChannelOfANameSharesItsPackets() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("lctest", "shared");
+        assertNull(SimpleChannel.existing(id));
+        SimpleChannel first = new SimpleChannel(id, () -> "2", v -> true, v -> true);
+        assertSame(first, SimpleChannel.existing(id));
+        assertEquals("2", first.version());
+        SimpleChannel second = new SimpleChannel(id, () -> "2", v -> true, v -> true);
+        assertSame(first, SimpleChannel.existing(id), "the first channel answers findTarget");
+        first.messageBuilder(Sync.class, 0).encoder((m, b) -> b.writeInt(m.value)).decoder(b -> new Sync(b.readInt())).consumerMainThread(SimpleChannelLoginTest::noop).add();
+        second.messageBuilder(Ack.class, 0).encoder((m, b) -> {}).decoder(b -> new Ack()).consumerMainThread(SimpleChannelLoginTest::noop).add();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(new byte[] {0, 0, 0, 0, 9}));
+        SimpleChannel.Payload p = first.decode(buf);
+        assertNull(p.message, "decoded later, once per channel");
+        assertEquals(0, p.rawIndex);
+        assertArrayEquals(new byte[] {0, 0, 0, 9}, p.raw);
+    }
+
     @Test
     void markAsLoginPacketSendsOneDefaultInstance() {
         SimpleChannel ch = channel("login_default");

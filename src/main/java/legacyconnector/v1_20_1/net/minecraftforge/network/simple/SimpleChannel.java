@@ -57,6 +57,33 @@ public class SimpleChannel {
         }
     }
 
+    /**
+     * The channels of one name, in creation order. Forge kept one {@code NetworkInstance} per name and a second {@code SimpleChannel} built on it (a library
+     * shaded into another mod, relocated, asking {@code NetworkRegistry.findTarget} first: GeckoLib 3 in Ars Nouveau) listened on the same channel with its
+     * own message indices; every packet reached every such channel, and each decoded the indices it knew. NeoForge takes one payload type per name, so
+     * the first channel registers it and a packet goes to all of them ({@link #handle}).
+     */
+    private List<SimpleChannel> siblings() {
+        List<SimpleChannel> out = new ArrayList<>();
+        synchronized (CHANNELS) {
+            for (SimpleChannel c : CHANNELS) if (c.name.equals(name)) out.add(c);
+        }
+        return out;
+    }
+
+    /** The first channel created under this name, or null: {@code NetworkRegistry.findTarget}. */
+    public static SimpleChannel existing(ResourceLocation name) {
+        synchronized (CHANNELS) {
+            for (SimpleChannel c : CHANNELS) if (c.name.equals(name)) return c;
+        }
+        return null;
+    }
+
+    /** The protocol version the channel was created with. */
+    public String version() {
+        return version;
+    }
+
     public ResourceLocation getName() {
         return name;
     }
@@ -213,6 +240,12 @@ public class SimpleChannel {
     private void register(RegisterPayloadHandlersEvent event) {
         if (registered) return;
         registered = true;
+        // a second channel of the same name (see siblings): the first one's payload type carries its messages too
+        List<SimpleChannel> siblings = siblings();
+        if (siblings.get(0) != this) {
+            if (!loginMessages.isEmpty()) siblings.get(0).loginMessages.addAll(loginMessages);
+            return;
+        }
         StreamCodec<FriendlyByteBuf, Payload> codec = StreamCodec.of(this::encode, this::decode);
         // A channel with login messages (markAsLoginPacket / buildLoginPacketList; added by then: NeoForge fires this event after the setup events) is also
         // registered for the configuration phase, where those messages travel (registerLoginTasks), as Forge 1.20.1 sent them during login. Every other
@@ -232,8 +265,14 @@ public class SimpleChannel {
         payload.handler.encode(payload.message, buf);
     }
 
-    private Payload decode(FriendlyByteBuf buf) {
+    Payload decode(FriendlyByteBuf buf) {
         int index = buf.readByte() & 0xFF;
+        // several channels share the name: the message stays bytes until each of them decodes it with its own index table (handle)
+        if (siblings().size() > 1) {
+            byte[] bytes = new byte[buf.readableBytes()];
+            buf.readBytes(bytes);
+            return new Payload(index, bytes);
+        }
         IndexedMessageCodec.MessageHandler<?> h = byIndex.get(index);
         if (h == null) throw new IllegalStateException("Unknown message index " + index + " on channel " + name);
         // Forge decoded on the network thread with the buffer retained and released it after the handler: a decoder may keep the buffer and retain() it
@@ -251,6 +290,10 @@ public class SimpleChannel {
     }
 
     private void handle(Payload payload, IPayloadContext ctx) {
+        if (payload.handler == null && payload.raw != null) {
+            handleShared(payload, ctx);
+            return;
+        }
         String direction = ctx.flow().isServerbound() ? "serverbound" : "clientbound";
         logFlightTrace("payload-received", payload.message, direction);
         try {
@@ -259,6 +302,19 @@ public class SimpleChannel {
             PacketBufferLifetime.release(payload.heldBuffer, payload.heldBuffer != null);
         }
         logFlightTrace("message-consumer-dispatched", payload.message, direction);
+    }
+
+    /** A packet of a name several channels share: each channel that knows the index decodes its own copy and handles it, as Forge's listeners did. */
+    private void handleShared(Payload payload, IPayloadContext ctx) {
+        boolean known = false;
+        for (SimpleChannel c : siblings()) {
+            IndexedMessageCodec.MessageHandler<?> h = c.byIndex.get(payload.rawIndex);
+            if (h == null) continue;
+            known = true;
+            FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload.raw));
+            c.handle(c.new Payload(h, h.decode(buf)), ctx);
+        }
+        if (!known) throw new IllegalStateException("Unknown message index " + payload.rawIndex + " on channel " + name);
     }
 
     private void logFlightTrace(String stage, Object message, String direction) {
