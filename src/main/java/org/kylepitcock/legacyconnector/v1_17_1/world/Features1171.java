@@ -181,6 +181,16 @@ public final class Features1171 {
         return new RandomFeatureConfiguration((List<WeightedPlacedFeature>) List.copyOf(features), placed(defaultFeature, false));
     }
 
+    /**
+     * 1.16/1.17 {@code Features.register(name, configuredFeature)} (private; mods reach it through a static {@code @Invoker}): what its body did,
+     * {@code Registry.register(BuiltinRegistries.CONFIGURED_FEATURE, name, feature)}, through the layer's path for that call; answers the feature.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ConfiguredFeature<?, ?> register(String name, ConfiguredFeature<?, ?> feature) {
+        return (ConfiguredFeature<?, ?>) org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(
+                (net.minecraft.core.Registry) org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("CONFIGURED_FEATURE"), name, feature);
+    }
+
     /** {@code generation.addFeature(step, configuredFeature)} (a biome builder, Forge's or the game's). */
     public static BiomeGenerationSettings.Builder addFeature(BiomeGenerationSettings.PlainBuilder builder, GenerationStep.Decoration step, ConfiguredFeature<?, ?> feature) {
         return Worldgen1192.addFeature(builder, step, placed(feature));
