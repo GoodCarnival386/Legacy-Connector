@@ -1149,17 +1149,17 @@ public final class Forge1201Transformer {
                 // the stack at branch targets changed: frames are computed again
                 try {
                     ClassWriter writer = hierarchy.frameWriter();
-                    node.accept(writer);
+                    node.accept(soft == null ? writer : soft.writeView(node, writer));
                     bytes = writer.toByteArray();
                 } catch (RuntimeException ex) {
                     result.notes.add("Frames of " + node.name + " could not be recomputed (" + ex + "); the class keeps the old ones and may fail to verify");
                     ClassWriter writer = new ClassWriter(0);
-                    node.accept(writer);
+                    node.accept(soft == null ? writer : soft.writeView(node, writer));
                     bytes = writer.toByteArray();
                 }
             } else {
                 ClassWriter writer = new ClassWriter(0);
-                node.accept(writer);
+                node.accept(soft == null ? writer : soft.writeView(node, writer));
                 bytes = writer.toByteArray();
             }
             // a class of the jar that a table renames onto a class of the layer (Architectury's EventBuses): the layer's own copy is used, and a second one in this
@@ -1209,6 +1209,7 @@ public final class Forge1201Transformer {
             }
         }
         if (soft != null && soft.stats.symbols() > 0) {
+            if (!soft.retyped.isEmpty()) result.notes.add("Soft link: " + soft.retyped.size() + " class(es) declare members typed with a missing class; written as Object so reflection over them works");
             result.notes.add("Soft link: " + soft.stats.summary() + " that 1.21.1 lacks were replaced by stand-ins (the mod loads, only the features using them fail; experimental.forge1201.softlink=false turns this off)");
             result.notes.addAll(soft.stats.lines());
             soft.finishStats();

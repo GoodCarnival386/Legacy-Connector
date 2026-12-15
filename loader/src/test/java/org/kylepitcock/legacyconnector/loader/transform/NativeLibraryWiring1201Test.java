@@ -41,9 +41,10 @@ class NativeLibraryWiring1201Test implements Opcodes {
     private static Path nativeJar(Path dir) throws IOException {
         Path jar = dir.resolve("native-libmod.jar");
         try (OutputStream o = Files.newOutputStream(jar); ZipOutputStream z = new ZipOutputStream(o)) {
-            for (String name : List.of(LIB + "common/items/data/ArmorPerkHolder", LIB + "api/Present", LIB + "a/Holder", LIB + "b/Holder")) {
+            for (String name : List.of(LIB + "common/items/data/ArmorPerkHolder", LIB + "api/Present", LIB + "a/Holder", LIB + "b/Holder",
+                    LIB + "entity/Summon", LIB + "entity/Wolf", LIB + "entity/Vex")) {
                 ClassWriter cw = new ClassWriter(0);
-                cw.visit(V17, ACC_PUBLIC, name, null, "java/lang/Object", null);
+                cw.visit(V17, ACC_PUBLIC, name, null, name.endsWith("Wolf") || name.endsWith("Vex") ? LIB + "entity/Summon" : "java/lang/Object", null);
                 MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
                 mv.visitEnd();
                 mv = cw.visitMethod(ACC_PUBLIC, "kept", "()V", null, null);
@@ -117,5 +118,71 @@ class NativeLibraryWiring1201Test implements Opcodes {
         SoftLink1201 s = new SoftLink1201(List.of(c), h);
         assertEquals(0, s.apply(c));
         assertEquals(List.of(LIB + "api/Gone"), c.interfaces);
+    }
+
+    @Test
+    void twoModClassesAboveNativeOnesMergeToTheirNativeBase(@TempDir Path dir) throws IOException {
+        NativeClasses1201.setJars(List.of(nativeJar(dir)));
+        ClassNode a = new ClassNode(), b = new ClassNode();
+        a.version = b.version = V17;
+        a.name = "addon/Direwolf";
+        a.superName = LIB + "entity/Wolf";
+        b.name = "addon/Vhex";
+        b.superName = LIB + "entity/Vex";
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(a);
+        h.add(b);
+        assertEquals(LIB + "entity/Summon", h.commonSuperClass(a.name, b.name, () -> "java/lang/Object"));
+    }
+
+    @Test
+    void memberTypesNamingAMissingClassAreWrittenAsObject(@TempDir Path dir) throws Exception {
+        NativeClasses1201.setJars(List.of(nativeJar(dir)));
+        ClassNode c = new ClassNode();
+        c.version = V17;
+        c.access = ACC_PUBLIC;
+        c.name = "addon/Events";
+        c.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "on", "(L" + LIB + "api/Gone;L" + LIB + "api/Present;)V", null, null);
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = 2;
+        c.methods.add(m);
+        c.fields.add(new org.objectweb.asm.tree.FieldNode(ACC_PUBLIC | ACC_STATIC, "gone", "L" + LIB + "api/Gone;", null, null));
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        SoftLink1201 s = new SoftLink1201(List.of(c), h);
+        s.apply(c);
+        ClassWriter w = new ClassWriter(0);
+        c.accept(s.writeView(c, w));
+        ClassNode out = new ClassNode();
+        new org.objectweb.asm.ClassReader(w.toByteArray()).accept(out, 0);
+        assertEquals("(Ljava/lang/Object;L" + LIB + "api/Present;)V", out.methods.get(0).desc, "only the missing class is retyped");
+        assertEquals("Ljava/lang/Object;", out.fields.get(0).desc);
+        assertTrue(s.retyped.contains("addon/Events"));
+    }
+
+    @Test
+    void retypingIsSkippedWhenTwoMembersWouldCollide(@TempDir Path dir) throws Exception {
+        NativeClasses1201.setJars(List.of(nativeJar(dir)));
+        ClassNode c = new ClassNode();
+        c.version = V17;
+        c.access = ACC_PUBLIC;
+        c.name = "addon/Overloads";
+        c.superName = "java/lang/Object";
+        for (String t : List.of("api/Gone", "api/AlsoGone")) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "on", "(L" + LIB + t + ";)V", null, null);
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxLocals = 1;
+            c.methods.add(m);
+        }
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        SoftLink1201 s = new SoftLink1201(List.of(c), h);
+        ClassWriter w = new ClassWriter(0);
+        c.accept(s.writeView(c, w));
+        ClassNode out = new ClassNode();
+        new org.objectweb.asm.ClassReader(w.toByteArray()).accept(out, 0);
+        assertEquals("(L" + LIB + "api/Gone;)V", out.methods.get(0).desc);
+        assertTrue(s.retyped.isEmpty());
     }
 }

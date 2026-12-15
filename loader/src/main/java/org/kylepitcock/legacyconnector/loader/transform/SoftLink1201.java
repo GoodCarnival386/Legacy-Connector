@@ -295,6 +295,56 @@ public final class SoftLink1201 implements Opcodes {
         return changes == 0 ? 0 : terminating ? 2 : 1;
     }
 
+    private Boolean descriptorsSafe;
+    /** Classes of the jar whose member types named a missing class (written with {@code Object} in its place). */
+    final Set<String> retyped = new TreeSet<>();
+
+    /**
+     * The view of {@code node} the class file is written from: a missing class left in the types of the class's members (a method parameter, a field) is
+     * written as {@code Object}. Reflection over the class ({@code getDeclaredMethods}: FML's automatic subscribers, the event bus) resolves every member
+     * type and failed with NoClassDefFoundError for the whole class although the instructions using it had stand-ins. Every class of the jar is written the
+     * same way, so calls between them still match. Left alone: mixins (their members name targets), a class whose superclass is missing (it does not load
+     * anyway) and the whole jar when two members of one class would end up with the same name and type.
+     */
+    org.objectweb.asm.ClassVisitor writeView(ClassNode node, org.objectweb.asm.ClassVisitor out) {
+        if (isMixin(node) || missingClass(node.superName)) return out;
+        if (descriptorsSafe == null) descriptorsSafe = noCollisions();
+        if (!descriptorsSafe) return out;
+        org.objectweb.asm.commons.Remapper r = retyper();
+        boolean any = false;
+        for (MethodNode m : node.methods) if (!r.mapMethodDesc(m.desc).equals(m.desc)) any = true;
+        for (FieldNode f : node.fields) if (!r.mapDesc(f.desc).equals(f.desc)) any = true;
+        if (any) retyped.add(node.name);
+        if (node.innerClasses != null) node.innerClasses.removeIf(ic -> missingClass(ic.name) || (ic.outerName != null && missingClass(ic.outerName)));
+        return new org.objectweb.asm.commons.ClassRemapper(out, r);
+    }
+
+    private org.objectweb.asm.commons.Remapper retyper() {
+        return new org.objectweb.asm.commons.Remapper() {
+            @Override
+            public String map(String internalName) {
+                return missingClass(internalName) ? "java/lang/Object" : internalName;
+            }
+        };
+    }
+
+    private boolean noCollisions() {
+        org.objectweb.asm.commons.Remapper r = retyper();
+        for (ClassNode n : mod.values()) {
+            if (isMixin(n)) continue;
+            Set<String> seen = new HashSet<>();
+            for (MethodNode m : n.methods) if (!seen.add(m.name + r.mapMethodDesc(m.desc))) return false;
+            seen.clear();
+            for (FieldNode f : n.fields) if (!seen.add(f.name + ":" + r.mapDesc(f.desc))) return false;
+        }
+        return true;
+    }
+
+    private static boolean isMixin(ClassNode node) {
+        return (node.invisibleAnnotations != null && node.invisibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)))
+                || (node.visibleAnnotations != null && node.visibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)));
+    }
+
     /** Methods that hold stand-ins ({@code class.name+desc} to the symbols), for the load-path analysis ({@link LoadPath1201}). */
     final Map<String, Set<String>> holders = new HashMap<>();
 

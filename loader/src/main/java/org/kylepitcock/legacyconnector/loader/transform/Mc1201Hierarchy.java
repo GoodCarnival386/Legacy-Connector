@@ -436,6 +436,12 @@ public final class Mc1201Hierarchy {
         for (int guard = 0; guard < 64 && c != null; guard++) {
             ClassNode n = mod.get(c);
             String sup = n != null ? n.superName : (mc().containsKey(c) ? mc().get(c).superName() : (peers.containsKey(c) ? peers.get(c).superName : null));
+            if (sup == null) {
+                // a class of an installed native library on the way up (Ars Elemental's summons extend native Ars Nouveau entities): its jar names the superclass;
+                // stopping here typed the merge of two such mod classes Object, which the JVM rejects where the value is used as an Entity (VerifyError)
+                var library = NativeClasses1201.info(c);
+                if (library != null && !library.supers().isEmpty()) sup = library.supers().get(0); // the super class comes first
+            }
             if (sup == null) break;
             if (isSubclassOf(b, sup)) return sup;
             c = sup;
