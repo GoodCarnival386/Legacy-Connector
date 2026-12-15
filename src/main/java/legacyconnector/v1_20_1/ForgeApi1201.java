@@ -810,7 +810,10 @@ public final class ForgeApi1201 {
                 if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
             }
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
-            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
+            // a registry the mod made itself holds the mod's own type (a 1.20.1 Codec): the mod's dispatch codecs encode that same object as the key, so
+            // registering the MapCodec inside it would leave every value "unregistered" when written as data (BYG's blending functions)
+            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m && !modMadeRegistry(register.getRegistryKey())
+                    ? m.codec() : unregistered(register.getRegistryKey().location(), value);
         });
         DeferredHolder holder = register.register(name, entry);
         return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
@@ -880,6 +883,12 @@ public final class ForgeApi1201 {
     }
 
     /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
+    /** A registry outside Minecraft's and NeoForge's namespaces: one a mod created (its values have the mod's own legacy type). */
+    static boolean modMadeRegistry(net.minecraft.resources.ResourceKey<?> key) {
+        String ns = key.location().getNamespace();
+        return !ns.equals("minecraft") && !ns.equals("neoforge") && !ns.equals("forge") && !ns.equals("c");
+    }
+
     private static boolean mapCodecRegistry(net.minecraft.resources.ResourceKey<?> key) {
         return key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
                 || key.equals(net.minecraft.core.registries.Registries.CHUNK_GENERATOR)
