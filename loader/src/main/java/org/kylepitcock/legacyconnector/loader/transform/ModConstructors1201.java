@@ -109,6 +109,7 @@ final class ModConstructors1201 {
      * {@code @Mod} annotation moves to a generated class {@code <Main>_LcModEntry} with the same single public constructor, which constructs the main class
      * inside a handler: a linking or construction failure reaches {@code ForgeApi1201.containModConstruction} like any other. The main class keeps everything
      * else, and the mod instance FML hands out ({@code ModContainer.getMod()}) is the main class's (the runtime remembers it).
+     * Its last step registers the mod's {@code @EventBusSubscriber} classes ({@code ForgeApi1201.injectSubscribers}), where FML would register them next.
      *
      * @return the entry classes to add to the jar
      */
@@ -161,6 +162,10 @@ final class ModConstructors1201 {
             il.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/ForgeApi1201", "containModConstruction",
                     "(Ljava/lang/Throwable;Ljava/lang/String;)V", false));
             il.add(done);
+            // FML registers the mod's @EventBusSubscriber classes right after this constructor returns: the layer does it here instead, each class contained
+            il.add(new org.objectweb.asm.tree.LdcInsnNode(Type.getObjectType(e.name)));
+            il.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/ForgeApi1201", "injectSubscribers",
+                    "(Ljava/lang/Class;)V", false));
             il.add(new org.objectweb.asm.tree.InsnNode(Opcodes.RETURN));
             m.tryCatchBlocks = new ArrayList<>(List.of(new org.objectweb.asm.tree.TryCatchBlockNode(start, end, handler, "java/lang/Throwable")));
             m.maxStack = 2 + slot;

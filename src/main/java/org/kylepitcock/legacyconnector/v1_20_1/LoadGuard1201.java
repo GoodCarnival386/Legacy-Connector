@@ -24,7 +24,8 @@ import org.slf4j.LoggerFactory;
  * <p>Limits: only listeners that go through {@code ForgeApi1201.addListenerSafe}, {@code busRegister}'s per-method path and {@code subscribeStatics} are guarded.
  * The mod constructor is guarded twice ({@link #containConstruction}): FML constructs a loader-generated entry class that builds the main class inside a
  * handler (a main class that cannot be linked, a failure in the arguments of its {@code super(...)} call), and the body of the constructor has a handler of
- * its own. FML's registration of the mod's {@code @EventBusSubscriber} classes and exceptions outside a mod-bus event stay with FML.
+ * its own. The mod's {@code @EventBusSubscriber} classes are registered by {@link AutoSubscribers1201} and contained per class ({@link #containSubscriber});
+ * exceptions outside a mod-bus event stay with FML.
  */
 public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
@@ -138,6 +139,24 @@ public final class LoadGuard1201 {
 
     private static boolean enabled() {
         return !Flags.NO_LOAD_CONTAINMENT.on();
+    }
+
+    /** Whether load failures of translated mods are contained (off: FML's own paths, as for a native mod). */
+    public static boolean containmentEnabled() {
+        return enabled();
+    }
+
+    /**
+     * One {@code @EventBusSubscriber} class of a translated mod could not be loaded or registered ({@link AutoSubscribers1201}, {@code subscribeStatics}):
+     * put on that mod like a failing handler (a link failure leaves the mod out on the next launch, any other exception keeps it), and the mod's other
+     * subscriber classes still register. A native mod, a failure after loading or with containment off is thrown again, as FML would have failed.
+     */
+    public static void containSubscriber(String mod, String className, Throwable t) {
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || mod == null || !Forge1201Runtime.modIds().contains(mod)) {
+            sneaky(t);
+            return;
+        }
+        fail(mod, "@EventBusSubscriber class " + className, t);
     }
 
     @SuppressWarnings("unchecked")

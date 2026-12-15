@@ -574,9 +574,28 @@ public final class ForgeApi1201 {
             if (copyOnGameBus(target, type)) return;
             registerEachMethod(target, type);
         } catch (ClassNotFoundException | LinkageError e) {
-            // a failed static initializer: its own exception is the one that says why (the class's later uses only say "Could not initialize class")
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString(),
-                    e instanceof ExceptionInInitializerError ? e : null);
+            // contained like the subscriber classes FML would have registered: put on the mod, its other classes still register
+            String mod = null;
+            try {
+                mod = net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getModId();
+            } catch (RuntimeException ignored) {
+                // no active mod: logged below
+            }
+            boolean contained = false;
+            if (mod != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(mod)
+                    && org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containmentEnabled()) {
+                try {
+                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containSubscriber(mod, className, e);
+                    contained = true;
+                } catch (Throwable notContained) {
+                    // after loading: only the warning, as before
+                }
+            }
+            if (!contained) {
+                // a failed static initializer: its own exception is the one that says why (the class's later uses only say "Could not initialize class")
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString(),
+                        e instanceof ExceptionInInitializerError ? e : null);
+            }
         }
     }
 
@@ -1080,6 +1099,14 @@ public final class ForgeApi1201 {
      * The handler the loader puts around the body of a translated {@code @Mod} constructor: a failure while the game loads is put on that mod
      * ({@code LoadGuard1201}) and the constructor returns; any other is thrown again.
      */
+    /**
+     * The last step of a translated mod's generated entry constructor, where FML registers the mod's {@code @EventBusSubscriber} classes next: the layer
+     * registers them instead, each class contained on its own ({@code AutoSubscribers1201}).
+     */
+    public static void injectSubscribers(Class<?> entry) {
+        org.kylepitcock.legacyconnector.v1_20_1.AutoSubscribers1201.inject(entry);
+    }
+
     public static void containModConstruction(Throwable failure, String modId) {
         org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containConstruction(modId, failure);
     }

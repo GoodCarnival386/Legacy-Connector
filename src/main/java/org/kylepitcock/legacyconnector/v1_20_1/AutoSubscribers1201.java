@@ -1,0 +1,156 @@
+package org.kylepitcock.legacyconnector.v1_20_1;
+
+import java.lang.annotation.ElementType;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.IModBusEvent;
+import net.neoforged.fml.javafmlmod.AutomaticEventSubscriber;
+import net.neoforged.neoforgespi.language.IModFileInfo;
+import net.neoforged.neoforgespi.language.IModInfo;
+import net.neoforged.neoforgespi.language.ModFileScanData;
+import org.objectweb.asm.Type;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The {@code @EventBusSubscriber} classes of a translated 1.20.1 mod, registered by the layer instead of FML's {@code AutomaticEventSubscriber}, so that one
+ * class that cannot be loaded or registered is contained ({@link LoadGuard1201#containSubscriber}) instead of stopping the whole start with FML's "Failed to
+ * register automatic subscribers". Everything else is FML 4's behaviour:
+ * <ul>
+ *   <li>the same moment: the mod's generated entry class calls {@link #inject} as the last step of its constructor, which is where FML's
+ *       {@code constructMod} calls {@code inject} next, and in the scan data's order;</li>
+ *   <li>the same choice of classes: a class goes to the mod its {@code modid} names, without one to the mod whose {@code @Mod} class it is, else to every mod
+ *       of the file that registers ({@code getOrDefault("modid", ...)} as FML does); a class whose {@code value} (dist) does not include this side is skipped
+ *       and never loaded;</li>
+ *   <li>the same registration: the {@code @SubscribeEvent} methods decide the bus (mod-bus events go to the mod's bus, the others to the game bus; a class
+ *       with both is registered per method), as FML 4 does; its {@code bus} attribute is not read, as FML 4 does not read it.</li>
+ * </ul>
+ * FML would then register the same classes a second time: the first mod of a file to get here takes the file's {@code @EventBusSubscriber} entries out of
+ * the scan data FML's {@code inject} reads (the same object, {@code IModFile.getScanResult()}), and every mod of the file registers from that taken list.
+ * Native mods and files shared with a native mod stay on FML's path, as does everything when load containment is off.
+ */
+public final class AutoSubscribers1201 {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Subscribers");
+    static final Type SUBSCRIBER = Type.getType(EventBusSubscriber.class);
+    static final Type MOD = Type.getType(Mod.class);
+    /** The entries taken from each file's scan data, in its order (the scan data object is the file's own: identity). */
+    private static final Map<ModFileScanData, List<ModFileScanData.AnnotationData>> TAKEN = new IdentityHashMap<>();
+
+    private AutoSubscribers1201() {}
+
+    /** Called by a translated mod's generated entry class at the end of its constructor (see {@code ModConstructors1201.entryClasses}). */
+    public static void inject(Class<?> entry) {
+        if (!LoadGuard1201.containmentEnabled()) return; // FML registers them as it always did
+        ModContainer container;
+        try {
+            container = ModLoadingContext.get().getActiveContainer();
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (container == null || !Forge1201Runtime.modIds().contains(container.getModId())) return;
+        IModFileInfo file = container.getModInfo().getOwningFile();
+        if (file == null || file.getFile() == null) return;
+        for (IModInfo mod : file.getMods()) if (!Forge1201Runtime.modIds().contains(mod.getModId())) return; // a file shared with a native mod: FML's path
+        ModFileScanData scan = file.getFile().getScanResult();
+        if (scan == null || !declaresMod(scan, entry.getName())) return; // the active container is not this entry's mod: leave it to FML
+        String modId = container.getModId();
+        register(modId, take(scan), modClasses(scan), entry.getModule().getClassLoader(), net.neoforged.fml.loading.FMLEnvironment.dist,
+                container.getEventBus(), net.neoforged.fml.loading.FMLLoader.getBindings().getGameBus(),
+                (className, t) -> LoadGuard1201.containSubscriber(modId, className, t));
+    }
+
+    private static boolean declaresMod(ModFileScanData scan, String className) {
+        for (ModFileScanData.AnnotationData a : scan.getAnnotations())
+            if (MOD.equals(a.annotationType()) && a.targetType() == ElementType.TYPE && a.clazz().getClassName().equals(className)) return true;
+        return false;
+    }
+
+    /** Takes the file's {@code @EventBusSubscriber} entries out of its scan data, once; later calls answer the same list. */
+    static List<ModFileScanData.AnnotationData> take(ModFileScanData scan) {
+        synchronized (TAKEN) {
+            List<ModFileScanData.AnnotationData> taken = TAKEN.get(scan);
+            if (taken != null) return taken;
+            taken = new ArrayList<>();
+            synchronized (scan) {
+                var it = scan.getAnnotations().iterator();
+                while (it.hasNext()) {
+                    ModFileScanData.AnnotationData a = it.next();
+                    if (SUBSCRIBER.equals(a.annotationType()) && a.targetType() == ElementType.TYPE) {
+                        taken.add(a);
+                        it.remove();
+                    }
+                }
+            }
+            taken = List.copyOf(taken);
+            TAKEN.put(scan, taken);
+            return taken;
+        }
+    }
+
+    /** FML's map from {@code @Mod} class name to mod id, read from the same scan data. */
+    static Map<String, String> modClasses(ModFileScanData scan) {
+        Map<String, String> out = new HashMap<>();
+        for (ModFileScanData.AnnotationData a : scan.getAnnotations()) {
+            if (MOD.equals(a.annotationType()) && a.annotationData().get("value") instanceof String id) out.put(a.clazz().getClassName(), id);
+        }
+        return out;
+    }
+
+    /**
+     * FML 4's {@code AutomaticEventSubscriber.inject} for one mod over the taken entries, each class on its own: a failure goes to {@code contain} (class
+     * name, exception) and the next class is registered.
+     */
+    static void register(String modId, List<ModFileScanData.AnnotationData> subscribers, Map<String, String> modClasses, ClassLoader loader, Dist dist,
+            IEventBus modBus, IEventBus gameBus, BiConsumer<String, Throwable> contain) {
+        for (ModFileScanData.AnnotationData a : subscribers) {
+            EnumSet<Dist> sides = AutomaticEventSubscriber.getSides(a.annotationData().get("value"));
+            String className = a.clazz().getClassName();
+            Object target = a.annotationData().getOrDefault("modid", modClasses.getOrDefault(className, modId));
+            if (!modId.equals(target) || !sides.contains(dist)) continue;
+            try {
+                registerClass(Class.forName(className, true, loader), modBus, gameBus);
+            } catch (VirtualMachineError e) {
+                throw e;
+            } catch (Throwable t) {
+                contain.accept(className, t);
+            }
+        }
+    }
+
+    private static void registerClass(Class<?> type, IEventBus modBus, IEventBus gameBus) {
+        List<Method> modListeners = new ArrayList<>();
+        List<Method> gameListeners = new ArrayList<>();
+        for (Method m : type.getDeclaredMethods()) {
+            if (!m.isAnnotationPresent(SubscribeEvent.class)) continue;
+            if (!Modifier.isStatic(m.getModifiers()))
+                throw new IllegalArgumentException("Method " + m + " annotated with @SubscribeEvent is non-static. @EventBusSubscriber can only be used with static methods.");
+            if (m.getParameterCount() != 1 || !Event.class.isAssignableFrom(m.getParameterTypes()[0]))
+                throw new IllegalArgumentException("Method " + m + " annotated with @SubscribeEvent must have only one parameter that is an Event subtype");
+            (IModBusEvent.class.isAssignableFrom(m.getParameterTypes()[0]) ? modListeners : gameListeners).add(m);
+        }
+        if (modListeners.isEmpty()) {
+            gameBus.register(type);
+        } else if (gameListeners.isEmpty()) {
+            modBus.register(type);
+        } else {
+            for (Method m : modListeners) modBus.register(m);
+            for (Method m : gameListeners) gameBus.register(m);
+        }
+        LOG.debug("Registered @EventBusSubscriber class {}", type.getName());
+    }
+}

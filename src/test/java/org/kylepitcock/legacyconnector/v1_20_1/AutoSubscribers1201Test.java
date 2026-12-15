@@ -1,0 +1,139 @@
+package org.kylepitcock.legacyconnector.v1_20_1;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.annotation.ElementType;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.modscan.ModAnnotation;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforgespi.language.ModFileScanData;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Type;
+
+/** The layer's registration of translated mods' {@code @EventBusSubscriber} classes follows FML 4's rules and contains a failing class on its own. */
+class AutoSubscribers1201Test {
+    public static final class GameSub {
+        @SubscribeEvent
+        public static void onStart(ServerStartingEvent e) {}
+    }
+
+    public static final class ModSub {
+        @SubscribeEvent
+        public static void onSetup(FMLCommonSetupEvent e) {}
+    }
+
+    public static final class MixedSub {
+        @SubscribeEvent
+        public static void onSetup(FMLCommonSetupEvent e) {}
+
+        @SubscribeEvent
+        public static void onStart(ServerStartingEvent e) {}
+    }
+
+    public static final class BadShape {
+        @SubscribeEvent
+        public static void onWhat(String notAnEvent) {}
+    }
+
+    /** A bus that records what is registered on it. */
+    private static IEventBus recording(List<Object> registered) {
+        return (IEventBus) Proxy.newProxyInstance(IEventBus.class.getClassLoader(), new Class<?>[] {IEventBus.class}, (p, m, a) -> {
+            if (m.getName().equals("register")) registered.add(a[0]);
+            return null;
+        });
+    }
+
+    private static ModFileScanData.AnnotationData subscriber(String className, Map<String, Object> values) {
+        return new ModFileScanData.AnnotationData(AutoSubscribers1201.SUBSCRIBER, ElementType.TYPE, Type.getObjectType(className.replace('.', '/')), className,
+                values);
+    }
+
+    private static ModFileScanData.AnnotationData subscriber(Class<?> type, Map<String, Object> values) {
+        return subscriber(type.getName(), values);
+    }
+
+    private static ModFileScanData.AnnotationData mod(String className, String id) {
+        return new ModFileScanData.AnnotationData(AutoSubscribers1201.MOD, ElementType.TYPE, Type.getObjectType(className.replace('.', '/')), className,
+                Map.of("value", id));
+    }
+
+    private record Run(List<Object> mod, List<Object> game, Map<String, Throwable> contained) {}
+
+    private static Run register(String modId, List<ModFileScanData.AnnotationData> subscribers, Dist dist) {
+        Run r = new Run(new ArrayList<>(), new ArrayList<>(), new LinkedHashMap<>());
+        AutoSubscribers1201.register(modId, subscribers, Map.of(), AutoSubscribers1201Test.class.getClassLoader(), dist, recording(r.mod()), recording(r.game()),
+                r.contained()::put);
+        return r;
+    }
+
+    @Test
+    void aMultiModJarRoutesByModidAndRegistersUnnamedClassesForEachMod() {
+        List<ModFileScanData.AnnotationData> subs = List.of(subscriber(GameSub.class, Map.of("modid", "b")), subscriber(ModSub.class, Map.of()));
+
+        Run a = register("a", subs, Dist.CLIENT);
+        assertEquals(List.of(ModSub.class), a.mod());
+        assertTrue(a.game().isEmpty(), "the class naming mod b is not registered for mod a");
+
+        Run b = register("b", subs, Dist.CLIENT);
+        assertEquals(List.of(GameSub.class), b.game());
+        assertEquals(List.of(ModSub.class), b.mod(), "a class without modid goes to every mod of the file, as FML does");
+        assertTrue(a.contained().isEmpty() && b.contained().isEmpty());
+    }
+
+    @Test
+    void aClassOfTheOtherSideIsSkippedAndNeverLoaded() {
+        Map<String, Object> serverOnly = new HashMap<>();
+        serverOnly.put("value", List.of(new ModAnnotation.EnumHolder("Lnet/neoforged/api/distmarker/Dist;", "DEDICATED_SERVER")));
+        Run r = register("a", List.of(subscriber("x.y.ServerOnlyMissing", serverOnly)), Dist.CLIENT);
+        assertTrue(r.contained().isEmpty(), "the class is not loaded on the client, so its absence is no failure");
+        assertTrue(r.mod().isEmpty() && r.game().isEmpty());
+    }
+
+    @Test
+    void aFailingClassIsContainedAndTheNextClassStillRegisters() {
+        Run r = register("a", List.of(subscriber("x.y.Missing", Map.of()), subscriber(BadShape.class, Map.of()), subscriber(GameSub.class, Map.of())),
+                Dist.CLIENT);
+        assertEquals(List.of("x.y.Missing", BadShape.class.getName()), new ArrayList<>(r.contained().keySet()));
+        assertTrue(r.contained().get("x.y.Missing") instanceof ClassNotFoundException);
+        assertTrue(r.contained().get(BadShape.class.getName()) instanceof IllegalArgumentException);
+        assertEquals(List.of(GameSub.class), r.game());
+    }
+
+    @Test
+    void aClassWithBothKindsIsRegisteredPerMethod() throws Exception {
+        Run r = register("a", List.of(subscriber(MixedSub.class, Map.of())), Dist.CLIENT);
+        assertEquals(List.of(MixedSub.class.getMethod("onSetup", FMLCommonSetupEvent.class)), r.mod());
+        assertEquals(List.of(MixedSub.class.getMethod("onStart", ServerStartingEvent.class)), r.game());
+        for (Object o : r.mod()) assertTrue(o instanceof Method);
+    }
+
+    @Test
+    void takenEntriesLeaveTheScanDataSoFmlDoesNotRegisterThemAgain() {
+        ModFileScanData scan = new ModFileScanData();
+        scan.getAnnotations().add(mod("p.A_LcModEntry", "a"));
+        scan.getAnnotations().add(subscriber(GameSub.class, Map.of()));
+        scan.getAnnotations().add(subscriber(ModSub.class, Map.of("modid", "a")));
+
+        List<ModFileScanData.AnnotationData> taken = AutoSubscribers1201.take(scan);
+
+        assertEquals(2, taken.size());
+        assertEquals(GameSub.class.getName(), taken.get(0).clazz().getClassName(), "the scan data's order is kept");
+        assertFalse(scan.getAnnotations().stream().anyMatch(a -> a.annotationType().equals(AutoSubscribers1201.SUBSCRIBER)));
+        assertEquals(1, scan.getAnnotations().size(), "the @Mod entry stays");
+        assertSame(taken, AutoSubscribers1201.take(scan), "the second mod of the file gets the same list");
+        assertEquals(Map.of("p.A_LcModEntry", "a"), AutoSubscribers1201.modClasses(scan));
+    }
+}
