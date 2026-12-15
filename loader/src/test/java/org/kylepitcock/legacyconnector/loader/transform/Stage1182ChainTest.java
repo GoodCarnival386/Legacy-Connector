@@ -89,6 +89,14 @@ class Stage1182ChainTest {
         }
     }
 
+    /** ATM7 run 100: an accessor for 1.18.2's WorldGenRegion.structureFeatureManager (1.19: structureManager) named no field. */
+    @Test
+    void theWorldGenRegionStructureFieldFollowsItsRename() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/WorldGenRegion", "structureFeatureManager", ":Lnet/minecraft/world/level/StructureFeatureManager;"));
+        assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/WorldGenRegion", "structureFeatureManager", ":Lnet/minecraft/world/level/StructureManager;"));
+    }
+
     @Test
     void forgeMemberRowsTakeProvenanceAndCompose() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.18.2");
