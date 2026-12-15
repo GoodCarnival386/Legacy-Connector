@@ -1,5 +1,8 @@
 package org.kylepitcock.legacyconnector.v1_18_2;
 
+import java.util.List;
+import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -72,6 +75,11 @@ public final class Registry1182 {
         return TYPES.get(key);
     }
 
+    /** The entry classes of the registries 1.18.2 had a Forge registry for. */
+    public static Collection<Class<?>> registryTypes() {
+        return java.util.Collections.unmodifiableCollection(TYPES.values());
+    }
+
     /** The registry whose 1.18.2 entry class is exactly {@code type}, or null. */
     public static ResourceKey<? extends Registry<?>> keyOf(Class<?> type) {
         for (Map.Entry<ResourceKey<?>, Class<?>> e : TYPES.entrySet()) {
@@ -80,11 +88,80 @@ public final class Registry1182 {
         return null;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    /**
+     * Registries NeoForge fires before blocks whose 1.18.2 event comes after the block event, in Forge 40's order (blocks, items, then the rest by name).
+     * 1.18.2 code cannot rely on these entries at block construction, since Forge 40 had none then. Only the legacy event moves: deferred registers and
+     * native mods keep NeoForge's order, and the registries stay open until every event has been posted. Fluids are not among them: NeoForge's
+     * {@code LiquidBlock} takes the fluid itself, so mods whose fluid blocks take a supplier (Create's Registrate, Cyclops Core) need their fluids
+     * registered first; see {@link #LATE_FLUIDS} for the other kind.
+     */
+    static final List<ResourceKey<? extends Registry<?>>> AFTER_BLOCKS_IN_FORGE_40 =
+            List.of(Registries.ATTRIBUTE, Registries.MOB_EFFECT, Registries.SOUND_EVENT);
+
+    private static final List<ResourceKey<? extends Registry<?>>> HELD = new ArrayList<>();
+    /**
+     * Mods whose fluid event registered nothing. A 1.18.2 mod may build its fluids at the block event and register them at the fluid event, which
+     * Forge 40 fired later (Phosphophyllite's annotation registry); these mods get the fluid event once more after the block event. A mod that
+     * registered fluids at the first event is not asked again, so no handler builds its fluids twice.
+     */
+    private static final List<String> LATE_FLUIDS = new ArrayList<>();
+    private static boolean blocksPosted;
+
     private static void post(RegisterEvent e, Collection<String> modIds) {
-        Class<?> type = typeOf(e.getRegistryKey());
-        if (type == null) return;
+        // stairs whose base block was a supplier (Forge's stateSupplier): the blocks exist once the block registry had its event
+        if (!e.getRegistryKey().equals(Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_20_1.migrate.StairBases1201.resolvePending();
         ResourceKey<? extends Registry<?>> key = e.getRegistryKey();
+        if (typeOf(key) == null) return;
+        List<ResourceKey<? extends Registry<?>>> release = null;
+        synchronized (HELD) {
+            if (!blocksPosted && AFTER_BLOCKS_IN_FORGE_40.contains(key)) {
+                HELD.add(key);
+                return;
+            }
+        }
+        if (key.equals(Registries.FLUID) && !blocksPosted) {
+            postFluidsNoting(modIds);
+        } else {
+            postLegacy(key, modIds);
+        }
+        List<String> lateFluids = null;
+        synchronized (HELD) {
+            if (key.equals(Registries.BLOCK) && !blocksPosted) {
+                blocksPosted = true;
+                release = new ArrayList<>(HELD);
+                HELD.clear();
+                lateFluids = new ArrayList<>(LATE_FLUIDS);
+                LATE_FLUIDS.clear();
+            }
+        }
+        if (release == null) return;
+        if (!lateFluids.isEmpty()) {
+            int before = net.minecraft.core.registries.BuiltInRegistries.FLUID.size();
+            postLegacy(Registries.FLUID, lateFluids);
+            int added = net.minecraft.core.registries.BuiltInRegistries.FLUID.size() - before;
+            if (added > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2")
+                    .info("1.18.2 fluids built at the block event: {} registered at the fluid event posted after it (Forge 40's order)", added);
+        }
+        release.sort(Comparator.comparingInt(AFTER_BLOCKS_IN_FORGE_40::indexOf));
+        for (ResourceKey<? extends Registry<?>> held : release) postLegacy(held, modIds);
+    }
+
+    /** The fluid event in NeoForge's place, mod by mod, noting the mods that registered no fluid ({@link #LATE_FLUIDS}). */
+    private static void postFluidsNoting(Collection<String> modIds) {
+        List<String> late = new ArrayList<>();
+        for (String id : modIds) {
+            int before = net.minecraft.core.registries.BuiltInRegistries.FLUID.size();
+            postLegacy(Registries.FLUID, List.of(id));
+            if (net.minecraft.core.registries.BuiltInRegistries.FLUID.size() == before) late.add(id);
+        }
+        synchronized (HELD) {
+            LATE_FLUIDS.addAll(late);
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void postLegacy(ResourceKey<? extends Registry<?>> key, Collection<String> modIds) {
+        Class<?> type = typeOf(key);
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(key);
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), type, registry), "RegistryEvent.Register<" + type.getSimpleName() + ">");
     }

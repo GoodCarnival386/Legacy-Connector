@@ -27,11 +27,18 @@ public final class Buses1182 {
             for (String id : modIds) {
                 ModContainer c = ModList.get().getModContainerById(id).orElse(null);
                 if (c == null || c.getEventBus() == null) continue;
+                // what a handler built before it failed (contained here or by the load guard) never registers: orphans, left out at the freeze
+                java.util.List<Object> outer = org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.begin();
+                boolean failed = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.failed().containsKey(id);
                 try {
                     context.setActiveContainer(c);
                     c.getEventBus().post(event.get());
                 } catch (RuntimeException | LinkageError ex) {
+                    failed = true;
                     LOG.warn("{} failed in its {} handler: {}", id, what, ex.toString());
+                } finally {
+                    failed |= org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.failed().containsKey(id);
+                    org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, failed);
                 }
             }
         } finally {

@@ -37,6 +37,13 @@ public abstract class MappedRegistryUnregisteredReportMixin {
         if (!dropped.isEmpty())
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").warn("Registry {}: {} object(s) a side-by-side library copy built and never registered are dropped: {}",
                     key.location(), dropped.size(), dropped);
+        // objects a failed supplier was building when a plain stand-in took its id (ForgeApi1201.standIn): the failure is already reported
+        int orphans = pending.size();
+        pending.keySet().removeIf(org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201::orphan);
+        orphans -= pending.size();
+        if (orphans > 0)
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Registry {}: {} half-built object(s) of entries replaced by a stand-in are dropped",
+                    key.location(), orphans);
         if (pending.isEmpty()) return;
         java.util.List<String> names = new java.util.ArrayList<>();
         for (Object value : pending.keySet()) {

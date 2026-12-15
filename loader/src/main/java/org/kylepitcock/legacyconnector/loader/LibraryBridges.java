@@ -389,6 +389,11 @@ public final class LibraryBridges {
     public static Bridge replacing(LegacyJar jar, List<Bridge> active) {
         Bridge lib = NativeLibraries1201.replacing(jar, installedModern);
         if (lib != null) return lib;
+        return bridgedBy(jar, active);
+    }
+
+    /** The active bridge (an outdated library mapped onto its modern equivalent: JEI, Patchouli, Curios...) that replaces this jar, if any. */
+    public static Bridge bridgedBy(LegacyJar jar, List<Bridge> active) {
         for (Bridge b : active) {
             for (LegacyModDecl m : jar.mods) if (b.legacyModId != null && m.legacyId.equalsIgnoreCase(b.legacyModId)) return b;
             if (b.legacyModId != null && jar.mods.isEmpty() && jar.containerModIds.stream().anyMatch(id -> id.equalsIgnoreCase(b.legacyModId))) return b;

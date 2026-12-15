@@ -285,6 +285,9 @@ dependencies {
     // Pehkui (MIT, Modrinth): entity size scaling (legacy Entity.setSize / eyeHeight); optional, ignored without it. Never bundled.
     compileOnly "maven.modrinth:pehkui:${pehkui_version}"
 
+    // Architectury 13.0.12 (LGPL-3.0, Modrinth): API of the native library that older Architectury users are bridged onto (forward stages); never bundled.
+    compileOnly("maven.modrinth:lhGA9TYQ:xGfBrBzj") { transitive = false }
+
     // Libraries Minecraft 1.7.10 / 1.12.2 shipped and legacy mods use directly, absent from 1.21.1. NOT jar-in-jar: a jar-in-jar library
     // always enters the game module layer, and a modern mod that bundles the same packages (ScalableCatsForce ships Scala 2.13) then stops
     // the launch with "Modules X and Y export package scala.annotation". They are plain resources of the distributable jar

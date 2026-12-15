@@ -147,6 +147,11 @@ public final class Forge1201Transformer {
     private String source = ForwardStage.sourceVersion();
 
     private static final LegacyVersion VER = LegacyVersion.V1_20_1;
+
+    /** The version the side-by-side plan keys this jar's units by: its source version when it is an older generation (SideBySide.unitVersion). */
+    private LegacyVersion sbsVersion() {
+        return SideBySide.unitVersion(VER, source);
+    }
     /** Isolated library copies (side-by-side libraries): their packages are relocated, their mod ids replaced. */
     private SideBySide plan = SideBySide.current();
     /** Classes (original internal names) and lower-case mod ids of the jar being translated. */
@@ -367,7 +372,7 @@ public final class Forge1201Transformer {
 
     /** A class of an isolated library that this jar does not define: the library tables of the native build do not apply to it. */
     private boolean isForeignIsolated(String owner) {
-        return owner != null && !plan.isEmpty() && !ownClasses.contains(owner) && plan.mapClass(VER, owner) != null;
+        return owner != null && !plan.isEmpty() && !ownClasses.contains(owner) && plan.mapClass(sbsVersion(), owner) != null;
     }
 
     private String srgOnly(String name) {
@@ -402,7 +407,7 @@ public final class Forge1201Transformer {
 
         @Override
         public String map(String internalName) {
-            String moved = plan.isEmpty() ? null : plan.mapClass(VER, internalName);
+            String moved = plan.isEmpty() ? null : plan.mapClass(sbsVersion(), internalName);
             if (moved != null) return moved;
             String r = mapClass(internalName);
             // mc-classes.tsv is keyed by the name after the Forge renames (a NeoForge class that has no counterpart in 1.21.1 maps on to a stand-in)
@@ -690,7 +695,7 @@ public final class Forge1201Transformer {
         ownIds = new HashSet<>();
         for (var m : jar.mods) ownIds.add(m.modernId());
         boolean ownUnit = false;
-        for (String id : ownIds) if (plan.unit(VER, id) != null) ownUnit = true;
+        for (String id : ownIds) if (plan.unit(sbsVersion(), id) != null) ownUnit = true;
         Mapper mapper = new Mapper();
         Map<String, byte[]> outClasses = new LinkedHashMap<>();
         int stringsMapped = 0;
@@ -865,6 +870,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
                 // 1.18.2: a WorldgenRandom (a Random in 1.18.2) where the mod's own code takes a Random
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += WorldgenRandom1182Pass.apply(node);
+                // 1.18.2 / 1.19.2: NeoForge reads every declared method of a subscriber class; a private client helper must not load on a server
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
             }
@@ -1429,7 +1436,7 @@ public final class Forge1201Transformer {
                     }
                     cm.appendTail(cleaned);
                     toml = cleaned.toString();
-                    toml = plan.rewriteToml(VER, toml, ownIds);
+                    toml = plan.rewriteToml(sbsVersion(), toml, ownIds);
                 }
                 outResources.put("META-INF/neoforge.mods.toml", toml.getBytes(StandardCharsets.UTF_8));
                 continue;
@@ -1457,15 +1464,15 @@ public final class Forge1201Transformer {
             result.notes.add("WTHIT plugin manifest left out: the native 1.21.1 WTHIT is installed and the plugin is written against the 1.20.1 WTHIT API");
         if (coremodsConverted > 0) result.notes.add("JavaScript coremods: " + coremodsConverted + " script(s) use NeoForge's ASMAPI, NeoForge class names and Mojang member names");
         if (!plan.isEmpty()) {
-            outResources = new LinkedHashMap<>(plan.rewriteResources(VER, outResources));
+            outResources = new LinkedHashMap<>(plan.rewriteResources(sbsVersion(), outResources));
             if (ownUnit) dropDanglingProviders(outResources, outClasses.keySet());
             if (ownUnit) {
                 int shadowed = dropNativeOwnedData(outResources);
                 if (shadowed > 0) result.notes.add("Side-by-side library: " + shadowed + " data/asset file(s) in the namespace of the installed native build left out (its own 1.21.1 data stays in charge)");
-                int muted = muteMixinsBesideNative(outResources);
+                int muted = muteMixinsBesideNative(outResources, outClasses);
                 if (muted > 0) result.notes.add("Side-by-side library: " + muted + " mixin(s) left out: the installed native build patches the game itself, the copy is there for its classes");
             }
-            if (ownUnit) result.notes.add("Side-by-side library: mod id(s) " + ownIds + " load as separate unit(s), packages relocated under " + SideBySide.prefix(VER));
+            if (ownUnit) result.notes.add("Side-by-side library: mod id(s) " + ownIds + " load as separate unit(s), packages relocated under " + SideBySide.prefix(sbsVersion()));
             else result.notes.add("Side-by-side: references to isolated libraries " + plan.units().stream().filter(u -> u.version() == VER).map(SideBySide.Unit::modId).toList() + " link to their relocated copies");
         }
         // hooks the coremods insert into vanilla classes: vanilla-typed overloads of the mod's hooks (the guard points those calls at them)
@@ -1524,6 +1531,9 @@ public final class Forge1201Transformer {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
             outResources = new LinkedHashMap<>(org.kylepitcock.legacyconnector.loader.resource.Data1182.convertAll(outResources, stats1182));
             if (stats1182.total() > 0) result.notes.add("1.18.2 data converted to the 1.19.2 formats: " + stats1182);
+            // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
+            byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
+            if (registryTypes != null) outResources.put(RegistryTypes1182.RESOURCE, registryTypes);
         }
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
@@ -1595,13 +1605,13 @@ public final class Forge1201Transformer {
             if (m.instructions != null) {
                 for (AbstractInsnNode in : m.instructions) {
                     if (in instanceof LdcInsnNode l && l.cst instanceof String s) {
-                        String moved = plan.mapString(VER, s);
+                        String moved = plan.mapString(sbsVersion(), s);
                         if (!moved.equals(s)) {
                             l.cst = moved;
                             continue;
                         }
                         // ModList.isLoaded("citadel") in a dependent asks about the isolated copy it is linked to
-                        SideBySide.Unit u = plan.unit(VER, s.toLowerCase(java.util.Locale.ROOT));
+                        SideBySide.Unit u = plan.unit(sbsVersion(), s.toLowerCase(java.util.Locale.ROOT));
                         AbstractInsnNode next = l.getNext();
                         if (u != null && !ownIds.contains(u.modId()) && next instanceof org.objectweb.asm.tree.MethodInsnNode mi
                                 && mi.owner.equals("net/neoforged/fml/ModList")) l.cst = u.newId();
@@ -1612,7 +1622,7 @@ public final class Forge1201Transformer {
             annotations(m.invisibleAnnotations);
         }
         for (org.objectweb.asm.tree.FieldNode f : node.fields) {
-            if (f.value instanceof String s) f.value = plan.mapString(VER, s);
+            if (f.value instanceof String s) f.value = plan.mapString(sbsVersion(), s);
             annotations(f.visibleAnnotations);
             annotations(f.invisibleAnnotations);
         }
@@ -1634,9 +1644,9 @@ public final class Forge1201Transformer {
         for (int i = 0; i + 1 < values.size(); i += 2) {
             Object v = values.get(i + 1);
             if (v instanceof String s) {
-                String moved = plan.mapString(VER, s);
+                String moved = plan.mapString(sbsVersion(), s);
                 if (idKey != null && idKey.equals(values.get(i)) && ownIds.contains(s.toLowerCase(java.util.Locale.ROOT))) {
-                    SideBySide.Unit u = plan.unit(VER, s.toLowerCase(java.util.Locale.ROOT));
+                    SideBySide.Unit u = plan.unit(sbsVersion(), s.toLowerCase(java.util.Locale.ROOT));
                     if (u != null) moved = u.newId();
                 }
                 values.set(i + 1, moved);
@@ -1644,7 +1654,7 @@ public final class Forge1201Transformer {
                 List<Object> copy = (List<Object>) l;
                 for (int k = 0; k < copy.size(); k++) {
                     Object x = copy.get(k);
-                    if (x instanceof String s) copy.set(k, plan.mapString(VER, s));
+                    if (x instanceof String s) copy.set(k, plan.mapString(sbsVersion(), s));
                     else if (x instanceof org.objectweb.asm.tree.AnnotationNode an) annotationValues(an.values, null);
                 }
             } else if (v instanceof org.objectweb.asm.tree.AnnotationNode an) {
@@ -1656,9 +1666,11 @@ public final class Forge1201Transformer {
     /**
      * The mixins of a side-by-side copy whose native build is installed: they would patch the game a second time next to the native build's own mixins and
      * read the copy's state, which the native build never fills (a copy's redstone mixin cast the native build's saved data to the copy's class on
-     * every signal query, and the server stopped on its first neighbour update). The configs stay (mods.toml names them) with empty mixin lists.
+     * every signal query, and the server stopped on its first neighbour update). The configs stay (mods.toml names them) with their accessor mixins only:
+     * an interface of {@code @Accessor}/{@code @Invoker} methods patches nothing, and the copy's own code calls it (SuperMartijn642's core library reads
+     * block properties through one; without it the class load fails as "Illegal classload request for accessor mixin").
      */
-    private int muteMixinsBesideNative(Map<String, byte[]> resources) {
+    private int muteMixinsBesideNative(Map<String, byte[]> resources, Map<String, byte[]> classes) {
         Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
         if (ownIds.stream().noneMatch(installed::contains)) return 0;
         int muted = 0;
@@ -1671,16 +1683,39 @@ public final class Forge1201Transformer {
             } catch (RuntimeException bad) {
                 continue;
             }
+            String pkg = cfg.get("package") instanceof com.google.gson.JsonPrimitive p ? p.getAsString().replace('.', '/') + "/" : "";
             for (String list : new String[] {"mixins", "client", "server"}) {
                 if (cfg.get(list) instanceof JsonArray a) {
-                    muted += a.size();
-                    cfg.add(list, new JsonArray());
+                    JsonArray kept = new JsonArray();
+                    for (var m : a) {
+                        if (m.isJsonPrimitive() && accessorOnly(classes.get(pkg + m.getAsString().replace('.', '/') + ".class"))) kept.add(m);
+                        else muted++;
+                    }
+                    cfg.add(list, kept);
                 }
             }
             cfg.remove("plugin");
             e.setValue(cfg.toString().getBytes(StandardCharsets.UTF_8));
         }
         return muted;
+    }
+
+    private static final Set<String> ACCESSOR_ANNOTATIONS = Set.of("Lorg/spongepowered/asm/mixin/gen/Accessor;", "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+
+    /** Whether a mixin class is an interface whose every method is an {@code @Accessor} or {@code @Invoker} (it adds members, it changes no code). */
+    static boolean accessorOnly(byte[] bytes) {
+        if (bytes == null) return false;
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 || node.methods.isEmpty()) return false;
+        for (org.objectweb.asm.tree.MethodNode m : node.methods) {
+            boolean accessor = false;
+            for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list != null) for (org.objectweb.asm.tree.AnnotationNode an : list) accessor |= ACCESSOR_ANNOTATIONS.contains(an.desc);
+            }
+            if (!accessor) return false;
+        }
+        return true;
     }
 
     /**
@@ -1853,7 +1888,7 @@ public final class Forge1201Transformer {
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             for (String key : new String[] {"package", "plugin"}) {
-                if (root.has(key) && root.get(key).isJsonPrimitive()) root.addProperty(key, plan.mapString(VER, root.get(key).getAsString()));
+                if (root.has(key) && root.get(key).isJsonPrimitive()) root.addProperty(key, plan.mapString(sbsVersion(), root.get(key).getAsString()));
             }
             // the native copy of the library injects into the same vanilla code: the isolated copy is applied after it (a lost injection is only logged)
             if (ownUnit) root.addProperty("priority", 2000);
