@@ -2992,6 +2992,34 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("structureManager", call.name);
     }
 
+    /** ATM7 run 106: a mod's trunk placer called 1.18.2's static TrunkPlacer.placeLog (an instance method since 1.19) through its own class. */
+    @Test
+    void the1182StaticPlaceLogCallGoesToTheHelper() {
+        String tp = "net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacer";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/MagicTrunkPlacer";
+        node.superName = tp;
+        String d = "(Lnet/minecraft/world/level/LevelSimulatedReader;Ljava/util/function/BiConsumer;Lnet/minecraft/util/RandomSource;"
+                + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;)Z";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "log", d, null, null);
+        for (int i = 0; i < 5; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/MagicTrunkPlacer", "placeLog", d, false));
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        m.maxStack = 5;
+        m.maxLocals = 5;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Trees1182", call.owner);
+        assertEquals("placeLog", call.name);
+        assertEquals(d, call.desc);
+    }
+
     /** ATM7 run 96: YUNG's API lists the structure starts of a section with 1.18.2's startsForFeature. */
     @Test
     void the1182StartsForFeatureCallGoesToTheHelper() {
