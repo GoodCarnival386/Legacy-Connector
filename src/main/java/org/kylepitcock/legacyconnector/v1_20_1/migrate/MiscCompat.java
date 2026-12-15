@@ -644,6 +644,19 @@ public final class MiscCompat {
 
     private static final Object LATE_REGISTRATION = new Object();
 
+    /**
+     * {@code LootItemConditionalFunction.simpleBuilder(Function<LootItemCondition[], LootItemFunction>)} (until 1.20.4): 1.20.5 hands the function a
+     * {@code List}; a legacy lambda typed with the array then fails with a ClassCastException when the builder is built (inside a loot table load,
+     * which stops the server's data pack load). The legacy function gets the array it was written for.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction.Builder<?> simpleBuilder(java.util.function.Function legacy) {
+        return net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction.simpleBuilder(
+                (java.util.List<net.minecraft.world.level.storage.loot.predicates.LootItemCondition> conditions) ->
+                        (net.minecraft.world.level.storage.loot.functions.LootItemFunction) legacy.apply(
+                                conditions.toArray(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0])));
+    }
+
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, String name, T value) {
         return registerLate(registry, ResourceLocation.parse(name), value);
     }
