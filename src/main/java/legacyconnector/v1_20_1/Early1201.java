@@ -49,6 +49,9 @@ public final class Early1201 {
         if (value != null && field.getName().equals("fluid") && field.getDeclaringClass().getName().equals(FLUID_STACK)
                 && field.getType().getName().equals(FLUID) && !field.getType().isInstance(value)) {
             value = holderValue(value);
+            // a holder not bound yet (Phosphophyllite's own Holder.Reference, bound to its fluid later, written before the stack's setFluid): Forge kept
+            // the delegate apart from the fluid; NeoForge's stack has the fluid alone, which the mod sets right after, so there is nothing to write
+            if (!field.getType().isInstance(value)) return;
         }
         field.set(target, value);
     }
@@ -59,7 +62,7 @@ public final class Early1201 {
      */
     public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
-        if (method.getDeclaringClass().getName().equals("org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201")) {
+        if (Reflect1201.isAdapter(method)) {
             Object[] all = new Object[(args == null ? 0 : args.length) + 1];
             all[0] = target;
             if (args != null) System.arraycopy(args, 0, all, 1, args.length);
@@ -148,6 +151,15 @@ public final class Early1201 {
             if ("neoforge".equals(mod.getModId())) return legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION;
         }
         return file.versionString();
+    }
+
+    /**
+     * {@code FMLLoader.isProduction()} in a translated jar: true. A legacy jar is always its mod's released build, never a development run of it, whatever
+     * environment hosts it (a NeoForge development run of the layer answered false, which turned on mods' development-only checks: Moonlight's
+     * {@code PlatformHelper.isDev()} and Supplementaries' assertion that a server loads no client config).
+     */
+    public static boolean isProduction() {
+        return true;
     }
 
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */
