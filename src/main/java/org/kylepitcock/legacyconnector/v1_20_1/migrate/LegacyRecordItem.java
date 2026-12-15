@@ -26,20 +26,18 @@ public class LegacyRecordItem extends Item {
         this(analogOutput, () -> sound, properties, ticks(lengthInSeconds));
     }
 
-    /**
-     * 1.16 to 1.18's {@code MusicDiscItem(comparator, sound, properties)} (and Forge's {@code Supplier} form): no length then, the jukebox played the
-     * sound once. 1.21's jukebox stops a song when its length runs out, which would cut the sound: a long length (20 minutes) keeps it whole.
-     */
+    /** Length given to a record of Forge 1.18.2, whose constructors took none (the game read it from nothing: a disc played until its sound ended). */
+    public static final int LENGTH_1182_TICKS = 180 * 20;
+
+    /** Forge 1.18.2's {@code RecordItem(int, SoundEvent, Properties)}: no length, the usual disc length stands in. */
     public LegacyRecordItem(int analogOutput, SoundEvent sound, Item.Properties properties) {
-        this(analogOutput, () -> sound, properties, UNKNOWN_LENGTH_TICKS);
+        this(analogOutput, () -> sound, properties, LENGTH_1182_TICKS);
     }
 
+    /** Forge 1.18.2's {@code RecordItem(int, Supplier<SoundEvent>, Properties)}. */
     public LegacyRecordItem(int analogOutput, Supplier<SoundEvent> sound, Item.Properties properties) {
-        this(analogOutput, sound, properties, UNKNOWN_LENGTH_TICKS);
+        this(analogOutput, sound, properties, LENGTH_1182_TICKS);
     }
-
-    /** The length given to a disc of a version that had none. */
-    public static final int UNKNOWN_LENGTH_TICKS = 20 * 60 * 20;
 
     /** Seconds of a record to ticks (a library constructor that passed the vanilla length in seconds: {@code lib-calls.tsv}). */
     public static int ticks(int lengthInSeconds) {
