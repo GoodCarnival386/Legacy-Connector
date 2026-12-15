@@ -41,3 +41,5 @@
 
 
 # ==================================================================================================== end
+# a deferred register on a built-in worldgen registry (data since 1.19.3, no RegisterEvent): the entry goes into the stand-in registry (DataRegisters1192)
+net/neoforged/neoforge/registries/DeferredRegister.register(Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegisters1192.register

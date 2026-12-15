@@ -44,10 +44,17 @@ public final class SrgIdentityChanges {
         }
     }
 
-    /** {@code <old joined.tsrg> <old client.txt> <1.20.1 joined.tsrg> <1.20.1 client.txt> <out>} */
+    /**
+     * {@code <old joined.tsrg> <old client.txt> <1.20.1 joined.tsrg> <1.20.1 client.txt> <out> [<between joined.tsrg> <between client.txt>]...}: the
+     * optional pairs are versions between the old one and 1.20.1 (1.19.2 for 1.18.2), whose tables {@link SrgMojangTable#loadChain} also lays over the
+     * old one; an id any of them handed to another member is listed.
+     */
     public static void main(String[] args) throws IOException {
-        if (args.length != 5) throw new IllegalArgumentException("Usage: SrgIdentityChanges <old joined.tsrg> <old client.txt> <new joined.tsrg> <new client.txt> <out>");
-        Set<String> changed = changed(Path.of(args[0]), Path.of(args[1]), Path.of(args[2]), Path.of(args[3]));
+        if (args.length < 5 || args.length % 2 == 0) {
+            throw new IllegalArgumentException("Usage: SrgIdentityChanges <old joined.tsrg> <old client.txt> <new joined.tsrg> <new client.txt> <out> [<between joined.tsrg> <between client.txt>]...");
+        }
+        Set<String> changed = new TreeSet<>(changed(Path.of(args[0]), Path.of(args[1]), Path.of(args[2]), Path.of(args[3])));
+        for (int i = 5; i + 1 < args.length; i += 2) changed.addAll(changed(Path.of(args[0]), Path.of(args[1]), Path.of(args[i]), Path.of(args[i + 1])));
         Path out = Path.of(args[4]);
         Files.createDirectories(out.toAbsolutePath().getParent());
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(out, StandardCharsets.UTF_8))) {

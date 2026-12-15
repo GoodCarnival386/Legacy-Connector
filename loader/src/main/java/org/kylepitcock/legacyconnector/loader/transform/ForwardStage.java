@@ -24,9 +24,11 @@ public record ForwardStage(String source, String target, String dir, String help
     public static final ForwardStage D_1201 = new ForwardStage("1.20.1", "1.21.1", "1.20.1", "org/kylepitcock/legacyconnector/v1_20_1/migrate/");
     /** Stage C (1.19.2 to 1.20.1): runs for the jars the inspector marks {@code LegacyVersion.V1_19_2} ({@code Mc1192Jars}), then stage D. */
     public static final ForwardStage C_1192 = new ForwardStage("1.19.2", "1.20.1", "1.19.2", "org/kylepitcock/legacyconnector/v1_19_2/migrate/");
+    /** Stage B (1.18.2 to 1.19.2): runs for the jars the inspector marks {@code LegacyVersion.V1_18_2} ({@code Mc1182Jars}), then stages C and D. */
+    public static final ForwardStage B_1182 = new ForwardStage("1.18.2", "1.19.2", "1.18.2", "org/kylepitcock/legacyconnector/v1_18_2/migrate/");
 
     /** All known stages, oldest first. */
-    public static final List<ForwardStage> ALL = List.of(C_1192, D_1201);
+    public static final List<ForwardStage> ALL = List.of(B_1182, C_1192, D_1201);
 
     /** Resource path of a table file of this stage, e.g. {@code legacyconnector/forward/1.20.1/mc-classes.tsv}. */
     public String resource(String file) {

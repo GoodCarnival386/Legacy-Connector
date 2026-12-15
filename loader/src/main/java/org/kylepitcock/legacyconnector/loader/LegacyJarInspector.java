@@ -506,9 +506,12 @@ public final class LegacyJarInspector {
         // Some released mods (including AlienEvo) use a placeholder owner such as "examplemod" for a single-mod jar.
         readForge1201Dependencies(text, mods);
         if (loader == null || !java.util.Set.of("javafml", "lowcodefml", "kotlinforforge", "kotori_scala").contains(loader) || mods.isEmpty() || mods.stream().anyMatch(d -> d.legacyId == null)) return null;
-        // Minecraft 1.19.2 (Forge 43): hosted by the same in-place chain, with forward stage C (1.19.2 to 1.20.1) in front (Mc1192Jars)
-        String evidence1192 = Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence = evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
+        // Minecraft 1.18.2 (Forge 38 to 40) and 1.19.2 (Forge 43): hosted by the same in-place chain, with forward stages B (1.18.2 to 1.19.2) and C
+        // (1.19.2 to 1.20.1) in front (Mc1182Jars, Mc1192Jars). 1.18.2 first: a wide-range 1.18.2 jar also carries 1.19.2's class markers.
+        String evidence1182 = Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1192 = evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence = evidence1182 != null ? "Minecraft 1.18.2, " + evidence1182 + " (hosted through the 1.20.1 chain after forward stages B and C)"
+                : evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
                 : forge1201Evidence(zip, text, loader);
         if (evidence == null) evidence = fallbackEvidence;
         if (evidence == null) return null;
@@ -523,6 +526,7 @@ public final class LegacyJarInspector {
         }
         jar.version = LegacyVersion.V1_20_1;
         if (evidence1192 != null) jar.sourceVersion = LegacyVersion.V1_19_2;
+        if (evidence1182 != null) jar.sourceVersion = LegacyVersion.V1_18_2;
         jar.versionEvidence = evidence;
         return jar;
     }

@@ -600,7 +600,10 @@ final class Mixin1201 {
             }
             c.methods.addAll(added);
         }
-        for (ClassNode c : nodes) for (MethodNode m : c.methods) {
+        for (ClassNode c : nodes) {
+            java.util.Set<String> bridges = new HashSet<>();
+            List<MethodNode> added = new ArrayList<>();
+            for (MethodNode m : c.methods) {
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKEINTERFACE) continue;
                 String helper = st.instanceStandIns.get(mi.owner + "." + mi.name + mi.desc);
@@ -608,8 +611,14 @@ final class Mixin1201 {
                 // ((Accessor) region).getX(): the cast cannot hold (the interface is no longer mixed in), the helper takes the plain object
                 if (in.getPrevious() instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && cast.desc.equals(mi.owner)) m.instructions.remove(cast);
                 if (helper.indexOf('|') > 0) { // an invoker the call table answers: owner|name|descriptor
+                    // the helper takes the target class first, but with the accessor cast gone the receiver is typed as whatever the code held
+                    // (Blocks.DISPENSER is a Block; a local typed as the interface is Object in the frames): a static bridge of the calling class casts it
                     String[] p = helper.split("\\|", 3);
-                    m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, p[0], p[1], p[2], false));
+                    String bridgeName = "lc$invoker$" + mi.name;
+                    String bridgeDesc = "(Ljava/lang/Object;" + mi.desc.substring(1);
+                    if (bridges.add(bridgeName + bridgeDesc)) added.add(invokerBridge(bridgeName, bridgeDesc, p));
+                    m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, c.name, bridgeName, bridgeDesc,
+                            (c.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0));
                     n++;
                     continue;
                 }
@@ -617,6 +626,8 @@ final class Mixin1201 {
                         helper, "(Ljava/lang/Object;" + (Type.getArgumentTypes(mi.desc).length == 1 ? Type.getArgumentTypes(mi.desc)[0].getDescriptor() : "") + ")" + Type.getReturnType(mi.desc).getDescriptor(), false));
                 n++;
             }
+            }
+            c.methods.addAll(added);
         }
         // the cast to a stood-in accessor interface stays where the object goes into a local first ((Accessor) data stored, then used): it cannot hold and would load the interface
         java.util.Set<String> standInOwners = new java.util.HashSet<>();
@@ -646,6 +657,27 @@ final class Mixin1201 {
             n++;
         }
         return n;
+    }
+
+    /** {@code (Object receiver, args...)}: casts the receiver to the helper's first parameter type and calls the helper (owner, name, descriptor). */
+    private static MethodNode invokerBridge(String name, String desc, String[] helper) {
+        MethodNode b = new MethodNode(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+        Type[] helperArgs = Type.getArgumentTypes(helper[2]);
+        b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+        if (helperArgs.length > 0 && helperArgs[0].getSort() == Type.OBJECT && !helperArgs[0].getInternalName().equals("java/lang/Object")) {
+            b.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, helperArgs[0].getInternalName()));
+        }
+        int slot = 1;
+        Type[] args = Type.getArgumentTypes(desc);
+        for (int i = 1; i < args.length; i++) {
+            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(args[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+            slot += args[i].getSize();
+        }
+        b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helper[0], helper[1], helper[2], false));
+        b.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+        b.maxStack = Math.max(slot, 2);
+        b.maxLocals = slot;
+        return b;
     }
 
     /** An accessor of a retyped field: the Minecraft class, the helper (internal owner, name, descriptor taking the target first) and whether it writes. */

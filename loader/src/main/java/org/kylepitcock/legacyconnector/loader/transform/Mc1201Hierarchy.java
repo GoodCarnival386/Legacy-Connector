@@ -226,21 +226,22 @@ public final class Mc1201Hierarchy {
 
     private static volatile Map<String, String> standInSupers;
 
-    /** {@code stand-in-supers.tsv}: the super class of each stand-in class of the migrate package, as its source declares it. */
+    /** {@code stand-in-supers.tsv} of every forward stage: the super class of each stand-in class of the stages' helper packages, as its source declares it. */
     static Map<String, String> standInSupers() {
         Map<String, String> m = standInSupers;
         if (m != null) return m;
         Map<String, String> map = new HashMap<>();
-        try (InputStream in = ForwardStage.D_1201.open("stand-in-supers.tsv")) {
-            if (in != null) {
+        for (ForwardStage stage : ForwardStage.ALL) {
+            try (InputStream in = stage.open("stand-in-supers.tsv")) {
+                if (in == null) continue;
                 for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                     if (l.isBlank() || l.startsWith("#")) continue;
                     String[] p = l.split("\t");
                     if (p.length >= 2) map.put(p[0], p[1]);
                 }
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
             }
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException(e);
         }
         standInSupers = m = java.util.Collections.unmodifiableMap(map);
         return m;
@@ -489,7 +490,10 @@ public final class Mc1201Hierarchy {
     /** The owner itself and its Minecraft ancestors, nearest first (rule lookup for calls through a subclass of the declaring class). */
     public List<String> minecraftAncestors(String owner) {
         List<String> out = new ArrayList<>();
-        collect(owner, out, new HashSet<>());
+        Set<String> seen = new HashSet<>();
+        collect(owner, out, seen);
+        // every class ends at Object, also one whose supers the index does not know (a table row on java/lang/Object reaches any receiver)
+        if (!seen.contains("java/lang/Object") && !owner.startsWith("[")) out.add("java/lang/Object");
         return out;
     }
 

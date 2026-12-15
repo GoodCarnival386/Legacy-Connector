@@ -106,7 +106,8 @@ public final class Mc1201Tables {
         return new java.util.TreeSet<>(fallbackRoots).toString();
     }
 
-    private static boolean ofFallbackLibrary(String name) {
+    /** True when the class belongs to a library this launch translates as the fallback (its own API stands; no reshaping to the native build). */
+    static boolean ofFallbackLibrary(String name) {
         if (name.startsWith("L")) name = name.substring(1);
         for (String r : fallbackRoots) if (name.startsWith(r)) return true;
         return false;
@@ -222,7 +223,7 @@ public final class Mc1201Tables {
         }
         for (String[] f : rows(stage, "mc-fields.tsv", 6)) t.fields.put(f[0] + "." + f[1] + ":" + f[2], new Field(f[0], f[1], f[2], f[3], f[4], f[5]));
         t.overrides.addAll(rows(stage, "mc-overrides.tsv", 4));
-        for (String[] f : rows(stage, "lib-lambdas.tsv", 4)) t.lambdas.put(f[0] + "." + f[1] + f[2], f);
+        for (String[] f : rows(stage, "lib-lambdas.tsv", 4)) if (!ofFallbackLibrary(f[0])) t.lambdas.put(f[0] + "." + f[1] + f[2], f);
         for (String[] f : rows(stage, "mc-bridges.tsv", 8)) {
             List<String> args = f[5].equals("-") ? List.of() : List.of(f[5].split(","));
             t.bridges.add(new Bridge(f[0], f[1], f[2], f[3], f[4], args, f[6].equals("-") ? null : f[6], f[7].equals("-") ? -1 : Integer.parseInt(f[7])));

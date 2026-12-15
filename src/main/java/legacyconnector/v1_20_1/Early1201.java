@@ -97,6 +97,29 @@ public final class Early1201 {
         }
     }
 
+    /** Classes {@code ReflectiveAdapters1201} answers lookups on, by name: loading the adapters (and their game classes) for any other owner would be early. */
+    private static final java.util.Set<String> ADAPTED_OWNERS = java.util.Set.of("net.neoforged.neoforge.registries.DeferredHolder",
+            "net.neoforged.fml.config.ModConfig", "legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler");
+
+    /**
+     * {@code Class.getDeclaredMethod} in mod code: a Forge 1.20.1 method that NeoForge 1.21.1 does not have and that mods reach by reflection is answered
+     * with its adapter ({@code ReflectiveAdapters1201}; {@code methodInvoke} passes the receiver). Registrate for 1.19 looks up
+     * {@code RegistryObject.updateReference(IForgeRegistry)} this way in a static initializer, where the 1.20 build used
+     * {@code ObfuscationReflectionHelper.findMethod}; without the adapter every block it registered failed.
+     */
+    public static java.lang.reflect.Method classGetDeclaredMethod(Class<?> owner, String name, Class<?>... params) throws NoSuchMethodException {
+        try {
+            return owner.getDeclaredMethod(name, params);
+        } catch (NoSuchMethodException e) {
+            if (ADAPTED_OWNERS.contains(owner.getName())) {
+                java.lang.reflect.Method adapter = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.find(owner, name,
+                        params == null ? new Class<?>[0] : params);
+                if (adapter != null) return adapter;
+            }
+            throw e;
+        }
+    }
+
     public static java.lang.reflect.Constructor<?> classGetConstructor(Class<?> owner, Class<?>... types) throws NoSuchMethodException {
         try {
             return owner.getConstructor(types);

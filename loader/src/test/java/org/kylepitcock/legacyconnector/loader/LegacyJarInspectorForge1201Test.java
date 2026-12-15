@@ -253,7 +253,15 @@ class LegacyJarInspectorForge1201Test {
 
     @Test
     void declaredOtherMinecraftVersionStillRefuses(@TempDir Path dir) throws Exception {
-        assertEquals(null, inspectToml(dir, toml("[40,)", "forge", "[40,)", "[1.18.2,1.19)")));
+        assertEquals(null, inspectToml(java.nio.file.Files.createDirectories(dir.resolve("a")), toml("[36,)", "forge", "[36,)", "[1.16.5,1.17)")));
+        // 1.18.2 is a source version of its own (Mc1182Jars); with its switch off such a jar is refused as before
+        System.setProperty(LoaderFlags.MC1182.property(), "false");
+        try {
+            assertEquals(null, inspectToml(java.nio.file.Files.createDirectories(dir.resolve("b")), toml("[40,)", "forge", "[40,)", "[1.18.2,1.19)")));
+        } finally {
+            System.clearProperty(LoaderFlags.MC1182.property());
+        }
+        assertEquals(LegacyVersion.V1_18_2, inspectToml(java.nio.file.Files.createDirectories(dir.resolve("c")), toml("[40,)", "forge", "[40,)", "[1.18.2,1.19)")).sourceVersion);
     }
 
     @Test

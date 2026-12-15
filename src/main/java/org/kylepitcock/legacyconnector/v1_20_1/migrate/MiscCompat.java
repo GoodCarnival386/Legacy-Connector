@@ -1209,4 +1209,12 @@ public final class MiscCompat {
     public static net.minecraft.client.renderer.entity.EntityRenderDispatcher minecraftEntityRenderDispatcher(Object minecraft) {
         return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher();
     }
+
+    /**
+     * The food a living entity gets from a stack, as 1.21.1's final {@code LivingEntity.eat(Level, ItemStack)} asks for it: a 1.20.1 {@code super.eat(level, stack)}
+     * goes to the overridable {@code eat(level, stack, food)} of the super class with this food.
+     */
+    public static net.minecraft.world.food.FoodProperties foodOf(LivingEntity entity, ItemStack stack) {
+        return stack.getFoodProperties(entity);
+    }
 }

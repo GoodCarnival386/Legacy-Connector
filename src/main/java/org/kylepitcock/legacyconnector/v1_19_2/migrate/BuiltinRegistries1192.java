@@ -422,4 +422,14 @@ public final class BuiltinRegistries1192 {
     public static net.minecraft.core.HolderOwner<?> referenceOwner(net.minecraft.core.Registry<?> registry) {
         return registry == null ? null : registry.holderOwner();
     }
+
+    /**
+     * A vanilla worldgen constant that was a {@code Holder} until 1.19.3 ({@code Carvers.CAVE}, {@code CavePlacements.X}): the reference by key, the one a
+     * code-built biome or feature then carries and that is written by id when it becomes data ({@link #referenceLookup}).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> Holder<T> reference(ResourceKey<T> key) {
+        if (key == null) return null;
+        return (Holder<T>) referenceLookup((ResourceKey) ResourceKey.createRegistryKey(key.registry())).getOrThrow((ResourceKey) key);
+    }
 }

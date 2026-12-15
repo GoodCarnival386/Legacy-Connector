@@ -180,7 +180,7 @@ public final class EnumExtensions1201 {
         return out.append("  ]\n}\n").toString();
     }
 
-    private static final Pattern MODS_BLOCK = Pattern.compile("(?m)^\\s*\\[\\[mods\\]\\]\\s*$");
+    private static final Pattern MODS_BLOCK = Pattern.compile("(?m)^\\s*\\[\\[mods\\]\\]\\s*(?:#.*)?$");   // "[[mods]] #mandatory": the template's trailing comment
     private static final Pattern MOD_ID = Pattern.compile("(?m)^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");
 
     /** The first mod id the toml declares (the mod the declaration belongs to), or null. */
