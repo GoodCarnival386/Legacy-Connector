@@ -1014,9 +1014,10 @@ HOST_FRAME = {"minecraft", "neoforge", "legacyconnector", "fml_loader", "fml_cor
 
 
 def server_start_mod(lines, known_ids):
-    """{mod id: cause} of the mod in whose code the exception under "Failed to start the minecraft server" runs (first mod frame), else {}."""
+    """{mod id: cause} of the mod in whose code the exception under "Failed to start the minecraft server" (or, for an exception that escapes the
+    server thread while it starts, "Encountered an unexpected exception") runs (first mod frame), else {}."""
     for i, l in enumerate(lines):
-        if "Failed to start the minecraft server" not in l:
+        if "Failed to start the minecraft server" not in l and "Encountered an unexpected exception" not in l:
             continue
         for j in range(i + 1, min(i + 120, len(lines))):
             m = re.search(r"TRANSFORMER/([a-z0-9_]+)@", lines[j])
