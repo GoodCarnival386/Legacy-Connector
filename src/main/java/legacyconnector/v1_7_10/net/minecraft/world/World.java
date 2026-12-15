@@ -1355,12 +1355,13 @@ public class World implements IBlockAccess {
         if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
             if (!region.hasChunk(x >> 4, z >> 4)) return region.getSeaLevel();
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            boolean noLeaves = type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+            boolean floor = type == Heightmap.Types.OCEAN_FLOOR;
+            boolean noLeaves = floor || type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             for (int y = region.getMaxBuildHeight() - 1; y >= region.getMinBuildHeight(); y--) {
                 var state = region.getBlockState(p.set(x, y, z));
                 if (state.isAir()) continue;
                 if (noLeaves && state.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
-                if (state.blocksMotion() || !state.getFluidState().isEmpty()) return y + 1;
+                if (state.blocksMotion() || !floor && !state.getFluidState().isEmpty()) return y + 1;
             }
             return region.getMinBuildHeight();
         }
@@ -1371,6 +1372,16 @@ public class World implements IBlockAccess {
             if (!mcc$mayLoadChunks(sl)) return sl.getSeaLevel();
             sl.getChunk(x >> 4, z >> 4);
         }
+        if (type == Heightmap.Types.OCEAN_FLOOR) {
+            // down from the top of the column (a client level keeps no ocean floor heightmap): the first block that blocks movement and is no leaves
+            int min = level.getMinBuildHeight();
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
+                var state = level.getBlockState(p.set(x, y, z));
+                if (state.blocksMotion() && !state.is(net.minecraft.tags.BlockTags.LEAVES)) return y + 1;
+            }
+            return min;
+        }
         return level.getHeight(type, x, z);
     }
 
@@ -1379,7 +1390,9 @@ public class World implements IBlockAccess {
     }
 
     public int getTopSolidOrLiquidBlock(int x, int z) {
-        return surface(x, z, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
+        // 1.7.10 went down to the first block that blocks movement and is no leaves or foliage: despite the name, through water and lava, so
+        // under the sea the answer is one above the sea floor (sea-floor features and the vanilla sand, clay and gravel patches go there)
+        return surface(x, z, Heightmap.Types.OCEAN_FLOOR);
     }
 
     public int getPrecipitationHeight(int x, int z) {
