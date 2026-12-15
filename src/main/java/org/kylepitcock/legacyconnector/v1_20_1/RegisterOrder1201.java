@@ -27,9 +27,12 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  * event for a registry Forge posted later (Phosphophyllite's fluids) is still registered.
  * <p>
  * Forge 1.19.2 also posted a {@code RegisterEvent} for each built-in world generation registry ({@code ForgeRegistries.BIOMES}...), which NeoForge 1.21.1
- * never does (they are data). Each translated handler gets those events right after its block event ({@link #dataEvents}), with the registry's
- * stand-in, which turns what it registers into files of the layer's data pack: a library that registers its biomes from its own handler (Cyclops Core's
- * biome configs) made none at all before. A handler that does not ask for those registries ignores them, as on Forge.
+ * never does (they are data). Forge posted them after the core registries (blocks, items: its order is the order the registries were made, and
+ * the built-in world generation ones came after those), to every handler. Each translated handler that had the block event gets those events
+ * ({@link #dataEvents}) once every handler has had the block and item events (when the next register event comes), with the registry's stand-in,
+ * which turns what it registers into files of the layer's data pack: a library that registers its biomes from its own handler (Cyclops Core's
+ * biome configs) made none at all before, and a registrar that builds a mod's noise settings from that mod's blocks finds them registered by the
+ * mod's own block handler (Structure Gel and Blue Skies' Everbright). A handler that does not ask for those registries ignores them, as on Forge.
  */
 public final class RegisterOrder1201 {
     private RegisterOrder1201() {}
@@ -46,6 +49,9 @@ public final class RegisterOrder1201 {
     private static final List<Held> HELD = new ArrayList<>();
     private static final List<Late> LATE = new ArrayList<>();
     private static boolean blocksSeen, released;
+    /** Handlers that had the block event and wait for the world generation events; delivered once the item event is through. */
+    private static final List<Consumer<Event>> DATA_PENDING = new ArrayList<>();
+    private static boolean itemsSeen, dataReleased;
 
     /**
      * Forge 1.19.2/1.20.1 posted the block event before fluids, sound events and attributes (its order is the order the registries got their first
@@ -86,6 +92,8 @@ public final class RegisterOrder1201 {
             ResourceKey<? extends Registry<?>> key = re.getRegistryKey();
             List<Held> release = null;
             List<Late> late = null;
+            List<Consumer<Event>> data = null;
+            boolean dataNow = false;
             synchronized (LOCK) {
                 if (!blocksSeen && AFTER_BLOCKS_IN_FORGE.contains(key)) {
                     HELD.add(new Held(self, key));
@@ -100,11 +108,25 @@ public final class RegisterOrder1201 {
                     late = new ArrayList<>(LATE);
                     LATE.clear();
                 }
+                if (key.equals(Registries.BLOCK)) {
+                    if (dataReleased) dataNow = true;   // a handler that has the block event after the others had theirs: right after it
+                    else if (!DATA_PENDING.contains(self)) DATA_PENDING.add(self);
+                } else if (key.equals(Registries.ITEM)) {
+                    itemsSeen = true;
+                } else if (itemsSeen && !dataReleased) {
+                    dataReleased = true;
+                    data = new ArrayList<>(DATA_PENDING);
+                    DATA_PENDING.clear();
+                }
             }
             if (late != null) rerun(late);
             if (release != null) release(release);
+            if (data != null) {
+                List<RegisterEvent> events = dataEvents();
+                for (Consumer<Event> handler : data) for (RegisterEvent e : events) handler.accept(e);
+            }
             listener.accept(event);
-            if (key.equals(Registries.BLOCK)) for (RegisterEvent data : dataEvents()) self.accept(data);
+            if (dataNow) for (RegisterEvent e : dataEvents()) self.accept(e);
         };
     }
 
@@ -181,6 +203,9 @@ public final class RegisterOrder1201 {
             HELD.clear();
             blocksSeen = false;
             released = false;
+            DATA_PENDING.clear();
+            itemsSeen = false;
+            dataReleased = false;
         }
     }
 
