@@ -30,4 +30,11 @@ class DataContainment1201Test {
         assertTrue(DataContainment1201.unboundIds("Failed to parse either").isEmpty());
         assertTrue(DataContainment1201.unboundIds("Unbound values in registry ResourceKey[minecraft:root / minecraft:worldgen/biome]").isEmpty());
     }
+
+    @Test
+    void theGeneratedDataPackIsLegacyContent() {
+        assertTrue(DataContainment1201.legacyPack("legacyconnector_legacy_data"));
+        assertTrue(!DataContainment1201.legacyPack("vanilla"));
+        assertTrue(!DataContainment1201.legacyPack(null));
+    }
 }
