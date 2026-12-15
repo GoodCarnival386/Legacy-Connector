@@ -905,6 +905,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null)
                     .flatMap(j -> j.mods.stream()).map(LegacyModDecl::fmlId).toList());
             Map<LegacyJar, String> outcomes = new LinkedHashMap<>();
+            // the translation-time audits run beside the translations (a big pack's audits took seconds of this thread, one jar after the
+            // other); their text joins each jar's outcome once every jar is translated, in the same place of the report as before
+            Map<LegacyJar, java.util.concurrent.CompletableFuture<org.kylepitcock.legacyconnector.loader.audit.AuditSidecar.Loaded>> audits =
+                    new LinkedHashMap<>();
             List<Path> translated = new ArrayList<>();
             java.util.Set<Path> ownerKeeping = new java.util.HashSet<>(); // 1.4.7 jars: Forestry (and Binnie's mods) look their own jar up by file
             Set<Path> keep = new HashSet<>(libraryKeep);
@@ -1158,15 +1162,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     keep.add(riskFile);
                     keep.add(depsFile(out));
                     // the translation-time audit (docs/wiki/Diagnostics.md): bytecode of this jar against the shim's liveness index; cached beside the translation
-                    String auditText = "";
                     if (!"false".equalsIgnoreCase(LoaderFlags.AUDIT.get())) {
                         Path auditFile = out.resolveSibling(out.getFileName() + ".audit.json");
-                        var audit = org.kylepitcock.legacyconnector.loader.audit.AuditSidecar.ensure(out, auditFile, jar, index, liveness);
-                        if (audit != null) {
-                            auditText = audit.text();
-                            AUDIT_SIDECARS.put(jar, audit.whole());
-                            keep.add(auditFile);
-                        }
+                        keep.add(auditFile);
+                        Path auditOf = out;
+                        LegacyJar auditJar = jar;
+                        audits.put(jar, java.util.concurrent.CompletableFuture.supplyAsync(
+                                () -> org.kylepitcock.legacyconnector.loader.audit.AuditSidecar.ensure(auditOf, auditFile, auditJar, index, liveness), AUDIT_POOL));
                     }
                     RiskyMods.Summary risk = RiskyMods.read(riskFile);
                     if (risk != null) risky.add(RiskyMods.entry(jar, risk));
@@ -1185,7 +1187,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             LoaderFlags.MISSING_DEPENDENCIES.set(lines + (jar.mods.isEmpty() ? "" : jar.mods.get(0).legacyId) + "\t" + message + "\n");
                         }
                     }
-                    outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n") + auditText);
+                    outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n"));
                     translated.add(out);
                     if (captureThaumcraftFix) proofOwners.put(jar.path, out);
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
@@ -1208,6 +1210,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             progress.close();
             pool.close();
+            for (var e : audits.entrySet()) {
+                var audit = e.getValue().join();
+                if (audit == null) continue;
+                outcomes.computeIfPresent(e.getKey(), (jar, text) -> text + audit.text());
+                AUDIT_SIDECARS.put(e.getKey(), audit.whole());
+            }
             for (var e : coremods.entrySet()) {
                 String timing = e.getValue().timingSummary(5);
                 if (!timing.isEmpty()) LOG.info("Legacy Connector: legacy coremod transformers ({} API) this launch: {}", e.getKey().id(), timing);
@@ -2374,6 +2382,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static byte[] indexDigest;
     /** The cached audit of each translated jar (see {@code AuditSidecar}); {@link #writeReport} puts them into {@code logs/legacyconnector-audit.json}. */
     private static final Map<LegacyJar, com.google.gson.JsonObject> AUDIT_SIDECARS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The translation-time audits (each reads one translated jar; at most half the cores, beside the translation pool). */
+    private static final java.util.concurrent.ExecutorService AUDIT_POOL = java.util.concurrent.Executors.newFixedThreadPool(
+            Math.max(1, Runtime.getRuntime().availableProcessors() / 2), r -> {
+                Thread t = new Thread(r, "legacyconnector-audit");
+                t.setDaemon(true);
+                t.setPriority(Thread.NORM_PRIORITY - 1);
+                return t;
+            });
     private static byte[] runtimeDigest;
     /** Digest of the loader's own jar: any change to the translator re-translates, without manual version bumps. */
     private static final byte[] LOADER_DIGEST = loaderDigest();
