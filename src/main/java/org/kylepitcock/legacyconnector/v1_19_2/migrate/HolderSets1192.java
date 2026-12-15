@@ -18,6 +18,16 @@ public final class HolderSets1192 {
         return Holder.Reference.createStandAlone(registry.holderOwner(), key);
     }
 
+    /**
+     * 1.19.2 {@code holder.bind(key, value)}: a registry of the mod's own (Repurposed Structures' map registries) binds the holders it makes; 1.19.3
+     * split it into {@code bindKey} and {@code bindValue} (made public by the access transformer). Without it the holders stayed unbound and the
+     * mod's own freeze check stopped the server.
+     */
+    public static <T> void bind(Holder.Reference<T> holder, ResourceKey<T> key, T value) {
+        holder.bindKey(key);
+        holder.bindValue(value);
+    }
+
     /** 1.19.2 {@code Holder.Reference.createIntrusive(registry, value)}: the holder is owned by the registry's holder owner since 1.19.3. */
     public static <T> Holder.Reference<T> createIntrusive(Registry<T> registry, T value) {
         return Holder.Reference.createIntrusive(registry.holderOwner(), value);
