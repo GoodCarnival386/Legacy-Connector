@@ -281,6 +281,7 @@ net/minecraft/world/level/chunk/LevelChunk	markUnsaved	()V	=args:setUnsaved	true
 net/minecraft/world/level/chunk/ChunkAccess	markUnsaved	()V	=args:setUnsaved	true	(Z)V
 net/minecraft/world/level/Level	getEntities	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;	=	getEntities	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;
 net/minecraft/util/valueproviders/UniformInt	fixed	(I)Lnet/minecraft/util/valueproviders/UniformInt;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	fixed	(I)Lnet/minecraft/util/valueproviders/UniformInt;
+net/minecraft/util/valueproviders/UniformInt	codec	(III)Lcom/mojang/serialization/Codec;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	uniformIntCodec	(III)Lcom/mojang/serialization/Codec;
 net/minecraft/world/entity/ai/targeting/TargetingConditions	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	targeting	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;
 net/minecraft/server/MinecraftServer	registryAccess	()Lnet/minecraft/core/RegistryAccess;	=	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;
 net/minecraft/server/level/ServerLevel	getEntities	()Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	entities	(Lnet/minecraft/server/level/ServerLevel;)Ljava/util/stream/Stream;
