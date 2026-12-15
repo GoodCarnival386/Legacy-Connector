@@ -925,6 +925,17 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (!fit.fit().isEmpty()) LOG.info("Legacy Connector: mods of other legacy versions that count as loaded (their API links): {}", fit.fit());
             for (String note : fit.notes()) LOG.info("Legacy Connector: {}", note);
             transformer.crossVersionFit(fit);
+            // native 1.21.1 mods calling a library hosted here as a 1.12.2 or 1.7.10 jar: their classes that name its classes are rewritten when they
+            // load (NativeCrossCallsCoreMod), the game objects converted at each call as between legacy versions
+            if (!"false".equalsIgnoreCase(LoaderFlags.NATIVE_CROSS_CALLS.get())) {
+                try {
+                    org.kylepitcock.legacyconnector.loader.transform.NativeCrossCalls.prepare(
+                            loading.stream().filter(j -> j.version != null && j.version.family() != LegacyVersion.V1_20_1).toList(),
+                            nativeJars(modsDir), index, transformer.foreignDescriptors(), cacheDir);
+                } catch (RuntimeException e) {
+                    LOG.warn("Legacy Connector: could not look for native mods calling hosted legacy classes: {}", e.toString());
+                }
+            }
             var modernLibs = modernRequiredLibraries(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             transformer.modernLibraries(modernLibs);
             MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
