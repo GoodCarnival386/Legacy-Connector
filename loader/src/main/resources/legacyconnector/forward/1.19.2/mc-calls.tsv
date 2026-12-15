@@ -20,6 +20,7 @@ net/minecraft/data/worldgen/biome/OverworldBiomes	jungle	()Lnet/minecraft/world/
 net/minecraft/data/worldgen/biome/OverworldBiomes	bambooJungle	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldBambooJungle	-
 net/minecraft/data/worldgen/biome/OverworldBiomes	windsweptHills	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldWindsweptHills	-
 net/minecraft/data/worldgen/biome/OverworldBiomes	desert	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldDesert	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	baseOceanGeneration	()Lnet/minecraft/world/level/biome/BiomeGenerationSettings$Builder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldBaseOceanGeneration	-
 net/minecraft/data/worldgen/biome/OverworldBiomes	plains	(ZZZ)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldPlains	-
 net/minecraft/data/worldgen/biome/OverworldBiomes	mushroomFields	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldMushroomFields	-
 net/minecraft/data/worldgen/biome/OverworldBiomes	savanna	(ZZ)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldSavanna	-
