@@ -67,6 +67,24 @@ public final class Structures1182 {
         return feature(structure.type());
     }
 
+    /**
+     * {@code StructureFeatureManager.startsForFeature(sectionPos, predicate)} (1.18.2): 1.19 named it {@code startsForStructure} and keyed it by the chunk.
+     * The predicate was written for 1.18.2 configured features, so its translated form casts to {@link ConfiguredStructureFeature1182}: a structure that
+     * is no such feature (vanilla's, a native mod's) is asked too, and counts as not matching where the predicate cannot take it.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.List<net.minecraft.world.level.levelgen.structure.StructureStart> startsForFeature(net.minecraft.world.level.StructureManager manager,
+            net.minecraft.core.SectionPos section, java.util.function.Predicate predicate) {
+        java.util.function.Predicate<net.minecraft.world.level.levelgen.structure.Structure> p = structure -> {
+            try {
+                return predicate.test(structure);
+            } catch (ClassCastException e) {
+                return false;
+            }
+        };
+        return manager.startsForStructure(section.chunk(), p);
+    }
+
     /** Registers 1.18.2's vanilla jigsaw features as structure types of the layer (their structures are written as data with these type ids). */
     public static void install(net.neoforged.bus.api.IEventBus layerBus) {
         layerBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> e.register(net.minecraft.core.registries.Registries.STRUCTURE_TYPE, helper -> {

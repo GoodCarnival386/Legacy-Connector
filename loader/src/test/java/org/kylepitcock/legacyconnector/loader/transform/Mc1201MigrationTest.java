@@ -2967,6 +2967,35 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
     }
 
+    /** ATM7 run 96: YUNG's API lists the structure starts of a section with 1.18.2's startsForFeature. */
+    @Test
+    void the1182StartsForFeatureCallGoesToTheHelper() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Adaptation";
+        node.superName = "java/lang/Object";
+        String sm = "net/minecraft/world/level/StructureManager";
+        String d = "(Lnet/minecraft/core/SectionPos;Ljava/util/function/Predicate;)Ljava/util/List;";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "starts", "(L" + sm + ";Lnet/minecraft/core/SectionPos;Ljava/util/function/Predicate;)Ljava/util/List;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 2));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, sm, "startsForFeature", d, false));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 3;
+        m.maxLocals = 3;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/world/structure/Structures1182", call.owner);
+        assertEquals("startsForFeature", call.name);
+        assertEquals("(L" + sm + ";" + d.substring(1), call.desc);
+    }
+
     /** ATM7 run 93: Farmer's Delight adds village houses to a pool's templates, a List in 1.18.2 (its access transformer opens the field). */
     @Test
     void aRead1182PoolTemplatesListGetsThePoolsOwnList() {

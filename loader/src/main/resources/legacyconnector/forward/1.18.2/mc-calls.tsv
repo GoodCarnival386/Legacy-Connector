@@ -143,3 +143,5 @@ net/minecraft/world/entity/ai/village/poi/PoiType	registerBlockStates	(Lnet/mine
 net/neoforged/neoforge/common/conditions/ICondition	test	()Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	testCondition	(Lnet/neoforged/neoforge/common/conditions/ICondition;)Z
 # StructureTemplatePool.templates was a List in 1.18.2 (an ObjectArrayList since 1.19): reads of the old descriptor get the pool's own list
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$templates	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	poolTemplates	-
+# StructureFeatureManager.startsForFeature(SectionPos, Predicate<ConfiguredStructureFeature>) (1.18.2): startsForStructure(ChunkPos, Predicate<Structure>) since 1.19
+net/minecraft/world/level/StructureManager	startsForFeature	(Lnet/minecraft/core/SectionPos;Ljava/util/function/Predicate;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/world/structure/Structures1182	startsForFeature	-
