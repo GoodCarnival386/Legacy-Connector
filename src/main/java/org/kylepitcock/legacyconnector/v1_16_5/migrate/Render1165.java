@@ -7,6 +7,12 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import java.util.function.Supplier;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.List;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -232,5 +238,40 @@ public final class Render1165 {
 
     public static net.minecraft.client.model.geom.EntityModelSet itemRendererModels() {
         return Minecraft.getInstance().getEntityModels();
+    }
+
+    // ---- batch 4 (2026-12-14)
+
+    /** {@code BlockEntityRenderDispatcher.instance} (static until 1.17): the game's dispatcher. */
+    public static BlockEntityRenderDispatcher blockEntityDispatcher() {
+        return Minecraft.getInstance().getBlockEntityRenderDispatcher();
+    }
+
+    /** {@code Minecraft.getItemInHandRenderer()} (1.16): the entity render dispatcher's since 1.17. */
+    public static ItemInHandRenderer itemInHandRenderer(Minecraft mc) {
+        return mc.getEntityRenderDispatcher().getItemInHandRenderer();
+    }
+
+    /**
+     * Forge 36's {@code GuiUtils.drawHoveringText(poseStack, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, font)}: the vanilla tooltip
+     * (which wraps and keeps itself on screen) at the pose the caller drew with.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void drawHoveringText(PoseStack poseStack, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth, Font font) {
+        if (lines == null || lines.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        g.pose().last().pose().mul(poseStack.last().pose());
+        g.renderComponentTooltip(font, (List<? extends FormattedText>) lines, mouseX, mouseY, ItemStack.EMPTY);
+        g.flush();
+    }
+
+    /** {@code MinecraftForgeClient.getRenderLayer()} (Forge 36, the layer a chunk was being built for): Forge 37 dropped it; null is "not known". */
+    public static RenderType getRenderLayer() {
+        return null;
+    }
+
+    /** {@code ForgeHooksClient.setRenderLayer(layer)}: nothing reads it any more. */
+    public static void setRenderLayer(RenderType layer) {
     }
 }
