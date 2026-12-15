@@ -932,6 +932,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     org.kylepitcock.legacyconnector.loader.transform.NativeCrossCalls.prepare(
                             loading.stream().filter(j -> j.version != null && j.version.family() != LegacyVersion.V1_20_1).toList(),
                             nativeJars(modsDir), index, transformer.foreignDescriptors(), cacheDir);
+                    LoaderFlags.NATIVE_CALLED.set(String.join(",", org.kylepitcock.legacyconnector.loader.transform.NativeCrossCalls.calledMods()));
                 } catch (RuntimeException e) {
                     LOG.warn("Legacy Connector: could not look for native mods calling hosted legacy classes: {}", e.toString());
                 }

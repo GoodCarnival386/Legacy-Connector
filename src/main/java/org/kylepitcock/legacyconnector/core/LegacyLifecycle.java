@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
@@ -26,6 +27,11 @@ import org.slf4j.LoggerFactory;
  * postInit
  * loadComplete / IMC                       FMLCommonSetupEvent (main thread via enqueueWork)
  * </pre>
+ *
+ * <p>A hosted mod whose classes native 1.21.1 mods call (the loader's {@code legacyconnector.nativeCalled}) runs its postInit and loadComplete
+ * later, in {@code InterModEnqueueEvent}'s work queue: after every mod's common setup, where native mods register with the library as its
+ * 1.21.1 release allows (an API that closes registration at postInit, such as a driver registry, still takes them). What such a mod registers
+ * in postInit comes after the registries are frozen and is left out, counted as {@code late_registration} in the problems report.
  */
 public final class LegacyLifecycle {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
@@ -219,7 +225,12 @@ public final class LegacyLifecycle {
         org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.INTER_MOD); // addons send their messages before delivery
         phase(mods, "imc", m -> LegacyMods.platform(m.version).interMod(m));
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("postInit");
-        phase(mods, "postInit", m -> LegacyMods.platform(m.version).postInit(m));
+        DEFERRED.clear();
+        Set<String> called = nativeCalled();
+        List<LegacyModRecord> now = new ArrayList<>();
+        for (LegacyModRecord m : mods) (m.legacyId != null && called.contains(m.legacyId.toLowerCase(java.util.Locale.ROOT)) ? DEFERRED : now).add(m);
+        if (!DEFERRED.isEmpty()) LOG.info("postInit of {} waits for the native mods' common setup (native mods call them)", DEFERRED);
+        phase(now, "postInit", m -> LegacyMods.platform(m.version).postInit(m));
         for (LegacyPlatform p : LegacyMods.platforms()) p.afterPostInit();
         org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.refreshAll();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.flushPendingOreTwins();
@@ -257,8 +268,43 @@ public final class LegacyLifecycle {
         // A failed startup resource reload can repeat common setup. Legacy FML loadComplete is a one-shot
         // lifecycle phase, and repeating callbacks can duplicate registrations or corrupt mod state.
         if (!LOAD_COMPLETE_STARTED.compareAndSet(false, true)) return;
-        phase(LegacyMods.ordered(), "loadComplete", m -> LegacyMods.platform(m.version).loadComplete(m));
+        List<LegacyModRecord> now = new ArrayList<>(LegacyMods.ordered());
+        now.removeAll(DEFERRED);
+        phase(now, "loadComplete", m -> LegacyMods.platform(m.version).loadComplete(m));
         if (!LegacyMods.isEmpty() || !org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty()) org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.LOAD_COMPLETE);
+    }
+
+    /** Hosted mods whose postInit and loadComplete wait for the native mods' common setup (see the class comment). */
+    private static final List<LegacyModRecord> DEFERRED = new ArrayList<>();
+    private static volatile boolean deferredRunning;
+
+    /** Whether a deferred postInit or loadComplete is running (registrations then come after the freeze: {@code LegacyRegistrar}). */
+    public static boolean isDeferredPhase() {
+        return deferredRunning;
+    }
+
+    static Set<String> nativeCalled() {
+        Set<String> out = new java.util.HashSet<>();
+        for (String id : Flags.NATIVE_CALLED.get("").split(",")) if (!id.isBlank()) out.add(id.trim().toLowerCase(java.util.Locale.ROOT));
+        return out;
+    }
+
+    public static void onInterModEnqueue(net.neoforged.fml.event.lifecycle.InterModEnqueueEvent event) {
+        if (DEFERRED.isEmpty()) return;
+        event.enqueueWork(LegacyLifecycle::runDeferred);
+    }
+
+    private static void runDeferred() {
+        List<LegacyModRecord> mods = new ArrayList<>(DEFERRED);
+        DEFERRED.clear();
+        deferredRunning = true;
+        try {
+            phase(mods, "postInit", m -> LegacyMods.platform(m.version).postInit(m));
+            phase(mods, "loadComplete", m -> LegacyMods.platform(m.version).loadComplete(m));
+        } finally {
+            deferredRunning = false;
+        }
+        LOG.info("Ran the postInit and loadComplete of {} after the native mods' common setup", mods);
     }
 
     public static void onLoadComplete(FMLLoadCompleteEvent event) {

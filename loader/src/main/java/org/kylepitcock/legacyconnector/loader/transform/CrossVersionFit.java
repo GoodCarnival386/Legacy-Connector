@@ -79,6 +79,11 @@ public final class CrossVersionFit {
             this.jarOf = jarOf;
         }
 
+        /** The jar that holds the class, or null. */
+        public LegacyJar jarOf(String name) {
+            return name == null ? null : jarOf.get(name);
+        }
+
         /** The class as its jar holds it (game types as {@code net/minecraft/...}), or null. */
         public ClassNode get(String name) {
             if (name == null || !jarOf.containsKey(name)) return null;
@@ -228,18 +233,27 @@ public final class CrossVersionFit {
      * The classes of hosted legacy jars (1.20.1 ones excluded: they are translated in place, so a native mod links to them as they are) that a native
      * 1.21.1 mod may call, by family ({@link NativeCrossCalls}). Unlike {@link #compute}, one legacy family is enough. A class two families hold, or one in
      * a package a native jar also defines ({@code natives}: such packages are relocated in the legacy jars, and the native mod's own copy answers), is left
-     * out. Nothing is judged for fit: whether the native mod's calls link is found out when they are linked.
+     * out. So is a class outside the package roots of the jar's own mods (a bundled copy of another project's API or library, which the native mod
+     * means as that project's own release), and one the game's class path already holds ({@code provided}). Nothing is judged for fit: whether the
+     * native mod's calls link is found out when they are linked.
      */
     public static Result forNative(List<LegacyJar> jars, Set<String> nativePackages) {
+        return forNative(jars, nativePackages, c -> false);
+    }
+
+    public static Result forNative(List<LegacyJar> jars, Set<String> nativePackages, java.util.function.Predicate<String> provided) {
         Map<String, LegacyVersion> owners = new HashMap<>();
         Map<String, LegacyJar> jarOf = new HashMap<>();
         Set<String> shared = new HashSet<>();
         for (LegacyJar j : jars) {
             if (j.version == null || j.version.family() == LegacyVersion.V1_20_1) continue;
             LegacyVersion family = j.version.family();
+            List<String> roots = modRoots(j);
             for (String c : classNames(j)) {
                 int slash = c.lastIndexOf('/');
                 if (slash > 0 && nativePackages.contains(c.substring(0, slash))) continue;
+                if (!roots.isEmpty() && roots.stream().noneMatch(c::startsWith)) continue;
+                if (provided.test(c)) continue;
                 LegacyVersion had = owners.putIfAbsent(c, family);
                 if (had == null) jarOf.put(c, j);
                 else if (had != family) shared.add(c);
@@ -251,6 +265,23 @@ public final class CrossVersionFit {
         }
         if (owners.isEmpty()) return Result.NONE;
         return new Result(Set.of(), owners, List.of(), Set.of(), new Classes(jarOf), Map.of());
+    }
+
+    /**
+     * The package roots of a jar's own mods: the first two segments of each mod class's package ({@code li/cil/} for {@code li.cil.oc.OpenComputers}),
+     * one for a one-segment package. Empty when the jar declares no mod class (a library jar: all of its classes are its own).
+     */
+    static List<String> modRoots(LegacyJar j) {
+        List<String> out = new ArrayList<>();
+        for (LegacyModDecl m : j.mods) {
+            if (m.mainClass == null || m.mainClass.isBlank()) continue;
+            String[] parts = m.mainClass.replace('.', '/').split("/");
+            if (parts.length < 2) continue; // a class in the default package: no root to tell copies by
+            int keep = Math.min(2, parts.length - 1);
+            String root = String.join("/", java.util.Arrays.copyOf(parts, keep)) + "/";
+            if (!out.contains(root)) out.add(root);
+        }
+        return out;
     }
 
     private static List<String> classNames(LegacyJar j) {
