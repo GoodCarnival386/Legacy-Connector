@@ -57,6 +57,16 @@ public final class Structures1182 {
         return VIEWS.computeIfAbsent(type, VanillaStructureFeature1182::new);
     }
 
+    /**
+     * {@code ((ConfiguredStructureFeature) structure).feature} of 1.18.2 code (loader {@code StructureFeatureRead1182Pass}): a 1.18.2 structure's own
+     * feature, any other structure's type as a 1.18.2 feature ({@link #feature}); null for null.
+     */
+    public static StructureFeature1182<?> featureOf(net.minecraft.world.level.levelgen.structure.Structure structure) {
+        if (structure == null) return null;
+        if (structure instanceof ConfiguredStructureFeature1182<?> own) return own.feature;
+        return feature(structure.type());
+    }
+
     /** Registers 1.18.2's vanilla jigsaw features as structure types of the layer (their structures are written as data with these type ids). */
     public static void install(net.neoforged.bus.api.IEventBus layerBus) {
         layerBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> e.register(net.minecraft.core.registries.Registries.STRUCTURE_TYPE, helper -> {
