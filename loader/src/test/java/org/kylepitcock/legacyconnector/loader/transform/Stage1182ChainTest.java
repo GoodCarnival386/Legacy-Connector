@@ -79,6 +79,16 @@ class Stage1182ChainTest {
         assertEquals("net/minecraftforge/event/world/BlockEvent", current.olderForgeClass("net/minecraftforge/event/world/BlockEvent"));
     }
 
+    /** ATM7 run 99: 1.18.2's ServerLevel.getStructureManager() (templates) keeps its name; 1.19's structureManager() is the structure start manager. */
+    @Test
+    void theTemplateManagerGetterKeepsItsName() {
+        String key = "net/minecraft/server/level/ServerLevel.getStructureManager()Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureManager;";
+        for (String source : List.of("1.18.2", "1.17.1", "1.16.5")) {
+            String renamed = Mc1201Tables.forSource(source).members.get(key);
+            assertTrue(renamed == null || renamed.equals("getStructureManager"), source + ": " + renamed);
+        }
+    }
+
     @Test
     void forgeMemberRowsTakeProvenanceAndCompose() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.18.2");
