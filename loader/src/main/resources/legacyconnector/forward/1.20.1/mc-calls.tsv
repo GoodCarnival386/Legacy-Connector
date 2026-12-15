@@ -1558,3 +1558,5 @@ net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
 com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	Round10Compat	newOptionalFieldCodec
+# 1.20.1 LivingEntity.getEquipmentSlotForItem(stack) was static; 1.20.5 made it an instance method (EntityCompat.equipmentSlotForItem)
+net/minecraft/world/entity/LivingEntity	getEquipmentSlotForItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;	EntityCompat	equipmentSlotForItem	-

@@ -348,4 +348,16 @@ public final class EntityCompat {
             throw new UnsupportedOperationException(method.getName());
         });
     }
+
+    /**
+     * 1.20.1 {@code LivingEntity.getEquipmentSlotForItem(stack)}, a static method then (1.20.5 made it an instance method of the entity, which a static
+     * call failed to link to: IncompatibleClassChangeError). Forge 1.20.1's order: the stack's own slot, then the item's {@code Equipable} slot, else
+     * the main hand.
+     */
+    public static net.minecraft.world.entity.EquipmentSlot equipmentSlotForItem(net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.world.entity.EquipmentSlot slot = stack.getEquipmentSlot();
+        if (slot != null) return slot;
+        net.minecraft.world.item.Equipable equipable = net.minecraft.world.item.Equipable.get(stack);
+        return equipable != null ? equipable.getEquipmentSlot() : net.minecraft.world.entity.EquipmentSlot.MAINHAND;
+    }
 }
