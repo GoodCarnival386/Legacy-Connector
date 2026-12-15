@@ -161,3 +161,5 @@ net/minecraft/gametest/framework/TestFunction	getRequiredSuccesses	()I	requiredS
 # SpriteSource.SpriteSupplier was a Supplier<SpriteContents> and is a Function<SpriteResourceLoader, SpriteContents> in 1.21.1: the sprite loader calls
 # the erased Function.apply(Object), which a 1.20.1 supplier lacked ("FrameInstance.apply(Object) is abstract" failed the first resource reload)
 net/minecraft/client/renderer/texture/atlas/SpriteSource$SpriteSupplier	get	()Lnet/minecraft/client/renderer/texture/SpriteContents;	apply	(Ljava/lang/Object;)Ljava/lang/Object;	-	-	-
+# CompositeEntryBase.compose(children[]): 1.21.1 hands the composed children over as a list (LibX AllLootEntry)
+net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	compose	([Lnet/minecraft/world/level/storage/loot/entries/ComposableEntryContainer;)Lnet/minecraft/world/level/storage/loot/entries/ComposableEntryContainer;	compose	(Ljava/util/List;)Lnet/minecraft/world/level/storage/loot/entries/ComposableEntryContainer;	Round4Compat.composableArray@0	-	-

@@ -888,6 +888,24 @@ class Mc1201MigrationTest implements Opcodes {
         verify(listener);
     }
 
+    /** LibX's AllLootEntry: compose(children[]) of 1.20.1 is bridged from 1.21.1's abstract compose(List). */
+    @Test
+    void aCompositeLootEntryComposesFromTheListOf1211() {
+        String composable = "Lnet/minecraft/world/level/storage/loot/entries/ComposableEntryContainer;";
+        ClassNode entry = cls("test/AllLootEntry", "net/minecraft/world/level/storage/loot/entries/CompositeEntryBase");
+        MethodNode old = method(entry, ACC_PUBLIC, "compose", "([" + composable + ")" + composable);
+        old.instructions.add(new InsnNode(ACONST_NULL));
+        old.instructions.add(new InsnNode(ARETURN));
+        old.maxStack = 1;
+        old.maxLocals = 2;
+        assertEquals(1, apply(entry).bridges);
+        MethodNode bridge = findDeclared(entry, "compose", "(Ljava/util/List;)" + composable);
+        assertNotNull(bridge);
+        assertNotNull(find(bridge, MIGRATE + "Round4Compat", "composableArray"));
+        assertEquals("([" + composable + ")" + composable, find(bridge, entry.name, "compose").desc);
+        verify(entry);
+    }
+
     @Test
     void recipeDefaultsSupplyModernMethodsToImplementationsInOtherJars() {
         String recipe = "net/minecraft/world/item/crafting/Recipe";
