@@ -331,4 +331,30 @@ class Datagen1201Test implements Opcodes {
         assertTrue(api.interfaces.isEmpty());
         assertTrue(api.methods.isEmpty(), "the shell interface has nothing left to implement");
     }
+
+    /**
+     * A feature block state provider of an addon whose super class is its parent mod's abstract provider (another jar, over the game's
+     * {@code BlockStateProvider}): run-time world generation, so neither the class nor the supplier that builds a tree with it is emptied.
+     */
+    @Test
+    void levelgenProviderOverAnotherJarsSuperIsKept() {
+        ClassNode provider = cls("m/util/SupplierBlockStateProviderX", "o/world/AbstractSupplierBlockStateProvider");
+        method(provider, ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", "o/world/AbstractSupplierBlockStateProvider", "<init>");
+        ClassNode worldgen = cls("m/world/ModWorldgen", "java/lang/Object");
+        MethodNode tree = new MethodNode(ACC_PRIVATE | ACC_STATIC, "lambda$static$0", "()Ljava/lang/Object;", null, null);
+        tree.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "m/util/SupplierBlockStateProviderX"));
+        tree.instructions.add(new InsnNode(ARETURN));
+        tree.maxStack = 1;
+        worldgen.methods.add(tree);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, worldgen), name -> name.equals("o/world/AbstractSupplierBlockStateProvider"));
+
+        assertEquals(0, stats.classes);
+        assertEquals(0, stats.methods);
+        assertEquals("o/world/AbstractSupplierBlockStateProvider", provider.superName);
+        assertEquals(NEW, tree.instructions.getFirst().getOpcode());
+        // without the hierarchy the name decides, as before
+        ClassNode again = cls("m/util/SupplierBlockStateProviderX", "o/world/AbstractSupplierBlockStateProvider");
+        assertEquals(1, Datagen1201.apply(List.of(again)).classes);
+    }
 }

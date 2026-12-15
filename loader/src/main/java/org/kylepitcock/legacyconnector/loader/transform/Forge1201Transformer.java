@@ -891,7 +891,9 @@ public final class Forge1201Transformer {
             hierarchy.add(node);
             nodes.add(node);
         }
-        Datagen1201.Stats datagen = Datagen1201.apply(nodes);
+        // a class whose super class is in another jar of the set: the hierarchy (peers) says whether that one is a world generation class
+        Datagen1201.Stats datagen = Datagen1201.apply(nodes, name -> hierarchy.minecraftAncestors(name).stream()
+                .anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")));
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
         Mc1201Migration.Counts mc = new Mc1201Migration.Counts();
         Mixin1201.Stats mixinStats = new Mixin1201.Stats();

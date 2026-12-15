@@ -115,6 +115,14 @@ final class Datagen1201 {
 
     /** Applies the pass to all classes of a jar. */
     static Stats apply(List<ClassNode> nodes) {
+        return apply(nodes, name -> false);
+    }
+
+    /**
+     * Applies the pass to all classes of a jar; {@code levelgenOutside} answers whether a class outside the jar (another jar of the set, the game)
+     * is or extends a world generation class ({@code net/minecraft/world/level/levelgen/}), for a class of the jar whose super class lives there.
+     */
+    static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> levelgenOutside) {
         Stats stats = new Stats();
         if (LoaderFlags.KEEP_DATAGEN.on()) return stats; // diagnostics: measure the unresolved references with the datagen code in place
         Map<String, ClassNode> byName = new java.util.HashMap<>();
@@ -125,7 +133,7 @@ final class Datagen1201 {
             changed = false;
             for (ClassNode n : nodes) {
                 if (datagen.contains(n.name) || (n.access & Opcodes.ACC_ENUM) != 0) continue;
-                if (isDatagenClass(n, datagen, byName)) {
+                if (isDatagenClass(n, datagen, byName, levelgenOutside)) {
                     datagen.add(n.name);
                     changed = true;
                 }
@@ -154,12 +162,12 @@ final class Datagen1201 {
         return stats;
     }
 
-    private static boolean isDatagenClass(ClassNode n, Set<String> known, Map<String, ClassNode> byName) {
+    private static boolean isDatagenClass(ClassNode n, Set<String> known, Map<String, ClassNode> byName, java.util.function.Predicate<String> levelgenOutside) {
         // by name alone only a class that has a super class to be a provider of (a plain builder or record is used at run time too: AE2's EntropyRecipeBuilder)
         if ((n.access & Opcodes.ACC_INTERFACE) == 0 && nameMatches(n.name)
                 && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName)
-                && !extendsLevelgen(n, byName) && !runtimeGameSuper(n.superName)) return true;
-        if (datagenSuper(n.superName, known, byName)) return true;
+                && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName)) return true;
+        if (datagenSuper(n.superName, known, byName) && !extendsLevelgen(n, byName, levelgenOutside)) return true;
         // a class that extends a runtime game class (a block entity, an entity...) is not a data generator because it implements an interface whose NAME looks like one
         // (Immersive Engineering's IEBlockInterfaces.BlockstateProvider, a block state interface of its block entities)
         boolean runtimeSuper = n.superName != null && (n.superName.startsWith("net/minecraft/") || n.superName.startsWith("net/minecraftforge/"))
@@ -184,12 +192,18 @@ final class Datagen1201 {
     }
 
     /** A class whose super chain (through the jar's own classes) reaches a world generation class: a state provider of the mod's trees is not model data generation. */
-    private static boolean extendsLevelgen(ClassNode n, Map<String, ClassNode> byName) {
+    /**
+     * The class extends a world generation class: its name may end in "BlockStateProvider" (a feature's block state provider, not the model data
+     * provider). A super class in another jar of the set is asked through {@code levelgenOutside}: an addon's provider that extends its parent
+     * mod's abstract provider ({@code AbstractSupplierBlockStateProvider} over the game's {@code BlockStateProvider}) was taken for a data
+     * generator, and every configured feature built with it returned null.
+     */
+    private static boolean extendsLevelgen(ClassNode n, Map<String, ClassNode> byName, java.util.function.Predicate<String> levelgenOutside) {
         String sup = n.superName;
         for (int depth = 0; sup != null && depth < 16; depth++) {
             if (sup.startsWith("net/minecraft/world/level/levelgen/")) return true;
             ClassNode next = byName.get(sup);
-            if (next == null) return false;
+            if (next == null) return levelgenOutside.test(sup);
             sup = next.superName;
         }
         return false;

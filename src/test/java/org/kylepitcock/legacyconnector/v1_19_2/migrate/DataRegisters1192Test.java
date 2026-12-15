@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -73,5 +74,72 @@ class DataRegisters1192Test {
         });
         assertSame(feature, standIn.getHolderOrThrow(key).value());
         assertEquals(false, sawItself[0]);
+    }
+
+    /**
+     * A mod whose class registers its placed feature (or biome) before the configured feature it reads by key: at common setup the entries are made
+     * registry by registry in 1.19.2's event order, as Forge filled each register at its own registry's event, so the configured feature is there.
+     */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void pendingEntriesAreMadeInTheRegistryEventOrder() {
+        DeferredRegister<PlacedFeature> placed = DeferredRegister.create(Registries.PLACED_FEATURE, "dr1192order");
+        DeferredRegister<ConfiguredFeature<?, ?>> configured = DeferredRegister.create(Registries.CONFIGURED_FEATURE, "dr1192order");
+        Registry<ConfiguredFeature<?, ?>> configuredStandIn = (Registry<ConfiguredFeature<?, ?>>) BuiltinRegistries1192.registry("CONFIGURED_FEATURE");
+        ResourceKey<ConfiguredFeature<?, ?>> treeKey = ResourceKey.create(Registries.CONFIGURED_FEATURE,
+                ResourceLocation.fromNamespaceAndPath("dr1192order", "tree"));
+        ConfiguredFeature<?, ?> tree = new ConfiguredFeature<>(Feature.NO_OP, NoneFeatureConfiguration.INSTANCE);
+        Holder[] seen = {null};
+        DeferredHolder trees = DataRegisters1192.register(placed, "trees", () -> {
+            Holder<ConfiguredFeature<?, ?>> h = configuredStandIn.getHolderOrThrow(treeKey);
+            seen[0] = h;
+            return new PlacedFeature(h, List.of());
+        });
+        DataRegisters1192.register(configured, "tree", () -> tree);
+        DataRegisters1192.flush();
+        assertTrue(seen[0].isBound(), "the configured feature was made before the placed feature that reads it");
+        assertSame(tree, seen[0].value());
+        assertSame(tree, ((PlacedFeature) trees.value()).feature().value());
+    }
+
+    /** A deferred register on Forge's biome modifier registry (data pack registry, no RegisterEvent on NeoForge): the entry is still made. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aBiomeModifierDeferredEntryIsMade() {
+        DeferredRegister<net.neoforged.neoforge.common.world.BiomeModifier> register =
+                DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.BIOME_MODIFIERS, "dr1192mod");
+        var none = net.neoforged.neoforge.common.world.NoneBiomeModifier.INSTANCE;
+        DeferredHolder holder = DataRegisters1192.register(register, "ores", () -> none);
+        DataRegisters1192.flush();
+        assertTrue(holder.isBound());
+        assertSame(none, holder.value());
+    }
+
+    /**
+     * {@code BuiltinRegistries.ACCESS.registryOrThrow(CONFIGURED_FEATURE_REGISTRY)} before a world exists (a placed feature's supplier that reads its
+     * configured feature through the access): the stand-in, not "Missing registry".
+     */
+    @Test
+    void theBuiltinAccessAnswersTheStandInsThroughItsDefaultMethods() {
+        var access = BuiltinRegistries1192.access();
+        assertSame(BuiltinRegistries1192.registry("CONFIGURED_FEATURE"), access.registryOrThrow(Registries.CONFIGURED_FEATURE));
+        assertTrue(access.lookup(Registries.PLACED_FEATURE).isPresent());
+        assertSame(net.minecraft.core.registries.BuiltInRegistries.BLOCK, access.registryOrThrow(Registries.BLOCK));
+    }
+
+    /**
+     * 1.19.2's {@code getOrCreateHolderOrThrow} (now {@code getHolderOrThrow}) of a key nobody registered in code, before a world exists (vanilla's
+     * {@code minecraft:overworld} noise settings, which are data): a reference written by id, not "Missing key".
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void anUnregisteredKeyReadBeforeAWorldIsAReferenceById() {
+        Registry<net.minecraft.world.level.levelgen.NoiseGeneratorSettings> standIn =
+                (Registry<net.minecraft.world.level.levelgen.NoiseGeneratorSettings>) BuiltinRegistries1192.registry("NOISE_GENERATOR_SETTINGS");
+        Holder.Reference<net.minecraft.world.level.levelgen.NoiseGeneratorSettings> overworld =
+                standIn.getHolderOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD);
+        assertEquals(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD, overworld.key());
+        var json = net.minecraft.world.level.levelgen.NoiseGeneratorSettings.CODEC.encodeStart(BuiltinRegistries1192.dataOps(com.mojang.serialization.JsonOps.INSTANCE), overworld);
+        assertEquals("\"minecraft:overworld\"", json.getOrThrow().toString());
     }
 }
