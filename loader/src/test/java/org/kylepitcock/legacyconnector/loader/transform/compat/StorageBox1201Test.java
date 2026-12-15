@@ -23,14 +23,23 @@ class StorageBox1201Test implements Opcodes {
     private static final String HELPER_DESC = "(Lnet/neoforged/neoforge/registries/RegisterEvent$RegisterHelper;)V";
 
     @Test
-    void mainChannelUsesTheModNamespace() {
+    void mainChannelAndRegistrationHelpersAreFixedOnlyAfterSuccessfulRegistration() {
         ClassNode node = mainClass();
 
-        assertEquals(1, StorageBox1201.apply(node));
+        assertEquals(4, StorageBox1201.apply(node));
         assertEquals("storagebox:mod_storagebox", node.methods.stream().filter(m -> "<init>".equals(m.name))
                 .flatMap(m -> java.util.stream.Stream.of(m.instructions.toArray()))
                 .filter(LdcInsnNode.class::isInstance).map(LdcInsnNode.class::cast).map(ldc -> ldc.cst)
                 .filter("storagebox:mod_storagebox"::equals).findFirst().orElse(null));
+        for (String helper : List.of("registerItems", "registerContainerType", "registerRecipes")) {
+            MethodNode method = node.methods.stream().filter(m -> helper.equals(m.name)).findFirst().orElseThrow();
+            assertTrue((method.access & ACC_SYNCHRONIZED) != 0);
+            assertTrue(node.fields.stream().anyMatch(field -> ("storageboxfix$" + helper).equals(field.name)));
+            AbstractInsnNode[] instructions = method.instructions.toArray();
+            assertEquals(GETSTATIC, instructions[0].getOpcode());
+            assertEquals(IFEQ, instructions[1].getOpcode());
+            assertEquals(RETURN, instructions[2].getOpcode());
+        }
         assertEmittable(node);
     }
 

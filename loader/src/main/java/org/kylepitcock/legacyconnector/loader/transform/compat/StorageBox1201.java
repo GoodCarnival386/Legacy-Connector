@@ -3,21 +3,25 @@ package org.kylepitcock.legacyconnector.loader.transform.compat;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
-/** Adapts StorageBox 3.2.5's invalid channel id and pre-1.20.5 packet sends. */
+/** Adapts StorageBox 3.2.5's invalid channel id, duplicate registration helpers, and pre-1.20.5 packet sends. */
 public final class StorageBox1201 implements Opcodes {
     private static final String MAIN = "net/minecraft/storagebox/mod_StorageBox";
     private static final String PROXY = "net/minecraft/storagebox/ProxyClient";
     private static final String RAW = "legacyconnector/v1_20_1/net/minecraftforge/network/RawChannels";
     private static final String PAYLOAD = "net/minecraft/network/protocol/common/custom/CustomPacketPayload";
     private static final String ID = "storagebox:mod_storagebox";
+    private static final String HELPER = "RegisterEvent$RegisterHelper;";
 
     private StorageBox1201() {}
 
@@ -41,7 +45,42 @@ public final class StorageBox1201 implements Opcodes {
             }
         }
         if (namespacedIds != 1) throw unsupported(node, "expected one invalid channel id in constructor");
+
+
+        for (String helper : new String[] {"registerItems", "registerContainerType", "registerRecipes"}) {
+            MethodNode method = null;
+            for (MethodNode candidate : node.methods) {
+                if (helper.equals(candidate.name) && candidate.desc.contains(HELPER) && candidate.desc.endsWith(")V")) {
+                    if (method != null) throw unsupported(node, "ambiguous " + helper + " helper");
+                    method = candidate;
+                }
+            }
+            if (method == null || (method.access & ACC_STATIC) == 0) throw unsupported(node, "missing static " + helper + " helper");
+            changes += guardSuccessfulRegistration(node, method);
+        }
         return changes;
+    }
+
+    private static int guardSuccessfulRegistration(ClassNode node, MethodNode method) {
+        String fieldName = "storageboxfix$" + method.name;
+        String desc = "Z";
+        if (hasField(node, fieldName, desc)) throw unsupported(node, "registration guard already exists: " + fieldName);
+        node.fields.add(new FieldNode(ACC_PRIVATE | ACC_STATIC | ACC_SYNTHETIC, fieldName, desc, null, null));
+        method.access |= ACC_SYNCHRONIZED;
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (instruction.getOpcode() == RETURN) {
+                method.instructions.insertBefore(instruction, new InsnNode(ICONST_1));
+                method.instructions.insertBefore(instruction, new FieldInsnNode(PUTSTATIC, MAIN, fieldName, desc));
+            }
+        }
+        InsnList check = new InsnList();
+        LabelNode run = new LabelNode();
+        check.add(new FieldInsnNode(GETSTATIC, MAIN, fieldName, desc));
+        check.add(new JumpInsnNode(IFEQ, run));
+        check.add(new InsnNode(RETURN));
+        check.add(run);
+        method.instructions.insert(check);
+        return 1;
     }
 
     private static int applyProxy(ClassNode node) {
@@ -99,6 +138,11 @@ public final class StorageBox1201 implements Opcodes {
     private static MethodNode find(ClassNode node, String name, String desc) {
         for (MethodNode method : node.methods) if (name.equals(method.name) && desc.equals(method.desc)) return method;
         return null;
+    }
+
+    private static boolean hasField(ClassNode node, String name, String desc) {
+        for (FieldNode field : node.fields) if (name.equals(field.name) && desc.equals(field.desc)) return true;
+        return false;
     }
 
     private static IllegalStateException unsupported(ClassNode node, String detail) {
