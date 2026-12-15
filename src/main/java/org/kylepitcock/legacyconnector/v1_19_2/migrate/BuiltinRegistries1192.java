@@ -359,6 +359,19 @@ public final class BuiltinRegistries1192 {
     }
 
     /**
+     * An object a 1.18.2/1.19.2 mod registers through a Forge registry handle of a registry that is data driven on 1.21.1 ({@code ForgeRegistries.BIOMES}
+     * at its RegisterEvent, before any world exists): it becomes a file of the layer's data pack, the way {@link #register} handles the built-in
+     * registries, so the world's registry has it under its id. False when {@code registry} is not data driven.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean registerData(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+        if (!dataRegistries().containsKey(registry)) return false;
+        if (KEYS.containsValue(registry)) register((Registry) standIn(registry), ResourceKey.create((ResourceKey) registry, id), value);
+        else WorldgenData1192.other(registry, id, value);
+        return true;
+    }
+
+    /**
      * {@code RegistryAccess.REGISTRIES} (1.19.2): the data pack registries by key. 1.19.3 dropped the field; the host's list (vanilla worldgen and dimensions,
      * and the ones NeoForge mods add) answers. Read at each access, so registries declared later count.
      */
