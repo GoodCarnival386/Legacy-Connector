@@ -105,4 +105,15 @@ class EnumExtensions1201Test implements Opcodes {
         assertTrue(EnumExtensions1201.apply(new LinkedHashMap<>(), resources).entries.isEmpty());
         assertFalse(resources.containsKey(EnumExtensions1201.RESOURCE));
     }
+
+    /** NeoForge's ArmPose constructor refuses null: its declaration takes the arguments from the layer's placeholder method instead of constants. */
+    @Test
+    void anArmPoseIsDeclaredWithAPlaceholderMethod() {
+        EnumExtensions1201.Spec spec = EnumExtensions1201.SPECS.stream().filter(s -> s.name().equals("createArmPose")).findFirst().orElseThrow();
+        String json = EnumExtensions1201.json(java.util.List.of(new EnumExtensions1201.Entry(spec.enumName(), "A_POSE", spec.ctor(), spec.params())));
+        assertTrue(json.contains("\"parameters\": {\"class\": \"org/kylepitcock/legacyconnector/v1_20_1/migrate/EnumPlaceholders1201\", \"method\": \"armPose\"}"), json);
+        com.google.gson.JsonParser.parseString(json);
+        // constants stay an array
+        assertTrue(EnumExtensions1201.parameters(java.util.List.of("-1", "null")).equals("[-1, null]"));
+    }
 }
