@@ -6,3 +6,21 @@ org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	java/lang/Objec
 org/kylepitcock/legacyconnector/v1_17_1/migrate/SerializationTags1171	java/lang/Object
 # tick lists (Ticks1171)
 org/kylepitcock/legacyconnector/v1_17_1/migrate/TickList1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/DecoratorConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/NoneDecoratorConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/RangeDecoratorConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/HeightmapConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/ChanceDecoratorConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/FrequencyWithExtraChanceDecoratorConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/CaveDecoratorConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/FeaturesDecorators1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/BlockPlacer1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/SimpleBlockPlacer1171	org/kylepitcock/legacyconnector/v1_17_1/world/BlockPlacer1171
+org/kylepitcock/legacyconnector/v1_17_1/world/DoublePlantPlacer1171	org/kylepitcock/legacyconnector/v1_17_1/world/BlockPlacer1171
+org/kylepitcock/legacyconnector/v1_17_1/world/ColumnPlacer1171	org/kylepitcock/legacyconnector/v1_17_1/world/BlockPlacer1171
+org/kylepitcock/legacyconnector/v1_17_1/world/RandomPatchConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/AbstractFlowerFeature1171	net/minecraft/world/level/levelgen/feature/Feature
+org/kylepitcock/legacyconnector/v1_17_1/world/OrePredicates1171	java/lang/Object

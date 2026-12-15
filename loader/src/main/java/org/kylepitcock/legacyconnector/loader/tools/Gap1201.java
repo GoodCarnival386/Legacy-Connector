@@ -121,10 +121,9 @@ public final class Gap1201 {
             try (Stream<Path> files = Files.walk(jar)) {
                 for (Path f : files.filter(x -> x.toString().endsWith(".class")).toList()) {
                     String rel = jar.relativize(f).toString().replace((char) 92, '/');
-                    // the facades, and the migrate helpers the translated jars call (org/kylepitcock/legacyconnector/v1_20_1/migrate, and v1_19_2/migrate
-                    // of forward stage C: they exist at run time)
-                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/")
-                            && !rel.startsWith("org/kylepitcock/legacyconnector/v1_19_2/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_18_2/")) continue;
+                    // the facades, and the layer classes the translated jars call (org/kylepitcock/legacyconnector/v1_20_1, and the version package of
+                    // every forward stage's helpers, v1_19_2 of stage C down to the oldest: they exist at run time)
+                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/") && !inStagePackage(rel)) continue;
                     ClassNode n = new ClassNode();
                     new ClassReader(Files.readAllBytes(f)).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     Cls c = new Cls();
@@ -453,6 +452,16 @@ public final class Gap1201 {
     }
 
     /** -Dgap.shimIndex=<file>: the real shim index, so the facade classes get the names they have in the game (descriptors of the library tables match). */
+    /** Whether a class file lies in the version package of a forward stage's helpers ({@code org/kylepitcock/legacyconnector/v1_18_2/...} for stage B). */
+    static boolean inStagePackage(String rel) {
+        for (var stage : org.kylepitcock.legacyconnector.loader.transform.ForwardStage.ALL) {
+            String helpers = stage.helperPackage();
+            int version = helpers.indexOf('/', "org/kylepitcock/legacyconnector/".length());
+            if (version > 0 && rel.startsWith(helpers.substring(0, version + 1))) return true;
+        }
+        return false;
+    }
+
     private static org.kylepitcock.legacyconnector.loader.shim.ShimIndex shimIndex() throws IOException {
         String file = LoaderFlags.GAP_SHIM_INDEX.get();
         if (file == null || !Files.isRegularFile(Path.of(file))) return org.kylepitcock.legacyconnector.loader.shim.ShimIndex.empty();

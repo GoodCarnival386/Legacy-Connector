@@ -172,6 +172,26 @@ public final class Tags1171 {
         return false;
     }
 
+    /** A block tag as 1.18's tag key (a digger's mineable tag); a mod's own unnamed tag has none: an empty tag of the mod's choosing is not expressible. */
+    public static TagKey<net.minecraft.world.level.block.Block> blockKey(Tag1171<net.minecraft.world.level.block.Block> tag) {
+        TagKey<net.minecraft.world.level.block.Block> k = key(tag, Registries.BLOCK);
+        if (k == null) throw new IllegalArgumentException("A 1.17 block tag without a name has no 1.18 tag key: " + tag);
+        return k;
+    }
+
+    /** {@code new TagMatchTest(tag)}: the rule test of the tag's key. */
+    public static net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest tagMatchTest(Tag1171<net.minecraft.world.level.block.Block> tag) {
+        return new net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest(blockKey(tag));
+    }
+
+    /** {@code ItemPredicate.Builder.of(tag)}. */
+    public static net.minecraft.advancements.critereon.ItemPredicate.Builder itemPredicateOf(net.minecraft.advancements.critereon.ItemPredicate.Builder builder,
+            Tag1171<net.minecraft.world.item.Item> tag) {
+        TagKey<net.minecraft.world.item.Item> k = key(tag, Registries.ITEM);
+        if (k != null) return builder.of(k);
+        return builder.of(tag.getValues().toArray(new net.minecraft.world.item.Item[0]));
+    }
+
     public static Ingredient ingredientOf(Tag1171<net.minecraft.world.item.Item> tag) {
         TagKey<net.minecraft.world.item.Item> k = key(tag, Registries.ITEM);
         if (k != null) return Ingredient.of(k);
