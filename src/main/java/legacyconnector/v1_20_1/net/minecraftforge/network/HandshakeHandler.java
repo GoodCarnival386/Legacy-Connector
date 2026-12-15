@@ -12,11 +12,11 @@ import java.util.function.Supplier;
 public class HandshakeHandler {
     private static final HandshakeHandler SHARED = new HandshakeHandler();
 
-    public static <MSG> BiConsumer<MSG, Supplier<NetworkEvent.Context>> biConsumerFor(HandshakeHandler$HandshakeConsumer<MSG> consumer) {
+    public static <MSG extends java.util.function.IntSupplier> BiConsumer<MSG, Supplier<NetworkEvent.Context>> biConsumerFor(HandshakeHandler$HandshakeConsumer<MSG> consumer) {
         return (message, context) -> consumer.accept(SHARED, message, context);
     }
 
-    public static <MSG> BiConsumer<MSG, Supplier<NetworkEvent.Context>> indexFirst(HandshakeHandler$HandshakeConsumer<MSG> next) {
+    public static <MSG extends java.util.function.IntSupplier> BiConsumer<MSG, Supplier<NetworkEvent.Context>> indexFirst(HandshakeHandler$HandshakeConsumer<MSG> next) {
         return biConsumerFor(next);
     }
 

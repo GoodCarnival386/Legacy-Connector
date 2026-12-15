@@ -13,6 +13,16 @@ import org.junit.jupiter.api.Test;
 
 /** Forge 1.20.1's fluid templates were capability providers; renamed to NeoForge's handler-only templates they must still provide. */
 class CapsProviderAdaptTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void bootstrap() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
     private static final IFluidHandlerItem HANDLER = new IFluidHandlerItem() {
         @Override public ItemStack getContainer() { return ItemStack.EMPTY; }
         @Override public int getTanks() { return 1; }
@@ -30,6 +40,14 @@ class CapsProviderAdaptTest {
         assertTrue(provider.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM, null).isPresent());
         assertSame(HANDLER, provider.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM, null).resolve().orElseThrow());
         assertFalse(provider.getCapability(ForgeCapabilities.ENERGY, null).isPresent());
+    }
+
+    @Test
+    void aLegacySubclassOfTheStackTemplateAnswersItselfThroughSuper() {
+        var handler = new net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack(() -> null, ItemStack.EMPTY, 1000) {};
+        // what a legacy subclass's getCapability falls back to ("return super.getCapability(cap, side)")
+        assertSame(handler, Caps1201.superGetCapability(handler, ForgeCapabilities.FLUID_HANDLER_ITEM, null).resolve().orElseThrow());
+        assertFalse(Caps1201.superGetCapability(handler, ForgeCapabilities.ENERGY, null).isPresent());
     }
 
     @Test

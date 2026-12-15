@@ -34,6 +34,11 @@ public class SimpleChannel {
     private final Map<Integer, IndexedMessageCodec.MessageHandler<?>> byIndex = new ConcurrentHashMap<>();
     private final Map<Class<?>, IndexedMessageCodec.MessageHandler<?>> byClass = new ConcurrentHashMap<>();
 
+    /** Forge's constructor from a network instance ({@code Optional.map(SimpleChannel::new)} after {@code NetworkRegistry.findTarget}). */
+    public SimpleChannel(legacyconnector.v1_20_1.net.minecraftforge.network.NetworkInstance instance) {
+        this(instance.getChannelName(), instance.networkProtocolVersion(), instance.clientAcceptedVersions(), instance.serverAcceptedVersions());
+    }
+
     public SimpleChannel(ResourceLocation name, Supplier<String> version, Predicate<String> clientAccepts, Predicate<String> serverAccepts) {
         this.name = name;
         this.version = version.get();
@@ -196,11 +201,26 @@ public class SimpleChannel {
 
     /** Called by the runtime on {@link RegisterPayloadHandlersEvent}: registers every channel created so far. */
     public static void registerAll(RegisterPayloadHandlersEvent event) {
+        for (SimpleChannel c : toRegister()) c.register(event);
+    }
+
+    /**
+     * The channels to register: the first of each name. Two copies of one library (a jar of its own and a copy shaded into another mod) each create
+     * the library's channel; NeoForge refuses a payload type registered twice, and that refusal fails the whole network setup. The later copy's
+     * channel is left out (its messages travel through the first one's type) and logged.
+     */
+    static List<SimpleChannel> toRegister() {
         List<SimpleChannel> channels;
         synchronized (CHANNELS) {
             channels = new ArrayList<>(CHANNELS);
         }
-        for (SimpleChannel c : channels) c.register(event);
+        List<SimpleChannel> out = new ArrayList<>();
+        java.util.Set<ResourceLocation> names = new java.util.HashSet<>();
+        for (SimpleChannel c : channels) {
+            if (names.add(c.name)) out.add(c);
+            else org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Network channel {} was created twice (two copies of one library?); only the first is registered", c.name);
+        }
+        return out;
     }
 
     private boolean registered;
@@ -371,12 +391,17 @@ public class SimpleChannel {
         /** Forge's boolean-returning handler form: the result says whether the packet was handled (it always is here). */
         @FunctionalInterface
         public interface ToBooleanBiFunction<A, B> {
-            boolean apply(A a, B b);
+            boolean applyAsBool(A a, B b);
+
+            /** Retain the older facade entry point while Forge's lambda SAM remains applyAsBool. */
+            default boolean apply(A a, B b) {
+                return applyAsBool(a, b);
+            }
         }
 
         public MessageBuilder<MSG> consumerNetworkThread(ToBooleanBiFunction<MSG, Supplier<NetworkEvent.Context>> handler) {
             this.consumer = (msg, ctx) -> {
-                if (handler.apply(msg, ctx)) ctx.get().setPacketHandled(true);
+                if (handler.applyAsBool(msg, ctx)) ctx.get().setPacketHandled(true);
             };
             return this;
         }

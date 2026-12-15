@@ -61,6 +61,8 @@ public final class Hierarchy {
         // Bundled copies are removed because NeoForge provides them in another module layer.
         if (LegacyJarTransformer.isPlatformLibrary(name)) return false;
         for (String p : RUNTIME_LIBRARIES) if (name.startsWith(p)) return false;
+        // classes of addons that patch legacy classes (LegacyClassPatcher): the patched code calls them, and the addon is a loaded mod
+        if (AddonClassPatchers.providesClass(name)) return false;
         return find(name) == null;
     }
 

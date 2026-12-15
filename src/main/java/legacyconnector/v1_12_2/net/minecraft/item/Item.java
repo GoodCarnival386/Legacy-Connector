@@ -237,6 +237,11 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
 
     /** The stacks the creative inventory lists for this item: one, or one per subtype for items with subtypes (override). */
     public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
+        mcc$defaultSubItems(tab, items);
+    }
+
+    /** What {@link #getSubItems} does without an override: the target of a 1.11.2 mod's {@code super.getSubItems(item, tab, list)} (see Redirects1112). */
+    public final void mcc$defaultSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
         if (mcc$vanillaSubItems(tab, items)) return;
         if (isInCreativeTab(tab)) items.add(new ItemStack(this));
     }

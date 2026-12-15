@@ -16,10 +16,15 @@ not only a library of another) it builds an isolated server directory `run-corpu
 removed and the start repeats (the "iteration" of the result), so one start measures N mods in about the time of 2-4 starts. A start that fails without naming a
 mod is bisected. --batch 1 (default) is the cleanest signal (a failure is always that mod's), batches are faster.
 
-Result: <out>/results.json, one record per seed mod: status loads | fails | missing-dep (a required mod is not in the jar dirs, not a layer defect) | stuck,
+Result: <out>/results.json, one record per seed mod: status loads | fails | missing-dep (a required mod is not in the jar dirs, not a layer defect) | stuck |
+skipped (FML skipped the jar, or the layer left it out with a "Legacy Connector skipped" line),
+client-only (the mod's own classes need client classes while FML constructs it, which a Forge 1.20.1 dedicated server refuses as well: not a layer defect,
+check it in a client),
 `phase`, `cause` (the FML error lines), `trace` (the first lines of the exception), `content` (blocks, items, entities, block entity types registered) when it
 loaded, `warn` (counts of notable log lines of a single-mod start). Logs of every start are kept in <out>/logs. Group the causes with
 tools/dev/classify_runtime_1201.py <out>/results.json (the one-command measurement is in tools/dev/agent-tasks/1201-gaps.md).
+
+CORPUS_GRADLE_ARGS adds Gradle properties to the launch (e.g. -PserverHeap=10G for a whole pack with --pack).
 
 Server lock: each start takes one of the three /tmp/legacyconnector-server.lock slots (tools/dev/agent-tasks/BRIEF.md) and always releases it.
 """
@@ -54,6 +59,34 @@ def read_mods_toml(z):
         return None
 
 
+def optional_deps(t):
+    """Mod ids a 1.20.1 mods.toml names as optional dependencies (an integration the mod runs only when that mod is present)."""
+    out = set()
+    dl = t.get("dependencies") or {}
+    for owner, lst in (dl.items() if isinstance(dl, dict) else ()):
+        for d in (lst if isinstance(lst, list) else ()):
+            if isinstance(d, dict) and d.get("modId") and d.get("mandatory", d.get("type", "")) not in (True, "required"):
+                out.add(d["modId"])
+    return out
+
+
+def required_deps(t):
+    """Required mod ids a 1.20.1 mods.toml names (mandatory=true or type="required"), less the built-in ones."""
+    deps = set()
+    dl = t.get("dependencies") or {}
+    # [[dependencies.<modid>]] tables; a few jars write a bare [[dependencies]] array instead (FML reads neither as a dependency of a mod)
+    for owner, lst in (dl.items() if isinstance(dl, dict) else ()):
+        if not isinstance(lst, list):
+            continue
+        for d in lst:
+            if not isinstance(d, dict):
+                continue
+            req = d.get("mandatory", d.get("type", "")) in (True, "required")
+            if req and d.get("modId") and d["modId"].lower() not in BUILTIN:
+                deps.add(d["modId"])
+    return deps
+
+
 def jar_info(path):
     """{ids, version, deps (required mod ids)} of a jar and of the jars nested in META-INF/jarjar; None for a non-mod."""
     try:
@@ -64,35 +97,61 @@ def jar_info(path):
         t = read_mods_toml(z)
         if t is None:
             return None
-        ids, deps, ver = set(), set(), ""
+        ids, deps, opt, ver = set(), set(), set(), ""
         for m in t.get("mods", []):
             if m.get("modId"):
                 ids.add(m["modId"])
                 ver = ver or str(m.get("version", ""))
-        for owner, lst in (t.get("dependencies") or {}).items():
-            if not isinstance(lst, list):
-                continue
-            for d in lst:
-                req = d.get("mandatory", d.get("type", "")) in (True, "required")
-                if req and d.get("modId") and d["modId"].lower() not in BUILTIN:
-                    deps.add(d["modId"])
+        deps |= required_deps(t)
+        opt |= optional_deps(t)
         for n in z.namelist():
             if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
                 try:
                     with zipfile.ZipFile(io.BytesIO(z.read(n))) as zz:
-                        for m in (read_mods_toml(zz) or {}).get("mods", []):
+                        tt = read_mods_toml(zz) or {}
+                        for m in tt.get("mods", []):
                             if m.get("modId"):
                                 ids.add(m["modId"])
+                        # a nested mod's own requirements count too (a mod bundling another that needs a library it does not name itself)
+                        deps |= required_deps(tt)
                 except Exception:
                     pass
         deps -= ids
         loader = str(t.get("modLoader", "javafml"))
         if loader in LANG_NATIVES:
             deps.add(loader)
-        return {"ids": ids, "deps": deps, "version": ver}
+        return {"ids": ids, "deps": deps, "opt": opt - deps - ids, "version": ver}
 
 
 LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}
+
+
+def native_deps(path):
+    """Required mod ids of a native 1.21.1 build (its neoforge.mods.toml, type "required" by default), less its own and nested ids: a native
+    library brought in for a 1.20.1 mod may itself need another library."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+            nested = set()
+            for n in z.namelist():
+                if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(z.read(n))) as zz:
+                            tt = tomllib.loads(zz.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+                            nested |= {m["modId"] for m in tt.get("mods", []) if m.get("modId")}
+                    except Exception:
+                        pass
+    except Exception:
+        return set()
+    own = {m["modId"] for m in t.get("mods", []) if m.get("modId")} | nested
+    deps = set()
+    for lst in (t.get("dependencies") or {}).values():
+        if not isinstance(lst, list):
+            continue
+        for d in lst:
+            if d.get("type", "required") == "required" and d.get("modId") and d["modId"].lower() not in BUILTIN:
+                deps.add(d["modId"])
+    return deps - own
 
 
 def lib_packages(ndir, libs):
@@ -121,6 +180,32 @@ def lib_packages(ndir, libs):
             continue
         for i in ids:
             out.setdefault(i, set()).update(pk)
+    return out
+
+
+def pack_library_packages(index, libs):
+    """{mod id: 3-segment package prefixes} of the set's jars that another jar of the set declares as a dependency (not libraries.tsv ones, which
+    lib_packages covers): a jar referencing those packages needs the jar. Game and platform packages never count."""
+    declared = set()
+    for i in index.values():
+        declared |= i.get("deps", set())
+    out = {}
+    for p, i in index.items():
+        ids = [m for m in i["ids"] if m in declared and m not in libs]
+        if not ids:
+            continue
+        pk = set()
+        try:
+            with zipfile.ZipFile(p) as z:
+                for n in z.namelist():
+                    parts = n.split("/")
+                    if n.endswith(".class") and not n.startswith("META-INF/") and len(parts) > 3 and not n.startswith(VANILLA_PREFIXES):
+                        pk.add("/".join(parts[:3]))
+        except Exception:
+            continue
+        if pk:
+            for m in ids:
+                out.setdefault(m, set()).update(pk)
     return out
 
 
@@ -193,7 +278,9 @@ def neoforge_floor(jar_bytes):
 
 
 def native_jar(slug, ndir):
-    """The newest NeoForge 1.21.1 build of a Modrinth project that starts on the dev NeoForge, cached in ndir (None if there is none)."""
+    """The newest NeoForge 1.21.1 build of a Modrinth project (slug or project id) that starts on the dev NeoForge, cached in ndir (None if there is none).
+    Every download is appended to <ndir>/downloads.tsv (slug, file, size, sha1, url, date) for the jar ledger, and the version's required Modrinth
+    dependencies (project ids) to <ndir>/deps.json, which native_closure reads."""
     cached = sorted(ndir.glob(slug + "__*.jar"))
     if cached:
         return cached[-1]
@@ -202,6 +289,9 @@ def native_jar(slug, ndir):
     vs = json.loads(raw) if raw else []
     for v in vs[:10]:
         f = next((x for x in v["files"] if x.get("primary")), v["files"][0])
+        same = sorted(ndir.glob("*__" + f["filename"]))   # the same file, fetched before under the project's slug or id
+        if same:
+            return same[0]
         data = http(f["url"])
         if not data:
             continue
@@ -210,8 +300,33 @@ def native_jar(slug, ndir):
         ndir.mkdir(parents=True, exist_ok=True)
         dest = ndir / (slug + "__" + f["filename"])
         dest.write_bytes(data)
+        import hashlib
+        with open(ndir / "downloads.tsv", "a", encoding="utf-8") as log:
+            log.write("%s\t%s\t%d\t%s\t%s\t%s\n" % (slug, f["filename"], len(data), hashlib.sha1(data).hexdigest(), f["url"], time.strftime("%Y-%m-%d")))
+        dfile = ndir / "deps.json"
+        dmap = json.loads(dfile.read_text()) if dfile.exists() else {}
+        dmap[dest.name] = sorted({d["project_id"] for d in v.get("dependencies", []) if d.get("dependency_type") == "required" and d.get("project_id")})
+        dfile.write_text(json.dumps(dmap, indent=0, sort_keys=True))
         return dest
     return None
+
+
+def native_closure(slug, ndir):
+    """native_jar of a project plus, recursively, the native builds of its required Modrinth dependencies (a native mod of the pack brings what it needs)."""
+    out, todo, seen = [], [slug], set()
+    dfile = ndir / "deps.json"
+    while todo:
+        s = todo.pop()
+        if s in seen:
+            continue
+        seen.add(s)
+        j = native_jar(s, ndir)
+        if not j:
+            continue
+        out.append(j)
+        dmap = json.loads(dfile.read_text()) if dfile.exists() else {}
+        todo.extend(dmap.get(j.name, []))
+    return out
 
 
 # ---------------------------------------------------------------- server run
@@ -258,9 +373,61 @@ signal.signal(signal.SIGTERM, release_lock)
 signal.signal(signal.SIGINT, release_lock)
 
 
+def _process_started(pid):
+    """Start time (seconds since the epoch) of a running process, None when no such process runs (Windows: through the Win32 API, never os.kill, which
+    terminates the process there)."""
+    if WINDOWS:
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
+        try:
+            code = wintypes.DWORD()
+            if not k.GetExitCodeProcess(h, ctypes.byref(code)) or code.value != 259:   # STILL_ACTIVE
+                return None
+            t = [wintypes.FILETIME() for _ in range(4)]
+            if not k.GetProcessTimes(h, *[ctypes.byref(x) for x in t]):
+                return 0.0
+            ft = (t[0].dwHighDateTime << 32) | t[0].dwLowDateTime
+            return ft / 1e7 - 11644473600
+        finally:
+            k.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return None
+    except OSError:
+        pass
+    return 0.0
+
+
+def stale_lock(slot):
+    """A slot whose owner is gone: its process does not run, or the pid now belongs to a process started after the slot was taken (a stopped run that
+    could not release it: a killed process runs no signal handler)."""
+    try:
+        text = pathlib.Path(slot, "owner").read_text()
+        taken = os.path.getmtime(os.path.join(slot, "owner"))
+    except OSError:
+        return False   # being written right now, or not ours to judge
+    m = re.match(r"corpus_run_1201 pid (\d+)", text)
+    if not m:
+        return False
+    started = _process_started(int(m.group(1)))
+    return started is None or started > taken + 5
+
+
 def take_lock():
     while True:
         for s in LOCKS:
+            if os.path.isdir(s) and stale_lock(s):
+                print("  lock %s: its runner is gone, taken over" % s, flush=True)
+                try:
+                    os.remove(os.path.join(s, "owner"))
+                    os.rmdir(s)
+                except OSError:
+                    pass
             try:
                 os.mkdir(s)
                 HELD.append(s)
@@ -335,7 +502,10 @@ def prepare_direct(autostop, env):
     log = ROOT / "build/devtools/corpus-launch-gradle.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     cmd = ([str(ROOT / "gradlew.bat")] if WINDOWS else ["./gradlew"]) + [
-        "writeServerSubTestLaunch", "-q", "--priority", "low", "--max-workers=2", "-PautostopTicks=%d" % autostop]
+        "writeServerSubTestLaunch", "-q", "--priority", "low", "--max-workers=2", "-PautostopTicks=%d" % autostop,
+        # the legacy libraries (Scala 2.11, trove, ...) as in the distributable jar, handed to FML only when a legacy mod needs them: on the dev class path they
+        # enter the module layer and clash with a native mod bundling the same packages ("Modules scala.library and kotori_scala export package scala.compat")
+        "-PembeddedLibs"] + os.environ.get("CORPUS_GRADLE_ARGS", "").split()
     with open(log, "w") as out:
         rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).returncode
     if rc != 0 or not launch.exists() or launch.stat().st_size == 0:
@@ -394,7 +564,8 @@ def start(run_dir, autostop, timeout):
 
 # a start that hit one of these is over: the server JVM often stays alive after it (non-daemon mod threads), and waiting for the timeout
 # cost 10 minutes per failed start
-FATAL = ("Loading errors encountered:", "Crash report saved to", "Failed to start the minecraft server", "Encountered an unexpected exception")
+FATAL = ("Loading errors encountered:", "Crash report saved to", "Failed to start the minecraft server", "Encountered an unexpected exception",
+         "Failed to load datapacks, can't proceed")   # the server then idles without exiting
 
 
 def wait_or_fatal(p, log, timeout, grace=10, stop_early=False):
@@ -426,12 +597,365 @@ def wait_or_fatal(p, log, timeout, grace=10, stop_early=False):
             raise subprocess.TimeoutExpired(p.args, timeout)
 
 
+NATIVE_IDS = {}
+
+
+def _toml_ids(z):
+    try:
+        t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+        return {m["modId"] for m in t.get("mods", []) if m.get("modId")}
+    except Exception:
+        return set()
+
+
+NATIVE_PKGS = {}
+
+
+def native_packages(j):
+    """Class packages (slash form) of a native 1.21.1 jar, cached."""
+    if j not in NATIVE_PKGS:
+        pk = set()
+        try:
+            with zipfile.ZipFile(j) as z:
+                for n in z.namelist():
+                    if n.endswith(".class") and "/" in n and not n.startswith("META-INF/"):
+                        pk.add(n.rsplit("/", 1)[0])
+        except Exception:
+            pass
+        NATIVE_PKGS[j] = frozenset(pk)
+    return NATIVE_PKGS[j]
+
+
+VANILLA_PREFIXES = ("net/minecraft/", "com/mojang/", "net/neoforged/", "java/", "javax/", "jdk/", "sun/", "org/kylepitcock/", "legacyconnector/")
+
+
+def blamed_natives(trace, native_of):
+    """Pack jars whose native build a translated mod's failure points at: the error names a class of the native jar (a method or class of the
+    library's 1.21.1 API that differs from the 1.19.2 one the mod was written for), or the innermost exception was thrown inside the native mod
+    (TRANSFORMER/<native id>@ in its first frames). Such a library runs translated next to its translated dependents instead."""
+    if not trace:
+        return []
+    parts = trace.split(" | ")
+    last = max((i for i, t in enumerate(parts) if t.startswith("Caused by") or re.match(r"[\w.$]+(Exception|Error)\b", t)), default=0)
+    head = parts[last]
+    frames = [t for t in parts[last + 1:last + 4] if t.startswith("at ")]
+    names = {m.replace(".", "/") for m in re.findall(r"\b((?:[a-z_][\w]*[./]){2,}[A-Z][\w$]*)", head)}
+    pkgs = {n.rsplit("/", 1)[0] for n in names if not n.startswith(VANILLA_PREFIXES)}
+    mods = set(re.findall(r"TRANSFORMER/([a-z0-9_]+)@", " ".join(frames)))
+    out = []
+    for q, nl in native_of.items():
+        own = nl[:1]   # the library's own build, not the dependencies it brings (a library that needs Architectury is not to blame for it)
+        if any(pkgs & native_packages(j) for j in own) or any(mods & native_ids(j) for j in own):
+            out.append(q)
+    return out
+
+
+def drop_displacing_natives(native_of, index, lib_served=frozenset()):
+    """A native build whose required native dependencies declare a mod id of a pack jar that runs translated would push that jar aside (Ars Creo's 1.21.1
+    build pulls Ars Nouveau 5, the pack's Ars Nouveau 3 then ran as a side-by-side copy beside it and its 1.19.2 add-ons broke); a player keeps the pack's
+    jars, so such a build is not used and its own jar runs translated. Repeated: a jar that runs translated because of this can push out another build.
+    lib_served: the mod ids whose pack jar runs as the library's native build (libraries.tsv), never a translated jar here.
+    Returns the jars whose native build was dropped."""
+    dropped = []
+    while True:
+        translated = [q for q in index if q not in native_of and not (index[q]["ids"] & lib_served)]
+        drop = {}
+        for p, nl in native_of.items():
+            if p == LIBS_KEY:
+                continue
+            # what the build brings (its native dependencies) and what its own mods.toml files require: a required mod that runs translated here
+            # has the 1.19.2 version, which never fits the native's range (Ars Creo 5 requires Ars Nouveau 5, AttributeFix 21 Bookshelf 21)
+            needs = [(j.name, native_ids(j)) for j in nl[1:]]
+            needs += [(j.name, {d for d, required in native_deps(j) if required}) for j in nl]
+            for jname, ids in needs:
+                for q in translated:
+                    hit = index[q]["ids"] & ids
+                    if hit and q != p:
+                        drop.setdefault(p, (jname, q.name, sorted(hit)[0]))
+        if not drop:
+            return dropped
+        for p, (j, q, mid) in drop.items():
+            del native_of[p]
+            dropped.append(p)
+            print("  native build of %s needs (through %s) mod %s, which would push the pack's %s aside: runs translated" % (p.name, j, mid, q), flush=True)
+
+
+def drop_unstartable_libs(native_of, libs, no_lib, ndir):
+    """A libraries.tsv library whose native build requires a mod no native of the set provides (it runs translated here, in its old version, or
+    nothing has it: AttributeFix 21 requires Bookshelf 21 and Prickle, the pack's Bookshelf runs translated) cannot start; its pack jar runs translated
+    instead (no_lib), and its native leaves the library set. Returns the library ids that fell back."""
+    dropped = []
+    while True:
+        provided = set()
+        for nl in native_of.values():
+            for j in nl:
+                provided |= native_ids(j)
+        bad = {}
+        for d in sorted(served_libs(libs, no_lib, ndir)):
+            nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir)
+            if nj not in native_of.get(LIBS_KEY, []):
+                continue
+            missing = sorted(dep for dep, required in native_deps(nj) if required and dep not in provided)
+            if missing:
+                bad[d] = (nj.name, missing)
+        if not bad:
+            return dropped
+        for d, (jname, missing) in bad.items():
+            no_lib.add(d)
+            dropped.append(d)
+            native_of[LIBS_KEY] = [j for j in native_of[LIBS_KEY] if d not in native_ids(j)]
+            print("  native library %s (%s) requires %s, which no native of the set provides: the pack's %s runs translated" % (d, jname, ", ".join(missing), d), flush=True)
+
+
+def settle_natives(native_of, index, libs, no_lib, ndir):
+    """Drops library natives that cannot start and native builds that would push a translated pack jar aside, until neither changes anything.
+    Returns the jars whose native build was dropped."""
+    dropped = []
+    while True:
+        libs_out = drop_unstartable_libs(native_of, libs, no_lib, ndir)
+        mods_out = drop_displacing_natives(native_of, index, served_libs(libs, no_lib, ndir))
+        dropped += mods_out
+        if not libs_out and not mods_out:
+            return dropped
+
+
+def needed_libs(libs, index, pack=False):
+    """{library id: slug} of the libraries.tsv libraries the set uses: a jar of the set is one, or names one as a required dependency (declared or found
+    in its classes). A player installs those, not the whole table: a native library nothing asks for (Photon, Colorwheel, CraftTweaker beside a pack
+    that ships none of them) would only add its own failures to the run. What those natives need in turn comes in through resolve_native_deps. In a
+    pack, a library only found in a jar's classes (IE's CraftTweaker integration, guarded by a mod check) is not installed either: the pack decides."""
+    used = set()
+    for i in index.values():
+        used |= set(i["ids"]) | set(i.get("deps", ())) - (set(i.get("impl", ())) if pack else set())
+    return {lib: slug for lib, slug in libs.items() if lib in used}
+
+
+def served_libs(libs, no_lib, ndir):
+    """The libraries.tsv (and language) mod ids whose pack jar runs as the library's native build: it exists and did not fall back."""
+    return frozenset(d for d in set(libs) | set(LANG_NATIVES) if d not in no_lib and native_jar(libs.get(d) or LANG_NATIVES[d], ndir))
+
+
+def jar_classes(j, nested=True):
+    """Class names (internal form) of a jar, with those of its jar-in-jar jars when nested."""
+    out = set()
+    try:
+        with zipfile.ZipFile(j) as z:
+            for n in z.namelist():
+                if n.endswith(".class") and not n.startswith("META-INF/"):
+                    out.add(n[:-6])
+                elif nested and n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                            out |= {m[:-6] for m in inner.namelist() if m.endswith(".class") and not m.startswith("META-INF/")}
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+    return out
+
+
+CLASS_REF = re.compile(rb"[A-Za-z_][A-Za-z0-9_]*(?:/[A-Za-z0-9_$]+)+")
+
+
+def missing_in_native(lib_jar, native_jars, users, renames=None, handled=frozenset()):
+    """Classes of the library jar's packages that the users (jars of the set built against it) reference and the native builds do not have, after the
+    lib-classes renames: those users cannot link against the native build, so the library runs as the set's own translated jar (a start that tries
+    the native only fails on them). A class-level answer; a missing method still shows up in a start. Returns {user jar name: sorted missing}."""
+    own = jar_classes(lib_jar, nested=False)
+    pkgs = {c.rsplit("/", 1)[0] for c in own if "/" in c}
+    have = set()
+    for j in native_jars:
+        have |= jar_classes(j)
+    renames = renames or {}
+    out = {}
+    for u in users:
+        mine = jar_classes(u, nested=False)
+        miss = set()
+        try:
+            with zipfile.ZipFile(u) as z:
+                for n in z.namelist():
+                    if not n.endswith(".class") or n.startswith("META-INF/"):
+                        continue
+                    for m in CLASS_REF.findall(z.read(n)):
+                        c = m.decode("ascii", "replace")
+                        if c not in own and c[:1] == "L" and c[1:] in own:
+                            c = c[1:]   # a descriptor (Lpkg/Cls;): the class it names
+                        if c in mine or c.rsplit("/", 1)[0] not in pkgs or c not in own or c in handled:
+                            continue
+                        if "/client/" in c or n.find("/client/") >= 0:
+                            continue   # client code: a dedicated server never loads it (the layer leaves such a reference soft); a client test judges it
+                        to = renames.get(c, c)
+                        if to != c and to.startswith(("org/kylepitcock/", "legacyconnector/")):
+                            continue   # the table moves it onto a class of the layer (Architectury's EventBuses): the layer provides it
+                        if to not in have:
+                            miss.add(c)
+        except Exception:
+            pass
+        if miss:
+            out[u.name] = sorted(miss)
+    return out
+
+
+def lib_class_renames():
+    """Old-to-new class names of every forward stage's lib-classes.tsv (a bridged library class that moved); a class another lib-*.tsv row handles
+    (calls redirected, a stand-in) maps to itself and counts as present."""
+    out, handled = {}, set()
+    for f in sorted((ROOT / "loader/src/main/resources/legacyconnector/forward").glob("*/lib-*.tsv")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            c = line.split("\t")
+            if line.startswith("#") or not c[0]:
+                continue
+            if f.name == "lib-classes.tsv" and len(c) >= 2 and c[1]:
+                out.setdefault(c[0], c[1])
+            else:
+                handled.add(c[0])
+    return out, handled
+
+
+def native_ids(j):
+    """Mod ids of a native 1.21.1 jar (its neoforge.mods.toml and those of its jar-in-jar mods: Create 6 ships Flywheel and Ponder inside), cached."""
+    if j not in NATIVE_IDS:
+        ids = set()
+        try:
+            with zipfile.ZipFile(j) as z:
+                ids = _toml_ids(z)
+                for n in z.namelist():
+                    if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+                        try:
+                            with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                                ids |= _toml_ids(inner)
+                        except Exception:
+                            pass
+        except Exception:
+            pass
+        NATIVE_IDS[j] = frozenset(ids)
+    return NATIVE_IDS[j]
+
+
+def _toml_deps(z, out):
+    try:
+        t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+    except Exception:
+        return
+    dl = t.get("dependencies") or {}
+    for lst in (dl.values() if isinstance(dl, dict) else ()):
+        for d in (lst if isinstance(lst, list) else ()):
+            if not isinstance(d, dict) or not d.get("modId") or d["modId"].lower() in BUILTIN:
+                continue
+            kind = str(d.get("type", "required" if d.get("mandatory", True) else "optional")).lower()
+            # optional and incompatible: FML checks the version of a PRESENT mod against the range, and a 1.20.1 copy never fits it
+            if kind in ("required", "optional", "incompatible"):
+                out.append((d["modId"], kind == "required"))
+
+
+def native_deps(j):
+    """[(mod id, required)] of a native 1.21.1 jar's neoforge.mods.toml and its jar-in-jar mods' (FML checks those too), the platform ids left out."""
+    out = []
+    try:
+        with zipfile.ZipFile(j) as z:
+            _toml_deps(z, out)
+            for n in z.namelist():
+                if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                            _toml_deps(inner, out)
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+    return out
+
+
+def native_by_id(mid, ndir):
+    """The native NeoForge 1.21.1 build that provides mod id mid: the Modrinth project whose slug is the id, else a search hit; a jar counts only when its
+    neoforge.mods.toml declares mid. Answers (also "none") are cached in <ndir>/by-id.json."""
+    cfile = ndir / "by-id.json"
+    cache = json.loads(cfile.read_text()) if cfile.exists() else {}
+    if mid in cache:
+        hit = cache[mid]
+        return native_jar(hit, ndir) if hit else None   # also a jar stored under the project id (tCkE8p2N__Placebo-...), which a slug glob misses
+    cands = [mid, mid.replace("_", "-")]
+    q = urllib.parse.urlencode({"query": mid.replace("_", " "), "limit": 8, "facets": json.dumps([["project_type:mod"], ["versions:1.21.1"], ["categories:neoforge"]])})
+    raw = http("%s/search?%s" % (API, q))
+    for h in (json.loads(raw).get("hits", []) if raw else []):
+        cands.append(h["slug"])
+    found = None
+    for slug in dict.fromkeys(cands):
+        j = native_jar(slug, ndir)
+        if j and mid in native_ids(j):
+            found = (slug, j)
+            break
+    cache[mid] = found[0] if found else ""
+    cfile.write_text(json.dumps(cache, indent=0, sort_keys=True))
+    return found[1] if found else None
+
+
+LIBS_KEY = pathlib.Path("<libraries.tsv natives>")   # pseudo entry of native_of: the library natives, whose own dependencies need resolving too
+
+
+def resolve_native_deps(native_of, lib_natives, index, ndir):
+    """A native 1.21.1 mod needs its required dependencies, and every optional one that is present, as native 1.21.1 builds in range (a 1.20.1 copy of the
+    dependency never satisfies its version range): add the native build of each (and run the 1.20.1 jar that provided that id as its native build);
+    a native mod whose dependency has no native build runs translated instead. Changes native_of in place."""
+    blocked = set()
+    for _ in range(20):
+        changed = False
+        provided = set()
+        for j in list(lib_natives) + [j for nl in native_of.values() for j in nl]:
+            provided |= native_ids(j)
+        translated = {}
+        for q, i in index.items():
+            if q not in native_of:
+                for mid in i["ids"]:
+                    translated[mid] = q
+        for p in sorted(native_of, key=lambda x: x.name):
+            nl = native_of[p]
+            bad = None
+            for j in list(nl):
+                for d, req in native_deps(j):
+                    if d in provided or (not req and d not in translated):
+                        continue
+                    nj = None if d in blocked else native_by_id(d, ndir)
+                    if nj is None:
+                        if p == LIBS_KEY:   # one library's missing dependency must not stop resolving the others' (MezzConfig for JEI, owo...)
+                            print("  native library set needs %s, which has no native 1.21.1 build" % d, flush=True)
+                            blocked.add(d)
+                            continue
+                        bad = d
+                        break
+                    nl.append(nj)
+                    provided |= native_ids(nj)
+                    if d in translated and translated[d] not in native_of:
+                        native_of[translated[d]] = [nj]
+                    changed = True
+                if bad:
+                    break
+            if bad and p == LIBS_KEY:   # the libraries of libraries.tsv stay native whatever happens; the start shows the missing dependency
+                print("  native library set needs %s, which has no native 1.21.1 build" % bad, flush=True)
+                blocked.add(bad)
+                continue
+            if bad:
+                print("  native build of %s needs %s, which has no native 1.21.1 build: runs translated" % (p.name, bad), flush=True)
+                blocked |= native_ids(nl[0]) if nl else set()
+                del native_of[p]
+                changed = True
+                break
+        if not changed:
+            return
+
+
 def setup(run_dir, jars, natives, port):
     shutil.rmtree(run_dir, ignore_errors=True)
     (run_dir / "mods").mkdir(parents=True)
     for j in jars:  # like a player's mods folder: the 1.20.1 jars and the native 1.21.1 ones side by side (jars NeoForge itself accepts are found only there)
         shutil.copy2(j, run_dir / "mods" / j.name)
-    for j in natives:
+    have = set()
+    for j in natives:   # the same native mod can come in twice (as a library by slug and as another native's dependency by project id): keep one
+        with zipfile.ZipFile(j) as z:
+            ids = frozenset(_toml_ids(z))
+        if ids and ids <= have:
+            continue
+        have |= ids
         shutil.copy2(j, run_dir / "mods" / j.name)
     (run_dir / "eula.txt").write_text("eula=true\n")
     (run_dir / "server.properties").write_text(
@@ -456,7 +980,8 @@ def failed_mods(text):
                 continue
             msg = hit.group(1)
             ident = re.search(r"\(([\w.\-]+)\) has failed to load correctly", msg) or re.search(r"\(([\w.\-]+)\) encountered an error", msg)
-            req = re.match(r"Mod (\S+) requires", msg)
+            # "Mod X requires Y", "Mod X only supports Y 1.2 or above", "Mod X is incompatible with Y": X is the mod that cannot start
+            req = re.match(r"Mod (\S+) (?:requires|only supports|is incompatible with) ", msg)
             # "File <absolute path>.jar is for Minecraft Forge ...": FML refused a jar the layer did not take; key it by the jar's file name
             # (no local path in keys or causes), the caller maps it back to the jar
             refused = re.match(r"File (.+?\.jar) (.*)$", msg)
@@ -495,6 +1020,18 @@ def crash_mods(known_ids, *texts):
     out = {}
     for text in texts:
         lines = text.splitlines()
+        # a failed datapack load names its mod in its own exception (a class "is in module X@", or a mod frame); the mixin warnings earlier in the log
+        # are not its cause
+        for i, l in enumerate(lines):
+            if "Failed to load datapacks, can't proceed" not in l:
+                continue
+            block = lines[i + 1:i + 120]
+            exc = [x.strip() for x in block if re.match(r"\s*(Caused by|[\w.$]+(Exception|Error)\b)", x)]
+            for x in block:
+                m = re.search(r"is in module ([a-z0-9_]+)@", x) or re.search(r"TRANSFORMER/([a-z0-9_]+)@", x)
+                if m and m.group(1) in known_ids and m.group(1) not in HOST_FRAME:
+                    return {m.group(1): ("datapack load failed: " + " | ".join(e[:200] for e in exc[:3]))[:900]}
+            return {}
         for i, l in enumerate(lines):
             m = re.search(r"from mod (\S+)", l)
             if m and m.group(1) in known_ids and ("Attach error" in l or "Mixin" in l or "mixin" in l):
@@ -519,6 +1056,32 @@ def phase_of(text):
     if hit:
         return hit
     return "pre-loading" if "Error during pre-loading phase" in text else "start"
+
+
+CLIENT_ON_SERVER = re.compile(r"Attempted to load class (?:net/minecraft/client/|net/minecraftforge/client/|net/neoforged/neoforge/client/|com/mojang/blaze3d/)\S* "
+                              r"for invalid dist DEDICATED_SERVER")
+
+
+def client_only(rd, mod_id, cause):
+    """Whether a failed mod is a client-only mod: the server refused a client class while FML constructed the mod's own class or registered its event
+    handlers (the crash report's stack for that mod reaches FMLModContainer.constructMod or EventBus.register with no frame of the layer before it). A Forge
+    1.20.1 dedicated server fails the same way (the JVM verifier and the event bus load those classes there too)."""
+    if not CLIENT_ON_SERVER.search(cause or ""):
+        return False
+    reports = sorted((rd / "crash-reports").glob("*.txt"), key=lambda q: q.stat().st_mtime, reverse=True)
+    for c in reports[:1]:
+        t = c.read_text(encoding="utf-8", errors="replace")
+        i = t.find("-- Mod loading issue for: %s --" % mod_id)
+        if i < 0:
+            return False
+        j = t.find("-- Mod loading issue for:", i + 1)
+        block = t[i:j if j > 0 else len(t)]
+        ends = [k for k in (block.find("FMLModContainer.constructMod"), block.find("EventBus.register")) if k > 0]
+        if not ends:
+            return False
+        frames = [l for l in block[:min(ends)].splitlines() if l.strip().startswith("at ")]
+        return not any("legacyconnector" in l for l in frames)
+    return False
 
 
 def trace_for(text, mod_id):
@@ -644,6 +1207,10 @@ def main():
     ap.add_argument("--baseline", default="", help="TSV of jar names that must load (tools/dev/1201-corpus-baseline.tsv); after the run, prints every one that does not; --write-baseline rewrites it from the results")
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
+    ap.add_argument("--native-builds", action="store_true", help="a mod of the set with an official NeoForge 1.21.1 build (by jar sha1, as for --include-native) runs as that build, downloaded from Modrinth into --native-dir with its required dependencies (logged in <native-dir>/downloads.tsv), where another mod depends on it")
+    ap.add_argument("--originals", action="store_true", help="only the jars of the jar dirs, as they are (a pack's own jars): no native 1.21.1 build of a libraries.tsv library or mod of the set is swapped in (a native language provider still is), and a mod with an official 1.21.1 build is tested too (implies --include-native; with --pack, no --native-builds)")
+    ap.add_argument("--with", dest="with_dirs", action="append", default=[], help="a folder of 1.21.1 jars every start carries as they are, in mods/ (the standard test-only jars: performance mods, C2ME); repeatable")
+    ap.add_argument("--pack", action="store_true", help="whole-pack mode (implies --native-builds): every start also carries the native builds of all native mods of the set; with a large --batch this is one start of the whole pack, failed mods dropped per iteration")
     ap.add_argument("--shard", default="", help="i/n: measure only every n-th seed starting at i (0-based), so n runners in n worktrees share one corpus")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
     ap.add_argument("--redo", default="", help="with --skip-done: statuses to measure again (e.g. fails,stuck after a fix); other results are kept")
@@ -667,6 +1234,10 @@ def main():
     (out / "logs").mkdir(parents=True, exist_ok=True)
     ndir = pathlib.Path(a.native_dir) if a.native_dir else pathlib.Path(a.dirs[0]).resolve().parent / "test-mods-1201-native"
     libs = load_libs()
+    extra_jars = [j.resolve() for d in a.with_dirs for j in sorted(pathlib.Path(d).glob("*.jar"))]
+    if a.originals:   # the pack's own jars only: every library runs translated (a native language provider, Kotlin for Forge, is added beside them)
+        libs = {}
+        a.include_native = True
 
     index = {}
     for d in a.dirs:
@@ -677,12 +1248,16 @@ def main():
             info = jar_info(p)
             if info and info["ids"]:
                 index[p] = info
-    # libraries a jar uses without declaring them (see implicit_deps)
+    # libraries a jar uses without declaring them (see implicit_deps): the libraries.tsv libraries and every jar of the set another jar declares
+    # (Allthemodium uses GeckoLib 3 without naming it: a bisected half without a seed that declares it lost the library)
     lib_pk = lib_packages(ndir, libs)
-    icache_file = out / "implicit-deps.json"
+    lib_pk.update(pack_library_packages(index, libs))
+    icache_file = out / "implicit-deps-v2.json"
     icache = json.loads(icache_file.read_text()) if icache_file.exists() else {}
     for p, i in index.items():
-        i["deps"] |= implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"]
+        # classes naming a library the jar declares optional are its integration with it (Mekanism's CraftTweaker support), not a need of it
+        i["impl"] = implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"] - i.get("opt", set()) - i["deps"]
+        i["deps"] |= i["impl"]
     icache_file.write_text(json.dumps(icache, indent=0, sort_keys=True))
     by_id = {}
     for p, i in index.items():
@@ -695,6 +1270,19 @@ def main():
     resfile = out / "results.json"
     results = json.loads(resfile.read_text()) if resfile.exists() else {}
 
+    no_lib = set()   # libraries.tsv ids whose native build broke a translated dependent (the fallback): the set's own jar runs translated
+
+    def add_native(d, natives):
+        """The native build of library d and, through its own required libraries, theirs; False when d has none (or it fell back to translated)."""
+        nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) and d not in no_lib else None
+        if not nj:
+            return False
+        if nj not in natives:
+            natives[nj] = 1
+            for nd in sorted(native_deps(nj)):
+                add_native(nd, natives)  # one it cannot find is left to the start to report: the seed is not "missing-dep" for it
+        return True
+
     def closure(seed):
         jars, natives, missing, todo = {}, {}, [], [seed]
         while todo:
@@ -703,13 +1291,20 @@ def main():
                 continue
             jars[p] = 1
             for d in index[p]["deps"]:
-                nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
-                if nj:
-                    natives[nj] = 1
+                if a.pack and d in index[p].get("impl", ()) and d not in by_id:
+                    continue   # --pack: a library only found in the jar's classes (an integration, guarded by a mod check) comes only from the pack
+                if add_native(d, natives):
+                    pass
+                elif d in by_id and by_id[d] in native_of:   # --native-builds: a mod of the set with an official 1.21.1 build runs as that build
+                    natives.update(dict.fromkeys(native_of[by_id[d]]))
                 elif d in by_id:
                     todo.append(by_id[d])
                 else:
                     missing.append(d)
+        if a.pack:   # --pack: every start carries every native build of the set, so a start looks like the whole pack
+            for nl in native_of.values():
+                natives.update(dict.fromkeys(nl))
+        natives.update(dict.fromkeys(extra_jars))   # --with: the test-only 1.21.1 jars, in every start
         return list(jars), list(natives), missing
 
     if a.only:
@@ -723,6 +1318,78 @@ def main():
     redo = {s.strip() for s in a.redo.split(",") if s.strip()}
     seeds = [p for p in seeds if not (a.skip_done and p.name in results and results[p.name].get("status") not in redo)]
     pending_notes = {}
+    native_of = {}   # --native-builds: 1.20.1 jar -> its native 1.21.1 build (+ that build's required dependencies)
+    if a.pack and not a.originals:
+        a.native_builds = True
+    if a.native_builds:   # every jar of the set, libraries of other jars included (a library with an official 1.21.1 build runs as that build)
+        import sys
+        sys.path.insert(0, str(ROOT / "tools/compat"))
+        import native_lookup
+        nlook = native_lookup.Lookup(online=True)
+        for p in sorted(index, key=lambda q: q.name):
+            if any(i in libs for i in index[p]["ids"]):
+                continue   # libraries.tsv already names the native build
+            row = nlook(p, sorted(index[p]["ids"])[0])
+            if row and row.get("native") and native_lookup.sha1(p) in nlook.rows:
+                nl = native_closure(row["slug"], ndir)
+                if nl and not (index[p]["ids"] & native_ids(nl[0])):
+                    # the project's 1.21.1 build is another library now (GeckoLib 3, mod id geckolib3 in software.bernie.geckolib3, became GeckoLib 4,
+                    # geckolib): it cannot serve the mods built for this one, which keeps running translated beside it
+                    print("  native build of %s declares none of its mod ids %s (%s): runs translated" % (p.name, sorted(index[p]["ids"]), nl[0].name), flush=True)
+                elif nl:
+                    native_of[p] = nl
+                else:
+                    print("  no startable native build of %s (%s): runs translated" % (p.name, row["slug"]), flush=True)
+        nlook.save()
+        # a native build whose packages lack classes other jars of the set use (Balm 4's BalmBlockEntity, Moonlight's PlatformHelper, Create 0.5's
+        # AllInteractionBehaviours$BehaviourProvider) cannot serve them: the set's own jar runs translated from the first start
+        renames, handled = lib_class_renames()
+        checked = set()
+
+        def precheck_mods():
+            """Drops the natives (not yet checked) that lack classes their users need; whether any went."""
+            dropped = False
+            for p in sorted([q for q in native_of if q != LIBS_KEY and q not in checked], key=lambda q: q.name):
+                checked.add(p)
+                # optional dependents count: their integration runs when the library is present (Supplementaries' Quark compat on Quark 4)
+                users = [u for u, i in index.items() if u != p and ((i["deps"] | i.get("opt", set())) & index[p]["ids"])]
+                miss = missing_in_native(p, native_of[p], users, renames, handled) if users else {}
+                if miss:
+                    u0 = sorted(miss)[0]
+                    native_of.pop(p)
+                    dropped = True
+                    pending_notes[p.name] = "native 1.21.1 build lacks classes %s uses (e.g. %s): runs translated" % (u0, miss[u0][0])
+                    print("  native build of %s lacks %d classes %d jars of the set use (e.g. %s in %s): runs translated"
+                          % (p.name, len({c for v in miss.values() for c in v}), len(miss), miss[u0][0], u0), flush=True)
+            return dropped
+
+        precheck_mods()
+        lib_natives = [j for j in (native_jar(sl, ndir) for sl in sorted(set(needed_libs(libs, index, a.pack).values()))) if j]
+        # the same for a libraries.tsv library the set carries as a jar of its own (Balm 4 of a 1.19.2 pack): classes its users need that neither the
+        # native build nor a bridge row provides make it a fallback library from the first start
+        for d in sorted(needed_libs(libs, index, a.pack)):
+            own = [q for q, i in index.items() if d in i["ids"]]
+            nat = [j for j in lib_natives if d in native_ids(j)]
+            if not own or not nat or d in no_lib:
+                continue
+            users = [u for u, i in index.items() if u != own[0] and (d in i["deps"] or d in i.get("opt", ()))]
+            miss = missing_in_native(own[0], nat, users, renames, handled) if users else {}
+            if miss:
+                u0 = sorted(miss)[0]
+                no_lib.add(d)
+                lib_natives = [j for j in lib_natives if d not in native_ids(j)]
+                pending_notes[own[0].name] = "native 1.21.1 build lacks classes %s uses (e.g. %s): runs translated" % (u0, miss[u0][0])
+                print("  native library %s lacks %d classes %d jars of the set use (e.g. %s in %s): the pack's %s runs translated"
+                      % (d, len({c for v in miss.values() for c in v}), len(miss), miss[u0][0], u0, own[0].name), flush=True)
+        native_of[LIBS_KEY] = list(lib_natives)
+        resolve_native_deps(native_of, [], index, ndir)
+        settle_natives(native_of, index, libs, no_lib, ndir)
+        # natives the dependency resolution brought in (CC:Tweaked as what another native needs) get the same check
+        for _ in range(10):
+            if not precheck_mods():
+                break
+            settle_natives(native_of, index, libs, no_lib, ndir)
+        print("native builds used: %d jars" % (len(native_of) - 1), flush=True)
     if not a.include_native:
         import sys
         sys.path.insert(0, str(ROOT / "tools/compat"))
@@ -737,7 +1404,7 @@ def main():
             by_hash = native_lookup.sha1(p) in look.rows
             if row and row.get("native") and not by_hash:
                 unclear[p.name] = row["slug"]
-            if row and row.get("native") and by_hash:
+            if row and row.get("native") and by_hash and (p in native_of or not a.native_builds):
                 results[p.name] = {"status": "native", "jar": p.name, "ids": sorted(index[p]["ids"]), "cause": "an official NeoForge 1.21.1 build exists: install it (https://modrinth.com/mod/%s, %s)" % (row["slug"], row.get("version", "")), "slug": row["slug"], "project": row["project"]}
             else:
                 rest.append(p)
@@ -752,6 +1419,11 @@ def main():
     print("seeds: %d (of %d jars)" % (len(seeds), len(index)), flush=True)
 
     counter = [0]
+    skipped_natives = set()   # mod ids of natives / library copies that failed by themselves (see measure)
+    all_native_ids = set()
+    for nl in native_of.values():
+        for j in nl:
+            all_native_ids |= native_ids(j)
 
     def merge(rec):
         for s, r in rec.items():
@@ -776,9 +1448,33 @@ def main():
             for s in live:
                 jars.update(dict.fromkeys(info[s][0]))
                 natives.update(dict.fromkeys(info[s][1]))
+            if skipped_natives:   # natives (or library copies) that failed on their own in an earlier start of this run: left out from here on, and the
+                # natives that require one of them (FML would stop on the missing dependency)
+                keep = {j: 1 for j in natives if not (native_ids(j) & skipped_natives)}
+                while True:
+                    gone = set(skipped_natives)
+                    for j in natives:
+                        if j not in keep:
+                            gone |= native_ids(j)
+                    drop = [j for j in keep if any(req and d in gone for d, req in native_deps(j))]
+                    if not drop:
+                        break
+                    for j in drop:
+                        del keep[j]
+                natives = keep
+            if a.pack:   # the pack's own 1.20.1 copies of the libraries.tsv libraries, as in a player's mods folder: the layer skips each for its native
+                # build or runs it side by side for the translated mods that do not link against that build (not part of any seed's closure: a failure
+                # of one is not its dependents' failure)
+                jars.update(dict.fromkeys(by_id[d] for d in libs if d in by_id and not (index[by_id[d]]["ids"] & skipped_natives)
+                                          and (d + "_l1201") not in skipped_natives))
+            if skipped_natives:   # a library copy whose side-by-side unit failed by itself stays out, whichever closure brought it in
+                jars = {j: 1 for j in jars if not any((i + "_l1201") in skipped_natives for i in index[j]["ids"])}
             counter[0] += 1
             rd = ROOT / "run-corpus1201" / ("r%d" % counter[0])
             setup(rd, list(jars), list(natives), free_port())
+            prev = ROOT / "run-corpus1201" / ("r%d" % (counter[0] - 1)) / "config"
+            if a.pack and prev.is_dir():   # a pack's later launches find the configs its first launch wrote (native mods race to create theirs
+                shutil.copytree(prev, rd / "config", dirs_exist_ok=True)   # on parallel datapack workers when the folder is empty)
             text, glog, secs = start(rd, a.autostop, a.timeout)
             failed = failed_mods(text)
             if not failed and "Done (" not in text:   # a start that reached Done was not killed by a mixin warning
@@ -804,6 +1500,16 @@ def main():
                     if mine and not why:
                         rec[s] = {"status": "fails", "phase": "contained", "cause": held[mine[0]], "trace": trace_for(text, mine[0]), "iteration": it + 1, "mod": mine[0]}
                         continue
+                    # FML skipped the jar itself ("Skipping jar ... is for Minecraft Forge or an older version"): the layer did not take it as a 1.20.1
+                    # mod (an unrecognised mods.toml), so it neither loaded nor failed; it was absent
+                    if re.search(r"Skipping jar\. File [^\n]*[\\/]" + re.escape(s.name) + r" ", text):
+                        rec[s] = {"status": "skipped", "cause": "not recognised as a 1.20.1 mod: FML skipped the jar", "iteration": it + 1}
+                        continue
+                    # the layer itself left the jar out (a library conflict, an engine mod...): its own report line says why
+                    m = re.search(r"Legacy Connector skipped " + re.escape(s.name) + r": ([^\n]*)", text)
+                    if m:
+                        rec[s] = {"status": "skipped", "cause": m.group(1).strip()[:300], "iteration": it + 1}
+                        continue
                     # a lone seed whose start crashed with an exception failed (stuck = no exception: a hang or a timeout)
                     r = {"status": ("fails" if crash_cause(text) else "stuck") if why else "loads", "iteration": it + 1}
                     if why:
@@ -821,19 +1527,79 @@ def main():
                 live = []
                 break
             ph = phase_of(text)
+            # a native build that this pack cannot start (it needs a newer version of a mod that runs translated here, or a dependency Modrinth does not
+            # list): its pack jar runs translated from now on, as a seed of its own (a player keeps the pack's jar when the 1.21.1 build does not fit)
+            demote, handled, lib_nat = {}, set(), None
+            for mid, cause in failed.items():
+                if mid.startswith("jar:"):
+                    continue
+                # the libraries.tsv natives (LIBS_KEY) stay native whatever happens: a failing one is left out as a lone native, not demoted with the rest
+                mods_of = {q: nl for q, nl in native_of.items() if q != LIBS_KEY}
+                hit = [q for q, nl in mods_of.items() if mid in native_ids(nl[0])] or [q for q, nl in mods_of.items() if any(mid in native_ids(j) for j in nl)]
+                for q in hit:
+                    demote[q] = cause
+                    handled.add(mid)
+                if not hit:
+                    # a translated mod that broke on a native library's newer API: the library runs translated, the mod starts again
+                    tr = trace_for(text, mid)
+                    for q in blamed_natives(tr, mods_of):
+                        demote[q] = "its API differs for translated %s: %s" % (mid, cause)
+                        handled.add(mid)
+                    # the same for a libraries.tsv library the set carries as a jar of its own (Balm, Architectury of a 1.19.2 pack)
+                    if lib_nat is None:
+                        # only the library builds this set already uses (on disk): blaming never downloads anything
+                        # (by mod id: a build is stored under its slug or its project id)
+                        lib_nat, on_disk = {}, sorted(ndir.glob("*.jar"))
+                        for d in set(libs) | set(LANG_NATIVES):
+                            if d in by_id and d not in no_lib:
+                                own = [j for j in on_disk if d in native_ids(j)]
+                                if own:
+                                    lib_nat[d] = own[-1:]
+                    # the library's own native build failed (its trace runs in that jar): the set's jar runs translated as well
+                    own_fail = [mid] if mid in lib_nat and mid not in no_lib and any(j.name in tr for j in lib_nat[mid]) else []
+                    for d in own_fail + [d for d in blamed_natives(tr, {d: v for d, v in lib_nat.items() if d not in no_lib}) if d not in own_fail]:
+                        no_lib.add(d)
+                        # the library's native leaves the library set as well (in --pack every start carries every list of native_of)
+                        if LIBS_KEY in native_of:
+                            native_of[LIBS_KEY] = [j for j in native_of[LIBS_KEY] if d not in native_ids(j)]
+                        handled.add(mid)
+                        demote.setdefault(by_id[d], "its API differs for translated %s: %s" % (mid, cause))
+            for q, cause in demote.items():
+                native_of.pop(q, None)
+                pending_notes[q.name] = "native 1.21.1 build does not start in this pack (%s): runs translated" % " ".join(cause.split())[:200]
+                print("    native build of %s rejected (%s): runs translated" % (q.name, " ".join(cause.split())[:100]), flush=True)
+            if demote:
+                # a demoted jar now runs translated: a native build that needs that mod's native would push it aside
+                for q in settle_natives(native_of, index, libs, no_lib, ndir):
+                    demote.setdefault(q, "needs a native build of a mod the pack runs translated")
+                live = live + [q for q in demote if q not in live]
+                for s2 in live:
+                    info[s2] = closure(s2)
             newdrop = set()
             by_name = {p.name: p for p in by_id.values()}
             for mid, cause in failed.items():
                 jp = by_name.get(mid[4:]) if mid.startswith("jar:") else by_id.get(mid)
+                base = mid[:-len("_l1201")] if mid.endswith("_l1201") else mid   # the side-by-side copy of a library (SideBySide unit id)
+                owners = [s for s in live if jp in info[s][0]] if jp is not None else []
+                if not owners and mid not in skipped_natives and (base in all_native_ids or base in libs):
+                    # a native build (or a library copy) that is part of no seed failed by itself (a client-only native on this dedicated server): it
+                    # is not its dependents' failure; leave it out of the following starts
+                    skipped_natives.add(mid)
+                    if client_only(rd, mid, cause):
+                        # a client mod: a dedicated server of its own version refuses it the same way; only a client test says whether it works
+                        print("  client-only, not on this server from here on (needs a client test): %s (%s)" % (mid, cause[:120]), flush=True)
+                    else:
+                        print("  left out from here on: %s (%s)" % (mid, cause[:160]), flush=True)
+                    newdrop.add(None)
+                    continue
                 if jp is None:
                     continue
-                owners = [s for s in live if jp in info[s][0]]
                 for s in owners:
                     if s in newdrop:
                         continue
                     via = jp != s
-                    rec[s] = {"status": "fails", "phase": ph, "cause": ("dependency %s: " % mid if via else "") + cause,
-                              "trace": trace_for(text, mid), "iteration": it + 1, "mod": mid}
+                    rec[s] = {"status": "client-only" if client_only(rd, mid, cause) else "fails", "phase": ph,
+                              "cause": ("dependency %s: " % mid if via else "") + cause, "trace": trace_for(text, mid), "iteration": it + 1, "mod": mid}
                     newdrop.add(s)
             if not newdrop:
                 if len(live) > 1:
@@ -846,6 +1612,7 @@ def main():
                                 "cause": diagnose(text, glog) or "; ".join(failed.values())[:300]}
                 live = []
                 break
+            newdrop.discard(None)
             live = [s for s in live if s not in newdrop]
         for s in live:  # iteration limit reached: not measured, a later --skip-done run takes them
             print("  not measured (iteration limit): " + s.name, flush=True)

@@ -80,6 +80,14 @@ final class StandIns {
         return StandIns.class.getResourceAsStream(DIR + file);
     }
 
+    /** Lower-case modern mod ids a stand-in can provide, keyed by the lower-case legacy mod id it sits on. */
+    static java.util.Map<String, String> providedIds() {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        if ("false".equalsIgnoreCase(LoaderFlags.STANDINS.get())) return out;
+        for (Entry e : index()) out.put(e.provides().toLowerCase(java.util.Locale.ROOT), e.legacyId().toLowerCase(java.util.Locale.ROOT));
+        return out;
+    }
+
     private static List<Entry> index() {
         List<Entry> out = new ArrayList<>();
         try (InputStream in = open("index.txt")) {

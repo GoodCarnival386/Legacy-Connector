@@ -74,7 +74,14 @@ public class WorldInfo {
 
     public long getSeed() {
         if (saved() != null) return saved().getLong("RandomSeed");
-        return world == null ? 0L : world.getSeed();
+        Level level = level();
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            return serverLevel.getSeed();
+        }
+        if (level != null && level.getServer() != null) {
+            return level.getServer().getWorldData().worldGenOptions().seed();
+        }
+        return 0L;
     }
 
     public WorldType getTerrainType() {
