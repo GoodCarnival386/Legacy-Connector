@@ -49,3 +49,11 @@ net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfigurati
 net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration$GrassConfigurationBuilder	org/kylepitcock/legacyconnector/v1_17_1/world/RandomPatchConfiguration1171$GrassConfigurationBuilder	hand
 net/minecraft/world/level/levelgen/feature/AbstractFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/AbstractFlowerFeature1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/OreConfiguration$Predicates	org/kylepitcock/legacyconnector/v1_17_1/world/OrePredicates1171	hand
+# 1.17 structures (org/kylepitcock/legacyconnector/v1_17_1/world/structure): the start-based structure API and its placement settings
+net/minecraft/world/level/levelgen/feature/StructureFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171	hand
+net/minecraft/world/level/levelgen/feature/StructureFeature$StructureStartFactory	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStartFactory1171	hand
+net/minecraft/world/level/levelgen/feature/ConfiguredStructureFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171	hand
+net/minecraft/world/level/levelgen/structure/StructureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStart1171	hand
+net/minecraft/world/level/levelgen/structure/NoiseAffectingStructureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/NoiseAffectingStructureStart1171	hand
+net/minecraft/world/level/levelgen/feature/configurations/StructureFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeatureConfiguration1171	hand
+net/minecraft/world/level/levelgen/StructureSettings	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureSettings1171	hand

@@ -24,3 +24,10 @@ org/kylepitcock/legacyconnector/v1_17_1/world/ColumnPlacer1171	org/kylepitcock/l
 org/kylepitcock/legacyconnector/v1_17_1/world/RandomPatchConfiguration1171	java/lang/Object
 org/kylepitcock/legacyconnector/v1_17_1/world/AbstractFlowerFeature1171	net/minecraft/world/level/levelgen/feature/Feature
 org/kylepitcock/legacyconnector/v1_17_1/world/OrePredicates1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171	org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureFeature1182
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStartFactory1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171	org/kylepitcock/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStart1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/NoiseAffectingStructureStart1171	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStart1171
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeatureConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureSettings1171	java/lang/Object
