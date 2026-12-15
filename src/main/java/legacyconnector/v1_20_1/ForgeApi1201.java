@@ -1058,9 +1058,22 @@ public final class ForgeApi1201 {
     private static final java.util.Map<String, Object> MOD_INSTANCES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Called at the end of every constructor of a {@code @Mod} class: Forge's {@code ModContainer.getMod()} answered with this object. */
+    /** The instance of a translated mod's main class, under the FML id it loads as (its {@code @Mod} annotation is on the loader's entry class). */
+    public static void rememberModInstance(Object instance, String modId) {
+        if (instance != null && modId != null) MOD_INSTANCES.put(modId, instance);
+    }
+
     public static void rememberModInstance(Object instance) {
         net.neoforged.fml.common.Mod mod = instance.getClass().getAnnotation(net.neoforged.fml.common.Mod.class);
         if (mod != null) MOD_INSTANCES.put(mod.value(), instance);
+    }
+
+    /**
+     * The handler the loader puts around the body of a translated {@code @Mod} constructor: a failure while the game loads is put on that mod
+     * ({@code LoadGuard1201}) and the constructor returns; any other is thrown again.
+     */
+    public static void containModConstruction(Throwable failure, String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containConstruction(modId, failure);
     }
 
     /** {@code ModContainer.getMod()}. */

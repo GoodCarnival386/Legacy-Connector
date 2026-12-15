@@ -1058,7 +1058,9 @@ public final class Forge1201Transformer {
             int limited = ClientOnlyMods1201.apply(nodes);
             if (limited > 0) result.notes.add("Client-only mod (its minecraft dependency says side=\"CLIENT\"): " + limited + " @Mod/@EventBusSubscriber annotation(s) limited to the client, so a dedicated server does not load its client code");
         }
-        ModConstructors1201.rememberInstances(nodes);
+        java.util.function.UnaryOperator<String> loadsAs = id -> ownIds.contains(id.toLowerCase(java.util.Locale.ROOT)) ? plan.newId(VER, id.toLowerCase(java.util.Locale.ROOT)) : id;
+        ModConstructors1201.rememberInstances(nodes, loadsAs);
+        for (ClassNode contained : ModConstructors1201.containFailures(nodes, loadsAs)) migrated.merge(contained, 1, Integer::sum);
         int modCtors = ModConstructors1201.apply(nodes);
         if (modCtors > 0) result.notes.add("@Mod constructor taking FMLJavaModLoadingContext: a (IEventBus, ModContainer) constructor was generated for NeoForge");
         int subscribersMoved = Subscribers1201.apply(nodes);
@@ -1087,6 +1089,11 @@ public final class Forge1201Transformer {
         if (!plan.isEmpty()) for (ClassNode node : nodes) isolate(node);
         int crafttweakerNativeMethods = 0;
         if (ownUnit) for (ClassNode node : nodes) renameInjectorHandlers(node, VER.id().replaceAll("[^a-z0-9]", ""));
+        // last: every pass that finds the main class by its @Mod annotation has run (the annotation moves to the entry class, with its final id)
+        for (ClassNode entry : ModConstructors1201.entryClasses(nodes)) {
+            nodes.add(entry);
+            migrated.put(entry, 1);
+        }
         // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
         for (ClassNode node : nodes) {
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);

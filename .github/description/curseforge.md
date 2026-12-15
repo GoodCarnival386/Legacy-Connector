@@ -41,7 +41,7 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 
 Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, alpha), then 1.10.2, 1.9.4 and 1.8.9. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
 
-**Forge 1.20.1 mods that cannot load.** A 1.20.1 mod that throws while it loads is left out and named in `logs/legacyconnector-report.txt`, and the game starts without it; it is skipped on the next launch. Failures in a mod's constructor still stop that launch. When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing. This is new and has had little testing in game.
+**Forge 1.20.1 mods that cannot load.** A 1.20.1 mod that throws while it loads is left out and named in `logs/legacyconnector-report.txt`, and the game starts without it; it is skipped on the next launch. This includes a mod whose constructor fails or whose main class needs a class that is missing; a mod whose event-subscriber classes cannot be loaded still stops that launch. When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing. This is new and has had little testing in game.
 
 ## Download
 

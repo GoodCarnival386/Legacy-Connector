@@ -22,8 +22,9 @@ import org.slf4j.LoggerFactory;
  * next launch leaves the mod out) and lets the other mods continue.
  *
  * <p>Limits: only listeners that go through {@code ForgeApi1201.addListenerSafe}, {@code busRegister}'s per-method path and {@code subscribeStatics} are guarded.
- * Handlers NeoForge registers itself ({@code @EventBusSubscriber} scanning, {@code DeferredRegister}), the mod constructor (the object is not initialised when
- * it throws, so the bytecode cannot return normally) and exceptions outside a mod-bus event stay with FML.
+ * The mod constructor is guarded twice ({@link #containConstruction}): FML constructs a loader-generated entry class that builds the main class inside a
+ * handler (a main class that cannot be linked, a failure in the arguments of its {@code super(...)} call), and the body of the constructor has a handler of
+ * its own. FML's registration of the mod's {@code @EventBusSubscriber} classes and exceptions outside a mod-bus event stay with FML.
  */
 public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
@@ -95,6 +96,18 @@ public final class LoadGuard1201 {
             return;
         }
         fail(mod, event == null ? "?" : event.getClass().getSimpleName(), t);
+    }
+
+    /**
+     * A translated mod's {@code @Mod} constructor threw (the loader wraps its body, after the {@code super(...)} call): put on that mod, so FML does not
+     * stop the start and refuse every later event to every mod. A native mod, a failure after loading or with containment off is thrown again.
+     */
+    public static void containConstruction(String mod, Throwable t) {
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || mod == null || !Forge1201Runtime.modIds().contains(mod)) {
+            sneaky(t);
+            return;
+        }
+        fail(mod, "construction", t);
     }
 
     /**
