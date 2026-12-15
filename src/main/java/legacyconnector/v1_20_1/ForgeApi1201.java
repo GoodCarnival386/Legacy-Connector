@@ -607,9 +607,23 @@ public final class ForgeApi1201 {
      */
     static java.util.List<java.lang.reflect.Method> listenerCandidates(Class<?> type, boolean isClass) {
         if (isClass) return java.util.Arrays.asList(type.getMethods());
-        java.util.List<java.lang.reflect.Method> all = new java.util.ArrayList<>();
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) all.addAll(java.util.Arrays.asList(c.getDeclaredMethods()));
-        return all;
+        // one method per signature, as Forge's getMethods() gave: a subclass that overrides an @SubscribeEvent method of its parent (Apotheosis's
+        // ModularDeferredHelper.register over Placebo's DeferredHelper.register) had a listener for each declaration, and the parent's Method, invoked on the
+        // instance, dispatched to the override again: every RegisterEvent reached it twice ("Adding duplicate key"). The most derived declaration is kept, or
+        // the parent's when only the parent carries the annotation (invoking it still reaches the override, as on Forge). Private methods override nothing.
+        java.util.Map<String, java.lang.reflect.Method> bySignature = new java.util.LinkedHashMap<>();
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                if (m.isBridge() || m.isSynthetic()) continue;
+                String key = (java.lang.reflect.Modifier.isPrivate(m.getModifiers()) ? c.getName() + "#" : "") + m.getName()
+                        + java.util.Arrays.toString(m.getParameterTypes());
+                java.lang.reflect.Method seen = bySignature.get(key);
+                if (seen == null) bySignature.put(key, m);
+                else if (!seen.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class) && m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class))
+                    bySignature.put(key, m);
+            }
+        }
+        return new java.util.ArrayList<>(bySignature.values());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
