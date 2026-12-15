@@ -450,6 +450,40 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(init, falling, "<init>"), "the subclass's super call stays");
     }
 
+    /**
+     * A 1.20.1 game test function subclass (Create's) calls the old ten-argument super constructor: it becomes the 1.21.1 record constructor with the two
+     * new flags off and the counts swapped into the record's order (1.20.1: requiredSuccesses, maxAttempts; 1.21.1: maxAttempts, requiredSuccesses).
+     */
+    @Test
+    void testFunctionSubclassCallsTheRecordConstructor() {
+        String tf = "net/minecraft/gametest/framework/TestFunction";
+        String oldDesc = "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V";
+        ClassNode sub = cls("test/ModTestFunction", tf);
+        MethodNode init = method(sub, ACC_PUBLIC, "<init>", oldDesc);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        int slot = 1;
+        for (org.objectweb.asm.Type t : org.objectweb.asm.Type.getArgumentTypes(oldDesc)) {
+            init.instructions.add(new VarInsnNode(t.getOpcode(ILOAD), slot));
+            slot += t.getSize();
+        }
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, tf, "<init>", oldDesc, false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = slot;
+
+        apply(sub);
+
+        MethodInsnNode call = find(init, tf, "<init>");
+        assertNotNull(call);
+        assertEquals("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZZIIZLjava/util/function/Consumer;)V", call.desc);
+        // the twelve new arguments, pushed right before the call from the spilled old ones (spill slots ascend with the old argument index)
+        java.util.List<AbstractInsnNode> args = new java.util.ArrayList<>();
+        for (AbstractInsnNode in = call.getPrevious(); args.size() < 12; in = in.getPrevious()) args.add(0, in);
+        assertEquals(ICONST_0, args.get(7).getOpcode(), "manualOnly off");
+        assertEquals(ICONST_0, args.get(10).getOpcode(), "skyAccess off");
+        int maxAttempts = ((VarInsnNode) args.get(8)).var, requiredSuccesses = ((VarInsnNode) args.get(9)).var, required = ((VarInsnNode) args.get(6)).var;
+        assertTrue(required < requiredSuccesses && requiredSuccesses < maxAttempts, "old order required, requiredSuccesses, maxAttempts; new order maxAttempts first");
+    }
+
     @Test
     void mobBucketConstructorBecomesLegacyFactoryCall() {
         String mobBucket = "net/minecraft/world/item/MobBucketItem";
