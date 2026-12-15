@@ -222,7 +222,9 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"),
             // 1.19.2 (forward stage C): GuiComponent, which 1.19.3 to 1.20 removed, and Button.OnTooltip; nothing above them has call rules
             Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent", "java/lang/Object"),
-            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"));
+            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"),
+            // forward stage B (1.16.5 to 1.18.2 jars): Forge's biome generation builder, a game Builder again; the rules of Builder apply to its calls
+            Map.entry("org/kylepitcock/legacyconnector/v1_18_2/world/GenerationSettingsBuilder1182", "net/minecraft/world/level/biome/BiomeGenerationSettings$Builder"));
 
     private static volatile Map<String, String> standInSupers;
 
