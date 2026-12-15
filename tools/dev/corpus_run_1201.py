@@ -1285,6 +1285,8 @@ def main():
                 continue
             jars[p] = 1
             for d in index[p]["deps"]:
+                if a.pack and d in index[p].get("impl", ()) and d not in by_id:
+                    continue   # --pack: a library only found in the jar's classes (an integration, guarded by a mod check) comes only from the pack
                 if add_native(d, natives):
                     pass
                 elif d in by_id and by_id[d] in native_of:   # --native-builds: a mod of the set with an official 1.21.1 build runs as that build
