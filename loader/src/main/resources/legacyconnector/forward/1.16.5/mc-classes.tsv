@@ -1,0 +1,26 @@
+# Class renames and moves (old TAB new TAB provenance). Provenance: gen = emitted by tools/dev/version_index.py emit (replaced on every run),
+# hand = curated; a hand row for the same old name wins over a generated one.
+# 1.17 dropped ITickableTileEntity (block entities tick through the ticker their block supplies): a legacy interface the ticker of LevelChunk asks for
+net/minecraft/world/level/block/entity/TickableBlockEntity	org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165	hand
+com/mojang/blaze3d/vertex/BufferBuilder$State	com/mojang/blaze3d/vertex/BufferBuilder$SortState	gen
+net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$ItemComparator	net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$ItemRowComparator	gen
+net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$BooleanRuleEntry$1	net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$CategoryRuleEntry$1	gen
+net/minecraft/client/multiplayer/ServerAddress	net/minecraft/client/multiplayer/resolver/ServerAddress	gen
+net/minecraft/client/particle/DustParticle$1	net/minecraft/client/particle/DustParticleBase	gen
+net/minecraft/client/renderer/RenderStateShard$AlphaStateShard	net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	gen
+net/minecraft/server/network/TextFilterClient$1	net/minecraft/server/network/TextFilter$1	gen
+net/minecraft/util/IntRange	net/minecraft/world/level/storage/loot/IntRange	gen
+net/minecraft/util/UniformInt	net/minecraft/util/valueproviders/UniformInt	gen
+net/minecraft/util/datafix/fixes/SwimStatsRenameFix	net/minecraft/util/datafix/fixes/StatsRenameFix	gen
+net/minecraft/world/entity/AgableMob	net/minecraft/world/entity/AgeableMob	gen
+net/minecraft/world/entity/AgableMob$AgableMobGroupData	net/minecraft/world/entity/AgeableMob$AgeableMobGroupData	gen
+net/minecraft/world/level/block/EndRodBlock$1	net/minecraft/world/level/block/RodBlock$1	gen
+net/minecraft/world/level/block/TallSeagrass	net/minecraft/world/level/block/TallSeagrassBlock	gen
+net/minecraft/world/level/block/TwistingVines	net/minecraft/world/level/block/TwistingVinesBlock	gen
+net/minecraft/world/level/block/TwistingVinesPlant	net/minecraft/world/level/block/TwistingVinesPlantBlock	gen
+net/minecraft/world/level/block/WeepingVines	net/minecraft/world/level/block/WeepingVinesBlock	gen
+net/minecraft/world/level/block/WeepingVinesPlant	net/minecraft/world/level/block/WeepingVinesPlantBlock	gen
+net/minecraft/world/level/block/entity/TickableBlockEntity	net/minecraft/world/level/block/entity/TickingBlockEntity	gen
+net/minecraft/world/level/storage/loot/BinomialDistributionGenerator	net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator	gen
+net/minecraft/world/level/storage/loot/BinomialDistributionGenerator$Serializer	net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator$Serializer	gen
+net/minecraft/world/level/storage/loot/GsonAdapterFactory$DefaultSerializer	net/minecraft/world/level/storage/loot/GsonAdapterFactory$InlineSerializer	gen

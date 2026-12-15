@@ -1,0 +1,10 @@
+# Forge class renames and moves of this stage (old Forge name TAB newer Forge name TAB provenance), applied to a jar's Forge classes before the
+# 1.20.1 Forge-to-NeoForge renames; composed over the stage chain (a name an earlier stage produces is renamed again by a later one). gen = emitted
+# by tools/dev/forge_class_moves.py (replaced on every run), hand = curated (wins over gen for the same old name). An identity row cancels a
+# generated one.
+# Forge 36 -> 37 (1.16.5 -> 1.17.1); hand rows, until a Forge 36 / 37 index exists to generate the rest (tools/dev/forge_class_moves.py)
+net/minecraftforge/fml/RegistryObject	net/minecraftforge/registries/RegistryObject	hand
+net/minecraftforge/common/extensions/IForgeContainerType	net/minecraftforge/common/extensions/IForgeMenuType	hand
+net/minecraftforge/common/extensions/IForgeTileEntity	net/minecraftforge/common/extensions/IForgeBlockEntity	hand
+# ToolType: gone in Forge 37 (mining tags); the legacy class stands in, and Harvest1165 turns what it says into tags and Tool components
+net/minecraftforge/common/ToolType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165	hand

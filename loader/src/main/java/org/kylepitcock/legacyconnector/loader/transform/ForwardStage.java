@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * One stage of the modern-version chain (docs/wiki/Legacy-1.16-1.19-Plan.md): a pure data description of "a jar of {@link #source} becomes a jar of
  * {@link #target}", whose tables live in {@code legacyconnector/forward/<dir>/}. The transform classes are the engine; a stage only says where its
- * rows are and which package holds its migration helpers. Stages chain: {@code 1.16.5 -> 1.18.2 -> 1.19.2 -> 1.20.1 -> 1.21.1}; a jar of version V goes
+ * rows are and which package holds its migration helpers. Stages chain: {@code 1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1 -> 1.21.1}; a jar of version V goes
  * through {@link #chainFrom(String)} in order.
  *
  * @param source        game version the stage reads
@@ -30,8 +30,14 @@ public record ForwardStage(String source, String target, String dir, String help
     /** Stage A2 (1.17.1 to 1.18.2): runs for the jars the inspector marks {@code LegacyVersion.V1_17_1} ({@code Mc1171Jars}), then stages B, C and D. */
     public static final ForwardStage A2_1171 = new ForwardStage("1.17.1", "1.18.2", "1.17.1", "org/kylepitcock/legacyconnector/v1_17_1/migrate/");
 
+    /**
+     * Stage A1 (1.16.5 to 1.17.1): runs for the jars the inspector marks {@code LegacyVersion.V1_16_5} ({@code Mc1165Jars}), then stages A2, B, C and D.
+     * Its tables are keyed by Mojang's 1.16.5 names: {@link Mcp1165Names} renames the jar's MCP classes and SRG ids to those first.
+     */
+    public static final ForwardStage A1_1165 = new ForwardStage("1.16.5", "1.17.1", "1.16.5", "org/kylepitcock/legacyconnector/v1_16_5/migrate/");
+
     /** All known stages, oldest first. */
-    public static final List<ForwardStage> ALL = List.of(A2_1171, B_1182, C_1192, D_1201);
+    public static final List<ForwardStage> ALL = List.of(A1_1165, A2_1171, B_1182, C_1192, D_1201);
 
     /** Resource path of a table file of this stage, e.g. {@code legacyconnector/forward/1.20.1/mc-classes.tsv}. */
     public String resource(String file) {

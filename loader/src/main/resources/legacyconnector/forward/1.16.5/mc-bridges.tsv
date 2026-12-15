@@ -1,0 +1,4 @@
+# 1.16.5 -> 1.17.1 (forward stage A1). Same columns as forward/1.20.1/mc-bridges.tsv (owner, old name, old descriptor, new name, new descriptor,
+# argument map, result adapter, remember), in 1.21.1 host names.
+# BlockEntity.load(BlockState, CompoundTag): the state is the block entity's own since 1.17; 1.21.1 calls loadAdditional(tag, registries)
+net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;)V	loadAdditional	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165.blockState@this,0	-	1

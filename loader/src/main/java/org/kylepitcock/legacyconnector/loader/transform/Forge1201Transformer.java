@@ -183,6 +183,14 @@ public final class Forge1201Transformer {
         return Mc1201Tables.forSource(source);
     }
 
+    /** The MCP to Mojang renaming of a 1.16.5 jar ({@link Mcp1165Names}) while one is translated (its chain starts with stage A1), else null. */
+    private Mcp1165Names mcpNames() {
+        if (!ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) return null;
+        Mcp1165Names names = Mcp1165Names.get();
+        if (!names.available()) throw new IllegalStateException("This build has no 1.16.5 name tables (legacyconnector/mappings/1.16.5): Forge 1.16.5 jars cannot be translated");
+        return names;
+    }
+
     /** True while a jar that starts before 1.20.1 is translated (forward stage C runs). */
     private boolean olderSource() {
         return ForwardStage.chainFrom(source).size() > 1;
@@ -474,12 +482,14 @@ public final class Forge1201Transformer {
                 if (n.endsWith(".class") && !n.startsWith("META-INF/")) names.add(n.substring(0, n.length() - 6));
             }
             Mapper mapper = new Mapper(names);
+            Mcp1165Names mcp = mcpNames();
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String name = e.getName();
                 if (e.isDirectory() || !name.endsWith(".class") || name.startsWith("META-INF/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    out.add(peerInfo(in.readAllBytes(), mapper, watched));
+                    byte[] data = in.readAllBytes();
+                    out.add(peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched));
                 } catch (RuntimeException ex) {
                     // reported when the jar itself is translated
                 }
@@ -684,6 +694,12 @@ public final class Forge1201Transformer {
                 else other.put(name, data);
             }
         }
+        Mcp1165Names mcp = mcpNames();
+        if (mcp != null) {
+            // a Forge 1.16.5 jar: MCP class names and func_/field_ ids become Mojang's 1.16.5 names first; stage A1's rows are keyed by those
+            int renamed = mcp.renameJar(classes, other);
+            result.notes.add("Minecraft 1.16.5: MCP and SRG names renamed to Mojang's 1.16.5 names in " + renamed + " files");
+        }
         ownClasses = new HashSet<>(classes.keySet());
         ownIds = new HashSet<>();
         for (var m : jar.mods) ownIds.add(m.modernId());
@@ -867,6 +883,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
+                // 1.16.5: block entities get their place in the constructor; 1.16 blocks become EntityBlocks with the 1.17 factory method
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += BlockEntity1165Pass.apply(node, hierarchy);
             }
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
