@@ -606,6 +606,53 @@ class Mixin1201Test implements Opcodes {
     }
 
     /**
+     * The same constructor invoker in an interface that also holds an accessor Mixin still applies (BYG's HoeItemAccess: its TILLABLES accessor): the
+     * interface stays in its config, so the stood-in static method leaves it (a plain static method there made Mixin reject the whole class, "is
+     * invalid"), and its callers go to a bridge of their own class.
+     */
+    @Test
+    void stoodInConstructorInvokerLeavesAnInterfaceThatKeepsAnAccessor() throws Exception {
+        String door = "net/minecraft/world/level/block/DoorBlock";
+        String props = "Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
+        ClassNode n = mixin("m/mixin/DoorAccess", door);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_create", "(" + props + ")L" + door + ";", null, null);
+        create.visitTypeInsn(NEW, "java/lang/Error");
+        create.visitInsn(DUP);
+        create.visitMethodInsn(INVOKESPECIAL, "java/lang/Error", "<init>", "()V", false);
+        create.visitInsn(ATHROW);
+        create.visitMaxs(2, 1);
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        n.methods.add(create);
+        MethodNode kept = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getType", "()Lnet/minecraft/world/level/block/state/properties/BlockSetType;", null, null);
+        kept.invisibleAnnotations = new ArrayList<>(List.of(accessor("type")));
+        n.methods.add(kept);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.access = ACC_PUBLIC;
+        user.name = "m/Doors";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", "(" + props + ")L" + door + ";", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/DoorAccess", create.name, create.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        use.maxStack = 1;
+        use.maxLocals = 1;
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertTrue(st.droppedClasses.isEmpty(), "the accessor keeps the interface in its config");
+        assertEquals(List.of(kept), n.methods, "the stood-in static method leaves the interface; the accessor stays");
+        List<String> userCalls = calls(use);
+        assertEquals(1, userCalls.size());
+        assertTrue(userCalls.get(0).startsWith("m/Doors.lc$ctorInvoker$m_create("), "the caller goes to a bridge of its own class: " + userCalls);
+    }
+
+    /**
      * A 1.19.2 constructor invoker of a PROTECTED constructor ({@code @Invoker("<init>") static LegacySinglePoolElement construct(Either, Holder,
      * Projection)}): the stage D row adds the liquid settings, and 1.21.1's four-argument constructor is protected too, so the stand-in (and the caller's
      * bridge) cannot NEW it: it is built through {@code ProtectedAccess1201.construct}, the same vanilla class.
