@@ -1,0 +1,236 @@
+package org.kylepitcock.legacyconnector.v1_16_5.migrate;
+
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
+import java.util.function.Supplier;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
+
+/**
+ * The fixed-function OpenGL state 1.17 removed (forward stage A1, 1.16.5 -> 1.17.1), translated to what replaced it:
+ * <ul>
+ *   <li>the current color ({@code color4f}) is the shader color;</li>
+ *   <li>the GL model-view matrix ({@code pushMatrix}, {@code translatef}, ...) is {@link RenderSystem#getModelViewStack()}, applied after each change;</li>
+ *   <li>the bound texture ({@code TextureManager.bind}) is shader texture 0;</li>
+ *   <li>{@code BufferBuilder.begin(int glMode, format)} takes a {@link VertexFormat.Mode}, and the draw needs a shader: the one of the format, as
+ *       1.17's own code picks it;</li>
+ *   <li>alpha test, lighting, normal rescaling, shade model and color material have no state any more (the core shaders discard transparent
+ *       fragments and light per vertex themselves): no-ops.</li>
+ * </ul>
+ */
+public final class Render1165 {
+    private Render1165() {}
+
+    private static final int GL_POINTS = 0, GL_LINES = 1, GL_LINE_LOOP = 2, GL_LINE_STRIP = 3, GL_TRIANGLES = 4, GL_TRIANGLE_STRIP = 5,
+            GL_TRIANGLE_FAN = 6, GL_QUADS = 7;
+    private static final int GL_MODELVIEW = 0x1700;
+
+    /** {@code glMatrixMode}: only the model-view matrix exists as state the layer can reach; the others are left alone. */
+    private static int matrixMode = GL_MODELVIEW;
+
+    // ------------------------------------------------------------------ color
+
+    public static void color4f(float r, float g, float b, float a) {
+        RenderSystem.setShaderColor(r, g, b, a);
+    }
+
+    public static void color3f(float r, float g, float b) {
+        RenderSystem.setShaderColor(r, g, b, 1.0F);
+    }
+
+    // ------------------------------------------------------------------ texture
+
+    /** {@code TextureManager.bind(location)}: the texture the next draw samples. */
+    public static void bind(TextureManager manager, ResourceLocation location) {
+        RenderSystem.setShaderTexture(0, location);
+    }
+
+    // ------------------------------------------------------------------ model-view matrix
+
+    private static Matrix4fStack stack() {
+        return RenderSystem.getModelViewStack();
+    }
+
+    private static boolean modelView() {
+        return matrixMode == GL_MODELVIEW;
+    }
+
+    public static void pushMatrix() {
+        if (!modelView()) return;
+        stack().pushMatrix();
+    }
+
+    public static void popMatrix() {
+        if (!modelView()) return;
+        stack().popMatrix();
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    public static void translatef(float x, float y, float z) {
+        if (!modelView()) return;
+        stack().translate(x, y, z);
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    public static void translated(double x, double y, double z) {
+        translatef((float) x, (float) y, (float) z);
+    }
+
+    public static void scalef(float x, float y, float z) {
+        if (!modelView()) return;
+        stack().scale(x, y, z);
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    public static void scaled(double x, double y, double z) {
+        scalef((float) x, (float) y, (float) z);
+    }
+
+    /** {@code glRotatef(angle in degrees, axis)}; GL normalizes the axis, so the rotation does too. */
+    public static void rotatef(float degrees, float x, float y, float z) {
+        if (!modelView()) return;
+        float length = (float) Math.sqrt(x * x + y * y + z * z);
+        if (length == 0.0F) return;
+        stack().rotate((float) Math.toRadians(degrees), x / length, y / length, z / length);
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    public static void multMatrix(Matrix4f matrix) {
+        if (!modelView()) return;
+        stack().mul(matrix);
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    public static void loadIdentity() {
+        if (!modelView()) return;
+        stack().identity();
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    public static void matrixMode(int mode) {
+        matrixMode = mode;
+    }
+
+    // ------------------------------------------------------------------ lighting and state that no longer exists
+
+    /** {@code Lighting.turnBackOn()} (1.16's standard item lighting): the two item lights of 1.21.1. */
+    public static void turnBackOn() {
+        Lighting.setupFor3DItems();
+    }
+
+    /** {@code disableFog()}: 1.17's fog is shader state; turned off the way 1.17 code does it. */
+    public static void noFog() {
+        FogRenderer.setupNoFog();
+    }
+
+    /** A fixed-function switch 1.17 removed: nothing to do. */
+    public static void none() {}
+
+    public static void none(int a) {}
+
+    public static void none(int a, float b) {}
+
+    public static void none(float a, float b, float c) {}
+
+    public static void none(int a, float b, float c) {}
+
+    // ------------------------------------------------------------------ immediate drawing
+
+    /** {@code BufferBuilder.begin(int glMode, VertexFormat)}: the mode as 1.17's enum, and the shader of the format (fixed function needed none). */
+    public static void begin(CompatBufferBuilder builder, int glMode, VertexFormat format) {
+        Supplier<ShaderInstance> shader = shaderFor(format);
+        if (shader != null) RenderSystem.setShader(shader);
+        builder.begin(mode(glMode, format), format);
+    }
+
+    static VertexFormat.Mode mode(int glMode, VertexFormat format) {
+        boolean normal = format.contains(VertexFormatElement.NORMAL);
+        return switch (glMode) {
+            case GL_QUADS -> VertexFormat.Mode.QUADS;
+            case GL_TRIANGLES -> VertexFormat.Mode.TRIANGLES;
+            case GL_TRIANGLE_STRIP -> VertexFormat.Mode.TRIANGLE_STRIP;
+            case GL_TRIANGLE_FAN -> VertexFormat.Mode.TRIANGLE_FAN;
+            case GL_LINES -> normal ? VertexFormat.Mode.LINES : VertexFormat.Mode.DEBUG_LINES;
+            case GL_LINE_STRIP, GL_LINE_LOOP -> normal ? VertexFormat.Mode.LINE_STRIP : VertexFormat.Mode.DEBUG_LINE_STRIP;
+            // points have no 1.17 mode: drawn as line pieces rather than failing the frame
+            case GL_POINTS -> VertexFormat.Mode.DEBUG_LINES;
+            default -> throw new IllegalArgumentException("Unknown OpenGL primitive mode " + glMode);
+        };
+    }
+
+    /** The core shader 1.17's own code uses with a format, or null (the mod's or the caller's current shader stays). */
+    static Supplier<ShaderInstance> shaderFor(VertexFormat format) {
+        if (format == DefaultVertexFormat.POSITION) return GameRenderer::getPositionShader;
+        if (format == DefaultVertexFormat.POSITION_COLOR) return GameRenderer::getPositionColorShader;
+        if (format == DefaultVertexFormat.POSITION_TEX) return GameRenderer::getPositionTexShader;
+        if (format == DefaultVertexFormat.POSITION_TEX_COLOR) return GameRenderer::getPositionTexColorShader;
+        if (format == DefaultVertexFormat.POSITION_COLOR_LIGHTMAP) return GameRenderer::getPositionColorLightmapShader;
+        if (format == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) return GameRenderer::getPositionColorTexLightmapShader;
+        if (format == DefaultVertexFormat.POSITION_COLOR_NORMAL) return GameRenderer::getRendertypeLinesShader;
+        return null;
+    }
+
+    // ------------------------------------------------------------------ item rendering (1.17 added a random seed, 1.19.4 the level)
+
+    public static void renderStatic(ItemRenderer renderer, ItemStack stack, ItemDisplayContext context, int light, int overlay, PoseStack pose,
+            MultiBufferSource buffers) {
+        renderer.renderStatic(stack, context, light, overlay, pose, buffers, Minecraft.getInstance().level, 0);
+    }
+
+    public static void renderStatic(ItemRenderer renderer, LivingEntity entity, ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose,
+            MultiBufferSource buffers, Level level, int light, int overlay) {
+        renderer.renderStatic(entity, stack, context, leftHand, pose, buffers, level, light, overlay, entity == null ? 0 : entity.getId());
+    }
+
+    public static BakedModel getModel(ItemRenderer renderer, ItemStack stack, Level level, LivingEntity entity) {
+        return renderer.getModel(stack, level, entity, 0);
+    }
+
+    // ------------------------------------------------------------------ renderer constructors (1.17: a provider context instead of the dispatcher)
+
+    /** The context a 1.17+ block entity renderer is built with, for a legacy renderer built with the dispatcher. */
+    public static BlockEntityRendererProvider.Context blockEntityContext(BlockEntityRenderDispatcher dispatcher) {
+        Minecraft mc = Minecraft.getInstance();
+        return new BlockEntityRendererProvider.Context(dispatcher != null ? dispatcher : mc.getBlockEntityRenderDispatcher(), mc.getBlockRenderer(),
+                mc.getItemRenderer(), mc.getEntityRenderDispatcher(), mc.getEntityModels(), mc.font);
+    }
+
+    /** The context a 1.17+ entity renderer is built with, for a legacy renderer built with the dispatcher. */
+    public static EntityRendererProvider.Context entityContext(EntityRenderDispatcher dispatcher) {
+        Minecraft mc = Minecraft.getInstance();
+        EntityRenderDispatcher d = dispatcher != null ? dispatcher : mc.getEntityRenderDispatcher();
+        return new EntityRendererProvider.Context(d, mc.getItemRenderer(), mc.getBlockRenderer(), d.getItemInHandRenderer(), mc.getResourceManager(),
+                mc.getEntityModels(), mc.font);
+    }
+
+    /** {@code new ItemStackTileEntityRenderer()}: 1.17's item renderer is built with the block entity dispatcher and the entity models. */
+    public static BlockEntityRenderDispatcher itemRendererDispatcher() {
+        return Minecraft.getInstance().getBlockEntityRenderDispatcher();
+    }
+
+    public static net.minecraft.client.model.geom.EntityModelSet itemRendererModels() {
+        return Minecraft.getInstance().getEntityModels();
+    }
+}

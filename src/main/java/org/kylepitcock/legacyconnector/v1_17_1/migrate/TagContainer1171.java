@@ -35,6 +35,23 @@ public class TagContainer1171 {
         return id;
     }
 
+    /** 1.16.5's {@code ITagCollectionSupplier} getters (the 1.16 shape of this container). */
+    public TagCollection1171<net.minecraft.world.level.block.Block> getBlocks() {
+        return getOrEmpty(net.minecraft.core.registries.Registries.BLOCK);
+    }
+
+    public TagCollection1171<net.minecraft.world.item.Item> getItems() {
+        return getOrEmpty(net.minecraft.core.registries.Registries.ITEM);
+    }
+
+    public TagCollection1171<net.minecraft.world.level.material.Fluid> getFluids() {
+        return getOrEmpty(net.minecraft.core.registries.Registries.FLUID);
+    }
+
+    public TagCollection1171<net.minecraft.world.entity.EntityType<?>> getEntityTypes() {
+        return getOrEmpty(net.minecraft.core.registries.Registries.ENTITY_TYPE);
+    }
+
     /** 1.17 bound the client's received tags globally; the host binds its own. */
     public void bindToGlobal() {
     }

@@ -72,6 +72,8 @@ public final class Gap1201 {
         nestedMode = 2;
         for (String j : targets.split(",")) if (!j.isBlank()) gap.index(Path.of(j.trim()), gap.target);
         nestedMode = 0;
+        // FML among the targets (its loader jar): its package is indexed, so a reference to an FML class it lacks (a Forge 36 class renamed there) is a gap
+        fmlIndexed = gap.target.containsKey("net/neoforged/fml/ModList");
         // the native mod jars among the targets are what the game's NativeClasses1201 reads for hierarchy-dependent rewrites (a mod class extending a library class)
         {
             List<Path> nativeMods = new ArrayList<>();
@@ -649,12 +651,14 @@ public final class Gap1201 {
     private static final String[] ASSUMED_NATIVE = LoaderFlags.GAP_ASSUME_NATIVE.get() == null ? null : LoaderFlags.GAP_ASSUME_NATIVE.get().split(",");
 
     /** Libraries a mod gets from the game at run time that this offline tool does not index (annotations, logging, Guava, Gson...). */
+    private static boolean fmlIndexed;
+
     private static boolean isLibrary(String name) {
         if (ASSUMED_NATIVE != null) for (String prefix : ASSUMED_NATIVE) if (name.startsWith(prefix)) return true;
         return name.startsWith("com/google/") || name.startsWith("org/slf4j/") || name.startsWith("org/apache/") || name.startsWith("io/netty/")
                 || name.startsWith("org/lwjgl/") || name.startsWith("org/joml/") || name.startsWith("it/unimi/") || name.startsWith("com/mojang/")
                 || name.startsWith("org/jetbrains/") || name.startsWith("org/objectweb/") || name.startsWith("org/spongepowered/") || name.startsWith("javax/")
-                || name.startsWith("com/electronwill/") || name.startsWith("org/openjdk/") || name.startsWith("net/neoforged/fml/") || name.startsWith("net/neoforged/bus/")
+                || name.startsWith("com/electronwill/") || name.startsWith("org/openjdk/") || (!fmlIndexed && name.startsWith("net/neoforged/fml/")) || name.startsWith("net/neoforged/bus/")
                 || name.startsWith("net/neoforged/neoforgespi/") || name.startsWith("legacyconnector/");
     }
 }

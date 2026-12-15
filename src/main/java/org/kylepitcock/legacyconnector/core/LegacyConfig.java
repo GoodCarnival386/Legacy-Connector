@@ -204,6 +204,9 @@ public final class LegacyConfig {
             # Minecraft 1.17.1 Forge mods (mods/1.17.1/; translated in place with the 1.17.1 to 1.18.2 tables, then as Forge 1.18.2 mods;
             # alpha). false translates such jars as if they were 1.18.2 jars (read by the loader at startup; needs experimental.forge1201).
             versions.minecraft1171 = true
+            # Minecraft 1.16.5 Forge mods (mods/1.16.5/; MCP names renamed to Mojang's, translated in place with the 1.16.5 to 1.17.1 tables, then
+            # as Forge 1.17.1 mods; alpha). false leaves such jars alone (read by the loader at startup; needs experimental.forge1201).
+            versions.minecraft1165 = true
             # A reference to a missing Minecraft 1.21.1 class, method or field no longer keeps a Forge 1.20.1 mod from loading; the
             # stand-in throws only when it runs (read by the loader at startup).
             experimental.forge1201.softlink = true

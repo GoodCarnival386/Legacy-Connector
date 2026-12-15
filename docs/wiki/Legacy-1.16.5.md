@@ -1,0 +1,107 @@
+# Legacy 1.16.5 (alpha, started)
+
+Forge 1.16.5 mods (Forge 36; 1.16.1 to 1.16.4 jars, Forge 32 to 35, come along) run through the Forge 1.20.1 pipeline: a 1.16.5 jar gets Mojang's
+1.16.5 names, is translated in place with the 1.16.5 to 1.17.1 tables (**forward stage A1**), then goes through A2 (1.17.1 to 1.18.2), B (1.18.2 to 1.19.2),
+C (1.19.2 to 1.20.1) and D (1.20.1 to NeoForge 1.21.1). There is no shim of its own. Measurements and the plan:
+[Legacy-1.16.5-Estimate](Legacy-1.16.5-Estimate.md), [the 1.16 to 1.19 plan](Legacy-1.16-1.19-Plan.md); this page says what is built.
+
+Status: plumbing, the name step and the first adapters of stage A1 are done. **Nothing has been played in a game client, and no 1.16.5 jar has been
+started on a server yet**: every number below is the offline link check.
+
+## How a jar is recognised
+
+`loader/.../Mc1165Jars` (called from `LegacyJarInspector.inspectForge1201`, before `Mc1171Jars`). A `mods.toml` jar is a 1.16.5 jar
+(`LegacyJar.version` = `V1_20_1`, `LegacyJar.sourceVersion` = `V1_16_5`) when
+
+- its `minecraft` range contains a 1.16 version and no 1.17 or later one (`[1.16.5,1.17)`, `1.16.5`);
+- it has no range (or a wide one) and needs Forge 32 to 36, unless its classes use Mojang-named packages (1.17 and later);
+- nothing settles it and its classes use MCP class names that only 1.16 has (`net/minecraft/entity/player/PlayerEntity`, `net/minecraft/tileentity/TileEntity`, ...),
+  or the file sits in `mods/1.16.5/`.
+
+Forge 37 and later, or a range naming only other versions, is not 1.16, and neither is a jar whose classes reference Mojang-named (1.17+) packages.
+Only real references count (class entries and member descriptors in the constant pool): 1.16 mixins name their targets in strings, some in Mojang's
+names (Architectury), and a byte search over the class files took such jars (Ferrite Core, Biomes O' Plenty, KubeJS, Architectury) for 1.17+ jars. Switch: `versions.minecraft1165` (default `true`; [Configuration](Configuration.md)),
+system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such jars alone (the game then refuses them, as before).
+
+## The pipeline
+
+- **Names.** `:loader:genSrgMojang1165` (a default build table, never committed) joins MCPConfig's 1.16.5 `joined.tsrg` with Mojang's official 1.16.5
+  mappings: every `func_`/`field_` id gets its 1.16.5 Mojang name and every MCP class its Mojang class (`mc-classes.tsv` next to the table). After this
+  step the jar looks like a 1.17-style jar of 1.16.5's API.
+- **Stage A1.** `ForwardStage.A1_1165`, tables in `loader/src/main/resources/legacyconnector/forward/1.16.5/`, helpers in
+  `org.kylepitcock.legacyconnector.v1_16_5.migrate`. `ForwardStage.chainFrom("1.16.5")` is A1, A2, B, C, D; the tables compose as for the other
+  stages (calls, fields and lambdas of the earliest stage win; class and member renames chain).
+- **Passes** (`Forge1201Transformer`, A1 chains only):
+  - `BlockEntity1165Pass`: a block entity constructor call that 1.21.1 no longer has (`super(TYPE)`) gets the position and state the factory recorded
+    (`BlockEntity1165`); a block that made its block entity through Forge's `hasTileEntity`/`createTileEntity` or `ITileEntityProvider` becomes an
+    `EntityBlock` with the 1.17 factory method. `ITickableTileEntity` stands in (`TickableBlockEntity1165`); a mixin on `LevelChunk` ticks such block entities.
+  - `RendererContext1165Pass`: a renderer constructor that took the dispatcher (`super(manager)`, `new ThrownItemRenderer(manager, itemRenderer)`)
+    takes the 1.17 provider context built from it.
+  - `CapabilityInjectPass` (A1 and A2): `@CapabilityInject` static fields are filled at the end of the class initializer, annotated static methods are
+    called; both only when the capability's interface can be loaded (Forge 36 never injected a capability nobody registered, and mods test the field
+    for null to see whether an optional mod is there).
+  - `StageInterfaces` (`mc-interfaces.txt`): `BlockEntityRenderer` became an interface in 1.17; a mod renderer that extended the 1.16 class extends
+    `BlockEntityRenderer1165` (dispatcher constructor, `renderer` field, `isGlobalRenderer`).
+
+## Stage A1 rows (forward/1.16.5)
+
+| Area | What | Where |
+|---|---|---|
+| Forge class moves (Forge 36 to 37) | `fml.RegistryObject` -> `registries.RegistryObject`, `IForgeContainerType` -> `IForgeMenuType`, `IForgeTileEntity` -> `IForgeBlockEntity` | `forge-classes.tsv` (hand rows; a generated list needs the Forge 36/37 jars, see below) |
+| FML moves (Forge 37 and 38) | `fml.network.*` -> `network.*` (`FMLPlayMessages` -> `PlayMessages`), `fml.event.server.FMLServer*Event` -> `event.server.Server*Event`, `ModConfig.ModConfigEvent/Loading/Reloading` -> `fml.event.config.ModConfigEvent`, `fml.common.ObfuscationReflectionHelper` -> `fml.util`, `fml.server.ServerLifecycleHooks`, `fml.LogicalSidedProvider`, `fml.common.thread.*`, `GatherDataEvent`, `GuiUtils`, `ExtendedButton`, `IEntityAdditionalSpawnData`, `IModBusEvent`. The targets are the names the later stages read (Forge 38 to 40), not Forge 37's interim `fmllegacy`/`fmlserverevents`/`fmlclient` packages | `forge-classes.tsv` |
+| Forge members | `ForgeRegistries.TILE_ENTITIES/POTIONS/POTION_TYPES`, `TextureStitchEvent.getMap` | `forge-members.tsv` |
+| Config | `ModLoadingContext.registerConfig` (both overloads), `ModConfig.getSpec` | `Forge1165` |
+| Extension points | `ExtensionPoint.CONFIGGUIFACTORY` becomes the layer's config screen factory (the mod list's Config button); `DISPLAYTEST` and `RESOURCEPACK` have no counterpart | `ExtensionPoint1165`, `Forge1165` |
+| Harvest tools | `Block.Properties.harvestTool/harvestLevel` become `mineable/*` and `needs_*` block tags (generated pack); `Item.Properties.addToolType` becomes a `Tool` component (correct-for-drops on the tool's tags, denied for blocks above its best level); `ToolType` stands in; `getHarvestTool/Level`, `isToolEffective`, `canHarvestBlock` answer from the same data or the mod's override | `Harvest1165`, `ToolType1165`, mixin `ItemToolTypes1165Mixin` |
+| Capabilities | `CapabilityManager.INSTANCE.register(Class, IStorage, Callable)`, `Capability.getStorage/readNBT/writeNBT/getDefaultInstance`, `IStorage` | the 1.20.1 facade (`legacyconnector.v1_20_1...capabilities`) |
+| Block entities | constructor place, factory, ticker, `load(BlockState, CompoundTag)` (bridge to `loadAdditional`), `BlockEntityType.Builder.of(Supplier, ...)`, `hasTileEntity` | `BlockEntity1165`, `mc-calls.tsv`, `mc-bridges.tsv` |
+| Rendering | `RenderSystem` fixed-function colour, texture, matrix (on the model-view stack) and lighting calls; `BufferBuilder.begin(int, VertexFormat)` with a shader picked by format; `ItemRenderer.renderStatic/getModel` with the level and seed 1.17 added; renderer registration (`ClientRegistry.bindTileEntityRenderer`, `RenderingRegistry.registerEntityRenderingHandler`) through vanilla's `BlockEntityRenderers`/`EntityRenderers`; item renderers given with `Item.Properties.setISTER` through `RegisterClientExtensionsEvent`; `new ItemStackTileEntityRenderer()` | `Render1165`, `ClientRegistry1165`, `RenderingRegistry1165`, `IRenderFactory1165`, `Isters1165`, `Client1165` |
+| Render types | a `CompositeState` a 1.16 mod builds gets a shader chosen by the vertex format it is created with (entity and block formats: the translucent shaders); the GL draw mode becomes `VertexFormat.Mode` (`RenderType.create`, `new RenderType(...)`, `mode()`); the removed alpha, shade-model, diffuse-lighting and fog shards stand in as shards that do nothing (1.17 moved them into shaders) | `RenderTypes1165`, `AlphaStateShard1165` and the three others, `mc-fields.tsv` |
+| Model parts | a part built in code (`new ModelRenderer(model, u, v)`, `addBox`, `texOffs`, `setTexSize`, `addChild`, `mirror`; `Model.texWidth/texHeight`) is a 1.21.1 `ModelPart` made with a mutable cube list and child map; the texture offset, size and mirror flag the next box uses are kept beside it | `Parts1165` |
+| Saved data | `WorldSavedData(String)`: the name is kept beside the object (`set(data)` stores under it); `computeIfAbsent(Supplier, String)` and `get(Supplier, String)` call the mod's own `load(CompoundTag)` through 1.21.1's `SavedData.Factory` | `Saved1165` |
+| Menus and slots | `AbstractContainerMenu.clicked` and `Slot.onTake` returned a stack until 1.17: calls get it from a helper, a mod's override answers the new void method (bridge), and a `super` call keeps the call and pushes the old value after it (`=ret:` rows) | `Misc1165`, `mc-bridges.tsv` |
+| Model loader | Forge 37 renamed `ModelLoader` to `ForgeModelBakery` | `forge-classes.tsv` |
+| Small API breaks | `Mth.sqrt(double)` (float), `Inventory.getCarried/setCarried` (moved to the menu), `isAir(getter, pos)`, `Slot.onTake` (returned the stack), `Entity.remove()/remove(boolean)/removed`, `Block.hasTileEntity` | `Misc1165` |
+
+## Known limits
+
+- A mod's own override of `Entity.remove()` is no longer called: 1.17 replaced it with `remove(RemovalReason)`.
+- An item with several tool types gets one `Tool` component; blocks above its best harvest level are denied for all of them.
+- `@CapabilityInject` is filled when the class initializes, not when the capability is registered; a capability of an installed mod is there from the start.
+- Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; if NeoForge has already built the renderers by then,
+  they appear after the next resource reload (not checked in a client).
+- Render types: the shader is the core one for the format, not one matching the mod's exact state (no alpha cut-off on the position formats, no fog
+  for formats without it); `TextureStateShard()` (1.16's "no texture") and `MinecraftForgeClient.getRenderLayer()` are not adapted.
+- Model parts: a mod class extending 1.16's `ModelRenderer` cannot extend the final 1.21.1 class; vanilla models' constructors (`BipedModel(float)`
+  and the like, which 1.17 replaced with baked roots) are not adapted.
+- Not done yet (the survey's next items): world generation (decorators, `Feature.configured`, `BiomeLoadingEvent` additions), the 1.18 items that belong to
+  stage A2 (`BlockEntity.save`, `ClientboundBlockEntityDataPacket`, `RenderWorldLastEvent`, `Item.getTags`).
+- Forge 36 to 37 class moves: `gen` rows of `forge-classes.tsv`/`forge-members.tsv`, from `tools/dev/forge_class_moves.py` over two
+  `tools/compat/forge_api_index.py` indexes (Forge 36.2.39 universal with `--rename forward/1.16.5/mc-classes.tsv`; Forge 37.1.1 universal, fmlcore
+  and javafmllanguage; the jars come from Forge's Maven at development time and are never committed). Forge 37's interim packages (`fmllegacy`,
+  `fmlclient`, `fmlserverevents`) are renamed again by stage A2's table. Of the generated member rows only one-to-one pairings are kept: 1.16 SRG
+  ids (`func_`/`field_`, already Mojang names after A1) and many-to-one guesses (removed `ElementType` constants paired with `LAYER`) are dropped.
+  109 Forge 36 classes have no Forge 37 counterpart (the script's "gone" list); the ones mods use are hand rows or stand-ins.
+
+## Link numbers (ATM 6, 350 jars with code)
+
+Offline link check: `./gradlew gap1165 -Pgap.translate=true -PgapJars=<ATM 6 jars> -PtargetJars=@<list> -PgapReport=<report>`. "Link" = no
+unresolved Minecraft/Forge symbol after translation; "but for other mods" = only symbols of other mods or libraries are missing. Since this work the
+survey indexes FML when the FML loader jar is among the targets (it used to count every `net/neoforged/fml/` reference as present, which hid Forge
+36 classes renamed into that package), and it counts the helper classes of every forward stage as present.
+
+| Run | Link fully | Link but for other mods | Total |
+|---|---|---|---|
+| Raw (names only, no stage A1 tables) | 7 | 0 | **7** (2.0%) |
+| Stage A1 plumbing and name step, before adapters | 13 | 3 | **16** (4.6%) |
+| First adapters (config, tool types, Forge class moves, block entities, GL) with A2's tags and tick lists merged | 30 | 10 | **40** (11.4%) |
+| Second batch (renderers, capabilities, extension points, ISTER, small API breaks; FML now indexed) | 21 | 6 | **27 (7.7%)** |
+| Third batch (render types, saved data, menus, FML class moves, recognition by class references) | 42 | 13 | **55 (15.7%)** |
+| Model parts, generated Forge 36 -> 37 class table, stage A2 merged (block entity save and update packet, Forge 37 -> 38 moves, decorators, structures) | 45 | 16 | **61 of 349 (17.5%)** |
+
+## Testing
+
+- Unit tests: `Mc1165JarsTest` (recognition), `Stage1165TablesTest` (rows parse, every helper row names a static helper method of the descriptor
+  the rewrite calls), `Mc1201TablesAuditTest` (stand-in super classes).
+- Jars in `mods/1.16.5/` (or anywhere in `mods/`, recognised by their `mods.toml`). Test jars are user-supplied and gitignored; never commit them.
+- Nothing has been played in a game client, and no server run has been made with 1.16.5 jars yet.
