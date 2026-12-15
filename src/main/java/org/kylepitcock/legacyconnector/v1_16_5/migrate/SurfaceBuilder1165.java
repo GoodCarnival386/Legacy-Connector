@@ -1,14 +1,20 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
+import java.util.Random;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 /**
- * 1.16's {@code SurfaceBuilder}. 1.18 replaced per-biome surface builders by the dimension's surface rules, so a builder here only carries its name
- * and the constants mods read keep their 1.16 blocks ({@link ConfiguredSurfaceBuilder1165}). A mod's own subclass constructs but is never asked to
- * build a surface.
+ * 1.16's {@code SurfaceBuilder} (and {@code DefaultSurfaceBuilder}). 1.18 replaced per-biome surface builders by the dimension's surface rules; a
+ * mod's own builder still lays its surface: the layer's surface rule {@code legacyconnector:surface_builder_1165} ({@code LegacySurfaceRule1165})
+ * calls {@link #apply} once per column, on the chunk as the noise left it, as 1.16 did. The vanilla builders keep 1.16's code here (mods call
+ * {@code SurfaceBuilder.DEFAULT.apply(...)} from their own).
  */
 public class SurfaceBuilder1165 {
     public static final SurfaceBuilderConfig1165 CONFIG_PODZOL = config(Blocks.PODZOL, Blocks.DIRT, Blocks.GRAVEL);
@@ -49,6 +55,98 @@ public class SurfaceBuilder1165 {
     /** 1.16's constructor took the config codec; a mod's subclass passes one. */
     public SurfaceBuilder1165(Object codec) {
         this.name = codec instanceof String s ? s : getClass().getName();
+    }
+
+    /** 1.16 {@code new SurfaceBuilder(codec)} as a mod's subclass calls it. */
+    public SurfaceBuilder1165(com.mojang.serialization.Codec<?> codec) {
+        this((Object) codec);
+    }
+
+    /** The vanilla builder of a 1.16 type name ({@code mountain}), or null. */
+    public static SurfaceBuilder1165 vanilla(String name) {
+        try {
+            if (SurfaceBuilder1165.class.getField(name.toUpperCase(java.util.Locale.ROOT)).get(null) instanceof SurfaceBuilder1165 b) return b;
+        } catch (ReflectiveOperationException e) {
+            // not a vanilla builder
+        }
+        return null;
+    }
+
+    /** 1.16 {@code initNoise(seed)}: called before every {@link #apply}; builders with their own noise (badlands bands) seed it here. */
+    public void initNoise(long seed) {
+    }
+
+    /**
+     * 1.16 {@code apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, seed, config)}: lays the surface of the
+     * column (x, z) from {@code height} down. {@code noise} is 1.16's surface noise (about -8 to 8). The vanilla builders as 1.16 had them; the
+     * builders 1.21 surface rules already draw (badlands, nether, ...) lay the default pattern with their blocks.
+     */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, long seed, SurfaceBuilderConfiguration1165 config) {
+        SurfaceBuilderConfiguration1165 c = switch (name) {
+            case "nope" -> null;
+            case "mountain" -> noise > 1.0D ? CONFIG_STONE : config;
+            case "shattered_savanna" -> noise > 1.75D ? CONFIG_STONE : noise > -0.5D ? CONFIG_COARSE_DIRT : config;
+            case "gravelly_mountain" -> noise < -1.0D || noise > 2.0D ? CONFIG_GRAVEL : noise > 1.0D ? CONFIG_STONE : config;
+            case "giant_tree_taiga" -> noise > 1.75D ? CONFIG_COARSE_DIRT : noise > -0.95D ? CONFIG_PODZOL : config;
+            default -> config;
+        };
+        if (c == null) return;
+        BlockState underwater = c instanceof SurfaceBuilderConfig1165 b ? b.getUnderwaterMaterial() : c.getUnderMaterial();
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, c.getTopMaterial(), c.getUnderMaterial(), underwater, seaLevel);
+    }
+
+    /**
+     * 1.16 {@code DefaultSurfaceBuilder.apply(..., top, under, underwater, seaLevel)}: top and under blocks a noise-given depth deep over the default
+     * block, the underwater block deep below sea level, ice or the fluid on a bare surface under sea level, sandstone under sand.
+     */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, BlockState topMaterial, BlockState underMaterial, BlockState underwaterMaterial, int seaLevel) {
+        BlockState top = topMaterial;
+        BlockState under = underMaterial;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int depth = -1;
+        int thickness = (int) (noise / 3.0D + 3.0D + random.nextDouble() * 0.25D);
+        int cx = x & 15;
+        int cz = z & 15;
+        for (int y = height; y >= chunk.getMinBuildHeight(); --y) {
+            pos.set(cx, y, cz);
+            BlockState current = chunk.getBlockState(pos);
+            if (current.isAir()) {
+                depth = -1;
+            } else if (current.is(defaultBlock.getBlock())) {
+                if (depth == -1) {
+                    if (thickness <= 0) {
+                        top = Blocks.AIR.defaultBlockState();
+                        under = defaultBlock;
+                    } else if (y >= seaLevel - 4 && y <= seaLevel + 1) {
+                        top = topMaterial;
+                        under = underMaterial;
+                    }
+                    if (y < seaLevel && (top == null || top.isAir())) {
+                        top = biome.coldEnoughToSnow(pos.set(x, y, z)) ? Blocks.ICE.defaultBlockState() : defaultFluid;
+                        pos.set(cx, y, cz);
+                    }
+                    depth = thickness;
+                    if (y >= seaLevel - 1) {
+                        chunk.setBlockState(pos, top, false);
+                    } else if (y < seaLevel - 7 - thickness) {
+                        top = Blocks.AIR.defaultBlockState();
+                        under = defaultBlock;
+                        chunk.setBlockState(pos, underwaterMaterial, false);
+                    } else {
+                        chunk.setBlockState(pos, under, false);
+                    }
+                } else if (depth > 0) {
+                    --depth;
+                    chunk.setBlockState(pos, under, false);
+                    if (depth == 0 && under.is(Blocks.SAND) && thickness > 1) {
+                        depth = random.nextInt(4) + Math.max(0, y - 63);
+                        under = under.is(Blocks.RED_SAND) ? Blocks.RED_SANDSTONE.defaultBlockState() : Blocks.SANDSTONE.defaultBlockState();
+                    }
+                }
+            }
+        }
     }
 
     private static SurfaceBuilderConfig1165 config(Block top, Block under, Block underwater) {

@@ -60,6 +60,8 @@ public final class Registry1182 {
         // biomes: data in 1.21.1, no RegisterEvent; their legacy event goes out at the end, into the 1.19.2 built-in registry stand-in (data pack files)
         TYPES.put(Registries.BIOME, net.minecraft.world.level.biome.Biome.class);
         TYPES.put(WORLD_TYPES, org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class);
+        // Forge 36's surface builder registry: no registry in 1.21.1, only its legacy event (SurfaceBuilders1165)
+        TYPES.put(org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.KEY, org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.class);
         // Keep this key independent of ForgeRegistries.Keys: initializing that nested class reaches
         // LegacyEnchantments.REGISTRY and creates its RegistryBuilder during this late registry
         // event, after NeoForge's NewRegistryEvent has already fired.
@@ -161,6 +163,8 @@ public final class Registry1182 {
             if (worldTypesPosted) return;
             worldTypesPosted = true;
         }
+        // Forge 36's surface builders (no 1.21.1 registry): before the biomes that name them
+        org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.post(modIds);
         postBiomes(modIds);
         ResourceKey key = WORLD_TYPES;
         net.minecraft.core.MappedRegistry<Object> own = new net.minecraft.core.MappedRegistry<>(key, com.mojang.serialization.Lifecycle.stable());
