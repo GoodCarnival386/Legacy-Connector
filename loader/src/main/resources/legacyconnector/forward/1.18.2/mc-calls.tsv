@@ -25,6 +25,10 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment	getRegistryNam
 
 # resources: 1.19 made Resource a record (nothing to close), listResources a map filtered by location, hasResource an Optional
 net/minecraft/server/packs/resources/Resource	close	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	close	(Lnet/minecraft/server/packs/resources/Resource;)V
+org/apache/commons/io/IOUtils	closeQuietly	(Ljava/io/Closeable;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	closeQuietly	(Ljava/io/Closeable;)V
+net/minecraft/server/packs/resources/Resource	getLocation	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	getLocation	(Lnet/minecraft/server/packs/resources/Resource;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/server/packs/resources/Resource	hasMetadata	()Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	hasMetadata	(Lnet/minecraft/server/packs/resources/Resource;)Z
+net/minecraft/server/packs/resources/Resource	getMetadata	(Lnet/minecraft/server/packs/metadata/MetadataSectionSerializer;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	getMetadata	(Lnet/minecraft/server/packs/resources/Resource;Lnet/minecraft/server/packs/metadata/MetadataSectionSerializer;)Ljava/lang/Object;
 net/minecraft/server/packs/resources/ResourceManager	listResources	(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	listResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;
 net/minecraft/server/packs/resources/ResourceManager	hasResource	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	hasResource	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/ResourceLocation;)Z
 

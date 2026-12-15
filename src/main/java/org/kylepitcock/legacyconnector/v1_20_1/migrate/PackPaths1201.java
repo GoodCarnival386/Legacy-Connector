@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
@@ -25,7 +26,18 @@ public final class PackPaths1201 {
     private static final Map<String, String> TAGS = Map.of("block", "blocks", "item", "items", "fluid", "fluids", "entity_type", "entity_types",
             "game_event", "game_events", "function", "functions");
 
+    /**
+     * The location each resource handed out here was asked for by: up to 1.18.2 a {@code Resource} knew its location ({@code getLocation()}), the
+     * 1.19+ class does not. Weak keys (a resource is a pack entry the mod drops after reading); identity, {@code Resource} keeps {@code Object.equals}.
+     */
+    private static final Map<Resource, ResourceLocation> LOCATIONS = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
     private PackPaths1201() {}
+
+    /** The location a resource from {@link #getResource}/{@link #getResourceStack} was asked for by, or null for one that came another way. */
+    public static ResourceLocation locationOf(Resource resource) {
+        return LOCATIONS.get(resource);
+    }
 
     /** A 1.21.1 data path in the 1.20.1 spelling. */
     static String toLegacy(String path) {
@@ -87,9 +99,9 @@ public final class PackPaths1201 {
         ResourceLocation modern = modern(loc);
         if (modern != null) {
             Optional<Resource> found = provider.getResource(modern);
-            if (found.isPresent()) return found;
+            if (found.isPresent()) return remember(found, loc);
         }
-        return provider.getResource(loc);
+        return remember(provider.getResource(loc), loc);
     }
 
     /** {@code ResourceProvider.getResourceOrThrow(location)}: the exception names the location as the mod asked for it. */
@@ -107,9 +119,19 @@ public final class PackPaths1201 {
         ResourceLocation modern = modern(loc);
         if (modern != null) {
             List<Resource> found = manager.getResourceStack(modern);
-            if (!found.isEmpty()) return found;
+            if (!found.isEmpty()) return remember(found, loc);
         }
-        return manager.getResourceStack(loc);
+        return remember(manager.getResourceStack(loc), loc);
+    }
+
+    private static Optional<Resource> remember(Optional<Resource> resource, ResourceLocation loc) {
+        resource.ifPresent(r -> LOCATIONS.put(r, loc));
+        return resource;
+    }
+
+    private static List<Resource> remember(List<Resource> resources, ResourceLocation loc) {
+        for (Resource r : resources) LOCATIONS.put(r, loc);
+        return resources;
     }
 
     public static PackResources.ResourceOutput output(PackType type, PackResources.ResourceOutput out) {

@@ -100,6 +100,20 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void resourceCallsBecomeVirtualCallsAndTheOldMethodsMap() {
+        // 1.16 IResource / 1.18.2 Resource were interfaces, 1.19's Resource is a class: open() was an interface call (IncompatibleClassChangeError)
+        for (String source : new String[] {"1.16.5", "1.17.1", "1.18.2"})
+            assertTrue(StageInterfaces.classesOf(source).contains("net/minecraft/server/packs/resources/Resource"), source);
+        MethodInsnNode open = new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/server/packs/resources/Resource", "open", "()Ljava/io/InputStream;", true);
+        assertEquals(1, StageInterfaces.apply(classWith(open), "1.16.5"));
+        assertEquals(Opcodes.INVOKEVIRTUAL, open.getOpcode());
+        assertFalse(open.itf);
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        assertEquals("open", t.members.get("net/minecraft/server/packs/resources/Resource.getInputStream()Ljava/io/InputStream;"));
+        assertEquals("sourcePackId", t.members.get("net/minecraft/server/packs/resources/Resource.getSourceName()Ljava/lang/String;"));
+    }
+
+    @Test
     void mutableComponentCallsBecomeVirtualCalls() {
         assertTrue(StageInterfaces.classesOf("1.18.2").contains("net/minecraft/network/chat/MutableComponent"));
         assertTrue(StageInterfaces.classesOf("1.19.2").isEmpty());

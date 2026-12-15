@@ -1,2 +1,4 @@
 # Interfaces of 1.18.2 that are classes from 1.19 on: calls on them get invokevirtual (StageInterfaces.applyClasses). Host names.
 net/minecraft/network/chat/MutableComponent
+# 1.19 made Resource a class (a pack entry: open(), sourcePackId(), metadata()); 1.16 IResource and 1.18.2 Resource were interfaces
+net/minecraft/server/packs/resources/Resource
