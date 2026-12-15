@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-183 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+184 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (30)
 
@@ -142,7 +142,7 @@ How they behave:
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first). |
 | `legacyconnector.worldgen.lanes1122` | int | `0` | runtime | Instances of a 1.12.2 mod dimension's chunk generator that build terrain (generateChunk) in parallel: 0 = half the cores (at most 8), 1 = one instance for everything, as before. A dimension uses them only when its first generation's check builds 64 test chunks the same on one instance and on several at once (a generator that keeps chunk state on shared objects, such as biomes, stays on one). Population stays on the dimension's first instance, in order. |
 
-### Compat (23)
+### Compat (24)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -164,6 +164,7 @@ How they behave:
 | `legacyconnector.mc125` | string | `unset` | loader | true or false: 1.2.5 hosting on or off, wins over the config key. |
 | `legacyconnector.mc172` | string | `unset` | loader | true or false: 1.7.2 hosting on or off, wins over the config key. |
 | `legacyconnector.modernStructures` | toggle | `true` | runtime | false: legacy structure generators keep their 1.7.10 placement instead of becoming modern structure types. |
+| `legacyconnector.nativeCrossCalls` | toggle | `true` | both | false: native 1.21.1 mods' calls into classes of hosted 1.12.2 and 1.7.10 jars are left as they are (they fail where the two releases' game types differ); true converts the game objects at those calls. |
 | `legacyconnector.render.fixedFunction` | toggle | `true` | runtime | false: legacy geometry keeps the modern render types' own alpha cutoff and fog (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters). |
 | `legacyconnector.sideBySideLibraries` | string | `unset` | loader | true or false: side-by-side library versions on or off, wins over the config key. |
 | `legacyconnector.standins` | toggle | `true` | loader | Toggle: the stand-in mods embedded in the distributable jar (false turns them all off). |

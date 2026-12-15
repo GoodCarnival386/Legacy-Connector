@@ -224,6 +224,35 @@ public final class CrossVersionFit {
         return result;
     }
 
+    /**
+     * The classes of hosted legacy jars (1.20.1 ones excluded: they are translated in place, so a native mod links to them as they are) that a native
+     * 1.21.1 mod may call, by family ({@link NativeCrossCalls}). Unlike {@link #compute}, one legacy family is enough. A class two families hold, or one in
+     * a package a native jar also defines ({@code natives}: such packages are relocated in the legacy jars, and the native mod's own copy answers), is left
+     * out. Nothing is judged for fit: whether the native mod's calls link is found out when they are linked.
+     */
+    public static Result forNative(List<LegacyJar> jars, Set<String> nativePackages) {
+        Map<String, LegacyVersion> owners = new HashMap<>();
+        Map<String, LegacyJar> jarOf = new HashMap<>();
+        Set<String> shared = new HashSet<>();
+        for (LegacyJar j : jars) {
+            if (j.version == null || j.version.family() == LegacyVersion.V1_20_1) continue;
+            LegacyVersion family = j.version.family();
+            for (String c : classNames(j)) {
+                int slash = c.lastIndexOf('/');
+                if (slash > 0 && nativePackages.contains(c.substring(0, slash))) continue;
+                LegacyVersion had = owners.putIfAbsent(c, family);
+                if (had == null) jarOf.put(c, j);
+                else if (had != family) shared.add(c);
+            }
+        }
+        for (String c : shared) {
+            owners.remove(c);
+            jarOf.remove(c);
+        }
+        if (owners.isEmpty()) return Result.NONE;
+        return new Result(Set.of(), owners, List.of(), Set.of(), new Classes(jarOf), Map.of());
+    }
+
     private static List<String> classNames(LegacyJar j) {
         List<String> out = new ArrayList<>();
         try (ZipFile zip = new ZipFile(j.existing().toFile())) {
