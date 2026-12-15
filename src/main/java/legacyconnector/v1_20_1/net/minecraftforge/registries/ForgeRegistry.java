@@ -51,16 +51,18 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     // Forge's ForgeRegistry declares the queries itself: mixins that shadow or inject into them (getValues, getKey, isEmpty) look for them in this class
     public boolean containsKey(ResourceLocation k) {
+        if (mcc$visible() != null) return getValue(k) != null;
         Registry<V> r = mcc$registryOrNull();
         return r != null && r.containsKey(k);
     }
 
     public boolean containsValue(V value) {
         Registry<V> r = mcc$registryOrNull();
-        return r != null && r.getKey(value) != null && r.containsKey(r.getKey(value));
+        return r != null && r.getKey(value) != null && r.containsKey(r.getKey(value)) && (mcc$visible() == null || mcc$visible().test(value));
     }
 
     public boolean isEmpty() {
+        if (mcc$visible() != null) return getValues().isEmpty();
         Registry<V> r = mcc$registryOrNull();
         return r == null || r.keySet().isEmpty();
     }
@@ -68,6 +70,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     public V getValue(ResourceLocation k) {
         Registry<V> r = mcc$registryOrNull();
         V v = r == null ? null : r.get(k);
+        if (v != null && mcc$visible() != null && !mcc$visible().test(v)) return null;
         if (v == null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
             // a vanilla or native enchantment: data-driven in 1.21.1, read from the registries of the running reload (recipes parse before any server exists)
             @SuppressWarnings("unchecked")
@@ -97,18 +100,24 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     public Set<ResourceLocation> getKeys() {
         Registry<V> r = mcc$registryOrNull();
-        return r == null ? Set.of() : Collections.unmodifiableSet(r.keySet());
+        if (r == null) return Set.of();
+        if (mcc$visible() == null) return Collections.unmodifiableSet(r.keySet());
+        Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
+        for (var e : r.entrySet()) if (mcc$visible().test(e.getValue())) out.add(e.getKey().location());
+        return Collections.unmodifiableSet(out);
     }
 
     public Collection<V> getValues() {
         Registry<V> r = mcc$registryOrNull();
-        return r == null ? java.util.List.of() : r.stream().collect(Collectors.toList());
+        if (r == null) return java.util.List.of();
+        java.util.function.Predicate<Object> visible = mcc$visible();
+        return visible == null ? r.stream().collect(Collectors.toList()) : r.stream().filter(visible).collect(Collectors.toList());
     }
 
     public Set<Map.Entry<ResourceKey<V>, V>> getEntries() {
         Registry<V> r = mcc$registryOrNull();
         Map<ResourceKey<V>, V> out = new LinkedHashMap<>();
-        if (r != null) for (var e : r.entrySet()) out.put(e.getKey(), e.getValue());
+        if (r != null) for (var e : r.entrySet()) if (mcc$visible() == null || mcc$visible().test(e.getValue())) out.put(e.getKey(), e.getValue());
         return Collections.unmodifiableSet(out.entrySet());
     }
 
@@ -131,6 +140,14 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     public Iterator<V> iterator() {
         return getValues().iterator();
+    }
+
+    /**
+     * The entries this legacy registry holds, or null for all of the 1.21.1 registry: a legacy registry narrower than the registry it lives in (Forge
+     * 1.18.2's {@code STRUCTURE_FEATURES} in 1.21.1's structure type registry). The queries apply it here, in the methods mods' mixins target.
+     */
+    protected java.util.function.Predicate<Object> mcc$visible() {
+        return null;
     }
 
     /** The registry's key, also while a data-driven registry has no world to answer from. */
