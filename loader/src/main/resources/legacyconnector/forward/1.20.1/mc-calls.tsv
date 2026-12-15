@@ -1515,3 +1515,7 @@ net/minecraft/network/FriendlyByteBuf	readGameProfile	()Lcom/mojang/authlib/Game
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
 com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	=args	0,1,false	(Ljava/lang/String;Lcom/mojang/serialization/Codec;Z)V
+net/minecraft/world/level/block/FallingBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	LegacyFallingBlock	create
+java/lang/Class	getAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	ModAnnotationCompat	getAnnotation	(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
+java/lang/Class	getDeclaredAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	ModAnnotationCompat	getDeclaredAnnotation	(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
+java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isAnnotationPresent	(Ljava/lang/Class;Ljava/lang/Class;)Z

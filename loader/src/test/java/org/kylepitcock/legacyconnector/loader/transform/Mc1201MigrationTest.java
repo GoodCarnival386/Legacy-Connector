@@ -402,6 +402,54 @@ class Mc1201MigrationTest implements Opcodes {
         for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
     }
 
+    /** LibX: {@code getClass().getAnnotation(Mod.class)} on a translated mod class goes to the helper that also asks the generated entry class. */
+    @Test
+    void annotationLookupsGoThroughTheModEntryHelper() {
+        ClassNode c = cls("test/ModX", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "mod", "()Ljava/lang/annotation/Annotation;");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(org.objectweb.asm.Type.getObjectType("net/neoforged/fml/common/Mod")));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "java/lang/Class", "getAnnotation", "(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(c);
+        MethodInsnNode call = find(m, MIGRATE + "ModAnnotationCompat", "getAnnotation");
+        assertNotNull(call);
+        assertEquals(INVOKESTATIC, call.getOpcode());
+        assertEquals("(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;", call.desc);
+    }
+
+    /**
+     * {@code new FallingBlock(props)}: abstract in 1.21.1 (InstantiationError, Ad Astra's moon sand became a stand-in); built through the layer's concrete
+     * falling block. A mod subclass's super call keeps FallingBlock's own constructor.
+     */
+    @Test
+    void plainFallingBlockIsBuiltByTheLayersConcreteOne() {
+        String falling = "net/minecraft/world/level/block/FallingBlock";
+        String props = "net/minecraft/world/level/block/state/BlockBehaviour$Properties";
+        ClassNode c = cls("test/Sand", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "make", "(L" + props + ";)L" + falling + ";");
+        m.instructions.add(new TypeInsnNode(NEW, falling));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, falling, "<init>", "(L" + props + ";)V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        ClassNode sub = cls("test/ModSand", falling);
+        MethodNode init = method(sub, ACC_PUBLIC, "<init>", "(L" + props + ";)V");
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, falling, "<init>", "(L" + props + ";)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+
+        assertEquals(1, apply(c).constructors);
+        apply(sub);
+
+        MethodInsnNode factory = find(m, MIGRATE + "LegacyFallingBlock", "create");
+        assertNotNull(factory);
+        assertEquals("(L" + props + ";)L" + falling + ";", factory.desc);
+        assertNotNull(find(init, falling, "<init>"), "the subclass's super call stays");
+    }
+
     @Test
     void mobBucketConstructorBecomesLegacyFactoryCall() {
         String mobBucket = "net/minecraft/world/item/MobBucketItem";
