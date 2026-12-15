@@ -125,6 +125,7 @@
     "TranslatableArgumentsMixin",
     "TranslatablePrintfMixin",
     "MappedRegistryLazyViewMixin",
+    "MappedRegistryNullTagMixin",
     "ItemStackOversizedResultMixin",
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
