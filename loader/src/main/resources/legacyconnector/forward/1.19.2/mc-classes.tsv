@@ -94,3 +94,5 @@ net/minecraft/world/item/Wearable	org/kylepitcock/legacyconnector/v1_19_2/migrat
 # 1.19.2 AbstractPackResources(File) with getResource(String)/hasResource(String): mod packs (a data pack made in code) extend the stand-in, which answers 1.21.1's pack methods from those
 net/minecraft/server/packs/AbstractPackResources	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAbstractPackResources1192	hand
 net/neoforged/neoforge/common/crafting/MultiItemValue	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMultiItemValue1192	hand
+# 1.19.3: an option's tooltip is a TooltipSupplier; 1.19.2's TooltipSupplierFactory was a Function<Minecraft, TooltipSupplier> (v1_19_2/client/OptionTooltips1192)
+net/minecraft/client/OptionInstance$TooltipSupplierFactory	java/util/function/Function	hand

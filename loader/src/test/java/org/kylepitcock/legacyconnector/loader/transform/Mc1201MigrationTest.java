@@ -3070,6 +3070,38 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(L" + pool + ";)Ljava/util/List;", call.desc);
     }
 
+    /** ATM8 client run 2: a 1.19.2 option built with the tooltip factory of noTooltip() (Farsight's render distance) goes through OptionTooltips1192. */
+    @Test
+    void optionWithA1192TooltipFactoryIsBuiltByTheHelper() {
+        String o = "net/minecraft/client/OptionInstance";
+        String f = "Ljava/util/function/Function;";
+        String ctor = "(Ljava/lang/String;" + f + "L" + o + "$CaptionBasedToString;L" + o + "$ValueSet;Ljava/lang/Object;Ljava/util/function/Consumer;)V";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Options";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "make", "()Ljava/lang/Object;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, o));
+        m.instructions.add(new InsnNode(Opcodes.DUP));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("options.renderDistance"));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, o, "noTooltip", "()" + f, false));
+        for (int i = 0; i < 4; i++) m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, o, "<init>", ctor, false));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 8;
+        m.maxLocals = 0;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/client/OptionTooltips1192";
+        List<String> calls = java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode)
+                .map(i -> ((MethodInsnNode) i).owner + "." + ((MethodInsnNode) i).name).toList();
+        assertEquals(List.of(helper + ".noTooltip", helper + ".create"), calls);
+        assertTrue(java.util.Arrays.stream(m.instructions.toArray()).noneMatch(i -> i.getOpcode() == Opcodes.NEW), "the NEW is gone");
+    }
+
     /** ATM8 run 97: a 1.19.2 mod adds blocks to a vanilla advancement's block predicate through its public fields; the reads and the write go to helpers. */
     @Test
     void advancementPredicateFieldsOf1192GoThroughTheLiveHelpers() {
