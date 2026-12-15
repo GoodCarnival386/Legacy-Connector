@@ -1209,4 +1209,9 @@ public final class MiscCompat {
             org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
                     texture.getNamespace(), "RealmsPlayerScreen.OPTIONS_BACKGROUND", "1.21.1 realms screens draw the shared menu background; " + texture + " is not shown");
     }
+
+    /** 1.20.1's {@code ConcretePowderBlock.concrete} (the state the powder turns into in water): 1.21.1 keeps the Block, whose default state 1.20.1 stored. */
+    public static net.minecraft.world.level.block.state.BlockState concretePowderSolid(net.minecraft.world.level.block.ConcretePowderBlock block) {
+        return block.concrete.defaultBlockState();
+    }
 }

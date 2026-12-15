@@ -1538,3 +1538,5 @@ java/lang/Class	getDeclaredAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/A
 java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isAnnotationPresent	(Ljava/lang/Class;Ljava/lang/Class;)Z
 # WolfModel.createBodyLayer() is gone in 1.21.1 (createMeshDefinition(CubeDeformation)); the helper builds the same 64x32 layer
 net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/model/geom/builders/LayerDefinition;	ClientCompat	wolfBodyLayer
+# ConcretePowderBlock.concrete: the solid BlockState in 1.20.1, the Block in 1.21.1 (Create reads it through an accessor for its washing recipes)
+net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-

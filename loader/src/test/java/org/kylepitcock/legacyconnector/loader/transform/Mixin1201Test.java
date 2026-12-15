@@ -468,6 +468,36 @@ class Mixin1201Test implements Opcodes {
         assertEquals(List.of("static Round6Compat.lootPoolEntries", "static Round6Compat.setLootPoolEntries"), code);
     }
 
+    /** Create's {@code @Accessor("concrete") BlockState create$getConcrete()}: the field is a Block in 1.21.1; the call goes to the helper (its default state). */
+    @Test
+    void theConcretePowderAccessorReadsTheSolidStateFromTheBlock() {
+        String powder = "net/minecraft/world/level/block/ConcretePowderBlock";
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        ClassNode accessor = mixin("m/ConcretePowderBlockAccessor", powder);
+        accessor.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "create$getConcrete", "()" + state, null, null);
+        AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        acc.values = new ArrayList<>(List.of("value", "concrete"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(acc));
+        accessor.methods.add(get);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(accessor, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+
+        ClassNode caller = new ClassNode();
+        caller.name = "m/Washing";
+        MethodNode m = new MethodNode(ACC_STATIC, "solid", "(Ljava/lang/Object;)" + state, null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/ConcretePowderBlockAccessor"));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/ConcretePowderBlockAccessor", "create$getConcrete", "()" + state, true));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        caller.methods.add(m);
+        Mixin1201.redirectStandIns(List.of(caller), st);
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) call = c;
+        assertEquals("concretePowderSolid", call.name);
+        assertEquals("(L" + powder + ";)" + state, call.desc);
+    }
+
     @Test
     void nonMixinJsonIsLeftAlone() {
         String json = "{\"package\":\"x\",\"name\":\"y\"}";
