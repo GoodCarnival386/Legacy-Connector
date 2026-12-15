@@ -50,7 +50,10 @@ public final class RegisterOrder1201 {
     private static final List<Late> LATE = new ArrayList<>();
     private static boolean blocksSeen, released;
     /** Handlers that had the block event and wait for the world generation events; delivered once the item event is through. */
-    private static final List<Consumer<Event>> DATA_PENDING = new ArrayList<>();
+    private static final List<Pending> DATA_PENDING = new ArrayList<>();
+
+    /** A handler waiting for the world generation events, with the mod that was active when it had the block event (the one it runs as). */
+    private record Pending(Consumer<Event> handler, net.neoforged.fml.ModContainer container) {}
     private static boolean itemsSeen, dataReleased;
 
     /**
@@ -92,7 +95,7 @@ public final class RegisterOrder1201 {
             ResourceKey<? extends Registry<?>> key = re.getRegistryKey();
             List<Held> release = null;
             List<Late> late = null;
-            List<Consumer<Event>> data = null;
+            List<Pending> data = null;
             boolean dataNow = false;
             synchronized (LOCK) {
                 if (!blocksSeen && AFTER_BLOCKS_IN_FORGE.contains(key)) {
@@ -110,7 +113,7 @@ public final class RegisterOrder1201 {
                 }
                 if (key.equals(Registries.BLOCK)) {
                     if (dataReleased) dataNow = true;   // a handler that has the block event after the others had theirs: right after it
-                    else if (!DATA_PENDING.contains(self)) DATA_PENDING.add(self);
+                    else if (DATA_PENDING.stream().noneMatch(p -> p.handler() == self)) DATA_PENDING.add(new Pending(self, activeContainer()));
                 } else if (key.equals(Registries.ITEM)) {
                     itemsSeen = true;
                 } else if (itemsSeen && !dataReleased) {
@@ -121,13 +124,32 @@ public final class RegisterOrder1201 {
             }
             if (late != null) rerun(late);
             if (release != null) release(release);
-            if (data != null) {
-                List<RegisterEvent> events = dataEvents();
-                for (Consumer<Event> handler : data) for (RegisterEvent e : events) handler.accept(e);
-            }
+            if (data != null) deliverData(data);
             listener.accept(event);
             if (dataNow) for (RegisterEvent e : dataEvents()) self.accept(e);
         };
+    }
+
+    /**
+     * The world generation events for the handlers that waited for them, each with its own mod active (they come while another mod's handler has the
+     * current event; a handler registers under the active mod, as at its own block event).
+     */
+    private static void deliverData(List<Pending> data) {
+        List<RegisterEvent> events = dataEvents();
+        if (!events.isEmpty()) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").info("1.19.2 world generation register events ({}) go to {} translated handler(s), after the block and item events",
+                    events.size(), data.size());
+        }
+        net.neoforged.fml.ModLoadingContext context = net.neoforged.fml.ModLoadingContext.get();
+        net.neoforged.fml.ModContainer before = activeContainer();
+        for (Pending p : data) {
+            try {
+                if (p.container() != null) context.setActiveContainer(p.container());
+                for (RegisterEvent e : events) p.handler().accept(e);
+            } finally {
+                if (p.container() != null) context.setActiveContainer(before);
+            }
+        }
     }
 
     private static volatile List<RegisterEvent> dataEvents;
