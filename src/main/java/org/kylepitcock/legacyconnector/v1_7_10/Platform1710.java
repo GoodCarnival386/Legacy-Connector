@@ -429,6 +429,7 @@ public final class Platform1710 implements LegacyPlatform {
     public void afterPostInit() {
         org.kylepitcock.legacyconnector.v1_7_10.bridge.PotionBridge.flush();
         BlockBridge.registerImplicit();
+        BlockBridge.flushPendingOreTwins();
         BlockBridge.registerNamedTwins(); // the generators have said what their ores replace
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.registerImplicit();
         injectObjectHolders();

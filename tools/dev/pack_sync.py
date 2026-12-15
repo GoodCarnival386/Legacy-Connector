@@ -70,6 +70,8 @@ def main():
     wanted = {}
     for jar in sorted(src_root.rglob("*.jar")):
         rel = jar.relative_to(src_root)
+        if jar.name.lower().startswith("legacyconnector-"):
+            continue  # a pack set up for the layer has its own copy of it: the run brings the build under test
         if len(rel.parts) == 1 and a.mc and not is_neoforge(jar):
             rel = Path(a.mc) / rel
         wanted[rel.as_posix()] = jar

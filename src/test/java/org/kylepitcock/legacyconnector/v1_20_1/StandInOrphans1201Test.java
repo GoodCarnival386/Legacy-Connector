@@ -34,4 +34,15 @@ class StandInOrphans1201Test {
         StandInOrphans1201.end(outer, true);
         assertTrue(StandInOrphans1201.orphan(inner));
     }
+
+    @Test
+    void objectsOfAFailedModAreItsOrphans() {
+        Object failedOne = new Object(), healthyOne = new Object(), unknown = new Object();
+        StandInOrphans1201.noteOwner(failedOne, "brokenmod");
+        StandInOrphans1201.noteOwner(healthyOne, "finemod");
+        java.util.Set<String> failed = java.util.Set.of("brokenmod");
+        assertTrue(StandInOrphans1201.ofFailedMod(failedOne, failed));
+        assertFalse(StandInOrphans1201.ofFailedMod(healthyOne, failed));
+        assertFalse(StandInOrphans1201.ofFailedMod(unknown, failed));
+    }
 }

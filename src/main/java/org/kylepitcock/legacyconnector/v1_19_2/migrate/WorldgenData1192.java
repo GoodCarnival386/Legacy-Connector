@@ -83,6 +83,14 @@ public final class WorldgenData1192 {
         });
     }
 
+    /** What mods registered in code into a data driven registry (other than features), by id (1.17 structures get their structure sets from it). */
+    public static synchronized Map<ResourceLocation, Object> recorded(ResourceKey<? extends Registry<?>> registry) {
+        Map<ResourceLocation, Object> out = new LinkedHashMap<>();
+        Map<ResourceLocation, Other> of = OTHER.get(registry.location());
+        if (of != null) of.forEach((id, o) -> out.put(id, o.value()));
+        return out;
+    }
+
     /** The data pack files of everything recorded so far. */
     static synchronized void files(Map<String, Supplier<byte[]>> out) {
         for (var e : CONFIGURED.entrySet()) {

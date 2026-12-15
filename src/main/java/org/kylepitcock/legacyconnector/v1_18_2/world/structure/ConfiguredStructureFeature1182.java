@@ -33,7 +33,8 @@ public class ConfiguredStructureFeature1182<C extends FeatureConfiguration> exte
         this(feature, config, new StructureSettings(biomes, spawnOverrides, feature.step(), adaptNoise ? TerrainAdjustment.BEARD_THIN : TerrainAdjustment.NONE));
     }
 
-    ConfiguredStructureFeature1182(StructureFeature1182<C> feature, C config, StructureSettings settings) {
+    /** The structure as decoded from data (a subclass's codec makes its own: 1.17's ConfiguredStructureFeature1171). */
+    protected ConfiguredStructureFeature1182(StructureFeature1182<C> feature, C config, StructureSettings settings) {
         super(settings);
         this.feature = feature;
         this.config = config;

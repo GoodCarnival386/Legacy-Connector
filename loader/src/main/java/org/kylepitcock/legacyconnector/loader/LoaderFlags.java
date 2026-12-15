@@ -19,6 +19,7 @@ public enum LoaderFlags {
     CROSS_VERSION_MODS("legacyconnector.crossVersionMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: family:modId pairs, mods of another legacy version whose API the family's mods link to (they count as loaded for them)."),
     AUDIT("legacyconnector.audit", Type.TOGGLE, "true", Category.DEBUG, "Toggle: the translation-time audit of each legacy jar against the shim's liveness index (report section and logs/legacyconnector-audit.json); false skips it."),
     CROSS_VERSION("legacyconnector.crossVersion", Type.TOGGLE, "true", Category.COMPAT, "false turns off the bridge between legacy versions: calls from one version's mods into another version's classes (game objects converted), the shared ore dictionary and inter-mod messages, and other-version mods whose API links counting as loaded."),
+    NATIVE_CROSS_CALLS("legacyconnector.nativeCrossCalls", Type.TOGGLE, "true", Category.COMPAT, "false: native 1.21.1 mods' calls into classes of hosted 1.12.2 and 1.7.10 jars are left as they are (they fail where the two releases' game types differ); true converts the game objects at those calls."),
     PRESENT_LEGACY_MODS("legacyconnector.presentLegacyMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the legacy mods and APIs present in the pack."),
     /** Set by the loader: packages of the legacy APIs found in the jars. */
     LEGACY_API_PACKAGES("legacyconnector.legacyApiPackages", Type.STRING, "", Category.INTERNAL, "Set by the loader: packages of the legacy APIs found in the jars."),
@@ -30,6 +31,8 @@ public enum LoaderFlags {
     COREMOD_MIXIN_REQUESTS("legacyconnector.coremodMixinRequests", Type.PATH, "unset", Category.INTERNAL, "Set by the loader: current-run original coremod mixin requests."),
     /** Set by the loader: ids of the 1.20.1 mods translated in place. */
     FORGE1201_MODS("legacyconnector.forge1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the 1.20.1 mods translated in place."),
+    /** Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2). */
+    FORGE1201_SOURCES("legacyconnector.forge1201.sources", Type.STRING, "", Category.INTERNAL, "Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2)."),
     /** Set by the loader: mods with missing dependencies (shown in the load report). */
     MISSING_DEPENDENCIES("legacyconnector.missingDependencies", Type.STRING, "", Category.INTERNAL, "Set by the loader: mods with missing dependencies (shown in the load report)."),
     /** Set by the loader to true once a 1.2.5 jar is hosted. */
@@ -47,6 +50,8 @@ public enum LoaderFlags {
     /** true or false: 1.2.5 hosting on or off, wins over the config key. */
     MC1112("legacyconnector.mc1112", Type.STRING, "unset", Category.COMPAT, "true or false: 1.11.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key."),
     /** true or false: 1.19.2 source-version handling on or off, wins over the config key. */
+    MC1165("legacyconnector.mc1165", Type.STRING, "unset", Category.COMPAT, "true or false: 1.16.5 source-version handling on or off (off: Forge 1.16.5 jars are not taken), wins over the config key."),
+    MC1171("legacyconnector.mc1171", Type.STRING, "unset", Category.COMPAT, "true or false: 1.17.1 source-version handling on or off (off: such jars are translated as if they were 1.18.2 jars), wins over the config key."),
     MC1182("legacyconnector.mc1182", Type.STRING, "unset", Category.COMPAT, "true or false: 1.18.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 or 1.19.2 jars), wins over the config key."),
     MC1192("legacyconnector.mc1192", Type.STRING, "unset", Category.COMPAT, "true or false: 1.19.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 jars), wins over the config key."),
     /** true or false: 1.7.2 hosting on or off, wins over the config key. */

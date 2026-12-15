@@ -38,8 +38,13 @@ public final class RegistryNames1182 {
             try {
                 Method m = type.getMethod("getRegistryName");
                 if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != ResourceLocation.class) return Optional.empty();
+                // the layer's own method of a former ForgeRegistryEntry subclass calls back here; an interface default never answered for an entry
+                // on Forge 40 (the entry's inherited method won) and may ask another object of the mod, which asks the entry: neither is the class's own
+                if (m.isSynthetic() || m.getDeclaringClass().isInterface()) return Optional.empty();
                 return Optional.of(m);
-            } catch (NoSuchMethodException | SecurityException e) {
+            } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
+                // getMethod resolves every public method's signature: a block with a client-only method (a RenderType getter) cannot be
+                // looked at on a dedicated server ("Attempted to load class ... for invalid dist"); it has no own getRegistryName for us then
                 return Optional.empty();
             }
         }

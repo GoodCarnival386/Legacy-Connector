@@ -19,6 +19,8 @@ public final class Buses1182 {
 
     private Buses1182() {}
 
+    private static final java.util.Set<String> STACKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** {@code event} makes a fresh event per mod (a handler may cancel or fill it). */
     public static void postEach(Collection<String> modIds, Supplier<? extends Event> event, String what) {
         ModLoadingContext context = ModLoadingContext.get();
@@ -35,7 +37,9 @@ public final class Buses1182 {
                     c.getEventBus().post(event.get());
                 } catch (RuntimeException | LinkageError ex) {
                     failed = true;
-                    LOG.warn("{} failed in its {} handler: {}", id, what, ex.toString());
+                    // the stack once per mod (a mod fails in every registry's event the same way): which of its classes or which layer call broke
+                    if (STACKED.add(id)) LOG.warn("{} failed in its {} handler", id, what, ex);
+                    else LOG.warn("{} failed in its {} handler: {}", id, what, ex.toString());
                 } finally {
                     failed |= org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.failed().containsKey(id);
                     org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, failed);

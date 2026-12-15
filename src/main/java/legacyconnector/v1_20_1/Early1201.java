@@ -88,6 +88,10 @@ public final class Early1201 {
     public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
         if (Reflect1201.isAdapter(method)) {
+            String missing = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.missingSymbol(method);
+            if (missing != null) {
+                throw new java.lang.reflect.InvocationTargetException(org.kylepitcock.legacyconnector.v1_20_1.migrate.SoftLink1201Runtime.unresolved(missing));
+            }
             Object[] all = new Object[(args == null ? 0 : args.length) + 1];
             all[0] = target;
             if (args != null) System.arraycopy(args, 0, all, 1, args.length);

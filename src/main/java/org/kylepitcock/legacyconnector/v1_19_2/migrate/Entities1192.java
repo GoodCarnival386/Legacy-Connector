@@ -54,11 +54,12 @@ public final class Entities1192 {
         return ArmorCompat.properties(material, armorType(slot), props);
     }
 
-    /** {@code material.getDefenseForSlot(slot)}. */
-    /** {@code ArmorItem.slot} (1.19.2's protected field, the piece's slot; 1.19.4 holds the armor type instead). */
+    /** An armor item's {@code slot} field (protected until 1.19.4, read by subclasses): the slot of its 1.21.1 armor type. */
     public static EquipmentSlot armorSlot(ArmorItem item) {
         return item.getEquipmentSlot();
     }
+
+    /** {@code material.getDefenseForSlot(slot)}. */
 
     public static int defenseForSlot(LegacyArmorMaterial material, EquipmentSlot slot) {
         return material.getDefenseForType(armorType(slot));

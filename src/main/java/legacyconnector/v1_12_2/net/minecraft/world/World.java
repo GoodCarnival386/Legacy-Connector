@@ -1414,7 +1414,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void markChunkDirty(BlockPos pos, TileEntity te) {
         Level live = mcc$liveLevel();
-        if (live != null) live.blockEntityChanged(modern(pos));
+        if (live != null) org.kylepitcock.legacyconnector.core.ChunkSaveMarks.markIfLoaded(live, modern(pos)); // 1.12.2: loaded chunks only, never waits
     }
 
     public void notifyNeighborsOfStateChange(BlockPos pos, Block blockType, boolean updateObservers) {
@@ -1728,6 +1728,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             var origin = falling.blockPosition();
             if (sl.getBlockState(origin).is(fallState.getBlock())) sl.removeBlock(origin, false);
         }
+        org.kylepitcock.legacyconnector.core.worldgen.GenerationTraders.deferTrades(acc(), modern);
         boolean added = acc().addFreshEntity(modern);
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(added ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) {

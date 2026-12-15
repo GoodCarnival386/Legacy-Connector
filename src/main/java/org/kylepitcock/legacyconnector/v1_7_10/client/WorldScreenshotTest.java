@@ -612,12 +612,16 @@ public final class WorldScreenshotTest {
         java.util.Set<String> mods1201 = org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds();
         java.util.Set<String> skip = new java.util.HashSet<>(java.util.Arrays.asList(Flags.SHOT_SKIP.get("").split(",")));
         skip.remove("");
+        java.util.Set<String> skipBlocks = new java.util.HashSet<>(java.util.Arrays.asList(Flags.SHOT_SKIP_BLOCKS.get("").split(",")));
         if (!mods1201.isEmpty()) {
             Map<String, List<ResourceLocation>> all = new LinkedHashMap<>();
             for (var e : inIdOrder(BuiltInRegistries.BLOCK)) {
                 ResourceLocation id = e.getKey().location();
                 if (!mods1201.contains(id.getNamespace()) || e.getValue().defaultBlockState().isAir()) continue;
-                if (skip.contains(id.getNamespace()) || skip.contains(id.toString())) continue;
+                // a block without an item is technical (a mod's render or placeholder block, a fluid's block): only the mod's own code places it, with the
+                // data its block entity needs; set bare, a mod's render block crashed the server on its first update packet (a null list it fills on use)
+                if (e.getValue().asItem() == net.minecraft.world.item.Items.AIR) continue;
+                if (skip.contains(id.getNamespace()) || skipBlocks.contains(id.getNamespace()) || skip.contains(id.toString())) continue;
                 if (!modsProp.isEmpty() && !java.util.Arrays.asList(modsProp.split(",")).contains(id.getNamespace())) continue;
                 if (!onlyBlocks.isEmpty() && !onlyBlocks.contains(id.toString())) continue;
                 all.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
@@ -626,6 +630,8 @@ public final class WorldScreenshotTest {
             LOG.info("Forge 1.20.1 mods with blocks to show: {} of {}", all.size(), mods1201.size());
         }
         add(command("gamemode creative"), command("tp @s 0 200 0"), settle(60, 5, 600), look(0f, 20f), settle(10, 2, 200), shot("hud_creative"));
+        // the held item (a pack's starting kit) covered part of every later shot: the hand is not drawn from here on
+        add(run(mc -> mc.gameRenderer.setRenderHand(false)));
         for (var entry : blocks.entrySet()) {
             List<ResourceLocation> ids = entry.getValue();
             for (int start = 0, part = 0; start < Math.min(ids.size(), perModBlocks); start += 12, part++) {
@@ -667,6 +673,7 @@ public final class WorldScreenshotTest {
                         }));
             }
         }
+        queueStands(items.keySet(), intProp(Flags.SHOT_STANDS_PER_MOD, 6));
         add(run(mc -> {
             flushShots();
             LOG.info("Screenshot test finished");
@@ -1081,9 +1088,167 @@ public final class WorldScreenshotTest {
         conn.sendCommand("setblock " + x + " " + y + " " + z + " minecraft:chest[facing=north,type=left]");
         conn.sendCommand("setblock " + (x + 1) + " " + y + " " + z + " minecraft:chest[facing=north,type=right]");
         LOG.info("Chest items: {}", ids);
-        for (int i = 0; i < ids.size(); i++) {
-            conn.sendCommand("item replace block " + (x + 1 - i / 27) + " " + y + " " + z + " container." + (i % 27) + " with " + ids.get(i) + " 1");
+        // the creative tab's stack of each item, as for the armor stands (a bare one of an item built from stack data shows nothing or a missing model)
+        Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> listed = tabStacks(mc);
+        var server = mc.getSingleplayerServer();
+        var dimension = mc.player.level().dimension();
+        if (server == null) return;
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            if (level == null) return;
+            for (int i = 0; i < ids.size(); i++) {
+                var item = BuiltInRegistries.ITEM.get(ids.get(i));
+                var stack = listed.containsKey(item) ? listed.get(item).copyWithCount(1) : new net.minecraft.world.item.ItemStack(item);
+                if (level.getBlockEntity(new BlockPos(x + 1 - i / 27, y, z)) instanceof net.minecraft.world.Container chest) chest.setItem(i % 27, stack);
+            }
+        });
+    }
+
+    /**
+     * Armor stand shots: a row of stands wearing a mod's armor and holding its tools, weapons and shields, seen from the front with the GUI hidden. The
+     * chest shots only show inventory icons; this shows the armor layers and the third-person (held) item models. East of the item chest.
+     */
+    private static final int STANDS_X = 40, STANDS_Y = 230, STANDS_Z = 0;
+
+    /** Where an item goes on a stand; {@code NONE} items are not shown. */
+    enum StandSlot { HEAD, CHEST, LEGS, FEET, MAIN_HAND, OFF_HAND, NONE }
+
+    private static final StandSlot[] ARMOR_SLOTS = {StandSlot.HEAD, StandSlot.CHEST, StandSlot.LEGS, StandSlot.FEET};
+
+    /**
+     * The stands of one mod, at most {@code max}: each piece of armor goes on the first stand whose slot is still free (sets registered helmet to boots end up
+     * on one stand), main-hand and off-hand items one per stand in order. Each stand is {@code [head, chest, legs, feet, main hand, off hand]}, null = empty.
+     */
+    static <T> List<List<T>> planStands(List<T> items, java.util.function.Function<T, StandSlot> slotOf, int max) {
+        List<List<T>> stands = new ArrayList<>();
+        int[] nextHand = new int[2];
+        for (T item : items) {
+            StandSlot slot = slotOf.apply(item);
+            if (slot == null || slot == StandSlot.NONE) continue;
+            int index = slot.ordinal();
+            int from = slot == StandSlot.MAIN_HAND ? nextHand[0] : slot == StandSlot.OFF_HAND ? nextHand[1] : 0;
+            int at = -1;
+            for (int i = from; i < max; i++) {
+                if (i >= stands.size() || stands.get(i).get(index) == null) {
+                    at = i;
+                    break;
+                }
+            }
+            if (at < 0) continue;
+            while (stands.size() <= at) stands.add(new ArrayList<>(java.util.Collections.nCopies(6, (T) null)));
+            stands.get(at).set(index, item);
+            if (slot == StandSlot.MAIN_HAND) nextHand[0] = at + 1;
+            if (slot == StandSlot.OFF_HAND) nextHand[1] = at + 1;
         }
+        return stands;
+    }
+
+    /** Where a stand shows {@code item}: its armor slot, a hand for tools, weapons and shields (block items and anything else: NONE). */
+    private static StandSlot standSlot(net.minecraft.world.item.Item item) {
+        try {
+            var stack = new net.minecraft.world.item.ItemStack(item);
+            net.minecraft.world.entity.EquipmentSlot slot = stack.getEquipmentSlot();
+            if (slot == null) {
+                var equipable = net.minecraft.world.item.Equipable.get(stack);
+                if (equipable != null) slot = equipable.getEquipmentSlot();
+            }
+            if (slot != null && slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) {
+                return switch (slot) {
+                    case HEAD -> StandSlot.HEAD;
+                    case CHEST -> StandSlot.CHEST;
+                    case LEGS -> StandSlot.LEGS;
+                    default -> StandSlot.FEET;
+                };
+            }
+            if (item instanceof net.minecraft.world.item.BlockItem) return StandSlot.NONE;
+            if (item instanceof net.minecraft.world.item.ShieldItem || slot == net.minecraft.world.entity.EquipmentSlot.OFFHAND) return StandSlot.OFF_HAND;
+            if (item instanceof net.minecraft.world.item.TieredItem || item instanceof net.minecraft.world.item.ProjectileWeaponItem
+                    || item instanceof net.minecraft.world.item.TridentItem || item instanceof net.minecraft.world.item.MaceItem
+                    || slot == null && stack.isDamageableItem()) return StandSlot.MAIN_HAND;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.info("Armor stand shot: {} not shown: {}", BuiltInRegistries.ITEM.getKey(item), e.toString());
+        }
+        return StandSlot.NONE;
+    }
+
+    /** One armor stand shot per mod of {@code mods} that has armor or held items ({@code max} stands; 0 leaves them out). */
+    private static void queueStands(java.util.Set<String> mods, int max) {
+        if (max <= 0 || mods.isEmpty()) return;
+        Map<String, List<net.minecraft.world.item.Item>> byMod = new LinkedHashMap<>();
+        for (var e : inIdOrder(BuiltInRegistries.ITEM)) {
+            String ns = e.getKey().location().getNamespace();
+            if (mods.contains(ns)) byMod.computeIfAbsent(ns, k -> new ArrayList<>()).add(e.getValue());
+        }
+        int shots = 0;
+        for (var entry : byMod.entrySet()) {
+            List<List<net.minecraft.world.item.Item>> stands = planStands(entry.getValue(), WorldScreenshotTest::standSlot, max);
+            if (stands.isEmpty()) continue;
+            shots++;
+            String mod = entry.getKey();
+            double eyeX = STANDS_X + 0.5 + (stands.size() - 1) * 0.75;
+            // 7 blocks back: beyond the reach in which the crosshair targets a stand (Jade and the like draw its name over the shot)
+            add(command("gamemode creative"), command("clear @s"), command("tp @s " + eyeX + " " + STANDS_Y + " " + (STANDS_Z - 7) + ".5 0 10"), wait(20),
+                    run(mc -> dressStands(mc, mod, stands)), wait(20), run(mc -> equipStands(mc, stands)), wait(10), hideGui(true), settle(10, 2, 200),
+                    shot("stands_" + mod), hideGui(false));
+        }
+        LOG.info("Armor stand shots: {} of {} mod(s) have armor, tools or weapons to show", shots, byMod.size());
+    }
+
+    /** A floor and one stand per entry of {@code stands} (see {@link #planStands}), 1.5 blocks apart, facing the camera; earlier stands are removed. */
+    private static void dressStands(Minecraft mc, String mod, List<List<net.minecraft.world.item.Item>> stands) {
+        var conn = mc.player.connection;
+        int x = STANDS_X, y = STANDS_Y, z = STANDS_Z;
+        conn.sendCommand("kill @e[type=minecraft:armor_stand,x=" + (x - 3) + ",y=" + (y - 1) + ",z=" + (z - 3) + ",dx=16,dy=5,dz=6]");
+        conn.sendCommand("fill " + (x - 3) + " " + y + " " + (z - 6) + " " + (x + 12) + " " + (y + 3) + " " + (z + 3) + " minecraft:air");
+        conn.sendCommand("fill " + (x - 3) + " " + (y - 1) + " " + (z - 6) + " " + (x + 12) + " " + (y - 1) + " " + (z + 3) + " minecraft:smooth_stone");
+        for (int i = 0; i < stands.size(); i++) {
+            String command = "summon minecraft:armor_stand " + (x + 0.5 + i * 1.5) + " " + y + " " + (z + 0.5)
+                    + " {ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Rotation:[180f,0f],Pose:{RightArm:[-30f,0f,0f],LeftArm:[-30f,0f,0f]}}";
+            conn.sendCommand(command);
+        }
+        LOG.info("Armor stands of {}: {}", mod, stands.stream().map(s -> s.stream().map(it -> it == null ? "-" : BuiltInRegistries.ITEM.getKey(it).getPath()).toList()).toList());
+    }
+
+    /**
+     * Puts the items on the stands {@link #dressStands} summoned, on the server thread: the stack a creative tab lists for each item, not a bare one. Items
+     * built from data on the stack (a tool of materials, a filled tank) render as nothing or a missing model without it, as no player ever holds them.
+     */
+    private static void equipStands(Minecraft mc, List<List<net.minecraft.world.item.Item>> stands) {
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> listed = tabStacks(mc);
+        var slots = new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                net.minecraft.world.entity.EquipmentSlot.OFFHAND};
+        var dimension = mc.player.level().dimension();
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            if (level == null) return;
+            var box = new net.minecraft.world.phys.AABB(STANDS_X - 3, STANDS_Y - 1, STANDS_Z - 3, STANDS_X + 13, STANDS_Y + 4, STANDS_Z + 3);
+            List<net.minecraft.world.entity.decoration.ArmorStand> found = new ArrayList<>(level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, box));
+            found.sort(java.util.Comparator.comparingDouble(net.minecraft.world.entity.Entity::getX));
+            for (int i = 0; i < Math.min(found.size(), stands.size()); i++) {
+                List<net.minecraft.world.item.Item> s = stands.get(i);
+                for (int k = 0; k < slots.length; k++) {
+                    var item = s.get(k);
+                    if (item == null) continue;
+                    var listedStack = listed.get(item);
+                    found.get(i).setItemSlot(slots[k], listedStack != null ? listedStack.copyWithCount(1) : new net.minecraft.world.item.ItemStack(item));
+                }
+            }
+        });
+    }
+
+    /** The first stack each item has in the creative tabs (built for this world first). */
+    private static Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> tabStacks(Minecraft mc) {
+        Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> out = new java.util.HashMap<>();
+        try {
+            net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(mc.player.connection.enabledFeatures(), true, mc.level.registryAccess());
+            for (var tab : net.minecraft.world.item.CreativeModeTabs.allTabs()) for (var stack : tab.getDisplayItems()) out.putIfAbsent(stack.getItem(), stack);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.info("Creative tab stacks for the armor stands: {}", e.toString());
+        }
+        return out;
     }
 
     /** Opens the double chest of {@link #fillDoubleChest} as a player's right click on its front does. */
@@ -1126,7 +1291,11 @@ public final class WorldScreenshotTest {
         for (int i = 0; i < ids.size(); i++) {
             int x = x0 + (i % 6) * 2;
             int z = z0 + (i / 6) * 3;
-            conn.sendCommand("setblock " + x + " " + y + " " + z + " " + ids.get(i));
+            // a block that never calls registerDefaultState keeps the first value of each property: waterlogged=true for a waterloggable one (a mod's
+            // rails on 1.20.1 as well), whose water then flooded the platform; a player's placement asks the fluid at the spot, so show it dry
+            boolean waterloggable = BuiltInRegistries.BLOCK.get(ids.get(i)).defaultBlockState()
+                    .hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED);
+            conn.sendCommand("setblock " + x + " " + y + " " + z + " " + ids.get(i) + (waterloggable ? "[waterlogged=false]" : ""));
             placed.add(Map.entry(new BlockPos(x, y, z), BuiltInRegistries.BLOCK.get(ids.get(i))));
         }
         conn.sendCommand("tp @s " + (x0 + 5) + " " + (y + 3) + " " + (z0 - 6));

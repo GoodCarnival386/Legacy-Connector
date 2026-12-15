@@ -767,7 +767,10 @@ public final class BlockBridge {
             NON_STONE.add(block); // oreNetherCopper, oreEndTin, oreSand...: not a stone ore
             return;
         }
-        if (block == null || !(block.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()) return;
+        if (block == null) return;
+        // a shared multi-metadata ore block with both stone and non-stone subtypes still hosts stone ores
+        STONE_GENERATED.add(block);
+        if (!(block.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()) return;
         if (!org.kylepitcock.legacyconnector.core.LegacyLifecycle.isRegistrationOpen()) return;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || BuiltInRegistries.BLOCK.containsKey(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate"))) return;
@@ -853,7 +856,8 @@ public final class BlockBridge {
     static boolean isOre(Block block, String name) {
         if (!oreNamed(block, name)) return false;
         try {
-            return block.getMaterial() == Material.rock && block.getRenderType() == 0;
+            return block.getMaterial() == Material.rock
+                    && (block.getRenderType() == 0 || block.isOpaqueCube() && block.renderAsNormalBlock());
         } catch (RuntimeException | LinkageError e) {
             return false;
         }

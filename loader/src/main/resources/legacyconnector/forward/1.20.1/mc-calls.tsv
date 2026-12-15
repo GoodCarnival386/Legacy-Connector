@@ -7,7 +7,8 @@
 # - A descriptor ending in @native (lib-calls.tsv) also rewrites a call made through a native 1.21.1 library class that still declares the method (other
 #   rows leave such a call alone): for a method that kept its signature but must answer differently for a translated mod.
 # - helper = "=" keeps the call but renames/re-describes it (helper method "-" keeps the name); "=swap" also swaps the last two arguments, "=pop" drops the
-#   last argument.
+#   last argument, "=retarg" answers the only argument of a method that returns void now (1.17 super.save(tag)). A constructor row's helper
+#   method ending in @this also gets the building object (this; null in static methods and constructors) as a last Object argument.
 net/minecraft/world/item/ItemStack	getTag	()Lnet/minecraft/nbt/CompoundTag;	ItemStackNbt	getTag	-
 net/minecraft/world/item/ItemStack	hasTag	()Z	ItemStackNbt	hasTag	-
 net/minecraft/world/item/ItemStack	getOrCreateTag	()Lnet/minecraft/nbt/CompoundTag;	ItemStackNbt	getOrCreateTag	-
@@ -116,6 +117,8 @@ net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/Pose
 net/minecraft/client/gui/components/EditBox	tick	()V	ClientCompat	editBoxTick
 net/minecraft/client/renderer/texture/TextureAtlasSprite	getU	(D)F	ClientCompat	getU
 net/minecraft/client/renderer/texture/TextureAtlasSprite	getV	(D)F	ClientCompat	getV
+net/minecraft/client/renderer/texture/TextureAtlasSprite	getUOffset	(F)F	ClientCompat	getUOffset
+net/minecraft/client/renderer/texture/TextureAtlasSprite	getVOffset	(F)F	ClientCompat	getVOffset
 net/minecraft/client/Minecraft	getDeltaFrameTime	()F	ClientCompat	getDeltaFrameTime
 net/minecraft/client/Minecraft	getPartialTick	()F	ClientCompat	getPartialTick
 net/minecraft/world/level/block/Block	playerWillDestroy	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)V	=ret	-	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/level/block/state/BlockState;
@@ -1194,6 +1197,7 @@ net/minecraft/client/renderer/entity/layers/RenderLayer	coloredCutoutModelCopyLa
 net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/AppendLoot	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	=args	Round11Compat.lootTableKey@0	(Lnet/minecraft/resources/ResourceKey;)V
 net/minecraft/world/level/block/BrushableBlock	<init>	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;)V	=args	0,2,3,1	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/neoforged/fml/util/ObfuscationReflectionHelper	findMethod	(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;	Round7Compat	findMethod	(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+net/neoforged/fml/util/ObfuscationReflectionHelper	findField	(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;	Round7Compat	findField	(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
 net/minecraft/client/renderer/RenderBuffers	$get$fixedBuffers	()Ljava/util/SortedMap;	FixedBuffersView	of	(Lnet/minecraft/client/renderer/RenderBuffers;)Ljava/util/SortedMap;
 # round 13 (2026-11-21): ATM 9 re-measure, see Round13Compat
 net/minecraft/world/entity/monster/CrossbowAttackMob	shootCrossbowProjectile	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/projectile/Projectile;F)V	Round13Compat	shootCrossbowProjectile	(Lnet/minecraft/world/entity/monster/CrossbowAttackMob;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/projectile/Projectile;F)V
@@ -1545,6 +1549,12 @@ net/minecraft/world/entity/LivingEntity	eat	(Lnet/minecraft/world/level/Level;Ln
 net/minecraft/world/item/crafting/RecipeType	register	(Ljava/lang/String;)Lnet/minecraft/world/item/crafting/RecipeType;	RecipeCompat	recipeTypeRegister	-
 # Forge's StairBlock.stateSupplier (1.18.2 to 1.20.1) set by reflection: a stair built on air, its base block made later; held and written once blocks exist (StairBases1201)
 net/neoforged/fml/util/ObfuscationReflectionHelper	setPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V	StairBases1201	setPrivateValue	-
+# A legacy mod walking every recipe reaches other mods' recipes whose getIngredients() throws on a null slot: guarded (RecipeCompat.ingredients)
+net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/NonNullList;	RecipeCompat	ingredients	-
 # a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
 net/minecraft/advancements/CriteriaTriggers	$put$INVENTORY_CHANGED	(Lnet/minecraft/advancements/critereon/InventoryChangeTrigger;)V	MiscCompat	keepInventoryChangedTrigger	-
 net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;)V	MiscCompat	keepEnchantedItemTrigger	-
+net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	Round10Compat	scanTargets
+net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
+net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
+com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	Round10Compat	newOptionalFieldCodec

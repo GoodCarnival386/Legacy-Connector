@@ -188,6 +188,14 @@ public final class Forge1201Transformer {
         return Mc1201Tables.forSource(source);
     }
 
+    /** The MCP to Mojang renaming of a 1.16.5 jar ({@link Mcp1165Names}) while one is translated (its chain starts with stage A1), else null. */
+    private Mcp1165Names mcpNames() {
+        if (!ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) return null;
+        Mcp1165Names names = Mcp1165Names.get();
+        if (!names.available()) throw new IllegalStateException("This build has no 1.16.5 name tables (legacyconnector/mappings/1.16.5): Forge 1.16.5 jars cannot be translated");
+        return names;
+    }
+
     /** True while a jar that starts before 1.20.1 is translated (forward stage C runs). */
     private boolean olderSource() {
         return ForwardStage.chainFrom(source).size() > 1;
@@ -218,26 +226,59 @@ public final class Forge1201Transformer {
     /**
      * forge-members.tsv of the stages a jar of {@code source} goes through: {@code owner<TAB>name<TAB>newName} (original Forge owner; fields and methods of
      * that name, whatever the descriptor), or {@code owner<TAB>name(descriptor)<TAB>newName} for one overload only (descriptor in the jar's own names).
-     * A rename of an earlier stage is followed by the later stages' rename of the new name ({@code a -> b} then {@code b -> c} is {@code a -> c}).
+     * A rename of an earlier stage is followed by the later stages' rename of the new name ({@code a -> b} then {@code b -> c} is {@code a -> c}), and a later
+     * stage's row reaches the jar's own class name through the earlier stages' class renames (forge-classes.tsv): a row of Forge 40's
+     * {@code ScreenEvent$DrawScreenEvent} applies to Forge 37's {@code GuiScreenEvent$DrawScreenEvent}.
      */
     static Map<String, String> forgeMembers(String source) {
         return membersCache.computeIfAbsent(source, v -> {
-            List<Map<String, String>> perStage = new ArrayList<>();
-            for (ForwardStage stage : ForwardStage.chainFrom(v)) perStage.add(forgeMembersOf(stage));
-            Map<String, String> out = new HashMap<>();
-            for (int i = 0; i < perStage.size(); i++) {
-                for (Map.Entry<String, String> e : perStage.get(i).entrySet()) {
+            List<ForwardStage> chain = ForwardStage.chainFrom(v);
+            // from the last stage back: "later" holds the rows that apply to the class names a stage's output uses
+            Map<String, String> later = new HashMap<>();
+            for (int i = chain.size() - 1; i >= 0; i--) {
+                Map<String, String> classes = forgeClassesOf(chain.get(i));
+                Map<String, String> here = new HashMap<>();
+                for (Map.Entry<String, String> e : forgeMembersOf(chain.get(i)).entrySet()) {
                     String owner = e.getKey().substring(0, e.getKey().indexOf('.'));
-                    String renamed = e.getValue();
-                    for (int j = i + 1; j < perStage.size(); j++) {
-                        String next = perStage.get(j).get(owner + "." + renamed);
-                        if (next != null) renamed = next;
-                    }
-                    out.putIfAbsent(e.getKey(), renamed);
+                    String next = later.get(renamedBy(classes, owner) + "." + e.getValue());
+                    here.put(e.getKey(), next != null ? next : e.getValue());
                 }
+                for (Map.Entry<String, String> e : later.entrySet()) {
+                    String owner = e.getKey().substring(0, e.getKey().indexOf('.'));
+                    String rest = e.getKey().substring(owner.length());
+                    for (String old : namesBefore(classes, owner)) here.putIfAbsent(old + rest, e.getValue());
+                }
+                later = here;
             }
-            return Map.copyOf(out);
+            return Map.copyOf(later);
         });
+    }
+
+    /** A class name after one stage's forge-classes.tsv: its own row, else its outer class's row ({@code GuiScreenEvent$X} with {@code GuiScreenEvent}). */
+    private static String renamedBy(Map<String, String> classes, String name) {
+        String r = classes.get(name);
+        if (r != null) return r;
+        int dollar = name.indexOf('$');
+        if (dollar > 0) {
+            String outer = classes.get(name.substring(0, dollar));
+            if (outer != null) return outer + name.substring(dollar);
+        }
+        return name;
+    }
+
+    /** The class names one stage's forge-classes.tsv turns into {@code name} (the name itself when the stage does not rename it away). */
+    private static List<String> namesBefore(Map<String, String> classes, String name) {
+        List<String> out = new ArrayList<>();
+        if (renamedBy(classes, name).equals(name)) out.add(name);
+        for (Map.Entry<String, String> e : classes.entrySet()) {
+            if (e.getValue().equals(name) && !out.contains(e.getKey())) out.add(e.getKey());
+            int dollar = name.indexOf('$');
+            if (dollar > 0 && e.getValue().equals(name.substring(0, dollar))) {
+                String nested = e.getKey() + name.substring(dollar);
+                if (renamedBy(classes, nested).equals(name) && !out.contains(nested)) out.add(nested);
+            }
+        }
+        return out;
     }
 
     private static Map<String, String> forgeMembersOf(ForwardStage stage) {
@@ -286,24 +327,27 @@ public final class Forge1201Transformer {
     static Map<String, String> forgeClasses(String source) {
         return forgeClassesCache.computeIfAbsent(source, v -> {
             List<Map<String, String>> perStage = new ArrayList<>();
-            for (ForwardStage stage : ForwardStage.chainFrom(v)) {
-                Map<String, String> map = new HashMap<>();
-                try (InputStream in = stage.open("forge-classes.tsv")) {
-                    if (in != null) {
-                        for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
-                            if (l.startsWith("#") || l.isBlank()) continue;
-                            String[] a = l.strip().split("\t");
-                            if (a.length < 2) throw new IllegalStateException("Corrupt row in " + stage.resource("forge-classes.tsv") + ": " + l);
-                            map.put(a[0], a[1]);
-                        }
-                    }
-                } catch (IOException e) {
-                    throw new IllegalStateException(e);
-                }
-                perStage.add(map);
-            }
+            for (ForwardStage stage : ForwardStage.chainFrom(v)) perStage.add(forgeClassesOf(stage));
             return Map.copyOf(ForwardStage.composeRenames(perStage));
         });
+    }
+
+    /** One stage's forge-classes.tsv: old TAB new [TAB provenance]. */
+    private static Map<String, String> forgeClassesOf(ForwardStage stage) {
+        Map<String, String> map = new HashMap<>();
+        try (InputStream in = stage.open("forge-classes.tsv")) {
+            if (in != null) {
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    if (l.startsWith("#") || l.isBlank()) continue;
+                    String[] a = l.strip().split("\t");
+                    if (a.length < 2) throw new IllegalStateException("Corrupt row in " + stage.resource("forge-classes.tsv") + ": " + l);
+                    map.put(a[0], a[1]);
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return map;
     }
 
     /** An older Forge class name of the jar being translated as Forge 1.20.1 names it (forge-classes.tsv of its chain), else the name itself. */
@@ -393,6 +437,68 @@ public final class Forge1201Transformer {
         return own.contains(from) && own.contains(to);
     }
 
+    /** Classes of native libraries this jar names under a package the native build moved them out of, relinked by name (old name to new). */
+    private final Map<String, String> movedNative = new java.util.TreeMap<>();
+
+    /**
+     * A class a 1.20.1 mod names in a native library's packages that the installed native build no longer has there, but declares once under another
+     * package of the same library ({@link NativeClasses1201#moved}): the reference follows the class. Its members are then judged like any other by the
+     * soft link. A class of the jar itself or of another translated jar is never relinked.
+     */
+    private String relinkMoved(Set<String> own, String name) {
+        if (name == null || name.startsWith("java/") || name.startsWith("[") || own.contains(name) || name.startsWith("legacyconnector_relocated/")) return null;
+        if (currentPeers != null && currentPeers.containsKey(name)) return null;
+        String moved = NativeClasses1201.moved(name);
+        if (moved == null) return null;
+        // the old use says whether the jar expects a class or an interface; a native class of the other kind (Refined Storage 2's NetworkNode is an
+        // interface, 1.20.1 add-ons extend the class) is not the same type: the references stay and get soft-link stand-ins
+        Boolean iface = usedAsInterface.get(name);
+        NativeClasses1201.Info info = iface == null ? null : NativeClasses1201.info(moved);
+        if (info != null && info.isInterface() != iface) {
+            kindChanged.add(name);
+            return null;
+        }
+        movedNative.put(name, moved);
+        return moved;
+    }
+
+    /** How the jar uses classes it does not declare: TRUE as an interface (implements, invokeinterface), FALSE as a class (extends, new, invokevirtual). */
+    private final Map<String, Boolean> usedAsInterface = new HashMap<>();
+    /** Classes a native library declares under another package, but as the other kind (class vs interface): not relinked. */
+    private final Set<String> kindChanged = new java.util.TreeSet<>();
+
+    static void collectUses(byte[] classBytes, Map<String, Boolean> out) {
+        new ClassReader(classBytes).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                if (superName != null) out.putIfAbsent(superName, Boolean.FALSE);
+                if (interfaces != null) for (String i : interfaces) out.putIfAbsent(i, Boolean.TRUE);
+            }
+
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                return new org.objectweb.asm.MethodVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    @Override
+                    public void visitTypeInsn(int opcode, String type) {
+                        if (opcode == org.objectweb.asm.Opcodes.NEW) out.putIfAbsent(type, Boolean.FALSE);
+                    }
+
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+                        if (opcode == org.objectweb.asm.Opcodes.INVOKEINTERFACE) out.putIfAbsent(owner, Boolean.TRUE);
+                        else if (opcode == org.objectweb.asm.Opcodes.INVOKEVIRTUAL) out.putIfAbsent(owner, Boolean.FALSE);
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+    }
+
+    /** A class name in the packages of an installed native library (not Minecraft, NeoForge or the JDK). */
+    private static boolean nativeLibraryName(String name) {
+        if (name.isEmpty() || name.startsWith("net/minecraft/") || name.startsWith("net/neoforged/") || name.startsWith("com/mojang/") || name.startsWith("java/")) return false;
+        return NativeClasses1201.presence(name) != null;
+    }
+
     private final class Mapper extends Remapper {
         private final Set<String> own;
 
@@ -412,7 +518,9 @@ public final class Forge1201Transformer {
             String r = mapClass(internalName);
             // mc-classes.tsv is keyed by the name after the Forge renames (a NeoForge class that has no counterpart in 1.21.1 maps on to a stand-in)
             String mc = tables().classes.get(r);
-            return mc != null && !mergesOwnClasses(own, r, mc) ? mc : r;
+            String out = mc != null && !mergesOwnClasses(own, r, mc) ? mc : r;
+            String relinked = relinkMoved(own, out);
+            return relinked != null ? relinked : out;
         }
 
         @Override
@@ -479,12 +587,14 @@ public final class Forge1201Transformer {
                 if (n.endsWith(".class") && !n.startsWith("META-INF/")) names.add(n.substring(0, n.length() - 6));
             }
             Mapper mapper = new Mapper(names);
+            Mcp1165Names mcp = mcpNames();
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String name = e.getName();
                 if (e.isDirectory() || !name.endsWith(".class") || name.startsWith("META-INF/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    out.add(peerInfo(in.readAllBytes(), mapper, watched));
+                    byte[] data = in.readAllBytes();
+                    out.add(peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched));
                 } catch (RuntimeException ex) {
                     // reported when the jar itself is translated
                 }
@@ -670,10 +780,22 @@ public final class Forge1201Transformer {
 
     /** @param peers the classes of the other jars of the set (see {@link #scan}), by name */
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) throws IOException {
+        SideBySide before = plan;
+        try {
+            return transformJar(jar, output, peers);
+        } finally {
+            plan = before;
+            nestedCopies.clear();
+        }
+    }
+
+    private LegacyJarTransformer.Result transformJar(LegacyJar jar, Path output, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) throws IOException {
         LegacyJarTransformer.Result result = new LegacyJarTransformer.Result();
         useSourceOf(jar);
         this.currentPeers = peers;
         droppedNested.clear();
+        nestedCopies.clear();
+        movedNative.clear();
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         Manifest manifest = null;
@@ -691,9 +813,25 @@ public final class Forge1201Transformer {
                 else other.put(name, data);
             }
         }
+        Mcp1165Names mcp = mcpNames();
+        if (mcp != null) {
+            // a Forge 1.16.5 jar: MCP class names and func_/field_ ids become Mojang's 1.16.5 names first; stage A1's rows are keyed by those
+            int renamed = mcp.renameJar(classes, other);
+            result.notes.add("Minecraft 1.16.5: MCP and SRG names renamed to Mojang's 1.16.5 names in " + renamed + " files");
+        }
         ownClasses = new HashSet<>(classes.keySet());
+        usedAsInterface.clear();
+        kindChanged.clear();
+        for (byte[] b : classes.values()) {
+            try {
+                collectUses(b, usedAsInterface);
+            } catch (RuntimeException ignored) {
+                // an unreadable class is reported where it is read for translation
+            }
+        }
         ownIds = new HashSet<>();
         for (var m : jar.mods) ownIds.add(m.modernId());
+        planNestedCopies(jar, other, result);
         boolean ownUnit = false;
         for (String id : ownIds) if (plan.unit(sbsVersion(), id) != null) ownUnit = true;
         Mapper mapper = new Mapper();
@@ -716,12 +854,17 @@ public final class Forge1201Transformer {
                 continue;
             }
             ClassNode node = new ClassNode();
+            boolean registryEntry;
             try {
-                new ClassReader(e.getValue()).accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new ClassRemapper(node, mapper))), 0);
+                ClassReader reader = new ClassReader(e.getValue());
+                // the superclass before the rename: Forge 40's ForgeRegistryEntry becomes Object (RegistryEntry1182Pass)
+                registryEntry = RegistryEntry1182Pass.ENTRY.equals(reader.getSuperName());
+                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new ClassRemapper(node, mapper))), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
             }
+            if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node);
             hierarchy.add(node);
             nodes.add(node);
         }
@@ -868,12 +1011,20 @@ public final class Forge1201Transformer {
                 if (node.interfaces.removeIf("java/lang/Object"::equals)) viaCalls++;
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
+                // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
                 // 1.18.2: a WorldgenRandom (a Random in 1.18.2) where the mod's own code takes a Random
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += WorldgenRandom1182Pass.apply(node);
                 // 1.18.2 / 1.19.2: NeoForge reads every declared method of a subscriber class; a private client helper must not load on a server
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
+                // 1.16.5: block entities get their place in the constructor; 1.16 blocks become EntityBlocks with the 1.17 factory method
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += BlockEntity1165Pass.apply(node, hierarchy);
+                // 1.16.5: renderer constructors take a provider context instead of the dispatcher
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RendererContext1165Pass.apply(node, hierarchy);
+                // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += CapabilityInjectPass.apply(node);
             }
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
@@ -1195,7 +1346,9 @@ public final class Forge1201Transformer {
             int limited = ClientOnlyMods1201.apply(nodes);
             if (limited > 0) result.notes.add("Client-only mod (its minecraft dependency says side=\"CLIENT\"): " + limited + " @Mod/@EventBusSubscriber annotation(s) limited to the client, so a dedicated server does not load its client code");
         }
-        ModConstructors1201.rememberInstances(nodes);
+        java.util.function.UnaryOperator<String> loadsAs = id -> ownIds.contains(id.toLowerCase(java.util.Locale.ROOT)) ? plan.newId(VER, id.toLowerCase(java.util.Locale.ROOT)) : id;
+        ModConstructors1201.rememberInstances(nodes, loadsAs);
+        for (ClassNode contained : ModConstructors1201.containFailures(nodes, loadsAs)) migrated.merge(contained, 1, Integer::sum);
         int modCtors = ModConstructors1201.apply(nodes);
         if (modCtors > 0) result.notes.add("@Mod constructor taking FMLJavaModLoadingContext: a (IEventBus, ModContainer) constructor was generated for NeoForge");
         int subscribersMoved = Subscribers1201.apply(nodes);
@@ -1224,8 +1377,14 @@ public final class Forge1201Transformer {
         if (!plan.isEmpty()) for (ClassNode node : nodes) isolate(node);
         int crafttweakerNativeMethods = 0;
         if (ownUnit) for (ClassNode node : nodes) renameInjectorHandlers(node, VER.id().replaceAll("[^a-z0-9]", ""));
-        // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
+        // last: every pass that finds the main class by its @Mod annotation has run (the annotation moves to the entry class, with its final id)
+        for (ClassNode entry : ModConstructors1201.entryClasses(nodes)) {
+            nodes.add(entry);
+            migrated.put(entry, 1);
+        }
         org.kylepitcock.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.annotateListFields(nodes);
+        // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
+        if (soft != null) soft.track(nodes);
         for (ClassNode node : nodes) {
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
@@ -1244,17 +1403,17 @@ public final class Forge1201Transformer {
                 // the stack at branch targets changed: frames are computed again
                 try {
                     ClassWriter writer = hierarchy.frameWriter();
-                    node.accept(writer);
+                    node.accept(soft == null ? writer : soft.writeView(node, writer));
                     bytes = writer.toByteArray();
                 } catch (RuntimeException ex) {
                     result.notes.add("Frames of " + node.name + " could not be recomputed (" + ex + "); the class keeps the old ones and may fail to verify");
                     ClassWriter writer = new ClassWriter(0);
-                    node.accept(writer);
+                    node.accept(soft == null ? writer : soft.writeView(node, writer));
                     bytes = writer.toByteArray();
                 }
             } else {
                 ClassWriter writer = new ClassWriter(0);
-                node.accept(writer);
+                node.accept(soft == null ? writer : soft.writeView(node, writer));
                 bytes = writer.toByteArray();
             }
             // a class of the jar that a table renames onto a class of the layer (Architectury's EventBuses): the layer's own copy is used, and a second one in this
@@ -1275,7 +1434,38 @@ public final class Forge1201Transformer {
             result.notes.add("AlienEvo GeckoLib 4.8 MolangParser calls migrated to GeckoLib 4.9 MathParser/Variable, including the roll_since MathFunction factory; the special default/-default animation reset token is pre-registered as a neutral zero transform offset: "
                     + alienEvoMolangCompatChanges + " compatibility rewrite(s)");
         }
+        if (!kindChanged.isEmpty()) result.notes.add("Native library classes this mod names that the native build declares elsewhere as the other kind (class vs interface), left to the soft link: "
+                + String.join(", ", kindChanged.stream().limit(6).map(x -> x.replace('/', '.')).toList()) + (kindChanged.size() > 6 ? ", ..." : ""));
+        if (!movedNative.isEmpty()) {
+            StringBuilder sb = new StringBuilder("Native library classes this mod names under an old package relinked to where the installed native build has them: "
+                    + movedNative.size() + " (");
+            int n = 0;
+            for (var e : movedNative.entrySet()) {
+                if (n++ == 6) {
+                    sb.append(", ...");
+                    break;
+                }
+                if (n > 1) sb.append(", ");
+                sb.append(e.getKey().replace('/', '.')).append(" -> ").append(e.getValue().replace('/', '.'));
+            }
+            result.notes.add(sb.append(')').toString());
+        }
+        if (soft != null || !movedNative.isEmpty()) {
+            // what a 1.20.1 add-on still lacks in the native build of a library it was written against: moved (relinked by name) vs missing (stand-ins)
+            java.util.Set<String> libClasses = new java.util.TreeSet<>(), libMethods = new java.util.TreeSet<>();
+            if (soft != null) {
+                for (String c : soft.stats.missingClasses) if (nativeLibraryName(c)) libClasses.add(c);
+                for (String m : soft.stats.missingMethods) if (nativeLibraryName(m.substring(0, Math.max(0, m.indexOf('.'))))) libMethods.add(m);
+            }
+            if (!movedNative.isEmpty() || !libClasses.isEmpty() || !libMethods.isEmpty()) {
+                result.notes.add("Native library API: " + movedNative.size() + " class(es) moved (relinked), " + libClasses.size() + " class(es) and "
+                        + libMethods.size() + " method(s) missing (stand-ins)" + (libClasses.isEmpty() && libMethods.isEmpty() ? "" : ": "
+                        + String.join(", ", java.util.stream.Stream.concat(libClasses.stream(), libMethods.stream()).limit(8).map(x -> x.replace('/', '.')).toList())
+                        + (libClasses.size() + libMethods.size() > 8 ? ", ..." : "")));
+            }
+        }
         if (soft != null && soft.stats.symbols() > 0) {
+            if (!soft.retyped.isEmpty()) result.notes.add("Soft link: " + soft.retyped.size() + " class(es) declare members typed with a missing class; written as Object so reflection over them works");
             result.notes.add("Soft link: " + soft.stats.summary() + " that 1.21.1 lacks were replaced by stand-ins (the mod loads, only the features using them fail; experimental.forge1201.softlink=false turns this off)");
             result.notes.addAll(soft.stats.lines());
             soft.finishStats();
@@ -1455,6 +1645,10 @@ public final class Forge1201Transformer {
                 data = JsCoremods1201.guarded(converted).getBytes(StandardCharsets.UTF_8);
             }
             outResources.put(name, data);
+        }
+        if (!nestedCopies.isEmpty() && outResources.get("META-INF/jarjar/metadata.json") != null) {
+            outResources.put("META-INF/jarjar/metadata.json", renameNestedArtifacts(new String(outResources.get("META-INF/jarjar/metadata.json"), StandardCharsets.UTF_8),
+                    nestedCopies).getBytes(StandardCharsets.UTF_8));
         }
         byte[] jarJarMeta = outResources.get("META-INF/jarjar/metadata.json");
         if (jarJarMeta != null && !droppedNested.isEmpty()) {   // nested jars dropped for their installed native build leave the metadata too
@@ -1960,7 +2154,7 @@ public final class Forge1201Transformer {
             if (nested.sourceVersion == null && olderSource() && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
                 for (LegacyVersion v : LegacyVersion.values()) if (v.forward() == LegacyVersion.V1_20_1 && v.id().equals(source)) nested.sourceVersion = v;
             }
-            if (providedNatively(nested)) {
+            if (!nestedCopies.contains(path) && providedNatively(nested)) {
                 // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one
                 // copy by version, and the 1.20.1 one (older, translated) then shadows the native one every native dependent asks for
                 result.notes.add("Dropped nested " + path.substring(path.lastIndexOf('/') + 1) + " (its native 1.21.1 build is installed)");
@@ -2008,6 +2202,54 @@ public final class Forge1201Transformer {
             return game;
         } catch (IOException e) {
             return false;
+        }
+    }
+
+    /** Nested jars of the jar being translated that run side by side next to their native build ({@link NestedCopies1201}). */
+    private final java.util.Set<String> nestedCopies = new java.util.HashSet<>();
+
+    /**
+     * The nested 1.20.1 copies of libraries a native build replaces whose classes the jar still needs ({@link NestedCopies1201}): units of the plan for this
+     * jar, so its references, the copy's packages and the copy's mod id move together before any class is rewritten.
+     */
+    private void planNestedCopies(LegacyJar jar, Map<String, byte[]> other, LegacyJarTransformer.Result result) {
+        String sbs = org.kylepitcock.legacyconnector.loader.LoaderFlags.SIDE_BY_SIDE_LIBRARIES.get();
+        if (sbs != null && "false".equalsIgnoreCase(sbs.trim())) return;
+        List<SideBySide.Unit> added = new ArrayList<>();
+        for (var e : other.entrySet()) {
+            String path = e.getKey();
+            if (!NestedCopies1201.nestedJarPath(path) || providedByHost(path) || forgeLanguageProvider(e.getValue(), 0)) continue;
+            NestedCopies1201.Decision d = NestedCopies1201.decide(jar.existing(), e.getValue());
+            if (d == null) continue;
+            for (String id : d.modIds()) {
+                if (plan.unit(VER, id) != null) continue;
+                added.add(new SideBySide.Unit(VER, id, SideBySide.newIdFor(id, VER), d.roots(), "the native build lacks " + d.example()));
+            }
+            nestedCopies.add(path);
+            result.notes.add("Nested " + path.substring(path.lastIndexOf('/') + 1) + " runs side by side as " + d.modIds().stream().map(i -> SideBySide.newIdFor(i, VER)).toList()
+                    + ": the installed native build lacks classes this mod uses (e.g. " + d.example() + "); packages " + d.roots() + " relocated under " + SideBySide.prefix(VER));
+        }
+        if (added.isEmpty()) return;
+        List<SideBySide.Unit> all = new ArrayList<>(plan.units());
+        all.addAll(added);
+        plan = SideBySide.of(all);
+    }
+
+    /** {@code META-INF/jarjar/metadata.json} with the artifacts of side-by-side copies renamed, so JarJar never takes them for the native copy. */
+    static String renameNestedArtifacts(String json, java.util.Set<String> paths) {
+        try {
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            JsonArray jars = root.getAsJsonArray("jars");
+            if (jars == null) return json;
+            for (JsonElement el : jars) {
+                JsonObject o = el.getAsJsonObject();
+                if (!o.has("path") || !paths.contains(o.get("path").getAsString()) || !o.has("identifier")) continue;
+                JsonObject id = o.getAsJsonObject("identifier");
+                if (id.has("artifact")) id.addProperty("artifact", id.get("artifact").getAsString() + "-" + SideBySide.newIdFor("", VER).substring(1));
+            }
+            return root.toString();
+        } catch (RuntimeException e) {
+            return json;
         }
     }
 
