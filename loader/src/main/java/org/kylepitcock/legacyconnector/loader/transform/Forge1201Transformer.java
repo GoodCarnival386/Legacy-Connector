@@ -53,6 +53,7 @@ import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumSelectio
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumSuitStand1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumTailoringScreen1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumWidgetButtons1201;
+import org.kylepitcock.legacyconnector.loader.transform.compat.StorageBox1201;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -922,6 +923,8 @@ public final class Forge1201Transformer {
         if (ownUnit) for (ClassNode node : nodes) renameInjectorHandlers(node, VER.id().replaceAll("[^a-z0-9]", ""));
         // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
         for (ClassNode node : nodes) {
+            int storageBoxChanges = StorageBox1201.apply(node);
+            if (storageBoxChanges > 0) migrated.merge(node, storageBoxChanges, Integer::sum);
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {
                 result.notes.add("Replaced AlienEvo's obsolete McLib roll_since function class with the GeckoLib 4.9 MathFunction.Factory bridge");
