@@ -7,6 +7,10 @@ net/minecraft/tags/ConfiguredStructureTags	net/minecraft/tags/StructureTags	hand
 net/minecraft/world/level/biome/BiomeSource$StepFeatureData	net/minecraft/world/level/biome/FeatureSorter$StepFeatureData	hand
 net/minecraft/client/renderer/item/ItemProperties$CompassWobble	net/minecraft/client/renderer/item/CompassItemPropertyFunction$CompassWobble	hand
 net/minecraft/world/level/levelgen/feature/IcePatchFeature	net/minecraft/world/level/levelgen/feature/IcePatchFeature	hand
+# Tag.Builder held a tag's entries with their source; 1.19 kept that as TagLoader's List<EntryWithSource> (TagBuilder1182 is that list, the
+# loader creates its lists as TagBuilder1182: TagLoaderLegacyBuilderMixin); 1.21.1's TagBuilder is only the data-generation builder
+net/minecraft/tags/Tag$Builder	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	hand
+net/minecraft/tags/Tag$BuilderEntry	net/minecraft/tags/TagLoader$EntryWithSource	hand
 net/minecraft/network/syncher/EntityDataSerializers$10	net/minecraft/network/syncher/EntityDataSerializers$10	hand
 net/minecraft/client/gui/chat/ChatListener	net/minecraft/client/gui/chat/ChatListener	hand
 net/minecraft/client/gui/screens/worldselection/WorldPreset	net/minecraft/client/gui/screens/worldselection/WorldPreset	hand
@@ -17,7 +21,6 @@ net/minecraft/data/tags/ConfiguredStructureTagsProvider	net/minecraft/data/tags/
 net/minecraft/network/chat/TranslatableFormatException	net/minecraft/network/chat/contents/TranslatableFormatException	gen
 net/minecraft/server/WorldStem$InitConfig	net/minecraft/server/WorldLoader$InitConfig	gen
 net/minecraft/server/WorldStem$WorldDataSupplier	net/minecraft/server/WorldLoader$WorldDataSupplier	gen
-net/minecraft/tags/Tag$Builder	net/minecraft/tags/TagBuilder	gen
 net/minecraft/tags/Tag$Entry	net/minecraft/tags/TagEntry	gen
 net/minecraft/util/datafix/fixes/PoiTypeRename	net/minecraft/util/datafix/fixes/PoiTypeRenameFix	gen
 net/minecraft/world/level/levelgen/RandomSource	net/minecraft/util/RandomSource	gen

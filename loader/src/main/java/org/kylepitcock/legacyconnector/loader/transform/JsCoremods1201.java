@@ -309,11 +309,13 @@ final class JsCoremods1201 {
     private static volatile String guard;
 
     /**
-     * A script that inserts local loads ({@code new VarInsnNode(...)}) gets {@code coremod-guard.js} appended (the slot-type guard; {@link #guarded(String)} adds the patch-snapshot guard on top): it undoes a patch whose loaded local no longer
-     * has the type the patch hands it as (slot numbers are 1.20.1's), checked against the Minecraft class tree for the game types its descriptors name.
+     * A script that inserts local loads ({@code new VarInsnNode(...)}) or calls ({@code new MethodInsnNode(...)}) gets {@code coremod-guard.js} appended (the
+     * slot-type guard; {@link #guarded(String)} adds the patch-snapshot guard on top): it undoes a patch whose loaded local no longer has the type the patch
+     * hands it as (slot numbers are 1.20.1's), checked against the Minecraft class tree for the game types its descriptors name, and fits an inserted call
+     * to a mod's hook to the layer's stand-in for a 1.20.1 game class (or undoes it when the value is the 1.21.1 class).
      */
     static String typeGuarded(String script) {
-        if (!script.contains("VarInsnNode") || !script.contains("initializeCoreMod")) return script;
+        if (!(script.contains("VarInsnNode") || script.contains("MethodInsnNode")) || !script.contains("initializeCoreMod")) return script;
         String g = guard;
         if (g == null) {
             try (java.io.InputStream in = ForwardStage.D_1201.open("coremod-guard.js")) {
@@ -340,6 +342,16 @@ final class JsCoremods1201 {
             table.append(']');
         }
         table.append('}');
-        return script + "\n" + g.replace("__LC_SUBTYPES__", table);
+        // game classes the script names that translated code knows by a stand-in of the layer
+        StringBuilder renames = new StringBuilder("{");
+        Map<String, String> classes = Mc1201Tables.get().classes;
+        for (String t : types) {
+            String to = classes.get(t);
+            if (to == null || !(to.startsWith("org/kylepitcock/") || to.startsWith("legacyconnector/"))) continue;
+            if (renames.length() > 1) renames.append(',');
+            renames.append('"').append(t).append("\":\"").append(to).append('"');
+        }
+        renames.append('}');
+        return script + "\n" + g.replace("__LC_SUBTYPES__", table).replace("__LC_RENAMES__", renames);
     }
 }

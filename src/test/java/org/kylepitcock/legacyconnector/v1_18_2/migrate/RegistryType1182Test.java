@@ -34,4 +34,12 @@ class RegistryType1182Test {
         assertEquals(org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class, org.kylepitcock.legacyconnector.v1_18_2.Registry1182.typeOf(
                 net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "world_types"))));
     }
+    /** Forge 40 answered null for a vanilla registry it had no Forge registry for (Architectury then registers into the vanilla registry). */
+    @Test
+    void onlyRegistriesForge40HadAreForgeRegistries() {
+        assertEquals(false, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/trunk_placer_type")));
+        assertEquals(true, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/foliage_placer_type")));
+        assertEquals(true, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block")));
+        assertEquals(true, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("somemod", "things")));
+    }
 }

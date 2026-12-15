@@ -848,6 +848,8 @@ Besides the offline resource check above, the layer records broken content while
 | `stand_in` | a block, item or mob effect of a translated 1.20.1 mod could not be created on 1.21.1 and is only a plain stand-in under its id (it does nothing in game; the player sees missing content, not an error); the subject is the id, the detail the registry and the reason | `ForgeApi1201.standIn` |
 | `runtime_error` | an exception thrown in a translated mod's code that is not a missing API (FailureAttribution1201, LoadGuard1201): the mod is kept, not quarantined; the cause may also be another mod or the layer | `FailureAttribution1201`, `LoadGuard1201` |
 | `late_registration` | a hosted mod whose classes native 1.21.1 mods call runs its postInit after every mod's common setup (`LegacyLifecycle`); what it registers there comes after the registries are frozen and is left out; the subject is the id and the registry | `LegacyRegistrar` |
+| `workaround` | the layer did something another way than the mod did (it works, but not exactly as before): a registry a 1.19.2 mod made after the registries were frozen was added to the frozen root registry late | `Common1192.register` |
+| `mixin_dropped` | a mixin injection, injection point or mixin class of a translated 1.20.1 mod was dropped at translation because its 1.21.1 target is gone or changed shape (a name-only `@Inject` whose `CallbackInfoReturnable<T>` no longer fits the method's return type counts too); that part of the mod does nothing. The subject is the dropped entry, as listed in the jar's `META-INF/legacyconnector/mixin-dropped.txt`; neutralised members that still answer are not counted |
 
 Only plain vanilla-loader models are scanned for textures; models that draw by code (legacy renderers, wrappers) are not asked. Blocks with more than 64 states are sampled.
 
@@ -856,7 +858,7 @@ Section format (one `census` line per mod with registry counts, a `problems` lin
 ```
 Runtime problems (written 2026-11-16T12:00:00; ...)
   census examplemod: blocks=12 blocks_with_model=11 block_entities=2 block_entities_with_renderer=1 entities=3 entities_with_renderer=3 items=30 items_with_model=29
-  problems examplemod: missing_texture=1 missing_model=0 no_item_model=1 no_block_model=1 no_lang_name=0 dropped_recipe=2 nbt_failure=0 dropped_data=0 shader_fallback=0 load_failure=0 runtime_error=0 stand_in=0 late_registration=0 total=5
+  problems examplemod: missing_texture=1 missing_model=0 no_item_model=1 no_block_model=1 no_lang_name=0 dropped_recipe=2 nbt_failure=0 dropped_data=0 shader_fallback=0 load_failure=0 runtime_error=0 mixin_dropped=0 stand_in=0 late_registration=0 workaround=0 total=5
     missing_texture examplemod:thing#facing=north: a face uses the missing texture
     dropped_recipe examplemod:gizmo: an ingredient cannot be expressed (missing item or empty ore name)
 total: 5 problem(s) in 1 mod(s)

@@ -61,6 +61,25 @@ public class LegacyRecordItem extends Item {
         return net.minecraft.network.chat.Component.translatable(getDescriptionId() + ".desc");
     }
 
+    /**
+     * 1.20.1's private {@code RecordItem.BY_NAME} (sound to disc), which mods read by reflection to pick a disc (Sophisticated Backpacks puts a random
+     * one in a mob's backpack): a live view of the registered legacy discs. 1.21.1's own discs are plain items with a jukebox component and are not in it.
+     */
+    @SuppressWarnings("unused")
+    private static final java.util.Map<SoundEvent, LegacyRecordItem> BY_NAME = new java.util.AbstractMap<>() {
+        @Override
+        public java.util.Set<java.util.Map.Entry<SoundEvent, LegacyRecordItem>> entrySet() {
+            java.util.Map<SoundEvent, LegacyRecordItem> discs = new java.util.LinkedHashMap<>();
+            for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+                if (item instanceof LegacyRecordItem disc) {
+                    SoundEvent sound = disc.getSound();
+                    if (sound != null) discs.putIfAbsent(sound, disc);
+                }
+            }
+            return java.util.Collections.unmodifiableMap(discs).entrySet();
+        }
+    };
+
     public static LegacyRecordItem getBySound(SoundEvent sound) {
         for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             if (item instanceof LegacyRecordItem disc && disc.getSound() == sound) return disc;

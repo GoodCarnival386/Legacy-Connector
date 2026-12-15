@@ -20,6 +20,7 @@ net/neoforged/neoforge/registries/GameData.checkPrefix(Ljava/lang/String;Z)Lnet/
 *.getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	getCapability
 # event bus
 net/neoforged/bus/api/IEventBus.register(Ljava/lang/Object;)V	busRegister
+net/neoforged/bus/api/IEventBus.unregister(Ljava/lang/Object;)V	busUnregister
 # Forge's MavenVersionStringHelper class is absent in 1.21.1; preserve the 1.20.1 artifact-version string conversion
 net/neoforged/neoforge/common/util/MavenVersionStringHelper.artifactVersionToString(Lorg/apache/maven/artifact/versioning/ArtifactVersion;)Ljava/lang/String;	artifactVersionToString
 # resource packs: Forge returned the concrete legacy PathPackResources; NeoForge returns a supplier
@@ -168,6 +169,9 @@ java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang
 # reflection-only mods: a Minecraft constructor 1.21.1 made private; proxies of library interfaces (undeclared failures, attribute map keys)
 java/lang/Class.getConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	Early.classGetConstructor
 java/lang/Class.getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;	Early.classGetDeclaredField
+# a mod's @Mod annotation, which the translator moved to the generated <Main>_LcModEntry, read from the main class (LibX's ModX)
+java/lang/Class.getAnnotation(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	Early.classGetAnnotation
+java/lang/Class.isAnnotationPresent(Ljava/lang/Class;)Z	Early.classIsAnnotationPresent
 java/lang/Class.getDeclaredMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;	Early.classGetDeclaredMethod
 java/lang/reflect/Proxy.newProxyInstance(Ljava/lang/ClassLoader;[Ljava/lang/Class;Ljava/lang/reflect/InvocationHandler;)Ljava/lang/Object;	legacyconnector/v1_20_1/Reflect1201.proxyNewProxyInstance
 net/neoforged/fml/config/IConfigSpec.self()Lnet/neoforged/fml/config/IConfigSpec;	configSelf

@@ -55,6 +55,32 @@ public final class Round7Compat {
         }
     }
 
+    /**
+     * {@code ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name)}. Forge 1.20.1's {@code StairBlock} kept its base as a
+     * {@code Supplier<BlockState> stateSupplier} that mods set after building the block on a placeholder (Create's copper stairs: AIR); 1.21.1 keeps the base
+     * block and state as fields, which are set from the supplier instead (stone while the base is not registered yet, as for the supplier constructor).
+     * Everything else goes to NeoForge's helper.
+     */
+    @SuppressWarnings("unchecked")
+    public static void setPrivateValue(Class<?> clazz, Object instance, Object value, String name) {
+        if ("stateSupplier".equals(name) && instance instanceof net.minecraft.world.level.block.StairBlock stairs && value instanceof java.util.function.Supplier<?> supplier
+                && clazz != null && clazz.isAssignableFrom(net.minecraft.world.level.block.StairBlock.class)) {
+            BlockState base = EntityCompat.stairBase((java.util.function.Supplier<BlockState>) supplier);
+            try {
+                java.lang.reflect.Field block = net.minecraft.world.level.block.StairBlock.class.getDeclaredField("base");
+                java.lang.reflect.Field state = net.minecraft.world.level.block.StairBlock.class.getDeclaredField("baseState");
+                block.setAccessible(true);
+                state.setAccessible(true);
+                block.set(stairs, base.getBlock());
+                state.set(stairs, base);
+                return;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Legacy Connector: could not set the stair base", e);
+            }
+        }
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue((Class<Object>) clazz, instance, value, name);
+    }
+
     @SuppressWarnings("unchecked")
     private static <T extends Throwable> T sneaky(Throwable t) throws T {
         throw (T) t;

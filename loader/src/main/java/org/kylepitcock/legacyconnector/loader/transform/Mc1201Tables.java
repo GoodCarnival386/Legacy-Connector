@@ -214,7 +214,14 @@ public final class Mc1201Tables {
     /** The tables of one stage (engine entry point: the stage is the only thing that differs between 1.20.1 and later stages). */
     static Mc1201Tables load(ForwardStage stage) {
         Mc1201Tables t = new Mc1201Tables();
-        for (String[] f : rows(stage, "mc-classes.tsv", 2)) t.classes.put(f[0], f[1]);
+        // a hand row wins over a generated row for the same class, wherever it stands in the file (the generated rows are re-emitted below the hand ones)
+        java.util.Set<String> handClasses = new java.util.HashSet<>();
+        for (String[] f : rows(stage, "mc-classes.tsv", 2)) {
+            boolean generated = f.length > 2 && f[2].equals("gen");
+            if (generated && handClasses.contains(f[0])) continue;
+            t.classes.put(f[0], f[1]);
+            if (!generated) handClasses.add(f[0]);
+        }
         for (String[] f : rows(stage, "mc-members.tsv", 4)) t.members.put(f[0] + "." + f[1] + f[2], f[3]);
         for (String[] f : rows(stage, "mc-calls.tsv", 5)) {
             String helper = f[3].contains("/") || f[3].startsWith("=") ? f[3] : stage.helperPackage() + f[3];

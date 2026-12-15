@@ -345,6 +345,16 @@ public final class InjectionRepair {
                 return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
             }
         }
+        if (old == null && !voidCb) {
+            // a name-only selector: the handler's CallbackInfoReturnable<T> still names the 1.20.1 return type; a 1.21.1 target that returns an unrelated
+            // type (Forge's PathPackResources, now a Pack.ResourcesSupplier) would make the handler's cast of getReturnValue() fail inside the target
+            String oldRet = callbackReturnType(handler, cb);
+            List<String> fitting = new ArrayList<>();
+            for (String d : decl) if (callbackFits(voidCb, d) && !returnConflicts(idx, oldRet, Type.getReturnType(d))) fitting.add(d);
+            if (oldRet != null && !decl.isEmpty() && fitting.isEmpty())
+                return Outcome.dead("return type of " + name + " changed in 1.21.1 (the handler reads " + oldRet.replace('/', '.') + ", the method now returns "
+                        + Type.getReturnType(decl.get(0)).getClassName() + ")");
+        }
         if (old == null) {
             if (captured.isEmpty()) return Outcome.EXACT;
             for (String d : decl) if (callbackFits(voidCb, d) && captured.equals(Arrays.asList(Type.getArgumentTypes(d)))) {
@@ -445,6 +455,61 @@ public final class InjectionRepair {
         if (a.length == 0) return false;
         for (ParamAlignment.Insert i : ins) if (i.desc().equals(a[0].getDescriptor())) return true;
         return false;
+    }
+
+    /** The {@code T} of the handler's {@code CallbackInfoReturnable<T>} parameter (internal name), from its generic signature; null when not a class type. */
+    static String callbackReturnType(MethodNode handler, int cb) {
+        if (handler.signature == null) return null;
+        try {
+            int[] param = {-1};
+            String[] found = {null};
+            new org.objectweb.asm.signature.SignatureReader(handler.signature).accept(new org.objectweb.asm.signature.SignatureVisitor(Opcodes.ASM9) {
+                int depth;
+
+                @Override
+                public org.objectweb.asm.signature.SignatureVisitor visitParameterType() {
+                    param[0]++;
+                    return this;
+                }
+
+                @Override
+                public org.objectweb.asm.signature.SignatureVisitor visitReturnType() {
+                    param[0] = Integer.MIN_VALUE;
+                    return this;
+                }
+
+                @Override
+                public void visitClassType(String name) {
+                    depth++;
+                    if (depth == 2 && param[0] == cb && found[0] == null) found[0] = name;
+                }
+
+                @Override
+                public org.objectweb.asm.signature.SignatureVisitor visitTypeArgument(char wildcard) {
+                    return this;
+                }
+
+                @Override
+                public void visitEnd() {
+                    depth--;
+                }
+            });
+            return found[0];
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Whether a handler that reads the return value as {@code oldRet} cannot take what the 1.21.1 target returns: both class types, the new one in the index,
+     * neither the same nor a subtype of the old one, and not a supertype of it either. Nothing is claimed for primitives or classes outside the index.
+     */
+    static boolean returnConflicts(HostIndex idx, String oldRet, Type newRet) {
+        if (oldRet == null || newRet.getSort() != Type.OBJECT) return false;
+        String now = newRet.getInternalName();
+        if (now.equals(oldRet) || oldRet.equals("java/lang/Object") || !idx.hasClass(now)) return false;
+        if (idx.allSupers(now).contains(oldRet)) return false;
+        return !idx.allSupers(oldRet).contains(now);
     }
 
     private static boolean callbackFits(boolean voidCallback, String targetDesc) {

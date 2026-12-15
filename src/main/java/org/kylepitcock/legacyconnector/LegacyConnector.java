@@ -157,6 +157,11 @@ public final class LegacyConnector {
             forge1201.remove("");
             org.kylepitcock.legacyconnector.core.Quarantine.install(forge1201);
             if (!forge1201.isEmpty()) org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.install(modBus);
+            // the template-less smithing recipe of 1.19.2 and older under its old id, for recipes made at run time (scripts, world data packs); keyed by
+            // the config switch, not the mod set: a synced registry entry must be the same on a client and a server whose mod sets differ (client-only mods)
+            if (!"false".equalsIgnoreCase(org.kylepitcock.legacyconnector.core.LegacyConfig.currentValue("experimental.forge1201", "true").trim())) {
+                org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacySmithingSerializer1192.register(modBus);
+            }
         }
         org.kylepitcock.legacyconnector.core.SilentFailureChecks.register();
         org.kylepitcock.legacyconnector.core.SelfTestWatchdogGuard.register();

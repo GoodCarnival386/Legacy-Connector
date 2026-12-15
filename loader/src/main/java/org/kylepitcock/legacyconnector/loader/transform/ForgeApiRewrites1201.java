@@ -332,16 +332,17 @@ public final class ForgeApiRewrites1201 {
      * (the method no longer overrides anything in NeoForge's block entity / entity / item classes).
      */
     static boolean markProviders(ClassNode node) {
-        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return false;
         boolean marked = false;
         for (MethodNode m : node.methods) {
-            // Item.initCapabilities(stack, nbt) no longer overrides anything: the facade interface lets Caps1201 call it
+            // Item.initCapabilities(stack, nbt) no longer overrides anything: the facade interface lets Caps1201 call it. An interface of the mod that
+            // gives items a default initCapabilities (an item class implementing it declares none of its own) gets the facade too, so its items have it
             if (m.name.equals("initCapabilities") && m.desc.equals(INIT_CAPABILITIES_DESC) && (m.access & Opcodes.ACC_STATIC) == 0
                     && !node.interfaces.contains(INIT_CAPABILITIES)) {
                 node.interfaces.add(INIT_CAPABILITIES);
                 marked = true;
             }
         }
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return marked;
         if (node.interfaces.contains(PROVIDER)) return marked;
         for (MethodNode m : node.methods) {
             if (m.name.equals("getCapability") && m.desc.equals(GET_CAPABILITY_DESC) && (m.access & Opcodes.ACC_STATIC) == 0) {

@@ -103,6 +103,7 @@ public final class CraftingHelper {
     private static void registerType(ResourceLocation key, net.neoforged.neoforge.common.crafting.IngredientType<?> type) {
         try {
             net.minecraft.core.Registry.register(net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
+            PENDING_TYPES.remove(key); // registered now: an earlier attempt parked for the flush must not register it again
         } catch (RuntimeException e) {
             PENDING_TYPES.put(key, type); // the registry is not open yet (or any more); the register event of the layer retries
         }
@@ -110,8 +111,19 @@ public final class CraftingHelper {
 
     /** Called when NeoForge opens the ingredient type registry: types a mod registered earlier than that. */
     public static void flushTypes(java.util.function.BiConsumer<ResourceLocation, net.neoforged.neoforge.common.crafting.IngredientType<?>> sink) {
-        PENDING_TYPES.forEach(sink);
-        PENDING_TYPES.clear();
+        flush(PENDING_TYPES, net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES::containsKey, sink);
+    }
+
+    /**
+     * Registers what was parked, except ids the registry already holds: a mod that registers a type early (parked) and again once the registry is open (its
+     * own register event handler, which may run before the layer's) registered the same id twice ("Adding duplicate key", the game stops at registry init).
+     */
+    static <V> void flush(Map<ResourceLocation, V> pending, java.util.function.Predicate<ResourceLocation> registered,
+            java.util.function.BiConsumer<ResourceLocation, V> sink) {
+        pending.forEach((key, value) -> {
+            if (!registered.test(key)) sink.accept(key, value);
+        });
+        pending.clear();
     }
 
     /**
@@ -148,6 +160,7 @@ public final class CraftingHelper {
     public static void registerConditionCodec(ResourceLocation id, com.mojang.serialization.MapCodec<? extends ICondition> codec) {
         try {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate((net.minecraft.core.Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS, id, (Object) codec);
+            PENDING_CONDITIONS.remove(id);
         } catch (RuntimeException e) {
             PENDING_CONDITIONS.put(id, codec); // the registry is not open yet; the layer's register event retries
         }
@@ -155,8 +168,7 @@ public final class CraftingHelper {
 
     /** Called when NeoForge opens the condition serializer registry: serializers a mod registered earlier than that. */
     public static void flushConditions(java.util.function.BiConsumer<ResourceLocation, com.mojang.serialization.MapCodec<? extends ICondition>> sink) {
-        PENDING_CONDITIONS.forEach(sink);
-        PENDING_CONDITIONS.clear();
+        flush(PENDING_CONDITIONS, net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS::containsKey, sink);
     }
 
     /** The MapCodec of a 1.20.1 condition serializer: the JSON members of the condition object go through {@code read}/{@code write}. */

@@ -13,13 +13,23 @@ public final class Structures1182 {
 
     private static volatile IForgeRegistry<?> structureFeatures;
 
-    /** Forge 1.18.2's {@code ForgeRegistries.STRUCTURE_FEATURES}: the structure type registry, where 1.18.2's structure features go. */
+    /**
+     * Forge 1.18.2's {@code ForgeRegistries.STRUCTURE_FEATURES}: the structure type registry, where 1.18.2's structure features go, seen with those only
+     * (vanilla's 1.21.1 types are no 1.18.2 structure feature: a mod listing the registry casts each entry; ATM7 run 71: Structures Compass's command).
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry structureFeatures() {
         IForgeRegistry<?> r = structureFeatures;
         if (r == null) {
             synchronized (Structures1182.class) {
-                if (structureFeatures == null) structureFeatures = new ForgeRegistryWrapper(BuiltInRegistries.STRUCTURE_TYPE);
+                if (structureFeatures == null) {
+                    structureFeatures = new ForgeRegistryWrapper(BuiltInRegistries.STRUCTURE_TYPE, v -> v instanceof StructureFeature1182);
+                    // a faithfulness loss: 1.18.2 listed vanilla's structure features in this registry too (a mod listing it sees mod features only)
+                    org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.OTHER,
+                            "legacyconnector", "1.18.2 STRUCTURE_FEATURES without vanilla entries",
+                            "Forge 1.18.2's STRUCTURE_FEATURES lists the 1.18.2 structure features of mods and the layer only; vanilla's structure types are not "
+                                    + "1.18.2 features and are left out of it (a mod listing structures does not offer vanilla's)");
+                }
                 r = structureFeatures;
             }
         }

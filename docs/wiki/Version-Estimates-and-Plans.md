@@ -13,6 +13,7 @@ Estimates, corpus measurements and planning pages per legacy version and host ve
 | [Legacy 1.20.1 corpus](Legacy-1.20.1-Corpus.md) | Measured gap report of 140 real Forge 1.20.1 jars (72 abandoned content mods): ranked unresolved symbols, mixins, cheap/medium/heavy, order of work |
 | [Legacy 1.19.2](Legacy-1.19.2.md) | 1.19.2 mods (alpha, started): recognition, forward stage C on the 1.20.1 pipeline, the stage 1 tables, link numbers on ATM 8 |
 | [Legacy 1.19.2 estimate](Legacy-1.19.2-Estimate.md) | Scoping (2026-11-16): 451 Forge 1.19.2 jars through the 1.20.1 pipeline, what is rename and what is new API, staged plan and effort |
+| [Legacy 1.18.2](Legacy-1.18.2.md) | 1.18.2 mods (alpha, started): recognition, forward stage B on the 1.19.2 and 1.20.1 pipeline, the adapters, link numbers and server runs on ATM 7 |
 | [Legacy 1.18.2 estimate](Legacy-1.18.2-Estimate.md) | Scoping (2026-11-24): 446 Forge 1.18.2 jars through the 1.20.1 pipeline, the 1.18.2 to 1.19.2 delta by symbol, the Forge 40 to 43 API break, staged plan and effort |
 | [Legacy 1.16.5 estimate](Legacy-1.16.5-Estimate.md) | Scoping (2026-11-24): 442 Forge 1.16.5 jars brought to Mojang names and walked along 1.16.5 to 1.20.1, Java 8 / old mixin / coremod issues, staged plan and effort |
 | [Version roadmap](Version-Roadmap.md) | Which versions come when, and why |

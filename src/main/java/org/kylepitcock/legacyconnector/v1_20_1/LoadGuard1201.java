@@ -25,7 +25,8 @@ import org.slf4j.LoggerFactory;
  * <p>Limits: only listeners that go through {@code ForgeApi1201.addListenerSafe}, {@code busRegister}'s per-method path and {@code subscribeStatics} are guarded.
  * The mod constructor is guarded twice ({@link #containConstruction}): FML constructs a loader-generated entry class that builds the main class inside a
  * handler (a main class that cannot be linked, a failure in the arguments of its {@code super(...)} call), and the body of the constructor has a handler of
- * its own. FML's registration of the mod's {@code @EventBusSubscriber} classes and exceptions outside a mod-bus event stay with FML.
+ * its own. The mod's {@code @EventBusSubscriber} classes are registered by {@link AutoSubscribers1201} and contained per class ({@link #containSubscriber});
+ * exceptions outside a mod-bus event stay with FML.
  */
 public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
@@ -64,17 +65,120 @@ public final class LoadGuard1201 {
         return RegisterOrder1201.ordered(legacyListener(modId, listener, enabled()));
     }
 
-    static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
+    /**
+     * Game-bus events a world load posts to set up its data: a handler that throws there fails the world load for every mod (ATM7: LootTableLoadEvent
+     * handlers of several mods, a RegisterCommandsEvent handler). A translated mod's failure in one of these is contained and put on the mod.
+     */
+    static final java.util.Set<String> CONTAINED_GAME_EVENTS = java.util.Set.of(
+            "net.neoforged.neoforge.event.LootTableLoadEvent",
+            "net.neoforged.neoforge.event.RegisterCommandsEvent",
+            "net.neoforged.neoforge.event.AddReloadListenerEvent",
+            "net.neoforged.neoforge.event.TagsUpdatedEvent",
+            "net.neoforged.neoforge.event.server.ServerAboutToStartEvent",
+            "net.neoforged.neoforge.event.server.ServerStartingEvent");
+
+    /**
+     * Wraps a game-bus listener of a translated mod's {@code @EventBusSubscriber} ({@link AutoSubscribers1201}); the original for any other mod. A failure
+     * while the game loads, or in one of {@link #CONTAINED_GAME_EVENTS}, is contained: logged once per mod and event and counted on the mod in the problems
+     * report (no quarantine: the game had started). Any other failure is put on the mod the same way and thrown again, as the bus would have.
+     */
+    public static <T extends Event> Consumer<T> guardGame(String modId, Consumer<T> listener) {
+        if (modId == null || !Forge1201Runtime.modIds().contains(modId)) return listener;
+        return gameListener(modId, listener, enabled(), () -> loadingDone);
+    }
+
+    static <T extends Event> Consumer<T> gameListener(String modId, Consumer<T> listener, boolean contain, java.util.function.BooleanSupplier loaded) {
         return event -> {
-            // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
-            if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
             try {
                 listener.accept(event);
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
-                if (!containLoadFailures || loadingDone || !(event instanceof IModBusEvent)) sneaky(t);
-                fail(modId, event.getClass().getSimpleName(), t);
+                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()));
+                failGame(modId, event.getClass().getSimpleName(), t, contained);
+                if (!contained) sneaky(t);
+            }
+        };
+    }
+
+    static boolean containedGameEvent(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (CONTAINED_GAME_EVENTS.contains(c.getName())) return true;
+        return false;
+    }
+
+    private static final java.util.Set<String> GAME_REPORTED = ConcurrentHashMap.newKeySet();
+
+    static void failGame(String modId, String eventName, Throwable t, boolean contained) {
+        Throwable root = t;
+        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+        boolean link = org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t);
+        LegacyProblems.record(link ? LegacyProblems.Kind.LOAD_FAILURE : LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
+        if (!GAME_REPORTED.add(modId + "|" + eventName)) return;
+        String version = Forge1201Runtime.sourceVersion(modId);
+        if (contained) LOG.error("Legacy {} mod {} threw in its {} handler ({}); the failure is contained, so this mod's part of it is missing. If it repeats, "
+                + "report it with latest.log", version, modId, eventName, link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
+        else LOG.error("Legacy {} mod {} threw in its {} handler ({}); the event continues to fail as it would have", version, modId, eventName,
+                link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
+    }
+
+    /**
+     * Mod-bus events whose handlers only add to a collection (pack finders, registrations of renderers, colors, layers, attributes, capabilities...). A
+     * handler that throws there loses only its own mod's additions, so after loading too (AddPackFindersEvent is posted again on every world creation) a
+     * translated mod's failure is put on the mod (runtime error, with the event name) and the event goes on. Every other mod-bus event still rethrows
+     * after loading: a half-done handler there can leave shared state inconsistent. Nested event types are listed by their binary name.
+     */
+    static final java.util.Set<String> ADDITIVE_MOD_EVENTS = java.util.Set.of(
+            "net.neoforged.neoforge.event.AddPackFindersEvent",
+            "net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent",
+            "net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent",
+            "net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent",
+            "net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent",
+            "net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent",
+            "net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent",
+            "net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent",
+            "net.neoforged.neoforge.client.event.RegisterColorHandlersEvent",
+            "net.neoforged.neoforge.client.event.RegisterEntitySpectatorShadersEvent",
+            "net.neoforged.neoforge.client.event.RegisterGuiLayersEvent",
+            "net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent",
+            "net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent",
+            "net.neoforged.neoforge.client.event.RegisterMenuScreensEvent",
+            "net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent",
+            "net.neoforged.neoforge.client.event.RegisterShadersEvent",
+            "net.neoforged.neoforge.client.event.EntityRenderersEvent",
+            "net.neoforged.neoforge.client.event.ModelEvent$RegisterAdditional");
+
+    static boolean additiveModEvent(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (ADDITIVE_MOD_EVENTS.contains(c.getName())) return true;
+        return false;
+    }
+
+    static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
+        return legacyListener(modId, listener, containLoadFailures, () -> loadingDone, LoadGuard1201::additiveModEvent);
+    }
+
+    static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures, java.util.function.BooleanSupplier loaded,
+            java.util.function.Predicate<Class<?>> additive) {
+        return event -> {
+            // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
+            if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
+            try {
+                if (event instanceof net.neoforged.neoforge.event.LootTableLoadEvent loot) {
+                    // which mod's handler leaves a null pool entry (dropped later by LootNullEntries1201, the loss goes to this mod)
+                    int before = org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable());
+                    listener.accept(event);
+                    if (org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable()) > before) {
+                        org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.noteAdder(loot.getName(), modId);
+                    }
+                } else {
+                    listener.accept(event);
+                }
+            } catch (VirtualMachineError e) {
+                throw e;
+            } catch (Throwable t) {
+                if (!containLoadFailures || !(event instanceof IModBusEvent)) sneaky(t);
+                else if (!loaded.getAsBoolean()) fail(modId, event.getClass().getSimpleName(), t);
+                else if (additive.test(event.getClass())) failGame(modId, event.getClass().getSimpleName(), t, true);
+                else sneaky(t);
             }
         };
     }
@@ -92,6 +196,11 @@ public final class LoadGuard1201 {
      */
     public static void contain(Object event, Throwable t) {
         String mod = activeMod();
+        if (loadingDone && !(t instanceof VirtualMachineError) && enabled() && mod != null && Forge1201Runtime.modIds().contains(mod)
+                && event instanceof IModBusEvent && additiveModEvent(event.getClass())) {
+            failGame(mod, event.getClass().getSimpleName(), t, true);
+            return;
+        }
         if (t instanceof VirtualMachineError || loadingDone || !enabled() || mod == null || !Forge1201Runtime.modIds().contains(mod)) {
             sneaky(t);
             return;
@@ -114,19 +223,26 @@ public final class LoadGuard1201 {
     /**
      * NeoForge's {@code ModLoader.postEventWrapContainerInModOrder} for the registry events: each mod in order, as the active container. A handler of a
      * translated mod that throws there (its {@code DeferredRegister}, a scanned subscriber: the handlers the other guards do not reach) would stop the
-     * event for every mod after it, and the game then rolls every registry back to vanilla. NeoForge dispatches each priority to every mod in order;
-     * preserve those priority rounds while putting a translated mod's failure on that mod and continuing the round.
+     * event for every mod after it, and the game then rolls every registry back to vanilla. While the game loads, such a failure is put on its mod (log,
+     * problems, quarantine) and the next mod still gets the event; a failure of any other mod stops the start as before.
+     * <p>Like NeoForge (and Forge 1.20.1), the event goes out one priority phase at a time across all mods: every mod's HIGHEST listeners, then every
+     * mod's HIGH listeners, and so on. A LOWEST listener of one mod (Registrate's {@code onRegisterLate}) must see the NORMAL registrations of every
+     * other mod; posting each mod's whole bus in turn broke that (native mods found other mods' blocks unbound when their items registered). A mod that
+     * failed in one phase gets no later phase of the same event.
      */
     public static void postInModOrder(Event event) {
+        if (!(event instanceof IModBusEvent)) return;
         ModLoadingContext context = ModLoadingContext.get();
-        if (!(event instanceof IModBusEvent modBusEvent)) return;
-        postAtEachPriority(priority -> net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+        java.util.Set<String> failed = new java.util.HashSet<>();
+        postAtEachPriority(phase -> net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+            if (failed.contains(container.getModId())) return;
             context.setActiveContainer(container);
             try {
-                container.acceptEvent(priority, (Event & IModBusEvent) event);
+                container.acceptEvent(phase, (Event & IModBusEvent) event);
             } catch (RuntimeException | LinkageError t) {
                 String mod = container.getModId();
                 if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
+                failed.add(mod);
                 fail(mod, event.getClass().getSimpleName(), t);
             } finally {
                 context.setActiveContainer(null);
@@ -146,26 +262,31 @@ public final class LoadGuard1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <E extends Event> void postInModOrder(E event, java.util.function.BiConsumer<ModContainer, E> pre, java.util.function.BiConsumer<ModContainer, E> post) {
         if (!(event instanceof IModBusEvent)) return;
-        net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
-            boolean inPost = false;
-            try {
-                if (pre != null) pre.accept(container, event);
-                container.acceptEvent((Event & IModBusEvent) event);
-                inPost = true;
-                if (post != null) post.accept(container, event);
-            } catch (RuntimeException | LinkageError t) {
-                String mod = container.getModId();
-                if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
-                fail(mod, event.getClass().getSimpleName(), t);
-                if (post != null && !inPost) {
-                    try {
-                        post.accept(container, event);
-                    } catch (RuntimeException | LinkageError ignored) {
-                        // the failure is already on this mod
+        java.util.Set<String> failed = new java.util.HashSet<>();
+        for (EventPriority phase : EventPriority.values()) {
+            net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+                if (failed.contains(container.getModId())) return;
+                boolean inPost = false;
+                try {
+                    if (pre != null) pre.accept(container, event);
+                    container.acceptEvent(phase, (Event & IModBusEvent) event);
+                    inPost = true;
+                    if (post != null) post.accept(container, event);
+                } catch (RuntimeException | LinkageError t) {
+                    String mod = container.getModId();
+                    if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
+                    failed.add(mod);
+                    fail(mod, event.getClass().getSimpleName(), t);
+                    if (post != null && !inPost) {
+                        try {
+                            post.accept(container, event);
+                        } catch (RuntimeException | LinkageError ignored) {
+                            // the failure is already on this mod
+                        }
                     }
                 }
-            }
-        });
+            });
+        }
     }
 
     /**
@@ -176,15 +297,20 @@ public final class LoadGuard1201 {
      */
     public static boolean postToEachMod(Event event) {
         if (!(event instanceof IModBusEvent) || !containsRegisterEvents()) return false;
-        net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
-            try {
-                container.acceptEvent((Event & IModBusEvent) event);
-            } catch (RuntimeException | LinkageError t) {
-                String mod = container.getModId();
-                if (!Forge1201Runtime.modIds().contains(mod)) throw t;
-                fail(mod, event.getClass().getSimpleName(), t);
-            }
-        });
+        java.util.Set<String> failed = new java.util.HashSet<>();
+        for (EventPriority phase : EventPriority.values()) {
+            net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+                if (failed.contains(container.getModId())) return;
+                try {
+                    container.acceptEvent(phase, (Event & IModBusEvent) event);
+                } catch (RuntimeException | LinkageError t) {
+                    String mod = container.getModId();
+                    if (!Forge1201Runtime.modIds().contains(mod)) throw t;
+                    failed.add(mod);
+                    fail(mod, event.getClass().getSimpleName(), t);
+                }
+            });
+        }
         return true;
     }
 
@@ -195,6 +321,99 @@ public final class LoadGuard1201 {
 
     private static boolean enabled() {
         return !Flags.NO_LOAD_CONTAINMENT.on();
+    }
+
+    /** Whether load failures of translated mods are contained (off: FML's own paths, as for a native mod). */
+    public static boolean containmentEnabled() {
+        return enabled();
+    }
+
+    /**
+     * One {@code @EventBusSubscriber} class of a translated mod could not be loaded or registered ({@link AutoSubscribers1201}, {@code subscribeStatics}):
+     * put on that mod like a failing handler (a link failure leaves the mod out on the next launch, any other exception keeps it), and the mod's other
+     * subscriber classes still register. A native mod, a failure after loading or with containment off is thrown again, as FML would have failed.
+     */
+    public static void containSubscriber(String mod, String className, Throwable t) {
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || mod == null || !Forge1201Runtime.modIds().contains(mod)) {
+            sneaky(t);
+            return;
+        }
+        fail(mod, "@EventBusSubscriber class " + className, t);
+    }
+
+    /**
+     * A registry freezes with objects that were built and never registered (vanilla fails the whole start with "Some intrusive holders were not
+     * registered"). Objects whose class belongs to a translated mod are the trace of a registration that failed and was contained (the mod's register
+     * handler threw before it registered them): they are left out of the freeze and put on that mod as a runtime error, the mod is kept. Returns the
+     * objects to drop; the rest keep vanilla's failure. Nothing is dropped for a native mod, after loading or with containment off.
+     */
+    public static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending) {
+        if (Forge1201Runtime.modIds().isEmpty()) return java.util.Set.of();
+        return containUnregistered(registry, pending, LoadGuard1201::builderOf);
+    }
+
+    static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Object, String> modOf) {
+        java.util.Set<Object> drop = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        if (loadingDone || !enabled()) return drop;
+        Map<String, java.util.List<String>> byMod = new java.util.LinkedHashMap<>();
+        for (Object value : pending) {
+            if (value == null) continue;
+            String mod = modOf.apply(value);
+            if (mod == null) continue;
+            drop.add(value);
+            java.util.List<String> names = byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>());
+            if (names.size() < 10) names.add(value.getClass().getName());
+        }
+        byMod.forEach((mod, names) -> fail(mod, "registration (" + registry + ")",
+                new IllegalStateException("built and never registered, left out of the registry: " + names)));
+        return drop;
+    }
+
+    private static final Map<Object, String> BUILT_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    /**
+     * A built-in registry made a holder for a new object (every block, item, ... does in its constructor): while mods load, the translated mod whose code
+     * built it is remembered, so an object of a vanilla class ({@code new Item(...)}) that never gets registered is put on that mod at the freeze.
+     */
+    public static void noteBuilt(Object value) {
+        if (value == null || loadingDone || !enabled() || Forge1201Runtime.modIds().isEmpty()) return;
+        String mod = WALKER.walk(frames -> frames.map(f -> f.getDeclaringClass()).filter(c -> !isPlatform(c.getName())).map(LoadGuard1201::translatedModOf)
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null));
+        if (mod != null) BUILT_BY.put(value, mod);
+    }
+
+    private static boolean isPlatform(String n) {
+        return n.startsWith("java.") || n.startsWith("jdk.") || n.startsWith("sun.") || n.startsWith("net.minecraft.") || n.startsWith("net.neoforged.")
+                || n.startsWith("org.kylepitcock.") || n.startsWith("legacyconnector.") || n.startsWith("com.mojang.");
+    }
+
+    /** The translated mod an object belongs to: its class's jar, else the mod whose code built it ({@link #noteBuilt}). */
+    static String builderOf(Object value) {
+        String mod = translatedModOf(value.getClass());
+        return mod != null ? mod : BUILT_BY.get(value);
+    }
+
+    private static final Map<String, String> MOD_OF_MODULE = new ConcurrentHashMap<>();
+
+    /** The translated mod whose jar holds {@code c}, or null. */
+    public static String translatedModOf(Class<?> c) {
+        String module = c.getModule().getName();
+        if (module == null) return null;
+        String mod = MOD_OF_MODULE.computeIfAbsent(module, LoadGuard1201::translatedModOfModule);
+        return mod.isEmpty() ? null : mod;
+    }
+
+    private static String translatedModOfModule(String module) {
+        try {
+            for (var file : net.neoforged.fml.ModList.get().getModFiles()) {
+                if (!module.equals(file.moduleName())) continue;
+                for (var info : file.getMods()) if (Forge1201Runtime.modIds().contains(info.getModId())) return info.getModId();
+            }
+        } catch (RuntimeException e) {
+            // no mod list yet: not attributable
+        }
+        return "";
     }
 
     @SuppressWarnings("unchecked")
@@ -211,6 +430,31 @@ public final class LoadGuard1201 {
     public static void containWork(String mod, Throwable t) {
         if (!guardsWork(mod)) sneaky(t);
         fail(mod, "deferred setup", t);
+    }
+
+    /**
+     * A failure the layer contained itself while posting a legacy event to one hosted mod (no loader-made catch around that handler): recorded and
+     * quarantined like a contained one. Not for mods the layer does not host, nor after loading.
+     */
+    public static boolean recordContained(String modId, String eventName, Throwable t) {
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || modId == null || !Forge1201Runtime.modIds().contains(modId)) return false;
+        fail(modId, eventName, t);
+        return true;
+    }
+
+    /**
+     * Whether the class comes from a hosted mod whose loading failed and was contained: objects it built and never registered are left over from
+     * the failure.
+     */
+    public static boolean ofFailedMod(Class<?> c) {
+        if (FAILED.isEmpty() || c == null) return false;
+        String module = c.getModule().getName();
+        if (module == null) return false;
+        for (String id : FAILED.keySet()) {
+            var container = net.neoforged.fml.ModList.get().getModContainerById(id).orElse(null);
+            if (container != null && module.equals(container.getModInfo().getOwningFile().moduleName())) return true;
+        }
+        return false;
     }
 
     static void fail(String modId, String eventName, Throwable t) {

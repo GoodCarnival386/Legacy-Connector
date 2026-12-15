@@ -282,6 +282,22 @@ public final class CheckJar {
         }
         Map<LegacyVersion, Map<String, ClassInfo>> peers = new EnumMap<>(LegacyVersion.class);
         peerSets.forEach((v, set) -> peers.put(v, set.classes()));
+        // the mod set's data generation classes built at run time, as a launch computes them (RuntimeProviders1201)
+        List<List<String>> runtimeFacts = new ArrayList<>();
+        for (LegacyJar jar : jars) {
+            if (jar.version != LegacyVersion.V1_20_1 || LibraryBridges.obsoleteReason(jar) != null) continue;
+            try {
+                runtimeFacts.add(transformer.runtimeProviderFacts1201(jar));
+            } catch (IOException | RuntimeException e) {
+                System.out.println(jar.fileName() + ": run-time data generation facts unreadable: " + e);
+            }
+        }
+        if (!runtimeFacts.isEmpty()) {
+            var runtimeIndex = new org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.Index(
+                    org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.closure(runtimeFacts),
+                    org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.candidates(runtimeFacts));
+            org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.setIndex(() -> runtimeIndex);
+        }
         Map<LegacyVersion, SynthDemand> demand = new EnumMap<>(LegacyVersion.class);
         Map<Path, JsonObject> recordsByOutJar = new java.util.LinkedHashMap<>();
         List<Path> originals = new ArrayList<>();
