@@ -22,7 +22,14 @@ public final class Structures1182 {
         IForgeRegistry<?> r = structureFeatures;
         if (r == null) {
             synchronized (Structures1182.class) {
-                if (structureFeatures == null) structureFeatures = new ForgeRegistryWrapper(BuiltInRegistries.STRUCTURE_TYPE, v -> v instanceof StructureFeature1182);
+                if (structureFeatures == null) {
+                    structureFeatures = new ForgeRegistryWrapper(BuiltInRegistries.STRUCTURE_TYPE, v -> v instanceof StructureFeature1182);
+                    // a faithfulness loss: 1.18.2 listed vanilla's structure features in this registry too (a mod listing it sees mod features only)
+                    org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.OTHER,
+                            "legacyconnector", "1.18.2 STRUCTURE_FEATURES without vanilla entries",
+                            "Forge 1.18.2's STRUCTURE_FEATURES lists the 1.18.2 structure features of mods and the layer only; vanilla's structure types are not "
+                                    + "1.18.2 features and are left out of it (a mod listing structures does not offer vanilla's)");
+                }
                 r = structureFeatures;
             }
         }
