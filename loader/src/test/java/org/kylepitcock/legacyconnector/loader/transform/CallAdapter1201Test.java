@@ -220,4 +220,45 @@ class CallAdapter1201Test implements Opcodes {
         // mana("abcd") = 4, twice(21) = 42, NAME = native; the private twice(double) is not taken
         assertEquals("442native", run.invoke(null, "abcd"));
     }
+
+    /**
+     * A native library class with a JDK supertype (Ars Nouveau 5's {@code AbstractSpellPart implements Comparable}): a mod subclass's call of a method the
+     * native build dropped still gets its stand-in, and a method the JDK type declares still links.
+     */
+    @Test
+    void jdkSupertypeOfANativeClassIsJudged(@TempDir Path dir) throws Exception {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(V17, ACC_PUBLIC | ACC_ABSTRACT, "lib/Part", null, "java/lang/Object", new String[] {"java/lang/Comparable"});
+        cw.visitEnd();
+        Path jar = dir.resolve("native-part.jar");
+        try (OutputStream o = Files.newOutputStream(jar); ZipOutputStream z = new ZipOutputStream(o)) {
+            z.putNextEntry(new ZipEntry("lib/Part.class"));
+            z.write(cw.toByteArray());
+            z.closeEntry();
+        }
+        NativeClasses1201.setJars(List.of(jar));
+        ClassNode c = new ClassNode();
+        c.version = V17;
+        c.access = ACC_PUBLIC | ACC_ABSTRACT;
+        c.name = "addon/Glyph";
+        c.superName = "lib/Part";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "build", "()V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new LdcInsnNode(5));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "addon/Glyph", "addOldConfig", "(I)V", false));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "addon/Glyph", "compareTo", "(Ljava/lang/Object;)I", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        c.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        SoftLink1201 s = new SoftLink1201(List.of(c), h);
+        s.apply(c);
+        assertTrue(s.stats.missingMethods.stream().anyMatch(x -> x.contains("addOldConfig")), String.valueOf(s.stats.missingMethods));
+        assertTrue(s.stats.missingMethods.stream().noneMatch(x -> x.contains("compareTo")), String.valueOf(s.stats.missingMethods));
+    }
 }
