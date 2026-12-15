@@ -1574,7 +1574,9 @@ net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/
 net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	Round10Compat	scanTargets
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
-com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	Round10Compat	newOptionalFieldCodec
+# new OptionalFieldCodec(name, codec) and a subclass's super(name, codec) (DFU 6): DFU 8 adds the lenient flag. The DFU 6 codec failed on a present
+# but invalid value, which is lenient=false. Rewritten in place so super calls of codec subclasses keep working.
+com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	=args	0,1,false	(Ljava/lang/String;Lcom/mojang/serialization/Codec;Z)V
 # 1.20.1 LivingEntity.getEquipmentSlotForItem(stack) was static; 1.20.5 made it an instance method (EntityCompat.equipmentSlotForItem)
 net/minecraft/world/entity/LivingEntity	getEquipmentSlotForItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;	EntityCompat	equipmentSlotForItem	-
 # 1.20.1 BiomeSource.codec() / ChunkGenerator.codec() answered a Codec, 1.20.5 a MapCodec (a call of the old form, an @Invoker of it: EntityCompat)

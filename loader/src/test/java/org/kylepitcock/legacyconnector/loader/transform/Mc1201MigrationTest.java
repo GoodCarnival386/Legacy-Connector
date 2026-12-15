@@ -2232,6 +2232,28 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(m, MIGRATE + "HolderCompat", "holder"));
     }
 
+    /** A codec subclass's DFU 6 super(name, codec) keeps its super call and gets DFU 8's strict lenient flag (false), as does a plain new. */
+    @Test
+    void optionalFieldCodecSuperConstructorGetsTheLenientFlag() {
+        String codec = "com/mojang/serialization/codecs/OptionalFieldCodec";
+        String old = "(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V";
+        ClassNode c = cls("test/NullableFieldCodec", codec);
+        MethodNode m = method(c, ACC_PUBLIC, "<init>", old);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, codec, "<init>", old, false));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof MethodInsnNode mi && mi.name.equals("<init>")) call = mi;
+        assertNotNull(call);
+        assertEquals(INVOKESPECIAL, call.getOpcode());
+        assertEquals(codec, call.owner);
+        assertEquals("(Ljava/lang/String;Lcom/mojang/serialization/Codec;Z)V", call.desc);
+        assertEquals(ICONST_0, call.getPrevious().getOpcode());
+    }
+
     /** Gap round 12: calls of methods that lost or gained a parameter, and the TagType implementations of a mod, reach the 1.21.1 shapes. */
     @Test
     void round12RowsReachTheirHelpers() {
