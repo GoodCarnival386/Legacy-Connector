@@ -14,6 +14,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowPiercingEnchantment	o
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttackDamageMobEffect	net/minecraft/world/effect/MobEffect
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBannerPatternBuilder	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBindingCurseEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBowlFoodItem	net/minecraft/world/item/Item
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCheckbox	net/minecraft/client/gui/components/AbstractButton
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCommandRuntimeException	java/lang/RuntimeException
