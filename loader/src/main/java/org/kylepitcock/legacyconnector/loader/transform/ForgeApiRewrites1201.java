@@ -332,7 +332,18 @@ public final class ForgeApiRewrites1201 {
      * (the method no longer overrides anything in NeoForge's block entity / entity / item classes).
      */
     static boolean markProviders(ClassNode node) {
-        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return false;
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) {
+            // a library interface that items implement, with a default initCapabilities (Forge's IForgeItem method overridden in a sub-interface):
+            // the interface extends the facade, so its items reach Caps1201 as the classes that declare the method do
+            for (MethodNode m : node.methods) {
+                if (m.name.equals("initCapabilities") && m.desc.equals(INIT_CAPABILITIES_DESC) && (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0
+                        && !node.interfaces.contains(INIT_CAPABILITIES)) {
+                    node.interfaces.add(INIT_CAPABILITIES);
+                    return true;
+                }
+            }
+            return false;
+        }
         boolean marked = false;
         for (MethodNode m : node.methods) {
             // Item.initCapabilities(stack, nbt) no longer overrides anything: the facade interface lets Caps1201 call it
