@@ -175,9 +175,11 @@ final class WidenedTypes {
         return new Handle(hd.getTag(), hd.getOwner(), hd.getName(), d, hd.isInterface());
     }
 
-    /** A class of a legacy jar (this one or a peer), or one nobody knows: not Minecraft's, not the JDK's. */
+    /** A class of a legacy jar (this one or a peer), or one nobody knows: not Minecraft's (also one 1.21.1 removed), not the JDK's. */
     private static boolean legacyOwner(String owner, Mc1201Hierarchy h) {
-        return !owner.startsWith("[") && !owner.startsWith("java/") && !owner.startsWith("javax/") && !h.isMinecraft(owner);
+        // a Minecraft class 1.21.1 no longer has (1.19.2's RunIf) is no mod class: its table rows key on the old descriptor
+        return !owner.startsWith("[") && !owner.startsWith("java/") && !owner.startsWith("javax/") && !owner.startsWith("net/minecraft/")
+                && !owner.startsWith("com/mojang/") && !h.isMinecraft(owner);
     }
 
     /** A Minecraft class on the way up from {@code owner} declares the member ({@code name+desc} or {@code name:desc}) with exactly this descriptor. */
