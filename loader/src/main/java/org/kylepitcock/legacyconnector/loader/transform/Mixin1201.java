@@ -139,6 +139,10 @@ final class Mixin1201 {
         if (mixin == null) return 0;
         st.mixinClasses++;
         List<String> targets = targets(mixin);
+        if (targets.size() == 1 && retargetMovedMethod(node, mixin, targets.get(0))) {
+            st.shadowsRetargeted++;
+            targets = targets(mixin);
+        }
         st.unusedShadowsRemoved += detachCapabilityProviderSuper(node);
         Ctx ctx = new Ctx(srg, t, targets, st, forge);
         // the refmap's 1.20.1 descriptors of the selectors, read before the strings are rewritten
@@ -1557,6 +1561,64 @@ final class Mixin1201 {
         if (target.startsWith("net/minecraftforge/")) return true; // mapClass would have moved it to NeoForge or a facade
         if (target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/")
                 || target.startsWith("net/neoforged/neoforge/")) return !h.isMinecraft(target);
+        return false;
+    }
+
+    /**
+     * A mixin of a method that moved to another class (C rows of mixin-targets.tsv: 1.19 moved the server's resource loading from WorldStem.load to
+     * WorldLoader.load; KubeJS 1.18.2 creates its server script manager from the resource manager stored there): when every injector of the class selects
+     * that method and the class has no shadow, accessor, invoker or overwrite, the class targets the new owner; descriptors of the selectors are dropped
+     * (the method's parameters changed with the move).
+     */
+    static boolean retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target) {
+        String[] moved = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethod(target);
+        if (moved == null) return false;
+        String name = moved[0];
+        String newOwner = moved[1];
+        List<AnnotationNode> injectors = new ArrayList<>();
+        for (FieldNode f : node.fields) if (hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations)) return false;
+        for (MethodNode m : node.methods) {
+            if (hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations)) return false;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (!ours(a.desc) || !(a.desc.contains("/injection/") || a.desc.startsWith("Lcom/llamalad7/mixinextras/injector/"))) continue;
+                    List<?> methods = null;
+                    for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i)) && a.values.get(i + 1) instanceof List<?> l) methods = l;
+                    if (methods == null || methods.isEmpty()) return false;
+                    for (Object sel : methods) {
+                        String n = String.valueOf(sel);
+                        int paren = n.indexOf('(');
+                        if (!(paren < 0 ? n : n.substring(0, paren)).equals(name)) return false;
+                    }
+                    injectors.add(a);
+                }
+            }
+        }
+        if (injectors.isEmpty()) return false;
+        for (AnnotationNode a : injectors) {
+            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(List.of(name)));
+        }
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if (!(mixin.values.get(i + 1) instanceof List<?> list)) continue;
+            List<Object> out = new ArrayList<>();
+            for (Object o : list) {
+                if (o instanceof Type ty && ty.getInternalName().equals(target)) out.add(Type.getObjectType(newOwner));
+                else if (o instanceof String str && str.replace('.', '/').equals(target)) out.add(newOwner.replace('/', '.'));
+                else out.add(o);
+            }
+            mixin.values.set(i + 1, out);
+        }
+        return true;
+    }
+
+    /** A shadow, accessor, invoker or overwrite: a member that needs the old target class. */
+    private static boolean hasMemberAnnotation(List<AnnotationNode> list) {
+        if (list == null) return false;
+        for (AnnotationNode a : list) {
+            if (a.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;") || a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")
+                    || a.desc.endsWith("/gen/Accessor;") || a.desc.endsWith("/gen/Invoker;")) return true;
+        }
         return false;
     }
 
