@@ -102,7 +102,16 @@ public final class Round7Compat {
                 throw new IllegalStateException(e);
             }
         }
-        return net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(clazz, name, params);
+        try {
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(clazz, name, params);
+        } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindMethodException e) {
+            // a game member the mod's version had: found, failing when called (a mod's own class still fails the lookup, as on Forge)
+            String owner = clazz.getName();
+            if (owner.startsWith("net.minecraft.") || owner.startsWith("net.neoforged.") || owner.startsWith("com.mojang.")) {
+                return ReflectiveAdapters1201.missing(clazz, name, params);
+            }
+            throw e;
+        }
     }
 
     public static void jigsawAddPieces(RandomState randomState, int maxDepth, boolean useExpansionHack,

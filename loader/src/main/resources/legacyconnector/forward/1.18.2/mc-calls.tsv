@@ -2,6 +2,9 @@
 # (the stand-ins of org/kylepitcock/legacyconnector/v1_18_2/migrate included); helpers live in that package.
 # owner TAB name TAB descriptor TAB helper class TAB helper method [TAB helper descriptor]
 
+# biome sources: 1.19 took the seed out of the end's source (BiomePresets1192 of stage C makes it)
+net/minecraft/world/level/biome/TheEndBiomeSource	<init>	(Lnet/minecraft/core/Registry;J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomePresets1192	theEnd	(Lnet/minecraft/core/Registry;J)Lnet/minecraft/world/level/biome/TheEndBiomeSource;
+
 # chat: Component.getContents() answered the literal text; sendMessage(Component, UUID) became sendSystemMessage(Component)
 net/minecraft/network/chat/Component	getContents	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	contents	(Lnet/minecraft/network/chat/Component;)Ljava/lang/String;
 net/minecraft/commands/CommandSource	sendMessage	(Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V	=pop	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V

@@ -54,4 +54,20 @@ class ReflectiveAdapters1201Test {
         Method length = String.class.getMethod("length");
         assertEquals(3, ForgeApi1201.methodInvoke(length, "abc"));
     }
+
+    @Test
+    void aMissingGameMemberIsFoundAndFailsWhenCalled() {
+        Method m = Round7Compat.findMethod(net.minecraft.core.BlockPos.class, "noSuchMemberIn1211", net.minecraft.core.BlockPos.class, boolean.class);
+        assertTrue(ReflectiveAdapters1201.missingSymbol(m).contains("noSuchMemberIn1211"));
+        var thrown = org.junit.jupiter.api.Assertions.assertThrows(java.lang.reflect.InvocationTargetException.class,
+                () -> legacyconnector.v1_20_1.Early1201.methodInvoke(m, null, null, true));
+        assertTrue(thrown.getCause() instanceof SoftLinkException);
+        org.junit.jupiter.api.Assertions.assertThrows(java.lang.reflect.InvocationTargetException.class,
+                () -> legacyconnector.v1_20_1.Reflect1201.methodInvoke(m, null, null, true));
+    }
+
+    @Test
+    void aMissingMemberOfANonGameClassStillFailsTheLookup() {
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> Round7Compat.findMethod(ReflectiveAdapters1201Test.class, "noSuchMember"));
+    }
 }

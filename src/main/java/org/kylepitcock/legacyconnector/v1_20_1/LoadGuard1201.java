@@ -161,6 +161,26 @@ public final class LoadGuard1201 {
         });
     }
 
+    /**
+     * Forge's {@code ModLoader.get().postEvent(event)} of a translated mod (a library posting its own mod bus event to every mod, often from inside its
+     * own handler): each mod in order, like NeoForge's {@code ModLoader.postEvent}, but a listener of a translated mod that throws while the game loads
+     * is put on that mod and the next mod still gets the event; before, the failure travelled back through the poster and stopped the start. The
+     * active mod is left as it is (the poster's). Returns false when containment does not apply; the caller then posts as NeoForge does.
+     */
+    public static boolean postToEachMod(Event event) {
+        if (!(event instanceof IModBusEvent) || !containsRegisterEvents()) return false;
+        net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+            try {
+                container.acceptEvent((Event & IModBusEvent) event);
+            } catch (RuntimeException | LinkageError t) {
+                String mod = container.getModId();
+                if (!Forge1201Runtime.modIds().contains(mod)) throw t;
+                fail(mod, event.getClass().getSimpleName(), t);
+            }
+        });
+        return true;
+    }
+
     /** Whether {@link #postInModOrder} replaces NeoForge's loop: translated mods are hosted and containment is on. */
     public static boolean containsRegisterEvents() {
         return enabled() && !loadingDone && !Forge1201Runtime.modIds().isEmpty();
