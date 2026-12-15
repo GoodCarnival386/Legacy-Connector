@@ -283,6 +283,29 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * A 1.20.1 sprite supplier only has {@code get()}; 1.21.1's sprite loader calls the erased {@code Function.apply(Object)}, which now runs it.
+     */
+    @Test
+    void aSpriteSupplierAnswersTheErasedApplyOf1211() {
+        String contents = "net/minecraft/client/renderer/texture/SpriteContents";
+        ClassNode node = cls("test/FrameInstance", "java/lang/Object");
+        node.interfaces.add("net/minecraft/client/renderer/texture/atlas/SpriteSource$SpriteSupplier");
+        MethodNode get = method(node, ACC_PUBLIC, "get", "()L" + contents + ";");
+        get.instructions.add(new InsnNode(ACONST_NULL));
+        get.instructions.add(new InsnNode(ARETURN));
+
+        apply(node);
+
+        MethodNode erased = findDeclared(node, "apply", "(Ljava/lang/Object;)Ljava/lang/Object;");
+        assertNotNull(erased, "the erased apply must exist");
+        boolean callsGet = false;
+        for (var insn : erased.instructions) {
+            if (insn instanceof MethodInsnNode m && m.name.equals("get") && m.desc.equals("()L" + contents + ";")) callsGet = true;
+        }
+        assertTrue(callsGet, "apply runs the mod's get()");
+    }
+
+    /**
      * The 1.20.1 GeckoLib translated and hosted itself (no native build): its own CoreGeoBone is an interface of the mod set, so the default method's calls
      * and method references stay interface ones ("Found interface CoreGeoBone, but class was expected" failed the first resource reload).
      */
