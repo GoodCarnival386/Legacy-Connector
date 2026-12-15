@@ -22,6 +22,20 @@ class OptionalTagEntries1201Test {
         org.junit.jupiter.api.Assertions.assertTrue(DataContainment1201.legacyPack("legacyconnector_legacy_data"));
         org.junit.jupiter.api.Assertions.assertFalse(DataContainment1201.legacyPack("vanilla"));
     }
+    /** A legacy pack's tag file TagLoader could not read is counted once on the pack's mod (ATM7: a 1.18.2 library's custom tag entry kind). */
+    @Test
+    void anUnreadableLegacyTagIsCountedOnce() {
+        var kind = org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_DATA;
+        long before = org.kylepitcock.legacyconnector.core.problems.LegacyProblems.count("testtagmod", kind);
+        Object[] args = {net.minecraft.resources.ResourceLocation.parse("testtagmod:invalid_targets"),
+                net.minecraft.resources.ResourceLocation.parse("testtagmod:tags/block/invalid_targets.json"), "legacyconnector_legacy_data",
+                new IllegalStateException("Failed to parse either")};
+        org.junit.jupiter.api.Assertions.assertSame(args, DataContainment1201.countUnreadableTag(args));
+        DataContainment1201.countUnreadableTag(args);
+        DataContainment1201.countUnreadableTag(new Object[] {args[0], args[1], "vanilla", args[3]});
+        assertEquals(before + 1, org.kylepitcock.legacyconnector.core.problems.LegacyProblems.count("testtagmod", kind));
+    }
+
     /** 1.21.1's unbound-values message lists plain ids; the older ResourceKey form is still read. */
     @Test
     void unboundIdsAreReadInBothForms() {
