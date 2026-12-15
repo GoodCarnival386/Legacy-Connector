@@ -2629,4 +2629,41 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V", sup.desc);
         verify(c);
     }
+
+    /**
+     * A method reference to a 1.19.2 method renamed with a narrower return (Structure Gel's {@code BIOME::getOrCreateHolderOrThrow}, a Holder; now
+     * getHolderOrThrow, a Holder.Reference) goes through a trampoline of the old shape, whose call the rename rewrites.
+     */
+    @Test
+    void aMethodReferenceRenamedWithANarrowerReturnGoesThroughATrampoline() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Biomes";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "(Lnet/minecraft/core/Registry;)Ljava/util/function/Function;", null, null);
+        String old = "(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder;";
+        Handle ref = new Handle(Opcodes.H_INVOKEINTERFACE, "net/minecraft/core/Registry", "getOrCreateHolderOrThrow", old, true);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("apply", "(Lnet/minecraft/core/Registry;)Ljava/util/function/Function;",
+                new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                        "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
+                Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), ref, Type.getType(old));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(indy);
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        node.methods.add(m);
+        Mc1201Migration.apply(node, hierarchy(node), Mc1201Tables.forSource("1.19.2"));
+        Handle now = (Handle) indy.bsmArgs[1];
+        assertEquals(Opcodes.H_INVOKESTATIC, now.getTag());
+        assertEquals("mod/Biomes", now.getOwner());
+        MethodNode tramp = findDeclared(node, now.getName(), now.getDesc());
+        assertNotNull(tramp, "the trampoline is added to the class");
+        assertEquals("(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder;", tramp.desc);
+        MethodInsnNode call = find(tramp, "net/minecraft/core/Registry", "getHolderOrThrow");
+        assertNotNull(call, "the trampoline calls the renamed method");
+        assertEquals("(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;", call.desc);
+        verify(node);
+    }
 }
