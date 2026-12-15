@@ -1,0 +1,24 @@
+# Class renames and moves (old TAB new TAB provenance). Provenance: gen = emitted by tools/dev/version_index.py emit (replaced on every run),
+# hand = curated; a hand row for the same old name wins over a generated one.
+net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAccess$RegistryEntry	gen
+net/minecraft/resources/RegistryReadOps	net/minecraft/resources/RegistryOps	gen
+net/minecraft/resources/RegistryReadOps$ReadCache	net/minecraft/resources/RegistryLoader$ReadCache	gen
+net/minecraft/util/datafix/fixes/BedBlockEntityInjecter	net/minecraft/util/datafix/fixes/ChunkBedBlockEntityInjecterFix	gen
+net/minecraft/world/entity/npc/VillagerTrades$SuspisciousStewForEmerald	net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	gen
+net/minecraft/world/level/TickPriority	net/minecraft/world/ticks/TickPriority	gen
+net/minecraft/world/level/levelgen/feature/StructurePieceType	net/minecraft/world/level/levelgen/structure/pieces/StructurePieceType	gen
+net/minecraft/world/level/levelgen/feature/configurations/RangeDecoratorConfiguration	net/minecraft/world/level/levelgen/feature/configurations/RangeConfiguration	gen
+net/minecraft/world/level/levelgen/feature/structures/EmptyPoolElement	net/minecraft/world/level/levelgen/structure/pools/EmptyPoolElement	gen
+net/minecraft/world/level/levelgen/feature/structures/FeaturePoolElement	net/minecraft/world/level/levelgen/structure/pools/FeaturePoolElement	gen
+net/minecraft/world/level/levelgen/feature/structures/JigsawJunction	net/minecraft/world/level/levelgen/structure/pools/JigsawJunction	gen
+net/minecraft/world/level/levelgen/feature/structures/JigsawPlacement	net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement	gen
+net/minecraft/world/level/levelgen/feature/structures/JigsawPlacement$PieceFactory	net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$PieceFactory	gen
+net/minecraft/world/level/levelgen/feature/structures/JigsawPlacement$PieceState	net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$PieceState	gen
+net/minecraft/world/level/levelgen/feature/structures/JigsawPlacement$Placer	net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer	gen
+net/minecraft/world/level/levelgen/feature/structures/LegacySinglePoolElement	net/minecraft/world/level/levelgen/structure/pools/LegacySinglePoolElement	gen
+net/minecraft/world/level/levelgen/feature/structures/ListPoolElement	net/minecraft/world/level/levelgen/structure/pools/ListPoolElement	gen
+net/minecraft/world/level/levelgen/feature/structures/SinglePoolElement	net/minecraft/world/level/levelgen/structure/pools/SinglePoolElement	gen
+net/minecraft/world/level/levelgen/feature/structures/StructurePoolElement	net/minecraft/world/level/levelgen/structure/pools/StructurePoolElement	gen
+net/minecraft/world/level/levelgen/feature/structures/StructurePoolElementType	net/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType	gen
+net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePool	net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	gen
+net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePool$Projection	net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection	gen

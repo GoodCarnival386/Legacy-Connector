@@ -35,6 +35,7 @@ configurations {
     mcpconfig1201
     mcpconfig1192
     mcpconfig1182
+    mcpconfig1171
     mcpconfig1165
     intermediary1201
     intermediary1211
@@ -91,6 +92,8 @@ dependencies {
     mcpconfig1192 "de.oceanlabs.mcp:mcp_config:1.19.2-20220805.130853@zip"
     // Forge 1.18.2 mods (forward stage B, docs/wiki/Legacy-1.18.2.md): the 1.18.2 table goes under the 1.19.2 and 1.20.1 ones, built the same way
     mcpconfig1182 "de.oceanlabs.mcp:mcp_config:1.18.2-20220404.173914@zip"
+    // Forge 1.17.1 mods (forward stage A2, docs/wiki/Legacy-1.17.1.md): the 1.17.1 table goes under the 1.18.2, 1.19.2 and 1.20.1 ones
+    mcpconfig1171 "de.oceanlabs.mcp:mcp_config:1.17.1-20210706.113038@zip"
     // EXPERIMENTAL (scoping of 1.16.5, docs/wiki/Legacy-1.16.5-Estimate.md): only declared with -Pexperimental.mc1165=true
     if (project.findProperty('experimental.mc1165')) mcpconfig1165 "de.oceanlabs.mcp:mcp_config:1.16.5-20210115.111550@zip"
     // Versioned Fabric Intermediary maps provide stable candidate class/member IDs across Minecraft releases.
@@ -499,7 +502,7 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
         dependsOn verify, verifySrgMojangInputs1201, tasks.named('classes')
         // versions between this one and 1.20.1 (1.18.2: 1.19.2): an id one of them handed to another member keeps this version's name too
         between.each { dependsOn "verifySrgMojangInputs${it}" }
-        def betweenFiles = between.collectMany { [layout.buildDirectory.file("tmp/mcpconfig${it}/joined.tsrg"), layout.buildDirectory.file("mojang-mappings/${it == '1192' ? '1.19.2' : it}-client.txt")] }
+        def betweenFiles = between.collectMany { [layout.buildDirectory.file("tmp/mcpconfig${it}/joined.tsrg"), layout.buildDirectory.file("mojang-mappings/${[ '1192': '1.19.2', '1182': '1.18.2' ][it] ?: it}-client.txt")] }
         betweenFiles.each { inputs.file(it) }
         inputs.file(joined)
         inputs.file(mojangFile)
@@ -533,6 +536,15 @@ tasks.named('jar') {
     from(srgMojangDir1182) { include 'legacyconnector/mappings/1.18.2/srg-mojang.tsv', 'legacyconnector/mappings/1.18.2/srg-identity-changes.tsv' }
 }
 sourceSets.main.runtimeClasspath += files(srgMojangDir1182).builtBy(gen1182, 'genSrgIdentityChanges1182')
+// 1.17.1 (forward stage A2; Forge 37): built and packed like 1.18.2. Its identity changes are checked against 1.18.2 and 1.19.2 as well as 1.20.1.
+def gen1171 = srgMojangTables('1.17.1', '1171', configurations.mcpconfig1171,
+        'https://piston-data.mojang.com/v1/objects/e4d540e0cba05a6097e885dffdf363e621f87d3f/client.txt', 'e4d540e0cba05a6097e885dffdf363e621f87d3f', ['1182', '1192'])
+def srgMojangDir1171 = layout.buildDirectory.dir('generated/srg-mojang-1171')
+tasks.named('jar') {
+    dependsOn gen1171, 'genSrgIdentityChanges1171'
+    from(srgMojangDir1171) { include 'legacyconnector/mappings/1.17.1/srg-mojang.tsv', 'legacyconnector/mappings/1.17.1/srg-identity-changes.tsv' }
+}
+sourceSets.main.runtimeClasspath += files(srgMojangDir1171).builtBy(gen1171, 'genSrgIdentityChanges1171')
 // EXPERIMENTAL scoping table of 1.16.5 (Forge 36), opt-in: ./gradlew :loader:genSrgMojang1165 -Pexperimental.mc1165=true
 // 1.16.5 has a tsrg1 joined file, func_/field_ ids and MCP class names: the MCP -> Mojang class rows also land in mc-classes.tsv next to the table.
 if (project.findProperty('experimental.mc1165')) {
@@ -967,8 +979,8 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
-    dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192', gen1182, 'genSrgIdentityChanges1182'
-    classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192, srgMojangDir1182)
+    dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192', gen1182, 'genSrgIdentityChanges1182', gen1171, 'genSrgIdentityChanges1171'
+    classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192, srgMojangDir1182, srgMojangDir1171)
     // Mc1201TablesAuditTest reads the runtime's compiled helper classes (../build/classes/java/main): in a build that also compiles them, test after
     mustRunAfter ':compileJava'
 }
