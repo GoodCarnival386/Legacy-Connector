@@ -72,6 +72,24 @@ public class StructureFeature1182<C extends FeatureConfiguration> implements Str
         return STEP.getOrDefault(this, GenerationStep.Decoration.SURFACE_STRUCTURES);
     }
 
+    private volatile Map<MobCategory, StructureSpawnOverride> gatheredSpawns;
+
+    /** The spawns mods add through Forge 1.18.2's {@code StructureSpawnListGatherEvent} (posted once, on the game bus). */
+    Map<MobCategory, StructureSpawnOverride> gatheredSpawns() {
+        Map<MobCategory, StructureSpawnOverride> g = gatheredSpawns;
+        if (g == null) {
+            synchronized (this) {
+                if (gatheredSpawns == null) {
+                    StructureSpawnListGatherEvent1182 event = new StructureSpawnListGatherEvent1182(this);
+                    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+                    gatheredSpawns = event.overrides();
+                }
+                g = gatheredSpawns;
+            }
+        }
+        return g;
+    }
+
     public PieceGeneratorSupplier1182<C> pieceGeneratorSupplier() {
         return pieceGenerator;
     }

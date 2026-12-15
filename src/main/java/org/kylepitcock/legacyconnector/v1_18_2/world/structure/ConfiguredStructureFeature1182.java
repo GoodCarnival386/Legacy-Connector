@@ -45,6 +45,18 @@ public class ConfiguredStructureFeature1182<C extends FeatureConfiguration> exte
         return feature.step();
     }
 
+    /** The structure's own spawn overrides, plus what mods gathered for its feature (Forge 1.18.2's event); the structure's own win. */
+    @Override
+    public Map<MobCategory, StructureSpawnOverride> spawnOverrides() {
+        Map<MobCategory, StructureSpawnOverride> own = super.spawnOverrides();
+        Map<MobCategory, StructureSpawnOverride> gathered = feature.gatheredSpawns();
+        if (gathered.isEmpty()) return own;
+        Map<MobCategory, StructureSpawnOverride> out = new java.util.EnumMap<>(MobCategory.class);
+        out.putAll(gathered);
+        out.putAll(own);
+        return out;
+    }
+
     @Override
     public StructureType<?> type() {
         return feature;
