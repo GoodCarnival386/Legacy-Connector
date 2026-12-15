@@ -823,9 +823,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LoaderFlags.FORGE1201_SOURCES.set(String.join(",", forge1201Sources));
             Quarantine.writeLoaded(gameDir, loading);
             for (LegacyJar jar : legacy) {
-                Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar);
+                Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar, currentSide);
                 if (q == null) continue;
-                String text = "{0} was left out because it failed to load on the previous launch (" + q.reason() + "). Delete .legacyconnector/quarantine.tsv to try it again.";
+                String text = q.reason().startsWith(Quarantine.CLIENT_ONLY)
+                        ? "{0} was left out: it is a client-only mod (" + q.reason().substring(Quarantine.CLIENT_ONLY.length()) + ")."
+                        : "{0} was left out because it failed to load on the previous launch (" + q.reason() + "). Delete .legacyconnector/quarantine.tsv to try it again.";
                 LOG.warn("Legacy Connector: {}", text.replace("{0}", jar.fileName()));
                 if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(text, jar.fileName()));
             }
@@ -2068,7 +2070,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     private static String skipReason(LegacyJar jar) {
         if (jar.otherVersionReason != null) return jar.otherVersionReason;
-        Quarantine.Entry quarantined = Quarantine.matching(QUARANTINED, jar);
+        Quarantine.Entry quarantined = Quarantine.matching(QUARANTINED, jar, currentSide);
+        if (quarantined != null && quarantined.reason().startsWith(Quarantine.CLIENT_ONLY))
+            return "client-only mod (" + quarantined.reason().substring(Quarantine.CLIENT_ONLY.length()) + "); not loaded on a dedicated server";
         if (quarantined != null) return "disabled because it failed to load on the previous launch (" + quarantined.reason() + "); delete .legacyconnector/quarantine.tsv to try it again";
         String lib = LIBRARY_SKIPS.get(jar);
         if (lib != null) return lib;
