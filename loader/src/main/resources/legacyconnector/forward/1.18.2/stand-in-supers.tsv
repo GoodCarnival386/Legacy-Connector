@@ -10,6 +10,7 @@ org/kylepitcock/legacyconnector/v1_18_2/client/gui/OverlayRegistry1182	java/lang
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182	net/neoforged/bus/api/Event
 org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometry1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/client/model/ISimpleModelGeometry1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometryPart1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelLoader1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoaderRegistry1182	java/lang/Object
