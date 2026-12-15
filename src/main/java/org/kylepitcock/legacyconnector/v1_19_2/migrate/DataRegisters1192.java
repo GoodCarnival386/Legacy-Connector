@@ -26,6 +26,8 @@ public final class DataRegisters1192 {
 
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.19.2");
     private static final List<DataHolder<?, ?>> PENDING = new ArrayList<>();
+    /** The pending entries by key, for a lookup of the stand-in that asks for one before anything read its holder ({@link #makePending}). */
+    private static final java.util.Map<ResourceKey<?>, DataHolder<?, ?>> BY_KEY = new java.util.HashMap<>();
 
     /** {@code register.register(name, supplier)} of a 1.18.2 / 1.19.2 jar. */
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -36,6 +38,7 @@ public final class DataRegisters1192 {
         DataHolder holder = new DataHolder(key, supplier);
         synchronized (PENDING) {
             PENDING.add(holder);
+            BY_KEY.putIfAbsent(key, holder);
         }
         return holder;
     }
@@ -50,8 +53,30 @@ public final class DataRegisters1192 {
         synchronized (PENDING) {
             all = new ArrayList<>(PENDING);
             PENDING.clear();
+            BY_KEY.clear();
         }
         for (DataHolder<?, ?> h : all) h.resolve(true);
+    }
+
+    /**
+     * Makes the pending entry of {@code key}, if a deferred register holds one: the stand-in registry was asked for it by key (a mod reads its own placed
+     * feature while it builds a biome, at the biome event). An entry whose supplier reads something not registered yet stays pending. False when no
+     * deferred register holds the key or the entry could not be made.
+     */
+    static boolean makePending(ResourceKey<?> key) {
+        DataHolder<?, ?> holder;
+        synchronized (PENDING) {
+            holder = BY_KEY.get(key);
+        }
+        return holder != null && holder.resolve() != null;
+    }
+
+    /** Test hook: forgets the pending entries. */
+    static void reset() {
+        synchronized (PENDING) {
+            PENDING.clear();
+            BY_KEY.clear();
+        }
     }
 
     /** The holder of an entry made into the stand-in registry. */
@@ -59,6 +84,8 @@ public final class DataRegisters1192 {
         private final Supplier<? extends T> supplier;
         private volatile Holder<R> made;
         private boolean failed;
+        /** The supplier runs: a read of this same entry from inside it (through the stand-in's lookup) finds it not made yet instead of recursing. */
+        private boolean making;
 
         DataHolder(ResourceKey<R> key, Supplier<? extends T> supplier) {
             super(key);
@@ -75,7 +102,8 @@ public final class DataRegisters1192 {
          */
         @SuppressWarnings("unchecked")
         synchronized Holder<R> resolve(boolean last) {
-            if (made != null || failed) return made;
+            if (made != null || failed || making) return made;
+            making = true;
             try {
                 T value = supplier.get();
                 if (value == null) throw new NullPointerException("the supplier returned null");
@@ -88,6 +116,8 @@ public final class DataRegisters1192 {
                 }
                 failed = true;
                 LOG.warn("Legacy Connector: the {} entry {} could not be made: {}", key.registry(), key.location(), e.toString());
+            } finally {
+                making = false;
             }
             return made;
         }

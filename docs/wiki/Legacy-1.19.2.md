@@ -91,6 +91,10 @@ Not covered by stage 1: writes to `Entity.level` (no public setter in 1.21.1), t
   those sets through `createState` (the flat generator's way, `ChunkGeneratorStructures1192Mixin`); `Optional.empty()` keeps every set.
 - World generation objects registered in code before a world exists (`BuiltinRegistries.register`, the vanilla biome builders) are written as data
   with their references by id, as 1.19.2's data named them; an entry for a frozen built-in registry waits for that registry's `RegisterEvent`.
+  The world generation `RegisterEvent`s Forge 1.19.2 posted (NeoForge posts none) go to translated handlers after the block and item events, one
+  registry at a time to every handler, features before biomes before structures (`BuiltinRegistries1192` order), so a registrar that builds
+  structures finds the biomes another handler registered. An entry of a deferred register on such a registry is made on its first read, also when a
+  mod asks the `BuiltinRegistries` stand-in for it by key (`getHolderOrThrow` while building a biome).
 - `@OnlyIn(CLIENT)` that 1.19.2 vanilla put on server-safe methods (`ArmorMaterial.getName`) and mods copied is dropped in classes that implement a
   layer stand-in, as long as the method touches no client class: the layer reads those methods on the server.
 

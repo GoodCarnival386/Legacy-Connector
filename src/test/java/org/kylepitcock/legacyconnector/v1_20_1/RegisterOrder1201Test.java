@@ -168,6 +168,40 @@ class RegisterOrder1201Test {
         assertTrue(log.contains("registrar:worldgen/noise_settings"), log.toString());
     }
 
+    /**
+     * Forge posted the world generation events one registry at a time to every handler: a registrar that builds a mod's structures at the structure
+     * event finds the biomes the mod's own handler registered at the biome event (Structure Gel's registrar and Blue Skies' biomes), and features come
+     * before the biomes that carry them. The order is the same on every start.
+     */
+    @Test
+    void worldgenEventsGoOneRegistryAtATimeInDependencyOrder() {
+        List<String> log = new ArrayList<>();
+        Consumer<Event> registrar = RegisterOrder1201.ordered(e -> {
+            if (worldgen(e)) log.add("registrar:" + ((RegisterEvent) e).getRegistryKey().location().getPath());
+        });
+        Consumer<Event> mod = RegisterOrder1201.ordered(e -> {
+            if (worldgen(e)) log.add("mod:" + ((RegisterEvent) e).getRegistryKey().location().getPath());
+        });
+        for (var key : List.of(Registries.BLOCK, Registries.ITEM, Registries.ENTITY_TYPE)) {
+            RegisterEvent e = RegisterOrder1201.newEvent(key);
+            registrar.accept(e);
+            mod.accept(e);
+        }
+        assertEquals(30, log.size(), log.toString());
+        for (int i = 0; i < log.size(); i += 2) {
+            assertTrue(log.get(i).startsWith("registrar:") && log.get(i + 1).startsWith("mod:"), log.toString());
+            assertEquals(log.get(i).substring("registrar:".length()), log.get(i + 1).substring("mod:".length()), log.toString());
+        }
+        List<String> order = new ArrayList<>();
+        for (int i = 0; i < log.size(); i += 2) order.add(log.get(i).substring("registrar:".length()));
+        assertTrue(order.indexOf("worldgen/configured_feature") < order.indexOf("worldgen/placed_feature"), order.toString());
+        assertTrue(order.indexOf("worldgen/placed_feature") < order.indexOf("worldgen/biome"), order.toString());
+        assertTrue(order.indexOf("worldgen/biome") < order.indexOf("worldgen/structure"), order.toString());
+        assertTrue(order.indexOf("worldgen/template_pool") < order.indexOf("worldgen/structure"), order.toString());
+        assertTrue(order.indexOf("worldgen/structure") < order.indexOf("worldgen/structure_set"), order.toString());
+        assertTrue(order.indexOf("worldgen/density_function") < order.indexOf("worldgen/noise_settings"), order.toString());
+    }
+
     private static boolean worldgen(Event e) {
         return org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.isStandIn(((RegisterEvent) e).getRegistry());
     }
