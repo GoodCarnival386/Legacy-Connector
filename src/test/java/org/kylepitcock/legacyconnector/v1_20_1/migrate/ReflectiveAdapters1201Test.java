@@ -26,6 +26,11 @@ class ReflectiveAdapters1201Test {
         assertNotNull(setup);
         assertEquals(boolean.class, setup.getReturnType());
         assertNull(ReflectiveAdapters1201.find(ModConfig.class, "getSpec"));
+        // Forge's private ModConfig.fireEvent(IConfigEvent) (Configured's ConfigHelper reads it in its static initializer)
+        Method fire = Round7Compat.findMethod(ModConfig.class, "fireEvent", legacyconnector.v1_20_1.net.minecraftforge.fml.config.IConfigEvent.class);
+        assertNotNull(fire);
+        assertTrue(ReflectiveAdapters1201.isAdapter(fire));
+        assertEquals(2, fire.getParameterCount());
     }
 
     @Test

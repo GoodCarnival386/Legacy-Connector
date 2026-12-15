@@ -29,6 +29,77 @@ import net.minecraft.util.ExtraCodecs;
  * Writing the data writes nothing for the field, as before. Row: forward/1.19.2/mc-calls.tsv.
  */
 public final class RegistryOps1192 {
+    /** 1.19.2 {@code RegistryOps.create(ops, registryAccess)}: 1.19.3 takes a {@code HolderLookup.Provider}, which a registry access is. */
+    public static <T> net.minecraft.resources.RegistryOps<T> create(com.mojang.serialization.DynamicOps<T> ops, net.minecraft.core.RegistryAccess access) {
+        return net.minecraft.resources.RegistryOps.create(ops, (net.minecraft.core.HolderLookup.Provider) access);
+    }
+
+    /** 1.19.2 {@code WorldStem.registryAccess()} (a record component then): 1.19.3 keeps layered registries; their composite is the same access. */
+    public static net.minecraft.core.RegistryAccess.Frozen worldStemRegistryAccess(net.minecraft.server.WorldStem stem) {
+        lastStem = stem;
+        return stem.registries().compositeAccess();
+    }
+
+    /** The world stem a mod last asked for its registries (a server-constructor mixin reads the stem's registries, then its world data). */
+    private static volatile net.minecraft.server.WorldStem lastStem;
+    /** World generation settings handed out by {@link #worldGenSettings}, with the live dimension registry they stand for. */
+    private static final java.util.Map<net.minecraft.world.level.levelgen.WorldGenSettings, Registry<net.minecraft.world.level.dimension.LevelStem>> LIVE_DIMENSIONS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * 1.19.2 {@code WorldData.worldGenSettings()}: 1.19.3 split it into the world options (kept by the world data) and the dimensions (the
+     * {@code LEVEL_STEM} registry of the world's layered registries). The settings are rebuilt from both; the dimension registry is the live one of
+     * the world stem the data belongs to (else of the running server), so a mod adding a level stem to {@link #dimensions} adds a dimension.
+     */
+    public static net.minecraft.world.level.levelgen.WorldGenSettings worldGenSettings(net.minecraft.world.level.storage.WorldData data) {
+        Registry<net.minecraft.world.level.dimension.LevelStem> live = null;
+        net.minecraft.server.WorldStem stem = lastStem;
+        if (stem != null && stem.worldData() == data) {
+            live = stem.registries().compositeAccess().registry(net.minecraft.core.registries.Registries.LEVEL_STEM).orElse(null);
+        }
+        if (live == null) {
+            net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server != null && server.getWorldData() == data) {
+                live = server.registryAccess().registry(net.minecraft.core.registries.Registries.LEVEL_STEM).orElse(null);
+            }
+        }
+        net.minecraft.world.level.levelgen.WorldDimensions dims = live != null
+                ? new net.minecraft.world.level.levelgen.WorldDimensions(live)
+                : new net.minecraft.world.level.levelgen.WorldDimensions(java.util.Map.of());
+        net.minecraft.world.level.levelgen.WorldGenSettings settings = new net.minecraft.world.level.levelgen.WorldGenSettings(data.worldGenOptions(), dims);
+        if (live != null) LIVE_DIMENSIONS.put(settings, live);
+        return settings;
+    }
+
+    /** 1.19.2 {@code WorldGenSettings.seed()}: the world options' seed (1.19.3 moved the options into {@code WorldOptions}). */
+    public static long seed(net.minecraft.world.level.levelgen.WorldGenSettings settings) {
+        return settings.options().seed();
+    }
+
+    /** 1.19.2 {@code WorldGenSettings.generateStructures()}: the world options'. */
+    public static boolean generateStructures(net.minecraft.world.level.levelgen.WorldGenSettings settings) {
+        return settings.options().generateStructures();
+    }
+
+    /** 1.19.2 {@code WorldGenSettings.generateBonusChest()}: the world options'. */
+    public static boolean generateBonusChest(net.minecraft.world.level.levelgen.WorldGenSettings settings) {
+        return settings.options().generateBonusChest();
+    }
+
+    /**
+     * 1.19.2 {@code WorldGenSettings.dimensions()} (a {@code Registry<LevelStem>}; 1.19.3 holds a map): the live registry for settings from
+     * {@link #worldGenSettings}, else a frozen registry holding the settings' dimensions.
+     */
+    public static Registry<net.minecraft.world.level.dimension.LevelStem> dimensions(net.minecraft.world.level.levelgen.WorldGenSettings settings) {
+        Registry<net.minecraft.world.level.dimension.LevelStem> live = LIVE_DIMENSIONS.get(settings);
+        if (live != null) return live;
+        net.minecraft.core.MappedRegistry<net.minecraft.world.level.dimension.LevelStem> view = new net.minecraft.core.MappedRegistry<>(
+                net.minecraft.core.registries.Registries.LEVEL_STEM, com.mojang.serialization.Lifecycle.stable());
+        settings.dimensions().dimensions().forEach((k, v) -> view.register(k, v, net.minecraft.core.RegistrationInfo.BUILT_IN));
+        view.freeze();
+        return view;
+    }
+
     private RegistryOps1192() {}
 
     public static <E> MapCodec<Registry<E>> retrieveRegistry(ResourceKey<? extends Registry<? extends E>> key) {

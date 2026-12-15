@@ -139,6 +139,19 @@ final class Mixin1201 {
         if (mixin == null) return 0;
         st.mixinClasses++;
         List<String> targets = targets(mixin);
+        if (targets.size() == 1) {
+            String moved = retargetMovedMethod(node, mixin, targets.get(0));
+            if (moved == RETARGETED) {
+                st.shadowsRetargeted++;
+                targets = targets(mixin);
+            } else if (moved != null) {
+                // the method moved, but an injector could hook something else in the new method: nothing rather than the wrong local
+                st.dropped.add(node.name + " (" + moved + ")");
+                st.droppedClasses.add(node.name);
+                stripMixinMarker(node);
+                return 1;
+            }
+        }
         st.unusedShadowsRemoved += detachCapabilityProviderSuper(node);
         Ctx ctx = new Ctx(srg, t, targets, st, forge);
         // the refmap's 1.20.1 descriptors of the selectors, read before the strings are rewritten
@@ -1589,6 +1602,88 @@ final class Mixin1201 {
         if (target.startsWith("net/minecraftforge/")) return true; // mapClass would have moved it to NeoForge or a facade
         if (target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/")
                 || target.startsWith("net/neoforged/neoforge/")) return !h.isMinecraft(target);
+        return false;
+    }
+
+    /**
+     * A mixin of a method that moved to another class (C rows of mixin-targets.tsv: 1.19 moved the server's resource loading from WorldStem.load to
+     * WorldLoader.load; KubeJS 1.18.2 creates its server script manager from the resource manager stored there): when every injector of the class selects
+     * that method and the class has no shadow, accessor, invoker or overwrite, the class targets the new owner; descriptors of the selectors are dropped
+     * (the method's parameters changed with the move).
+     */
+    /** {@link #retargetMovedMethod}: the class now targets the new owner. */
+    static final String RETARGETED = "retargeted";
+
+    static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target) {
+        String[] moved = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethod(target);
+        if (moved == null) return null;
+        String name = moved[0];
+        String newOwner = moved[1];
+        String storedOnce = moved[2];
+        String newName = moved.length > 3 ? moved[3] : name;
+        List<AnnotationNode> injectors = new ArrayList<>();
+        for (FieldNode f : node.fields) if (hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations)) return null;
+        for (MethodNode m : node.methods) {
+            if (hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations)) return null;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (!ours(a.desc) || !(a.desc.contains("/injection/") || a.desc.startsWith("Lcom/llamalad7/mixinextras/injector/"))) continue;
+                    List<?> methods = null;
+                    for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i)) && a.values.get(i + 1) instanceof List<?> l) methods = l;
+                    if (methods == null || methods.isEmpty()) return null;
+                    for (Object sel : methods) {
+                        String n = String.valueOf(sel);
+                        int paren = n.indexOf('(');
+                        if (!(paren < 0 ? n : n.substring(0, paren)).equals(name)) return null;
+                    }
+                    // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
+                    // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
+                    String unsafe = localReach(a, m, storedOnce);
+                    if (unsafe != null) return target + "." + name + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
+                    injectors.add(a);
+                }
+            }
+        }
+        if (injectors.isEmpty()) return null;
+        for (AnnotationNode a : injectors) {
+            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(List.of(newName)));
+        }
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if (!(mixin.values.get(i + 1) instanceof List<?> list)) continue;
+            List<Object> out = new ArrayList<>();
+            for (Object o : list) {
+                if (o instanceof Type ty && ty.getInternalName().equals(target)) out.add(Type.getObjectType(newOwner));
+                else if (o instanceof String str && str.replace('.', '/').equals(target)) out.add(newOwner.replace('/', '.'));
+                else out.add(o);
+            }
+            mixin.values.set(i + 1, out);
+        }
+        return RETARGETED;
+    }
+
+    /** Why an injector's reach into the locals of a moved method is not certain, or null when it is. */
+    private static String localReach(AnnotationNode a, MethodNode handler, String storedOnce) {
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
+            String key = (String) a.values.get(i);
+            if (key.equals("locals")) return "its injector captures locals";
+            if (a.desc.endsWith("/ModifyVariable;") && (key.equals("ordinal") || key.equals("index") || key.equals("name")))
+                return "its @ModifyVariable selects a local by " + key;
+        }
+        if (a.desc.endsWith("/ModifyVariable;")) {
+            String type = Type.getReturnType(handler.desc).getDescriptor();
+            if (!type.equals(storedOnce)) return "its @ModifyVariable modifies a " + type + ", not the " + storedOnce + " the new method stores once";
+        }
+        return null;
+    }
+
+    /** A shadow, accessor, invoker or overwrite: a member that needs the old target class. */
+    private static boolean hasMemberAnnotation(List<AnnotationNode> list) {
+        if (list == null) return false;
+        for (AnnotationNode a : list) {
+            if (a.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;") || a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")
+                    || a.desc.endsWith("/gen/Accessor;") || a.desc.endsWith("/gen/Invoker;")) return true;
+        }
         return false;
     }
 

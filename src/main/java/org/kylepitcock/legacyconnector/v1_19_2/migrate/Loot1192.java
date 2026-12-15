@@ -36,6 +36,14 @@ public final class Loot1192 {
         return state.getDrops(builder.params());
     }
 
+    /**
+     * {@code LootTableLoadEvent.getLootTableManager()} (Forge 1.19.2; the event no longer carries it): the running server's loot data, empty while
+     * none runs (the first data pack load comes before the server).
+     */
+    public static LegacyLootData lootTableManager(net.neoforged.neoforge.event.LootTableLoadEvent event) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.getLootData(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer());
+    }
+
     /** {@code lootTables.getIds()}. */
     public static Set<ResourceLocation> ids(LegacyLootData data) {
         return new HashSet<>(data.getKeys(LootDataType.TABLE));

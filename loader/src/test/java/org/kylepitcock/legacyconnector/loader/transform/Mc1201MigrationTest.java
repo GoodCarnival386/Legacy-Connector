@@ -430,6 +430,39 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void biomeSourceSubclassWithTheStreamConstructorExtendsTheStandIn() {
+        String source = "net/minecraft/world/level/biome/BiomeSource";
+        String standIn = MIGRATE + "LegacyBiomeSource";
+        String desc = "(Ljava/util/stream/Stream;)V";
+
+        ClassNode c = cls("test/SkyBiomes", source);
+        MethodNode init = method(c, ACC_PUBLIC, "<init>", desc);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "<init>", desc, false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = 2;
+        init.maxStack = 2;
+
+        apply(c);
+        assertEquals(standIn, c.superName);
+        MethodInsnNode superCall = find(init, standIn, "<init>");
+        assertNotNull(superCall);
+        assertEquals(desc, superCall.desc);
+
+        // a 1.20.1 biome source (no-argument constructor, its own collectPossibleBiomes) keeps the real superclass
+        ClassNode modern = cls("test/ModernBiomes", source);
+        MethodNode plain = method(modern, ACC_PUBLIC, "<init>", "()V");
+        plain.instructions.add(new VarInsnNode(ALOAD, 0));
+        plain.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "<init>", "()V", false));
+        plain.instructions.add(new InsnNode(RETURN));
+        plain.maxLocals = 1;
+        plain.maxStack = 1;
+        apply(modern);
+        assertEquals(source, modern.superName);
+    }
+
+    @Test
     void legacyAabbBlockPosConstructorBecomesCompatFactoryCall() {
         String pos = "net/minecraft/core/BlockPos";
         String aabb = "net/minecraft/world/phys/AABB";
@@ -2546,5 +2579,124 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(beforeReturn instanceof TypeInsnNode t && t.getOpcode() == Opcodes.CHECKCAST && t.desc.equals(standIn));
         assertFalse(beforeReturn.getPrevious() instanceof TypeInsnNode);
         assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
+    }
+
+    @Test
+    void a1192PackClassesGetNameBecomesItsPackId() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT;
+        node.name = "mod/DynamicPack";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(List.of("net/minecraft/server/packs/PackResources"));
+        MethodNode name = new MethodNode(Opcodes.ACC_PUBLIC, "getName", "()Ljava/lang/String;", null, null);
+        name.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        name.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(name);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        assertEquals("packId", name.name, "1.21.1's packId is the pack's own id, not the default that asks location()");
+    }
+
+    @Test
+    void a1192PackClassGetsThe1211ResourceMethodsBridgedToItsOwn() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/DynamicPack";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(List.of("net/minecraft/server/packs/PackResources"));
+        String type = "Lnet/minecraft/server/packs/PackType;", id = "Lnet/minecraft/resources/ResourceLocation;";
+        String[][] old = {
+                {"getResource", "(" + type + id + ")Ljava/io/InputStream;"},
+                {"hasResource", "(" + type + id + ")Z"},
+                {"getRootResource", "(Ljava/lang/String;)Ljava/io/InputStream;"},
+                {"getResources", "(" + type + "Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;"}};
+        for (String[] m : old) {
+            MethodNode mn = new MethodNode(Opcodes.ACC_PUBLIC, m[0], m[1], null, null);
+            mn.instructions.add(new InsnNode(m[1].endsWith("Z") ? Opcodes.ICONST_0 : Opcodes.ACONST_NULL));
+            mn.instructions.add(new InsnNode(m[1].endsWith("Z") ? Opcodes.IRETURN : Opcodes.ARETURN));
+            node.methods.add(mn);
+        }
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/PackResources1192";
+        for (String itf : List.of("$Open", "$Has", "$Root", "$Listing")) assertTrue(node.interfaces.contains(helper + itf), itf);
+        String[][] bridged = {
+                {"getResource", "(" + type + id + ")Lnet/minecraft/server/packs/resources/IoSupplier;", "supplier"},
+                {"getRootResource", "([Ljava/lang/String;)Lnet/minecraft/server/packs/resources/IoSupplier;", "root"},
+                {"listResources", "(" + type + "Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/server/packs/PackResources$ResourceOutput;)V", "list"}};
+        for (String[] b : bridged) {
+            MethodNode m = node.methods.stream().filter(x -> x.name.equals(b[0]) && x.desc.equals(b[1])).findFirst().orElse(null);
+            assertNotNull(m, b[0] + b[1]);
+            assertNotNull(find(m, helper, b[2]), b[0] + " calls " + b[2]);
+        }
+    }
+
+    @Test
+    void a1192SoundEventReadUnwrapsTheHolderAndANoiseGeneratorSuperCallLosesItsRegistries() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.19.2");
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Wearable1192", t.classes.get("net/minecraft/world/item/Wearable"));
+        ClassNode c = cls("mod/Gen", "net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator");
+        MethodNode click = method(c, ACC_PUBLIC | ACC_STATIC, "click", "()Lnet/minecraft/sounds/SoundEvent;");
+        click.instructions.add(new FieldInsnNode(GETSTATIC, "net/minecraft/sounds/SoundEvents", "UI_BUTTON_CLICK", "Lnet/minecraft/sounds/SoundEvent;"));
+        click.instructions.add(new InsnNode(ARETURN));
+        String old = "(Lnet/minecraft/core/Registry;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V";
+        MethodNode init = method(c, ACC_PUBLIC, "<init>", old);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        for (int i = 1; i <= 4; i++) init.instructions.add(new VarInsnNode(ALOAD, i));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, c.superName, "<init>", old, false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = 5;
+        init.maxStack = 5;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        Mc1201Migration.apply(c, h, t);
+        FieldInsnNode f = (FieldInsnNode) click.instructions.getFirst();
+        assertEquals("Lnet/minecraft/core/Holder$Reference;", f.desc);
+        assertEquals("value", ((MethodInsnNode) f.getNext()).name);
+        MethodInsnNode sup = find(init, c.superName, "<init>");
+        assertNotNull(sup);
+        assertEquals("(Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V", sup.desc);
+        verify(c);
+    }
+
+    /**
+     * A method reference to a 1.19.2 method renamed with a narrower return (Structure Gel's {@code BIOME::getOrCreateHolderOrThrow}, a Holder; now
+     * getHolderOrThrow, a Holder.Reference) goes through a trampoline of the old shape, whose call the rename rewrites.
+     */
+    @Test
+    void aMethodReferenceRenamedWithANarrowerReturnGoesThroughATrampoline() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Biomes";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "(Lnet/minecraft/core/Registry;)Ljava/util/function/Function;", null, null);
+        String old = "(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder;";
+        Handle ref = new Handle(Opcodes.H_INVOKEINTERFACE, "net/minecraft/core/Registry", "getOrCreateHolderOrThrow", old, true);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("apply", "(Lnet/minecraft/core/Registry;)Ljava/util/function/Function;",
+                new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                        "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
+                Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), ref, Type.getType(old));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(indy);
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        node.methods.add(m);
+        Mc1201Migration.apply(node, hierarchy(node), Mc1201Tables.forSource("1.19.2"));
+        Handle now = (Handle) indy.bsmArgs[1];
+        assertEquals(Opcodes.H_INVOKESTATIC, now.getTag());
+        assertEquals("mod/Biomes", now.getOwner());
+        MethodNode tramp = findDeclared(node, now.getName(), now.getDesc());
+        assertNotNull(tramp, "the trampoline is added to the class");
+        assertEquals("(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder;", tramp.desc);
+        MethodInsnNode call = find(tramp, "net/minecraft/core/Registry", "getHolderOrThrow");
+        assertNotNull(call, "the trampoline calls the renamed method");
+        assertEquals("(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;", call.desc);
+        verify(node);
     }
 }

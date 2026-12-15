@@ -103,6 +103,7 @@ public final class Mc1201Migration {
         migratePoseEyeHeight(node, h, c);
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
+        swapBiomeSourceSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         swapMinMaxBoundsSuper(node);
@@ -488,6 +489,28 @@ public final class Mc1201Migration {
         for (MethodNode m : node.methods) {
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(pack) && call.name.equals("<init>") && call.desc.equals(desc)) {
+                    call.owner = standIn;
+                    swapped = true;
+                }
+            }
+        }
+        if (swapped) node.superName = standIn;
+    }
+
+    /**
+     * A class extending {@code BiomeSource} and calling its 1.19.2/1.18.2 constructor {@code (Stream)} or {@code (List)} of possible biomes (Blue Skies):
+     * it extends the stand-in {@code LegacyBiomeSource}, which has those constructors and answers 1.19.4's {@code collectPossibleBiomes()} from them.
+     */
+    static void swapBiomeSourceSuper(ClassNode node) {
+        final String source = "net/minecraft/world/level/biome/BiomeSource";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBiomeSource";
+        if (!source.equals(node.superName)) return;
+        boolean swapped = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
+                        && (call.desc.equals("(Ljava/util/stream/Stream;)V") || call.desc.equals("(Ljava/util/List;)V"))) {
                     call.owner = standIn;
                     swapped = true;
                 }
@@ -1212,7 +1235,8 @@ public final class Mc1201Migration {
                     d.bsmArgs[i] = new org.objectweb.asm.Handle(tag, hd.getOwner(), rule.helperName(), hd.getDesc(), hd.isInterface());
                     c.calls++;
                 } else if (rule.helperDesc() != null && c.current != null && !ctor && !special
-                        && sameOrCastBack(Type.getReturnType(hd.getDesc()), Type.getReturnType(rule.helperDesc()), h) && !(tag != Opcodes.H_INVOKESTATIC
+                        && (sameOrCastBack(Type.getReturnType(hd.getDesc()), Type.getReturnType(rule.helperDesc()), h)
+                                || narrowsReturn(h, Type.getReturnType(hd.getDesc()), Type.getReturnType(rule.helperDesc()))) && !(tag != Opcodes.H_INVOKESTATIC
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
                     // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
                     // with the old shape, whose call the rule rewrites like a direct call (not for super::m: a static method cannot make that super call)
@@ -1241,6 +1265,16 @@ public final class Mc1201Migration {
             if (i == 1 && d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) widenCaptured(d, desc);
             c.calls++;
         }
+    }
+
+    /**
+     * Whether a renamed method's new return type still answers its old one: the same type, or a subtype (Registry::getOrCreateHolderOrThrow returned a
+     * Holder, Registry::getHolderOrThrow returns a Holder.Reference), so a trampoline of the old shape can return the new method's value as is.
+     */
+    static boolean narrowsReturn(Mc1201Hierarchy h, Type before, Type now) {
+        if (now.equals(before)) return true;
+        if (before.getSort() != Type.OBJECT || now.getSort() != Type.OBJECT) return false;
+        return before.getInternalName().equals("java/lang/Object") || h.isSubclassOf(now.getInternalName(), before.getInternalName());
     }
 
     /**

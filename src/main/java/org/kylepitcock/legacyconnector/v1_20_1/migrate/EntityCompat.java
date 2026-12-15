@@ -348,4 +348,45 @@ public final class EntityCompat {
             throw new UnsupportedOperationException(method.getName());
         });
     }
+
+    /**
+     * 1.20.1 {@code LivingEntity.getEquipmentSlotForItem(stack)}, a static method then (1.20.5 made it an instance method of the entity, which a static
+     * call failed to link to: IncompatibleClassChangeError). Forge 1.20.1's order: the stack's own slot, then the item's {@code Equipable} slot, else
+     * the main hand.
+     */
+    public static net.minecraft.world.entity.EquipmentSlot equipmentSlotForItem(net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.world.entity.EquipmentSlot slot = stack.getEquipmentSlot();
+        if (slot != null) return slot;
+        net.minecraft.world.item.Equipable equipable = net.minecraft.world.item.Equipable.get(stack);
+        return equipable != null ? equipable.getEquipmentSlot() : net.minecraft.world.entity.EquipmentSlot.MAINHAND;
+    }
+
+    /**
+     * 1.20.1 {@code BiomeSource.codec()} / {@code ChunkGenerator.codec()} answered a {@code Codec}; 1.20.5 made them {@code MapCodec}. A mod calling the old
+     * form (a mixin's {@code @Invoker}, which then stands in for it) gets the map codec as a codec. The methods are protected and overridden as protected,
+     * so they are reached by reflection (an access transformer would break the subclasses).
+     */
+    public static com.mojang.serialization.Codec<?> biomeSourceCodec(net.minecraft.world.level.biome.BiomeSource source) {
+        return mapCodecOf(BIOME_SOURCE_CODEC, source).codec();
+    }
+
+    public static com.mojang.serialization.Codec<?> chunkGeneratorCodec(net.minecraft.world.level.chunk.ChunkGenerator generator) {
+        return mapCodecOf(CHUNK_GENERATOR_CODEC, generator).codec();
+    }
+
+    private static com.mojang.serialization.MapCodec<?> mapCodecOf(java.lang.reflect.Method codec, Object on) {
+        try {
+            return (com.mojang.serialization.MapCodec<?>) codec.invoke(on);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            throw new IllegalStateException(e.getCause());
+        }
+    }
+
+    private static final java.lang.reflect.Method BIOME_SOURCE_CODEC = net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(
+            net.minecraft.world.level.biome.BiomeSource.class, "codec");
+    private static final java.lang.reflect.Method CHUNK_GENERATOR_CODEC = net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(
+            net.minecraft.world.level.chunk.ChunkGenerator.class, "codec");
 }

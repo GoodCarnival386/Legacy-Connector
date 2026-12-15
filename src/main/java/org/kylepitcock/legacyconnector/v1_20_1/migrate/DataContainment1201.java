@@ -4,6 +4,7 @@ import java.io.Reader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -40,13 +41,19 @@ public final class DataContainment1201 {
     /** Elements dropped so far: "registry|id" to the reason. Survives the retries of one load (and later loads, as the data is the same). */
     private static final Map<String, String> DROPPED = new ConcurrentHashMap<>();
     private static volatile Set<String> legacyPacks;
+    /** The data packs {@code GeneratedPack} adds (legacy mod content only). */
+    private static final Set<String> GENERATED_PACKS = Set.of("legacyconnector_legacy_data", "legacyconnector_legacy_recipes");
     /** The error map of the last failed registry load, as logged by {@code RegistryDataLoader.logErrors}. */
     public static final ThreadLocal<Map<ResourceKey<?>, Exception>> LAST_ERRORS = new ThreadLocal<>();
 
     private DataContainment1201() {}
 
-    /** True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}). */
+    /**
+     * True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}), or the layer's generated data pack, whose entries all
+     * come from legacy mods (world generation they registered in code, written as data: a structure set naming a structure that could not be written).
+     */
     public static boolean legacyPack(String sourcePackId) {
+        if (sourcePackId != null && GENERATED_PACKS.contains(sourcePackId)) return true;
         if (sourcePackId == null || !sourcePackId.startsWith("mod/")) return false;
         Set<String> ids = legacyPacks;
         if (ids == null) {

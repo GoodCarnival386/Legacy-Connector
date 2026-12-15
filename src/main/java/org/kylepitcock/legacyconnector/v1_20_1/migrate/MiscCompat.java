@@ -73,8 +73,24 @@ public final class MiscCompat {
         return o instanceof net.minecraft.util.StringRepresentable r ? r.getSerializedName() : String.valueOf(o);
     }
 
+    private static final ThreadLocal<Boolean> IN_PACK_LOCATION = new ThreadLocal<>();
+
+    /**
+     * The {@code location()} the migration adds to a 1.20.1 pack class: built from the pack's {@code packId()}. A pack class without its own {@code packId()}
+     * gets 1.21.1's default, which asks {@code location()} again: the class name stands in for the id then, instead of an endless recursion.
+     */
     public static net.minecraft.server.packs.PackLocationInfo packLocation(Object pack) {
-        String id = ((net.minecraft.server.packs.PackResources) pack).packId();
+        String id;
+        if (IN_PACK_LOCATION.get() != null) {
+            id = pack.getClass().getName();
+        } else {
+            IN_PACK_LOCATION.set(Boolean.TRUE);
+            try {
+                id = ((net.minecraft.server.packs.PackResources) pack).packId();
+            } finally {
+                IN_PACK_LOCATION.remove();
+            }
+        }
         return new net.minecraft.server.packs.PackLocationInfo(id, Component.literal(id), net.minecraft.server.packs.repository.PackSource.BUILT_IN,
                 java.util.Optional.empty());
     }

@@ -164,6 +164,26 @@ class Stage1192ChainTest {
     }
 
     @Test
+    void aClassExtendingWritableRegistryExtendsTheWorkingStandIn() {
+        String old = "net/minecraft/core/WritableRegistry";
+        String now = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyWritableRegistry1192";
+        String desc = "(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;)V";
+        assertEquals(now, StageInterfaces.successors("1.19.2").get(old));
+        ClassNode node = new ClassNode();
+        node.name = "x/MyRegistry";
+        node.superName = old;
+        MethodNode init = new MethodNode(0, "<init>", desc, null, null);
+        MethodInsnNode superInit = new MethodInsnNode(Opcodes.INVOKESPECIAL, old, "<init>", desc, false);
+        init.instructions.add(superInit);
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(init);
+        StageInterfaces.apply(node, "1.19.2");
+        assertEquals(now, node.superName);
+        assertEquals(now, superInit.owner);
+        assertFalse(superInit.itf);
+    }
+
+    @Test
     void forgeMembersComposeAndTakeDescriptors() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.19.2");
         Map<String, String> d = Forge1201Transformer.forgeMembers("1.20.1");

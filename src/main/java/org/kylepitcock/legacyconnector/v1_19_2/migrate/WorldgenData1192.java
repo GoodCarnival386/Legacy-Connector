@@ -148,9 +148,10 @@ public final class WorldgenData1192 {
                 DataResult<JsonElement> r = codec.encodeStart(ops, value);
                 if (r.result().isPresent()) return r;
                 last = r;
-            } catch (RuntimeException e) {
-                // an unbound reference written whole (plain JSON) throws instead of failing
-                String message = String.valueOf(e.getMessage());
+            } catch (RuntimeException | LinkageError e) {
+                // an unbound reference written whole (plain JSON) throws instead of failing; a mod object whose class misses a 1.21.1 method (a
+                // holder set without canSerializeIn) throws a linkage error: either way that entry is left out, never the whole pack contribution
+                String message = e.toString();
                 last = DataResult.error(() -> message);
             }
         }

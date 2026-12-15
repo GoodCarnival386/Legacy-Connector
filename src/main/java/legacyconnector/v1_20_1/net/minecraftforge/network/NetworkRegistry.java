@@ -24,11 +24,15 @@ public class NetworkRegistry {
 
     /**
      * Forge's private lookup of an existing channel by name, which mods call reflectively (GeckoLib 3: "use the channel if another copy made it, else
-     * create it"). Channels here are created once per {@link SimpleChannel} and keep no Forge instance, so there is none to find: the caller creates its own.
+     * create it"; a relocated copy shaded into another mod finds the real library's channel). A channel built on the returned instance shares the name
+     * with the first one: both get every packet of it ({@link SimpleChannel}).
      */
     @SuppressWarnings("unused")
     private static java.util.Optional<NetworkInstance> findTarget(ResourceLocation channel) {
-        return java.util.Optional.empty();
+        SimpleChannel c = SimpleChannel.existing(channel);
+        if (c == null) return java.util.Optional.empty();
+        String version = c.version();
+        return java.util.Optional.of(new NetworkInstance(channel, () -> version, v -> true, v -> true));
     }
 
     public static Predicate<String> acceptMissingOr(String version) {
