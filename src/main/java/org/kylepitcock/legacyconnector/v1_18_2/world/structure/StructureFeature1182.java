@@ -44,6 +44,13 @@ public class StructureFeature1182<C extends FeatureConfiguration> implements Str
     private final PostPlacementProcessor1182 postPlacementProcessor;
     private final MapCodec<ConfiguredStructureFeature1182<C>> codec;
 
+    /** A view of another structure type ({@link VanillaStructureFeature1182}): no configuration codec of its own, no pieces. */
+    StructureFeature1182() {
+        this.pieceGenerator = context -> java.util.Optional.empty();
+        this.postPlacementProcessor = PostPlacementProcessor1182.NONE;
+        this.codec = null;
+    }
+
     public StructureFeature1182(Codec<C> configCodec, PieceGeneratorSupplier1182<C> pieceGenerator) {
         this(configCodec, pieceGenerator, PostPlacementProcessor1182.NONE);
     }
