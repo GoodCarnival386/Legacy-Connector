@@ -60,6 +60,7 @@
     "ActiveProfilerGame1122Mixin",
     "AnvilMenuGame1122Mixin",
     "GameDataRegisterGuardMixin",
+    "RegisterEventSideBySideMixin",
     "BedBlockGame1122Mixin",
     "ChestStackLimitGame1122Mixin",
     "EnchantmentGame1122Mixin",
