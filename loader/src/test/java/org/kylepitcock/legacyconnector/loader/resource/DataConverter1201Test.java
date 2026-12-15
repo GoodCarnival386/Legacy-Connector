@@ -882,4 +882,15 @@ class DataConverter1201Test {
         byte[] clean = "{\"pack\":{\"pack_format\":15,\"description\":\"plain\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         org.junit.jupiter.api.Assertions.assertSame(clean, DataConverter1201.packDescription(clean), "an unchanged pack keeps its bytes");
     }
+    @Test
+    void aPacksEmptyLootTableIsDropped() {
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        java.util.Map<String, byte[]> in = new java.util.LinkedHashMap<>();
+        in.put("data/minecraft/loot_tables/empty.json", "{\"type\":\"minecraft:empty\",\"pools\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        in.put("data/minecraft/loot_tables/chests/x.json", "{\"pools\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.util.Map<String, byte[]> out = DataConverter1201.convertAll(in, stats);
+        org.junit.jupiter.api.Assertions.assertFalse(out.containsKey("data/minecraft/loot_table/empty.json"));
+        org.junit.jupiter.api.Assertions.assertTrue(out.containsKey("data/minecraft/loot_table/chests/x.json"));
+        org.junit.jupiter.api.Assertions.assertTrue(stats.toString().contains("empty_loot_table_dropped"));
+    }
 }
