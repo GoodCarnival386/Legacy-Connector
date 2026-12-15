@@ -12,6 +12,8 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import java.lang.reflect.Type;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.level.storage.loot.IntRange;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntries;
@@ -56,20 +58,23 @@ public final class LegacyLootDeserializers {
         builder.registerTypeHierarchyAdapter(type, new CodecAdapter<>(codec));
     }
 
-    /** {@code Deserializers.createFunctionSerializer()}: functions, conditions and number providers. */
+    /** {@code Deserializers.createFunctionSerializer()}: functions on top of the condition serializer. */
     public static GsonBuilder createFunctionSerializer() {
-        GsonBuilder b = new GsonBuilder();
+        GsonBuilder b = createConditionSerializer();
         add(b, LootItemFunction.class, LootItemFunctions.ROOT_CODEC);
-        add(b, LootItemCondition.class, LootItemCondition.DIRECT_CODEC);
-        add(b, NumberProvider.class, NumberProviders.CODEC);
         return b;
     }
 
-    /** {@code Deserializers.createConditionSerializer()}: conditions and number providers. */
+    /**
+     * {@code Deserializers.createConditionSerializer()}: conditions, number providers, and the two value types 1.20.1 registered with them, entity targets
+     * ("this", not the constant name plain Gson reads; also the 1.20.1 names of the targets 1.21.1 renamed) and int ranges.
+     */
     public static GsonBuilder createConditionSerializer() {
         GsonBuilder b = new GsonBuilder();
+        add(b, IntRange.class, IntRange.CODEC);
         add(b, LootItemCondition.class, LootItemCondition.DIRECT_CODEC);
         add(b, NumberProvider.class, NumberProviders.CODEC);
+        add(b, LootContext.EntityTarget.class, LootCompat.ENTITY_TARGET);
         return b;
     }
 

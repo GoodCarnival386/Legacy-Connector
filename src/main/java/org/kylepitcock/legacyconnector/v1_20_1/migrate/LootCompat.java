@@ -24,8 +24,14 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  * serializer the JSON object of the entry (best effort: the context deserializes plain Gson types, nested loot objects come as their JSON).
  */
 public final class LootCompat {
-    /** The loot objects a 1.20.1 serializer asks its context for ({@code context.deserialize(json, NumberProvider.class)}) read through their 1.21.1 codecs. */
+    /**
+     * The loot objects a 1.20.1 serializer asks its context for ({@code context.deserialize(json, NumberProvider.class)}) read through their 1.21.1 codecs.
+     * 1.20.1's Deserializers also had adapters for {@code LootContext.EntityTarget} ("this", "killer": plain Gson reads an enum by its constant name, THIS, and
+     * gave null, so Twilight Forest's giant pick condition failed on every roll) and {@code IntRange}.
+     */
     private static final Gson GSON = new GsonBuilder()
+            .registerTypeHierarchyAdapter(net.minecraft.world.level.storage.loot.LootContext.EntityTarget.class, codecAdapter(() -> LootCompat.ENTITY_TARGET))
+            .registerTypeHierarchyAdapter(net.minecraft.world.level.storage.loot.IntRange.class, codecAdapter(() -> net.minecraft.world.level.storage.loot.IntRange.CODEC))
             .registerTypeHierarchyAdapter(net.minecraft.world.level.storage.loot.providers.number.NumberProvider.class, codecAdapter(() -> net.minecraft.world.level.storage.loot.providers.number.NumberProviders.CODEC))
             .registerTypeHierarchyAdapter(LootItemCondition.class, codecAdapter(() -> LootItemCondition.DIRECT_CODEC))
             .registerTypeHierarchyAdapter(net.minecraft.world.level.storage.loot.functions.LootItemFunction.class, codecAdapter(() -> net.minecraft.world.level.storage.loot.functions.LootItemFunctions.ROOT_CODEC))
@@ -50,6 +56,20 @@ public final class LootCompat {
     }
 
     private LootCompat() {}
+
+    /** 1.20.1's names of the entity targets that 1.21.1 renamed (killer is the attacker now); "this" kept its name. */
+    private static final java.util.Map<String, String> LEGACY_ENTITY_TARGETS = java.util.Map.of(
+            "killer", "attacker", "direct_killer", "direct_attacker", "killer_player", "attacking_player");
+
+    /**
+     * {@code LootContext.EntityTarget} as 1.20.1 JSON names it: 1.21.1's names, and the 1.20.1 names of the targets it renamed. Written with the 1.21.1 name
+     * (the same codec reads it back).
+     */
+    public static final com.mojang.serialization.Codec<net.minecraft.world.level.storage.loot.LootContext.EntityTarget> ENTITY_TARGET =
+            com.mojang.serialization.Codec.STRING.comapFlatMap(name -> {
+                var target = net.minecraft.world.level.storage.loot.LootContext.EntityTarget.CODEC.byName(LEGACY_ENTITY_TARGETS.getOrDefault(name, name));
+                return target != null ? DataResult.success(target) : DataResult.error(() -> "Unknown entity target " + name);
+            }, net.minecraft.world.level.storage.loot.LootContext.EntityTarget::getSerializedName);
 
     private static final JsonDeserializationContext READ = new JsonDeserializationContext() {
         @Override
