@@ -394,14 +394,14 @@ public final class RecipeCompat {
                         String k = ops.getStringValue(p.getFirst()).result().orElse(null);
                         if (k != null) obj.add(k, ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, p.getSecond()));
                     });
-                    obj = legacyView(obj);
+                    com.google.gson.JsonObject legacyJson = legacyView(obj);
                     Recipe made;
                     if (withContext != null) {
                         // the reload's own condition context (it knows the tags), when the ops carry it
                         var context = net.neoforged.neoforge.common.conditions.ConditionalOps.retrieveContext().decode(ops, input).result().orElse(net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
-                        made = (Recipe) invoke(withContext, serializer, idForSerializer(), obj, context);
+                        made = (Recipe) invoke(withContext, serializer, idForSerializer(), legacyJson, context);
                     } else {
-                        made = (Recipe) invoke(m, serializer, idForSerializer(), obj);
+                        made = (Recipe) invoke(m, serializer, idForSerializer(), legacyJson);
                     }
                     // 1.20.1 skipped a recipe the serializer returned null for (a condition that does not hold); 1.21.1 would keep a holder of null and crash
                     return made == null ? com.mojang.serialization.DataResult.error(() -> "The recipe serializer returned no recipe") : com.mojang.serialization.DataResult.success(made);
