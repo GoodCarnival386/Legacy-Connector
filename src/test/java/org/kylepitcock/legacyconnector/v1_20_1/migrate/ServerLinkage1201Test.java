@@ -94,7 +94,14 @@ class ServerLinkage1201Test {
      * bootstrap a static registry read failed their initialization for good ("Not bootstrapped"), and every later test of the JVM that used them failed.
      */
     @BeforeAll
-    static void boot() {
+    static void boot() throws ReflectiveOperationException {
+        // as a game does it: FML's mod list exists before Minecraft's bootstrap (the block properties read it)
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        if (dist.get(null) == null) dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        if (net.neoforged.fml.loading.LoadingModList.get() == null) {
+            net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
+        }
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
     }
