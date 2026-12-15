@@ -882,7 +882,6 @@ public final class ForgeApi1201 {
         }
     }
 
-    /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
     /** A registry made by a translated legacy mod (its namespace is that mod's id): it holds what the mod registers, unchanged. */
     static boolean ownRegistryOfTranslatedMod(net.minecraft.resources.ResourceKey<?> registryKey) {
         String ns = registryKey.location().getNamespace();
@@ -894,6 +893,7 @@ public final class ForgeApi1201 {
         }
     }
 
+    /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
     private static boolean mapCodecRegistry(net.minecraft.resources.ResourceKey<?> key) {
         return key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
                 || key.equals(net.minecraft.core.registries.Registries.CHUNK_GENERATOR)
