@@ -109,6 +109,9 @@ net/minecraft/sounds/Music	<init>	(Lnet/minecraft/sounds/SoundEvent;IIZ)V	=args	
 net/minecraft/world/level/biome/AmbientMoodSettings	<init>	(Lnet/minecraft/sounds/SoundEvent;IID)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.holder@0,1,2,3	(Lnet/minecraft/core/Holder;IID)V
 net/minecraft/world/level/biome/AmbientAdditionsSettings	<init>	(Lnet/minecraft/sounds/SoundEvent;D)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.holder@0,1	(Lnet/minecraft/core/Holder;D)V
 net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	ambientLoopSound	(Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/world/level/biome/BiomeSpecialEffects$Builder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192	ambientLoopSound	-
+# holders were owned by their registry; 1.19.3 gave them a HolderOwner (the registry's holderOwner(); Repurposed Structures' own registries)
+net/minecraft/core/Holder$Reference	createStandAlone	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	createStandAlone	-
+net/minecraft/core/Holder$Reference	createIntrusive	(Lnet/minecraft/core/Registry;Ljava/lang/Object;)Lnet/minecraft/core/Holder$Reference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	createIntrusive	-
 # 1.19.2 WorldStem.registryAccess() (record component): the composite of 1.19.3's layered registries
 net/minecraft/server/WorldStem	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;	org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryOps1192	worldStemRegistryAccess
 # 1.19.2 WorldData.worldGenSettings() and WorldGenSettings.dimensions() (a Registry<LevelStem>): options from the world data, the live LEVEL_STEM registry

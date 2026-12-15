@@ -1,8 +1,10 @@
 package org.kylepitcock.legacyconnector.v1_19_2.migrate;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 
 /**
  * 1.19.2's {@code HolderSet.isValidInRegistry(Registry)} became {@code canSerializeIn(HolderOwner)} in 1.19.3. A mod's own holder set (Structure Gel's
@@ -10,6 +12,16 @@ import net.minecraft.core.registries.BuiltInRegistries;
  */
 public final class HolderSets1192 {
     private HolderSets1192() {}
+
+    /** 1.19.2 {@code Holder.Reference.createStandAlone(registry, key)}: the holder is owned by the registry's holder owner since 1.19.3. */
+    public static <T> Holder.Reference<T> createStandAlone(Registry<T> registry, ResourceKey<T> key) {
+        return Holder.Reference.createStandAlone(registry.holderOwner(), key);
+    }
+
+    /** 1.19.2 {@code Holder.Reference.createIntrusive(registry, value)}: the holder is owned by the registry's holder owner since 1.19.3. */
+    public static <T> Holder.Reference<T> createIntrusive(Registry<T> registry, T value) {
+        return Holder.Reference.createIntrusive(registry.holderOwner(), value);
+    }
 
     /**
      * The registry whose holders {@code owner} owns: a built-in registry, a 1.19.2 world generation stand-in, or one of the running world's registries;
