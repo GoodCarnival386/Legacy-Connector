@@ -612,6 +612,8 @@ public final class MiscCompat {
      * maps together (ConcurrentModificationException) and one could close the registry while the other was still registering.
      */
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
+        // the deferred register whose supplier this is registers the value right after (a second registration fails on 1.21.1)
+        if (legacyconnector.v1_20_1.ForgeApi1201.suppliedByDeferredRegister(registry, id)) return value;
         synchronized (LATE_REGISTRATION) {
             if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(registry, id)) return value;
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {

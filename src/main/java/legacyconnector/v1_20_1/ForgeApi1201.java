@@ -800,6 +800,20 @@ public final class ForgeApi1201 {
      * {@code MapCodec} inside it (registries of codecs such as the global loot modifier serializers hold map codecs in 1.21.1).
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
+    /** The registry and id whose deferred-register supplier runs on this thread (see {@link #suppliedByDeferredRegister}). */
+    private static final ThreadLocal<String[]> SUPPLYING = new ThreadLocal<>();
+
+    /**
+     * Whether {@code id} of {@code registry} is the entry whose deferred-register supplier is running on this thread. A supplier that also registers its
+     * value under its own id ({@code Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, tab)} inside it: Balm's creative tabs) was harmless on
+     * Forge 1.20.1, which let an entry be registered again; 1.21.1 refuses the deferred register's own registration that follows ("Adding duplicate key").
+     * That inner registration is left to the deferred register.
+     */
+    public static boolean suppliedByDeferredRegister(net.minecraft.core.Registry<?> registry, ResourceLocation id) {
+        String[] s = SUPPLYING.get();
+        return s != null && s[1].equals(id.toString()) && s[0].equals(registry.key().location().toString());
+    }
+
     public static DeferredHolder drRegister(DeferredRegister register, String name, Supplier supplier) {
         if (addonCallIntoCopy()) ADDON_ENTRIES.add(register.getRegistryKey().location() + "|" + register.getNamespace() + ":" + name);
         // Forge 1.20.1 let a mod replace a built-in entry (a deferred register in the minecraft namespace re-registering minecraft:poison); 1.21.1 refuses
@@ -814,11 +828,15 @@ public final class ForgeApi1201 {
         }
         var entry = new EarlyHolder1201.Entry<Object>(() -> {
             Object value;
+            String[] outer = SUPPLYING.get();
+            SUPPLYING.set(new String[] {register.getRegistryKey().location().toString(), id.toString()});
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
             } catch (RuntimeException | LinkageError ex) {
                 value = standIn(register.getRegistryKey(), register.getNamespace() + ":" + name, ex);
+            } finally {
+                SUPPLYING.set(outer);
             }
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
             return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
