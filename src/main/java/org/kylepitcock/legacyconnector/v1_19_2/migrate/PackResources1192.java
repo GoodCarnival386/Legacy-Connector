@@ -145,4 +145,23 @@ public final class PackResources1192 {
         }
         return PackType.SERVER_DATA;
     }
+
+    /**
+     * {@code FallbackResourceManager.fallbacks} (1.19.2: the packs; 1.19.3 made it a list of the manager's own pack entries, which carry a filter): the
+     * packs in the same order. A copy: what a mod adds to it does not reach the manager.
+     */
+    public static java.util.List<net.minecraft.server.packs.PackResources> fallbacks(net.minecraft.server.packs.resources.FallbackResourceManager manager) {
+        return manager.listPacks().toList();
+    }
+
+    /**
+     * {@code FallbackResourceManager.getWrappedResource(location, pack)} (protected until 1.19.2, gone in 1.19.3): the resource of the manager's pack type
+     * opened from that pack; {@link java.io.FileNotFoundException} when the pack has none, as the pack's own lookup threw then.
+     */
+    public static InputStream getWrappedResource(net.minecraft.server.packs.resources.FallbackResourceManager manager, ResourceLocation location,
+            PackResources pack) throws java.io.IOException {
+        IoSupplier<InputStream> in = pack.getResource(typeOf(manager), location);
+        if (in == null) throw new FileNotFoundException(location + " in " + pack.packId());
+        return in.get();
+    }
 }
