@@ -503,3 +503,5 @@ net/minecraft/world/level/gameevent/GameEvent	RESONATE_7	Lnet/minecraft/world/le
 net/minecraft/world/level/gameevent/GameEvent	RESONATE_9	Lnet/minecraft/world/level/gameevent/GameEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 net/minecraft/world/level/gameevent/GameEvent	SWIM	Lnet/minecraft/world/level/gameevent/GameEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 net/minecraft/commands/CacheableFunction	NONE	Lnet/minecraft/commands/CacheableFunction;	-	none	MiscCompat.noCacheableFunction
+# CriteriaTriggers.CRITERIA (gone: the trigger registry): a view of BuiltInRegistries.TRIGGER_TYPES; removing a vanilla trigger keeps it (MiscCompat)
+net/minecraft/advancements/CriteriaTriggers	CRITERIA	Ljava/util/Map;	-	none	MiscCompat.criteriaTriggerMap

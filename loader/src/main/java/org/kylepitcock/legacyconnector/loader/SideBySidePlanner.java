@@ -48,6 +48,9 @@ public final class SideBySidePlanner {
         for (LegacyJar jar : legacy) {
             if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
             if (bridged.test(jar)) continue;
+            // an engine mod (engine-mods.tsv: ModernFix, FerriteCore, Clumps of a 1.19.2 pack) is never loaded: its native build is the only copy, and
+            // a hosted copy would answer the other mods' integration calls with classes the layer never loads
+            if (LibraryBridges.obsoleteReason(jar) != null) continue;
             String id = jar.mods.get(0).modernId();
             if (exclude.contains(id) || !modernIds.contains(id) || NativeLibraries1201.replacedByNative(jar)) continue;
             NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
