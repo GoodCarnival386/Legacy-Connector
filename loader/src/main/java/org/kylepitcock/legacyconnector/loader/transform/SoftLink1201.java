@@ -310,6 +310,7 @@ public final class SoftLink1201 implements Opcodes {
             it.remove();
             changes++;
         }
+        lazyBodies.clear();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             int c = method(m);
@@ -319,6 +320,8 @@ public final class SoftLink1201 implements Opcodes {
             }
             changes += c;
         }
+        node.methods.addAll(lazyBodies);
+        lazyBodies.clear();
         return changes == 0 ? 0 : terminating ? 2 : 1;
     }
 
@@ -573,7 +576,10 @@ public final class SoftLink1201 implements Opcodes {
                 repl.add(new InsnNode(ACONST_NULL));
             } else if (in instanceof InvokeDynamicInsnNode indy) {
                 String bad = badHandle(indy);
-                if (bad != null) repl = call(bad, indy.desc, false);
+                if (bad != null && lazyLambda(indy, bad)) {
+                    stats.sites++;
+                    changes++;
+                } else if (bad != null) repl = call(bad, indy.desc, false);
             }
             if (repl != null) {
                 m.instructions.insert(in, repl);
@@ -613,6 +619,46 @@ public final class SoftLink1201 implements Opcodes {
         if (mod.containsKey(owner) || McMembers1201.hasClass(owner)) return true;
         // a class of an installed native library (methods are judged against its jar; fields stay unknown, see resolveNative)
         return !hostName(owner) && !owner.startsWith("java/") && !hierarchy.knows(owner) && NativeClasses1201.info(owner) != null;
+    }
+
+    /** Stand-in lambda bodies made by {@link #lazyLambda} for the class being changed, added after its methods were walked. */
+    private final List<MethodNode> lazyBodies = new ArrayList<>();
+
+    /**
+     * A lambda or method reference whose target is missing ({@code VenomEffect::new} when {@code VenomEffect} cannot load) is still created; only calling
+     * it throws. Registries hold such suppliers in static initialisers ({@code EFFECTS.register("venom", VenomEffect::new)}): throwing where the lambda is
+     * made failed the whole class initialiser, so every other entry of that class was lost too, while a supplier that throws when the registry calls it
+     * loses only its own entry. Only for {@code LambdaMetafactory} sites whose captured values and interface types all exist; the target becomes a
+     * synthetic static method of this class that fails like any stand-in. Returns false when the site is left to the plain stand-in.
+     */
+    private boolean lazyLambda(InvokeDynamicInsnNode indy, String symbol) {
+        if (current == null || !"java/lang/invoke/LambdaMetafactory".equals(indy.bsm.getOwner()) || indy.bsmArgs.length < 3) return false;
+        if (!(indy.bsmArgs[0] instanceof Type sam) || !(indy.bsmArgs[1] instanceof Handle) || !(indy.bsmArgs[2] instanceof Type inst)) return false;
+        if (missingIn(indy.desc) != null || missingIn(sam.getDescriptor()) != null) return false;
+        for (int i = 3; i < indy.bsmArgs.length; i++) if (indy.bsmArgs[i] instanceof Type t && t.getSort() == Type.METHOD && missingIn(t.getDescriptor()) != null) return false;
+        org.objectweb.asm.commons.Remapper r = retyper();
+        Type instType = Type.getMethodType(r.mapMethodDesc(inst.getDescriptor()));
+        List<Type> params = new ArrayList<>(List.of(Type.getArgumentTypes(indy.desc)));
+        params.addAll(List.of(instType.getArgumentTypes()));
+        Type ret = instType.getReturnType();
+        String desc = Type.getMethodDescriptor(ret, params.toArray(Type[]::new));
+        MethodNode body = new MethodNode(ACC_PRIVATE | ACC_STATIC | ACC_SYNTHETIC, "lc$softLink$" + lazyBodies.size(), desc, null, null);
+        failCall(body.instructions, symbol);
+        switch (ret.getSort()) {
+            case Type.VOID -> body.instructions.add(new InsnNode(RETURN));
+            case Type.LONG -> { body.instructions.add(new InsnNode(LCONST_0)); body.instructions.add(new InsnNode(LRETURN)); }
+            case Type.FLOAT -> { body.instructions.add(new InsnNode(FCONST_0)); body.instructions.add(new InsnNode(FRETURN)); }
+            case Type.DOUBLE -> { body.instructions.add(new InsnNode(DCONST_0)); body.instructions.add(new InsnNode(DRETURN)); }
+            case Type.ARRAY, Type.OBJECT -> { body.instructions.add(new InsnNode(ACONST_NULL)); body.instructions.add(new InsnNode(ARETURN)); }
+            default -> { body.instructions.add(new InsnNode(ICONST_0)); body.instructions.add(new InsnNode(IRETURN)); }
+        }
+        body.maxStack = 2;
+        body.maxLocals = Type.getArgumentsAndReturnSizes(desc) >> 2;
+        lazyBodies.add(body);
+        boolean itf = (current.access & ACC_INTERFACE) != 0;
+        indy.bsmArgs[1] = new Handle(H_INVOKESTATIC, current.name, body.name, desc, itf);
+        indy.bsmArgs[2] = instType;
+        return true;
     }
 
     private String badHandle(InvokeDynamicInsnNode indy) {
