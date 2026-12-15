@@ -302,6 +302,43 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void aSubclassOfTheOldVillagerProfessionCallsTheRecordConstructor() {
+        // ATM7 run 83: PneumaticCraft's profession extends VillagerProfession (a record since 1.19, not final here: access transformer) and calls the
+        // 1.18.2 super(name, PoiType, items, secondaryPoi, sound); it overrides getWorkSound, the record's workSound() now
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        String prof = "net/minecraft/world/entity/npc/VillagerProfession";
+        String old = "(Ljava/lang/String;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lcom/google/common/collect/ImmutableSet;"
+                + "Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Profession";
+        node.superName = prof;
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", old, null, null);
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 1; i <= 5; i++) init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, prof, "<init>", old, false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        init.maxLocals = 6;
+        init.maxStack = 6;
+        node.methods.add(init);
+        MethodNode sound = new MethodNode(Opcodes.ACC_PUBLIC, "getWorkSound", "()Lnet/minecraft/sounds/SoundEvent;", null, null);
+        sound.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        sound.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(sound);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : init.instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name + c.desc);
+        assertTrue(calls.contains("VillagerProfession.<init>(Ljava/lang/String;Ljava/util/function/Predicate;Ljava/util/function/Predicate;"
+                + "Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V"), calls.toString());
+        assertEquals(2, calls.stream().filter(c -> c.startsWith("Villagers1182.jobSite")).count(), calls.toString());
+        assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("workSound") && x.desc.equals("()Lnet/minecraft/sounds/SoundEvent;")),
+                "the override answers the record's accessor (bridge)");
+    }
+
+    @Test
     void anOldRecipeConditionGetsTheContextTest() {
         // ATM7 run 78: Aquaculture's condition only had Forge 40's test(); NeoForge calls test(IContext) (AbstractMethodError, data pack load failed)
         Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
