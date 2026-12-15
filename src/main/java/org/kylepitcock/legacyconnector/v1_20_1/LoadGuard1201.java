@@ -64,6 +64,62 @@ public final class LoadGuard1201 {
         return RegisterOrder1201.ordered(legacyListener(modId, listener, enabled()));
     }
 
+    /**
+     * Game-bus events a world load posts to set up its data: a handler that throws there fails the world load for every mod (ATM7: LootTableLoadEvent
+     * handlers of several mods, a RegisterCommandsEvent handler). A translated mod's failure in one of these is contained and put on the mod.
+     */
+    static final java.util.Set<String> CONTAINED_GAME_EVENTS = java.util.Set.of(
+            "net.neoforged.neoforge.event.LootTableLoadEvent",
+            "net.neoforged.neoforge.event.RegisterCommandsEvent",
+            "net.neoforged.neoforge.event.AddReloadListenerEvent",
+            "net.neoforged.neoforge.event.TagsUpdatedEvent",
+            "net.neoforged.neoforge.event.server.ServerAboutToStartEvent",
+            "net.neoforged.neoforge.event.server.ServerStartingEvent");
+
+    /**
+     * Wraps a game-bus listener of a translated mod's {@code @EventBusSubscriber} ({@link AutoSubscribers1201}); the original for any other mod. A failure
+     * while the game loads, or in one of {@link #CONTAINED_GAME_EVENTS}, is contained: logged once per mod and event and counted on the mod in the problems
+     * report (no quarantine: the game had started). Any other failure is put on the mod the same way and thrown again, as the bus would have.
+     */
+    public static <T extends Event> Consumer<T> guardGame(String modId, Consumer<T> listener) {
+        if (modId == null || !Forge1201Runtime.modIds().contains(modId)) return listener;
+        return gameListener(modId, listener, enabled(), () -> loadingDone);
+    }
+
+    static <T extends Event> Consumer<T> gameListener(String modId, Consumer<T> listener, boolean contain, java.util.function.BooleanSupplier loaded) {
+        return event -> {
+            try {
+                listener.accept(event);
+            } catch (VirtualMachineError e) {
+                throw e;
+            } catch (Throwable t) {
+                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()));
+                failGame(modId, event.getClass().getSimpleName(), t, contained);
+                if (!contained) sneaky(t);
+            }
+        };
+    }
+
+    static boolean containedGameEvent(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (CONTAINED_GAME_EVENTS.contains(c.getName())) return true;
+        return false;
+    }
+
+    private static final java.util.Set<String> GAME_REPORTED = ConcurrentHashMap.newKeySet();
+
+    static void failGame(String modId, String eventName, Throwable t, boolean contained) {
+        Throwable root = t;
+        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+        boolean link = org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t);
+        LegacyProblems.record(link ? LegacyProblems.Kind.LOAD_FAILURE : LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
+        if (!GAME_REPORTED.add(modId + "|" + eventName)) return;
+        String version = Forge1201Runtime.sourceVersion(modId);
+        if (contained) LOG.error("Legacy {} mod {} threw in its {} handler ({}); the failure is contained, so this mod's part of it is missing. If it repeats, "
+                + "report it with latest.log", version, modId, eventName, link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
+        else LOG.error("Legacy {} mod {} threw in its {} handler ({}); the event continues to fail as it would have", version, modId, eventName,
+                link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
+    }
+
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
         return event -> {
             // Forge 1.20.1 never emitted equipment changes for the new BODY slot.

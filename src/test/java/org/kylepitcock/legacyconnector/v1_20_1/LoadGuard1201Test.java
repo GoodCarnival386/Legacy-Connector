@@ -74,4 +74,24 @@ class LoadGuard1201Test {
             assertSame(original, LoadGuard1201.guard(null, original));
         }
     }
+
+    /**
+     * A game-bus handler of a translated mod's subscriber: after loading, a failure in a world's data setup (a loot table handler) is contained and
+     * counted on the mod; any other game event's failure is counted and thrown again. While loading, every failure is contained.
+     */
+    @Test
+    void gameBusFailuresAreContainedInDataSetupAndRethrownElsewhere() {
+        Consumer<Event> throwing = event -> { throw new IllegalStateException("handler broke"); };
+        var loot = new net.neoforged.neoforge.event.LootTableLoadEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("m", "chests/x"), null);
+
+        LoadGuard1201.gameListener("gamemod", throwing, true, () -> true).accept(loot);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> LoadGuard1201.gameListener("gamemod", throwing, true, () -> true).accept(new ListenerEvent()));
+        LoadGuard1201.gameListener("gamemod", throwing, true, () -> false).accept(new ListenerEvent());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> LoadGuard1201.gameListener("gamemod", throwing, false, () -> true).accept(loot), "containment off: as the bus would have");
+        assertTrue(LoadGuard1201.containedGameEvent(net.neoforged.neoforge.event.RegisterCommandsEvent.class));
+        assertTrue(!LoadGuard1201.containedGameEvent(ListenerEvent.class));
+        assertTrue(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.count("gamemod", org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR) >= 2, "counted on the mod (once per event)");
+    }
 }

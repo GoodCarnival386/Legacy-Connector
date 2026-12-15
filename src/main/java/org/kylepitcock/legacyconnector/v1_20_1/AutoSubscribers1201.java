@@ -197,10 +197,8 @@ public final class AutoSubscribers1201 {
         }
         // mod-bus functions each get a guarded listener (see registerClass); game-bus ones keep the bus's own registration. A target already on a bus
         // (the mod registered it by hand first) is not added again, as Forge's register returned for a target it had (Subscriptions1201)
-        if (!modListeners.isEmpty() && Subscriptions1201.claim(modBus, instance)) for (Method m : modListeners) addMember(modBus, instance, m, modId);
-        if (modListeners.isEmpty()) {
-            if (Subscriptions1201.claim(gameBus, instance)) gameBus.register(instance);
-        } else if (!gameListeners.isEmpty() && Subscriptions1201.claim(gameBus, instance)) for (Method m : gameListeners) addMember(gameBus, instance, m, null);
+        if (!modListeners.isEmpty() && Subscriptions1201.claim(modBus, instance)) for (Method m : modListeners) addMember(modBus, instance, m, modId, false);
+        if (!gameListeners.isEmpty() && Subscriptions1201.claim(gameBus, instance)) for (Method m : gameListeners) addMember(gameBus, instance, m, modId, true);
         LOG.debug("Registered Kotlin object subscriber {}", instance.getClass().getName());
     }
 
@@ -225,7 +223,7 @@ public final class AutoSubscribers1201 {
     }
 
     @SuppressWarnings("unchecked")
-    private static void addMember(IEventBus bus, Object instance, Method m, String guardedMod) {
+    private static void addMember(IEventBus bus, Object instance, Method m, String guardedMod, boolean gameBus) {
         java.util.Set<List<Object>> added = ADDED.computeIfAbsent(bus, b -> java.util.concurrent.ConcurrentHashMap.newKeySet());
         if (!added.add(List.of(m, instance == null ? m.getDeclaringClass() : new IdentityKey(instance)))) return;
         SubscribeEvent sub = m.getAnnotation(SubscribeEvent.class);
@@ -239,7 +237,11 @@ public final class AutoSubscribers1201 {
                 throw new IllegalStateException(e);
             }
         };
-        bus.addListener(sub.priority(), sub.receiveCanceled(), (Class<Event>) m.getParameterTypes()[0], guardedMod == null ? call : LoadGuard1201.guard(guardedMod, call));
+        java.util.function.Consumer<Event> listener = guardedMod == null ? call : gameBus ? LoadGuard1201.guardGame(guardedMod, call) : LoadGuard1201.guard(guardedMod, call);
+        Class<? extends Event> type = (Class<? extends Event>) m.getParameterTypes()[0];
+        // addListener refuses an abstract event; Forge delivered every subclass's event to it (as busRegister does for a mod's own register)
+        List<Class<? extends Event>> types = Modifier.isAbstract(type.getModifiers()) ? legacyconnector.v1_20_1.ForgeApi1201.concreteEvents(type) : List.of(type);
+        for (Class<? extends Event> t : types) bus.addListener(sub.priority(), sub.receiveCanceled(), (Class<Event>) t, listener);
     }
 
     @SuppressWarnings("unchecked")
@@ -262,10 +264,10 @@ public final class AutoSubscribers1201 {
         // renderers) from Minecraft's constructor through FML's ModLoader.postEvent, which stops the game at the first handler that throws; a translated
         // mod's handler that cannot run (a VerifyError) is put on its mod instead, as its other mod-bus handlers are
         // a class already on a bus (the mod registered it by hand first) is not added again; a later register of it by the mod is a no-op (Subscriptions1201)
-        if (!modListeners.isEmpty() && Subscriptions1201.claim(modBus, type)) for (Method m : modListeners) addMember(modBus, null, m, modId);
-        if (modListeners.isEmpty()) {
-            if (Subscriptions1201.claim(gameBus, type)) gameBus.register(type);
-        } else if (!gameListeners.isEmpty() && Subscriptions1201.claim(gameBus, type)) for (Method m : gameListeners) addMember(gameBus, null, m, null);
+        // each game-bus method too, behind the game guard: a failure while loading or in a world's data setup (loot tables, commands) is put on the
+        // mod and contained instead of failing the world load for every mod; other failures are counted on the mod and thrown again
+        if (!modListeners.isEmpty() && Subscriptions1201.claim(modBus, type)) for (Method m : modListeners) addMember(modBus, null, m, modId, false);
+        if (!gameListeners.isEmpty() && Subscriptions1201.claim(gameBus, type)) for (Method m : gameListeners) addMember(gameBus, null, m, modId, true);
         LOG.debug("Registered @EventBusSubscriber class {}", type.getName());
     }
 }

@@ -183,7 +183,7 @@ class AutoSubscribers1201Test {
     @Test
     void aKotlinObjectOfAKotlinModIsRegisteredByItsInstanceAsKotlinForForgeDoes() {
         Run kotlin = register("a", List.of(subscriber(GameObject.class, Map.of())), Dist.CLIENT, true);
-        assertEquals(List.of(GameObject.INSTANCE), kotlin.game());
+        assertEquals(List.of(ServerStartingEvent.class), kotlin.game(), "each game-bus method is a guarded listener of its own");
         assertTrue(kotlin.contained().isEmpty());
 
         Run java = register("a", List.of(subscriber(GameObject.class, Map.of())), Dist.CLIENT, false);
@@ -206,7 +206,7 @@ class AutoSubscribers1201Test {
         assertTrue(a.game().isEmpty(), "the class naming mod b is not registered for mod a");
 
         Run b = register("b", subs, Dist.CLIENT);
-        assertEquals(List.of(GameSub.class), b.game());
+        assertEquals(List.of(ServerStartingEvent.class), b.game());
         assertEquals(List.of(FMLCommonSetupEvent.class), b.mod(), "a class without modid goes to every mod of the file, as FML does");
         assertTrue(a.contained().isEmpty() && b.contained().isEmpty());
     }
@@ -227,7 +227,7 @@ class AutoSubscribers1201Test {
         assertEquals(List.of("x.y.Missing", BadShape.class.getName()), new ArrayList<>(r.contained().keySet()));
         assertTrue(r.contained().get("x.y.Missing") instanceof ClassNotFoundException);
         assertTrue(r.contained().get(BadShape.class.getName()) instanceof IllegalArgumentException);
-        assertEquals(List.of(GameSub.class), r.game());
+        assertEquals(List.of(ServerStartingEvent.class), r.game());
     }
 
     @Test
