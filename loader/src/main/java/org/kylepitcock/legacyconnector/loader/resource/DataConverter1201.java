@@ -1121,8 +1121,10 @@ public final class DataConverter1201 {
                     r.add("conditions", branch.get("conditions"));
                 }
                 Ctx bc = new Ctx();
+                JsonObject original = keepsOriginal(r) ? r.deepCopy() : null;
                 recipeBody(r, bc);
                 generic(r, bc, false);
+                keepOriginal(r, original, bc);
                 c.categories.addAll(bc.categories);
                 String p = i == 0 ? path : path.substring(0, path.length() - 5) + "_alt" + i + ".json";
                 outs.add(new Out(p, bytes(r)));
@@ -1131,10 +1133,42 @@ public final class DataConverter1201 {
             // a conditional recipe without any usable branch is nothing at all (1.21.1 has no such serializer, so the file would fail to parse)
             return outs;
         }
+        JsonObject original = keepsOriginal(o) ? o.deepCopy() : null;
         recipeBody(o, c);
         generic(o, c, false);
+        keepOriginal(o, original, c);
         outs.add(new Out(path, bytes(o)));
         return outs;
+    }
+
+    /**
+     * The key under which a reshaped recipe of a mod's type keeps its original form. Whether that type's serializer is a 1.21.1 one (a native build of the
+     * mod: it reads the reshaped form and ignores this key) or the hosted legacy mod's own {@code fromJson} (it reads {@code "item"}, {@code processingTime},
+     * a bare result name ...) is not known per jar: the hosted serializer is handed the original ({@code RecipeCompat.legacyView}), the native one the
+     * reshaped recipe. Before, a hosted Create, Productive Bees ... could not read its own recipes (Missing item, expected to find a string).
+     */
+    public static final String ORIGINAL_KEY = "legacyconnector:original";
+
+    /** A recipe of a mod's own type (vanilla's and NeoForge's serializers are always 1.21.1's). */
+    private static boolean keepsOriginal(JsonObject o) {
+        if (!(o.get("type") instanceof JsonPrimitive p) || !p.isString()) return false;
+        String type = p.getAsString();
+        int colon = type.indexOf(':');
+        if (colon <= 0) return false;
+        String ns = type.substring(0, colon);
+        return !ns.equals("minecraft") && !ns.equals("forge") && !ns.equals("neoforge");
+    }
+
+    /** Adds {@code original} (the same value mappings applied, without its conditions, which the reshaped recipe carries) when the conversion reshaped it. */
+    private static void keepOriginal(JsonObject converted, JsonObject original, Ctx c) {
+        if (original == null) return;
+        generic(original, new Ctx(), false);
+        for (String k : new String[] {"conditions", "forge:conditions", "neoforge:conditions"}) original.remove(k);
+        JsonObject compare = converted.deepCopy();
+        compare.remove("neoforge:conditions");
+        if (compare.equals(original)) return;
+        converted.add(ORIGINAL_KEY, original);
+        c.hit("recipe_original_kept");
     }
 
     private static void recipeBody(JsonObject o, Ctx c) {

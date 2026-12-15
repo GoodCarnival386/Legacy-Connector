@@ -241,9 +241,9 @@ public final class RecipeCompat {
     /** {@code RecipeSerializer.fromJson(id, json)} on any serializer: the mod's legacy method, or the codec of a modern serializer. */
     public static Recipe fromJson(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json) {
         var withContext = legacyWithContext(serializer);
-        if (withContext != null) return (Recipe) invoke(withContext, serializer, id, json, net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
+        if (withContext != null) return (Recipe) invoke(withContext, serializer, id, legacyView(json), net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
-        if (m != null) return (Recipe) invoke(m, serializer, id, json);
+        if (m != null) return (Recipe) invoke(m, serializer, id, legacyView(json));
         com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), json);
         return (Recipe) r.getOrThrow(msg -> new com.google.gson.JsonParseException(String.valueOf(msg)));
     }
@@ -359,6 +359,22 @@ public final class RecipeCompat {
         }
     }
 
+    /**
+     * What a legacy serializer reads: the recipe as its mod wrote it, when the data converter reshaped it for a 1.21.1 serializer of that type
+     * ({@code DataConverter1201.ORIGINAL_KEY}); else the recipe itself.
+     */
+    public static com.google.gson.JsonObject legacyView(com.google.gson.JsonObject json) {
+        if (json != null && json.get(ORIGINAL_KEY) instanceof com.google.gson.JsonObject original) {
+            com.google.gson.JsonObject view = original.deepCopy();
+            if (!view.has("type") && json.has("type")) view.add("type", json.get("type"));
+            return view;
+        }
+        return json;
+    }
+
+    /** {@code DataConverter1201.ORIGINAL_KEY} (the loader's class is not on this side). */
+    private static final String ORIGINAL_KEY = "legacyconnector:original";
+
     /** {@code codec()} of a class that declares the legacy serializer methods (added by the translator): the JSON form read through {@code JsonOps}. */
     public static com.mojang.serialization.MapCodec codec(Object serializer) {
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
@@ -378,6 +394,7 @@ public final class RecipeCompat {
                         String k = ops.getStringValue(p.getFirst()).result().orElse(null);
                         if (k != null) obj.add(k, ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, p.getSecond()));
                     });
+                    obj = legacyView(obj);
                     Recipe made;
                     if (withContext != null) {
                         // the reload's own condition context (it knows the tags), when the ops carry it
