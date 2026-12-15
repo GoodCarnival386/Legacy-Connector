@@ -1066,6 +1066,16 @@ net/minecraft/world/level/storage/loot/functions/ApplyBonusCount	addBonusBinomia
 net/minecraft/world/level/storage/loot/predicates/BonusLevelTableCondition	bonusLevelFlatChance	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;[F)Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition$Builder;	Round11Compat	bonusLevelFlatChance	-
 net/minecraft/world/level/storage/loot/functions/EnchantWithLevelsFunction	enchantWithLevels	(Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;)Lnet/minecraft/world/level/storage/loot/functions/EnchantWithLevelsFunction$Builder;	Round11Compat	enchantWithLevels	-
 net/minecraft/world/level/storage/loot/functions/EnchantWithLevelsFunction$Builder	allowTreasure	()Lnet/minecraft/world/level/storage/loot/functions/EnchantWithLevelsFunction$Builder;	Round11Compat	allowTreasure	-
+# trade listing fields 1.21.1 folded into an ItemCost, a stack, SuspiciousStewEffects or a decoration holder (mods encoding their trades read them)
+net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$item	()Lnet/minecraft/world/item/Item;	LegacyTradeFields	emeraldForItemsItem	-
+net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$cost	()I	LegacyTradeFields	emeraldForItemsCost	-
+net/minecraft/world/entity/npc/VillagerTrades$ItemsForEmeralds	$get$numberOfItems	()I	LegacyTradeFields	itemsForEmeraldsCount	-
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$fromItem	()Lnet/minecraft/world/item/ItemStack;	LegacyTradeFields	itemsAndEmeraldsFrom	-
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$fromCount	()I	LegacyTradeFields	itemsAndEmeraldsFromCount	-
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$toCount	()I	LegacyTradeFields	itemsAndEmeraldsToCount	-
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$effect	()Lnet/minecraft/world/effect/MobEffect;	LegacyTradeFields	stewEffect	-
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$duration	()I	LegacyTradeFields	stewDuration	-
+net/minecraft/world/entity/npc/VillagerTrades$TreasureMapForEmeralds	$get$destinationType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;	LegacyTradeFields	treasureMapDecoration	-
 net/minecraft/world/level/storage/loot/LootTable	$get$functions	()[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	Round11Compat	tableFunctions	-
 net/minecraft/world/level/storage/loot/LootTable	$set$functions	([Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	Round11Compat	setTableFunctions	-
 net/minecraft/world/level/storage/loot/LootTable	$get$pools	()[Lnet/minecraft/world/level/storage/loot/LootPool;	Round11Compat	tablePools	-
