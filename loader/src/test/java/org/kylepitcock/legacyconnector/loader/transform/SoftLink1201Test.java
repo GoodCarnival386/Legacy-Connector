@@ -221,6 +221,32 @@ class SoftLink1201Test implements Opcodes {
     }
 
     @Test
+    void tagConstantOfAMissingClassIsAKeyNotNull() {
+        // a library's tag holder class its native build renamed: ItemStack.is(null) threw in the mod's right-click handler
+        String tag = "Lnet/minecraft/tags/TagKey;";
+        ClassNode c = cls("mod/T", "java/lang/Object");
+        MethodNode m = method(c);
+        m.visitFieldInsn(GETSTATIC, GONE, "TOOLS_KNIVES", tag);
+        m.visitInsn(POP);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitFieldInsn(GETFIELD, SUB, "goneTag", tag);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        SoftLink1201 s = link(c);
+        assertTrue(s.apply(c) > 0);
+        int calls = 0;
+        for (AbstractInsnNode in : m.instructions) {
+            assertFalse(in instanceof FieldInsnNode);
+            assertFalse(in.getOpcode() == ACONST_NULL);
+            if (in instanceof MethodInsnNode mi && mi.name.equals("missingTag")) {
+                assertEquals("(Ljava/lang/String;Ljava/lang/String;)" + tag, mi.desc);
+                calls++;
+            }
+        }
+        assertEquals(2, calls);
+    }
+
+    @Test
     void missingClassIsStubbed() {
         ClassNode c = cls("mod/D", "java/lang/Object");
         c.interfaces.add("net/minecraft/world/RemovedIface");

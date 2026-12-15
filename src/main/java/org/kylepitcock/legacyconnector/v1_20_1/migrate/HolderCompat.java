@@ -312,19 +312,18 @@ public final class HolderCompat {
                         };
                     }
                     try {
-                        java.util.Optional<? extends net.minecraft.core.Registry<Enchantment>> present = MigrateContext.registries().registry(Registries.ENCHANTMENT);
-                        if (present.isEmpty() && args == null) {
-                            // before the first datapack load (mod construction, config loading) 1.21.1 has no enchantment registry yet; 1.20.1 code that
-                            // only lists the enchantments there (a config's choice list) sees none instead of failing to construct
-                            switch (name) {
-                                case "iterator": return java.util.Collections.emptyIterator();
-                                case "stream": return java.util.stream.Stream.empty();
-                                case "keySet", "registryKeySet", "entrySet": return java.util.Set.of();
-                                case "size": return 0;
-                                default: break;
+                        java.util.Optional<net.minecraft.core.Registry<Enchantment>> found = MigrateContext.registries().registry(Registries.ENCHANTMENT);
+                        if (found.isEmpty()) {
+                            // before a world exists (a mod's constructor or config load): 1.21.1 has no enchantment registry yet, only the legacy
+                            // mods' own enchantments (LegacyEnchantments.REGISTRY) exist; the vanilla ones join once the world's registries load
+                            if (args != null && args.length == 1 && idOf(args[0]) != null && (name.equals("get") || name.equals("getOptional"))) {
+                                LegacyEnchantment own = LegacyEnchantments.REGISTRY.get(idOf(args[0]));
+                                return name.equals("get") ? own : java.util.Optional.ofNullable(own);
                             }
+                            if (args != null && args.length == 1 && name.equals("getKey") && args[0] instanceof LegacyEnchantment e) return e.wrappedId();
+                            return method.invoke(LegacyEnchantments.REGISTRY, args);
                         }
-                        net.minecraft.core.Registry<Enchantment> real = MigrateContext.registries().registryOrThrow(Registries.ENCHANTMENT);
+                        net.minecraft.core.Registry<Enchantment> real = found.get();
                         if (args != null && args.length == 1) {
                             ResourceLocation id = idOf(args[0]);
                             if (id != null && name.equals("get")) return LegacyEnchantments.lookupLegacy(id);

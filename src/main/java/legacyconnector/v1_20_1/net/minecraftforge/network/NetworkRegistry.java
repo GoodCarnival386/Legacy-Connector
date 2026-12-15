@@ -22,6 +22,15 @@ public class NetworkRegistry {
         return new legacyconnector.v1_20_1.net.minecraftforge.network.event.EventNetworkChannel(name, version);
     }
 
+    /**
+     * Forge's private lookup of an existing channel by name, which mods call reflectively (GeckoLib 3: "use the channel if another copy made it, else
+     * create it"). Channels here are created once per {@link SimpleChannel} and keep no Forge instance, so there is none to find: the caller creates its own.
+     */
+    @SuppressWarnings("unused")
+    private static java.util.Optional<NetworkInstance> findTarget(ResourceLocation channel) {
+        return java.util.Optional.empty();
+    }
+
     public static Predicate<String> acceptMissingOr(String version) {
         return v -> true;
     }

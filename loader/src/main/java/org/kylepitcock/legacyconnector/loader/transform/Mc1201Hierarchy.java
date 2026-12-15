@@ -219,7 +219,33 @@ public final class Mc1201Hierarchy {
             // widget stand-ins: a mod subclass overriding render(...) (final in 1.21.1 AbstractWidget) must still be recognised as a widget (#335)
             Map.entry(MIG + "LegacyImageButton", "net/minecraft/client/gui/components/ImageButton"),
             Map.entry(MIG + "LegacyTextAndImageButton", "net/minecraft/client/gui/components/Button"),
-            Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"));
+            Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"),
+            // 1.19.2 (forward stage C): GuiComponent, which 1.19.3 to 1.20 removed, and Button.OnTooltip; nothing above them has call rules
+            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent", "java/lang/Object"),
+            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"));
+
+    private static volatile Map<String, String> standInSupers;
+
+    /** {@code stand-in-supers.tsv} of every forward stage: the super class of each stand-in class of the stages' helper packages, as its source declares it. */
+    static Map<String, String> standInSupers() {
+        Map<String, String> m = standInSupers;
+        if (m != null) return m;
+        Map<String, String> map = new HashMap<>();
+        for (ForwardStage stage : ForwardStage.ALL) {
+            try (InputStream in = stage.open("stand-in-supers.tsv")) {
+                if (in == null) continue;
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    if (l.isBlank() || l.startsWith("#")) continue;
+                    String[] p = l.split("\t");
+                    if (p.length >= 2) map.put(p[0], p[1]);
+                }
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        standInSupers = m = java.util.Collections.unmodifiableMap(map);
+        return m;
+    }
 
     /** True for a class of the jar being translated, of another translated jar of the set, or of Minecraft/NeoForge. */
     public boolean knows(String name) {
@@ -234,6 +260,26 @@ public final class Mc1201Hierarchy {
     /** True when the chain above {@code name} leaves both the jar and Minecraft (a class of another mod): nothing can be said about it. */
     public boolean reachesUnknown(String name) {
         return walk(name, null, new HashSet<>()) == 2;
+    }
+
+    private static volatile java.util.Set<String> implementedInterfaces;
+
+    /**
+     * Whether a class may inherit from {@code owner}: it does, or a type of its hierarchy is unknown and could lead there. An unknown interface (a library
+     * that is not installed) leads only to interfaces: a class whose superclass chain is known cannot reach a class owner (a block entity implementing a
+     * missing library's interface is no MobEffectInstance). An owner counts as an interface when a Minecraft class implements it.
+     */
+    public boolean mayInherit(String name, String owner) {
+        if (isSubclassOf(name, owner)) return true;
+        if (!reachesUnknown(name)) return false;
+        if (chain(name) == null) return true;
+        java.util.Set<String> itfs = implementedInterfaces;
+        if (itfs == null) {
+            java.util.Set<String> s = new HashSet<>();
+            for (McClass c : mc().values()) java.util.Collections.addAll(s, c.interfaces());
+            implementedInterfaces = itfs = s;
+        }
+        return itfs.contains(owner);
     }
 
     /** 1 = found the ancestor, 2 = ran into an unknown class, 0 = neither. */
@@ -356,6 +402,16 @@ public final class Mc1201Hierarchy {
         };
     }
 
+    /**
+     * The superclass of a class of a native 1.21.1 library of the set ({@link NativeClasses1201}), or null when no native jar holds it. Its classes are not
+     * peers (those are the translated jars), but a mod merges them with game classes all the same: Tetra's {@code DisabledSlot} (native mutil) and a plain
+     * {@code Slot} at one branch target got a frame typed Object (VerifyError at {@code addSlot}).
+     */
+    private static String nativeSuper(String name) {
+        var info = NativeClasses1201.info(name);
+        return info == null || info.supers().isEmpty() ? null : info.supers().get(0);
+    }
+
     /** The superclass chain of a class, from the maps of this index or (JDK classes) by reflection; null when a link of the chain is unknown. */
     private List<String> chain(String name) {
         List<String> out = new ArrayList<>();
@@ -368,6 +424,9 @@ public final class Mc1201Hierarchy {
             if (n != null) sup = n.superName;
             else if (mc().containsKey(c)) sup = mc().get(c).superName();
             else if (peers.containsKey(c)) sup = peers.get(c).superName;
+            // a stand-in class of the layer (LegacyMegaTreeGrower extends LegacyTreeGrower): Productive Trees picks one of two anonymous tree growers, one of
+            // each, and without the stand-ins' chain the merged frame said Object, which the JVM rejected at the next use as a tree grower (VerifyError)
+            else if (standInSupers().containsKey(c)) sup = standInSupers().get(c);
             else if (NativeClasses1201.info(c) != null) {
                 // a class of a native 1.21.1 library jar (a translated mod's menu merging the library's Slot subclass with Minecraft's Slot at a branch target:
                 // without its chain the frame said Object and the JVM rejected the next addSlot call, VerifyError)
@@ -397,6 +456,7 @@ public final class Mc1201Hierarchy {
             if (n != null) c = n.superName;
             else if (mc().containsKey(c)) c = mc().get(c).superName();
             else if (peers.containsKey(c)) c = peers.get(c).superName;
+            else if (nativeSuper(c) != null) c = nativeSuper(c);
             else return false;
         }
         return false;
@@ -446,13 +506,20 @@ public final class Mc1201Hierarchy {
             if (isSubclassOf(b, sup)) return sup;
             c = sup;
         }
-        return "java/lang/Object";
+        // the chains meet in the JDK, which the walk above does not enter (two exception types of a multi-catch, one extending Exception and the
+        // other IllegalArgumentException): the full chains, JDK links included, give their common class instead of Object (a VerifyError at
+        // the handler's call of an Exception method)
+        String viaChains = commonViaChains(a, b);
+        return viaChains != null ? viaChains : "java/lang/Object";
     }
 
     /** The owner itself and its Minecraft ancestors, nearest first (rule lookup for calls through a subclass of the declaring class). */
     public List<String> minecraftAncestors(String owner) {
         List<String> out = new ArrayList<>();
-        collect(owner, out, new HashSet<>());
+        Set<String> seen = new HashSet<>();
+        collect(owner, out, seen);
+        // every class ends at Object, also one whose supers the index does not know (a table row on java/lang/Object reaches any receiver)
+        if (!seen.contains("java/lang/Object") && !owner.startsWith("[")) out.add("java/lang/Object");
         return out;
     }
 

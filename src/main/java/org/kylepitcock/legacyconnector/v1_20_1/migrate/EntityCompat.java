@@ -251,7 +251,7 @@ public final class EntityCompat {
     }
 
     public static FlowingFluid fluidOf(Supplier<? extends FlowingFluid> fluid) {
-        return fluid.get();
+        return LiquidBlocks1201.fluidOf(fluid); // a fluid not registered yet (1.18.2: blocks first) is written in later
     }
 
     public static Fluid bucketFluid(Supplier<? extends Fluid> fluid) {

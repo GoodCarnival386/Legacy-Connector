@@ -392,7 +392,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         Path gameDir = FMLPaths.GAMEDIR.get();
         org.kylepitcock.legacyconnector.loader.transform.compat.MixinAdmissionPolicy.configure(gameDir);
         Path modsDir = FMLPaths.MODSDIR.get();
-        QUARANTINED = Quarantine.enabled(modsDir) ? Quarantine.read(gameDir) : Map.of();
+        QUARANTINED = Quarantine.enabled(modsDir) ? Quarantine.read(gameDir, loaderBuildId()) : Map.of();
         Path cacheDir = gameDir.resolve(".legacyconnector").resolve("cache");
         Path coremodEvidence = gameDir.resolve(".legacyconnector").resolve("coremod-transform-evidence.tsv");
         Path coremodRequests = gameDir.resolve(".legacyconnector").resolve("coremod-mixin-requests.tsv");
@@ -411,6 +411,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc172Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1192Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1182Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1171Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1165Jars.configure(LibraryBridges.readConfig(modsDir));
             // addons' class patches (loader API LegacyClassPatcher): read before any jar is translated, part of each patched jar's cache key
             org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.init(modsDir, LibraryBridges.readConfig(modsDir));
             if (Mc125Jars.enabled()) {
@@ -436,7 +440,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
+            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
             prefetchInspections(modDirs, context);
             for (Path dir : modDirs) {
                 if (!Files.isDirectory(dir)) continue;
@@ -637,7 +641,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<LegacyJar, String> sideBySideNotes = Map.of();
             {
                 SideBySidePlanner.Result sbs = SideBySidePlanner.plan(legacy, forge1201Enabled(modsDir) ? LibraryBridges.installedModernIds() : Set.of(),
-                        LibraryBridges.readConfig(modsDir), crossVersionUnits);
+                        LibraryBridges.readConfig(modsDir), crossVersionUnits, j -> LibraryBridges.bridgedBy(j, bridges) != null);
                 SideBySide.setCurrent(sbs.plan());
                 sideBySideNotes = sbs.notes();
                 for (String line : sbs.notes().values()) LOG.info("Legacy Connector:{}", line.stripTrailing());
@@ -660,18 +664,36 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     legacy.stream().filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList(),
                     List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
             LIBRARY_SKIPS.putAll(libraries.unsupported());
-            if (forge1201Enabled(modsDir)) LIBRARY_SKIPS.putAll(NativeLibraries1201.dependentsOfRefused(legacy, LibraryBridges.installedModernIds()));
             if (forge1201Enabled(modsDir)) {
-                // NeoForge stops the whole launch on a missing language loader or a missing mandatory dependency: such 1.20.1 jars are left out instead
-                LIBRARY_SKIPS.putAll(Forge1201Holdbacks.missingLanguage(legacy, nativeJars(modsDir)));
+                Map<LegacyJar, NativeLibraries1201.RefusedDep> refusedDeps = NativeLibraries1201.dependentsOfRefusedDetails(legacy, LibraryBridges.installedModernIds());
+                for (Map.Entry<LegacyJar, NativeLibraries1201.RefusedDep> e : refusedDeps.entrySet()) {
+                    LIBRARY_SKIPS.put(e.getKey(), e.getValue().reason());
+                    LOG.error("Legacy Connector: {} {}", e.getKey().fileName(), e.getValue().reason());
+                    pipeline.addIssue(LegacyDependencies.missingDependencyIssue(
+                            e.getValue().depId(), e.getValue().ownerName(), "", e.getValue().installHint(), e.getKey().path));
+                }
+                Map<LegacyJar, Forge1201Holdbacks.Missing> missingLangs = Forge1201Holdbacks.missingLanguageDetails(legacy, nativeJars(modsDir));
+                for (Map.Entry<LegacyJar, Forge1201Holdbacks.Missing> e : missingLangs.entrySet()) {
+                    LIBRARY_SKIPS.put(e.getKey(), e.getValue().reason());
+                    LOG.error("Legacy Connector: {} {}", e.getKey().fileName(), e.getValue().reason());
+                    pipeline.addIssue(LegacyDependencies.missingDependencyIssue(
+                            e.getValue().depId(), e.getValue().ownerName(), e.getValue().versionRange(), e.getValue().installHint(), e.getKey().path));
+                }
                 Set<String> nativePresent = new HashSet<>(LibraryBridges.installedModernIds());
                 for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) nativePresent.add(b.legacyModId().toLowerCase(java.util.Locale.ROOT));
                 Path nestedScan = gameDir.resolve(".legacyconnector").resolve("nested-mod-scan");
-                Map<LegacyJar, String> unmet = Forge1201Holdbacks.unmetRequired(legacy,
+                Map<LegacyJar, Forge1201Holdbacks.Missing> unmet = Forge1201Holdbacks.unmetRequiredDetails(legacy,
                         j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null,
                         nativePresent, j -> nestedForge1201ModIds(j, nestedScan), "CLIENT".equals(side()));
-                LIBRARY_SKIPS.putAll(unmet);
-                for (Map.Entry<LegacyJar, String> e : unmet.entrySet()) LOG.warn("Legacy Connector: {} {}", e.getKey().fileName(), e.getValue());
+                for (Map.Entry<LegacyJar, Forge1201Holdbacks.Missing> e : unmet.entrySet()) {
+                    Forge1201Holdbacks.Missing m = e.getValue();
+                    LIBRARY_SKIPS.put(e.getKey(), m.reason());
+                    LOG.error("Legacy Connector: {} {}", e.getKey().fileName(), m.reason());
+                    if (!m.transitive()) {
+                        pipeline.addIssue(LegacyDependencies.missingDependencyIssue(
+                                m.depId(), m.ownerName(), m.versionRange(), m.installHint(), e.getKey().path));
+                    }
+                }
             }
             // b1.7.3 mods released as a client and a server build: the build for this side loads
             LIBRARY_SKIPS.putAll(BetaJars.selectBuilds(legacy, side()));
@@ -759,14 +781,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 for (LegacyDependencies.Problem p : problems) {
                     LegacyJar owner = checked.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
                     if (p.fatal()) {
-                        boolean client = "CLIENT".equals(side());
-                        LOG.warn("Legacy Connector: {} (the mod is still loaded)", p.message());
-                        // A warning, not an error: FML shows its loading-warnings screen with a Proceed button; the mod is still loaded (it may work without the dependency).
-                        // A dedicated server has no screen: the log line and the report section are what it gets.
-                        if (client && owner != null) {
-                            pipeline.addIssue(ModLoadingIssue.warning(LegacyDependencies.issueKey(p),
-                                    LegacyDependencies.issueArgs(p, owner.version.id())).withAffectedPath(owner.path));
-                        }
+                        LOG.error("Legacy Connector: {}", p.message());
+                        // Standard NeoForge missing-dependency error screen (fml.modloadingissue.missingdependency), matching native mods.
+                        pipeline.addIssue(LegacyDependencies.missingDependencyIssue(p, owner));
                         MISSING_DEPENDENCIES.computeIfAbsent(owner, k -> new ArrayList<>()).add(p.message());
                         lines.append(p.mod().legacyId).append("\t").append(p.message()).append("\n");
                     } else {
@@ -804,11 +821,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             forge1201Mods.addAll(nestedForge1201Mods);
             LoaderFlags.FORGE1201_MODS.set(String.join(",", forge1201Mods));
             LoaderFlags.FORGE1201_SOURCES.set(String.join(",", forge1201Sources));
-            Quarantine.writeLoaded(gameDir, loading);
+            Quarantine.writeLoaded(gameDir, loading, loaderBuildId());
             for (LegacyJar jar : legacy) {
-                Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar);
+                Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar, currentSide);
                 if (q == null) continue;
-                String text = "{0} was left out because it failed to load on the previous launch (" + q.reason() + "). Delete .legacyconnector/quarantine.tsv to try it again.";
+                String text = q.reason().startsWith(Quarantine.CLIENT_ONLY)
+                        ? "{0} was left out: it is a client-only mod (" + q.reason().substring(Quarantine.CLIENT_ONLY.length()) + ")."
+                        : "{0} was left out because " + Quarantine.leftOutText(q) + ".";
                 LOG.warn("Legacy Connector: {}", text.replace("{0}", jar.fileName()));
                 if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(text, jar.fileName()));
             }
@@ -1150,10 +1169,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     if (risk != null) {
                         for (String lib : risk.libs()) {
                             String id = lib.substring(0, lib.indexOf(':'));
-                            String message = (jar.mods.isEmpty() ? jar.fileName() : jar.mods.get(0).name != null && !jar.mods.get(0).name.isBlank() ? jar.mods.get(0).name : jar.mods.get(0).legacyId)
+                            String ownerName = jar.mods.isEmpty() ? jar.fileName() : jar.mods.get(0).name != null && !jar.mods.get(0).name.isBlank() ? jar.mods.get(0).name : jar.mods.get(0).legacyId;
+                            String hint = "Install the legacy " + id + " jar for Minecraft " + jar.version.id() + " in mods/" + jar.version.id() + "/";
+                            String message = ownerName
                                     + " requires " + id + " (required dependency): only a modern mod with that id is installed and it lacks " + lib.substring(lib.indexOf(':') + 1)
                                     + " class(es) of the legacy API this mod was built for; install the legacy " + id + " jar for Minecraft " + jar.version.id() + " in mods/" + jar.version.id() + "/";
-                            LOG.warn("Legacy Connector: {}", message);
+                            LOG.error("Legacy Connector: {}", message);
+                            pipeline.addIssue(LegacyDependencies.missingDependencyIssue(id, ownerName, "", hint, jar.path));
                             MISSING_DEPENDENCIES.computeIfAbsent(jar, k -> new ArrayList<>()).add(message);
                             String lines = LoaderFlags.MISSING_DEPENDENCIES.get("");
                             LoaderFlags.MISSING_DEPENDENCIES.set(lines + (jar.mods.isEmpty() ? "" : jar.mods.get(0).legacyId) + "\t" + message + "\n");
@@ -1876,7 +1898,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.20.1", "b1.7.3");
+    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
 
     /** {@code legacy.autoSortMods} (default true): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch. */
     private static boolean autoSortMods(Path modsDir) {
@@ -2060,8 +2082,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     private static String skipReason(LegacyJar jar) {
         if (jar.otherVersionReason != null) return jar.otherVersionReason;
-        Quarantine.Entry quarantined = Quarantine.matching(QUARANTINED, jar);
-        if (quarantined != null) return "disabled because it failed to load on the previous launch (" + quarantined.reason() + "); delete .legacyconnector/quarantine.tsv to try it again";
+        Quarantine.Entry quarantined = Quarantine.matching(QUARANTINED, jar, currentSide);
+        if (quarantined != null && quarantined.reason().startsWith(Quarantine.CLIENT_ONLY))
+            return "client-only mod (" + quarantined.reason().substring(Quarantine.CLIENT_ONLY.length()) + "); not loaded on a dedicated server";
+        if (quarantined != null) return "disabled because " + Quarantine.leftOutText(quarantined);
         String lib = LIBRARY_SKIPS.get(jar);
         if (lib != null) return lib;
         String noFallback = NativeLibraries1201.refusedFallback(jar, LibraryBridges.installedModernIds());
@@ -2276,6 +2300,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static byte[] runtimeDigest;
     /** Digest of the loader's own jar: any change to the translator re-translates, without manual version bumps. */
     private static final byte[] LOADER_DIGEST = loaderDigest();
+
+    /** The loader build id (the translation cache key's loader part), or empty when the build carries none. */
+    static String loaderBuildId() {
+        return new String(LOADER_DIGEST, java.nio.charset.StandardCharsets.UTF_8).trim();
+    }
 
     private static byte[] loaderDigest() {
         try (InputStream in = LegacyModLocator.class.getClassLoader().getResourceAsStream("legacyconnector/loader-build-id.txt")) {

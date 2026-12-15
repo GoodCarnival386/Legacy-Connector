@@ -262,9 +262,12 @@ public final class ForgeApiTail1201 {
         return legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(context);
     }
 
-    /** {@code ModLoadingContext.getActiveNamespace()}, with the same fallback. */
+    /**
+     * {@code ModLoadingContext.getActiveNamespace()} in mod code, with the same fallback. In a side-by-side copy it is the original mod id: the copy registers
+     * under that namespace and compares it with its MODID constant (Immersive Engineering's "Restricted fields may only be set by ...").
+     */
     public static String activeNamespace(net.neoforged.fml.ModLoadingContext context) {
-        return legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeNamespace(context);
+        return ForgeApi1201.originalNamespace(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeNamespace(context));
     }
 
     public static java.util.function.Supplier<net.neoforged.bus.api.IEventBus> busBus(net.neoforged.fml.common.EventBusSubscriber.Bus bus) {
@@ -495,6 +498,19 @@ public final class ForgeApiTail1201 {
         return file.versionString();
     }
 
+    /**
+     * Forge 1.20.1's {@code ModFileScanData.getTargets()}: the mods of the scanned file by id (Forge mapped each to its language loader). NeoForge has no
+     * such map; mods use it to ask whether a scan belongs to a mod ({@code getTargets().get(modId) != null}, Titanium's plugin and annotation lookup), so
+     * the file's own mods answer, each with its mod info as the non-null value.
+     */
+    public static java.util.Map<String, Object> scanDataTargets(net.neoforged.neoforgespi.language.ModFileScanData data) {
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        for (net.neoforged.neoforgespi.language.IModFileInfo file : data.getIModInfoData()) {
+            for (net.neoforged.neoforgespi.language.IModInfo mod : file.getMods()) out.putIfAbsent(mod.getModId(), mod);
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
         if (list != null) return list.getModFileById(modId);
@@ -537,9 +553,13 @@ public final class ForgeApiTail1201 {
     }
 
     public static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir) throws java.io.IOException {
+        return filesList(dir, modsDir());
+    }
+
+    static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir, java.nio.file.Path mods) throws java.io.IOException {
         java.util.stream.Stream<java.nio.file.Path> own = java.nio.file.Files.list(dir);
-        java.nio.file.Path mods = modsDir();
-        if (mods == null || !sameDir(dir.toFile(), mods)) return own;
+        // a folder inside a jar (a mod listing its own bundled packs) is never the mods folder, and has no File to compare
+        if (mods == null || dir.getFileSystem() != java.nio.file.FileSystems.getDefault() || !sameDir(dir.toFile(), mods)) return own;
         java.nio.file.Path legacy = mods.resolve(LEGACY_FOLDER);
         if (!java.nio.file.Files.isDirectory(legacy)) return own;
         // the subfolder's paths under the caller's own spelling of the mods folder (a relative "./mods" stays relative)

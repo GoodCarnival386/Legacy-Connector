@@ -33,7 +33,8 @@ public final class AuditSidecar {
                 }
             }
             TranslationAudit.Result r = jar.version == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1
-                    ? org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(jar.path, translated, source.get(), ALLOWLIST)
+                    ? org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(jar.path, translated, source.get(), ALLOWLIST,
+                            org.kylepitcock.legacyconnector.loader.transform.Audit1201.sourceOf(jar))
                     : TranslationAudit.run(translated, jar.version, index, source.get(), ALLOWLIST);
             JsonObject o = new JsonObject();
             o.addProperty("livenessDigest", source.digest());

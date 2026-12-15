@@ -14,6 +14,7 @@ net/neoforged/neoforge/registries/DeferredHolder.orElseGet(Ljava/util/function/S
 net/neoforged/neoforge/registries/DeferredHolder.orElseThrow(Ljava/util/function/Supplier;)Ljava/lang/Object;	holderOrElseThrow
 net/neoforged/neoforge/registries/DeferredHolder.stream()Ljava/util/stream/Stream;	holderStream
 net/neoforged/neoforge/registries/RegisterEvent.getForgeRegistry()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	registerEventForgeRegistry
+net/neoforged/neoforge/registries/GameData.checkPrefix(Ljava/lang/String;Z)Lnet/minecraft/resources/ResourceLocation;	gameDataCheckPrefix
 # capabilities: any receiver (block entity, entity, stack, level, a mod's own provider); super.getCapability of a Minecraft parent becomes superGetCapability
 *.getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	getCapability
 *.getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	getCapability
@@ -159,6 +160,7 @@ net/neoforged/bus/api/IEventBus.addListener(Ljava/util/function/Consumer;)V	addL
 net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority;Ljava/util/function/Consumer;)V	addListenerSafe
 net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority;ZLjava/util/function/Consumer;)V	addListenerSafe
 net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority;ZLjava/lang/Class;Ljava/util/function/Consumer;)V	addListenerSafe
+# JDK reflection: Early1201 names no game class (it runs while Mixin prepares; a game class defined then misses its mixins)
 java/lang/reflect/Field.get(Ljava/lang/Object;)Ljava/lang/Object;	Early.fieldGet
 java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V	Early.fieldSet
 # a reflective lookup of a Forge 1.20.1 member NeoForge lacks may be answered with a static stand-in taking the receiver first (ReflectiveAdapters1201)
@@ -166,7 +168,8 @@ java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang
 # reflection-only mods: a Minecraft constructor 1.21.1 made private; proxies of library interfaces (undeclared failures, attribute map keys)
 java/lang/Class.getConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	Early.classGetConstructor
 java/lang/Class.getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;	Early.classGetDeclaredField
-java/lang/reflect/Proxy.newProxyInstance(Ljava/lang/ClassLoader;[Ljava/lang/Class;Ljava/lang/reflect/InvocationHandler;)Ljava/lang/Object;	proxyNewProxyInstance
+java/lang/Class.getDeclaredMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;	Early.classGetDeclaredMethod
+java/lang/reflect/Proxy.newProxyInstance(Ljava/lang/ClassLoader;[Ljava/lang/Class;Ljava/lang/reflect/InvocationHandler;)Ljava/lang/Object;	legacyconnector/v1_20_1/Reflect1201.proxyNewProxyInstance
 net/neoforged/fml/config/IConfigSpec.self()Lnet/neoforged/fml/config/IConfigSpec;	configSelf
 # 2026-11-13 ATM 9 gap round: Forge's ForgeEventFactory item pickup, sleeping and sapling growth hooks
 net/neoforged/neoforge/event/EventHooks.onItemPickup(Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/world/entity/player/Player;)I	Tail.onItemPickup
@@ -179,8 +182,11 @@ net/minecraft/world/level/storage/loot/BuiltInLootTables.all()Ljava/util/Set;	Ta
 net/minecraft/world/item/crafting/Ingredient$Value.serialize()Lcom/google/gson/JsonObject;	Tail.ingredientValueSerialize
 net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	Tail.modListIsLoaded
 net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/neoforgespi/language/IModFileInfo;	Tail.modListFileById
+net/neoforged/neoforgespi/language/ModFileScanData.getTargets()Ljava/util/Map;	Tail.scanDataTargets
 net/neoforged/fml/ModList.getModContainerByObject(Ljava/lang/Object;)Ljava/util/Optional;	Tail.modContainerByObject
 net/neoforged/fml/loading/FMLLoader.getLaunchHandler()Lnet/neoforged/fml/loading/targets/CommonLaunchHandler;	Early.launchHandler
+# a translated jar is a released build: FMLLoader.isProduction() is true for it, also in a development run of the layer
+net/neoforged/fml/loading/FMLLoader.isProduction()Z	Early.isProduction
 net/neoforged/neoforge/registries/DeferredRegister.createOptional(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredRegister;	createDeferredOptional
 net/neoforged/neoforge/registries/DeferredRegister.createOptional(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredRegister;	createDeferredOptional
 net/neoforged/neoforge/registries/DeferredHolder.lazyMap(Ljava/util/function/Function;)Ljava/util/function/Supplier;	holderLazyMap
@@ -216,6 +222,9 @@ net/neoforged/neoforge/client/event/EntityRenderersEvent$RegisterRenderers.regis
 net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSpriteSet(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleEngine$SpriteParticleRegistration;)V	TailClient.registerSpriteSet
 net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSprite(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider$Sprite;)V	TailClient.registerSprite
 net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSpecial(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider;)V	TailClient.registerSpecial
+# event bus builder: Forge's phase tracking switch and mod-launcher class loading are gone from NeoForge's bus (phases are always tracked)
+net/neoforged/bus/api/BusBuilder.setTrackPhases(Z)Lnet/neoforged/bus/api/BusBuilder;	busBuilderTrackPhases
+net/neoforged/bus/api/BusBuilder.useModLauncher()Lnet/neoforged/bus/api/BusBuilder;	busBuilderUseModLauncher
 # Forge 1.20.1 loaded every jar from mods/, 1.20.1 jars sit in mods/1.20.1/ here: a listing of the mods folder includes them (mods finding their own jar)
 java/io/File.listFiles()[Ljava/io/File;	Tail.fileListFiles
 java/io/File.listFiles(Ljava/io/FileFilter;)[Ljava/io/File;	Tail.fileListFiles

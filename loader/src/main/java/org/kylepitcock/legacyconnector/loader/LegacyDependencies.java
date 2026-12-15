@@ -1,11 +1,17 @@
 package org.kylepitcock.legacyconnector.loader;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import net.neoforged.fml.ModLoadingIssue;
+import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
+import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
+import org.apache.maven.artifact.versioning.VersionRange;
 
 /**
  * The dependencies a legacy mod declares ({@code @Mod(dependencies = "...")}, or the lists of its mcmod.info), checked against what the pack
@@ -159,6 +165,59 @@ public final class LegacyDependencies {
         NativeLibraries1201.Library lib = p.modernMod() == null ? nativeLibrary(p) : null;
         return new Object[] {displayName(p.mod()), minecraftVersion, p.dep().id(), p.dep().range().isEmpty() ? "" : " " + p.dep().range(),
                 p.modernMod() != null ? p.modernMod() : lib != null ? lib.name() : ""};
+    }
+
+    /**
+     * Standard NeoForge missing-dependency error ({@code fml.modloadingissue.missingdependency}), so missing dependencies of legacy mods open
+     * the same Forge missing-dependency screen as any modern mod.
+     */
+    public static ModLoadingIssue missingDependencyIssue(Problem p, LegacyJar owner) {
+        String mc = owner != null && owner.version != null ? owner.version.id() : "";
+        String hint;
+        if (p.modernMod() != null) {
+            hint = "Provided on 1.21.1 by " + p.modernMod() + " (install " + p.modernMod() + ")";
+        } else if (nativeLibrary(p) != null) {
+            hint = "Install the NeoForge 1.21.1 build of " + nativeLibrary(p).name();
+        } else if (!mc.isEmpty()) {
+            hint = "Put its jar for Minecraft " + mc + " into mods/" + mc + "/";
+        } else {
+            hint = "";
+        }
+        return missingDependencyIssue(p.dep().id(), displayName(p.mod()), p.dep().range(), hint, owner != null ? owner.path : null);
+    }
+
+    /**
+     * Builds NeoForge's standard {@code fml.modloadingissue.missingdependency} issue as a {@code WARNING}:
+     * {@code Mod {1} requires {0} {2,vr} / Currently, {0} is not installed / Reason for the dependency: {4}}.
+     *
+     * <p>Severity is {@code WARNING} rather than {@code ERROR}: NeoForge still opens {@code LoadingErrorScreen} with every missing
+     * dependency listed (plus a Proceed button for the rest of the pack), whereas {@code ERROR} skips mod setup and causes client mods
+     * whose {@code buildInitialScreens} hooks expect setup to have run to crash before {@code LoadingErrorScreen} can even open.
+     */
+    public static ModLoadingIssue missingDependencyIssue(String depId, String ownerMod, String rangeSpec, String reason, Path affectedPath) {
+        ModLoadingIssue issue = ModLoadingIssue.warning("fml.modloadingissue.missingdependency",
+                depId,
+                ownerMod,
+                parseVersionRange(rangeSpec),
+                new DefaultArtifactVersion("null"),
+                reason == null || reason.isBlank() ? Optional.empty() : Optional.of(reason));
+        return affectedPath != null ? issue.withAffectedPath(affectedPath) : issue;
+    }
+
+    /** Parses a Maven version range for NeoForge's {@code {2,vr}} formatter, falling back to unbounded ({@code any}). */
+    static VersionRange parseVersionRange(String spec) {
+        if (spec != null && !spec.isBlank() && !"*".equals(spec.trim())) {
+            try {
+                return VersionRange.createFromVersionSpec(spec.trim());
+            } catch (InvalidVersionSpecificationException ignored) {
+                // fall through to unbounded
+            }
+        }
+        try {
+            return VersionRange.createFromVersionSpec("");
+        } catch (InvalidVersionSpecificationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The 1.20.1 library (with a NeoForge 1.21.1 build) a missing dependency is, or null. */

@@ -11,6 +11,31 @@ public final class Early1201 {
     private Early1201() {}
 
     private static final String LOOT_POOL = "net.minecraft.world.level.storage.loot.LootPool";
+    private static final String FLUID_STACK = "net.neoforged.neoforge.fluids.FluidStack";
+    private static final String FLUID = "net.minecraft.world.level.material.Fluid";
+
+    /** {@code Holder.value()} of a holder, reached reflectively (no game class is named here); any other value unchanged. */
+    private static Object holderValue(Object value) {
+        // Forge 1.18.2's IRegistryDelegate (a mod's own delegate object; the layer's RegistryDelegate1182 is a Supplier): the entry it stands for
+        if (value instanceof java.util.function.Supplier<?> delegate) {
+            try {
+                return delegate.get();
+            } catch (RuntimeException e) {
+                return value;
+            }
+        }
+        for (Class<?> c = value.getClass(); c != null; c = c.getSuperclass()) {
+            for (Class<?> i : c.getInterfaces()) {
+                if (!i.getName().equals("net.minecraft.core.Holder")) continue;
+                try {
+                    return i.getMethod("value").invoke(value);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return value;
+                }
+            }
+        }
+        return value;
+    }
 
     /**
      * {@code Field.get} in mod code: the three lists of a {@code LootPool} (entries, conditions, functions) were arrays in 1.20.1 and mods add loot to a
@@ -19,6 +44,23 @@ public final class Early1201 {
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
+        if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
+        return value;
+    }
+
+    private static final String GUAVA_MEMOIZER = "com.google.common.base.Suppliers$";
+
+    /**
+     * The {@code delegate} of a Guava memoizing supplier, read by a mod that wraps it (it then sets its own delegate around the old one). Guava 31
+     * (Forge 1.18.2 to 1.20.1) kept the original there; Guava 32 replaces it with a sentinel that throws once the value is computed, and calls a new
+     * delegate again. A computed memoizer answers a supplier of its value, so the mod's wrapper adds to the value instead of failing.
+     */
+    private static Object memoizerDelegate(java.lang.reflect.Field field, Object target, Object value) {
+        // the sentinel is a lambda of Guava's own class (Suppliers$NonSerializableMemoizingSupplier$$Lambda); an original delegate is the game's or a mod's
+        if (value != null && value.getClass().getName().startsWith(GUAVA_MEMOIZER) && target instanceof com.google.common.base.Supplier<?> memoizer) {
+            Object computed = memoizer.get();
+            return (com.google.common.base.Supplier<Object>) () -> computed;
+        }
         return value;
     }
 
@@ -26,6 +68,15 @@ public final class Early1201 {
     public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
         if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
             value = java.util.List.of(array);
+        }
+        // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField. Names only:
+        // this runs in mixin config plugins, and resolving Holder here (an instanceof) loaded it before KubeJS's Holder mixin was prepared
+        if (value != null && field.getName().equals("fluid") && field.getDeclaringClass().getName().equals(FLUID_STACK)
+                && field.getType().getName().equals(FLUID) && !field.getType().isInstance(value)) {
+            value = holderValue(value);
+            // a holder not bound yet (a library's own Holder.Reference, bound to its fluid later, written before the stack's setFluid): Forge kept
+            // the delegate apart from the fluid; NeoForge's stack has the fluid alone, which the mod sets right after, so there is nothing to write
+            if (value == null || !field.getType().isInstance(value)) return;
         }
         field.set(target, value);
     }
@@ -36,7 +87,11 @@ public final class Early1201 {
      */
     public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
-        if (method.getDeclaringClass().getName().equals("org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201")) {
+        if (Reflect1201.isAdapter(method)) {
+            String missing = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.missingSymbol(method);
+            if (missing != null) {
+                throw new java.lang.reflect.InvocationTargetException(org.kylepitcock.legacyconnector.v1_20_1.migrate.SoftLink1201Runtime.unresolved(missing));
+            }
             Object[] all = new Object[(args == null ? 0 : args.length) + 1];
             all[0] = target;
             if (args != null) System.arraycopy(args, 0, all, 1, args.length);
@@ -62,10 +117,36 @@ public final class Early1201 {
         try {
             return owner.getDeclaredField(name);
         } catch (NoSuchFieldException e) {
-            if ("capNBT".equals(name) && owner == net.minecraft.world.item.ItemStack.class) {
+            if ("capNBT".equals(name) && owner.getName().equals("net.minecraft.world.item.ItemStack")) {
                 java.lang.reflect.Field f = Early1201.class.getDeclaredField("forgeItemStackCapNBT");
                 f.setAccessible(true);
                 return f;
+            }
+            // Forge's FluidStack kept its fluid as a Holder.Reference "fluidDelegate"; NeoForge keeps the fluid in "fluid". A mod that rewrites a stack's
+            // fluid through it (Phosphophyllite's fluid stack, in its static initializer) gets that field; fieldSet turns the holder it writes into its fluid
+            if ("fluidDelegate".equals(name) && owner.getName().equals(FLUID_STACK)) return owner.getDeclaredField("fluid");
+            throw e;
+        }
+    }
+
+    /** Classes {@code ReflectiveAdapters1201} answers lookups on, by name: loading the adapters (and their game classes) for any other owner would be early. */
+    private static final java.util.Set<String> ADAPTED_OWNERS = java.util.Set.of("net.neoforged.neoforge.registries.DeferredHolder",
+            "net.neoforged.fml.config.ModConfig", "legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler");
+
+    /**
+     * {@code Class.getDeclaredMethod} in mod code: a Forge 1.20.1 method that NeoForge 1.21.1 does not have and that mods reach by reflection is answered
+     * with its adapter ({@code ReflectiveAdapters1201}; {@code methodInvoke} passes the receiver). Registrate for 1.19 looks up
+     * {@code RegistryObject.updateReference(IForgeRegistry)} this way in a static initializer, where the 1.20 build used
+     * {@code ObfuscationReflectionHelper.findMethod}; without the adapter every block it registered failed.
+     */
+    public static java.lang.reflect.Method classGetDeclaredMethod(Class<?> owner, String name, Class<?>... params) throws NoSuchMethodException {
+        try {
+            return owner.getDeclaredMethod(name, params);
+        } catch (NoSuchMethodException e) {
+            if (ADAPTED_OWNERS.contains(owner.getName())) {
+                java.lang.reflect.Method adapter = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.find(owner, name,
+                        params == null ? new Class<?>[0] : params);
+                if (adapter != null) return adapter;
             }
             throw e;
         }
@@ -99,6 +180,15 @@ public final class Early1201 {
             if ("neoforge".equals(mod.getModId())) return legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION;
         }
         return file.versionString();
+    }
+
+    /**
+     * {@code FMLLoader.isProduction()} in a translated jar: true. A legacy jar is always its mod's released build, never a development run of it, whatever
+     * environment hosts it (a NeoForge development run of the layer answered false, which turned on mods' development-only checks: Moonlight's
+     * {@code PlatformHelper.isDev()} and Supplementaries' assertion that a server loads no client config).
+     */
+    public static boolean isProduction() {
+        return true;
     }
 
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */

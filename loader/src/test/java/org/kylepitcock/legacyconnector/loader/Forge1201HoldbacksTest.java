@@ -98,6 +98,25 @@ class Forge1201HoldbacksTest {
     }
 
     @Test
+    void aNestedModsMissingDependencyHoldsTheOuterJarBack() throws Exception {
+        // a jetpack mod carrying a Kotlin flight library: NeoForge loads the nested mod and stopped the game on its missing dependency
+        String lib = new String(zip("META-INF/mods.toml", toml("javafml", "flightlib", "kotlinforforge", "BOTH", "jetpack", "BOTH")), StandardCharsets.ISO_8859_1);
+        String other = new String(zip("META-INF/mods.toml", toml("javafml", "helper", "jetpack", "BOTH")), StandardCharsets.ISO_8859_1);
+        LegacyJar j = new LegacyJar(write("jetpack.jar", zip("META-INF/mods.toml", toml("javafml", "jetpack", "flightlib", "BOTH"),
+                "META-INF/jarjar/flightlib.jar", lib, "META-INF/jarjar/helper.jar", other)));
+        j.version = LegacyVersion.V1_20_1;
+        LegacyModDecl d = new LegacyModDecl();
+        d.legacyId = "jetpack";
+        d.name = "jetpack";
+        d.version = "1";
+        d.mainClass = "";
+        j.mods.add(d);
+        // the nested library's own need counts; what the jar and its nested mods provide themselves does not
+        assertEquals(List.of("kotlinforforge"), Forge1201Holdbacks.requiredIds(j, true));
+        assertNotNull(Forge1201Holdbacks.unmetRequired(List.of(j), x -> true, Set.of(), x -> Set.of("flightlib", "helper"), true).get(j));
+    }
+
+    @Test
     void missingMandatoryDependenciesHoldBackTheirChain() throws Exception {
         LegacyJar addon = legacy("shaderaddon", toml("javafml", "shaderaddon", "oculus", "BOTH")); // an engine mod: never loaded here
         LegacyJar onAddon = legacy("onaddon", toml("javafml", "onaddon", "shaderaddon", "BOTH")); // left out once its dependency is
@@ -112,6 +131,12 @@ class Forge1201HoldbacksTest {
         assertNull(out.get(onLegacy));
         assertNull(out.get(clientOnly), "a CLIENT dependency does not count on a dedicated server");
         assertNotNull(Forge1201Holdbacks.unmetRequired(all, j -> true, Set.of("nativemod"), j -> Set.of(), true).get(clientOnly));
+
+        Map<LegacyJar, Forge1201Holdbacks.Missing> details = Forge1201Holdbacks.unmetRequiredDetails(all, j -> true, Set.of("nativemod"), j -> Set.of(), false);
+        assertEquals("oculus", details.get(addon).depId());
+        assertFalse(details.get(addon).transitive(), "direct missing dependency is reported on the Forge error screen");
+        assertEquals("shaderaddon", details.get(onAddon).depId());
+        assertTrue(details.get(onAddon).transitive(), "transitive holdback does not clutter the error screen");
     }
 
     @Test

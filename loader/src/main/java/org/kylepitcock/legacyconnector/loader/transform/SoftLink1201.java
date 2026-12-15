@@ -954,20 +954,10 @@ public final class SoftLink1201 implements Opcodes {
         Type t = Type.getType(fi.desc);
         int size = t.getSize();
         switch (fi.getOpcode()) {
-            case GETSTATIC -> {
-                if (fi.owner.startsWith("net/minecraft/tags/") && fi.desc.equals("Lnet/minecraft/tags/TagKey;")) {
-                    // a vanilla tag constant 1.21.1 dropped: the key of the same tag, not a null the mod passes on
-                    l.add(new org.objectweb.asm.tree.LdcInsnNode(fi.owner));
-                    l.add(new org.objectweb.asm.tree.LdcInsnNode(fi.name));
-                    l.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, Mc1201Tables.HELPER_PACKAGE + "TagStandIns1201", "vanillaTag",
-                            "(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/tags/TagKey;", false));
-                } else {
-                    l.add(defaultValue(t));
-                }
-            }
+            case GETSTATIC -> readDefault(l, fi, t);
             case GETFIELD -> {
                 l.add(new InsnNode(POP));
-                l.add(defaultValue(t));
+                readDefault(l, fi, t);
             }
             case PUTSTATIC -> l.add(new InsnNode(size == 2 ? POP2 : POP));
             default -> {
@@ -976,6 +966,22 @@ public final class SoftLink1201 implements Opcodes {
             }
         }
         return l;
+    }
+
+    /**
+     * The value a read of a missing field leaves: the type's default, except for a tag key. A missing tag constant (a vanilla one 1.21.1 dropped, or one of a
+     * library class whose native build renamed its tag holder) becomes a key that matches nothing ({@code TagStandIns1201.missingTag}), not a null the
+     * mod passes to {@code ItemStack.is(TagKey)}, which throws.
+     */
+    private static void readDefault(InsnList l, FieldInsnNode fi, Type t) {
+        if (!fi.desc.equals("Lnet/minecraft/tags/TagKey;")) {
+            l.add(defaultValue(t));
+            return;
+        }
+        l.add(new LdcInsnNode(fi.owner));
+        l.add(new LdcInsnNode(fi.name));
+        l.add(new MethodInsnNode(INVOKESTATIC, Mc1201Tables.HELPER_PACKAGE + "TagStandIns1201", "missingTag",
+                "(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/tags/TagKey;", false));
     }
 
     private static AbstractInsnNode defaultValue(Type t) {
