@@ -99,6 +99,35 @@ class Stage1182ChainTest {
         assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/WorldGenRegion", "structureFeatureManager", "*"));
     }
 
+    /** ATM7 run 105: Structure Gel's placement implemented 1.18.2's interface StructurePlacement, an abstract class since 1.19. */
+    @Test
+    void aClassImplementingAnInterfaceThatBecameAClassExtendsItsAdapter() {
+        String sp = "net/minecraft/world/level/levelgen/structure/placement/StructurePlacement";
+        String adapter = "org/kylepitcock/legacyconnector/v1_18_2/world/structure/LegacyStructurePlacement1182";
+        assertEquals(adapter, StageInterfaces.adaptersOf("1.18.2").get(sp));
+        assertTrue(StageInterfaces.classesOf("1.18.2").contains(sp), "the first column alone is the class");
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/GelPlacement";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(List.of(sp));
+        org.objectweb.asm.tree.MethodNode init = new org.objectweb.asm.tree.MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false));
+        init.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, "java/lang/Object"));
+        init.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.DUP));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false));
+        init.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.POP));
+        init.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.RETURN));
+        node.methods.add(init);
+        StageInterfaces.apply(node, "1.18.2");
+        assertEquals(adapter, node.superName);
+        assertFalse(node.interfaces.contains(sp), "no longer an interface of it");
+        assertEquals(adapter, ((MethodInsnNode) init.instructions.get(1)).owner, "super() goes to the adapter");
+        assertEquals("java/lang/Object", ((MethodInsnNode) init.instructions.get(4)).owner, "new Object() stays");
+    }
+
     /** ATM7 run 103: an access transformer line opening a field 1.19 renamed opens the renamed field (the mod reads it directly). */
     @Test
     void anAccessTransformerLineFollowsTheRenames() {
