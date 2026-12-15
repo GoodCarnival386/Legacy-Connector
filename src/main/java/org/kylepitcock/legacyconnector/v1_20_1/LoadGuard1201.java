@@ -192,9 +192,19 @@ public final class LoadGuard1201 {
         String reason = (eventName + ": " + root.getClass().getSimpleName() + (root.getMessage() == null ? "" : ": " + root.getMessage())).replaceAll("\\s+", " ").trim();
         if (reason.length() > 200) reason = reason.substring(0, 200) + "...";
         boolean first = FAILED.putIfAbsent(modId, reason) == null;
+        String version = Forge1201Runtime.sourceVersion(modId);
+        if (!org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t)) {
+            // an exception in the mod's own code (not a missing API): contained, the mod is kept (it may come from another mod or from the layer)
+            LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
+            if (first) LOG.error("Legacy {} mod {} threw in its {} handler; the failure is contained and the mod may be incomplete. It is not a missing API, "
+                    + "so the mod is kept; if it repeats, report it with latest.log", version, modId, eventName, t);
+            else LOG.error("Legacy {} mod {} threw again in its {} handler: {}", version, modId, eventName, root.toString());
+            return;
+        }
         LegacyProblems.record(LegacyProblems.Kind.LOAD_FAILURE, modId, eventName, root.toString());
         if (first) {
-            LOG.error("Mod {} threw in its {} handler; the failure is contained, the mod may be incomplete and is left out on the next launch", modId, eventName, t);
+            LOG.error("Legacy {} mod {} cannot run here ({} in its {} handler); the failure is contained, the mod may be incomplete and is left out on the next launch",
+                    version, modId, root.getClass().getSimpleName(), eventName, t);
             try {
                 Quarantine.recordNow(modId, reason);
             } catch (RuntimeException e) {

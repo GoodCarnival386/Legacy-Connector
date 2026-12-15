@@ -30,6 +30,8 @@ public enum LoaderFlags {
     COREMOD_MIXIN_REQUESTS("legacyconnector.coremodMixinRequests", Type.PATH, "unset", Category.INTERNAL, "Set by the loader: current-run original coremod mixin requests."),
     /** Set by the loader: ids of the 1.20.1 mods translated in place. */
     FORGE1201_MODS("legacyconnector.forge1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the 1.20.1 mods translated in place."),
+    /** Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2). */
+    FORGE1201_SOURCES("legacyconnector.forge1201.sources", Type.STRING, "", Category.INTERNAL, "Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2)."),
     /** Set by the loader: mods with missing dependencies (shown in the load report). */
     MISSING_DEPENDENCIES("legacyconnector.missingDependencies", Type.STRING, "", Category.INTERNAL, "Set by the loader: mods with missing dependencies (shown in the load report)."),
     /** Set by the loader to true once a 1.2.5 jar is hosted. */

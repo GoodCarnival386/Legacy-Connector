@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_20_1;
 
 import org.kylepitcock.legacyconnector.core.flags.Flags;
+import java.util.Map;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -148,6 +149,25 @@ public final class Forge1201Runtime {
             modIds = ids = java.util.Collections.unmodifiableSet(read);
         }
         return ids;
+    }
+
+    private static volatile Map<String, String> sources;
+
+    /**
+     * The Minecraft version a translated mod was made for: "1.20.1", or the older version of a jar hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2), as
+     * the loader recorded it. Messages name the version the user installed.
+     */
+    public static String sourceVersion(String modId) {
+        Map<String, String> s = sources;
+        if (s == null) {
+            Map<String, String> read = new java.util.HashMap<>();
+            for (String e : Flags.FORGE1201_SOURCES.get("").split(",")) {
+                int eq = e.indexOf('=');
+                if (eq > 0) read.put(e.substring(0, eq), e.substring(eq + 1));
+            }
+            sources = s = java.util.Collections.unmodifiableMap(read);
+        }
+        return s.getOrDefault(modId, "1.20.1");
     }
 
     // ---- tick events ------------------------------------------------------------------------------------------------------
