@@ -1514,4 +1514,4 @@ net/minecraft/network/FriendlyByteBuf	writeGameProfile	(Lcom/mojang/authlib/Game
 net/minecraft/network/FriendlyByteBuf	readGameProfile	()Lcom/mojang/authlib/GameProfile;	Round10Compat	readGameProfile
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
-com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	Round10Compat	newOptionalFieldCodec
+com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	=args	0,1,false	(Ljava/lang/String;Lcom/mojang/serialization/Codec;Z)V
