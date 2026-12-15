@@ -251,6 +251,11 @@ public final class ForgeApi1201 {
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             boolean receiveCanceled, Class<T> type, java.util.function.Consumer<T> listener) {
         if (copyOnGameBus(bus, listener)) return;
+        if (type != null && java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
+            // Forge 1.20.1's bus took a listener of an abstract event and called it for every subclass (Zeta: InputEvent.MouseButton); NeoForge's refuses it
+            addListenerSafeTyped(bus, priority, receiveCanceled, listener, type);
+            return;
+        }
         try {
             bus.addListener(priority, receiveCanceled, type, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
         } catch (IllegalArgumentException e) {
