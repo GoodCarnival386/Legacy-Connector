@@ -1013,6 +1013,20 @@ def contained_mods(text):
 HOST_FRAME = {"minecraft", "neoforge", "legacyconnector", "fml_loader", "fml_core", "neoforgespi", "java"}
 
 
+def server_start_mod(lines, known_ids):
+    """{mod id: cause} of the mod in whose code the exception under "Failed to start the minecraft server" runs (first mod frame), else {}."""
+    for i, l in enumerate(lines):
+        if "Failed to start the minecraft server" not in l:
+            continue
+        for j in range(i + 1, min(i + 120, len(lines))):
+            m = re.search(r"TRANSFORMER/([a-z0-9_]+)@", lines[j])
+            if m and m.group(1) in known_ids and m.group(1) not in HOST_FRAME:
+                exc = [x.strip() for x in lines[i + 1:i + 40] if re.match(r"\s*(Caused by|[\w.$]+(Exception|Error)\b)", x)]
+                return {m.group(1): ("server start failed: " + " | ".join(e[:200] for e in exc[:3]) + " || frame " + lines[j].strip()[:140])[:900]}
+        return {}
+    return {}
+
+
 def crash_mods(known_ids, *texts):
     """Mods named by a start-killing exception that FML does not list: a mixin that cannot be applied while a class loads, or an exception of a mod's code
     (a soft-linked stand-in executed, a failed world load) that stops the server. {mod id: cause}; the mod is the one named by the mixin message
@@ -1032,6 +1046,10 @@ def crash_mods(known_ids, *texts):
                 if m and m.group(1) in known_ids and m.group(1) not in HOST_FRAME:
                     return {m.group(1): ("datapack load failed: " + " | ".join(e[:200] for e in exc[:3]))[:900]}
             return {}
+        # a server-start exception whose trace runs in a mod's code names that mod alone: the mixin warnings of the log did not stop the start
+        started = server_start_mod(lines, known_ids)
+        if started:
+            return started
         for i, l in enumerate(lines):
             m = re.search(r"from mod (\S+)", l)
             if m and m.group(1) in known_ids and ("Attach error" in l or "Mixin" in l or "mixin" in l):
