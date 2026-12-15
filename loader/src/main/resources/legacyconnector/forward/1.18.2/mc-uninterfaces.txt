@@ -1,2 +1,4 @@
 # Interfaces of 1.18.2 that are classes from 1.19 on: calls on them get invokevirtual (StageInterfaces.applyClasses). Host names.
 net/minecraft/network/chat/MutableComponent
+# Tag.Entry (an interface with one implementation per entry kind) is the class TagEntry from 1.19 on
+net/minecraft/tags/TagEntry

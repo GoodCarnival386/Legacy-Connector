@@ -170,6 +170,25 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void aModClassDropsAnInterfaceThatBecameAClass() {
+        // ATM7 run 74: a 1.18.2 class implementing Tag.Entry (TagEntry, a class from 1.19 on) failed to load, and with it the mixin naming it
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/CustomEntry";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(java.util.List.of("net/minecraft/tags/TagEntry", "java/lang/Runnable"));
+        node.signature = "Ljava/lang/Object;Lnet/minecraft/tags/TagEntry;Ljava/lang/Runnable;";
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/tags/TagEntry", "getId", "()Lnet/minecraft/resources/ResourceLocation;", true);
+        node.methods.add(classWith(call).methods.get(0));
+        assertTrue(StageInterfaces.classesOf("1.18.2").contains("net/minecraft/tags/TagEntry"));
+        assertEquals(2, StageInterfaces.applyClasses(node, StageInterfaces.classesOf("1.18.2")));
+        assertEquals(java.util.List.of("java/lang/Runnable"), node.interfaces);
+        assertEquals(null, node.signature);
+        assertEquals(Opcodes.INVOKEVIRTUAL, call.getOpcode());
+    }
+
+    @Test
     void tagBuilderIsTheLoadersEntryList() {
         // ATM7 run 73: 1.18.2's Tag.Builder is the loader's List<EntryWithSource> (TagBuilder1182), its BuilderEntry is EntryWithSource
         Mc1201Tables t = Mc1201Tables.forSource("1.18.2");

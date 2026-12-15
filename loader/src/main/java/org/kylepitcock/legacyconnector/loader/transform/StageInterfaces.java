@@ -98,10 +98,18 @@ public final class StageInterfaces {
     /**
      * The reverse: calls with {@code invokeinterface} (and an {@code InterfaceMethodref}) on a type that is a class now become {@code invokevirtual};
      * {@code invokestatic}/{@code invokespecial} only lose the interface flag. Method handles likewise.
+     * <p>
+     * A mod class that implemented one of them (1.18.2's {@code Tag.Entry}, now the class {@code TagEntry}) would fail to load ("can not implement ...,
+     * because it is not an interface"), and with it every class that only names it (an {@code instanceof} check). The class drops that interface (and its
+     * generic signature, which names it): it loads, it is no longer one of them, and code that hands it over as one fails where it does so.
      */
     static int applyClasses(ClassNode node, Set<String> classes) {
         if (classes.isEmpty()) return 0;
         int n = 0;
+        if (node.interfaces != null && node.interfaces.removeIf(classes::contains)) {
+            node.signature = null;
+            n++;
+        }
         for (MethodNode m : node.methods) {
             if (m.instructions == null) continue;
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
