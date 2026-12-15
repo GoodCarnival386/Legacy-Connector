@@ -464,6 +464,8 @@ public final class DataConverter1201 {
         entries = PatchouliBooks1201.apply(entries, stats);
         // 1.16 noise settings with the biomes of the dimensions that use them (an approximation: NoiseSettings1165)
         entries = NoiseSettings1165.applyAll(entries, stats);
+        // 1.16 configured features (decorated chains) as configured + placed features, biomes listing placed ones
+        entries = Worldgen1165.applyAll(entries, stats);
         boolean hasAssets = false;
         boolean hasData = false;
         for (String n : entries.keySet()) {

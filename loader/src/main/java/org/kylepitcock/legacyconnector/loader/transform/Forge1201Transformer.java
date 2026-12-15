@@ -1904,6 +1904,15 @@ public final class Forge1201Transformer {
             result.notes.add("Approximated, not translated: " + approximated + " 1.16 noise settings rebuilt as a look-alike 1.21 noise router"
                     + " (biome heights, surface patterns and structure starts carried; the terrain resembles the original, not block for block)");
         }
+        // 1.16 worldgen data: what the conversion to placed features could not carry (Worldgen1165)
+        StringBuilder worldgenLost = new StringBuilder();
+        for (String[] k : new String[][] {{"worldgen_1165_feature_lost", "configured features"}, {"worldgen_1165_decorator_lost", "mod decorators"},
+                {"worldgen_1165_vanilla_feature_unmapped", "vanilla feature references with no 1.21 counterpart"},
+                {"worldgen_1165_vanilla_carver_dropped", "underwater carvers"}, {"worldgen_1165_fossil_lost", "fossil features"}}) {
+            Integer n = dataStats.counts.get(k[0]);
+            if (n != null) worldgenLost.append(worldgenLost.isEmpty() ? "" : ", ").append(n).append(' ').append(k[1]);
+        }
+        if (!worldgenLost.isEmpty()) result.notes.add("Not carried from the 1.16 worldgen data: " + worldgenLost);
         int[] shaderFiles = {0};
         outResources = new LinkedHashMap<>(Shaders1201.convertAll(outResources, shaderFiles));
         if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload or blend entry: " + shaderFiles[0] + " file(s)");
