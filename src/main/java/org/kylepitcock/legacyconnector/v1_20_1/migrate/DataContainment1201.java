@@ -216,6 +216,25 @@ public final class DataContainment1201 {
         }
     }
 
+    /**
+     * A tag file of a legacy pack that 1.21.1's {@code TagLoader.load} could not read ("Couldn't read tag list {} from {} in data pack {}", the tag is
+     * skipped, e.g. a custom entry kind of a 1.18.2 library): counted on the mod whose file it is ({@code dropped_data}, once per file), not only logged.
+     * {@code args} are the logger's arguments: tag id, file, pack id, exception. Returns them unchanged.
+     */
+    public static Object[] countUnreadableTag(Object[] args) {
+        try {
+            if (args == null || args.length < 3 || !(args[2] instanceof String pack) || !legacyPack(pack)) return args;
+            String file = String.valueOf(args[1]);
+            if (!COUNTED_OPTIONAL.add("unreadable " + file)) return args;
+            String mod = pack.startsWith("mod/") ? pack.substring(4) : args[0] instanceof ResourceLocation tag ? tag.getNamespace() : pack;
+            String why = args.length > 3 && args[3] instanceof Throwable t ? root(t) : "unreadable";
+            LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, mod, file, "tag file left out (1.21.1 cannot read it): " + why);
+        } catch (RuntimeException e) {
+            LOG.debug("Legacy Connector: counting an unreadable tag failed", e);
+        }
+        return args;
+    }
+
     /** The element ids (not {@code #tags}) a tag file lists as {@code {"id": ..., "required": false}}. */
     public static List<String> optionalElementIds(String json) {
         List<String> out = new ArrayList<>();

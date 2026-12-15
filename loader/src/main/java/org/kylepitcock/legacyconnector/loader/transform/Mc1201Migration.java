@@ -137,6 +137,8 @@ public final class Mc1201Migration {
             addContainerItems(node, c);
             addConditionCodec(node, c);
             addSerializerCodec(node, c);
+        } else {
+            addRecipeSerializerInterfaceCodecs(node, c);
         }
         return c;
     }
@@ -336,11 +338,30 @@ public final class Mc1201Migration {
      * A recipe serializer written for 1.20.1 ({@code fromJson}/{@code fromNetwork}/{@code toNetwork}) lacks the {@code codec()} and {@code streamCodec()} of 1.21.1:
      * the class gets both, answered by {@code RecipeCompat} from the legacy methods.
      */
+    /**
+     * A mod's own interface that extends {@code RecipeSerializer} and gives its legacy methods as defaults (Patchouli's {@code BookRecipeSerializer}: the
+     * serializer classes implementing it declare none of {@code fromJson}/{@code fromNetwork} themselves, so they get no codec of their own and the game's
+     * abstract {@code codec()} throws {@code AbstractMethodError}): the interface gets {@code codec()} and {@code streamCodec()} as default methods,
+     * answered by {@code RecipeCompat} like a class's (which finds the interface's default legacy methods).
+     */
+    static void addRecipeSerializerInterfaceCodecs(ClassNode node, Counts c) {
+        if (node.interfaces == null || !node.interfaces.contains("net/minecraft/world/item/crafting/RecipeSerializer")) return;
+        boolean legacyDefaults = node.methods.stream().anyMatch(m -> (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC)) == 0
+                && (m.name.equals("fromJson") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)L")
+                    || m.name.equals("fromNetwork") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)")));
+        if (!legacyDefaults) return;
+        addRecipeSerializerCodecMethods(node, c);
+    }
+
     private static void addRecipeSerializerCodecs(ClassNode node, Counts c) {
         if (declared(node, "fromNetwork", "(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;") == null
                 && node.methods.stream().noneMatch(m -> m.name.equals("fromNetwork") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)"))
                 // a serializer that only has fromJson of its own and inherits fromNetwork/toNetwork as defaults of a mod interface (Mantle's LoggingRecipeSerializer)
                 && node.methods.stream().noneMatch(m -> m.name.equals("fromJson") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)L"))) return;
+        addRecipeSerializerCodecMethods(node, c);
+    }
+
+    private static void addRecipeSerializerCodecMethods(ClassNode node, Counts c) {
         String helper = Mc1201Tables.HELPER_PACKAGE + "RecipeCompat";
         String[][] adds = {{"codec", "()Lcom/mojang/serialization/MapCodec;", "(Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;"},
                 {"streamCodec", "()Lnet/minecraft/network/codec/StreamCodec;", "(Ljava/lang/Object;)Lnet/minecraft/network/codec/StreamCodec;"}};

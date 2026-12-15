@@ -182,6 +182,8 @@ class Stage1182ChainTest {
         MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/tags/TagEntry", "getId", "()Lnet/minecraft/resources/ResourceLocation;", true);
         node.methods.add(classWith(call).methods.get(0));
         assertTrue(StageInterfaces.classesOf("1.18.2").contains("net/minecraft/tags/TagEntry"));
+        // ATM7 run 75: dpanvil (ElementalCraft) called Resource.open() with invokeinterface ("Found class Resource, but interface was expected")
+        assertTrue(StageInterfaces.classesOf("1.18.2").contains("net/minecraft/server/packs/resources/Resource"));
         assertEquals(2, StageInterfaces.applyClasses(node, StageInterfaces.classesOf("1.18.2")));
         assertEquals(java.util.List.of("java/lang/Runnable"), node.interfaces);
         assertEquals(null, node.signature);
