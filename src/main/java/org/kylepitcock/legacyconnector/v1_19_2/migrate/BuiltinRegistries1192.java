@@ -112,8 +112,12 @@ public final class BuiltinRegistries1192 {
             } catch (IllegalStateException e) {
                 if (!String.valueOf(e.getMessage()).contains("frozen")) throw e;
                 // Forge's registries were open while mods constructed; NeoForge's are frozen until their RegisterEvent: the entry goes in there, and the
-                // holder binds when it does
-                legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.defer(registry.key(), key.location(), value);
+                // holder binds when it does. After that event (EvilCraft registers its structure piece type once its structure type is registered,
+                // after the piece registry's event) waiting would leave the entry unbound for good, so the registry takes it now
+                if (!legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.deferIfPending(registry.key(), key.location(), value)) {
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, key.location(), value);
+                    return registry.getHolderOrThrow(key);
+                }
                 return net.neoforged.neoforge.registries.DeferredHolder.create((ResourceKey) registry.key(), key.location());
             }
         }
