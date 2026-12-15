@@ -1527,3 +1527,6 @@ net/minecraft/world/entity/LivingEntity	eat	(Lnet/minecraft/world/level/Level;Ln
 net/minecraft/world/item/crafting/RecipeType	register	(Ljava/lang/String;)Lnet/minecraft/world/item/crafting/RecipeType;	RecipeCompat	recipeTypeRegister	-
 # Forge's StairBlock.stateSupplier (1.18.2 to 1.20.1) set by reflection: a stair built on air, its base block made later; held and written once blocks exist (StairBases1201)
 net/neoforged/fml/util/ObfuscationReflectionHelper	setPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V	StairBases1201	setPrivateValue	-
+# a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
+net/minecraft/advancements/CriteriaTriggers	$put$INVENTORY_CHANGED	(Lnet/minecraft/advancements/critereon/InventoryChangeTrigger;)V	MiscCompat	keepInventoryChangedTrigger	-
+net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;)V	MiscCompat	keepEnchantedItemTrigger	-
