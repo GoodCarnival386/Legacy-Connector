@@ -318,7 +318,9 @@ final class Mixin1201 {
             Map.entry("net/minecraft/network/syncher/SynchedEntityData.lock", "synchedEntityDataLock"),
             Map.entry("net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries"),
             Map.entry("net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "containerLootTableOf"),
-            Map.entry("net/minecraft/world/item/ArmorItem.defaultModifiers", "armorDefaultModifiers"));
+            Map.entry("net/minecraft/world/item/ArmorItem.defaultModifiers", "armorDefaultModifiers"),
+            // Forge's StrictNBTIngredient.stack (the class maps onto Ingredient): the stack of a LegacyStrictNBTIngredient subclass, else the ingredient's first item
+            Map.entry("net/minecraft/world/item/crafting/Ingredient.stack", "strictIngredientStack"));
 
     /** The setters of {@link #REMOVED_INSTANCE_FIELDS} fields whose type 1.21.1 changed: "owner.field" to the {@code Round6Compat} helper (takes the instance, then the value). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(

@@ -280,6 +280,19 @@ public final class Round6Compat {
     }
 
     /** The mixin accessor {@code WorldGenRegion.structureManager}: the field is gone, the structure manager of the region's level is the same object. */
+    /**
+     * The accessor of Forge's {@code StrictNBTIngredient.stack}: the stack of a 1.20.1 subclass (moved onto {@code LegacyStrictNBTIngredient}), else the first
+     * item of the ingredient ({@code StrictNBTIngredient.of} makes a native data-component ingredient of one stack), else empty.
+     */
+    public static net.minecraft.world.item.ItemStack strictIngredientStack(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyStrictNBTIngredient l) return l.stack;
+        if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i) {
+            net.minecraft.world.item.ItemStack[] items = i.getItems();
+            if (items.length > 0) return items[0];
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
     public static net.minecraft.world.level.StructureManager worldGenRegionStructureManager(Object region) {
         return ((net.minecraft.server.level.WorldGenRegion) region).getLevel().structureManager();
     }
