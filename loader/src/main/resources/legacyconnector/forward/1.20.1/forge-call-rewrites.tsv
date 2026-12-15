@@ -238,7 +238,7 @@ java/io/File.listFiles()[Ljava/io/File;	Tail.fileListFiles
 java/io/File.listFiles(Ljava/io/FileFilter;)[Ljava/io/File;	Tail.fileListFiles
 java/io/File.listFiles(Ljava/io/FilenameFilter;)[Ljava/io/File;	Tail.fileListFiles
 java/nio/file/Files.list(Ljava/nio/file/Path;)Ljava/util/stream/Stream;	Tail.filesList
-# DataPackRegistryEvent.NewRegistry.dataPackRegistry(key, codec, networkCodec): a 1.21.1 client reads known packs' JSON with the network codec; sync with the full codec
+# DataPackRegistryEvent.NewRegistry.dataPackRegistry(key, codec, networkCodec): keeps the network codec and sends the registry in full, as 1.20.1 did (a 1.21.1 client would read known packs' JSON with it)
 net/neoforged/neoforge/registries/DataPackRegistryEvent$NewRegistry.dataPackRegistry(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)V	Tail.dataPackRegistryFullSync
 # ForgeHooks.loadLootTable(gson, name, json, custom): read through the 1.21.1 loot table codec
 net/neoforged/neoforge/common/CommonHooks.loadLootTable(Lcom/google/gson/Gson;Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;Z)Lnet/minecraft/world/level/storage/loot/LootTable;	Tail.loadLootTable
