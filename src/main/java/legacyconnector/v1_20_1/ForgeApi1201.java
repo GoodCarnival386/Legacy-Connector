@@ -1754,6 +1754,7 @@ public final class ForgeApi1201 {
     public static net.minecraft.world.inventory.RecipeBookType recipeBookTypeCreate(String name) {
         net.minecraft.world.inventory.RecipeBookType type = org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name,
                 new Class<?>[0], new Object[0]);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeBookTypes1201.addTagFields(type);
         refreshClientRecipeBookTypes();
         return type;
     }
