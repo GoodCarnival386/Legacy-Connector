@@ -95,6 +95,16 @@ class Stage1182ChainTest {
         Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
         assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/WorldGenRegion", "structureFeatureManager", ":Lnet/minecraft/world/level/StructureFeatureManager;"));
         assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/WorldGenRegion", "structureFeatureManager", ":Lnet/minecraft/world/level/StructureManager;"));
+        // run 101: the accessor gives the name only (@Accessor("structureFeatureManager"))
+        assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/WorldGenRegion", "structureFeatureManager", "*"));
+    }
+
+    /** ATM7 run 101: 1.18.2's ServerLevel.structureFeatureManager() is structureManager() since 1.19 (Structure Gel's lake hook). */
+    @Test
+    void theStructureFeatureManagerGetterIsStructureManager() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/ServerLevel", "structureFeatureManager", "()Lnet/minecraft/world/level/StructureFeatureManager;"));
+        assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/ServerLevel", "structureFeatureManager", "()Lnet/minecraft/world/level/StructureManager;"));
     }
 
     @Test

@@ -71,3 +71,4 @@ net/minecraft/core/Registry	STRUCTURE_FEATURE_REGISTRY	:Lnet/minecraft/resources
 net/minecraft/core/Registry	STRUCTURE_FEATURE	:Lnet/minecraft/core/Registry;	STRUCTURE_TYPES	hand
 net/minecraft/data/BuiltinRegistries	CONFIGURED_STRUCTURE_FEATURE	:Lnet/minecraft/core/Registry;	STRUCTURES	hand
 net/minecraft/server/level/WorldGenRegion	structureFeatureManager	:*	structureManager	hand
+net/minecraft/server/level/ServerLevel	structureFeatureManager	*	structureManager	hand
