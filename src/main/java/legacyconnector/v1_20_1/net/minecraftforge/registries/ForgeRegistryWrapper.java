@@ -56,7 +56,16 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         } catch (RuntimeException | LinkageError e) {
             game = null;
         }
-        if (game != registry) return new ForgeRegistryWrapper<>(registry);
+        if (game != registry) {
+            // the stand-in of a 1.19.2 world generation registry (its RegisterEvent): Forge's ForgeRegistries.BIOMES handle, which registers into the
+            // stand-in while no world exists
+            if (game == null && org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.isStandIn(registry)) {
+                seed();
+                ForgeRegistryWrapper<?> constant = HANDLES.get(key);
+                if (constant != null && constant.fixed == null) return (ForgeRegistryWrapper<V>) constant;
+            }
+            return new ForgeRegistryWrapper<>(registry);
+        }
         seed();
         ForgeRegistryWrapper<?> handle = HANDLES.computeIfAbsent(key, k -> new ForgeRegistryWrapper<>(registry));
         // a constant built on the key answers from the game registry of that key, which is this one; a stale fixed handle (never expected) is replaced

@@ -136,6 +136,21 @@ public final class BuiltinRegistries1192 {
         return (MappedRegistry<T>) ((StandInHandler) Proxy.getInvocationHandler(standIn(key))).local;
     }
 
+    /**
+     * 1.19.2's built-in world generation registries, each with its stand-in. Forge 1.19.2 posted a {@code RegisterEvent} for each of them
+     * ({@code ForgeRegistries.BIOMES} among them); NeoForge 1.21.1 posts none, since they are data now.
+     */
+    public static Map<ResourceKey<? extends Registry<?>>, Registry<?>> standIns() {
+        Map<ResourceKey<? extends Registry<?>>, Registry<?>> all = new java.util.LinkedHashMap<>();
+        for (ResourceKey<? extends Registry<?>> key : KEYS.values()) all.put(key, standIn(key));
+        return all;
+    }
+
+    /** Whether {@code registry} is the stand-in of one of 1.19.2's built-in world generation registries. */
+    public static boolean isStandIn(Registry<?> registry) {
+        return registry != null && STAND_INS.get(registry.key()) == registry;
+    }
+
     /** Whether {@code key} is one of 1.19.2's built-in world generation registries (a stand-in exists for it). */
     static boolean isStandInKey(ResourceKey<?> key) {
         return KEYS.containsValue(key);

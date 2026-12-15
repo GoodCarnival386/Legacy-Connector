@@ -25,6 +25,11 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  * {@code DeferredRegister}s keep NeoForge's order. For those earlier registries, a {@code RegisterEvent.register(key, helper -> ...)} consumer that
  * registered nothing at NeoForge's place is called once more after the block event ({@link #registeredNothing}): content a library queues at the block
  * event for a registry Forge posted later (Phosphophyllite's fluids) is still registered.
+ * <p>
+ * Forge 1.19.2 also posted a {@code RegisterEvent} for each built-in world generation registry ({@code ForgeRegistries.BIOMES}...), which NeoForge 1.21.1
+ * never does (they are data). Each translated handler gets those events right after its block event ({@link #dataEvents}), with the registry's
+ * stand-in, which turns what it registers into files of the layer's data pack: a library that registers its biomes from its own handler (Cyclops Core's
+ * biome configs) made none at all before. A handler that does not ask for those registries ignores them, as on Forge.
  */
 public final class RegisterOrder1201 {
     private RegisterOrder1201() {}
@@ -99,7 +104,26 @@ public final class RegisterOrder1201 {
             if (late != null) rerun(late);
             if (release != null) release(release);
             listener.accept(event);
+            if (key.equals(Registries.BLOCK)) for (RegisterEvent data : dataEvents()) self.accept(data);
         };
+    }
+
+    private static volatile List<RegisterEvent> dataEvents;
+
+    /** One event per 1.19.2 world generation registry, on its stand-in (see the class comment); shared by the handlers, built once. */
+    static List<RegisterEvent> dataEvents() {
+        List<RegisterEvent> events = dataEvents;
+        if (events != null) return events;
+        events = new ArrayList<>();
+        try {
+            for (var e : org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.standIns().entrySet()) {
+                RegisterEvent event = newEvent(e.getKey(), e.getValue());
+                if (event != null) events.add(event);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("No 1.19.2 world generation register events: {}", e.toString());
+        }
+        return dataEvents = List.copyOf(events);
     }
 
     /** Delivers the held events: registry by registry in Forge's order, each to the listeners in the order they had it. */
@@ -163,9 +187,12 @@ public final class RegisterOrder1201 {
     private static volatile Constructor<RegisterEvent> ctor;
 
     static RegisterEvent newEvent(ResourceKey<? extends Registry<?>> key) {
+        Registry<?> registry = BuiltInRegistries.REGISTRY.get(key.location());
+        return registry == null ? null : newEvent(key, registry);
+    }
+
+    static RegisterEvent newEvent(ResourceKey<? extends Registry<?>> key, Registry<?> registry) {
         try {
-            Registry<?> registry = BuiltInRegistries.REGISTRY.get(key.location());
-            if (registry == null) return null;
             Constructor<RegisterEvent> c = ctor;
             if (c == null) {
                 c = RegisterEvent.class.getDeclaredConstructor(ResourceKey.class, Registry.class);
