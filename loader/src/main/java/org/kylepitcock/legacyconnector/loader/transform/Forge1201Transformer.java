@@ -276,6 +276,28 @@ public final class Forge1201Transformer {
         return own.contains(from) && own.contains(to);
     }
 
+    /** Classes of native libraries this jar names under a package the native build moved them out of, relinked by name (old name to new). */
+    private final Map<String, String> movedNative = new java.util.TreeMap<>();
+
+    /**
+     * A class a 1.20.1 mod names in a native library's packages that the installed native build no longer has there, but declares once under another
+     * package of the same library ({@link NativeClasses1201#moved}): the reference follows the class. Its members are then judged like any other by the
+     * soft link. A class of the jar itself or of another translated jar is never relinked.
+     */
+    private String relinkMoved(Set<String> own, String name) {
+        if (name == null || name.startsWith("java/") || name.startsWith("[") || own.contains(name) || name.startsWith("legacyconnector_relocated/")) return null;
+        if (currentPeers != null && currentPeers.containsKey(name)) return null;
+        String moved = NativeClasses1201.moved(name);
+        if (moved != null) movedNative.put(name, moved);
+        return moved;
+    }
+
+    /** A class name in the packages of an installed native library (not Minecraft, NeoForge or the JDK). */
+    private static boolean nativeLibraryName(String name) {
+        if (name.isEmpty() || name.startsWith("net/minecraft/") || name.startsWith("net/neoforged/") || name.startsWith("com/mojang/") || name.startsWith("java/")) return false;
+        return NativeClasses1201.presence(name) != null;
+    }
+
     private final class Mapper extends Remapper {
         private final Set<String> own;
 
@@ -295,7 +317,9 @@ public final class Forge1201Transformer {
             String r = mapClass(internalName);
             // mc-classes.tsv is keyed by the name after the Forge renames (a NeoForge class that has no counterpart in 1.21.1 maps on to a stand-in)
             String mc = Mc1201Tables.get().classes.get(r);
-            return mc != null && !mergesOwnClasses(own, r, mc) ? mc : r;
+            String out = mc != null && !mergesOwnClasses(own, r, mc) ? mc : r;
+            String relinked = relinkMoved(own, out);
+            return relinked != null ? relinked : out;
         }
 
         @Override
@@ -563,6 +587,7 @@ public final class Forge1201Transformer {
         this.currentPeers = peers;
         droppedNested.clear();
         nestedCopies.clear();
+        movedNative.clear();
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         Manifest manifest = null;
@@ -1154,6 +1179,34 @@ public final class Forge1201Transformer {
             }
             result.notes.add("AlienEvo GeckoLib 4.8 MolangParser calls migrated to GeckoLib 4.9 MathParser/Variable, including the roll_since MathFunction factory; the special default/-default animation reset token is pre-registered as a neutral zero transform offset: "
                     + alienEvoMolangCompatChanges + " compatibility rewrite(s)");
+        }
+        if (!movedNative.isEmpty()) {
+            StringBuilder sb = new StringBuilder("Native library classes this mod names under an old package relinked to where the installed native build has them: "
+                    + movedNative.size() + " (");
+            int n = 0;
+            for (var e : movedNative.entrySet()) {
+                if (n++ == 6) {
+                    sb.append(", ...");
+                    break;
+                }
+                if (n > 1) sb.append(", ");
+                sb.append(e.getKey().replace('/', '.')).append(" -> ").append(e.getValue().replace('/', '.'));
+            }
+            result.notes.add(sb.append(')').toString());
+        }
+        if (soft != null || !movedNative.isEmpty()) {
+            // what a 1.20.1 add-on still lacks in the native build of a library it was written against: moved (relinked by name) vs missing (stand-ins)
+            java.util.Set<String> libClasses = new java.util.TreeSet<>(), libMethods = new java.util.TreeSet<>();
+            if (soft != null) {
+                for (String c : soft.stats.missingClasses) if (nativeLibraryName(c)) libClasses.add(c);
+                for (String m : soft.stats.missingMethods) if (nativeLibraryName(m.substring(0, Math.max(0, m.indexOf('.'))))) libMethods.add(m);
+            }
+            if (!movedNative.isEmpty() || !libClasses.isEmpty() || !libMethods.isEmpty()) {
+                result.notes.add("Native library API: " + movedNative.size() + " class(es) moved (relinked), " + libClasses.size() + " class(es) and "
+                        + libMethods.size() + " method(s) missing (stand-ins)" + (libClasses.isEmpty() && libMethods.isEmpty() ? "" : ": "
+                        + String.join(", ", java.util.stream.Stream.concat(libClasses.stream(), libMethods.stream()).limit(8).map(x -> x.replace('/', '.')).toList())
+                        + (libClasses.size() + libMethods.size() > 8 ? ", ..." : "")));
+            }
         }
         if (soft != null && soft.stats.symbols() > 0) {
             result.notes.add("Soft link: " + soft.stats.summary() + " that 1.21.1 lacks were replaced by stand-ins (the mod loads, only the features using them fail; experimental.forge1201.softlink=false turns this off)");

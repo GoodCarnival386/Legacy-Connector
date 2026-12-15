@@ -43,6 +43,7 @@ public final class NativeClasses1201 {
             deepClasses = null;
             deepPackages = null;
             deepPackages4 = null;
+            deepBySimple = null;
             CLASSES.clear();
         }
     }
@@ -102,6 +103,7 @@ public final class NativeClasses1201 {
             case "native-info" -> infoAnswer(info0(internalName));
             case "native-presence" -> String.valueOf(presence0(internalName));
             case "native-libpkg" -> String.valueOf(inLibraryPackage0(internalName));
+            case "native-moved" -> String.valueOf(moved0(internalName));
             default -> null;
         };
     }
@@ -242,5 +244,40 @@ public final class NativeClasses1201 {
         if (deepClasses.contains(internalName)) return Boolean.TRUE;
         String pkg = packagePrefix(internalName);
         return pkg != null && deepPackages.contains(pkg) ? Boolean.FALSE : null;
+    }
+
+    private static volatile Map<String, List<String>> deepBySimple;
+
+    /**
+     * Where the native build keeps a class it no longer has under that name: a class absent from the native jars ({@link #presence} FALSE) whose simple name
+     * (inner classes included, {@code Materials$ANArmorMaterial}) is declared by exactly one native class under the same first three package segments, the
+     * same library's own packages ({@code com/hollingsworth/arsnouveau}: Ars Nouveau 5 moved {@code api/perk/ArmorPerkHolder} to
+     * {@code common/items/data/ArmorPerkHolder}). Null when the class is present, its package is unknown, or the name is missing or ambiguous there.
+     */
+    public static String moved(String internalName) {
+        String r = moved0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-moved", internalName, () -> String.valueOf(r));
+        return r;
+    }
+
+    private static String moved0(String internalName) {
+        if (!Boolean.FALSE.equals(presence0(internalName))) return null;
+        String pkg = packagePrefix(internalName);
+        Map<String, List<String>> by = deepBySimple;
+        if (by == null) {
+            synchronized (NativeClasses1201.class) {
+                if (deepBySimple == null) {
+                    Map<String, List<String>> map = new HashMap<>();
+                    for (String c : deepClasses) {
+                        String p = packagePrefix(c);
+                        if (p != null) map.computeIfAbsent(p + "|" + c.substring(c.lastIndexOf('/') + 1), k -> new ArrayList<>(1)).add(c);
+                    }
+                    deepBySimple = map;
+                }
+                by = deepBySimple;
+            }
+        }
+        List<String> found = by.get(pkg + "|" + internalName.substring(internalName.lastIndexOf('/') + 1));
+        return found != null && found.size() == 1 ? found.get(0) : null;
     }
 }

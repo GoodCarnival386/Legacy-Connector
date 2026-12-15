@@ -188,6 +188,12 @@ version's copy. For every version the layer decides, in this order:
    native build, and members that build lacks are reported as soft links. Report: `left out: the pack has this mod twice, ... Remove one of the two copies
    from the mods folder`, naming the content the copy has (`LibraryState1201.content`: registry use such as `DeferredRegister`, or files under `data/` or `assets/` other
    than `assets/<ns>/lang/`). `experimental.sideBySideLibraries.include` keeps a jar as a unit.
+   **Add-ons are wired to the native build.** A 1.20.1 add-on of such a mod (or of any native library) names classes of the 1.20.1 API. A class the native
+   build moved to another package of the same library, found by its simple name once under the same first three package segments, is relinked there
+   (`NativeClasses1201.moved`; several candidates: no guess). A class the native build does not have becomes a soft-link stand-in like a missing
+   Minecraft class (an interface the add-on's class implements is dropped from it, uses throw only when executed), and methods of native library
+   classes are judged against the native jar. Report: `Native library API: N class(es) moved (relinked), M class(es) and K method(s) missing
+   (stand-ins)`; executed stand-ins are counted in `legacyconnector-degraded.txt`. Members of a library class are judged by method only (fields stay unknown).
 2. **Side by side** (`experimental.sideBySideLibraries`, default on): when the native API cannot be bridged (rows marked `sideBySide` in `libraries.tsv`,
    no table library carries the marker since 2026-12-13: Citadel did, but has mixins and entity data and is bridged to the native build now) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
    the other one. Report: `side-by-side: citadel loads as citadel_l1201 next to its other copy ..., packages [...] relocated under ...`.

@@ -109,10 +109,16 @@ public final class SoftLink1201 implements Opcodes {
         return false;
     }
 
-    /** A class of the 1.21.1 namespaces that exists neither in the mod nor in Minecraft/NeoForge. */
+    /**
+     * A class of the 1.21.1 namespaces that exists neither in the mod nor in Minecraft/NeoForge, or a class in the packages of an installed native library
+     * that its native build does not have (an add-on written against the library's 1.20.1 API, whose 1.20.1 build is left out for the native one), and that
+     * no other translated jar of the set declares.
+     */
     private boolean missingClass(String name) {
         if (name == null || name.startsWith("[")) return false;
-        return hostName(name) && !mod.containsKey(name) && !McMembers1201.hasClass(name);
+        if (hostName(name)) return !mod.containsKey(name) && !McMembers1201.hasClass(name);
+        if (name.startsWith("java/") || name.startsWith("javax/") || mod.containsKey(name) || hierarchy.knows(name)) return false;
+        return Boolean.FALSE.equals(NativeClasses1201.presence(name));
     }
 
     private boolean missingType(Type t) {
@@ -143,7 +149,7 @@ public final class SoftLink1201 implements Opcodes {
             }
         } else {
             McMembers1201.Members mm = McMembers1201.get(owner);
-            if (mm == null) return Res.UNKNOWN;
+            if (mm == null) return method ? resolveNative(owner, key, seen) : Res.UNKNOWN;
             if ((method ? mm.methods() : mm.fields()).contains(key)) return Res.FOUND;
         }
         Res result = Res.MISSING;
@@ -155,13 +161,39 @@ public final class SoftLink1201 implements Opcodes {
         return result;
     }
 
+    /**
+     * A method of a class of an installed native library: declared there, or by a supertype. Supertypes the native jars do not hold are asked like any other
+     * owner (Minecraft's through its index); a JDK supertype other than {@code Object}, or anything unknown, makes the answer UNKNOWN. Fields are not judged
+     * (the native index keeps methods only).
+     */
+    private Res resolveNative(String owner, String key, Set<String> seen) {
+        NativeClasses1201.Info info = NativeClasses1201.info(owner);
+        if (info == null) return Res.UNKNOWN;
+        if (info.methods().contains(key)) return Res.FOUND;
+        Res result = Res.MISSING;
+        for (String s : info.supers()) {
+            if (s.startsWith("java/") && !s.equals("java/lang/Object")) {
+                result = Res.UNKNOWN;
+                continue;
+            }
+            Res r = resolve(s, key, true, seen);
+            if (r == Res.FOUND) return Res.FOUND;
+            if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+        }
+        return result;
+    }
+
     /** The class does not have the method, whatever it inherits. */
     private boolean methodMissing(String owner, String name, String desc) {
         if (owner.startsWith("[")) return false;
         if (mod.containsKey(owner) && name.equals("<init>")) return false;
         if (name.equals("<init>") || name.equals("<clinit>")) {
+            if (mod.containsKey(owner)) return false;
             McMembers1201.Members mm = McMembers1201.get(owner);
-            return mm != null && !mm.methods().contains(name + desc) && !mod.containsKey(owner);
+            if (mm != null) return !mm.methods().contains(name + desc);
+            if (hostName(owner) || hierarchy.knows(owner)) return false;
+            NativeClasses1201.Info info = NativeClasses1201.info(owner);
+            return info != null && !info.methods().contains(name + desc);
         }
         return resolve(owner, name + desc, true, new HashSet<>()) == Res.MISSING;
     }
@@ -424,7 +456,10 @@ public final class SoftLink1201 implements Opcodes {
     }
 
     private boolean hostOrMod(String owner) {
-        return !owner.startsWith("[") && (mod.containsKey(owner) || McMembers1201.hasClass(owner));
+        if (owner.startsWith("[")) return false;
+        if (mod.containsKey(owner) || McMembers1201.hasClass(owner)) return true;
+        // a class of an installed native library (methods are judged against its jar; fields stay unknown, see resolveNative)
+        return !hostName(owner) && !owner.startsWith("java/") && !hierarchy.knows(owner) && NativeClasses1201.info(owner) != null;
     }
 
     private String badHandle(InvokeDynamicInsnNode indy) {
