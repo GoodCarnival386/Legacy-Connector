@@ -22,3 +22,9 @@ net/minecraft/world/level/levelgen/feature/structures/StructurePoolElement	net/m
 net/minecraft/world/level/levelgen/feature/structures/StructurePoolElementType	net/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType	gen
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePool	net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	gen
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePool$Projection	net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection	gen
+# tags (Tags1171): 1.18 replaced Tag by TagKey; 1.17's tag types become layer stand-ins over the host registries' tags
+net/minecraft/tags/Tag	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171	hand
+net/minecraft/tags/Tag$Named	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named	hand
+net/minecraft/tags/TagCollection	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171	hand
+net/minecraft/tags/TagContainer	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	hand
+net/minecraft/tags/SerializationTags	org/kylepitcock/legacyconnector/v1_17_1/migrate/SerializationTags1171	hand
