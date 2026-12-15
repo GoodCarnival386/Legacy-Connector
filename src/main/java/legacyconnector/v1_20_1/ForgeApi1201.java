@@ -1877,6 +1877,11 @@ public final class ForgeApi1201 {
         }
     }
 
+    /** {@code DungeonHooks.getRandomDungeonMob(random)}: a monster room's spawner mob, drawn by weight from the {@code neoforge:monster_room_mobs} data map. */
+    public static net.minecraft.world.entity.EntityType<?> getRandomDungeonMob(net.minecraft.util.RandomSource random) {
+        return net.neoforged.neoforge.common.MonsterRoomHooks.getRandomMonsterRoomMob(random);
+    }
+
     /** {@code DungeonHooks.addDungeonMob(type, rate)}. */
     public static float addDungeonMob(net.minecraft.world.entity.EntityType<?> type, int rate) {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201.add(type, rate);

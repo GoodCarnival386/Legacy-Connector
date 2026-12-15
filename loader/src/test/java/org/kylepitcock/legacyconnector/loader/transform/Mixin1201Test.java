@@ -608,6 +608,30 @@ class Mixin1201Test implements Opcodes {
     }
 
     /**
+     * A static {@code @Accessor} getter of a field 1.21.1 removed whose reads the field table gives to a helper without arguments ({@code PotionBrewing.POTION_MIXES}
+     * to {@code LegacyBrewing.potionMixes}, Quark's AccessorPotionBrewing): the body calls that helper and the interface leaves the config.
+     */
+    @Test
+    void staticAccessorOfAFieldTableFieldCallsItsHelper() {
+        ClassNode n = mixin("m/mixin/PotionBrewingAccessor", "net/minecraft/world/item/alchemy/PotionBrewing");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$getPotionMixes", "()Ljava/util/List;", null, null);
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        get.visibleAnnotations = new ArrayList<>(List.of(accessor("POTION_MIXES")));
+        n.methods.add(get);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+
+        assertEquals(Set.of("m/mixin/PotionBrewingAccessor"), st.droppedClasses);
+        assertTrue(get.visibleAnnotations.isEmpty(), "the accessor annotation is gone");
+        List<String> body = new ArrayList<>();
+        for (var in : get.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) body.add(mi.owner + "." + mi.name + mi.desc);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing.potionMixes()Ljava/util/List;"), body);
+    }
+
+    /**
      * A static {@code @Accessor} getter and {@code @Mutable} setter of a field 1.21.1 removed ({@code TabButton.TEXTURE_LOCATION}, Cumulus Menus): both bodies call
      * the helper pair with their own descriptors, the interface leaves the config, and call sites go to the helpers.
      */
