@@ -23,7 +23,24 @@ public final class EnumBind {
     /** The constant the jar declared under that field name, or null (no declaration: a computed name, or a jar translated before the pass existed). */
     public static <E extends Enum<E>> E declared(Class<E> type, String field) {
         for (E e : type.getEnumConstants()) if (e.name().equals(field)) return e;
+        // a name the mod computed through its own wrapper ("make(name)" calling create(prefix(name).toString(), ...)): the loader declared the constant
+        // from the wrapper's caller, under MODID_name (EnumExtensions1201.fieldName); the namespaced name the helper is handed here maps onto it
+        String namespaced = namespacedField(field);
+        if (namespaced != null) for (E e : type.getEnumConstants()) if (e.name().equals(namespaced)) return e;
         return null;
+    }
+
+    /** {@code "modid:name"} as the loader names its declared constant ({@code MODID_name}, other characters as {@code _}), or null for another name. */
+    static String namespacedField(String name) {
+        int colon = name == null ? -1 : name.indexOf(':');
+        if (colon <= 0 || colon == name.length() - 1) return null;
+        String raw = name.substring(0, colon).toUpperCase(java.util.Locale.ROOT) + "_" + name.substring(colon + 1);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            out.append(i == 0 ? (Character.isJavaIdentifierStart(c) ? c : '_') : (Character.isJavaIdentifierPart(c) ? c : '_'));
+        }
+        return out.toString();
     }
 
     /** Writes a field the enum's constructor fills (final: set reflectively, once, before the game reads it). */

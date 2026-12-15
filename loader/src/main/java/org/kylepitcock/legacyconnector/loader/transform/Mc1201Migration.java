@@ -1050,6 +1050,13 @@ public final class Mc1201Migration {
                 if (rule != null) {
                     rewriteField(m, f, rule);
                     c.fields++;
+                } else if (!h.isMod(f.owner) && codecBecameMapCodec(f)) {
+                    // 1.20.1's X.CODEC was a Codec, 1.21.1's is a MapCodec: the JVM resolves the old reference to the nearest superclass field of the
+                    // old type instead (UniformInt.CODEC to IntProvider.CODEC, CountPlacement.CODEC to PlacementModifier.CODEC), a dispatch codec that
+                    // wants a "type" key the mod's data never had. Read the MapCodec and make it the Codec it was
+                    f.desc = MAP_CODEC;
+                    m.instructions.insert(f, new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "com/mojang/serialization/MapCodec", "codec", "()" + CODEC, false));
+                    c.fields++;
                 }
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTSTATIC && !h.isMod(f.owner)) {
                 // a static field of Minecraft that mods WRITE and that no longer exists (Chicken.FOOD_ITEMS = ...): mc-calls.tsv rows named $put$field
@@ -1066,6 +1073,16 @@ public final class Mc1201Migration {
                 }
             }
         }
+    }
+
+    private static final String CODEC = "Lcom/mojang/serialization/Codec;";
+    private static final String MAP_CODEC = "Lcom/mojang/serialization/MapCodec;";
+
+    /** A read of a Minecraft class's static {@code Codec} field that the 1.21.1 class declares, under the same name, as a {@code MapCodec}. */
+    static boolean codecBecameMapCodec(FieldInsnNode f) {
+        if (!CODEC.equals(f.desc) || !(f.owner.startsWith("net/minecraft/") || f.owner.startsWith("net/neoforged/"))) return false;
+        McMembers1201.Members members = McMembers1201.get(f.owner);
+        return members != null && members.fields().contains(f.name + ":" + MAP_CODEC) && !members.fields().contains(f.name + ":" + CODEC);
     }
 
     /** Library interfaces of 1.20.1 that are classes now under the renamed name (GeckoLib's {@code CoreGeoBone} became {@code GeoBone}): their calls are virtual. */

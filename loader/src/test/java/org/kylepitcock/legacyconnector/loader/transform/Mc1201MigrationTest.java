@@ -3406,4 +3406,30 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;", call.desc);
         verify(node);
     }
+
+    /**
+     * 1.20.1's {@code UniformInt.CODEC} was a Codec; 1.21.1's is a MapCodec, and the JVM resolved the old reference to {@code IntProvider.CODEC} (a
+     * dispatch codec wanting a "type" key): a mod's own feature config read its {@code {min_inclusive, max_inclusive}} data with the wrong codec.
+     */
+    @Test
+    void aCodecFieldThatBecameAMapCodecIsReadAsTheMapCodecsCodec() {
+        String codec = "Lcom/mojang/serialization/Codec;";
+        ClassNode node = cls("test/ShelfConfig", "java/lang/Object");
+        MethodNode m = method(node, ACC_STATIC, "<clinit>", "()V");
+        m.instructions.add(new FieldInsnNode(GETSTATIC, "net/minecraft/util/valueproviders/UniformInt", "CODEC", codec));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new FieldInsnNode(GETSTATIC, "net/minecraft/util/valueproviders/IntProvider", "CODEC", codec));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(node);
+        FieldInsnNode uniform = (FieldInsnNode) m.instructions.get(0);
+        assertEquals("Lcom/mojang/serialization/MapCodec;", uniform.desc);
+        MethodInsnNode toCodec = (MethodInsnNode) m.instructions.get(1);
+        assertEquals("com/mojang/serialization/MapCodec", toCodec.owner);
+        assertEquals("codec", toCodec.name);
+        assertEquals(codec, ((FieldInsnNode) m.instructions.get(3)).desc, "a field that is still a Codec stays as it is");
+        assertTrue(Mc1201Migration.codecBecameMapCodec(new FieldInsnNode(GETSTATIC,
+                "net/minecraft/world/level/levelgen/feature/stateproviders/WeightedStateProvider", "CODEC", codec)));
+        assertFalse(Mc1201Migration.codecBecameMapCodec(new FieldInsnNode(GETSTATIC, "mod/Own", "CODEC", codec)));
+    }
 }
