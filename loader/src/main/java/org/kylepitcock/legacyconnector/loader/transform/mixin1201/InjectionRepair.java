@@ -287,6 +287,12 @@ public final class InjectionRepair {
 
 
     private static Outcome one(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
+        // a constructor 1.21.1 no longer has, whose work point the layer puts back as a method with the same descriptor (K rows of mixin-targets.tsv)
+        if ("<init>".equals(name) && INJECT.equals(injector)) {
+            String old = desc != null ? desc : hint != null ? hint : capturedVoidDesc(handler);
+            String moved = TargetRemap.movedConstructor(owner, old);
+            if (moved != null && (lk.gone() || !lk.declared().contains(old))) return Outcome.repair((ownerPart == null ? "" : ownerPart) + moved + old, List.of());
+        }
         Outcome o = oneInner(idx, injector, handler, owner, ownerPart, name, desc, hint, lk, a);
         // a renamed target is reachable only through its table remap (any other repair would keep the old name)
         String renamed = TargetRemap.renamed(owner, name, idx.allSupers(owner));
@@ -298,6 +304,14 @@ public final class InjectionRepair {
             else o = Outcome.dead("method " + name + " was renamed to " + renamed + " in 1.21.1 and no table row rebuilds its old parameters");
         }
         return o.kind == Kind.DEAD ? o.at(owner + "." + name + (desc != null ? desc : hint != null ? hint : "")) : o;
+    }
+
+    /** The descriptor of a void method taking the parameters an @Inject handler captures (those before its callback), or null without a callback. */
+    private static String capturedVoidDesc(MethodNode handler) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int cb = HandlerResigner.callbackIndex(ha);
+        if (cb < 0) return null;
+        return Type.getMethodDescriptor(Type.VOID_TYPE, Arrays.copyOfRange(ha, 0, cb));
     }
 
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {

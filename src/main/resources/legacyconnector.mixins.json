@@ -18,6 +18,8 @@
     "ChunkGeneratorStructures1192Mixin",
     "SurfaceRuleStateEmulationMixin",
     "NoiseChunkEmulationMixin",
+    "LegacyBeardifierConstructedMixin",
+    "LegacyBeardifierCallMixin",
     "OreFeatureEmulationMixin",
     "ScatteredOreFeatureEmulationMixin",
     "RecipeManagerEmulationMixin",

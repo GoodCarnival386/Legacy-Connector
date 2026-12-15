@@ -83,3 +83,5 @@ C	net/minecraft/server/WorldStem	load	net/minecraft/server/WorldLoader	Lnet/mine
 # 1.19.2's BuiltinRegistries.bootstrap ran while the root registry was writable (mods made their own registries at its end, Repurposed Structures'
 # json conditions); 1.21.1's BuiltInRegistries.createContents is that point (bootStrap freezes right after it)
 C	net/minecraft/data/BuiltinRegistries	bootstrap	net/minecraft/core/registries/BuiltInRegistries	-	createContents
+# K TAB owner TAB <init> TAB old descriptor TAB method: a constructor 1.21.1 no longer has; the layer's mixin puts back a method with the same descriptor and receiver, called where 1.21.1 makes the object (TargetRemap). 1.18.2 Beardifier(StructureManager, ChunkAccess) is Beardifier.forStructuresInChunk(StructureManager, ChunkPos) since 1.19: LegacyBeardifierConstructedMixin, called from NoiseBasedChunkGenerator.createNoiseChunk (LegacyBeardifierCallMixin)
+K	net/minecraft/world/level/levelgen/Beardifier	<init>	(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)V	lc$constructed
