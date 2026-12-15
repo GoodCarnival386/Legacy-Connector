@@ -135,5 +135,5 @@ if kill -0 $jpid 2>/dev/null; then
 fi
 wait $jpid 2>/dev/null
 echo "shots: $(ls "$shots_dir" 2>/dev/null | wc -l) in $shots_dir; wall time $(( SECONDS - T0 )) s"
-python tools/dev/perf/shot_timeline.py "$LOG"
+[ -f "$LOG" ] && python tools/dev/perf/shot_timeline.py "$LOG"
 exit $status
