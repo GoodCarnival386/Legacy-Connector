@@ -71,6 +71,21 @@ public final class RegistryOps1192 {
         return settings;
     }
 
+    /** 1.19.2 {@code WorldGenSettings.seed()}: the world options' seed (1.19.3 moved the options into {@code WorldOptions}). */
+    public static long seed(net.minecraft.world.level.levelgen.WorldGenSettings settings) {
+        return settings.options().seed();
+    }
+
+    /** 1.19.2 {@code WorldGenSettings.generateStructures()}: the world options'. */
+    public static boolean generateStructures(net.minecraft.world.level.levelgen.WorldGenSettings settings) {
+        return settings.options().generateStructures();
+    }
+
+    /** 1.19.2 {@code WorldGenSettings.generateBonusChest()}: the world options'. */
+    public static boolean generateBonusChest(net.minecraft.world.level.levelgen.WorldGenSettings settings) {
+        return settings.options().generateBonusChest();
+    }
+
     /**
      * 1.19.2 {@code WorldGenSettings.dimensions()} (a {@code Registry<LevelStem>}; 1.19.3 holds a map): the live registry for settings from
      * {@link #worldGenSettings}, else a frozen registry holding the settings' dimensions.
