@@ -170,6 +170,14 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void tagBuilderIsTheLoadersEntryList() {
+        // ATM7 run 73: 1.18.2's Tag.Builder is the loader's List<EntryWithSource> (TagBuilder1182), its BuilderEntry is EntryWithSource
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182", t.classes.get("net/minecraft/tags/Tag$Builder"));
+        assertEquals("net/minecraft/tags/TagLoader$EntryWithSource", t.classes.get("net/minecraft/tags/Tag$BuilderEntry"));
+    }
+
+    @Test
     void foldedCommandArgumentsReachTheResourceArgumentHelpers() throws Exception {
         // ATM7 run 72: Supplementaries called EntitySummonArgument.id(); 1.19.3 folded it into ResourceArgument (stage C, shared with 1.19.2 jars).
         // The class row renames it before the call rows run, so the synthetic call already names ResourceArgument.
