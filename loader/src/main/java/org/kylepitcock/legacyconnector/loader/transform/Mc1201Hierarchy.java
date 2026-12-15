@@ -219,7 +219,54 @@ public final class Mc1201Hierarchy {
             // widget stand-ins: a mod subclass overriding render(...) (final in 1.21.1 AbstractWidget) must still be recognised as a widget (#335)
             Map.entry(MIG + "LegacyImageButton", "net/minecraft/client/gui/components/ImageButton"),
             Map.entry(MIG + "LegacyTextAndImageButton", "net/minecraft/client/gui/components/Button"),
-            Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"));
+            Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"),
+            // the layer's own class hierarchy: a mod method that merges two of these at a branch target (a tree grower or its mega variant) needs their common
+            // super class for the frame; without it the frame said Object and the JVM rejected the next call (VerifyError, Productive Trees). Kept complete
+            // by StandInSupers1201Test: every rename target with a super class other than Object or Enum has its entry
+            Map.entry(MIG + "LegacyMegaTreeGrower", MIG + "LegacyTreeGrower"),
+            Map.entry(MIG + "LegacyArrowDamageEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyArrowFireEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyArrowInfiniteEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyArrowKnockbackEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyArrowPiercingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyBindingCurseEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyDamageEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyDigDurabilityEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyDiggingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyFireAspectEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyFishingSpeedEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyKnockbackEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyLootBonusEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyMendingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyMultiShotEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyOxygenEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyProtectionEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyQuickChargeEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacySoulSpeedEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacySweepingEdgeEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacySwiftSneakEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyTridentChannelingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyTridentImpalerEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyTridentLoyaltyEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyTridentRiptideEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyUntouchingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyVanishingCurseEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyWaterWalkerEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyWaterWorkerEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyCommandRuntimeException", "java/lang/RuntimeException"),
+            Map.entry(MIG + "BlueprintCompat$BewlrBlockItem", "net/minecraft/world/item/BlockItem"),
+            Map.entry(MIG + "MoonlightCompat$FuelBlockItem", "net/minecraft/world/item/BlockItem"),
+            Map.entry(MIG + "FarmersDelightCompat$KelpRollItem", "net/minecraft/world/item/Item"),
+            Map.entry(MIG + "MutilCompat$ToggleableSlot", "net/neoforged/neoforge/items/SlotItemHandler"),
+            Map.entry(MIG + "LegacySimpleCriterionTrigger", "net/minecraft/advancements/critereon/SimpleCriterionTrigger"),
+            Map.entry(MIG + "LegacyLootPoolSingletonSerializer", MIG + "LegacyLootEntrySerializer"),
+            Map.entry(MIG + "BlueprintCompat$EmptyTrigger", MIG + "LegacySimpleCriterionTrigger"),
+            Map.entry(MIG + "BlueprintCompat$EmptyTrigger$Instance", MIG + "LegacyCriterionInstance"));
+
+    /** The super type a stand-in class of the layer is known by here, or null (the completeness test reads it). */
+    public static String standInSuper(String name) {
+        return STAND_IN_SUPERS.get(name);
+    }
 
     /** True for a class of the jar being translated, of another translated jar of the set, or of Minecraft/NeoForge. */
     public boolean knows(String name) {
@@ -442,6 +489,8 @@ public final class Mc1201Hierarchy {
                 var library = NativeClasses1201.info(c);
                 if (library != null && !library.supers().isEmpty()) sup = library.supers().get(0); // the super class comes first
             }
+            // a stand-in of the layer on the way up (LegacyMegaTreeGrower under LegacyTreeGrower): stopping here typed the merge Object
+            if (sup == null) sup = STAND_IN_SUPERS.get(c);
             if (sup == null) break;
             if (isSubclassOf(b, sup)) return sup;
             c = sup;
