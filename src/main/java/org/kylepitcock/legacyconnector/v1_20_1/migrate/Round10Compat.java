@@ -149,6 +149,14 @@ public final class Round10Compat {
         return net.minecraft.network.codec.ByteBufCodecs.GAME_PROFILE_PROPERTIES.decode(buf);
     }
 
+    /**
+     * {@code new OptionalFieldCodec(name, codec)} (DFU 6): DFU 9 adds the {@code lenient} flag. The DFU 6 codec failed on a present but invalid value,
+     * as the strict (non-lenient) one does.
+     */
+    public static <A> com.mojang.serialization.codecs.OptionalFieldCodec<A> newOptionalFieldCodec(String name, com.mojang.serialization.Codec<A> codec) {
+        return new com.mojang.serialization.codecs.OptionalFieldCodec<>(name, codec, false);
+    }
+
     /** {@code new FilePackResources(id, file, isBuiltin)}: 1.21.1 describes the pack with a {@code PackLocationInfo} and reads the zip through a shared access. */
     public static net.minecraft.server.packs.FilePackResources newFilePack(String id, java.io.File file, boolean builtin) {
         net.minecraft.server.packs.PackLocationInfo info = new net.minecraft.server.packs.PackLocationInfo(id, net.minecraft.network.chat.Component.literal(id),
