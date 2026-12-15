@@ -936,11 +936,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     && crossVersion.relocated(LegacyVersion.V1_20_1).isEmpty() && crossVersion.modernClashes().isEmpty();
             if (recordDeps) modSet.put(LegacyVersion.V1_20_1, baseDigest1201(legacy, bridges, crossVersion, bundledElsewhere, fit.fingerprint()));
             final PeerAnswers peerAnswers = new PeerAnswers(transformer, legacy, bridges, LegacyVersion.V1_20_1);
+            final RuntimeProviderIndex runtimeProviders = new RuntimeProviderIndex(transformer, legacy, bridges, cacheDir.resolve("runtime-providers"));
+            org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.setIndex(runtimeProviders::kept);
             final org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.Answers depAnswers = (kind, q) -> switch (kind) {
                 case "peer" -> peerAnswers.answer(q);
                 case "native-info", "native-presence", "native-libpkg" -> org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.answer(kind, q);
                 case "loaded-mod" -> String.valueOf(org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.loadedAnswer(q));
                 case "native-assets" -> LibraryBridges.nativeAssetsAnswer(q);
+                case "runtime-provider" -> org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.answer(q);
                 default -> null;
             };
             final boolean depsOn = recordDeps;
@@ -2254,6 +2257,66 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 Map<String, String> out = new HashMap<>();
                 by.forEach((k, v) -> out.put(k, String.join(",", v)));
                 return index = out;
+            }
+        }
+    }
+
+    /**
+     * The data generation classes that run-time code of the 1.20.1 mod set builds, with their supertypes ({@code RuntimeProviders1201}), from every
+     * legacy 1.20.1 jar's facts. A jar's facts are read from its code once and kept under {@code cache/runtime-providers/}, keyed by the jar's digest and
+     * the loader build; built on the first question of a launch.
+     */
+    private static final class RuntimeProviderIndex {
+        private final LegacyJarTransformer transformer;
+        private final List<LegacyJar> legacy;
+        private final List<LibraryBridges.Bridge> bridges;
+        private final Path dir;
+        private volatile Set<String> kept;
+
+        RuntimeProviderIndex(LegacyJarTransformer transformer, List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges, Path dir) {
+            this.transformer = transformer;
+            this.legacy = legacy;
+            this.bridges = bridges;
+            this.dir = dir;
+        }
+
+        Set<String> kept() {
+            Set<String> k = kept;
+            if (k != null) return k;
+            synchronized (this) {
+                if (kept != null) return kept;
+                String build = Integer.toHexString(loaderBuildId().hashCode());
+                List<List<String>> all = new ArrayList<>();
+                Set<Path> used = new HashSet<>();
+                for (LegacyJar jar : legacy) {
+                    if (jar.version != LegacyVersion.V1_20_1 || skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
+                    try {
+                        Path f = dir.resolve(hex(fileDigest(jar.existing())).substring(0, 24) + "-" + build + ".txt");
+                        used.add(f);
+                        List<String> facts;
+                        if (Files.isRegularFile(f)) {
+                            facts = Files.readAllLines(f, java.nio.charset.StandardCharsets.UTF_8);
+                        } else {
+                            TranslationPool.heartbeat();
+                            facts = transformer.runtimeProviderFacts1201(jar);
+                            Files.createDirectories(dir);
+                            Path tmp = Files.createTempFile(dir, "facts", ".tmp");
+                            Files.write(tmp, facts, java.nio.charset.StandardCharsets.UTF_8);
+                            Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                        }
+                        all.add(facts);
+                    } catch (IOException | RuntimeException e) {
+                        LOG.debug("Legacy Connector: could not read the run-time data generation facts of {}", jar.fileName(), e);
+                    }
+                }
+                try (Stream<Path> files = Files.isDirectory(dir) ? Files.list(dir) : Stream.empty()) {
+                    for (Path p : files.toList()) if (!used.contains(p)) Files.deleteIfExists(p);
+                } catch (IOException e) {
+                    LOG.debug("Legacy Connector: could not prune {}", dir, e);
+                }
+                Set<String> out = org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.closure(all);
+                if (!out.isEmpty()) LOG.info("Legacy Connector: {} data generation class(es) are built at run time (with their super classes) and keep their code", out.size());
+                return kept = out;
             }
         }
     }

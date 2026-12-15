@@ -32,6 +32,13 @@ import org.objectweb.asm.tree.TypeInsnNode;
  *       signature and returns the default value.</li>
  * </ul>
  * Nothing in a running game calls these; the jar's own resources (data pack JSON) are untouched.
+ *
+ * <p>Except a provider that run-time code builds: GTCEu's KubeJS plugin constructs a {@code RuntimeBlockStateProvider} in its static initializer and
+ * generates block-state JSON into a run-time resource pack with it. Such a class (a {@code NEW} or constructor reference from a method that is not data
+ * generation itself: a class initializer or constructor, or a method whose descriptor names no data generation type nor {@code GatherDataEvent}), and its
+ * super classes and interfaces, keep their code (see {@link #runtimeConstructed}); the super chain may reach another jar (Registrate's
+ * {@code RegistrateBlockstateProvider}), which is asked of the whole mod set ({@code keepAlso}, {@link RuntimeProviders1201}). Nothing else is kept: a pack in
+ * which no run-time code builds a provider shells it as before. A kept class that does not link in 1.21.1 falls back to a shell ({@link #fallback}).
  */
 final class Datagen1201 {
     private Datagen1201() {}
@@ -40,6 +47,10 @@ final class Datagen1201 {
     static final class Stats {
         int classes;
         int methods;
+        /** Data generation classes kept with their code because run-time code builds them, or a kept class extends them. */
+        final Set<String> kept = new java.util.TreeSet<>();
+        /** The classes made shells. */
+        final Set<String> shells = new HashSet<>();
 
         @Override
         public String toString() {
@@ -131,22 +142,28 @@ final class Datagen1201 {
      * {@code GregTechDatagen}, run at run time, failed with LambdaConversionException when its {@code GTBlockstateProvider} shell extended Object).
      */
     static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper) {
+        return apply(nodes, peerSuper, s -> false);
+    }
+
+    /** {@code keepAlso}: data generation classes of this jar that the mod set keeps (run-time code of another jar builds a subclass; {@link RuntimeProviders1201#keep}). */
+    static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso) {
         Stats stats = new Stats();
         if (LoaderFlags.KEEP_DATAGEN.on()) return stats; // diagnostics: measure the unresolved references with the datagen code in place
         Map<String, ClassNode> byName = new java.util.HashMap<>();
         for (ClassNode n : nodes) byName.put(n.name, n);
-        Set<String> datagen = new HashSet<>();
-        boolean changed = true;
-        while (changed) {
-            changed = false;
-            for (ClassNode n : nodes) {
-                if (datagen.contains(n.name) || (n.access & Opcodes.ACC_ENUM) != 0) continue;
-                if (isDatagenClass(n, datagen, byName)) {
-                    datagen.add(n.name);
-                    changed = true;
-                }
-            }
+        Set<String> candidates = datagenClasses(nodes, byName, Set.of());
+        Set<String> keep = new HashSet<>();
+        VIEW.set(new JarView(byName.keySet(), candidates));
+        try {
+            for (String c : runtimeConstructed(nodes, candidates)) if (byName.containsKey(c)) keep.add(c);
+        } finally {
+            VIEW.remove();
         }
+        for (String c : candidates) if (!keep.contains(c) && keepAlso.test(c)) keep.add(c);
+        keep = superClosure(keep, byName, candidates);
+        Set<String> datagen = keep.isEmpty() ? candidates : datagenClasses(nodes, byName, keep);
+        stats.kept.addAll(keep);
+        stats.shells.addAll(datagen);
         VIEW.set(new JarView(byName.keySet(), datagen));
         try {
         for (ClassNode n : nodes) {
@@ -154,9 +171,10 @@ final class Datagen1201 {
                 shell(n, byName.keySet(), datagen, peerSuper);
                 stats.classes++;
             }
-            for (MethodNode m : n.methods) if (emptyIfDatagen(n, m, byName, datagen)) stats.methods++;
+            // the code of a kept class, and of the classes nested in it, runs: it stays as written (references to shells are still retargeted)
+            if (!keptOrNested(n.name, keep)) for (MethodNode m : n.methods) if (emptyIfDatagen(n, m, byName, datagen)) stats.methods++;
             if (!datagen.contains(n.name)) stats.methods += retargetShellReferences(n, datagen);
-            if (!datagen.contains(n.name)) {
+            if (!datagen.contains(n.name) && !keptOrNested(n.name, keep)) {
                 // abstract methods that only datagen implementations override
                 int before = n.methods.size();
                 n.methods.removeIf(m -> (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0 && !m.name.equals("<init>") && descriptorUsesDatagen(m.desc));
@@ -167,6 +185,153 @@ final class Datagen1201 {
             VIEW.remove();
         }
         return stats;
+    }
+
+    /** The jar's data generation classes (fixed point of {@link #isDatagenClass}); a class in {@code keep} never is one. */
+    private static Set<String> datagenClasses(List<ClassNode> nodes, Map<String, ClassNode> byName, Set<String> keep) {
+        Set<String> datagen = new HashSet<>();
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (ClassNode n : nodes) {
+                if (datagen.contains(n.name) || keep.contains(n.name) || (n.access & Opcodes.ACC_ENUM) != 0) continue;
+                if (isDatagenClass(n, datagen, byName)) {
+                    datagen.add(n.name);
+                    changed = true;
+                }
+            }
+        }
+        return datagen;
+    }
+
+    private static boolean keptOrNested(String name, Set<String> keep) {
+        if (keep.isEmpty()) return false;
+        if (keep.contains(name)) return true;
+        for (int d = name.lastIndexOf('$'); d > 0; d = name.lastIndexOf('$', d - 1)) if (keep.contains(name.substring(0, d))) return true;
+        return false;
+    }
+
+    /** {@code keep} with the super classes and interfaces of the jar that are data generation classes ({@code candidates}). */
+    private static Set<String> superClosure(Set<String> keep, Map<String, ClassNode> byName, Set<String> candidates) {
+        Set<String> out = new java.util.TreeSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(keep);
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!out.add(c)) continue;
+            ClassNode n = byName.get(c);
+            if (n == null) continue;
+            if (n.superName != null && candidates.contains(n.superName)) todo.add(n.superName);
+            if (n.interfaces != null) for (String i : n.interfaces) if (candidates.contains(i)) todo.add(i);
+        }
+        return out;
+    }
+
+    /**
+     * Classes built by run-time code of the jar that are data generation classes by its verdict ({@code candidates}, for classes of the jar) or by name (another
+     * jar's provider): the target of a {@code NEW} or a constructor reference in a method that is not data generation itself. A class initializer or
+     * constructor of a class that is no candidate runs in the game; another method does unless its descriptor names a data generation type or
+     * {@code GatherDataEvent} (a provider factory handed to the data generator). Needs {@link #VIEW} bound for the jar's verdicts.
+     */
+    static Set<String> runtimeConstructed(List<ClassNode> nodes, Set<String> candidates) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (ClassNode c : nodes) {
+            if (candidates.contains(c.name) || datagenName(c.name)) continue;
+            for (MethodNode m : c.methods) {
+                if (m.instructions == null || m.instructions.size() == 0) continue;
+                boolean init = m.name.equals("<init>") || m.name.equals("<clinit>");
+                if (!init && (descriptorUsesDatagen(m.desc) || m.desc.contains("Lnet/neoforged/neoforge/data/event/GatherDataEvent;"))) continue;
+                for (AbstractInsnNode in : m.instructions) {
+                    String target = null;
+                    if (in instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW) {
+                        // new Gen()::generate (Registrate's blockstate callbacks): the object only carries a method for data generation
+                        if (!boundAsMethodReference(t)) target = t.desc;
+                    } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && d.bsmArgs.length >= 2 && d.bsmArgs[1] instanceof org.objectweb.asm.Handle h
+                            && h.getTag() == Opcodes.H_NEWINVOKESPECIAL && !descriptorUsesDatagen(h.getDesc())) {
+                        // Provider::new taking the data generator's types is a factory handed to data generation; another constructor reference builds at run time
+                        target = h.getOwner();
+                    }
+                    if (target == null) continue;
+                    if (candidates.contains(target) || (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/") && datagenName(target))) out.add(target);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A {@code NEW} whose object, once constructed, is only the bound receiver of a method reference ({@code new Gen()::generate}: javac's
+     * {@code invokespecial <init>}, then {@code dup; invokestatic Objects.requireNonNull; pop} or {@code getClass}, then the {@code invokedynamic}).
+     */
+    private static boolean boundAsMethodReference(TypeInsnNode alloc) {
+        int depth = 0;
+        AbstractInsnNode in = alloc.getNext();
+        for (; in != null; in = in.getNext()) {
+            if (in.getOpcode() == Opcodes.NEW) depth++;
+            if (in instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESPECIAL && mi.name.equals("<init>")) {
+                if (depth == 0 && mi.owner.equals(alloc.desc)) break;
+                if (depth > 0) depth--;
+            }
+        }
+        if (in == null) return false;
+        for (in = in.getNext(); in != null; in = in.getNext()) {
+            if (in.getOpcode() < 0 || in.getOpcode() == Opcodes.DUP || in.getOpcode() == Opcodes.POP) continue;
+            if (in instanceof MethodInsnNode mi && (mi.name.equals("requireNonNull") || mi.name.equals("getClass"))) continue;
+            return in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory");
+        }
+        return false;
+    }
+
+    /**
+     * What one jar tells the mod set ({@link RuntimeProviders1201}): {@code N <class>} for each data generation class its run-time code builds, {@code S <class>
+     * <supertypes...>} for each of its data generation classes. {@code nodes}: the jar's classes after the Forge renames, with code.
+     */
+    static List<String> facts(List<ClassNode> nodes) {
+        Map<String, ClassNode> byName = new java.util.HashMap<>();
+        for (ClassNode n : nodes) byName.put(n.name, n);
+        Set<String> candidates = datagenClasses(nodes, byName, Set.of());
+        List<String> out = new ArrayList<>();
+        VIEW.set(new JarView(byName.keySet(), candidates));
+        try {
+            for (String c : runtimeConstructed(nodes, candidates)) out.add("N " + c);
+        } finally {
+            VIEW.remove();
+        }
+        for (String c : new java.util.TreeSet<>(candidates)) {
+            ClassNode n = byName.get(c);
+            StringBuilder sb = new StringBuilder("S ").append(c);
+            if (n.superName != null && !n.superName.equals("java/lang/Object")) sb.append(' ').append(n.superName);
+            if (n.interfaces != null) for (String i : n.interfaces) sb.append(' ').append(i);
+            out.add(sb.toString());
+        }
+        return out;
+    }
+
+    /**
+     * A kept class that does not link in 1.21.1 (the soft link replaced some of its references): it becomes a shell after all, whose constructors throw a
+     * named exception instead of disappearing (the run-time code that builds it then fails where it builds it, as a counted loss, not with a NoSuchMethodError).
+     */
+    static void fallback(ClassNode n, Set<String> jar, Set<String> datagen, java.util.function.Predicate<String> peerSuper) {
+        List<MethodNode> inits = new ArrayList<>();
+        for (MethodNode m : n.methods) if (m.name.equals("<init>")) inits.add(m);
+        shell(n, jar, datagen, peerSuper);
+        n.methods.removeIf(m -> m.name.equals("<init>"));
+        for (MethodNode m : inits) {
+            m.instructions.clear();
+            m.tryCatchBlocks = new ArrayList<>();
+            m.localVariables = null;
+            m.signature = null;
+            m.visibleAnnotations = null;
+            m.invisibleAnnotations = null;
+            m.visibleParameterAnnotations = null;
+            m.invisibleParameterAnnotations = null;
+            m.instructions.add(new TypeInsnNode(Opcodes.NEW, "java/lang/UnsupportedOperationException"));
+            m.instructions.add(new InsnNode(Opcodes.DUP));
+            m.instructions.add(new LdcInsnNode("Legacy Connector: " + n.name.replace('/', '.') + " generates data at run time, but its data generation code does not link in 1.21.1"));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/UnsupportedOperationException", "<init>", "(Ljava/lang/String;)V", false));
+            m.instructions.add(new InsnNode(Opcodes.ATHROW));
+            m.maxStack = 3;
+            n.methods.add(m);
+        }
     }
 
     private static boolean isDatagenClass(ClassNode n, Set<String> known, Map<String, ClassNode> byName) {

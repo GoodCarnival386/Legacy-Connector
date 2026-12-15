@@ -604,6 +604,47 @@ public final class Forge1201Transformer {
         return out;
     }
 
+    /**
+     * What the jar and each jar nested in it tell the mod set about data generation classes built at run time ({@link Datagen1201#facts},
+     * {@link RuntimeProviders1201}). Reads the code of every class: computed once per jar file and kept beside the translation cache by the caller.
+     */
+    public List<String> runtimeProviderFacts(LegacyJar jar) throws IOException {
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        Map<String, byte[]> other = new LinkedHashMap<>();
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                String n = e.getName();
+                if (e.isDirectory()) continue;
+                boolean cls = n.endsWith(".class") && !n.startsWith("META-INF/");
+                boolean nestedJar = n.endsWith(".jar") && (n.startsWith("META-INF/jars/") || n.startsWith("META-INF/jarjar/"));
+                if (!cls && !nestedJar) continue;
+                try (InputStream in = zip.getInputStream(e)) {
+                    if (cls) classes.put(n.substring(0, n.length() - 6), in.readAllBytes());
+                    else other.put(n, in.readAllBytes());
+                }
+            }
+        }
+        List<String> out = new ArrayList<>(runtimeProviderFacts(classes));
+        for (Map<String, byte[]> nested : nestedClassBytes(other)) out.addAll(runtimeProviderFacts(nested));
+        return out;
+    }
+
+    private List<String> runtimeProviderFacts(Map<String, byte[]> classes) {
+        Mapper mapper = new Mapper(classes.keySet());
+        List<ClassNode> nodes = new ArrayList<>();
+        for (byte[] data : classes.values()) {
+            try {
+                ClassNode node = new ClassNode();
+                new ClassReader(data).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                nodes.add(node);
+            } catch (RuntimeException ex) {
+                // reported when the jar is translated
+            }
+        }
+        return Datagen1201.facts(nodes);
+    }
+
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output) throws IOException {
         return transform(jar, output, Map.of());
     }
@@ -691,8 +732,10 @@ public final class Forge1201Transformer {
         }
         // 1.20.1 enum constants made at run time (Rarity.create): declared to NeoForge's enum extender (written with the mods.toml below)
         EnumExtensions1201.Found enumExtensions = EnumExtensions1201.scan(nodes);
-        Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer);
+        Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep);
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
+        if (!datagen.kept.isEmpty()) result.notes.add("Data generation code kept (run-time code builds it): " + datagen.kept.size() + " class(es): "
+                + String.join(", ", datagen.kept.stream().limit(8).map(x -> x.replace('/', '.')).toList()) + (datagen.kept.size() > 8 ? ", ..." : ""));
         Mc1201Migration.Counts mc = new Mc1201Migration.Counts();
         Mixin1201.Stats mixinStats = new Mixin1201.Stats();
         mixinStats.refmaps = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parse(other);
@@ -1185,6 +1228,7 @@ public final class Forge1201Transformer {
         }
         // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
         if (soft != null) soft.track(nodes);
+        Map<String, Set<String>> keptFallen = new java.util.TreeMap<>();
         for (ClassNode node : nodes) {
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
@@ -1197,6 +1241,17 @@ public final class Forge1201Transformer {
             // two classes renamed onto one (TextureStitchEvent and its Post): the inner class entry would name the class as its own outer class, which the JVM rejects
             if (node.innerClasses != null) node.innerClasses.removeIf(ic -> ic.name.equals(ic.outerName));
             int softened = soft == null ? 0 : soft.apply(node);
+            if (soft != null && datagen.kept.contains(node.name)) {
+                // a data generation class kept for run-time use must link: with any stand-in (one that throws, or a no-op that would generate wrong data) it becomes a shell after all, a counted loss
+                Set<String> gaps = soft.standInsIn(node.name);
+                if (!gaps.isEmpty()) {
+                    keptFallen.put(node.name, gaps);
+                    datagen.shells.add(node.name);
+                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
+                    migrated.put(node, 0);
+                    softened = 0;
+                }
+            }
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2) {
                 // the stack at branch targets changed: frames are computed again
@@ -1220,6 +1275,30 @@ public final class Forge1201Transformer {
             if (node.name.startsWith(Mc1201Tables.HELPER_PACKAGE.substring(0, Mc1201Tables.HELPER_PACKAGE.lastIndexOf("migrate/"))) && !ownClasses.contains(node.name)) continue;
             outClasses.put(node.name + ".class", bytes);
             result.classes++;
+        }
+        if (!keptFallen.isEmpty()) {
+            // a kept class under a fallen one (in this jar) cannot construct either: it falls back too
+            boolean more = true;
+            while (more) {
+                more = false;
+                for (ClassNode node : nodes) {
+                    if (!datagen.kept.contains(node.name) || keptFallen.containsKey(node.name) || !keptFallen.containsKey(node.superName)) continue;
+                    keptFallen.put(node.name, Set.of("super class " + node.superName.replace('/', '.') + " fell back"));
+                    datagen.shells.add(node.name);
+                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
+                    ClassWriter writer = new ClassWriter(0);
+                    node.accept(soft == null ? writer : soft.writeView(node, writer));
+                    outClasses.put(node.name + ".class", writer.toByteArray());
+                    more = true;
+                }
+            }
+            for (var e : keptFallen.entrySet()) {
+                result.notes.add("Loss: data generation class " + e.getKey().replace('/', '.') + " is built at run time but does not link in 1.21.1 ("
+                        + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
+                        + "); it is a shell whose constructors throw, so the run-time data generation that builds it fails");
+                result.softSymbols.add(e.getKey() + ".<init>");
+            }
+            result.softLinked += keptFallen.size();
         }
         if (crafttweakerNativeMethods > 0) result.notes.add("CraftTweaker @NativeMethod parameters (classes in 1.20.1, @MethodParameter in 1.21.1) converted in " + crafttweakerNativeMethods + " class(es)");
         for (String standIn : mc.itemPredicateStandIns) {

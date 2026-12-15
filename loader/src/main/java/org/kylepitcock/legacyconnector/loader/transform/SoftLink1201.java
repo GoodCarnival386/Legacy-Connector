@@ -644,6 +644,13 @@ public final class SoftLink1201 implements Opcodes {
                 || (node.visibleAnnotations != null && node.visibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)));
     }
 
+    /** The symbols of the stand-ins in the methods of {@code owner} (applied already), whatever their treatment. */
+    Set<String> standInsIn(String owner) {
+        Set<String> out = new TreeSet<>();
+        for (var e : holders.entrySet()) if (e.getKey().startsWith(owner + ".")) out.addAll(e.getValue());
+        return out;
+    }
+
     /** Methods that hold stand-ins ({@code class.name+desc} to the symbols), for the load-path analysis ({@link LoadPath1201}). */
     final Map<String, Set<String>> holders = new HashMap<>();
 
