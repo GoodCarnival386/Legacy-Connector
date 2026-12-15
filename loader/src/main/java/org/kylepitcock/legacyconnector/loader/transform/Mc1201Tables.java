@@ -92,6 +92,8 @@ public final class Mc1201Tables {
             out.add(b.newName());
         }
         for (String[] o : overrides) out.add(o[1]);
+        // Forge's Event members (forge-call-rewrites "@event." rules): a peer event class that declares one keeps its own (ForgeApiRewrites1201)
+        out.addAll(java.util.List.of("setCanceled", "isCanceled", "isCancelable", "setResult", "getResult", "hasResult", "getPhase"));
         return watched = out;
     }
 

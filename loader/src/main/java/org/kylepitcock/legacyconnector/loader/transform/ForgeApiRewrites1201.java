@@ -175,12 +175,19 @@ public final class ForgeApiRewrites1201 {
                 // there): the wildcard rule would send the call to NeoForge's capability lookup, which knows nothing of it, so the duct had no capability
                 if (anyReceiver && call.name.equals("getCapability") && call.desc.equals(ONE_ARG_GET_CAPABILITY_DESC) && hierarchy != null
                         && !call.owner.startsWith("[") && hierarchy.declaredIn(call.owner, call.name, call.desc) == Mc1201Hierarchy.Origin.MOD) continue;
-                if (helper == null && call.getOpcode() == Opcodes.INVOKEVIRTUAL && !call.owner.equals("net/neoforged/bus/api/ICancellableEvent")
+                // a super call (a mod event's own setResult that calls super.setResult) reaches the rule as a virtual call does: Event has no such method
+                boolean superCall = call.getOpcode() == Opcodes.INVOKESPECIAL && !call.name.equals("<init>");
+                String eventRule = helper == null && (call.getOpcode() == Opcodes.INVOKEVIRTUAL || superCall) ? rules.get("@event." + call.name + call.desc) : null;
+                if (eventRule != null && !call.owner.equals("net/neoforged/bus/api/ICancellableEvent")
                         && (call.owner.startsWith("net/neoforged/") || call.owner.startsWith(FACADE_EVENTS) && call.owner.contains("Event")
-                                || modEvents != null && modEvents.test(call.owner))) {
+                                || modEvents != null && modEvents.test(call.owner))
+                        // a mod event class that declares the method itself (an override that also records the result): its own method is called
+                        && !(hierarchy != null && !call.owner.startsWith("net/neoforged/")
+                                && hierarchy.declaredIn(call.owner, call.name, call.desc) == Mc1201Hierarchy.Origin.MOD)) {
                     // NeoForge's events are only cancellable when they say so (ICancellableEvent): Forge's Event had the methods itself
-                    helper = rules.get("@event." + call.name + call.desc);
-                    anyReceiver = helper != null;
+                    helper = eventRule;
+                    anyReceiver = true;
+                    if (superCall) call.setOpcode(Opcodes.INVOKEVIRTUAL);
                     // Forge's Event.getPhase(): the priority of the listener being run. In a @SubscribeEvent method that is the annotation's priority,
                     // known here; elsewhere the helper answers NORMAL (a listener added in code at another priority is not known to it)
                     String phase = "eventGetPhase".equals(helper) && call.desc.equals(GET_PHASE_DESC) ? subscribedPriority(m) : null;
