@@ -42,9 +42,13 @@ public final class Early1201 {
      * table by reading them reflectively; a list is handed out as the array they cast it to.
      */
     /** {@code Item.maxDamage}/{@code maxStackSize} looked up by reflection (names only: this class runs in mixin config plugins). */
+    private static final String REFLECTED_FIELDS_1165 = "org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165";
 
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.get(field, target);
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
+        }
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
         if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
@@ -71,6 +75,10 @@ public final class Early1201 {
     public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.set(field, target, value);
+            return;
+        }
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
         if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
