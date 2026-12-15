@@ -75,6 +75,31 @@ class SharedCacheTest {
     }
 
     @Test
+    void publishLaterWritesTheEntryOffTheCallersThread() throws Exception {
+        SharedCache c = new SharedCache(dir.resolve("shared"));
+        Map<String, Path> src = translation(dir.resolve("a"), "m", "later");
+        Thread caller = Thread.currentThread();
+        List<Thread> ranOn = new java.util.concurrent.CopyOnWriteArrayList<>();
+        c.publishLater("k1", src, () -> ranOn.add(Thread.currentThread()));
+        c.publishLater("k2", src, null);
+        assertTrue(c.awaitPublished(30_000));
+        assertTrue(c.has("k1"));
+        assertTrue(c.has("k2"));
+        assertEquals(2, c.published.get());
+        assertEquals(0, c.queued.get());
+        assertEquals(1, ranOn.size());
+        assertNotEquals(caller, ranOn.get(0), "the copy runs on the publisher thread");
+        assertTrue(ranOn.get(0).isDaemon(), "a pending publish never keeps the game alive");
+        c.publishLater("k1", src, () -> ranOn.add(Thread.currentThread()));
+        assertTrue(c.awaitPublished(30_000));
+        assertEquals(1, ranOn.size(), "an existing entry is not queued again");
+        Files.createDirectories(dir.resolve("b"));
+        Map<String, Path> dst = LegacyModLocator.sharedParts(dir.resolve("b").resolve("m.jar"));
+        assertTrue(c.fetch("k1", dst));
+        assertEquals("later", Files.readString(dst.get("jar")));
+    }
+
+    @Test
     void aCorruptEntryIsIgnored() throws Exception {
         SharedCache c = new SharedCache(dir.resolve("shared"));
         assertTrue(c.publish("k1", translation(dir.resolve("a"), "m", "good")));

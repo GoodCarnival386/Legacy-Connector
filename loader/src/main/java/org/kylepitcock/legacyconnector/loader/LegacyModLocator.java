@@ -1149,7 +1149,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     demand.computeIfAbsent(jar.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
                     if (shared != null && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
                         String key = sharedKey(jar, modSet.get(jar.version));
-                        if (shared.publish(key, sharedParts(out))) LOG.info("Legacy Connector: {} published to the shared cache ({})", jar.fileName(), key.substring(key.length() - 12));
+                        String name = jar.fileName(), shortKey = key.substring(key.length() - 12);
+                        shared.publishLater(key, sharedParts(out), () -> LOG.info("Legacy Connector: {} published to the shared cache ({})", name, shortKey));
                     }
                     keep.add(out);
                     keep.add(linkReport);

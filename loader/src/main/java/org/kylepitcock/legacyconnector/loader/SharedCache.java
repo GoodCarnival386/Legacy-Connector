@@ -14,6 +14,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
@@ -31,6 +34,11 @@ import org.slf4j.LoggerFactory;
  * immutable: a publisher builds the directory under a temporary name next to the others and renames it into place atomically, never replacing
  * an existing entry (the loser of a race discards its copy), and no lock is held while translating. A reader verifies size and hash of every
  * file and ignores (and logs) an entry that does not match.</p>
+ *
+ * <p>Publishing is off the startup path ({@link #publishLater}): one low-priority daemon thread copies and hashes the entries while the game
+ * goes on loading from the local cache. After a loader rebuild every jar of a large pack gets a new key, and publishing 400 jars in line cost
+ * about a minute of startup. A launch that exits before the thread is done leaves only {@code .tmp-} directories, which readers ignore; the
+ * jar is published by the next launch that translates or restores it.</p>
  */
 final class SharedCache {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
@@ -53,6 +61,8 @@ final class SharedCache {
     final AtomicInteger published = new AtomicInteger();
     final AtomicInteger corrupt = new AtomicInteger();
     final AtomicLong bytesSaved = new AtomicLong();
+    final AtomicInteger queued = new AtomicInteger();
+    private volatile ExecutorService publisher;
 
     SharedCache(Path root) {
         this(root, Files::createLink);
@@ -191,8 +201,53 @@ final class SharedCache {
         }
     }
 
+    /**
+     * Queues {@link #publish} on the background publisher and returns at once. The sources must stay unchanged for the rest of the launch (the
+     * local cache files are: they are what the game loads). {@code onPublished} runs on the publisher thread when the entry was written.
+     */
+    void publishLater(String key, Map<String, Path> sources, Runnable onPublished) {
+        if (has(key)) return;
+        Map<String, Path> copy = new LinkedHashMap<>(sources);
+        queued.incrementAndGet();
+        publisher().execute(() -> {
+            try {
+                if (publish(key, copy) && onPublished != null) onPublished.run();
+            } finally {
+                queued.decrementAndGet();
+            }
+        });
+    }
+
+    private ExecutorService publisher() {
+        ExecutorService p = publisher;
+        if (p != null) return p;
+        synchronized (this) {
+            if (publisher == null) {
+                publisher = Executors.newSingleThreadExecutor(r -> {
+                    Thread t = new Thread(r, "legacyconnector-shared-cache-publish");
+                    t.setDaemon(true);
+                    t.setPriority(Thread.MIN_PRIORITY);
+                    return t;
+                });
+            }
+            return publisher;
+        }
+    }
+
+    /** Waits for the queued publishes (tests and tools; the game never waits). */
+    boolean awaitPublished(long millis) throws InterruptedException {
+        ExecutorService p = publisher;
+        if (p == null) return true;
+        p.shutdown();
+        boolean done = p.awaitTermination(millis, TimeUnit.MILLISECONDS);
+        synchronized (this) {
+            if (publisher == p) publisher = null;
+        }
+        return done;
+    }
+
     String summary() {
-        return "shared cache " + root + ": " + hits + " hit(s), " + misses + " miss(es), " + published + " published"
+        return "shared cache " + root + ": " + hits + " hit(s), " + misses + " miss(es), " + published + " published" + (queued.get() > 0 ? " (" + queued + " more publishing in the background)" : "")
                 + (corrupt.get() > 0 ? ", " + corrupt + " corrupt entr" + (corrupt.get() == 1 ? "y" : "ies") + " ignored" : "")
                 + ", " + (bytesSaved.get() / 1024) + " KiB of translated output reused";
     }
