@@ -436,6 +436,8 @@ public final class DataConverter1201 {
     /** Converts a whole set of entries (a jar's resources);{@code pack.mcmeta} is brought to the 1.21.1 formats, using what the set contains. */
     public static Map<String, byte[]> convertAll(Map<String, byte[]> entries, Stats stats) {
         entries = applyOverlays(entries, stats);
+        // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201)
+        entries = PatchouliBooks1201.apply(entries, stats);
         boolean hasAssets = false;
         boolean hasData = false;
         for (String n : entries.keySet()) {

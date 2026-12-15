@@ -152,9 +152,19 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     @SuppressWarnings("unchecked")
     public void register(ResourceLocation k, V value) {
+        // a side-by-side copy registering in its installed native build's namespace: the native build registers its own entry (it may come later)
+        if (org.kylepitcock.legacyconnector.v1_20_1.SideBySideRegistry1201.leaveOut(k)) return;
         // a plain Codec for a registry whose entries are MapCodecs now (global loot modifier serializers registered through the forge registry handle)
         value = (V) legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(mcc$key(), value);
-        if (mcc$registry() instanceof WritableRegistry<V> w) {
+        Registry<V> registry;
+        try {
+            registry = mcc$registry();
+        } catch (IllegalStateException noWorld) {
+            // a registry Forge 1.19.2 and older let mods fill in code (ForgeRegistries.BIOMES) and 1.21.1 reads from data: the entry becomes a data file
+            if (org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registerData(mcc$key(), k, value)) return;
+            throw noWorld;
+        }
+        if (registry instanceof WritableRegistry<V> w) {
             // Forge's registry ignores the same object registered twice under one name (a mod registers the menu types its add-ons build, the add-on does too)
             if (w.containsKey(k) && w.get(k) == value) return;
             // a Forge override of a vanilla entry: NeoForge has none, the vanilla entry stays
@@ -176,24 +186,16 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     /** Entries registered directly while their registry was frozen, per registry; {@link ForgeRegistryWrapper#flushDeferred} writes them. */
     static final Map<ResourceKey<?>, java.util.List<Object[]>> DEFERRED = new java.util.HashMap<>();
 
-    /**
-     * {@code register("name", value)}: Forge 1.20.1 completed a bare name with the active mod's namespace ({@code GameData.checkPrefix}), not
-     * {@code minecraft}. A library that posts registry events to each mod with that mod's container active registers its users' items, menus,
-     * particles and potions this way; under {@code minecraft:} they were never bound under the ids the mods read back.
-     */
+    /** Forge's {@code GameData.checkPrefix}: a name without a namespace is the ACTIVE mod's entry ({@code register("arcane_core", block)} in Ars Nouveau's RegisterEvent handler is {@code ars_nouveau:arcane_core}). */
     public void register(String k, V value) {
-        register(ResourceLocation.parse(k.contains(":") ? k : prefix() + ":" + k), value);
+        register(checkPrefix(k), value);
     }
 
-    /** The namespace of the mod whose code is running (its container is the active one), else {@code minecraft} as Forge's fallback. */
-    static String prefix() {
-        try {
-            String ns = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeNamespace(net.neoforged.fml.ModLoadingContext.get());
-            // no mod active: the layer's fallback is NeoForge's own container, where Forge would have used minecraft
-            return ns == null || ns.isEmpty() || ns.equals("neoforge") ? "minecraft" : ns;
-        } catch (RuntimeException e) {
-            return "minecraft";
-        }
+    static ResourceLocation checkPrefix(String name) {
+        if (name.indexOf(':') >= 0) return ResourceLocation.parse(name);
+        // a side-by-side copy registers under the original mod's namespace
+        String ns = legacyconnector.v1_20_1.ForgeApi1201.originalNamespace(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace());
+        return ResourceLocation.fromNamespaceAndPath(ns == null || ns.isEmpty() ? "minecraft" : ns, name);
     }
 
     public boolean isLocked() {

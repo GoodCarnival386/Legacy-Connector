@@ -18,9 +18,11 @@ import net.minecraft.world.item.component.Unbreakable;
  * of those goes to its component, so {@code stack.getOrCreateTag().putInt("Damage", n)} still damages the item and {@code putInt("CustomModelData", n)}
  * still picks the model, as they did in 1.20.1; every other key is the custom data itself (the map is shared, writes land in the stack).
  *
- * <p>{@code Damage} is a component only for items built with durability; on other items it stays plain custom data, as 1.20.1 kept it. The compound
- * and list keys that are components now ({@code display}, {@code Enchantments}, {@code BlockEntityTag}) are not routed here: a write into a nested tag
- * cannot be seen. A number key a mod wrote before this view existed (in custom data) reads as itself and moves to its component on the next write or merge.</p>
+ * <p>{@code Damage} is a component only for items built with durability; on other items it stays plain custom data, as 1.20.1 kept it. A tag
+ * {@code getTag} hands out for a stack that also has the compound or list keys that are components now ({@code display}, {@code Enchantments},
+ * {@code StoredEnchantments}, {@code BlockEntityTag}) shows them: reading them works, putting or removing one writes its component, a write into the
+ * nested tag cannot be seen. A number key a mod wrote before this view existed (in custom data) reads as itself and moves to its component on the next
+ * write or merge.</p>
  */
 final class LiveItemTag extends CompoundTag {
     private static final String DAMAGE = "Damage";
@@ -28,11 +30,24 @@ final class LiveItemTag extends CompoundTag {
     private static final String UNBREAKABLE = "Unbreakable";
     private static final String CUSTOM_MODEL_DATA = "CustomModelData";
 
+    private static final Set<String> SHOWN_KEYS = Set.of("display", "Enchantments", "StoredEnchantments", "BlockEntityTag");
+
     private final ItemStack stack;
+    /** The compound keys that are components now, as the 1.20.1 tag held them; null for a tag that does not show them ({@code getOrCreateTag}). */
+    private final CompoundTag shown;
 
     LiveItemTag(ItemStack stack, CompoundTag live) {
+        this(stack, live, null);
+    }
+
+    LiveItemTag(ItemStack stack, CompoundTag live, CompoundTag shown) {
         super(live.tags);
         this.stack = stack;
+        this.shown = shown;
+    }
+
+    private boolean shows(String key) {
+        return shown != null && SHOWN_KEYS.contains(key);
     }
 
     /** The number keys that are components on 1.21.1 (true also when the stack lacks the value). */
@@ -114,6 +129,11 @@ final class LiveItemTag extends CompoundTag {
 
     @Override
     public Tag put(String key, Tag value) {
+        if (shows(key)) {
+            Tag old = shown.put(key, value);
+            ItemStackNbt.writeCompoundKeys(stack, shown);
+            return old;
+        }
         if (routes(key) && value instanceof NumericTag n) {
             Integer old = read(key);
             write(key, n.getAsInt());
@@ -166,7 +186,10 @@ final class LiveItemTag extends CompoundTag {
 
     @Override
     public void remove(String key) {
-        if (routes(key)) clear(key);
+        if (shows(key)) {
+            shown.remove(key);
+            ItemStackNbt.writeCompoundKeys(stack, shown);
+        } else if (routes(key)) clear(key);
         else super.remove(key);
     }
 
@@ -174,6 +197,14 @@ final class LiveItemTag extends CompoundTag {
     public CompoundTag merge(CompoundTag other) {
         super.merge(other);
         absorb();
+        if (shown != null) {
+            for (String key : SHOWN_KEYS) {
+                if (other.contains(key)) {  // merged into the shown copy (getCompound hands it out): write it back
+                    ItemStackNbt.writeCompoundKeys(stack, shown);
+                    break;
+                }
+            }
+        }
         return this;
     }
 
@@ -181,6 +212,7 @@ final class LiveItemTag extends CompoundTag {
 
     @Override
     public Tag get(String key) {
+        if (shows(key)) return shown.get(key);
         if (!routes(key)) return super.get(key);
         Integer v = read(key);
         return v == null ? null : tagOf(key, v);
@@ -188,13 +220,25 @@ final class LiveItemTag extends CompoundTag {
 
     @Override
     public byte getTagType(String key) {
+        if (shows(key)) return shown.getTagType(key);
         if (!routes(key)) return super.getTagType(key);
         return read(key) == null ? 0 : UNBREAKABLE.equals(key) ? Tag.TAG_BYTE : Tag.TAG_INT;
     }
 
     @Override
     public boolean contains(String key) {
+        if (shows(key)) return shown.contains(key);
         return routes(key) ? read(key) != null : super.contains(key);
+    }
+
+    @Override
+    public CompoundTag getCompound(String key) {
+        return shows(key) ? shown.getCompound(key) : super.getCompound(key);
+    }
+
+    @Override
+    public net.minecraft.nbt.ListTag getList(String key, int type) {
+        return shows(key) ? shown.getList(key, type) : super.getList(key, type);
     }
 
     @Override
@@ -240,6 +284,10 @@ final class LiveItemTag extends CompoundTag {
     @Override
     public Set<String> getAllKeys() {
         Set<String> keys = null;
+        if (shown != null && !shown.isEmpty()) {
+            keys = new HashSet<>(super.getAllKeys());
+            keys.addAll(shown.getAllKeys());
+        }
         for (String key : new String[] {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA}) {
             if (routes(key) && read(key) != null) {
                 if (keys == null) keys = new HashSet<>(super.getAllKeys());
@@ -259,10 +307,24 @@ final class LiveItemTag extends CompoundTag {
         return getAllKeys().isEmpty();
     }
 
+    /** Written (a packet, a file) and printed with the keys it shows, as the 1.20.1 tag was. */
+    @Override
+    public void write(java.io.DataOutput output) throws java.io.IOException {
+        if (shown == null) super.write(output);
+        else copy().write(output);
+    }
+
+    @Override
+    public void accept(net.minecraft.nbt.TagVisitor visitor) {
+        if (shown == null) super.accept(visitor);
+        else copy().accept(visitor);
+    }
+
     /** A plain copy with the number keys in it, as a copy of the 1.20.1 tag had them. */
     @Override
     public CompoundTag copy() {
         CompoundTag out = super.copy();
+        if (shown != null) for (String key : shown.getAllKeys()) out.put(key, shown.get(key).copy());
         for (String key : new String[] {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA}) {
             if (!routes(key)) continue;
             Integer v = read(key);

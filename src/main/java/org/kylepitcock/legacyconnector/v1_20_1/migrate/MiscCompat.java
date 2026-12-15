@@ -800,6 +800,14 @@ public final class MiscCompat {
         return result.fixer();
     }
 
+    /**
+     * {@code DataFixerBuilder.buildOptimized(Executor)} (Datafixer Upper 5, Minecraft 1.19.2 and older): 8 builds a result and optimises only the type
+     * references named. The fixer works unoptimised (its rules are built on first use), so it is returned as built.
+     */
+    public static com.mojang.datafixers.DataFixer buildOptimized(com.mojang.datafixers.DataFixerBuilder builder, java.util.concurrent.Executor executor) {
+        return builder.build().fixer();
+    }
+
     /** Minecraft 1.20.1's data version. */
     static final int DATA_VERSION_1201 = 3465;
 
@@ -837,18 +845,76 @@ public final class MiscCompat {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, id.withPath("attached_" + id.getPath() + "_stem"));
     }
 
-    /** The seed supplier is not resolvable while blocks register (the item does not exist yet): its item when it is, melon seeds otherwise (only the pick-block result and drops of the vanilla stem class use it). */
+    /**
+     * The seed key a stem is built with. The legacy seed supplier is not asked here: the stem is made while blocks register, and asking it made the seed
+     * item early, before the stem it names existed (CoFH's and Undergarden's seeds failed and became plain stand-ins). A bound holder answers with its key;
+     * anything else gets melon seeds until {@link #stemSeedLater} sets the real key once items are registered.
+     */
     public static net.minecraft.resources.ResourceKey<net.minecraft.world.item.Item> stemSeedKey(java.util.function.Supplier<?> seed) {
-        try {
-            Object item = seed.get();
-            if (item instanceof net.minecraft.world.item.Item i) {
-                net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i);
-                if (!id.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getDefaultKey())) return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id);
-            }
-        } catch (RuntimeException notYet) {
-            // the item is not registered yet
+        if (seed instanceof net.minecraft.core.Holder<?> h && h.isBound() && h.unwrapKey().isPresent()
+                && h.unwrapKey().get().isFor(net.minecraft.core.registries.Registries.ITEM)) {
+            @SuppressWarnings("unchecked")
+            net.minecraft.resources.ResourceKey<net.minecraft.world.item.Item> k = (net.minecraft.resources.ResourceKey<net.minecraft.world.item.Item>) h.unwrapKey().get();
+            return k;
         }
         return net.minecraft.world.item.Items.MELON_SEEDS.builtInRegistryHolder().key();
+    }
+
+    private static final java.util.List<Object[]> STEM_SEEDS = new java.util.ArrayList<>();
+    private static boolean stemSeedsHooked;
+
+    /** After a legacy stem (or attached stem) constructor: the seed supplier is asked once items are registered (the end of the item RegisterEvent), and its key set on the stem. */
+    public static void stemSeedLater(Object stem, Object seed) {
+        if (!(stem instanceof net.minecraft.world.level.block.StemBlock || stem instanceof net.minecraft.world.level.block.AttachedStemBlock)
+                || !(seed instanceof java.util.function.Supplier<?>)) return;
+        synchronized (STEM_SEEDS) {
+            STEM_SEEDS.add(new Object[] {stem, seed});
+            if (stemSeedsHooked) return;
+            stemSeedsHooked = true;
+        }
+        try {
+            net.neoforged.fml.ModList list = net.neoforged.fml.ModList.get();
+            net.neoforged.bus.api.IEventBus bus = list == null ? null
+                    : list.getModContainerById("legacyconnector").map(net.neoforged.fml.ModContainer::getEventBus).orElse(null);
+            if (bus != null) bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.registries.RegisterEvent.class, e -> {
+                if (e.getRegistryKey().equals(net.minecraft.core.registries.Registries.ITEM)) resolveStemSeeds();
+            });
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector").debug("stem seeds: no mod bus ({})", e.toString());
+        }
+    }
+
+    static void resolveStemSeeds() {
+        java.util.List<Object[]> todo;
+        synchronized (STEM_SEEDS) {
+            todo = new java.util.ArrayList<>(STEM_SEEDS);
+            STEM_SEEDS.clear();
+        }
+        for (Object[] p : todo) {
+            try {
+                Object item = ((java.util.function.Supplier<?>) p[1]).get();
+                if (!(item instanceof net.minecraft.world.item.Item i)) continue;
+                var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getResourceKey(i);
+                if (key.isEmpty()) continue;
+                java.lang.reflect.Field f = (p[0] instanceof net.minecraft.world.level.block.StemBlock ? net.minecraft.world.level.block.StemBlock.class
+                        : net.minecraft.world.level.block.AttachedStemBlock.class).getDeclaredField("seed");
+                f.setAccessible(true);
+                f.set(p[0], key.get());
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Legacy Connector: the seed of stem {} could not be set ({}); melon seeds stand in",
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) p[0]), e.toString());
+            }
+        }
+    }
+
+    /**
+     * {@code BlockEntityType.Builder.build(type)} in a legacy mod: the type before 1.21 had no registry holder, so a mod could build one it never
+     * registered (AE2 add-ons build one per crafting block, only for its factory). The type is noted, so an unregistered one is dropped before the
+     * registry freezes instead of failing it ("Some intrusive holders were not registered").
+     */
+    public static net.minecraft.world.level.block.entity.BlockEntityType<?> buildBlockEntityType(
+            net.minecraft.world.level.block.entity.BlockEntityType.Builder<?> builder, com.mojang.datafixers.types.Type<?> type) {
+        return org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar.legacyBuilt(builder.build(type));
     }
 
     /** {@code SwordItem.getDamage()}: the attack damage the sword was built with, kept as its main hand attack damage modifier in 1.21.1. */
@@ -1018,7 +1084,11 @@ public final class MiscCompat {
         // ModList does not exist yet when a mod registers from Minecraft's bootstrap (a mixin into Bootstrap.bootStrap): no active mod then
         net.neoforged.fml.ModContainer active = net.neoforged.fml.ModList.get() == null ? null : legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
         if (active != null && legacyconnector.v1_20_1.ForgeApi1201.isolated(active)) return trigger;   // its own class: the native one may be another type
-        return (net.minecraft.advancements.CriterionTrigger) registerLate(registry, ResourceLocation.parse(name), trigger);
+        ResourceLocation id = ResourceLocation.parse(name);
+        // a replacement of a vanilla trigger (Forge allowed it after removing the vanilla one from CRITERIA): the vanilla trigger stays, as for every
+        // registry override (ForgeApi1201.vanillaOverride); the mod's trigger is returned unregistered
+        if (legacyconnector.v1_20_1.ForgeApi1201.vanillaOverride(registry, id, trigger)) return trigger;
+        return (net.minecraft.advancements.CriterionTrigger) registerLate(registry, id, trigger);
     }
 
     /**
@@ -1041,6 +1111,21 @@ public final class MiscCompat {
      * over it; {@code put} registers late (the registry may be frozen), the rest reads the registry.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
+    /** {@code CriteriaTriggers.INVENTORY_CHANGED = trigger} (a mod replacing the vanilla trigger): the vanilla trigger stays, see {@link #registerTrigger}. */
+    public static void keepInventoryChangedTrigger(net.minecraft.advancements.critereon.InventoryChangeTrigger trigger) {
+        keptVanillaTrigger("inventory_changed", trigger);
+    }
+
+    /** {@code CriteriaTriggers.ENCHANTED_ITEM = trigger}: as {@link #keepInventoryChangedTrigger}. */
+    public static void keepEnchantedItemTrigger(net.minecraft.advancements.critereon.EnchantedItemTrigger trigger) {
+        keptVanillaTrigger("enchanted_item", trigger);
+    }
+
+    private static void keptVanillaTrigger(String name, Object trigger) {
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod replaces the vanilla advancement trigger minecraft:{} with {}; NeoForge has no registry overrides, the vanilla trigger stays",
+                name, trigger == null ? null : trigger.getClass().getName());
+    }
+
     public static java.util.Map<ResourceLocation, net.minecraft.advancements.CriterionTrigger<?>> criteriaTriggerMap() {
         net.minecraft.core.Registry<net.minecraft.advancements.CriterionTrigger<?>> registry = BuiltInRegistries.TRIGGER_TYPES;
         return new java.util.AbstractMap<>() {
@@ -1051,6 +1136,10 @@ public final class MiscCompat {
             }
             @Override public net.minecraft.advancements.CriterionTrigger<?> get(Object key) {
                 return key instanceof ResourceLocation id ? registry.get(id) : null;
+            }
+            /** Removing a trigger (to replace a vanilla one): registries keep their entries, so the trigger stays; the replacement is refused later. */
+            @Override public net.minecraft.advancements.CriterionTrigger<?> remove(Object key) {
+                return get(key);
             }
             @Override public boolean containsKey(Object key) {
                 return key instanceof ResourceLocation id && registry.containsKey(id);
@@ -1165,30 +1254,6 @@ public final class MiscCompat {
         return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher();
     }
 
-    /** The 1.20.1 location of the tab-button sheet ({@code TabButton.TEXTURE_LOCATION}); 1.21.1 draws vanilla's tabs from the {@code widget/tab*} sprites. */
-    public static final ResourceLocation LEGACY_TAB_BUTTON_TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/tab_button.png");
-
-    /** A sheet a mod set through a static accessor (a menu theme's tabs), or null: vanilla's sprites. Read by {@code TabButtonLegacyTexture1201Mixin}. */
-    private static volatile ResourceLocation tabButtonOverride;
-
-    /** {@code TabButton.TEXTURE_LOCATION} read through a mixin accessor: the sheet a mod set, else the 1.20.1 location (which stands for vanilla's own tabs). */
-    public static ResourceLocation tabButtonTexture() {
-        ResourceLocation o = tabButtonOverride;
-        return o != null ? o : LEGACY_TAB_BUTTON_TEXTURE;
-    }
-
-    /**
-     * {@code TabButton.TEXTURE_LOCATION = x} through a mixin accessor (Cumulus applies a menu theme's tab sheet, and the vanilla value back): another sheet is
-     * drawn with 1.20.1's layout; the 1.20.1 location (vanilla's own art) returns to 1.21.1's sprites, so nothing draws a texture 1.21.1 no longer ships.
-     */
-    public static void setTabButtonTexture(ResourceLocation texture) {
-        tabButtonOverride = texture == null || LEGACY_TAB_BUTTON_TEXTURE.equals(texture) ? null : texture;
-    }
-
-    public static ResourceLocation tabButtonOverride() {
-        return tabButtonOverride;
-    }
-
     /** The 1.20.1 value of {@code RealmsPlayerScreen.OPTIONS_BACKGROUND}, which 1.21.1 removed (its realms screens draw the shared menu background). */
     public static final ResourceLocation LEGACY_REALMS_OPTIONS_BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/options_background.png");
 
@@ -1200,10 +1265,10 @@ public final class MiscCompat {
     }
 
     /**
-     * {@code RealmsPlayerScreen.OPTIONS_BACKGROUND = x} through a mixin accessor (Cumulus applies a menu theme's background and the vanilla value back): kept
-     * for reads, but 1.21.1 draws nothing from it, so another background is a loss, counted once on the mod that set it.
+     * {@code RealmsPlayerScreen.OPTIONS_BACKGROUND = x} through a static mixin accessor (a menu theme's background, and the vanilla value back): kept for
+     * reads, but 1.21.1 draws nothing from it, so another background is a loss, counted once on the mod that set it.
      */
-    public static void setRealmsOptionsBackground(ResourceLocation texture) {
+    public static void realmsOptionsBackground(ResourceLocation texture) {
         realmsOptionsBackground = texture == null ? LEGACY_REALMS_OPTIONS_BACKGROUND : texture;
         if (texture != null && !LEGACY_REALMS_OPTIONS_BACKGROUND.equals(texture))
             org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
@@ -1218,5 +1283,13 @@ public final class MiscCompat {
     /** An item where 1.21.1 takes its registry holder (the {@code LootItem} constructor). */
     public static net.minecraft.core.Holder<net.minecraft.world.item.Item> itemHolder(net.minecraft.world.item.Item item) {
         return item.builtInRegistryHolder();
+    }
+
+    /**
+     * The food a living entity gets from a stack, as 1.21.1's final {@code LivingEntity.eat(Level, ItemStack)} asks for it: a 1.20.1 {@code super.eat(level, stack)}
+     * goes to the overridable {@code eat(level, stack, food)} of the super class with this food.
+     */
+    public static net.minecraft.world.food.FoodProperties foodOf(LivingEntity entity, ItemStack stack) {
+        return stack.getFoodProperties(entity);
     }
 }

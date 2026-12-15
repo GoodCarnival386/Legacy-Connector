@@ -74,6 +74,16 @@ public final class ClientCompat {
         return sprite.getV((float) (v / 16.0));
     }
 
+    /** {@code TextureAtlasSprite.getUOffset(float)}: the counterpart of {@link #getU}; 1.20.1 answered in sprite pixels (0..16), 1.21.1 in 0..1. */
+    public static float getUOffset(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, float u) {
+        return sprite.getUOffset(u) * 16.0f;
+    }
+
+    /** {@code TextureAtlasSprite.getVOffset(float)}: see {@link #getUOffset}. */
+    public static float getVOffset(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, float v) {
+        return sprite.getVOffset(v) * 16.0f;
+    }
+
     /** {@code MultiBufferSource.immediate(BufferBuilder)}: the fixed builder is a byte buffer now (the old builder object only supplied memory). */
     public static net.minecraft.client.renderer.MultiBufferSource.BufferSource immediate(CompatBufferBuilder ignored) {
         return net.minecraft.client.renderer.MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(256));
@@ -233,8 +243,16 @@ public final class ClientCompat {
     }
 
     /** {@code HumanoidModel.ArmPose.create(name, twoHanded, transformer)}: the enum cannot be extended at run time, the closest pose stands in. */
+    /** {@code ArmPose.create(name, twoHanded, transformer)}: the declared arm pose with the mod's transformer (see {@link EnumBind}). */
     public static net.minecraft.client.model.HumanoidModel.ArmPose createArmPose(String name, boolean twoHanded, net.neoforged.neoforge.client.IArmPoseTransformer transformer) {
-        return twoHanded ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;
+        net.minecraft.client.model.HumanoidModel.ArmPose declared = EnumBind.declared(net.minecraft.client.model.HumanoidModel.ArmPose.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "twoHanded", twoHanded);
+            EnumBind.set(declared, "forgeArmPose", transformer);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.client.model.HumanoidModel.ArmPose.class, name,
+                twoHanded ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : net.minecraft.client.model.HumanoidModel.ArmPose.ITEM);
     }
 
     public static com.mojang.blaze3d.platform.Window guiEventWindow(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {

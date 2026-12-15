@@ -56,6 +56,23 @@ class Datagen1201Test implements Opcodes {
         assertEquals(RETURN, provider.methods.get(0).instructions.getLast().getOpcode());
     }
 
+    /** A lambda typed with the jar's provider interface that returns a shell links only if the shell still implements it (Registrate's ProviderType). */
+    @Test
+    void shellKeepsTheJarsOwnInterfacesOnly() {
+        ClassNode api = cls("m/data/ModProvider", "java/lang/Object");
+        api.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        api.interfaces = new ArrayList<>(List.of("net/minecraft/data/DataProvider"));
+        ClassNode provider = cls("m/data/ModItemModels", "net/neoforged/neoforge/client/model/generators/ItemModelProvider");
+        provider.interfaces = new ArrayList<>(List.of("m/data/ModProvider", "net/minecraft/data/DataProvider"));
+        method(provider, ACC_PUBLIC, "<init>", "()V", null, null);
+
+        Datagen1201.apply(List.of(api, provider));
+
+        assertEquals("java/lang/Object", provider.superName);
+        assertEquals(List.of("m/data/ModProvider"), provider.interfaces);
+        assertEquals(List.of(), api.interfaces);
+    }
+
     @Test
     void aClassImplementingAFactoryNestedInAnotherJarsBuilderIsRunTimeCode() {
         // Create's ProcessingRecipeBuilder$ProcessingRecipeFactory is what its recipe serializers take at run time: an add-on's factory implementing it, and the
@@ -111,14 +128,10 @@ class Datagen1201Test implements Opcodes {
         method(base, ACC_PUBLIC, "registerRecipe", "(Ljava/util/function/Consumer;)V", null, null);
         ClassNode sub = cls("a/upgrade/Extraction$Factory", "a/api/UpgradeFactory");
         MethodNode ctor = method(sub, ACC_PUBLIC, "<init>", "()V", null, null);
-        // a real provider implementing the same interface still is one
-        ClassNode provider = cls("a/data/Recipes", "java/lang/Object");
-        provider.interfaces.add(recipes);
-        method(provider, ACC_PUBLIC, "registerRecipe", "(Ljava/util/function/Consumer;)V", null, null);
 
-        Datagen1201.Stats stats = Datagen1201.apply(List.of(base, sub, provider));
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(base, sub));
 
-        assertEquals(1, stats.classes, "only the provider");
+        assertEquals(0, stats.classes, "another jar's interface is not judged by its name");
         assertEquals(List.of(recipes), base.interfaces);
         assertTrue(base.methods.contains(create));
         assertEquals(RETURN, ctor.instructions.getFirst().getOpcode(), "the factory's constructor still runs");
@@ -185,6 +198,25 @@ class Datagen1201Test implements Opcodes {
         assertEquals(ALOAD, inherited.instructions.getFirst().getOpcode());
         assertEquals(ACONST_NULL, other.instructions.getFirst().getOpcode());
         assertEquals(ACONST_NULL, factory.instructions.getFirst().getOpcode(), "a static method has no receiver");
+    }
+
+    @Test
+    void anEmptiedFluentBuilderStepReturnsItsBuilder() {
+        ClassNode base = cls("m/AbstractBuilder", "java/lang/Object");
+        base.interfaces.add("m/Builder");
+        ClassNode fluid = cls("m/FluidBuilder", "m/AbstractBuilder");
+        // lang(...) records a lang provider callback: datagen only, but the chain continues on its result
+        MethodNode lang = method(base, ACC_PUBLIC, "lang", "(Ljava/lang/String;)Lm/AbstractBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode setData = method(fluid, ACC_PUBLIC, "setData", "(Ljava/lang/String;)Lm/Builder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode other = method(fluid, ACC_PUBLIC, "provider", "()Ljava/lang/String;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode stat = method(fluid, ACC_PUBLIC | ACC_STATIC, "make", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+
+        Datagen1201.apply(List.of(base, fluid));
+
+        assertEquals(ALOAD, lang.instructions.getFirst().getOpcode());
+        assertEquals(ALOAD, setData.instructions.getFirst().getOpcode());   // an interface of its super class
+        assertEquals(ACONST_NULL, other.instructions.getFirst().getOpcode());
+        assertEquals(ACONST_NULL, stat.instructions.getFirst().getOpcode()); // no receiver
     }
 
     @Test
@@ -261,38 +293,56 @@ class Datagen1201Test implements Opcodes {
         assertEquals("(Lm/datagen/HalfGen;Lother/lib/Ctx;Lother/lib/Prov;)V", impl.getDesc());
         assertTrue(blocks.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
     }
-    /**
-     * {@code generators.addProvider(TextureProvider::new)} in a mod's constructor: a BiFunction of the data generator and the file helper. The shell lost that
-     * constructor, so the reference points to a stub of the registering class (it links, and builds nothing).
-     */
+    /** {@code handler.addProvider(Provider::new)} with a constructor of data generation types, which the shell drops: the reference points to a stub. */
     @Test
     void constructorReferenceToADroppedShellConstructorGetsAStub() {
-        String gen = "net/minecraft/data/DataGenerator";
-        String helper = "net/neoforged/neoforge/common/data/ExistingFileHelper";
-        ClassNode provider = cls("m/datagen/ModTextureProvider", "other/lib/TextureProvider");
-        method(provider, ACC_PUBLIC, "<init>", "(L" + gen + ";L" + helper + ";)V", null, null);
-        ClassNode main = cls("m/ModMain", "java/lang/Object");
-        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+        ClassNode gen = cls("m/data/TextureProvider", "net/minecraft/data/models/ModelProvider");
+        method(gen, ACC_PUBLIC, "<init>", "(Lnet/minecraft/data/DataGenerator;)V", null, null);
+        ClassNode main = cls("m/Main", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_STATIC, "registerGenerators", "()V", null, null);
         org.objectweb.asm.Handle bootstrap = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
                 "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
-        org.objectweb.asm.Type sam = org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
-        org.objectweb.asm.Type inst = org.objectweb.asm.Type.getMethodType("(L" + gen + ";L" + helper + ";)Lm/datagen/ModTextureProvider;");
-        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/BiFunction;", bootstrap,
-                sam, new org.objectweb.asm.Handle(H_NEWINVOKESPECIAL, "m/datagen/ModTextureProvider", "<init>", "(L" + gen + ";L" + helper + ";)V", false), inst);
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/Function;", bootstrap,
+                org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;)Ljava/lang/Object;"),
+                new org.objectweb.asm.Handle(H_NEWINVOKESPECIAL, "m/data/TextureProvider", "<init>", "(Lnet/minecraft/data/DataGenerator;)V", false),
+                org.objectweb.asm.Type.getMethodType("(Lnet/minecraft/data/DataGenerator;)Lm/data/TextureProvider;"));
         init.instructions.add(indy);
         init.instructions.add(new InsnNode(POP));
         init.instructions.add(new InsnNode(RETURN));
         main.methods.add(init);
 
-        Datagen1201.apply(List.of(provider, main));
+        Datagen1201.apply(List.of(gen, main));
 
-        assertTrue(provider.methods.stream().noneMatch(m -> m.name.equals("<init>")), "the provider's data generation constructor is gone");
+        assertTrue(gen.methods.isEmpty(), "the constructor of data generation types is dropped");
         org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
         assertEquals(H_INVOKESTATIC, impl.getTag());
-        assertEquals("m/ModMain", impl.getOwner());
-        assertTrue(impl.getName().indexOf('<') < 0 && impl.getName().indexOf('>') < 0, "a legal method name: " + impl.getName());
-        assertEquals("(L" + gen + ";L" + helper + ";)Lm/datagen/ModTextureProvider;", impl.getDesc());
+        assertEquals("m/Main", impl.getOwner());
+        assertEquals("(Lnet/minecraft/data/DataGenerator;)Lm/data/TextureProvider;", impl.getDesc());
+        assertTrue(!impl.getName().contains("<") && !impl.getName().contains(">"), "a legal method name: " + impl.getName());
         assertTrue(main.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
+    }
+
+    /**
+     * A library's interface named like a provider (Titanium's IRecipeProvider) does not make the game classes implementing it data generators; the
+     * game's DataProvider and an interface in a datagen package still do.
+     */
+    @Test
+    void anotherJarsInterfaceNamedLikeAProviderKeepsItsImplementors() {
+        ClassNode factory = cls("m/conveyor/UpgradeFactory", "java/lang/Object");
+        factory.interfaces = new java.util.ArrayList<>(List.of("lib/api/IRecipeProvider"));
+        ClassNode upgrade = cls("m/conveyor/Upgrade$Factory", "m/conveyor/UpgradeFactory");
+        ClassNode provider = cls("m/gen/Things", "java/lang/Object");
+        provider.interfaces = new java.util.ArrayList<>(List.of("net/minecraft/data/DataProvider"));
+        ClassNode libDatagen = cls("m/gen/More", "java/lang/Object");
+        libDatagen.interfaces = new java.util.ArrayList<>(List.of("lib/datagen/IGenerator"));
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(factory, upgrade, provider, libDatagen));
+
+        assertEquals(2, stats.classes);
+        assertEquals(List.of("lib/api/IRecipeProvider"), factory.interfaces);
+        assertEquals("m/conveyor/UpgradeFactory", upgrade.superName);
+        assertTrue(provider.interfaces.isEmpty());
+        assertTrue(libDatagen.interfaces.isEmpty());
     }
 
     /** A global loot modifier kept in a package called datagen extends a run time class: it stays code (its codec is read when the data packs load). */
@@ -306,6 +356,29 @@ class Datagen1201Test implements Opcodes {
         assertEquals(1, stats.classes);
         assertEquals("net/neoforged/neoforge/common/loot/LootModifier", modifier.superName);
         assertEquals("java/lang/Object", provider.superName);
+    }
+
+    /** Registrate 1.19's {@code defaultLoot()} is {@code loot(RegistrateBlockLootTables::dropSelf)}: an unbound reference to a method of 1.19.2's BlockLoot, gone in 1.19.3. */
+    @Test
+    void unboundReferenceToAVanillaDatagenMethodGetsAStub() {
+        ClassNode builder = cls("m/builders/BlockBuilder", "java/lang/Object");
+        MethodNode loot = new MethodNode(ACC_PUBLIC, "defaultLoot", "()Ljava/lang/Object;", null, null);
+        org.objectweb.asm.Handle bootstrap = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("accept", "()Lm/util/NonNullBiConsumer;", bootstrap,
+                org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)V"),
+                new org.objectweb.asm.Handle(H_INVOKEVIRTUAL, "net/minecraft/data/loot/BlockLoot", "dropSelf", "(Lnet/minecraft/world/level/block/Block;)V", false),
+                org.objectweb.asm.Type.getMethodType("(Lm/providers/RegistrateBlockLootTables;Lnet/minecraft/world/level/block/Block;)V"));
+        loot.instructions.add(indy);
+        loot.instructions.add(new InsnNode(ARETURN));
+        builder.methods.add(loot);
+
+        Datagen1201.apply(List.of(builder));
+
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, impl.getTag());
+        assertEquals("m/builders/BlockBuilder", impl.getOwner());
+        assertEquals("(Lm/providers/RegistrateBlockLootTables;Lnet/minecraft/world/level/block/Block;)V", impl.getDesc());
     }
 
     @Test

@@ -7,6 +7,8 @@ import net.neoforged.neoforge.registries.GameData;
 import org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The registry events go to the mods one after the other; one translated mod's failing handler must not keep the event from the mods after it (and
@@ -22,5 +24,12 @@ public abstract class GameDataRegisterGuardMixin {
         } else {
             original.call(event);
         }
+    }
+
+    /** After the last registry event, registries still open: Forge 40's last legacy event (RegistryEvent.Register<ForgeWorldPreset>, 1.18.2 jars). */
+    @Inject(method = "postRegisterEvents", at = @At(value = "INVOKE", target = "Ljava/lang/RuntimeException;getSuppressed()[Ljava/lang/Throwable;", ordinal = 0),
+            require = 0)
+    private static void legacyconnector$afterRegisterEvents(CallbackInfo ci) {
+        org.kylepitcock.legacyconnector.v1_18_2.Registry1182.afterRegisterEvents();
     }
 }

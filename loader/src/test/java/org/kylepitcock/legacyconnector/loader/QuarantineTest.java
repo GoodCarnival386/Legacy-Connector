@@ -62,6 +62,25 @@ class QuarantineTest {
     }
 
     @Test
+    void clientOnlyEntryAppliesOnADedicatedServerOnly(@TempDir Path dir) throws Exception {
+        Path mods = Files.createDirectories(dir.resolve("mods"));
+        Path jarFile = mods.resolve("tips.jar");
+        Files.write(jarFile, new byte[] {1, 2, 3});
+        LegacyJar jar = new LegacyJar(jarFile);
+        jar.version = LegacyVersion.V1_20_1;
+        LegacyModDecl mod = new LegacyModDecl();
+        mod.legacyId = "tips";
+        jar.mods.add(mod);
+        Quarantine.writeLoaded(dir, List.of(jar), BUILD);
+        String loaded = Files.readString(dir.resolve(".legacyconnector").resolve(Quarantine.LOADED_FILE)).trim();
+        Files.writeString(quarantine(dir),
+                loaded + "\t" + Quarantine.CLIENT_ONLY + "loading it needs the client class net.minecraft.client.player.LocalPlayer on a dedicated server\n");
+        Map<String, Quarantine.Entry> entries = Quarantine.read(dir, BUILD);
+        assertNotNull(Quarantine.matching(entries, jar, "SERVER"));
+        assertNull(Quarantine.matching(entries, jar, "CLIENT")); // a client in the same folder still loads it
+    }
+
+    @Test
     void anotherBuildsEntriesAreRetriedAndRemoved(@TempDir Path dir) throws Exception {
         Path jarFile = Files.write(Files.createDirectories(dir.resolve("mods")).resolve("tc.jar"), new byte[] {1, 2, 3});
         LegacyJar jar = jar(jarFile);

@@ -247,6 +247,26 @@ translated in place) meet through that modern object. One copy of a mod serves t
   methods with the other version's types, so the parent's calls reach its overrides, and its `super(...)` call converts its arguments.
   Calls whose descriptors hold no game types link unchanged. Each family registers its kinds of game object in `CrossVersion1710`,
   `CrossVersion1122` or `CrossVersionB173`.
+- **Native 1.21.1 mods calling a hosted legacy library.** A native mod written for a library's 1.21.1 release finds the hosted 1.12.2 or
+  1.7.10 jar's classes under the same names (legacy jars keep their package names), but every member that takes or returns a game
+  object names the old version's class (`worksWith(World, BlockPos, EnumFacing)` where the 1.21.1 release has `worksWith(Level, BlockPos,
+  Direction)`). While mods are discovered, `transform/NativeCrossCalls` lists the classes of native jars whose constant pool names a class
+  only a hosted legacy jar holds (cached per jar in `.legacyconnector/cache/native-cross-calls.txt`); a Java coremod of the loader
+  (`NativeCrossCallsCoreMod`) hands those classes, as they load, to the same rewrite as above with the modern game types as the caller's
+  own: calls become `invokedynamic` linked by `CrossCalls`, and overrides of the hosted classes get bridges in the hosted shape. The
+  modern types that convert are the ones both families register (stack, item, block, world, entity, player, NBT compound, fluid stack,
+  block entity, position, vector, box, direction, resource location, effect, hit result; block state and hand on 1.12.2 only). Not
+  covered: a library whose member names changed between the releases (the call fails at its first use, naming the member), subclasses of
+  a rewritten native class, and values typed `Object` or as a collection. Jar-in-Jar jars of native mods are scanned too, two levels
+  deep (a mod shipped as a thin jar around its real one). Some classes of a hosted jar are never matched: those in a package a native
+  jar defines itself (its own copy of the API answers), those outside the package roots of the hosted jar's own mods (a bundled copy of
+  another project's API, such as a ComputerCraft API inside a 1.12.2 jar: the native mod means that project's own release), and those
+  the game's class path already holds. A native mod registers with a library in its common setup, which on the hosted mod comes after
+  its postInit (legacy phases run in the last registry event): an API that closes registration at postInit (a driver registry) would
+  refuse it. So a hosted mod whose classes native mods call runs its postInit and loadComplete later, in `InterModEnqueueEvent`'s work
+  queue, after every mod's common setup (`core/LegacyLifecycle`; the loader names those mods in `legacyconnector.nativeCalled`). What
+  such a mod registers in postInit then comes after the registries are frozen; it is left out and counted as `late_registration`.
+  Switch: `legacyconnector.nativeCrossCalls=false`.
 - **Loading screen.** The check below reads every legacy class once, so on a first launch, or after the mod set changes, the early
   loading window shows a bar, "Checking legacy mods across versions (n/total): file". Later launches use the cache and show no bar.
 - **Which other-version mods count as loaded.** For each version, `transform/CrossVersionFit` checks every member its jars call on another

@@ -25,33 +25,63 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
     private final ResourceKey<? extends Registry<V>> key;
     private final Registry<V> fixed;
 
-    /**
-     * One wrapper per registry, as Forge had one {@code IForgeRegistry} per registry: mods compare them by identity. Placebo posts its registry events only
-     * when {@code event.getForgeRegistry() == ForgeRegistries.ITEMS}; a new wrapper per call never matched, so every registration made through those
-     * events (Apotheosis's potion items, ...) was silently skipped. The first wrapper made for a key (the {@code ForgeRegistries} constant) is the one.
-     */
-    private static final java.util.concurrent.ConcurrentHashMap<ResourceKey<?>, ForgeRegistryWrapper<?>> CANONICAL = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** The wrapper of a registry: the same object for every call with that registry's key. */
-    @SuppressWarnings("unchecked")
-    public static <V> ForgeRegistryWrapper<V> of(Registry<V> registry) {
-        java.util.Objects.requireNonNull(ForgeRegistries.ITEMS); // the ForgeRegistries constants are made first, so they are the canonical ones
-        ForgeRegistryWrapper<?> known = CANONICAL.get(registry.key());
-        if (known != null) return (ForgeRegistryWrapper<V>) known;
-        new ForgeRegistryWrapper<>(registry);
-        return (ForgeRegistryWrapper<V>) CANONICAL.get(registry.key());
-    }
-
     public ForgeRegistryWrapper(Registry<V> registry) {
         this.fixed = registry;
         this.key = registry.key();
-        CANONICAL.putIfAbsent(key, this);
     }
 
     public ForgeRegistryWrapper(ResourceKey<? extends Registry<V>> key) {
         this.fixed = null;
         this.key = key;
-        CANONICAL.putIfAbsent(key, this);
+    }
+
+    /** The one handle per game registry (seeded with the {@link ForgeRegistries} constants, so those are the handles handed out). */
+    private static final java.util.Map<ResourceKey<?>, ForgeRegistryWrapper<?>> HANDLES = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile boolean seeded;
+
+    /**
+     * The handle of a registry, as Forge 1.20.1 answered it: one object per game registry ({@code RegisterEvent.getForgeRegistry()},
+     * {@code RegistryManager.ACTIVE.getRegistry(key)} and {@code ForgeRegistries.BLOCKS} are the same object there). Libraries compare these handles by
+     * identity: one that re-posts its own per-registry event from the {@code RegisterEvent} ({@code if (event.getForgeRegistry() == ForgeRegistries.BLOCKS)
+     * post(new Register<Block>(...))}) never posted anything while each call made a new handle, and every mod built on it registered nothing (its
+     * {@code RegistryObject}s stayed unbound). A registry that is not the game's registry of its key (a world's data-driven registry, one not created yet)
+     * gets a handle of its own, as before.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <V> ForgeRegistryWrapper<V> of(Registry<V> registry) {
+        ResourceKey<?> key = registry.key();
+        Registry<?> game;
+        try {
+            game = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(key.location());
+        } catch (RuntimeException | LinkageError e) {
+            game = null;
+        }
+        if (game != registry) return new ForgeRegistryWrapper<>(registry);
+        seed();
+        ForgeRegistryWrapper<?> handle = HANDLES.computeIfAbsent(key, k -> new ForgeRegistryWrapper<>(registry));
+        // a constant built on the key answers from the game registry of that key, which is this one; a stale fixed handle (never expected) is replaced
+        if (handle.fixed != null && handle.fixed != registry) {
+            handle = new ForgeRegistryWrapper<>(registry);
+            HANDLES.put(key, handle);
+        }
+        return (ForgeRegistryWrapper<V>) handle;
+    }
+
+    /** Puts the {@link ForgeRegistries} constants in first, so {@link #of} hands those out (by key). */
+    private static void seed() {
+        if (seeded) return;
+        synchronized (HANDLES) {
+            if (seeded) return;
+            seeded = true;
+            try {
+                for (java.lang.reflect.Field f : ForgeRegistries.class.getFields()) {
+                    if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !IForgeRegistry.class.isAssignableFrom(f.getType())) continue;
+                    if (f.get(null) instanceof ForgeRegistryWrapper<?> w) HANDLES.putIfAbsent(w.key, w);
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                // ForgeRegistries cannot be built here (no game): handles are made on demand
+            }
+        }
     }
 
     @Override
@@ -83,6 +113,13 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
 
     private Registry<V> registryOrNull() {
         return mcc$registryOrNull();
+    }
+
+    /** Queues an entry for the RegisterEvent of its registry (the registry is frozen now; Forge's was open): 1.19.2's BuiltinRegistries.register. */
+    public static void defer(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+        synchronized (ForgeRegistry.DEFERRED) {
+            ForgeRegistry.DEFERRED.computeIfAbsent(registry, x -> new java.util.ArrayList<>()).add(new Object[] {id, value});
+        }
     }
 
     /** Writes the entries a mod registered directly while its registry was frozen (called from the RegisterEvent of that registry). */

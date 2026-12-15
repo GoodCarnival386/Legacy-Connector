@@ -506,7 +506,19 @@ public final class LegacyJarInspector {
         // Some released mods (including AlienEvo) use a placeholder owner such as "examplemod" for a single-mod jar.
         readForge1201Dependencies(text, mods);
         if (loader == null || !java.util.Set.of("javafml", "lowcodefml", "kotlinforforge", "kotori_scala").contains(loader) || mods.isEmpty() || mods.stream().anyMatch(d -> d.legacyId == null)) return null;
-        String evidence = forge1201Evidence(zip, text, loader);
+        // Minecraft 1.18.2 (Forge 38 to 40) and 1.19.2 (Forge 43): hosted by the same in-place chain, with forward stages B (1.18.2 to 1.19.2) and C
+        // (1.19.2 to 1.20.1) in front (Mc1182Jars, Mc1192Jars). 1.18.2 first: a wide-range 1.18.2 jar also carries 1.19.2's class markers.
+        // 1.17.1 (Forge 37, forward stage A2 in front of B) before both: its jars also carry the 1.18.2 markers of API 1.19 removed
+        // 1.16.5 (Forge 36, MCP names; forward stage A1 in front of A2) first of all: asked before 1.17.1, whose markers it does not carry
+        String evidence1165 = Mc1165Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1171 = evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1182 = evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1192 = evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence = evidence1165 != null ? "Minecraft 1.16.5, " + evidence1165 + " (hosted through the 1.20.1 chain after forward stages A1, A2, B and C)"
+                : evidence1171 != null ? "Minecraft 1.17.1, " + evidence1171 + " (hosted through the 1.20.1 chain after forward stages A2, B and C)"
+                : evidence1182 != null ? "Minecraft 1.18.2, " + evidence1182 + " (hosted through the 1.20.1 chain after forward stages B and C)"
+                : evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
+                : forge1201Evidence(zip, text, loader);
         if (evidence == null) evidence = fallbackEvidence;
         if (evidence == null) return null;
         LegacyJar jar = new LegacyJar(path);
@@ -519,6 +531,10 @@ public final class LegacyJarInspector {
             jar.mods.add(d);
         }
         jar.version = LegacyVersion.V1_20_1;
+        if (evidence1192 != null) jar.sourceVersion = LegacyVersion.V1_19_2;
+        if (evidence1182 != null) jar.sourceVersion = LegacyVersion.V1_18_2;
+        if (evidence1171 != null) jar.sourceVersion = LegacyVersion.V1_17_1;
+        if (evidence1165 != null) jar.sourceVersion = LegacyVersion.V1_16_5;
         jar.versionEvidence = evidence;
         return jar;
     }
@@ -635,6 +651,14 @@ public final class LegacyJarInspector {
             return r.find() ? r.group(1) : "";
         }
         return null;
+    }
+
+    /** The lower bound of the {@code forge} dependency range, else of {@code loaderVersion}; -1 when neither names one. */
+    private static int forgeMajor(String text) {
+        int forge = lowerBoundMajor(dependencyRange(text, "forge"));
+        if (forge >= 0) return forge;
+        var l = java.util.regex.Pattern.compile("(?m)^\\s*loaderVersion\\s*=\\s*[\"']([^\"']*)[\"']").matcher(text);
+        return l.find() ? lowerBoundMajor(l.group(1)) : -1;
     }
 
     private static int lowerBoundMajor(String range) {

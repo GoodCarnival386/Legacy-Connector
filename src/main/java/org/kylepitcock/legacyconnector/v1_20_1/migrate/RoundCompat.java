@@ -328,44 +328,18 @@ public final class RoundCompat {
                 "block.legacyconnector.banner." + hashName);
     }
 
-    /** The 1.20.1 names of the rarities the loader declared to NeoForge's enum extender ({@code <MODID>_<NAME>} there). */
-    private static final java.util.Map<net.minecraft.world.item.Rarity, String> LEGACY_RARITY_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
-
     /**
-     * {@code Rarity.create(name, color)}: the constant the loader declared for this call ({@code EnumExtensions1201}: the mod's {@code <MODID>_<NAME>}, the active
-     * mod's first, else the only extended one with that name); where there is none (a computed name), the nearest vanilla rarity stands in.
+     * {@code Rarity.create(name, color)}: the constant the jar declared to NeoForge's enum extender (see {@link EnumBind}), given Forge's colour and
+     * style (the text colour); a rarity whose name was not a constant falls back to the nearest vanilla one, reported.
      */
     public static net.minecraft.world.item.Rarity createRarity(String name, net.minecraft.ChatFormatting color) {
-        String suffix = "_" + name.toUpperCase(java.util.Locale.ROOT);
-        String active = null;
-        try {
-            active = net.neoforged.fml.ModLoadingContext.get().getActiveNamespace().toUpperCase(java.util.Locale.ROOT) + suffix;
-        } catch (RuntimeException e) {
-            // no loading context
+        net.minecraft.world.item.Rarity declared = EnumBind.declared(net.minecraft.world.item.Rarity.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "color", color);
+            EnumBind.set(declared, "styleModifier", (java.util.function.UnaryOperator<net.minecraft.network.chat.Style>) style -> style.withColor(color));
+            return declared;
         }
-        net.minecraft.world.item.Rarity found = null;
-        int matches = 0;
-        for (net.minecraft.world.item.Rarity r : net.minecraft.world.item.Rarity.values()) {
-            if (r.ordinal() < 4 || !r.name().endsWith(suffix)) continue;
-            if (r.name().equals(active)) {
-                found = r;
-                matches = 1;
-                break;
-            }
-            found = r;
-            matches++;
-        }
-        if (found != null && matches == 1) {
-            LEGACY_RARITY_NAMES.put(found, name);
-            return found;
-        }
-        return nearestRarity(color);
-    }
-
-    /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
-    public static String rarityName(net.minecraft.world.item.Rarity rarity) {
-        String legacy = LEGACY_RARITY_NAMES.get(rarity);
-        return legacy != null ? legacy : rarity.name();
+        return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(color));
     }
 
     private static net.minecraft.world.item.Rarity nearestRarity(net.minecraft.ChatFormatting color) {
@@ -595,8 +569,14 @@ public final class RoundCompat {
         return net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false);
     }
 
-    /** {@code Rarity.create(name, styleModifier)}: the colour the modifier gives a plain style picks the nearest vanilla rarity. */
+    /** {@code Rarity.create(name, styleModifier)}: the declared constant with the mod's style modifier (Forge's colour for it: black), as on Forge. */
     public static net.minecraft.world.item.Rarity createRarityStyled(String name, java.util.function.UnaryOperator<net.minecraft.network.chat.Style> modifier) {
+        net.minecraft.world.item.Rarity declared = EnumBind.declared(net.minecraft.world.item.Rarity.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "color", net.minecraft.ChatFormatting.BLACK);
+            EnumBind.set(declared, "styleModifier", modifier);
+            return declared;
+        }
         net.minecraft.network.chat.TextColor color = modifier.apply(net.minecraft.network.chat.Style.EMPTY).getColor();
         net.minecraft.ChatFormatting nearest = net.minecraft.ChatFormatting.WHITE;
         if (color != null) {
@@ -611,15 +591,26 @@ public final class RoundCompat {
                 }
             }
         }
-        return createRarity(name, nearest);
+        return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(nearest));
     }
 
-    // ---- Forge enum extension ({@code Enum.create(...)}): constants cannot be added at runtime, the nearest vanilla one stands in ----
+    // ---- Forge enum extension ({@code Enum.create(...)}): the constants the jar declared to NeoForge's enum extender, given the mod's arguments
+    // (EnumBind); without a declaration (a computed name) the nearest vanilla constant stands in, reported as an error ----
 
-    /** {@code MobCategory.create(name, key, max, friendly, persistent, despawn)}: friendly persistent mobs count as creatures, friendly ones as ambient, the rest as monsters. */
+    /** {@code MobCategory.create(name, key, max, friendly, persistent, despawn)}: the declared category with the mod's serialized name, cap and rules. */
     public static net.minecraft.world.entity.MobCategory createMobCategory(String name, String key, int max, boolean friendly, boolean persistent, int despawn) {
-        return friendly ? (persistent ? net.minecraft.world.entity.MobCategory.CREATURE : net.minecraft.world.entity.MobCategory.AMBIENT)
-                : net.minecraft.world.entity.MobCategory.MONSTER;
+        net.minecraft.world.entity.MobCategory declared = EnumBind.declared(net.minecraft.world.entity.MobCategory.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "name", key);
+            EnumBind.set(declared, "max", max);
+            EnumBind.set(declared, "isFriendly", friendly);
+            EnumBind.set(declared, "isPersistent", persistent);
+            EnumBind.set(declared, "despawnDistance", despawn);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.entity.MobCategory.class, name,
+                friendly ? (persistent ? net.minecraft.world.entity.MobCategory.CREATURE : net.minecraft.world.entity.MobCategory.AMBIENT)
+                        : net.minecraft.world.entity.MobCategory.MONSTER);
     }
 
     /** {@code SpawnPlacements.Type}-style custom placement: a placement type that asks the predicate. */
@@ -633,16 +624,71 @@ public final class RoundCompat {
     /** Placement types made with {@code SpawnPlacements.Type.create(name, ...)}: {@code Type.valueOf(name)} finds them again. */
     static final java.util.Map<String, net.minecraft.world.entity.SpawnPlacementType> CUSTOM_PLACEMENTS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** {@code Raid.RaiderType.create(name, type, waveCounts)}: the declared raider type with the mod's entity type and wave counts. */
+    @SuppressWarnings("unchecked")
     public static net.minecraft.world.entity.raid.Raid.RaiderType createRaiderType(String name, net.minecraft.world.entity.EntityType<?> type, int[] counts) {
-        return net.minecraft.world.entity.raid.Raid.RaiderType.VINDICATOR;
+        net.minecraft.world.entity.raid.Raid.RaiderType declared = EnumBind.declared(net.minecraft.world.entity.raid.Raid.RaiderType.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "entityType", type);
+            EnumBind.set(declared, "entityTypeSupplier", (java.util.function.Supplier<net.minecraft.world.entity.EntityType<?>>) () -> type);
+            EnumBind.set(declared, "spawnsPerWaveBeforeBonus", counts);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.entity.raid.Raid.RaiderType.class, name, net.minecraft.world.entity.raid.Raid.RaiderType.VINDICATOR);
     }
 
+    /** {@code PathType.create(name, malus)} ({@code BlockPathTypes} in 1.20.1): the declared path type with the mod's malus. */
     public static net.minecraft.world.level.pathfinder.PathType createPathType(String name, float malus) {
-        return malus < 0 ? net.minecraft.world.level.pathfinder.PathType.BLOCKED : net.minecraft.world.level.pathfinder.PathType.OPEN;
+        // NeoForge 1.21.1 does not let PathType be extended (no enum extension, no other hook for a new path type): the vanilla type that stands for
+        // "some other block" with the same default malus, so a mob without its own malus for it paths around it as the mod's type made it do
+        net.minecraft.world.level.pathfinder.PathType standIn = PATH_STAND_INS.get(malus);
+        if (standIn == null) {
+            standIn = net.minecraft.world.level.pathfinder.PathType.OPEN;
+            for (var t : net.minecraft.world.level.pathfinder.PathType.values()) {
+                if (Math.abs(t.getMalus() - malus) < Math.abs(standIn.getMalus() - malus)) standIn = t;
+            }
+        }
+        if (PATH_WARNED.add(name)) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.20.1").warn("Path type {} (malus {}) cannot be added in NeoForge 1.21.1; {} (malus {}) stands in for it",
+                    name, malus, standIn, standIn.getMalus());
+        }
+        return standIn;
     }
 
+    /** The vanilla path types that mean "another kind of block" for each default malus (BREACH, DAMAGE_FIRE: the only ones with theirs). */
+    private static final java.util.Map<Float, net.minecraft.world.level.pathfinder.PathType> PATH_STAND_INS = java.util.Map.of(
+            -1.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER,
+            0.0F, net.minecraft.world.level.pathfinder.PathType.OPEN,
+            4.0F, net.minecraft.world.level.pathfinder.PathType.BREACH,
+            8.0F, net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER,
+            16.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE);
+    private static final java.util.Set<String> PATH_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@code GrassColorModifier.create(constantName, serializedName, modifier)}: the declared modifier with the mod's serialized name (biome files name it)
+     * and its colour function, which {@code modifyColor} calls.
+     */
+    public static net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier createGrassColorModifier(String name, String serializedName,
+            net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.ColorModifier modifier) {
+        var declared = EnumBind.declared(net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "name", serializedName);
+            EnumBind.set(declared, "delegate", modifier);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.class, name,
+                net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.NONE);
+    }
+
+    /** {@code ItemDisplayContext.create(name, serializedName, fallback)}: the declared context with the mod's id and fallback (models without it use the fallback's transform). */
     public static net.minecraft.world.item.ItemDisplayContext createDisplayContext(String name, ResourceLocation id, net.minecraft.world.item.ItemDisplayContext parent) {
-        return parent != null ? parent : net.minecraft.world.item.ItemDisplayContext.NONE;
+        net.minecraft.world.item.ItemDisplayContext declared = EnumBind.declared(net.minecraft.world.item.ItemDisplayContext.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "name", id.toString());
+            EnumBind.set(declared, "fallback", (java.util.function.Supplier<net.minecraft.world.item.ItemDisplayContext>) () -> parent);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.item.ItemDisplayContext.class, name, parent != null ? parent : net.minecraft.world.item.ItemDisplayContext.NONE);
     }
 
     /** The (empty) feature flag varargs of a constructor 1.21.1 gave one (the constructor call keeps its other arguments). */

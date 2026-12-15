@@ -221,6 +221,34 @@ class Library1201TablesTest implements Opcodes {
     }
 
     @Test
+    void aFallbackLibrarysOwnBaseClassIsNotSwappedForANativeStandIn() {
+        String base = "com/simibubi/create/content/processing/recipe/ProcessingRecipe";
+        ClassNode recipe = new ClassNode();
+        recipe.version = Opcodes.V17;
+        recipe.access = Opcodes.ACC_PUBLIC;
+        recipe.name = "m/CrushingRecipe";
+        recipe.superName = base;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(recipe);
+        try {
+            Mc1201Tables.setFallbackRoots(Set.of("com/simibubi/create/"));
+            Mc1201Migration.apply(recipe, h);
+            assertEquals(base, recipe.superName, "the translated library's own class is the super class");
+        } finally {
+            Mc1201Tables.setFallbackRoots(Set.of());
+        }
+        ClassNode addon = new ClassNode();
+        addon.version = Opcodes.V17;
+        addon.access = Opcodes.ACC_PUBLIC;
+        addon.name = "m/AddonRecipe";
+        addon.superName = base;
+        Mc1201Hierarchy h2 = new Mc1201Hierarchy();
+        h2.add(addon);
+        Mc1201Migration.apply(addon, h2);
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyProcessingRecipe", addon.superName, "with the native build, the stand-in");
+    }
+
+    @Test
     void superRenderToBufferKeepsTheSuperCall() {
         ClassNode n = new ClassNode();
         n.version = V17;

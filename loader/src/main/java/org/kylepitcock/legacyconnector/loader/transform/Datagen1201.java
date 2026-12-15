@@ -80,6 +80,12 @@ final class Datagen1201 {
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> NAME_VERDICTS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> ROLE_VERDICTS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** A class of a vanilla or NeoForge data generation package ({@link #DATAGEN_PREFIXES}). */
+    static boolean datagenPrefix(String owner) {
+        for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
+        return false;
+    }
+
     private static boolean datagenName(String owner) {
         if (owner == null) return false;
         Boolean known = NAME_VERDICTS.get(owner);
@@ -460,35 +466,12 @@ final class Datagen1201 {
         // (Immersive Engineering's IEBlockInterfaces.BlockstateProvider, a block state interface of its block entities)
         boolean runtimeSuper = n.superName != null && (n.superName.startsWith("net/minecraft/") || n.superName.startsWith("net/minecraftforge/"))
                 && !n.superName.startsWith("net/minecraft/data/") && !n.superName.contains("/data/") && !n.superName.contains("/datagen/");
-        if (!runtimeSuper && n.interfaces != null) {
-            for (String i : n.interfaces) {
-                if (!datagenSuper(i, known, byName)) continue;
-                // another jar's interface that is datagen only by its name (Titanium's IRecipeProvider, which run-time factories and blocks implement to
-                // contribute their recipes) does not make a class with run-time methods of its own a data generator
-                if (!byName.containsKey(i) && !known.contains(i) && !DATAGEN_CLASSES.contains(i) && !i.startsWith("net/minecraft/") && runtimeMethods(n) >= 2) continue;
-                // ... nor does it make a class whose super class is a run-time class (Industrial Foregoing's IFCustomItem extends Titanium's BasicItem and
-                // implements IRecipeProvider: every item of the mod is one)
-                if (!byName.containsKey(i) && !known.contains(i) && !DATAGEN_CLASSES.contains(i) && !i.startsWith("net/minecraft/") && !i.startsWith("net/neoforged/")
-                        && n.superName != null && !n.superName.startsWith("java/") && !datagenSuper(n.superName, known, byName)) continue;
-                return true;
-            }
-        }
+        if (!runtimeSuper && n.interfaces != null) for (String i : n.interfaces) if (datagenInterface(i, known, byName)) return true;
         int dollar = n.name.lastIndexOf('$');
         // a class nested in a provider is datagen too, unless it extends a run-time game or loader class: a loot modifier kept next to the provider that
         // generates its JSON is registered and run in the game
         if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return !runtimeGameSuper(n.superName);
         return false;
-    }
-
-    /** Instance methods of the class whose descriptors name no data generation type, other than a provider's own {@code getName}/{@code run} and Object's. */
-    private static int runtimeMethods(ClassNode n) {
-        int count = 0;
-        for (MethodNode m : n.methods) {
-            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0 || m.name.startsWith("<")) continue;
-            if (Set.of("getName", "run", "toString", "hashCode", "equals").contains(m.name) || descriptorUsesDatagen(m.desc)) continue;
-            count++;
-        }
-        return count;
     }
 
     /**
@@ -520,13 +503,26 @@ final class Datagen1201 {
         return name != null && (known.contains(name) || datagenName(name));
     }
 
+    /**
+     * An interface that makes its implementors data generators: the jar's own by its verdict, the game's and the loader's data interfaces
+     * ({@code DataProvider}, the data packages), or one in a package called datagen. Another jar's interface is NOT judged by its name: a library's
+     * mixin interface for game objects can be called like a provider (Titanium's {@code IRecipeProvider}, implemented by Industrial Foregoing's
+     * blocks and conveyor upgrades, which exist at run time), and its own jar does not count it as data generation either.
+     */
+    private static boolean datagenInterface(String name, Set<String> known, Map<String, ClassNode> byName) {
+        if (name == null) return false;
+        if (byName.containsKey(name) || known.contains(name)) return known.contains(name);
+        if (DATAGEN_CLASSES.contains(name)) return true;
+        for (String p : DATAGEN_PREFIXES) if (name.startsWith(p)) return true;
+        return name.contains("/datagen/") || name.contains("/datagens/");
+    }
+
     /** A provider class turns into a shell: nothing to link, nothing to run. */
     private static void shell(ClassNode n, Set<String> jar, Set<String> datagen, java.util.function.Predicate<String> peerSuper) {
         n.signature = null;
-        // the jar's own shell interfaces stay (they have no instance methods left to implement): a type check against one still passes, as the
-        // return-type check of a lambda that builds the provider (Registrate's ProviderType: RegistrateItemModelProvider is a RegistrateProvider)
-        // (and an interface of the jar that a kept class keeps: Registrate's RegistrateProvider stays when its block-state provider is kept, and
-        // ProviderType's lambdas still return RegistrateItemModelProvider shells as RegistrateProvider)
+        // the jar's own interfaces stay (shells too, or plain mod interfaces): a lambda typed with one and returning the shell is linked when its class
+        // initialises, even if only data generation calls it (Registrate's ProviderType: RegistrateItemModelProvider as a RegistrateProvider, or
+        // LambdaConversionException in Create and every Registrate mod); interfaces of the game and of other jars go
         n.interfaces = n.interfaces == null ? new ArrayList<>() : new ArrayList<>(n.interfaces.stream().filter(jar::contains).toList());
         // static fields stay: a tag provider class doubles as the holder of the mod's TagKey constants
         List<org.objectweb.asm.tree.FieldNode> fields = new ArrayList<>();
@@ -588,23 +584,27 @@ final class Datagen1201 {
                         || d.bsmArgs.length < 3 || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl) || !(d.bsmArgs[2] instanceof Type instantiated)) continue;
                 int tag = impl.getTag();
                 if (tag == Opcodes.H_INVOKESTATIC) continue;
-                if (tag == Opcodes.H_NEWINVOKESPECIAL) {
-                    // a constructor reference to a shell whose constructor took data generation types (Provider::new handed to a generator registry as a
-                    // BiFunction of the data generator and the file helper): that constructor is gone, so the reference would fail to link where it is made
-                    if (!datagen.contains(impl.getOwner()) || !descriptorUsesDatagen(impl.getDesc())) continue;
-                } else {
-                    // the method may be the shell's own or one it inherited from a library class (Registrate's SpecialBlockStateGen.generate): the bound receiver
-                    // (the first captured value) is a shell either way, and no longer a subtype of the library class
-                    Type[] captured = Type.getArgumentTypes(d.desc);
-                    boolean shellReceiver = captured.length > 0 && captured[0].getSort() == Type.OBJECT && datagen.contains(captured[0].getInternalName());
-                    if (!datagen.contains(impl.getOwner()) && !shellReceiver) continue;
-                }
+                // a constructor reference to a shell constructor the shell dropped (its parameters are data generation types: Rechiseled's
+                // addProvider(RechiseledTextureProvider::new), linked when the mod's constructor runs) gets the stub too; a kept constructor still links
+                if (tag == Opcodes.H_NEWINVOKESPECIAL && !(datagen.contains(impl.getOwner()) && descriptorUsesDatagen(impl.getDesc()))) continue;
+                // the method may be the shell's own or one it inherited from a library class (Registrate's SpecialBlockStateGen.generate): the bound receiver
+                // (the first captured value) is a shell either way, and no longer a subtype of the library class
+                Type[] captured = Type.getArgumentTypes(d.desc);
+                boolean shellReceiver = captured.length > 0 && captured[0].getSort() == Type.OBJECT && datagen.contains(captured[0].getInternalName());
+                // an unbound reference (RegistrateBlockLootTables::dropSelf, the receiver is the interface's first parameter) to a shell, or a reference whose
+                // method a vanilla data generation class declares (1.19.2's BlockLoot, gone in 1.19.3): only data generation calls either
+                Type[] params = instantiated.getArgumentTypes();
+                boolean unboundShell = captured.length == 0 && params.length > 0 && params[0].getSort() == Type.OBJECT && datagen.contains(params[0].getInternalName());
+                boolean vanillaDatagen = datagenPrefix(impl.getOwner());
+                if (!datagen.contains(impl.getOwner()) && !shellReceiver && !unboundShell && !vanillaDatagen) continue;
                 StringBuilder desc = new StringBuilder("(");
                 for (Type t : Type.getArgumentTypes(d.desc)) desc.append(t.getDescriptor());
                 for (Type t : instantiated.getArgumentTypes()) desc.append(t.getDescriptor());
                 Type ret = instantiated.getReturnType();
                 desc.append(')').append(ret.getDescriptor());
-                MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$datagen$" + (added.size()) + "$" + impl.getName().replace("<init>", "new"),
+                // a constructor reference's implementation is named <init>, which no other method may be called (ClassFormatError)
+                String implName = tag == Opcodes.H_NEWINVOKESPECIAL ? "new" : impl.getName();
+                MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$datagen$" + (added.size()) + "$" + implName,
                         desc.toString(), null, null);
                 switch (ret.getSort()) {
                     case Type.VOID -> stub.instructions.add(new InsnNode(Opcodes.RETURN));
@@ -634,11 +634,26 @@ final class Datagen1201 {
         m.maxStack = 3;
     }
 
+    /** The class and every super class and interface of it the jar shows (the types an instance of it has). */
+    private static Set<String> selfTypes(ClassNode n, Map<String, ClassNode> byName) {
+        Set<String> out = new HashSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(n.name));
+        while (!todo.isEmpty()) {
+            String c = todo.pop();
+            if (c == null || !out.add(c)) continue;
+            ClassNode cn = byName.get(c);
+            if (cn == null) continue;
+            if (cn.superName != null) todo.push(cn.superName);
+            if (cn.interfaces != null) for (String i : cn.interfaces) todo.push(i);
+        }
+        out.add("java/lang/Object");
+        return out;
+    }
+
     /**
-     * A method of a normal class that is only reachable from data generation returns the default value, or the receiver when it is a builder step that
-     * returns its own builder: Registrate's {@code FluidBuilder.defaultLang()} only queues a language entry for data generation (it names
-     * {@code RegistrateLangProvider}), and {@code FluidBuilder.create} chains {@code .defaultLang().defaultSource()...} at run time; a null there failed every
-     * fluid of Ender IO, Create Enchantment Industry and Create Crafts & Additions.
+     * A method of a normal class that is only reachable from data generation returns the default value. An instance method that returns a type its own
+     * object has returns {@code this}: a fluent builder step that only records a datagen callback (Registrate's {@code lang(...)} and {@code setData}, which
+     * {@code defaultLang()} chains into {@code .defaultSource()}) must keep the chain going; null broke every Registrate fluid in a running game.
      */
     private static boolean emptyIfDatagen(ClassNode owner, MethodNode m, Map<String, ClassNode> byName, Set<String> datagenClasses) {
         Set<String> jar = byName.keySet();
@@ -672,7 +687,7 @@ final class Datagen1201 {
                 m.instructions.add(new InsnNode(Opcodes.DRETURN));
             }
             case Type.OBJECT, Type.ARRAY -> {
-                boolean self = (m.access & Opcodes.ACC_STATIC) == 0 && ret.getSort() == Type.OBJECT && isSelfOrSuper(owner, ret.getInternalName(), byName);
+                boolean self = (m.access & Opcodes.ACC_STATIC) == 0 && ret.getSort() == Type.OBJECT && selfTypes(owner, byName).contains(ret.getInternalName());
                 m.instructions.add(self ? new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0) : new InsnNode(Opcodes.ACONST_NULL));
                 m.instructions.add(new InsnNode(Opcodes.ARETURN));
             }
@@ -683,14 +698,6 @@ final class Datagen1201 {
         }
         m.maxStack = 2;
         return true;
-    }
-
-    /** Whether the class or one of its superclasses inside the jar is {@code type} (a builder step returning {@code this}). */
-    private static boolean isSelfOrSuper(ClassNode owner, String type, Map<String, ClassNode> byName) {
-        for (ClassNode c = owner; c != null; c = c.superName == null ? null : byName.get(c.superName)) {
-            if (c.name.equals(type) || type.equals(c.superName)) return true;
-        }
-        return false;
     }
 
     private static boolean descriptorUsesDatagen(String desc) {

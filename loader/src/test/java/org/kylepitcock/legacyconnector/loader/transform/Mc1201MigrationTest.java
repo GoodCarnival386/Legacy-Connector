@@ -519,7 +519,7 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(1, apply(c).constructors);
         apply(sub);
 
-        MethodInsnNode factory = find(m, MIGRATE + "LegacyFallingBlock", "create");
+        MethodInsnNode factory = find(m, MIGRATE + "PlainBlocks1201", "falling");
         assertNotNull(factory);
         assertEquals("(L" + props + ";)L" + falling + ";", factory.desc);
         assertNotNull(find(init, falling, "<init>"), "the subclass's super call stays");
@@ -904,6 +904,37 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(bridge, MIGRATE + "Round4Compat", "composableArray"));
         assertEquals("([" + composable + ")" + composable, find(bridge, entry.name, "compose").desc);
         verify(entry);
+    }
+
+    /**
+     * A mod's armor material interface (1.19.2) implements the vanilla methods as defaults that call its own abstract methods; the materials of other
+     * jars implement only those. The 1.21.1-shaped method the layer calls must be a default of that interface too, or every such material throws
+     * AbstractMethodError when the armor is built.
+     */
+    @Test
+    void armorMaterialInterfaceDefaultsGetTheModernDefaults() {
+        String material = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial";
+        String slot = "Lnet/minecraft/world/entity/EquipmentSlot;";
+        ClassNode itf = cls("test/GenericArmorMaterial", "java/lang/Object");
+        itf.access |= ACC_INTERFACE | ACC_ABSTRACT;
+        itf.interfaces.add(material);
+        method(itf, ACC_PUBLIC | ACC_ABSTRACT, "getDefenseForType", "(" + slot + ")I");
+        MethodNode old = method(itf, ACC_PUBLIC, "getDefenseForSlot", "(" + slot + ")I");
+        old.instructions.add(new InsnNode(ICONST_0));
+        old.instructions.add(new InsnNode(IRETURN));
+        old.maxStack = 1;
+        old.maxLocals = 2;
+        Mc1201Hierarchy h = hierarchy(itf);
+
+        Mc1201Migration.Counts c = Mc1201Migration.apply(itf, h, Mc1201Tables.forSource("1.19.2"));
+
+        assertTrue(c.bridges >= 1);
+        MethodNode modern = findDeclared(itf, "getDefenseForType", "(Lnet/minecraft/world/item/ArmorItem$Type;)I");
+        assertNotNull(modern, "the interface gets the 1.21.1-shaped default");
+        assertEquals(0, modern.access & ACC_ABSTRACT);
+        MethodInsnNode call = find(modern, itf.name, "getDefenseForSlot");
+        assertEquals(INVOKEINTERFACE, call.getOpcode());
+        verify(itf);
     }
 
     @Test
@@ -2462,6 +2493,48 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(generated, MIGRATE + "LootCompat", "keyLocation"), "the key becomes the old id");
         assertNotNull(find(generated, events.name, "onLoot"));
     }
+
+    @Test
+    void abstractOnlyInStaysWhenTheSignatureNamesAClientClass() {
+        ClassNode node = new ClassNode();
+        node.name = "mod/Config";
+        MethodNode setup = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "onClientSetup", "(Lnet/neoforged/fml/event/lifecycle/FMLClientSetupEvent;)V", null, null);
+        MethodNode factory = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getParticleFactory", "()Lnet/minecraft/client/particle/ParticleProvider;", null, null);
+        for (MethodNode m : List.of(setup, factory)) {
+            m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+            node.methods.add(m);
+        }
+        Mc1201Migration.keepAbstractOnlyInMethods(node);
+        assertTrue(setup.visibleAnnotations.isEmpty(), "no client class in the signature: the marker goes (a method reference names it on the server)");
+        assertEquals(1, factory.visibleAnnotations.size(), "a client return type: the dist cleaner must still remove the method on a server");
+    }
+
+    /** An armor material copied vanilla 1.19's {@code @OnlyIn(CLIENT) getName}; the layer reads it on the server to build the 1.21.1 material. */
+    @Test
+    void onlyInGoesFromServerSafeMethodsOfLayerStandInImplementations() {
+        ClassNode material = cls("mod/Material", "java/lang/Object");
+        material.interfaces.add("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial");
+        MethodNode name = method(material, ACC_PUBLIC, "getName", "()Ljava/lang/String;");
+        name.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("mod:steel"));
+        name.instructions.add(new InsnNode(ARETURN));
+        MethodNode render = method(material, ACC_PUBLIC, "texture", "()Ljava/lang/Object;");
+        render.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/client/Minecraft", "getInstance", "()Lnet/minecraft/client/Minecraft;", false));
+        render.instructions.add(new InsnNode(ARETURN));
+        ClassNode plain = cls("mod/Plain", "java/lang/Object");
+        MethodNode plainName = method(plain, ACC_PUBLIC, "getName", "()Ljava/lang/String;");
+        plainName.instructions.add(new InsnNode(ACONST_NULL));
+        plainName.instructions.add(new InsnNode(ARETURN));
+        for (MethodNode m : List.of(name, render, plainName)) m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+
+        Mc1201Hierarchy h = hierarchy(material, plain);
+        Mc1201Migration.keepLayerReadOnlyInMethods(material, h);
+        Mc1201Migration.keepLayerReadOnlyInMethods(plain, h);
+
+        assertTrue(name.visibleAnnotations.isEmpty(), "the layer calls getName on a dedicated server");
+        assertEquals(1, render.visibleAnnotations.size(), "code that names a client class stays client-only");
+        assertEquals(1, plainName.visibleAnnotations.size(), "a class outside the layer's stand-ins keeps its markers");
+    }
+
     /** A mod effect extending a stand-in (AttackDamageMobEffect) calls the 1.20.1 MobEffect.addAttributeModifier on itself: the MobEffect rule still applies. */
     @Test
     void callOnASubclassOfAnEffectStandInReachesTheMobEffectRule() {
@@ -2774,5 +2847,31 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(call);
         assertEquals("(Lnet/minecraft/nbt/Tag;)L" + buf + ";", call.desc);
         verify(caller);
+    }
+
+    @Test
+    void bridgeReturningARenamedStandInCastsTheSpecificResult() {
+        String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCriterionInstance";
+        String vanilla = "net/minecraft/advancements/critereon/InventoryChangeTrigger$TriggerInstance";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/ExtendedTrigger";
+        node.superName = "net/minecraft/advancements/critereon/InventoryChangeTrigger";
+        MethodNode bridge = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_BRIDGE | Opcodes.ACC_SYNTHETIC, "createInstance", "()L" + standIn + ";", null, null);
+        bridge.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        bridge.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "createInstance", "()L" + vanilla + ";", false));
+        bridge.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(bridge);
+        MethodNode plain = new MethodNode(Opcodes.ACC_PUBLIC, "other", "()L" + standIn + ";", null, null);
+        plain.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        plain.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(plain);
+        Mc1201Migration.castBridgeReturns(node);
+        Mc1201Migration.castBridgeReturns(node);   // once only
+        AbstractInsnNode beforeReturn = bridge.instructions.getLast().getPrevious();
+        assertTrue(beforeReturn instanceof TypeInsnNode t && t.getOpcode() == Opcodes.CHECKCAST && t.desc.equals(standIn));
+        assertFalse(beforeReturn.getPrevious() instanceof TypeInsnNode);
+        assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
     }
 }

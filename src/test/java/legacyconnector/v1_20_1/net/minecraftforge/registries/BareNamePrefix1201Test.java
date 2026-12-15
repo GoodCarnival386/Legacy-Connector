@@ -43,9 +43,8 @@ class BareNamePrefix1201Test {
         }
         try {
             context.setActiveContainer(container("somemod"));
-            assertEquals("somemod", ForgeRegistry.prefix());
-            context.setActiveContainer(container("neoforge"));
-            assertEquals("minecraft", ForgeRegistry.prefix(), "no mod of its own active: Forge's fallback");
+            assertEquals("somemod:potion_charm", ForgeRegistry.checkPrefix("potion_charm").toString());
+            assertEquals("other:thing", ForgeRegistry.checkPrefix("other:thing").toString(), "a full id stays as it is");
         } finally {
             context.setActiveContainer(before);
         }

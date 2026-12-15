@@ -40,7 +40,9 @@ class RecipeIdTest {
         RecipeCompat.rememberId(built, id);
         assertEquals(id, RecipeCompat.getId(built));
         // identity, not equality: another recipe with the same contents was not built with that id
-        assertNull(RecipeCompat.getId(recipe()));
+        // (null on a server; the client's placeholder id when another test of this JVM made it a client)
+        ResourceLocation other = RecipeCompat.getId(recipe());
+        org.junit.jupiter.api.Assertions.assertTrue(other == null || other.equals(RecipeCompat.UNKNOWN_ID), String.valueOf(other));
     }
 
     @Test

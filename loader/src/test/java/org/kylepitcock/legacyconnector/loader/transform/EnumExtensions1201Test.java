@@ -1,84 +1,108 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
-import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
-import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
-/** 1.20.1 {@code Rarity.create} calls with constant arguments become NeoForge enum extension entries of the jar. */
 class EnumExtensions1201Test implements Opcodes {
-    private static ClassNode creating(String cls, String... namesAndColors) {
+    private static final String ROUND = "org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat";
+    private static final String GRASS = "net/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier";
+    private static final String GRASS_DESC = "(Ljava/lang/String;Ljava/lang/String;L" + GRASS + "$ColorModifier;)L" + GRASS + ";";
+    private static final String MOB_DESC = "(Ljava/lang/String;Ljava/lang/String;IZZI)Lnet/minecraft/world/entity/MobCategory;";
+
+    private static byte[] modClass() {
         ClassNode n = new ClassNode();
         n.version = V17;
         n.access = ACC_PUBLIC;
-        n.name = cls;
+        n.name = "mod/Enums";
         n.superName = "java/lang/Object";
-        MethodNode clinit = new MethodNode(ACC_STATIC, "<clinit>", "()V", null, null);
-        for (int i = 0; i + 1 < namesAndColors.length; i += 2) {
-            clinit.instructions.add(new LdcInsnNode(namesAndColors[i]));
-            clinit.instructions.add(new FieldInsnNode(GETSTATIC, "net/minecraft/ChatFormatting", namesAndColors[i + 1], "Lnet/minecraft/ChatFormatting;"));
-            clinit.instructions.add(new MethodInsnNode(INVOKESTATIC, EnumExtensions1201.RARITY, "create", EnumExtensions1201.RARITY_CREATE_DESC, false));
-            clinit.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
-        }
-        clinit.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
-        n.methods.add(clinit);
-        return n;
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "<clinit>", "()V", null, null);
+        m.visitLdcInsn("ENCHANTED_FOREST");
+        m.visitLdcInsn("mymod:enchanted_forest");
+        m.visitInsn(ACONST_NULL);
+        m.visitMethodInsn(INVOKESTATIC, ROUND, "createGrassColorModifier", GRASS_DESC, false);
+        m.visitInsn(POP);
+        m.visitLdcInsn("MYMOD_FAIRIES");
+        m.visitLdcInsn("fairies");          // not prefixed by the mod id: a placeholder name, the helper sets "fairies" at run time
+        m.visitIntInsn(BIPUSH, 10);
+        m.visitInsn(ICONST_1);
+        m.visitInsn(ICONST_0);
+        m.visitIntInsn(SIPUSH, 128);
+        m.visitMethodInsn(INVOKESTATIC, ROUND, "createMobCategory", MOB_DESC, false);
+        m.visitInsn(POP);
+        m.visitVarInsn(ALOAD, 0);           // computed name: not declared
+        m.visitLdcInsn("x");
+        m.visitInsn(ACONST_NULL);
+        m.visitMethodInsn(INVOKESTATIC, ROUND, "createGrassColorModifier", GRASS_DESC, false);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        m.visitMaxs(6, 1);
+        n.methods.add(m);
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        return w.toByteArray();
     }
 
     @Test
-    void constantRaritiesAreDeclaredWithTheModPrefix() {
-        EnumExtensions1201.Found f = EnumExtensions1201.scan(List.of(creating("m/core/ModuleCore", "PITY", "GREEN", "SIMPLE", "AQUA", "PITY", "GREEN")));
-        assertEquals(2, f.rarities().size(), "one constant per name");
-        assertEquals("m/core/LcEnumExtensions", EnumExtensions1201.holderClass(f));
+    void createCallsBecomeDeclaredConstantsAndTheCallNamesTheDeclaredField() {
+        Map<String, byte[]> classes = new LinkedHashMap<>(Map.of("mod/Enums.class", modClass()));
+        Map<String, byte[]> resources = new LinkedHashMap<>();
+        resources.put("META-INF/neoforge.mods.toml", "modLoader=\"javafml\"\nloaderVersion=\"[1,)\"\n[[mods]]\nmodId=\"mymod\"\nversion=\"1\"\n".getBytes(StandardCharsets.UTF_8));
 
-        JsonObject json = JsonParser.parseString(EnumExtensions1201.json("mymod", f)).getAsJsonObject();
-        var entries = json.getAsJsonArray("entries");
-        assertEquals(2, entries.size());
-        JsonObject first = entries.get(0).getAsJsonObject();
-        assertEquals("net/minecraft/world/item/Rarity", first.get("enum").getAsString());
-        assertEquals("MYMOD_PITY", first.get("name").getAsString());
-        assertEquals("(ILjava/lang/String;Lnet/minecraft/ChatFormatting;)V", first.get("constructor").getAsString());
-        assertEquals("m/core/LcEnumExtensions", first.getAsJsonObject("parameters").get("class").getAsString());
-        assertEquals("R0", first.getAsJsonObject("parameters").get("field").getAsString());
+        EnumExtensions1201.Result r = EnumExtensions1201.apply(classes, resources);
 
-        ClassNode holder = new ClassNode();
-        new ClassReader(EnumExtensions1201.holder("mymod", f)).accept(holder, 0);
-        assertEquals(2, holder.fields.size());
-        assertEquals("Lnet/neoforged/fml/common/asm/enumextension/EnumProxy;", holder.fields.get(0).desc);
-        boolean namespaced = false;
-        for (var in : holder.methods.get(0).instructions) if (in instanceof LdcInsnNode l && "mymod:pity".equals(l.cst)) namespaced = true;
-        assertTrue(namespaced, "the name argument carries the mod id (NeoForge's @NamedEnum rule)");
+        assertEquals(2, r.entries.size());
+        assertEquals(1, r.unresolved.size(), r.unresolved.toString());
+        String toml = new String(resources.get("META-INF/neoforge.mods.toml"), StandardCharsets.UTF_8);
+        assertTrue(toml.contains("[[mods]]\nenumExtensions=\"" + EnumExtensions1201.RESOURCE + "\""), toml);
+        JsonArray entries = JsonParser.parseString(new String(resources.get(EnumExtensions1201.RESOURCE), StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonArray("entries");
+        JsonObject grass = entries.get(0).getAsJsonObject();
+        assertEquals(GRASS, grass.get("enum").getAsString(), "FML takes the internal name (EnumPrototype.isValidClassDescriptor splits on / and checks identifiers)");
+        assertEquals("MYMOD_ENCHANTED_FOREST", grass.get("name").getAsString());
+        assertEquals("mymod:enchanted_forest", grass.getAsJsonArray("parameters").get(0).getAsString(), "the mod's own serialized name, prefixed already");
+        assertTrue(grass.getAsJsonArray("parameters").get(1).isJsonNull());
+        JsonObject mob = entries.get(1).getAsJsonObject();
+        assertEquals("MYMOD_FAIRIES", mob.get("name").getAsString(), "a name that starts with the mod id stays");
+        assertEquals("mymod:mymod_fairies", mob.getAsJsonArray("parameters").get(0).getAsString());
+        assertEquals("(Ljava/lang/String;IZZI)V", mob.get("constructor").getAsString());
+
+        ClassNode out = new ClassNode();
+        new ClassReader(classes.get("mod/Enums.class")).accept(out, 0);
+        List<Object> constants = new ArrayList<>();
+        for (AbstractInsnNode in : out.methods.get(0).instructions) if (in instanceof LdcInsnNode l) constants.add(l.cst);
+        assertTrue(constants.contains("MYMOD_ENCHANTED_FOREST"), "the call asks for the declared field: " + constants);
+        assertFalse(constants.contains("ENCHANTED_FOREST"));
     }
 
     @Test
-    void aComputedNameIsNotDeclared() {
-        ClassNode n = creating("m/A");
-        MethodNode m = n.methods.get(0);
-        m.instructions.clear();
-        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
-        m.instructions.add(new FieldInsnNode(GETSTATIC, "net/minecraft/ChatFormatting", "RED", "Lnet/minecraft/ChatFormatting;"));
-        m.instructions.add(new MethodInsnNode(INVOKESTATIC, EnumExtensions1201.RARITY, "create", EnumExtensions1201.RARITY_CREATE_DESC, false));
-        assertTrue(EnumExtensions1201.scan(List.of(n)).isEmpty());
+    void fieldNamesFollowNeoForgesPrefixRule() {
+        assertEquals("TWILIGHTFOREST_ENCHANTED", EnumExtensions1201.fieldName("twilightforest", "ENCHANTED"));
+        assertEquals("TwilightForest_X", EnumExtensions1201.fieldName("twilightforest", "TwilightForest_X"));
+        assertEquals("MY_MOD_A_B", EnumExtensions1201.fieldName("my_mod", "A-B"));
     }
 
     @Test
-    void theTomlDeclaresTheFileInTheFirstModEntry() {
-        String toml = "modLoader=\"javafml\"\n[[mods]]\nmodId=\"mymod\"\nversion=\"1\"\n[[dependencies.mymod]]\nmodId=\"neoforge\"\n";
-        assertEquals("mymod", EnumExtensions1201.firstModId(toml));
-        String out = EnumExtensions1201.declare(toml);
-        assertTrue(out.contains("modId=\"mymod\"\nenumExtensions=\"" + EnumExtensions1201.RESOURCE + "\"\nversion"), out);
-        assertEquals(1, out.split("enumExtensions").length - 1);
-        assertNull(EnumExtensions1201.firstModId("modLoader=\"javafml\"\n"));
+    void aJarWithoutCreateCallsIsLeftAlone() {
+        Map<String, byte[]> resources = new LinkedHashMap<>(Map.of("META-INF/neoforge.mods.toml", "[[mods]]\nmodId=\"a\"\n".getBytes(StandardCharsets.UTF_8)));
+        assertTrue(EnumExtensions1201.apply(new LinkedHashMap<>(), resources).entries.isEmpty());
+        assertFalse(resources.containsKey(EnumExtensions1201.RESOURCE));
     }
 }

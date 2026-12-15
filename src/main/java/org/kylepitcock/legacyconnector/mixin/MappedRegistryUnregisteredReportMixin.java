@@ -48,6 +48,16 @@ public abstract class MappedRegistryUnregisteredReportMixin {
         if (!dropped.isEmpty())
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").warn("Registry {}: {} object(s) a side-by-side library copy built and never registered are dropped: {}",
                     key.location(), dropped.size(), dropped);
+        // objects a failed supplier was building when a plain stand-in took its id (ForgeApi1201.standIn): the failure is already reported
+        int orphans = pending.size();
+        // and objects of mods that failed and were contained: their later registration never ran
+        java.util.Set<String> failedMods = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.failed().keySet();
+        pending.keySet().removeIf(v -> org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.orphan(v)
+                || org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.ofFailedMod(v, failedMods));
+        orphans -= pending.size();
+        if (orphans > 0)
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn(
+                    "Registry {}: {} object(s) of entries replaced by a stand-in or of mods that failed to load are dropped", key.location(), orphans);
         if (pending.isEmpty()) return;
         // objects of a translated 1.20.1 mod whose registration failed and was contained: put on that mod instead of failing every mod's start
         java.util.Set<Object> contained = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containUnregistered(key.location().toString(), pending.keySet());
@@ -60,7 +70,8 @@ public abstract class MappedRegistryUnregisteredReportMixin {
         java.util.List<String> names = new java.util.ArrayList<>();
         for (Object value : pending.keySet()) {
             if (names.size() >= 20) break;
-            names.add(value == null ? "null" : value.getClass().getName() + " (" + value + ")");
+            names.add(value == null ? "null" : value.getClass().getName() + " (" + value + ", built by "
+                    + org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.describe(value) + ")");
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").error("Registry {} freezes with {} object(s) built and never registered: {}", key.location(), pending.size(), names);
     }

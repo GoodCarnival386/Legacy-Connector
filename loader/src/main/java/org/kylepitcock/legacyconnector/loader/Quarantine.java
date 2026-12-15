@@ -80,6 +80,20 @@ public final class Quarantine {
         return out;
     }
 
+    /** Prefix of a reason written by a dedicated server for a mod that needs client classes to load (run time {@code Quarantine.clientOnlyReason}). */
+    public static final String CLIENT_ONLY = "client-only: ";
+
+    /** A client-only entry applies on a dedicated server only: a client in the same folder loads the mod. */
+    public static boolean appliesHere(Entry e, String side) {
+        return !e.reason().startsWith(CLIENT_ONLY) || "SERVER".equals(side);
+    }
+
+    /** The entry that applies to this jar (same mod id, file name, size and modification time) on this side, or null. */
+    public static Entry matching(Map<String, Entry> entries, LegacyJar jar, String side) {
+        Entry e = matching(entries, jar);
+        return e != null && appliesHere(e, side) ? e : null;
+    }
+
     /** A row of the current format, or null (an older format without the modification time and build, or a hand-edited line that does not parse). */
     private static Entry parse(String[] p) {
         if (p.length < 5) return null;
