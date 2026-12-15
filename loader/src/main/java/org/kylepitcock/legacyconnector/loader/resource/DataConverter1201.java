@@ -2158,8 +2158,21 @@ public final class DataConverter1201 {
 
     // ---- dimension types -----------------------------------------------------------------------------------------------------------
 
-    /** 1.21 requires the monster spawn light fields of a dimension type. */
+    /**
+     * 1.21 requires the monster spawn light fields of a dimension type. A 1.16/1.17 dimension type has no height (the world was 256 blocks from y 0,
+     * the default 1.18 kept for it) and names its infiniburn tag without the {@code #} 1.18 made mandatory.
+     */
     private static void dimensionType(JsonObject o, Ctx c) {
+        if (!o.has("height") && !o.has("min_y")) {
+            o.addProperty("min_y", 0);
+            o.addProperty("height", 256);
+            if (!o.has("logical_height")) o.addProperty("logical_height", 256);
+            c.hit("dimension_type");
+        }
+        if (o.get("infiniburn") instanceof JsonPrimitive p && p.isString() && !p.getAsString().startsWith("#")) {
+            o.addProperty("infiniburn", "#" + p.getAsString());
+            c.hit("dimension_type");
+        }
         if (!o.has("monster_spawn_light_level")) {
             JsonObject light = new JsonObject();
             light.addProperty("type", "minecraft:uniform");
