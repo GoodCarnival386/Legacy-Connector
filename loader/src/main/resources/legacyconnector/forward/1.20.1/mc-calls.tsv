@@ -1536,3 +1536,5 @@ net/minecraft/world/level/block/FallingBlock	<init>	(Lnet/minecraft/world/level/
 java/lang/Class	getAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	ModAnnotationCompat	getAnnotation	(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
 java/lang/Class	getDeclaredAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	ModAnnotationCompat	getDeclaredAnnotation	(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
 java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isAnnotationPresent	(Ljava/lang/Class;Ljava/lang/Class;)Z
+# WolfModel.createBodyLayer() is gone in 1.21.1 (createMeshDefinition(CubeDeformation)); the helper builds the same 64x32 layer
+net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/model/geom/builders/LayerDefinition;	ClientCompat	wolfBodyLayer

@@ -364,4 +364,10 @@ public final class ClientCompat {
         return new net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent(
                 net.neoforged.neoforge.client.ClientHooks.makeSpriteSourceTypesMap()).register(location, mapCodec);
     }
+
+    /** WolfModel.createBodyLayer() of 1.20.1: 1.21.1 builds the wolf layer from createMeshDefinition(CubeDeformation.NONE), 64x32, as LayerDefinitions does. */
+    public static net.minecraft.client.model.geom.builders.LayerDefinition wolfBodyLayer() {
+        return net.minecraft.client.model.geom.builders.LayerDefinition.create(
+                net.minecraft.client.model.WolfModel.createMeshDefinition(net.minecraft.client.model.geom.builders.CubeDeformation.NONE), 64, 32);
+    }
 }
