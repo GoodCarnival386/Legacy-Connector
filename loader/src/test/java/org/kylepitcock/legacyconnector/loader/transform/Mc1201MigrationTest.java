@@ -794,6 +794,22 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(L" + opts + ";Z)V", set.desc);
     }
 
+    /** {@code manager.byName = new HashMap<>(manager.byName)}: the field still exists in 1.21.1 but holds holders, so 1.20.1 code goes through the recipe view. */
+    @Test
+    void recipeManagerByNameGoesThroughTheRecipeView() {
+        String manager = "net/minecraft/world/item/crafting/RecipeManager";
+        ClassNode c = cls("test/Mod", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "mutable", "(L" + manager + ";)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, manager, "byName", "Ljava/util/Map;"));
+        m.instructions.add(new FieldInsnNode(PUTFIELD, manager, "byName", "Ljava/util/Map;"));
+        m.instructions.add(new InsnNode(RETURN));
+        assertEquals(2, apply(c).fields);
+        assertEquals("(L" + manager + ";)Ljava/util/Map;", find(m, MIGRATE + "RecipeMaps1201", "byNameView").desc);
+        assertEquals("(L" + manager + ";Ljava/util/Map;)V", find(m, MIGRATE + "RecipeMaps1201", "setByName").desc);
+    }
+
     @Test
     void cauldronMapFieldIsUnwrappedAndRecipeRemainderIsConverted() {
         ClassNode c = cls("test/Mod", "java/lang/Object");
