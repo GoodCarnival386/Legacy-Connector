@@ -51,6 +51,8 @@ final class Datagen1201 {
         final Set<String> kept = new java.util.TreeSet<>();
         /** The classes made shells. */
         final Set<String> shells = new HashSet<>();
+        /** Methods emptied as data generation code ({@code owner.name+desc}). */
+        final Set<String> emptied = new HashSet<>();
 
         @Override
         public String toString() {
@@ -164,6 +166,7 @@ final class Datagen1201 {
         Set<String> datagen = keep.isEmpty() ? candidates : datagenClasses(nodes, byName, keep);
         stats.kept.addAll(keep);
         stats.shells.addAll(datagen);
+        Set<String> spared = keep.isEmpty() ? Set.of() : sparedMethods(nodes, byName, keep, datagen);
         VIEW.set(new JarView(byName.keySet(), datagen));
         try {
         for (ClassNode n : nodes) {
@@ -172,7 +175,14 @@ final class Datagen1201 {
                 stats.classes++;
             }
             // the code of a kept class, and of the classes nested in it, runs: it stays as written (references to shells are still retargeted)
-            if (!keptOrNested(n.name, keep)) for (MethodNode m : n.methods) if (emptyIfDatagen(n, m, byName, datagen)) stats.methods++;
+            if (!keptOrNested(n.name, keep)) for (MethodNode m : n.methods) {
+                // a method the kept code calls (directly or through other such methods) runs too
+                if (spared.contains(n.name + "." + m.name + m.desc)) continue;
+                if (emptyIfDatagen(n, m, byName, datagen)) {
+                    stats.methods++;
+                    stats.emptied.add(n.name + "." + m.name + m.desc);
+                }
+            }
             if (!datagen.contains(n.name)) stats.methods += retargetShellReferences(n, datagen);
             if (!datagen.contains(n.name) && !keptOrNested(n.name, keep)) {
                 // abstract methods that only datagen implementations override
@@ -249,6 +259,36 @@ final class Datagen1201 {
      * {@code RuntimeBlockStateProvider} hands {@code RuntimeExistingFileHelper.INSTANCE} to its super constructor). {@code external}, when not null, also
      * collects data generation classes of other jars (by name) that the kept code uses.
      */
+    /**
+     * The methods of the jar's classes that are not shells which the kept classes' code calls, and the methods those call in turn ({@code owner.name+desc},
+     * at the class that declares them). They are not emptied: LibX's kept tag provider base reads {@code DatagenContext.output()}, which looks like data
+     * generation code by its types.
+     */
+    static Set<String> sparedMethods(List<ClassNode> nodes, Map<String, ClassNode> byName, Set<String> keep, Set<String> shells) {
+        Set<String> spared = new HashSet<>();
+        java.util.ArrayDeque<MethodNode> todo = new java.util.ArrayDeque<>();
+        for (ClassNode n : nodes) if (keptOrNested(n.name, keep)) todo.addAll(n.methods);
+        while (!todo.isEmpty()) {
+            MethodNode m = todo.poll();
+            if (m.instructions == null) continue;
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
+                for (String owner = mi.owner; owner != null; ) {
+                    ClassNode c = byName.get(owner);
+                    if (c == null || shells.contains(owner) || keptOrNested(owner, keep)) break;
+                    MethodNode found = null;
+                    for (MethodNode x : c.methods) if (x.name.equals(mi.name) && x.desc.equals(mi.desc)) found = x;
+                    if (found != null) {
+                        if (spared.add(owner + "." + mi.name + mi.desc)) todo.add(found);
+                        break;
+                    }
+                    owner = c.superName;
+                }
+            }
+        }
+        return spared;
+    }
+
     private static Set<String> expandKept(Set<String> keep, Map<String, ClassNode> byName, Set<String> candidates, Set<String> external) {
         Set<String> out = superClosure(keep, byName, candidates);
         boolean changed = true;
@@ -485,7 +525,9 @@ final class Datagen1201 {
         n.signature = null;
         // the jar's own shell interfaces stay (they have no instance methods left to implement): a type check against one still passes, as the
         // return-type check of a lambda that builds the provider (Registrate's ProviderType: RegistrateItemModelProvider is a RegistrateProvider)
-        n.interfaces = n.interfaces == null ? new ArrayList<>() : new ArrayList<>(n.interfaces.stream().filter(datagen::contains).toList());
+        // (and an interface of the jar that a kept class keeps: Registrate's RegistrateProvider stays when its block-state provider is kept, and
+        // ProviderType's lambdas still return RegistrateItemModelProvider shells as RegistrateProvider)
+        n.interfaces = n.interfaces == null ? new ArrayList<>() : new ArrayList<>(n.interfaces.stream().filter(jar::contains).toList());
         // static fields stay: a tag provider class doubles as the holder of the mod's TagKey constants
         List<org.objectweb.asm.tree.FieldNode> fields = new ArrayList<>();
         for (org.objectweb.asm.tree.FieldNode f : n.fields) if ((f.access & Opcodes.ACC_STATIC) != 0) fields.add(f);

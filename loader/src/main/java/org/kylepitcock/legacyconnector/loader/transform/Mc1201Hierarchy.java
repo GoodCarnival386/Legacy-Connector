@@ -275,6 +275,30 @@ public final class Mc1201Hierarchy {
         return STAND_IN_SUPERS.get(name);
     }
 
+    private static volatile Set<String> mcInterfaces;
+
+    /**
+     * Whether {@code name} is an interface: from the class itself for the jar's and the other legacy jars' classes and the native libraries; for
+     * Minecraft and NeoForge, whether some class of their tree implements it (the tree has no access flags). Null when nothing here knows the class.
+     */
+    public Boolean isInterface(String name) {
+        ClassNode n = mod.get(name);
+        if (n != null) return (n.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+        var p = peers.get(name);
+        if (p != null && !mc().containsKey(name)) return (p.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+        if (mc().containsKey(name)) {
+            Set<String> i = mcInterfaces;
+            if (i == null) {
+                Set<String> all = new HashSet<>();
+                for (McClass c : mc().values()) if (c.interfaces() != null) all.addAll(java.util.Arrays.asList(c.interfaces()));
+                mcInterfaces = i = all;
+            }
+            return i.contains(name);
+        }
+        NativeClasses1201.Info info = NativeClasses1201.info(name);
+        return info == null ? null : info.isInterface();
+    }
+
     /** True for a class of the jar being translated, of another translated jar of the set, or of Minecraft/NeoForge. */
     public boolean knows(String name) {
         return mod.containsKey(name) || mc().containsKey(name) || peers.containsKey(name);

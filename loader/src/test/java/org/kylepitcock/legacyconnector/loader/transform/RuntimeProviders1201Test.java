@@ -278,4 +278,49 @@ class RuntimeProviders1201Test implements Opcodes {
         assertTrue(stats.kept.contains(helper.name), stats.kept.toString());
         assertEquals("net/neoforged/neoforge/common/data/ExistingFileHelper", helper.superName, "not a shell");
     }
+
+    @Test
+    void aShellKeepsAnInterfaceOfItsJarThatAKeptClassKeeps() {
+        // Registrate: RegistrateBlockstateProvider (kept) and RegistrateItemModelProvider (a shell) both implement RegistrateProvider, which ProviderType's
+        // lambdas return them as
+        ClassNode iface = cls("reg/providers/RegistrateProvider", "java/lang/Object");
+        iface.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        iface.interfaces.add("net/minecraft/data/DataProvider");
+        ClassNode kept = provider("reg/providers/RegistrateBlockstateProvider", BSP);
+        kept.interfaces.add(iface.name);
+        ClassNode items = provider("reg/providers/RegistrateItemModelProvider", "net/neoforged/neoforge/client/model/generators/ItemModelProvider");
+        items.interfaces.add(iface.name);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(iface, kept, items), s -> false, kept.name::equals);
+
+        assertTrue(stats.kept.contains(iface.name), stats.kept.toString());
+        assertTrue(stats.shells.contains(items.name));
+        assertEquals(List.of(iface.name), items.interfaces, "the shell still implements it");
+    }
+
+    @Test
+    void methodsThatKeptCodeCallsAreNotEmptied() {
+        // LibX: a kept tag provider base reads DatagenContext.output(), a method whose types look like data generation
+        ClassNode context = cls("lib/DatagenContext", "java/lang/Object");
+        MethodNode output = new MethodNode(ACC_PUBLIC, "output", "()Lnet/minecraft/data/PackOutput;", null, null);
+        output.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        output.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        context.methods.add(output);
+        MethodNode unused = new MethodNode(ACC_PUBLIC, "unused", "()Lnet/minecraft/data/PackOutput;", null, null);
+        unused.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        unused.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        context.methods.add(unused);
+        ClassNode kept = provider("lib/CommonTagsProviderBase", BSP);
+        MethodNode use = new MethodNode(ACC_PUBLIC, "use", "(Llib/DatagenContext;)V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, context.name, "output", "()Lnet/minecraft/data/PackOutput;", false));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        kept.methods.add(use);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(context, kept), s -> false, kept.name::equals);
+
+        assertFalse(stats.emptied.contains("lib/DatagenContext.output()Lnet/minecraft/data/PackOutput;"), stats.emptied.toString());
+        assertTrue(stats.emptied.contains("lib/DatagenContext.unused()Lnet/minecraft/data/PackOutput;"), stats.emptied.toString());
+    }
 }

@@ -1318,6 +1318,22 @@ public final class Forge1201Transformer {
             result.softSymbols.add(e.getKey());
         }
         result.softLinked += keptMethodsEmptied.size();
+        if (!datagen.kept.isEmpty()) {
+            // the kept classes as written must not reach what the pass still took away, and must verify (KeptCheck1201)
+            Map<String, byte[]> written = new java.util.HashMap<>();
+            for (var e : outClasses.entrySet()) if (e.getKey().endsWith(".class")) written.put(e.getKey().substring(0, e.getKey().length() - 6), e.getValue());
+            Map<String, ClassNode> shellNodes = new java.util.HashMap<>();
+            for (ClassNode node : nodes) if (datagen.shells.contains(node.name)) shellNodes.put(node.name, node);
+            Set<String> emptiedAll = new HashSet<>(datagen.emptied);
+            emptiedAll.addAll(keptMethodsEmptied.keySet());
+            try {
+                List<String> findings = KeptCheck1201.check(written, datagen.kept, shellNodes, emptiedAll, RuntimeProviders1201::shellElsewhere, hierarchy);
+                result.notes.addAll(findings.stream().limit(40).toList());
+                if (findings.size() > 40) result.notes.add("Kept-code check: " + (findings.size() - 40) + " more finding(s)");
+            } catch (RuntimeException ex) {
+                result.notes.add("Kept-code check failed: " + ex);
+            }
+        }
         if (crafttweakerNativeMethods > 0) result.notes.add("CraftTweaker @NativeMethod parameters (classes in 1.20.1, @MethodParameter in 1.21.1) converted in " + crafttweakerNativeMethods + " class(es)");
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;

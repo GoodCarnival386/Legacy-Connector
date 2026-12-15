@@ -2271,7 +2271,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         private final List<LegacyJar> legacy;
         private final List<LibraryBridges.Bridge> bridges;
         private final Path dir;
-        private volatile Set<String> kept;
+        private volatile org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.Index kept;
 
         RuntimeProviderIndex(LegacyJarTransformer transformer, List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges, Path dir) {
             this.transformer = transformer;
@@ -2280,8 +2280,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             this.dir = dir;
         }
 
-        Set<String> kept() {
-            Set<String> k = kept;
+        org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.Index kept() {
+            var k = kept;
             if (k != null) return k;
             synchronized (this) {
                 if (kept != null) return kept;
@@ -2316,7 +2316,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
                 Set<String> out = org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.closure(all);
                 if (!out.isEmpty()) LOG.info("Legacy Connector: {} data generation class(es) are built at run time (with their super classes) and keep their code", out.size());
-                return kept = out;
+                return kept = new org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.Index(out,
+                        org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.candidates(all));
             }
         }
     }

@@ -22,11 +22,25 @@ import java.util.function.Supplier;
 public final class RuntimeProviders1201 {
     private RuntimeProviders1201() {}
 
-    private static volatile Supplier<Set<String>> index;
+    /** The mod set's answer: the kept classes, and every data generation class of the set (an {@code S} fact). */
+    public record Index(Set<String> kept, Set<String> candidates) {}
+
+    private static volatile Supplier<Index> index;
 
     /** The mod set's index (built lazily from every jar's facts); null leaves every provider shelled unless its own jar builds it. */
-    public static void setIndex(Supplier<Set<String>> kept) {
-        index = kept;
+    public static void setIndex(Supplier<Index> set) {
+        index = set;
+    }
+
+    /**
+     * Whether a class of another jar is a shell in its own translation: a data generation class there that the mod set does not keep. For the kept-code
+     * report only ({@link KeptCheck1201}), not recorded as a dependency.
+     */
+    static boolean shellElsewhere(String name) {
+        Supplier<Index> s = index;
+        if (s == null) return false;
+        Index i = s.get();
+        return i != null && i.candidates().contains(name) && !i.kept().contains(name);
     }
 
     /** Whether the mod set keeps this data generation class (recorded as a dependency of the translation that asks). */
@@ -37,15 +51,22 @@ public final class RuntimeProviders1201 {
     }
 
     private static boolean known(String name) {
-        Supplier<Set<String>> s = index;
+        Supplier<Index> s = index;
         if (s == null) return false;
-        Set<String> k = s.get();
-        return k != null && k.contains(name);
+        Index i = s.get();
+        return i != null && i.kept().contains(name);
     }
 
     /** The current answer to a recorded {@code runtime-provider} question. */
     public static String answer(String name) {
         return String.valueOf(known(name));
+    }
+
+    /** The data generation classes of the set (the {@code S} facts). */
+    public static Set<String> candidates(Collection<List<String>> factsPerJar) {
+        Set<String> out = new HashSet<>();
+        for (List<String> facts : factsPerJar) for (String line : facts) if (line.startsWith("S ")) out.add(line.split(" ")[1]);
+        return out;
     }
 
     /** The classes to keep: every {@code N} class, and the supertypes reachable from it through the {@code S} facts of all jars. */
