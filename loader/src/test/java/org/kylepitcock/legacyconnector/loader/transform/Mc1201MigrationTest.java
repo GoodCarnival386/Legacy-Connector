@@ -282,6 +282,39 @@ class Mc1201MigrationTest implements Opcodes {
         }
     }
 
+    /**
+     * The 1.20.1 GeckoLib translated and hosted itself (no native build): its own CoreGeoBone is an interface of the mod set, so the default method's calls
+     * and method references stay interface ones ("Found interface CoreGeoBone, but class was expected" failed the first resource reload).
+     */
+    @Test
+    void theLibrarysOwnInterfaceKeepsItsInterfaceCallsWhenTheLibraryIsHostedItself() {
+        String bone = "software/bernie/geckolib/core/animatable/model/CoreGeoBone";
+        ClassNode itf = cls(bone, "java/lang/Object");
+        itf.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        method(itf, ACC_PUBLIC | ACC_ABSTRACT, "setRotX", "(F)V").instructions = new org.objectweb.asm.tree.InsnList();
+        MethodNode update = method(itf, ACC_PUBLIC, "updateRotation", "(F)V");
+        update.instructions.add(new VarInsnNode(ALOAD, 0));
+        update.instructions.add(new VarInsnNode(FLOAD, 1));
+        MethodInsnNode call = new MethodInsnNode(INVOKEINTERFACE, bone, "setRotX", "(F)V", true);
+        update.instructions.add(call);
+        update.instructions.add(new InsnNode(RETURN));
+        ClassNode user = cls("software/bernie/geckolib/Users", "java/lang/Object");
+        MethodNode make = method(user, ACC_STATIC, "make", "()Ljava/util/function/Consumer;");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", LMF_DESC, false);
+        InvokeDynamicInsnNode ref = new InvokeDynamicInsnNode("accept", make.desc, bootstrap, Type.getMethodType("(Ljava/lang/Object;)V"),
+                new Handle(H_INVOKEINTERFACE, bone, "resetStateChanges", "()V", true), Type.getMethodType("(L" + bone + ";)V"));
+        make.instructions.add(ref);
+        make.instructions.add(new InsnNode(ARETURN));
+
+        apply(itf, user);
+
+        assertEquals(INVOKEINTERFACE, call.getOpcode());
+        assertTrue(call.itf);
+        Handle out = (Handle) ref.bsmArgs[1];
+        assertEquals(H_INVOKEINTERFACE, out.getTag());
+        assertTrue(out.isInterface());
+    }
+
     @Test
     void methodReferenceOnAClassThatIsStillAnInterfaceStaysAnInterfaceHandle() {
         Handle out = migratedImplHandle(new Handle(H_INVOKEINTERFACE, "java/util/List", "clear", "()V", true), "(Ljava/util/List;)V");
