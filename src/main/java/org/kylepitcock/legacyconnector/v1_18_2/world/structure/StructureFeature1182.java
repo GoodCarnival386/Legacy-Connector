@@ -27,6 +27,19 @@ public class StructureFeature1182<C extends FeatureConfiguration> implements Str
     /** 1.18.2's {@code StructureFeature.STEP}: the generation step of each structure feature (mods put theirs in it). */
     public static final Map<StructureFeature1182<?>, GenerationStep.Decoration> STEP = new ConcurrentHashMap<>();
 
+    /**
+     * 1.18.2's vanilla jigsaw features, for mods that configure them with their own pools (a village of the mod's houses). They are structure types
+     * of the layer ({@code legacyconnector:village_1182}, ...; {@link Structures1182#install}) with 1.18.2's start height and assembly parameters.
+     */
+    public static final StructureFeature1182<JigsawConfiguration1182> VILLAGE = jigsaw(0, true, true);
+    public static final StructureFeature1182<JigsawConfiguration1182> PILLAGER_OUTPOST = jigsaw(0, false, true);
+    public static final StructureFeature1182<JigsawConfiguration1182> BASTION_REMNANT = jigsaw(33, false, false);
+
+    private static StructureFeature1182<JigsawConfiguration1182> jigsaw(int startY, boolean expansionHack, boolean projectToHeightmap) {
+        return new StructureFeature1182<>(JigsawConfiguration1182.CODEC, context -> JigsawPlacement1182.addPieces(context, null,
+                new net.minecraft.core.BlockPos(context.chunkPos().getMinBlockX(), startY, context.chunkPos().getMinBlockZ()), expansionHack, projectToHeightmap));
+    }
+
     private final PieceGeneratorSupplier1182<C> pieceGenerator;
     private final PostPlacementProcessor1182 postPlacementProcessor;
     private final MapCodec<ConfiguredStructureFeature1182<C>> codec;

@@ -26,6 +26,15 @@ public final class Structures1182 {
         return r;
     }
 
+    /** Registers 1.18.2's vanilla jigsaw features as structure types of the layer (their structures are written as data with these type ids). */
+    public static void install(net.neoforged.bus.api.IEventBus layerBus) {
+        layerBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> e.register(net.minecraft.core.registries.Registries.STRUCTURE_TYPE, helper -> {
+            helper.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "village_1182"), StructureFeature1182.VILLAGE);
+            helper.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "pillager_outpost_1182"), StructureFeature1182.PILLAGER_OUTPOST);
+            helper.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "bastion_remnant_1182"), StructureFeature1182.BASTION_REMNANT);
+        }));
+    }
+
     /** {@code new StructureStart(feature, chunk, references, pieces)}. */
     public static StructureStart newStart(ConfiguredStructureFeature1182<?> feature, ChunkPos chunk, int references, PiecesContainer pieces) {
         return new StructureStart(feature, chunk, references, pieces);
