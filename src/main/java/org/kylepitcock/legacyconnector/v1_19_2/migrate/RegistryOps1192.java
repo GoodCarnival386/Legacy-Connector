@@ -34,6 +34,11 @@ public final class RegistryOps1192 {
         return net.minecraft.resources.RegistryOps.create(ops, (net.minecraft.core.HolderLookup.Provider) access);
     }
 
+    /** 1.19.2 {@code WorldStem.registryAccess()} (a record component then): 1.19.3 keeps layered registries; their composite is the same access. */
+    public static net.minecraft.core.RegistryAccess.Frozen worldStemRegistryAccess(net.minecraft.server.WorldStem stem) {
+        return stem.registries().compositeAccess();
+    }
+
     private RegistryOps1192() {}
 
     public static <E> MapCodec<Registry<E>> retrieveRegistry(ResourceKey<? extends Registry<? extends E>> key) {
