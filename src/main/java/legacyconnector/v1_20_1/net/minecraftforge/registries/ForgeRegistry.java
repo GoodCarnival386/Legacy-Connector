@@ -152,6 +152,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     @SuppressWarnings("unchecked")
     public void register(ResourceLocation k, V value) {
+        // a side-by-side copy registering in its installed native build's namespace: the native build registers its own entry (it may come later)
+        if (org.kylepitcock.legacyconnector.v1_20_1.SideBySideRegistry1201.leaveOut(k)) return;
         // a plain Codec for a registry whose entries are MapCodecs now (global loot modifier serializers registered through the forge registry handle)
         value = (V) legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(mcc$key(), value);
         if (mcc$registry() instanceof WritableRegistry<V> w) {
