@@ -38,8 +38,10 @@ public final class Loot1192 {
 
     /** {@code lootTables.getIds()}. */
     /**
-     * Forge 1.19.2's {@code LootTableLoadEvent.getLootTableManager()} (removed in 1.20): the loot data of the running server; while the first load
-     * runs there is none yet, and the stand-in answers empty, as an unloaded manager did.
+     * Forge 1.19.2's {@code LootTableLoadEvent.getLootTableManager()} (removed in 1.20): the loot data of the running server. Faithful to 1.18.2 /
+     * 1.19.2: {@code LootTables.apply} fired the event for each table while building the new tables in a local map and assigned them only after all
+     * events, so a handler read the previous reload's tables (none on the first load). Here: no server yet on the first load (empty), the server's
+     * current data, still the previous reload's, on a reload.
      */
     public static LegacyLootData lootTableManager(net.neoforged.neoforge.event.LootTableLoadEvent event) {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.getLootData(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer());

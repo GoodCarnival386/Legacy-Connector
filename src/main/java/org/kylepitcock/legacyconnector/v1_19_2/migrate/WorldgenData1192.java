@@ -230,7 +230,18 @@ public final class WorldgenData1192 {
         try {
             var registry = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(key);
             String late = BuiltinRegistries1192.lateSize(key);
-            return " [registry " + key + ": " + (registry == null ? "not in the game" : registry.size() + " entries " + registry.keySet()) + late + "]";
+            if (registry == null) return " [registry " + key + ": not in the game" + late + "]";
+            // the failing values as printed ("Direct{...}"): one the registry holds a value printed the same for is another instance of it
+            StringBuilder same = new StringBuilder();
+            java.util.regex.Matcher d = java.util.regex.Pattern.compile("Direct\\{(.*?)}(?:;|$| \\[)").matcher(message);
+            java.util.Set<String> printed = new java.util.LinkedHashSet<>();
+            while (d.find()) printed.add(d.group(1));
+            for (String p : printed) {
+                String match = null;
+                for (var e : registry.entrySet()) if (String.valueOf(e.getValue()).equals(p)) match = e.getKey().location().toString();
+                same.append("; ").append(p).append(match == null ? ": no value printed the same" : ": printed like " + match + " (another instance)");
+            }
+            return " [registry " + key + ": " + registry.size() + " entries " + registry.keySet() + late + same + "]";
         } catch (RuntimeException | LinkageError e) {
             return "";
         }
