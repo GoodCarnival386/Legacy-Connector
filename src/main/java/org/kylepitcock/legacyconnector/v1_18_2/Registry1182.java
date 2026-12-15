@@ -83,6 +83,7 @@ public final class Registry1182 {
         // 1.19.2 command arguments that need the build context of the command registration (Commands1192)
         org.kylepitcock.legacyconnector.v1_19_2.migrate.Commands1192.install();
         org.kylepitcock.legacyconnector.v1_18_2.world.structure.Structures1182.install(layerBus);
+        org.kylepitcock.legacyconnector.v1_18_2.compat.RegistryEntryAcceptorCompat1182.install();
     }
 
     /** The entry class the 1.18.2 event of {@code key} was typed with, or null (no Forge registry in 1.18.2). */
