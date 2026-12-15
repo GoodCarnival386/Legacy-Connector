@@ -43,7 +43,11 @@ public class LegacyEnchantment {
         }
     }
 
-    private final Rarity rarity;
+    /**
+     * Public and not final: legacy access transformers widen vanilla's {@code Enchantment.rarity} ({@code public-f}), and mods read and write it
+     * (Apotheosis sets each enchantment's rarity from its config); the weight in the generated enchantment data is read from it.
+     */
+    public Rarity rarity;
     public LegacyEnchantmentCategory category;
     /** Public and not final: mods write it (TC widens the fire/blast protection slots through an access transformer). */
     public EquipmentSlot[] slots;

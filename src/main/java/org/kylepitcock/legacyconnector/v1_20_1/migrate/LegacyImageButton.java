@@ -17,8 +17,9 @@ public class LegacyImageButton extends ImageButton {
             ResourceLocation.withDefaultNamespace("widget/button_highlighted"));
 
     protected final ResourceLocation resourceLocation;
-    protected final int xTexStart;
-    protected final int yTexStart;
+    /** Public and not final: legacy access transformers widen vanilla's {@code ImageButton.xTexStart} and {@code yTexStart}. */
+    public int xTexStart;
+    public int yTexStart;
     protected final int yDiffTex;
     protected final int textureWidth;
     protected final int textureHeight;
