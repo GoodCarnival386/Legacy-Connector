@@ -279,15 +279,77 @@ public final class RecipeCompat {
      */
     public static Recipe fromJson(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json,
             net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
+        if (reentered(serializer, json, true)) return superFromJson(serializer, json);
         var withContext = legacyWithContext(serializer);
-        if (withContext != null) return (Recipe) invoke(withContext, serializer, id, legacyView(json),
-                context != null ? context : net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
+        if (withContext != null) {
+            com.google.gson.JsonObject view = legacyView(json);
+            return (Recipe) inLegacyCall(serializer, view, () -> invoke(withContext, serializer, id, view,
+                    context != null ? context : net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY));
+        }
+        return fromJsonWithoutContext(serializer, id, json);
+    }
+
+    /**
+     * Forge's default {@code RecipeSerializer.fromJson(id, json, context)}, reached by a mod's {@code RecipeSerializer.super.fromJson(id, json, context)} from
+     * its own three-argument override: Forge's body calls the two-argument method. The general helper would find the mod's three-argument override
+     * again and run it once more.
+     */
+    public static Recipe superFromJsonWithContext(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id,
+            com.google.gson.JsonObject json, net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
+        return fromJsonWithoutContext(serializer, id, json);
+    }
+
+    private static Recipe fromJsonWithoutContext(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id,
+            com.google.gson.JsonObject json) {
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
-        if (m != null) return (Recipe) invoke(m, serializer, id, legacyView(json));
+        if (m != null) {
+            com.google.gson.JsonObject view = legacyView(json);
+            return (Recipe) inLegacyCall(serializer, view, () -> invoke(m, serializer, id, view));
+        }
         // a modern (vanilla) serializer called by a hosted mod's wrapper (Mekanism's mek_data, a storage tier upgrade: RecipeSerializer.SHAPED_RECIPE.fromJson)
         // with the recipe as the mod wrote it: the 1.20.1 result {"item": ..} is read as the 1.21.1 stack {"id": ..}
         com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), modernForm(serializer, json));
         return (Recipe) r.getOrThrow(msg -> new com.google.gson.JsonParseException(String.valueOf(msg)));
+    }
+
+    // A mod serializer whose fromJson / fromNetwork / toNetwork reaches this class again for the same recipe (a super call the loader could not name more
+    // precisely, a call through the RecipeSerializer interface on itself) would run its own override again, endlessly: one StackOverflowError per recipe.
+    // Such a call is the mod asking for its parent's behaviour, so it reads (writes) with the codec of the nearest game superclass, as 1.20.1's inherited
+    // method did; a serializer with no game superclass gets a plain error instead of the overflow.
+
+    /** The legacy serializer calls running on this thread: {serializer, the JSON or buffer it was handed}. */
+    private static final ThreadLocal<java.util.ArrayDeque<Object[]>> LEGACY_CALLS = ThreadLocal.withInitial(java.util.ArrayDeque::new);
+
+    /** True when {@code serializer} is already reading or writing {@code data} on this thread ({@code byValue}: an equal copy of the JSON counts too). */
+    static boolean reentered(Object serializer, Object data, boolean byValue) {
+        for (Object[] f : LEGACY_CALLS.get()) {
+            if (f[0] == serializer && (f[1] == data || byValue && f[1] != null && f[1].equals(data))) return true;
+        }
+        return false;
+    }
+
+    static Object inLegacyCall(Object serializer, Object data, java.util.function.Supplier<Object> call) {
+        java.util.ArrayDeque<Object[]> calls = LEGACY_CALLS.get();
+        calls.push(new Object[] {serializer, data});
+        try {
+            return call.get();
+        } finally {
+            calls.pop();
+        }
+    }
+
+    private static Recipe superFromJson(Object serializer, com.google.gson.JsonObject json) {
+        return (Recipe) RecipeSerializerCompat.readJson(superCodec(serializer, com.mojang.serialization.MapCodec.class, "fromJson"), json);
+    }
+
+    private static <T> T superCodec(Object serializer, Class<T> type, String method) {
+        Class<?> game = RecipeSerializerCompat.nearestGameClass(serializer.getClass());
+        T codec = game == null ? null : RecipeSerializerCompat.gameCodec(game, serializer, type);
+        if (codec == null) {
+            throw new com.google.gson.JsonParseException("The recipe serializer " + serializer.getClass().getName() + " called its own " + method
+                    + " again for the same recipe, and has no game superclass whose " + type.getSimpleName() + " could stand in");
+        }
+        return codec;
     }
 
     /**
@@ -305,8 +367,9 @@ public final class RecipeCompat {
 
     /** {@code RecipeSerializer.fromNetwork(id, buf)}. */
     public static Recipe fromNetwork(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, net.minecraft.network.FriendlyByteBuf buf) {
+        if (reentered(serializer, buf, false)) return (Recipe) RecipeSerializerCompat.readNetwork(superCodec(serializer, net.minecraft.network.codec.StreamCodec.class, "fromNetwork"), buf);
         var m = legacy(serializer, "fromNetwork", net.minecraft.resources.ResourceLocation.class, net.minecraft.network.FriendlyByteBuf.class);
-        if (m != null) return (Recipe) invoke(m, serializer, id, buf);
+        if (m != null) return (Recipe) inLegacyCall(serializer, buf, () -> invoke(m, serializer, id, buf));
         Recipe vanilla = VanillaWire.read(serializer, buf);
         if (vanilla != null) return vanilla;
         return (Recipe) serializer.streamCodec().decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
@@ -314,9 +377,13 @@ public final class RecipeCompat {
 
     /** {@code RecipeSerializer.toNetwork(buf, recipe)}. */
     public static void toNetwork(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.network.FriendlyByteBuf buf, Recipe recipe) {
+        if (reentered(serializer, buf, false)) {
+            RecipeSerializerCompat.writeNetwork(superCodec(serializer, net.minecraft.network.codec.StreamCodec.class, "toNetwork"), buf, recipe);
+            return;
+        }
         var m = legacy(serializer, "toNetwork", net.minecraft.network.FriendlyByteBuf.class, Recipe.class);
         if (m != null) {
-            invoke(m, serializer, buf, recipe);
+            inLegacyCall(serializer, buf, () -> invoke(m, serializer, buf, recipe));
             return;
         }
         if (VanillaWire.write(serializer, buf, recipe)) return;
