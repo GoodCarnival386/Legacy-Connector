@@ -450,6 +450,39 @@ First error per mod, grouped:
   path prints no block/item self tests, so every mod (the failing ones included) came out "loads". Teaching it the 1.20.1 report (or rating from the
   corpus runner's results.json) is a tooling task of its own.
 
+### Status after the second round (2026-12-14, commits 93cf9b441..3c2225cb6)
+
+Whole-pack server run (`--pack`, 7 starts): 173 native, **145 load** (was 137), **21 fail** (was 30), Dark Mode Everywhere now classed client-only.
+Newly loading: EvilCraft, Integrated Dynamics/Tunnels/Terminals/Crafting, Cooking for Blockheads, Farming for Blockheads, Crafting Tweaks, Waystones.
+
+- **R50 Forge's mob effect register order** (RegisterOrder1201): translated handlers get the mob effect RegisterEvent after every handler had the block
+  event. Only mob effects move (fluids must stay before blocks: translated fluid blocks take the fluid at construction). An early version reordered
+  per listener and right after its own block event; Cyclops Core's config handler then saw mob effects before its ModBase queued them.
+- **R51 translated mod ids known before construction** (Forge1201Runtime.modIds reads the loader flag on first use): mods construct in parallel and a
+  ConfigHandler registered before this mod's init took the unguarded path (the EvilCraft failure only showed when run alone: a timing race).
+- **R52 item fluid handlers in common setup**: FluidUtil.getFluidHandler(stack) asks the item's initCapabilities provider first; a legacy subclass of
+  the fluid stack templates answers FLUID_HANDLER_ITEM with itself through super.getCapability (Forge's templates were their own providers).
+- **R53 enchanted stacks before a world**: a mod's data-driven enchantment has no holder before a world loads; it is left off such stacks (creative
+  tab entries built in setup) instead of throwing and stopping the mod's setup (EvilCraft's structure type was never registered: data pack load failed).
+- **R54 newest-schema probe** (`DataFixer.getSchema` beyond the running version answers 1.20.1's schema). Structurize passes its production guard; the
+  corpus runner is a development environment where Structurize has a second, dev-only check (`FMLEnvironment.production` false), so Structurize,
+  MineColonies and Multi-Piston could not be confirmed here.
+- **R55 Balm client models and image buttons** (BalmClientCompat): links offline; client only, untested in a client.
+- `tools/compat/from_client.py` rates 1.20.1 runs; `docs/data/mods.json` now has the whole-pack server run (151 new 1.20.1 entries: content
+  registered = partial, no self test).
+
+Still failing, with the reason:
+- Create 1.20.1 (and Colorwheel): VerifyError in Steam 'n' Rails' mixin handler into Create's Train (local capture). Mixin handling was left alone on
+  purpose (coordinator rule); needs whoever owns mixin repair.
+- **Hyperbox regression** (loaded in the 2026-12-13 run): its nested Infiniverse 1.20.1 is dropped because native Ars Nouveau nests Infiniverse 2.x
+  (drop rule of 8a2a5d103), whose API lacks `UnregisterDimensionEvent`. A "keep the nested copy when the native build lacks what the mod uses" check was
+  tried and reverted: it misjudged table-bridged libraries (GeckoLib) and JarJar would still pick the 2.x copy. Real fix: side-by-side for nested
+  libraries (SideBySidePlanner only plans top-level jars).
+- AE2 addons (AE2 Things, Applied Mekanistics, Applied Botanics, AppliedFlux, ExtendedAE, AE Additions), Advanced Peripherals, Steam 'n' Rails, All The
+  Wizard Gear, Dyenamics and Friends, Eidolon: native-library API gaps (mixed sets), unchanged.
+- Twilight Delight: now past L2; needs the Farmer's Delight 1.20.1 bridge (`ForgeTags`), queued.
+- MythicBotany (LibX 1.21 rework), Refined Polymorph (Refined Storage 1.20.1 API), Lost Aether Content (a field of the Aether 1.20.1 classes), Runelic.
+
 ## 6. Next (queued 2026-12-13)
 
 ATM 8 (Minecraft 1.19.2) deep dive after this one. The jars are already copied to `_compat_jars/atm8-1.19.2/` (379). The README lists 1.19.2 as "Planned"
