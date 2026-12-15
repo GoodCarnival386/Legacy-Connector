@@ -249,9 +249,21 @@ public final class NativeClasses1201 {
         if (jars.isEmpty()) return false;
         deepIndex();
         if (deepClasses.contains(internalName)) return true;
+        if (platformHas(internalName)) return false;
         String pkg4 = packagePrefix(internalName, 4);
         if (pkg4 != null) return deepPackages4.contains(pkg4);
         return presence0(internalName) != null;
+    }
+
+    private static final Map<String, Boolean> PLATFORM = new ConcurrentHashMap<>();
+
+    /** Whether the loader's own class path (the platform's libraries) has the class: such a class is never judged by a native jar's bundled copy. */
+    static boolean platformHas(String internalName) {
+        if (internalName.startsWith("net/minecraft/") || internalName.startsWith("com/mojang/")) return false; // judged by the member index
+        return PLATFORM.computeIfAbsent(internalName, n -> {
+            ClassLoader cl = NativeClasses1201.class.getClassLoader();
+            return cl != null && cl.getResource(n + ".class") != null;
+        });
     }
 
     /** The first three package segments ({@code fuzs/puzzleslib/api}), or null for a class in a shallower package. */
@@ -276,6 +288,9 @@ public final class NativeClasses1201 {
         if (jars.isEmpty()) return null;
         deepIndex();
         if (deepClasses.contains(internalName)) return Boolean.TRUE;
+        // a library the platform itself ships (Apache Commons, Guava...) is there whatever a native jar bundles of it: Iris carries commons-collections4
+        // in a nested jar, which made org/apache/commons a "native" package and every commons-lang3 class absent, stubbed to throw
+        if (platformHas(internalName)) return Boolean.TRUE;
         String pkg = packagePrefix(internalName);
         return pkg != null && deepPackages.contains(pkg) ? Boolean.FALSE : null;
     }
