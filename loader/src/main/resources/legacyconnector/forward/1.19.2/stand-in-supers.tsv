@@ -18,3 +18,4 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/Wearable1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAbstractPackResources1192	net/minecraft/server/packs/AbstractPackResources
 org/kylepitcock/legacyconnector/v1_19_2/migrate/MissingTagAccessPolicy1192	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMultiItemValue1192	java/lang/Object
