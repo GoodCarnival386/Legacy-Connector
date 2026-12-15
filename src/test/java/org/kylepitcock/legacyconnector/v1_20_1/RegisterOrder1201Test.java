@@ -50,6 +50,50 @@ class RegisterOrder1201Test {
                 "a:mob_effect", "b:mob_effect", "a:item", "b:item"), seen);
     }
 
+    /**
+     * A library that answers the fluid event through a queue it fills at the block event (Forge posted fluids after blocks): its helper consumer
+     * registered nothing at NeoForge's fluid event and is called once more after every handler had the block event.
+     */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aConsumerThatRegisteredNothingBeforeBlocksIsCalledAgainAfterThem() {
+        List<String> seen = new ArrayList<>();
+        int[] fluidCalls = {0};
+        Consumer<Event> library = RegisterOrder1201.ordered(e -> {
+            RegisterEvent re = (RegisterEvent) e;
+            seen.add(re.getRegistryKey().location().getPath());
+            // the queue stays empty here, so the consumer registers nothing (the built-in registries are frozen in this test)
+            legacyconnector.v1_20_1.ForgeApi1201.registerEventHelper(re, Registries.FLUID, helper -> fluidCalls[0]++);
+        });
+        for (var key : List.of(Registries.SOUND_EVENT, Registries.FLUID)) library.accept(RegisterOrder1201.newEvent(key));
+        assertEquals(1, fluidCalls[0]);
+        assertEquals(1, RegisterOrder1201.lateCount());
+        library.accept(RegisterOrder1201.newEvent(Registries.BLOCK));
+        assertEquals(1, fluidCalls[0]); // not during the block event: other handlers may still queue content there
+        library.accept(RegisterOrder1201.newEvent(Registries.ITEM));
+        assertEquals(2, fluidCalls[0]);
+        assertEquals(0, RegisterOrder1201.lateCount());
+        // later events never keep a consumer again
+        library.accept(RegisterOrder1201.newEvent(Registries.FLUID));
+        assertEquals(3, fluidCalls[0]);
+        assertEquals(0, RegisterOrder1201.lateCount());
+        assertEquals(List.of("sound_event", "fluid", "block", "item", "fluid"), seen);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aConsumerThatRegisteredSomethingIsNotKept() throws ReflectiveOperationException {
+        var key = net.minecraft.resources.ResourceKey.<Object>createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", "things"));
+        var registry = new net.minecraft.core.MappedRegistry<Object>(key, com.mojang.serialization.Lifecycle.stable());
+        var ctor = RegisterEvent.class.getDeclaredConstructor(net.minecraft.resources.ResourceKey.class, net.minecraft.core.Registry.class);
+        ctor.setAccessible(true);
+        RegisterEvent event = ctor.newInstance(key, registry);
+        legacyconnector.v1_20_1.ForgeApi1201.registerEventHelper(event, key,
+                helper -> ((RegisterEvent.RegisterHelper<Object>) helper).register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", "thing"), new Object()));
+        assertEquals(1, registry.size());
+        assertEquals(0, RegisterOrder1201.lateCount());
+    }
+
     @Test
     void otherEventsPassThrough() {
         List<Event> seen = new ArrayList<>();

@@ -942,16 +942,22 @@ public final class ForgeApi1201 {
 
     /**
      * {@code RegisterEvent.register(key, helper -> helper.register(id, CODEC))}: the same conversion for values registered through the helper, and Forge's
-     * tolerance of the same object registered twice under one name ({@link #alreadyRegistered}).
+     * tolerance of the same object registered twice under one name ({@link #alreadyRegistered}). A consumer that registers nothing at an event NeoForge
+     * posts before the block event (fluids, sound events, attributes; Forge posted those after blocks) is called once more after blocks
+     * ({@link org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201#registeredNothing}): a library that fills its fluid queue at the block event
+     * registers the fluids then, as on Forge.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventHelper(RegisterEvent event, net.minecraft.resources.ResourceKey key, java.util.function.Consumer consumer) {
         java.util.function.Consumer<RegisterEvent.RegisterHelper> wrapped = helper -> {
+            int[] calls = {0};
             RegisterEvent.RegisterHelper converting = (id, value) -> {
+                calls[0]++;
                 Object converted = legacyCodecValue(key, value);
                 if (!alreadyRegistered(event, key, (ResourceLocation) id, converted)) helper.register((ResourceLocation) id, converted);
             };
             consumer.accept(converting);
+            if (calls[0] == 0) org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201.registeredNothing(key, consumer);
         };
         event.register(key, (java.util.function.Consumer) wrapped);
     }
