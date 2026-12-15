@@ -105,6 +105,10 @@ net/minecraft/world/level/block/TrapDoorBlock	<init>	(Lnet/minecraft/world/level
 # music takes a holder of its sound since 1.19.3 (Sounds1192)
 net/minecraft/sounds/Musics	createGameMusic	(Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/sounds/Music;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192	createGameMusic
 net/minecraft/sounds/Music	<init>	(Lnet/minecraft/sounds/SoundEvent;IIZ)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.holder@0,1,2,3	(Lnet/minecraft/core/Holder;IIZ)V
+# a biome's ambient sounds took the sound event; 1.19.3 takes its holder (BYG and Deeper Darker biomes could not be made: 62 biomes left out)
+net/minecraft/world/level/biome/AmbientMoodSettings	<init>	(Lnet/minecraft/sounds/SoundEvent;IID)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.holder@0,1,2,3	(Lnet/minecraft/core/Holder;IID)V
+net/minecraft/world/level/biome/AmbientAdditionsSettings	<init>	(Lnet/minecraft/sounds/SoundEvent;D)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.holder@0,1	(Lnet/minecraft/core/Holder;D)V
+net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	ambientLoopSound	(Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/world/level/biome/BiomeSpecialEffects$Builder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192	ambientLoopSound	-
 # 1.19.2 WorldStem.registryAccess() (record component): the composite of 1.19.3's layered registries
 net/minecraft/server/WorldStem	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;	org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryOps1192	worldStemRegistryAccess
 # 1.19.2 WorldData.worldGenSettings() and WorldGenSettings.dimensions() (a Registry<LevelStem>): options from the world data, the live LEVEL_STEM registry
