@@ -29,6 +29,15 @@ public final class SideBySidePlanner {
      * @param crossVersion  units for mod ids that two legacy versions share (see {@code LegacyModLocator.dropDuplicateMods}), id isolation only
      */
     public static Result plan(List<LegacyJar> legacy, Set<String> modernIds, Properties config, List<SideBySide.Unit> crossVersion) {
+        return plan(legacy, modernIds, config, crossVersion, jar -> false);
+    }
+
+    /**
+     * {@code bridged}: a jar an active library bridge replaces (its legacy API calls go to the native build, see LibraryBridges) never becomes a side-by-side
+     * unit: the locator leaves the jar out, so a unit would rename its dependents' requirements to a mod id nothing provides.
+     */
+    public static Result plan(List<LegacyJar> legacy, Set<String> modernIds, Properties config, List<SideBySide.Unit> crossVersion,
+            java.util.function.Predicate<LegacyJar> bridged) {
         Map<LegacyJar, String> notes = new IdentityHashMap<>();
         if (!SideBySide.enabled(config)) return new Result(SideBySide.NONE, notes);
         Set<String> include = SideBySide.idList(config, "include");
@@ -37,6 +46,7 @@ public final class SideBySidePlanner {
         Set<LegacyJar> isolated = Collections.newSetFromMap(new IdentityHashMap<>());
         for (LegacyJar jar : legacy) {
             if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
+            if (bridged.test(jar)) continue;
             String id = jar.mods.get(0).modernId();
             if (exclude.contains(id) || !modernIds.contains(id)) continue;
             NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
