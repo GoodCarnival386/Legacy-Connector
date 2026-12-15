@@ -468,6 +468,12 @@ public final class DataConverter1201 {
                     converted = List.of(new Out(mapPath(name), e.getValue()));
                 }
                 for (Out o : converted) {
+                    if (o.path().equals(EMPTY_LOOT_TABLE)) {
+                        // 1.18.2-1.20.1 ignored a pack's minecraft:empty loot table ("Datapack tried to redefine ... ignoring"); 1.21.1 registers its own
+                        // after the pack's tables and throws on the duplicate key, which stops the server's data pack load
+                        stats.add("empty_loot_table_dropped");
+                        continue;
+                    }
                     byte[] previous = out.get(o.path());
                     out.put(o.path(), previous != null && o.path().contains("/tags/") ? mergeTags(previous, o.data()) : o.data());
                 }

@@ -148,6 +148,74 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void commandArgumentFactoriesTakeTheRegistrationsBuildContext() {
+        // ATM7 run 69: Curios's command called ItemArgument.item(), which 1.19 gave a CommandBuildContext
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182";
+        String[][] calls = {
+            {"net/minecraft/commands/arguments/item/ItemArgument", "item"},
+            {"net/minecraft/commands/arguments/item/ItemPredicateArgument", "itemPredicate"},
+            {"net/minecraft/commands/arguments/blocks/BlockStateArgument", "block"},
+            {"net/minecraft/commands/arguments/blocks/BlockPredicateArgument", "blockPredicate"}};
+        MethodInsnNode[] insns = new MethodInsnNode[calls.length];
+        for (int i = 0; i < calls.length; i++) insns[i] = new MethodInsnNode(Opcodes.INVOKESTATIC, calls[i][0], calls[i][1], "()L" + calls[i][0] + ";", false);
+        ClassNode node = classWith(insns);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        java.util.List<MethodInsnNode> after = new java.util.ArrayList<>();
+        for (var insn : node.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) after.add(c);
+        for (int i = 0; i < calls.length; i++) {
+            assertEquals(helper + "." + calls[i][1] + "()L" + calls[i][0] + ";", after.get(i).owner + "." + after.get(i).name + after.get(i).desc);
+        }
+    }
+
+    @Test
+    void aModClassDropsAnInterfaceThatBecameAClass() {
+        // ATM7 run 74: a 1.18.2 class implementing Tag.Entry (TagEntry, a class from 1.19 on) failed to load, and with it the mixin naming it
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/CustomEntry";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(java.util.List.of("net/minecraft/tags/TagEntry", "java/lang/Runnable"));
+        node.signature = "Ljava/lang/Object;Lnet/minecraft/tags/TagEntry;Ljava/lang/Runnable;";
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/tags/TagEntry", "getId", "()Lnet/minecraft/resources/ResourceLocation;", true);
+        node.methods.add(classWith(call).methods.get(0));
+        assertTrue(StageInterfaces.classesOf("1.18.2").contains("net/minecraft/tags/TagEntry"));
+        assertEquals(2, StageInterfaces.applyClasses(node, StageInterfaces.classesOf("1.18.2")));
+        assertEquals(java.util.List.of("java/lang/Runnable"), node.interfaces);
+        assertEquals(null, node.signature);
+        assertEquals(Opcodes.INVOKEVIRTUAL, call.getOpcode());
+    }
+
+    @Test
+    void tagBuilderIsTheLoadersEntryList() {
+        // ATM7 run 73: 1.18.2's Tag.Builder is the loader's List<EntryWithSource> (TagBuilder1182), its BuilderEntry is EntryWithSource
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182", t.classes.get("net/minecraft/tags/Tag$Builder"));
+        assertEquals("net/minecraft/tags/TagLoader$EntryWithSource", t.classes.get("net/minecraft/tags/Tag$BuilderEntry"));
+    }
+
+    @Test
+    void foldedCommandArgumentsReachTheResourceArgumentHelpers() throws Exception {
+        // ATM7 run 72: Supplementaries called EntitySummonArgument.id(); 1.19.3 folded it into ResourceArgument (stage C, shared with 1.19.2 jars).
+        // The class row renames it before the call rows run, so the synthetic call already names ResourceArgument.
+        try (var in = ForwardStage.C_1192.open("mc-classes.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(t.contains("net/minecraft/commands/arguments/EntitySummonArgument\tnet/minecraft/commands/arguments/ResourceArgument"));
+        }
+        MethodInsnNode id = new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/commands/arguments/ResourceArgument", "id",
+                "()Lnet/minecraft/commands/arguments/ResourceArgument;", false);
+        ClassNode node = classWith(id);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode after = null;
+        for (var insn : node.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) after = c;
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192.summonableEntity", after.owner + "." + after.name);
+    }
+
+    @Test
     void forgeRegistriesFieldsFollowForge41() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.18.2");
         assertEquals("BLOCK_ENTITY_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries.BLOCK_ENTITIES"));

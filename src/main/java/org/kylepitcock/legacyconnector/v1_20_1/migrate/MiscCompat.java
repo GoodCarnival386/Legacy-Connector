@@ -627,7 +627,19 @@ public final class MiscCompat {
      * started): the registry is opened for this one entry. Mods are constructed in parallel, so these calls are serialized: two at once wrote the registry's
      * maps together (ConcurrentModificationException) and one could close the registry while the other was still registering.
      */
+    @SuppressWarnings("unchecked")
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
+        // a legacy Codec registered into a host registry that holds MapCodecs since 1.20.5 (biome sources, chunk generators): the map codec is
+        // registered, as on the DeferredRegister path (ForgeApi1201.legacyCodecValue); the caller gets back what it passed
+        Object stored = registry == null ? value : legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(registry.key(), value);
+        if (stored != value) {
+            registerLateValue(registry, id, (V) stored);
+            return value;
+        }
+        return registerLateValue(registry, id, value);
+    }
+
+    private static <V, T extends V> T registerLateValue(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
         synchronized (LATE_REGISTRATION) {
             if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(registry, id)) return value;
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
@@ -643,6 +655,19 @@ public final class MiscCompat {
     }
 
     private static final Object LATE_REGISTRATION = new Object();
+
+    /**
+     * {@code LootItemConditionalFunction.simpleBuilder(Function<LootItemCondition[], LootItemFunction>)} (until 1.20.4): 1.20.5 hands the function a
+     * {@code List}; a legacy lambda typed with the array then fails with a ClassCastException when the builder is built (inside a loot table load,
+     * which stops the server's data pack load). The legacy function gets the array it was written for.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction.Builder<?> simpleBuilder(java.util.function.Function legacy) {
+        return net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction.simpleBuilder(
+                (java.util.List<net.minecraft.world.level.storage.loot.predicates.LootItemCondition> conditions) ->
+                        (net.minecraft.world.level.storage.loot.functions.LootItemFunction) legacy.apply(
+                                conditions.toArray(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0])));
+    }
 
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, String name, T value) {
         return registerLate(registry, ResourceLocation.parse(name), value);

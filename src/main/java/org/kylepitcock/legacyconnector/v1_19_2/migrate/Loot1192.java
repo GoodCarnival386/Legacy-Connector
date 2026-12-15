@@ -45,6 +45,16 @@ public final class Loot1192 {
     }
 
     /** {@code lootTables.getIds()}. */
+    /**
+     * Forge 1.19.2's {@code LootTableLoadEvent.getLootTableManager()} (removed in 1.20): the loot data of the running server. Faithful to 1.18.2 /
+     * 1.19.2: {@code LootTables.apply} fired the event for each table while building the new tables in a local map and assigned them only after all
+     * events, so a handler read the previous reload's tables (none on the first load). Here: no server yet on the first load (empty), the server's
+     * current data, still the previous reload's, on a reload.
+     */
+    public static LegacyLootData lootTableManager(net.neoforged.neoforge.event.LootTableLoadEvent event) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.getLootData(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer());
+    }
+
     public static Set<ResourceLocation> ids(LegacyLootData data) {
         return new HashSet<>(data.getKeys(LootDataType.TABLE));
     }
@@ -54,6 +64,32 @@ public final class Loot1192 {
             net.minecraft.world.level.storage.loot.LootTable table) {
         table.validate(context.setParams(table.getParamSet()).enterElement("{" + id + "}",
                 net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id)));
+    }
+
+    /** 1.19.2 {@code ValidationContext.hasVisitedTable(id)} (1.20: hasVisitedElement of a loot data key; 1.21: of a registry key). */
+    public static boolean hasVisitedTable(net.minecraft.world.level.storage.loot.ValidationContext context, ResourceLocation id) {
+        return context.hasVisitedElement(lootTableKey(id));
+    }
+
+    /**
+     * 1.19.2 {@code ValidationContext.resolveLootTable(id)}: the table from the context's resolver (the tables being validated), null when there is
+     * none or the context resolves no references, as 1.19.2's resolver answered for an unknown id.
+     */
+    public static net.minecraft.world.level.storage.loot.LootTable resolveLootTable(net.minecraft.world.level.storage.loot.ValidationContext context,
+            ResourceLocation id) {
+        if (!context.allowsReferences()) return null;
+        return context.resolver().get(net.minecraft.core.registries.Registries.LOOT_TABLE, lootTableKey(id))
+                .map(net.minecraft.core.Holder::value).orElse(null);
+    }
+
+    /** 1.19.2 {@code ValidationContext.enterTable(name, id)}. */
+    public static net.minecraft.world.level.storage.loot.ValidationContext enterTable(net.minecraft.world.level.storage.loot.ValidationContext context,
+            String name, ResourceLocation id) {
+        return context.enterElement(name, lootTableKey(id));
+    }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> lootTableKey(ResourceLocation id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
     }
 
     /** {@code LootTables.serialize(table)}: the table as JSON. */

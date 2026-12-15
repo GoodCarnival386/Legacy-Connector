@@ -177,6 +177,60 @@ public final class DataContainment1201 {
         return null;
     }
 
+    private static final Set<String> COUNTED_OPTIONAL = ConcurrentHashMap.newKeySet();
+
+    /**
+     * After a successful load: an optional entry of a legacy pack's tag that names nothing in the loaded registry is skipped silently by 1.21.1; it is
+     * counted on the tag's mod ({@code dropped_data}, once per entry), so a converted tag whose entries never came to exist (structures a mod registers in
+     * code, not translated) still shows as a loss.
+     */
+    public static void countUnresolvedOptionalTagEntries(ResourceManager rm, net.minecraft.core.RegistryAccess access, List<RegistryDataLoader.RegistryData<?>> registries) {
+        try {
+            for (var rd : registries) {
+                var registry = access.registry(rd.key()).orElse(null);
+                if (registry == null) continue;
+                FileToIdConverter conv = FileToIdConverter.json(Registries.tagsDirPath(rd.key()));
+                for (var res : conv.listMatchingResources(rm).entrySet()) {
+                    if (!legacyPack(res.getValue().sourcePackId())) continue;
+                    ResourceLocation tag = conv.fileToId(res.getKey());
+                    String text;
+                    try (Reader r = res.getValue().openAsReader()) {
+                        java.io.StringWriter w = new java.io.StringWriter();
+                        r.transferTo(w);
+                        text = w.toString();
+                    } catch (Exception e) {
+                        continue;
+                    }
+                    for (String id : optionalElementIds(text)) {
+                        ResourceLocation loc = ResourceLocation.tryParse(id);
+                        if (loc == null || registry.containsKey(loc)) continue;
+                        String subject = "tags/" + rd.key().location().getPath() + "/" + tag + " -> " + id;
+                        if (!COUNTED_OPTIONAL.add(subject)) continue;
+                        LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, tag.getNamespace(), subject,
+                                "optional tag entry names " + id + ", which does not exist (left out of the tag)");
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            LOG.debug("Legacy Connector: counting unresolved optional tag entries failed", e);
+        }
+    }
+
+    /** The element ids (not {@code #tags}) a tag file lists as {@code {"id": ..., "required": false}}. */
+    public static List<String> optionalElementIds(String json) {
+        List<String> out = new ArrayList<>();
+        var root = com.google.gson.JsonParser.parseString(json);
+        if (!root.isJsonObject() || !root.getAsJsonObject().has("values") || !root.getAsJsonObject().get("values").isJsonArray()) return out;
+        for (var v : root.getAsJsonObject().getAsJsonArray("values")) {
+            if (!v.isJsonObject()) continue;
+            var o = v.getAsJsonObject();
+            if (!o.has("id") || !o.has("required") || o.get("required").getAsBoolean()) continue;
+            String id = o.get("id").getAsString();
+            if (!id.startsWith("#")) out.add(id);
+        }
+        return out;
+    }
+
     public static Map<String, String> droppedForTest() {
         return new HashMap<>(DROPPED);
     }

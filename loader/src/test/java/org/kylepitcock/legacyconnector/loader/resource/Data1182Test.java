@@ -72,4 +72,17 @@ class Data1182Test {
                 new DataConverter1201.Stats());
         assertTrue(json(out.get("data/m/worldgen/structure_set/rings.json")).getAsJsonObject("placement").has("preferred_biomes"));
     }
+    /** A structure tag moves to the 1.19 folder with every entry optional (a structure the mod registered in code may not exist). */
+    @Test
+    void structureTagsMoveWithOptionalEntries() {
+        var stats = new DataConverter1201.Stats();
+        var out = convert(Map.of("data/byg/tags/worldgen/configured_structure_feature/arches.json",
+                "{\"replace\":false,\"values\":[\"byg:stone_arch\",\"#byg:other\",{\"id\":\"byg:red_rock_arch\",\"required\":true}]}"), stats);
+        byte[] tag = out.get("data/byg/tags/worldgen/structure/arches.json");
+        var values = JsonParser.parseString(new String(tag, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("values");
+        assertEquals(3, values.size());
+        for (var v : values) assertFalse(v.getAsJsonObject().get("required").getAsBoolean());
+        assertEquals("byg:stone_arch", values.get(0).getAsJsonObject().get("id").getAsString());
+        assertEquals("#byg:other", values.get(1).getAsJsonObject().get("id").getAsString());
+    }
 }

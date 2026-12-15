@@ -35,6 +35,11 @@ public final class PackResources1192 {
         InputStream getRootResource(String name) throws IOException;
     }
 
+    /** A mod pack's 1.18.2 {@code getResources}, with a depth limit and a filter on file names (forward/1.18.2/mc-bridges.tsv). */
+    public interface Listing1182 {
+        Collection<ResourceLocation> getResources(PackType type, String namespace, String path, int maxDepth, Predicate<String> filter);
+    }
+
     /** A mod pack's 1.19.2 {@code getResources}. */
     public interface Listing {
         Collection<ResourceLocation> getResources(PackType type, String namespace, String path, Predicate<ResourceLocation> filter);
@@ -84,6 +89,15 @@ public final class PackResources1192 {
         for (ResourceLocation id : ids) {
             IoSupplier<InputStream> supplier = pack.getResource(type, id);
             if (supplier != null) out.accept(id, supplier);
+        }
+    }
+
+    /** The 1.21.1 {@code listResources} of a 1.18.2 pack: every id its {@code getResources} lists at any depth, each opened through the pack. */
+    public static void list1182(Object self, PackType type, String namespace, String path, PackResources.ResourceOutput out) {
+        Collection<ResourceLocation> ids = ((Listing1182) self).getResources(type, namespace, path, Integer.MAX_VALUE, name -> true);
+        if (ids == null) return;
+        for (ResourceLocation id : ids) {
+            if (self instanceof Open open) out.accept(id, () -> open.getResource(type, id));
         }
     }
 

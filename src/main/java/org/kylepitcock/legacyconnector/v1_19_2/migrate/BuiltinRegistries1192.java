@@ -234,6 +234,7 @@ public final class BuiltinRegistries1192 {
     static RegistryAccess worldAccess() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
         return ClientAccess.get();
     }
 
@@ -471,6 +472,12 @@ public final class BuiltinRegistries1192 {
 
     private static final java.util.Map<ResourceKey<?>, Registry<?>> LATE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** For a diagnostic: ", late copy with N entries" when a registry of this name was made late, else "". */
+    static String lateSize(net.minecraft.resources.ResourceLocation name) {
+        Registry<?> late = LATE.get(ResourceKey.createRegistryKey(name));
+        return late == null ? "" : ", late copy with " + late.size() + " entries";
+    }
+
     /**
      * A registry a 1.19.2 mod makes in code after {@code NewRegistryEvent} (Botania's brews, made on first use inside its RegisterEvent handler; 1.19.2 let a
      * mod add a built-in registry until the game froze them): it stays the mod's own registry, which the mod fills and reads as on 1.19.2, but it is not in
@@ -515,9 +522,17 @@ public final class BuiltinRegistries1192 {
         return (Holder<T>) referenceLookup((ResourceKey) ResourceKey.createRegistryKey(key.registry())).getOrThrow((ResourceKey) key);
     }
 
-    /** A tag of a built-in world generation registry as a holder set made in code (biomes of a structure), written as {@code #tag} when it becomes data. */
+    /**
+     * A tag as a holder set made in code (biomes of a structure, a carver's replaceable blocks), written as {@code #tag} when it becomes data. Its owner
+     * must be the one {@link #dataOps} writes that registry with: the stand-in's for 1.19.2's built-in world generation registries, the game registry's
+     * own for any other (blocks): a set of another owner is "not valid in current registry set" and the object holding it is lost.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> HolderSet<T> tag(ResourceKey<? extends Registry<T>> registry, net.minecraft.tags.TagKey<T> tag) {
+        if (!KEYS.containsValue(registry)) {
+            Registry<T> builtIn = (Registry<T>) BuiltInRegistries.REGISTRY.get((ResourceKey) registry);
+            if (builtIn != null) return builtIn.getOrCreateTag(tag);
+        }
         return (HolderSet<T>) referenceLookup((ResourceKey) registry).getOrThrow(tag);
     }
 }

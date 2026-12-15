@@ -903,6 +903,17 @@ public final class ForgeApi1201 {
     }
 
     /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
+    /** A registry made by a translated legacy mod (its namespace is that mod's id): it holds what the mod registers, unchanged. */
+    static boolean ownRegistryOfTranslatedMod(net.minecraft.resources.ResourceKey<?> registryKey) {
+        String ns = registryKey.location().getNamespace();
+        if (ns.equals("minecraft") || ns.equals("neoforge")) return false;
+        try {
+            return org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(ns);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     private static boolean mapCodecRegistry(net.minecraft.resources.ResourceKey<?> key) {
         return key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
                 || key.equals(net.minecraft.core.registries.Registries.CHUNK_GENERATOR)
@@ -1056,6 +1067,22 @@ public final class ForgeApi1201 {
     public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Consumer<T> handler) {
         busAddGenericListener(bus, filter, priority, receiveCancelled, null, handler);
+    }
+
+    /** The forms above with the handler's event class, read by the loader from the handler lambda ({@code GenericListenerType1201}). */
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter, Consumer<T> handler,
+            Class<T> eventClass) {
+        busAddGenericListener(bus, filter, net.neoforged.bus.api.EventPriority.NORMAL, false, eventClass, handler);
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
+            net.neoforged.bus.api.EventPriority priority, Consumer<T> handler, Class<T> eventClass) {
+        busAddGenericListener(bus, filter, priority, false, eventClass, handler);
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
+            net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Consumer<T> handler, Class<T> eventClass) {
+        busAddGenericListener(bus, filter, priority, receiveCancelled, eventClass, handler);
     }
 
     /**

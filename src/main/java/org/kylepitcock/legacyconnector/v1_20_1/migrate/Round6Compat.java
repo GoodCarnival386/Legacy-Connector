@@ -403,12 +403,14 @@ public final class Round6Compat {
 
     /** {@code LootPool.entries} (field read, an array in 1.20.1): a copy of the pool's entry list. */
     public static net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] poolEntries(net.minecraft.world.level.storage.loot.LootPool pool) {
+        // a pool whose array legacy code wrote answers that array, so writes into a later read of the field reach the pool (PoolEntryArray1201)
+        if (pool.entries instanceof PoolEntryArray1201 view) return view.array;
         return pool.entries.toArray(new net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[0]);
     }
 
-    /** {@code LootPool.entries = array} (field write): the pool draws from the new entries (it reads its list on every roll). */
+    /** {@code LootPool.entries = array} (field write): the pool draws from that array itself (it reads its list on every roll; later reads answer it). */
     public static void setPoolEntries(net.minecraft.world.level.storage.loot.LootPool pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries) {
-        pool.entries = new java.util.ArrayList<>(java.util.Arrays.asList(entries));
+        pool.entries = new PoolEntryArray1201(entries);
     }
 
     /** The mixin accessor {@code LootPool.entries} (an array in 1.20.1, a List in 1.21.1): the entries as an array. */

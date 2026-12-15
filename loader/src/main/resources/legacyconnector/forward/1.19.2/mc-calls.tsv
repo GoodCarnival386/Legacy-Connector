@@ -428,6 +428,9 @@ net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getDrops	(Lo
 net/minecraft/world/level/block/state/BlockBehaviour	getDrops	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;)Ljava/util/List;	Loot1192	blockDrops
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootTable;	=	getLootTable
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	validate	(Lnet/minecraft/world/level/storage/loot/ValidationContext;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootTable;)V	Loot1192	validate
+net/minecraft/world/level/storage/loot/ValidationContext	hasVisitedTable	(Lnet/minecraft/resources/ResourceLocation;)Z	Loot1192	hasVisitedTable
+net/minecraft/world/level/storage/loot/ValidationContext	resolveLootTable	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootTable;	Loot1192	resolveLootTable
+net/minecraft/world/level/storage/loot/ValidationContext	enterTable	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/ValidationContext;	Loot1192	enterTable
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	serialize	(Lnet/minecraft/world/level/storage/loot/LootTable;)Lcom/google/gson/JsonElement;	Loot1192	serialize
 net/minecraft/world/level/storage/loot/LootContext	getLootTable	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootTable;	Loot1192	lootTable
 net/minecraft/world/level/storage/loot/LootTable	fill	(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/storage/loot/LootContext;)V	Loot1192	fill
@@ -1076,10 +1079,6 @@ net/minecraft/Util	bootstrapExecutor	()Ljava/util/concurrent/ExecutorService;	=	
 net/minecraft/world/level/storage/loot/LootPool$Builder	$get$entries	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	entries	-
 net/minecraft/world/level/storage/loot/LootPool$Builder	$get$conditions	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	conditions	-
 net/minecraft/world/level/storage/loot/LootPool$Builder	$get$functions	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	functions	-
-# 1.20 keyed validation by element: ValidationContext.hasVisitedTable/resolveLootTable/enterTable of 1.19 take a loot table id
-net/minecraft/world/level/storage/loot/ValidationContext	hasVisitedTable	(Lnet/minecraft/resources/ResourceLocation;)Z	Loot1192	hasVisitedTable
-net/minecraft/world/level/storage/loot/ValidationContext	resolveLootTable	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootTable;	Loot1192	resolveLootTable
-net/minecraft/world/level/storage/loot/ValidationContext	enterTable	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/ValidationContext;	Loot1192	enterTable
 # climate settings (1.19.4 made them a record of "has precipitation", temperature, modifier, downfall): the fields Forge opened, and the old constructor
 net/minecraft/world/level/biome/Biome$ClimateSettings	$get$precipitation	()Lnet/minecraft/world/level/biome/Biome$Precipitation;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192	climatePrecipitation	(Lnet/minecraft/world/level/biome/Biome$ClimateSettings;)Lnet/minecraft/world/level/biome/Biome$Precipitation;
 net/minecraft/world/level/biome/Biome$ClimateSettings	$get$temperature	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192	climateTemperature	(Lnet/minecraft/world/level/biome/Biome$ClimateSettings;)F

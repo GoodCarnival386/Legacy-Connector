@@ -49,8 +49,33 @@ public final class WorldgenData1192 {
         return ResourceLocation.parse(name);
     }
 
+    /** The translated mod whose code registered each id (the id's namespace may be another mod's or {@code minecraft}). */
+    private static final Map<ResourceLocation, String> REGISTERED_BY = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    private static void noteRegistrar(ResourceLocation id) {
+        try {
+            String mod = WALKER.walk(frames -> frames.map(f -> org.kylepitcock.legacyconnector.v1_20_1.migrate.ModOwners1201.of(f.getDeclaringClass()))
+                    .filter(java.util.Objects::nonNull).findFirst().orElse(null));
+            if (mod != null) REGISTERED_BY.put(id, mod);
+        } catch (RuntimeException | LinkageError ignored) {
+            // attribution is best effort: the loss is then counted on the id's namespace
+        }
+    }
+
+    /** The mod a loss of {@code id} is counted on: the mod whose code registered it, else the id's namespace. */
+    static String lossOwner(ResourceLocation id) {
+        String mod = REGISTERED_BY.get(id);
+        return mod != null ? mod : id.getNamespace();
+    }
+
+    static void registeredByForTest(ResourceLocation id, String mod) {
+        REGISTERED_BY.put(id, mod);
+    }
+
     static synchronized Holder<ConfiguredFeature<?, ?>> configured(String name, ConfiguredFeature<?, ?> feature) {
         ResourceLocation id = id(name);
+        noteRegistrar(id);
         CONFIGURED.put(id, feature);
         CONFIGURED_IDS.put(feature, id);
         contribute();
@@ -58,6 +83,7 @@ public final class WorldgenData1192 {
     }
 
     static synchronized Holder<PlacedFeature> placed(String name, PlacedFeature feature) {
+        noteRegistrar(id(name));
         PLACED.put(id(name), feature);
         contribute();
         return Holder.direct(feature);
@@ -71,6 +97,7 @@ public final class WorldgenData1192 {
 
     /** An object of a data driven registry other than features ({@link BuiltinRegistries1192}): a file of that registry's folder under {@code id}. */
     static synchronized void other(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+        noteRegistrar(id);
         OTHER.computeIfAbsent(registry.location(), r -> new LinkedHashMap<>()).put(id, new Other(registry, value));
         contribute();
     }
@@ -119,12 +146,14 @@ public final class WorldgenData1192 {
         for (var data : RegistryDataLoader.DIMENSION_REGISTRIES) if (data.key().equals(other.registry())) codec = data.elementCodec();
         if (codec == null) {
             if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code has no data form in 1.21.1 and is left out of the world registries", other.registry().location(), id);
+            loss(id, other.registry().location().getPath(), "registered in code, no data form in 1.21.1: left out");
             return null;
         }
         DataResult<JsonElement> result = encode(codec, other.value());
         if (result.error().isPresent()) {
-            if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code cannot be written as data and is left out of the world registries: {}",
-                    other.registry().location(), id, result.error().get().message());
+            if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code cannot be written as data and is left out of the world registries: {}{}",
+                    other.registry().location(), id, result.error().get().message(), registryState(result.error().get().message()));
+            loss(id, other.registry().location().getPath(), "registered in code, cannot be written as data: left out (" + result.error().get().message() + ")");
             return null;
         }
         return result.result().orElse(null);
@@ -142,20 +171,28 @@ public final class WorldgenData1192 {
         net.minecraft.core.RegistryAccess world = BuiltinRegistries1192.worldAccess();
         if (world != null) chain.add(net.minecraft.resources.RegistryOps.create(JsonOps.INSTANCE, world));
         chain.add(JsonOps.INSTANCE);
-        DataResult<JsonElement> last = null;
+        // the first failure is reported: it comes from the registry-aware ops, the later ones only fail for want of a registry
+        DataResult<JsonElement> first = null;
         for (var ops : chain) {
+            DataResult<JsonElement> r;
             try {
-                DataResult<JsonElement> r = codec.encodeStart(ops, value);
+                r = codec.encodeStart(ops, value);
                 if (r.result().isPresent()) return r;
-                last = r;
             } catch (RuntimeException | LinkageError e) {
                 // an unbound reference written whole (plain JSON) throws instead of failing; a mod object whose class misses a 1.21.1 method (a
-                // holder set without canSerializeIn) throws a linkage error: either way that entry is left out, never the whole pack contribution
-                String message = e.toString();
-                last = DataResult.error(() -> message);
+                // holder set without canSerializeIn) throws a linkage error: either way that entry is left out, never the whole pack contribution.
+                // A message-less exception (a NullPointerException inside a codec) names its type and where it was thrown.
+                StringBuilder at = new StringBuilder();
+                if (e.getMessage() == null) {
+                    var trace = e.getStackTrace();
+                    for (int i = 0; i < Math.min(4, trace.length); i++) at.append(i == 0 ? " at " : " < ").append(trace[i]);
+                }
+                String message = (e.getMessage() != null ? e.getMessage() : e.toString()) + at;
+                r = DataResult.error(() -> message);
             }
+            if (first == null) first = r;
         }
-        return last;
+        return first;
     }
 
     private static String path(ResourceLocation id, String folder) {
@@ -170,11 +207,61 @@ public final class WorldgenData1192 {
     private static JsonElement encodeConfigured(ResourceLocation id, ConfiguredFeature<?, ?> feature) {
         var result = encode(ConfiguredFeature.DIRECT_CODEC, feature);
         if (result.error().isPresent()) {
-            if (WARNED.add(id)) LOG.warn("1.19.2 configured feature {} registered in code cannot be written as data and is left out of the world registries: {}", id,
+            // placed features, biome modifiers and tree growers still name it: a feature that places nothing keeps the id bound (one unbound id
+            // stops the world registries from loading)
+            if (WARNED.add(id)) LOG.warn("1.19.2 configured feature {} registered in code cannot be written as data; it places nothing (a no-op stand-in keeps its id): {}", id,
                     result.error().get().message());
-            return null;
+            loss(id, "worldgen/configured_feature", "registered in code, cannot be written as data: places nothing (no-op stand-in keeps the id; "
+                    + result.error().get().message() + ")");
+            return noOp();
         }
         return result.result().orElse(null);
+    }
+
+    /** A content loss counted on the mod (the problems report), once per entry. */
+    private static void loss(ResourceLocation id, String folder, String reason) {
+        org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_DATA,
+                lossOwner(id), folder + "/" + id, reason);
+    }
+
+    private static final java.util.regex.Pattern UNREGISTERED_IN = java.util.regex.Pattern.compile("Unregistered holder in ResourceKey\\[minecraft:root / ([a-z0-9_.-]+:[a-z0-9_./-]+)]");
+
+    /**
+     * For an "Unregistered holder in" failure: the state of that registry in the game (entry count, or absent), so a log shows whether the mod's
+     * entries never reached it or the value is another object than the registered one.
+     */
+    static String registryState(String message) {
+        if (message == null) return "";
+        java.util.regex.Matcher m = UNREGISTERED_IN.matcher(message);
+        if (!m.find()) return "";
+        ResourceLocation key = ResourceLocation.tryParse(m.group(1));
+        if (key == null) return "";
+        try {
+            var registry = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(key);
+            String late = BuiltinRegistries1192.lateSize(key);
+            if (registry == null) return " [registry " + key + ": not in the game" + late + "]";
+            // the failing values as printed ("Direct{...}"): one the registry holds a value printed the same for is another instance of it
+            StringBuilder same = new StringBuilder();
+            java.util.regex.Matcher d = java.util.regex.Pattern.compile("Direct\\{(.*?)}(?:;|$| \\[)").matcher(message);
+            java.util.Set<String> printed = new java.util.LinkedHashSet<>();
+            while (d.find()) printed.add(d.group(1));
+            for (String p : printed) {
+                String match = null;
+                for (var e : registry.entrySet()) if (String.valueOf(e.getValue()).equals(p)) match = e.getKey().location().toString();
+                same.append("; ").append(p).append(match == null ? ": no value printed the same" : ": printed like " + match + " (another instance)");
+            }
+            return " [registry " + key + ": " + registry.size() + " entries " + registry.keySet() + late + same + "]";
+        } catch (RuntimeException | LinkageError e) {
+            return "";
+        }
+    }
+
+    /** {@code minecraft:no_op}: a configured feature that places nothing. */
+    static JsonObject noOp() {
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "minecraft:no_op");
+        o.add("config", new JsonObject());
+        return o;
     }
 
     private static JsonElement encodePlaced(ResourceLocation id, PlacedFeature feature) {
@@ -188,6 +275,7 @@ public final class WorldgenData1192 {
             if (result.error().isPresent()) {
                 if (WARNED.add(id)) LOG.warn("1.19.2 placed feature {} registered in code cannot be written as data and is left out of the world registries: {}", id,
                         result.error().get().message());
+                loss(id, "worldgen/placed_feature", "registered in code, cannot be written as data: left out (" + result.error().get().message() + ")");
                 return null;
             }
             return result.result().orElse(null);
@@ -196,6 +284,7 @@ public final class WorldgenData1192 {
         if (modifiers.error().isPresent()) {
             if (WARNED.add(id)) LOG.warn("1.19.2 placed feature {} registered in code cannot be written as data and is left out of the world registries: {}", id,
                     modifiers.error().get().message());
+            loss(id, "worldgen/placed_feature", "registered in code, placement cannot be written as data: left out (" + modifiers.error().get().message() + ")");
             return null;
         }
         JsonObject o = new JsonObject();
