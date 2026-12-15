@@ -42,6 +42,30 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void aStaticAccessorOfARemovedConstantCallsTheHelperWithItsOwnReturnType() {
+        // Cumulus: @Accessor("TEXTURE_LOCATION") static ResourceLocation getTextureLocation() { throw new AssertionError(); } on TabButton
+        ClassNode n = mixin("m/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");
+        n.access |= ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$getTextureLocation", "()Lnet/minecraft/resources/ResourceLocation;", null, null);
+        m.visitTypeInsn(NEW, "java/lang/AssertionError");
+        m.visitInsn(DUP);
+        m.visitMethodInsn(INVOKESPECIAL, "java/lang/AssertionError", "<init>", "()V", false);
+        m.visitInsn(ATHROW);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", "TEXTURE_LOCATION"));
+        m.invisibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/client/gui/components/TabButton", n.name, st));
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) call = c;
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat", call.owner);
+        assertEquals("tabButtonTexture", call.name);
+        assertEquals("()Lnet/minecraft/resources/ResourceLocation;", call.desc);
+        assertTrue(m.invisibleAnnotations.isEmpty(), "the accessor annotation is gone");
+    }
+
+    @Test
     void srgAndRenamedNamesInAnnotationsAreMoved() {
         ClassNode n = mixin("m/FooMixin", "net/minecraft/world/level/chunk/status/ChunkStatus");
         MethodNode m = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);

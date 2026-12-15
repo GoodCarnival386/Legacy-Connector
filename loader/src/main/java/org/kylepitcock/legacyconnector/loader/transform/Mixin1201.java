@@ -294,6 +294,8 @@ final class Mixin1201 {
             "net/minecraft/advancements/CriteriaTriggers.CRITERIA", "criteriaTriggerMap",
             "net/minecraft/advancements/CriteriaTriggers.register", "registerTrigger",
             "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement.addPieces", "jigsawAddPieces",
+            // 1.21.1 draws tab buttons from sprites; the 1.20.1 texture constant is still answered (Cumulus's menu tabs read it)
+            "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "tabButtonTexture",
             // a value with '#' names its own helper class
             "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids");
 
@@ -428,7 +430,7 @@ final class Mixin1201 {
             slot += t.getSize();
         }
         m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner,
-                helper, invoker ? m.desc : "()Ljava/util/Map;", false));
+                helper, invoker ? m.desc : "()" + Type.getReturnType(m.desc).getDescriptor(), false));
         m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
         m.maxStack = Math.max(slot, 2);
         m.maxLocals = slot;

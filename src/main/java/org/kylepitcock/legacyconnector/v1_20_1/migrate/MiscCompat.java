@@ -1041,6 +1041,14 @@ public final class MiscCompat {
      * over it; {@code put} registers late (the registry may be frozen), the rest reads the registry.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
+    /**
+     * {@code TabButton.TEXTURE_LOCATION} (read through a mixin accessor): 1.21.1 draws tab buttons from GUI sprites and has no such constant; the 1.20.1
+     * location is answered (a texture 1.21.1's own assets no longer ship, so a mod blitting it directly draws the missing texture).
+     */
+    public static ResourceLocation tabButtonTexture() {
+        return ResourceLocation.withDefaultNamespace("textures/gui/tab_button.png");
+    }
+
     public static java.util.Map<ResourceLocation, net.minecraft.advancements.CriterionTrigger<?>> criteriaTriggerMap() {
         net.minecraft.core.Registry<net.minecraft.advancements.CriterionTrigger<?>> registry = BuiltInRegistries.TRIGGER_TYPES;
         return new java.util.AbstractMap<>() {
