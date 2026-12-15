@@ -142,6 +142,15 @@ public final class ModernizedTextures {
      * every 1.20.1 jar of a big pack for that).
      */
     static boolean modernArt(net.neoforged.neoforgespi.language.IModFileInfo file) {
+        // jars translated in place (1.16.5 to 1.20.1, hosted by the 1.20.1 pipeline) keep their own @Mod and have no LegacyMods record:
+        // their manifest names the version they were translated as
+        try {
+            var manifest = file.getFile().getSecureJar().moduleDataProvider().getManifest();
+            String translatedAs = manifest == null ? null : manifest.getMainAttributes().getValue("LegacyConnector-Legacy-Version");
+            if (modernArt(translatedAs)) return true;
+        } catch (RuntimeException | LinkageError e) {
+            // the mods' records below
+        }
         if (file.getMods().isEmpty()) return false;
         for (var info : file.getMods()) {
             var record = org.kylepitcock.legacyconnector.core.LegacyMods.find(info.getModId());
