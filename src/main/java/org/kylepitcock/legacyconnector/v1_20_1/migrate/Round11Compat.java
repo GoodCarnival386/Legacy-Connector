@@ -518,7 +518,8 @@ public final class Round11Compat {
 
     /** {@code ReloadableServerResources.getLootData()}: the loot data of the running server. */
     public static LegacyLootData reloadableLootData(net.minecraft.server.ReloadableServerResources resources) {
-        return new LegacyLootData(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer());
+        // the loot data of these resources: a hook at the end of a data load reads them before any server exists
+        return new LegacyLootData(resources.fullRegistries());
     }
 
     /** {@code SoundEvent.readFromNetwork(buffer)} (Forge's extension, static in 1.20.1): the direct stream codec of the event. */
