@@ -971,6 +971,83 @@ class Mc1201MigrationTest implements Opcodes {
         verify(itf);
     }
 
+    /**
+     * ATM8 run 93: SmartBrainLib types brain tasks as 1.19.2's Behavior and hands a GateBehavior (a BehaviorControl since 1.19.4, no Behavior) to its own
+     * method: VerifyError. In 1.19.2 code the value type becomes BehaviorControl; Behavior$Status and the class as a super class stay.
+     */
+    @Test
+    void behaviorAsAValueTypeIsWidenedToBehaviorControl() {
+        String beh = "net/minecraft/world/entity/ai/behavior/Behavior", ctl = "net/minecraft/world/entity/ai/behavior/BehaviorControl";
+        String status = "()L" + beh + "$Status;";
+        ClassNode c = cls("test/Brains", "java/lang/Object");
+        MethodNode check = method(c, ACC_PUBLIC | ACC_STATIC, "check", "(L" + beh + ";)V");
+        check.instructions.add(new InsnNode(RETURN));
+        MethodNode run = method(c, ACC_PUBLIC | ACC_STATIC, "run", "(Ljava/lang/Object;)V");
+        run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        run.instructions.add(new TypeInsnNode(CHECKCAST, beh));
+        run.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, beh, "getStatus", status, false));
+        run.instructions.add(new InsnNode(POP));
+        run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        run.instructions.add(new TypeInsnNode(CHECKCAST, beh));
+        run.instructions.add(new MethodInsnNode(INVOKESTATIC, "test/Brains", "check", "(L" + beh + ";)V", false));
+        run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        run.instructions.add(new TypeInsnNode(INSTANCEOF, beh));
+        run.instructions.add(new InsnNode(POP));
+        run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        run.instructions.add(new TypeInsnNode(CHECKCAST, beh));
+        run.instructions.add(new FieldInsnNode(GETFIELD, beh, "entryCondition", "Ljava/util/Map;"));
+        run.instructions.add(new InsnNode(POP));
+        run.instructions.add(new InsnNode(RETURN));
+        ClassNode task = cls("test/Task", beh);
+        Mc1201Hierarchy h = hierarchy(c, task);
+        org.junit.jupiter.api.Assumptions.assumeTrue(McMembers1201.get(ctl) != null, "mc-members.index.gz not on the test classpath");
+
+        assertTrue(WidenedTypes.apply(c, "1.19.2", h) > 0);
+        WidenedTypes.apply(task, "1.19.2", h);
+
+        assertEquals("(L" + ctl + ";)V", check.desc);
+        List<String> seen = new java.util.ArrayList<>();
+        for (var in : run.instructions) {
+            if (in instanceof TypeInsnNode t) seen.add("cast " + t.desc);
+            if (in instanceof MethodInsnNode m) seen.add(m.getOpcode() + " " + m.owner + "." + m.name + m.desc);
+        }
+        // instanceof keeps Behavior; a member only Behavior has gets its receiver cast back
+        assertEquals(List.of("cast " + ctl, INVOKEINTERFACE + " " + ctl + ".getStatus" + status, "cast " + ctl,
+                INVOKESTATIC + " test/Brains.check(L" + ctl + ";)V", "cast " + beh, "cast " + ctl, "cast " + beh), seen);
+        assertEquals(beh, task.superName, "a mod task still extends Behavior");
+    }
+
+    /**
+     * ATM8 run 91: CyclopsCore's item extends Forge's ItemFluidContainer (the layer's facade) and reads 1.19.2's {@code this.category}. The hierarchy walks
+     * through the facade (shim index) to Item, so the read goes to the $get$category row instead of the plain field access.
+     */
+    @Test
+    void fieldReadOfAModItemAboveAShimFacadeUsesTheMinecraftRow() {
+        String facade = "legacyconnector/v1_20_1/net/minecraftforge/fluids/capability/ItemFluidContainer";
+        String tab = "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;";
+        ClassNode item = cls("test/FluidItem", facade);
+        MethodNode m = method(item, ACC_PUBLIC, "tab", "()" + tab);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, item.name, "category", tab));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        var shim = new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(java.util.Map.of(facade,
+                new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(facade, "net/minecraft/world/item/Item", List.of(), ACC_PUBLIC)));
+        Mc1201Hierarchy h = hierarchy(item).shim(shim);
+        org.junit.jupiter.api.Assumptions.assumeTrue(h.minecraftAncestors("net/minecraft/world/item/Item").size() > 2, "mc-hierarchy.tsv.gz not on the test classpath");
+
+        Mc1201Migration.apply(item, h, Mc1201Tables.forSource("1.19.2"));
+
+        boolean field = false, helper = false;
+        for (var in : m.instructions) {
+            if (in instanceof FieldInsnNode f && f.name.equals("category")) field = true;
+            if (in instanceof MethodInsnNode c && c.getOpcode() == INVOKESTATIC && c.name.equals("getItemCategory")) helper = true;
+        }
+        assertFalse(field, "no plain read of the field is left");
+        assertTrue(helper, "the read goes to the row's helper");
+    }
+
     /** LibX's AllLootEntry: compose(children[]) of 1.20.1 is bridged from 1.21.1's abstract compose(List). */
     @Test
     void aCompositeLootEntryComposesFromTheListOf1211() {
@@ -3114,7 +3191,75 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(L" + pool + ";)Ljava/util/List;", call.desc);
     }
 
-    /** ATM7 run 90: Repurposed Structures' pool merger builds its RegistryOps from a RegistryAccess (the 1.18/1.19.2 form). */
+    /** ATM8 client run 2: a 1.19.2 option built with the tooltip factory of noTooltip() (Farsight's render distance) goes through OptionTooltips1192. */
+    @Test
+    void optionWithA1192TooltipFactoryIsBuiltByTheHelper() {
+        String o = "net/minecraft/client/OptionInstance";
+        String f = "Ljava/util/function/Function;";
+        String ctor = "(Ljava/lang/String;" + f + "L" + o + "$CaptionBasedToString;L" + o + "$ValueSet;Ljava/lang/Object;Ljava/util/function/Consumer;)V";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Options";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "make", "()Ljava/lang/Object;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, o));
+        m.instructions.add(new InsnNode(Opcodes.DUP));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("options.renderDistance"));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, o, "noTooltip", "()" + f, false));
+        for (int i = 0; i < 4; i++) m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, o, "<init>", ctor, false));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 8;
+        m.maxLocals = 0;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/client/OptionTooltips1192";
+        List<String> calls = java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode)
+                .map(i -> ((MethodInsnNode) i).owner + "." + ((MethodInsnNode) i).name).toList();
+        assertEquals(List.of(helper + ".noTooltip", helper + ".create"), calls);
+        assertTrue(java.util.Arrays.stream(m.instructions.toArray()).noneMatch(i -> i.getOpcode() == Opcodes.NEW), "the NEW is gone");
+    }
+
+    /** ATM8 run 97: a 1.19.2 mod adds blocks to a vanilla advancement's block predicate through its public fields; the reads and the write go to helpers. */
+    @Test
+    void advancementPredicateFieldsOf1192GoThroughTheLiveHelpers() {
+        String c = "net/minecraft/advancements/critereon/";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/WaxEdit";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "edit", "(L" + c + "ItemUsedOnLocationTrigger$TriggerInstance;Ljava/util/Set;)V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, c + "ItemUsedOnLocationTrigger$TriggerInstance", "location", "L" + c + "LocationPredicate;"));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, c + "LocationPredicate", "block", "L" + c + "BlockPredicate;"));
+        m.instructions.add(new InsnNode(Opcodes.DUP));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, c + "BlockPredicate", "blocks", "Ljava/util/Set;"));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTFIELD, c + "BlockPredicate", "blocks", "Ljava/util/Set;"));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 3;
+        m.maxLocals = 2;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        assertTrue(java.util.Arrays.stream(m.instructions.toArray()).noneMatch(i -> i instanceof org.objectweb.asm.tree.FieldInsnNode), "no field access left");
+        List<String> calls = java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode)
+                .map(i -> ((MethodInsnNode) i).owner + "." + ((MethodInsnNode) i).name + ((MethodInsnNode) i).desc).toList();
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Predicates1192";
+        assertEquals(List.of(
+                helper + ".location(L" + c + "ItemUsedOnLocationTrigger$TriggerInstance;)L" + c + "LocationPredicate;",
+                helper + ".block(L" + c + "LocationPredicate;)L" + c + "BlockPredicate;",
+                helper + ".blocks(L" + c + "BlockPredicate;)Ljava/util/Set;",
+                helper + ".setBlocks(L" + c + "BlockPredicate;Ljava/util/Set;)V"), calls);
+    }
+
+    /** ATM7 run 90: Repurposed Structures' pool merger builds its RegistryOps from a RegistryAccess (the 1.18/1.19.2 form): the call links. */
     @Test
     void theOldRegistryOpsFactoryCallsTheProviderOne() {
         ClassNode node = new ClassNode();
@@ -3136,9 +3281,11 @@ class Mc1201MigrationTest implements Opcodes {
         h.add(node);
         Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
         MethodInsnNode now = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
-        assertEquals("net/minecraft/resources/RegistryOps", now.owner);
+        // RegistryOps1192.create: links, and keeps 1.19.2's tag lookups (a tag not bound yet is created, as getOrCreateTag did; ATM8 run 97's Data Pack
+        // Anvil "Missing tag" came from a second row that called the 1.21.1 factory directly)
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryOps1192", now.owner);
         assertEquals("create", now.name);
-        assertEquals("(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/resources/RegistryOps;", now.desc);
+        assertEquals("(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/resources/RegistryOps;", now.desc);
     }
 
     @Test

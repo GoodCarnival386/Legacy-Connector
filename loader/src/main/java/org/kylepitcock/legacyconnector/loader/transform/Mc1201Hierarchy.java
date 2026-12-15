@@ -38,6 +38,18 @@ public final class Mc1201Hierarchy {
      */
     private Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers = Map.of();
 
+    private org.kylepitcock.legacyconnector.loader.shim.ShimIndex shim;
+
+    /**
+     * The layer's own classes (the Forge 1.20.1 facades a mod extends, {@code legacyconnector/v1_20_1/net/minecraftforge/...}): their supertypes lead on to
+     * the Minecraft classes the rules are keyed by. Without it a mod item extending Forge's {@code ItemFluidContainer} never reached {@code Item}, and
+     * its read of 1.19.2's {@code Item.category} kept the plain field access.
+     */
+    public Mc1201Hierarchy shim(org.kylepitcock.legacyconnector.loader.shim.ShimIndex shim) {
+        this.shim = shim;
+        return this;
+    }
+
     public Mc1201Hierarchy peers(Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) {
         this.peers = peers == null ? Map.of() : peers;
         return this;
@@ -222,6 +234,12 @@ public final class Mc1201Hierarchy {
         }
         String standIn = STAND_IN_SUPERS.get(name);
         if (standIn != null) out.add(standIn);
+        var layer = p == null && standIn == null && shim != null ? shim.get(name) : null;
+        if (layer != null) {
+            if (layer.superName != null) out.add(layer.superName);
+            out.addAll(layer.interfaces);
+            return out;
+        }
         if (p == null && standIn == null) {
             // a base class of a native 1.21.1 library (Citadel's AdvancedEntityModel): the Minecraft class above it decides the rules
             var library = NativeClasses1201.info(name);

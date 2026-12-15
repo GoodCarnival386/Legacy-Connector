@@ -27,6 +27,8 @@ public final class MigrateContext {
         final EntityDataScope parent;
         SynchedEntityData view;
         boolean legacy;
+        /** The view stands in {@code entity.entityData} while the legacy callback runs. */
+        boolean installed;
 
         EntityDataScope(Entity entity, SynchedEntityData.Builder builder, EntityDataScope parent) {
             this.entity = entity;
@@ -71,7 +73,16 @@ public final class MigrateContext {
             if (p instanceof RegistryAccess ra) lastAccess = ra;
         } else if (o instanceof SynchedEntityData.Builder builder) {
             EntityDataScope scope = ENTITY_DATA.get();
-            if (scope != null && scope.builder == builder) scope.legacy = true;
+            if (scope != null && scope.builder == builder) {
+                scope.legacy = true;
+                // 1.20.1 and older built the entity's data holder before defineSynchedData: vanilla code a legacy override calls there (a 1.19.2 Foxhound's
+                // setCollarColor, Wolf code reading this.entityData) finds the view over the builder in the field, as it found the holder; build() replaces it
+                if (!scope.installed && scope.entity instanceof EntityDataSlot slot && slot.legacyconnector$entityData() == null) {
+                    if (scope.view == null) scope.view = ((OverridableBuilder) scope.builder).legacyconnector$view();
+                    slot.legacyconnector$setEntityData(scope.view);
+                    scope.installed = true;
+                }
+            }
         }
     }
 
@@ -131,10 +142,12 @@ public final class MigrateContext {
 
     public static void withEntityData(Entity entity, SynchedEntityData.Builder builder, Runnable callback) {
         EntityDataScope previous = ENTITY_DATA.get();
-        ENTITY_DATA.set(new EntityDataScope(entity, builder, previous));
+        EntityDataScope scope = new EntityDataScope(entity, builder, previous);
+        ENTITY_DATA.set(scope);
         try {
             callback.run();
         } finally {
+            if (scope.installed && entity instanceof EntityDataSlot slot && slot.legacyconnector$entityData() == scope.view) slot.legacyconnector$setEntityData(null);
             if (previous == null) ENTITY_DATA.remove();
             else ENTITY_DATA.set(previous);
         }
