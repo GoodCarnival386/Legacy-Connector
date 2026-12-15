@@ -70,7 +70,35 @@ public final class Round6Compat {
     public static ResourceLocation criterionId(CriterionTriggerInstance instance) {
         if (instance instanceof LegacyCriterionInstance legacy) return legacy.getCriterion();
         if (instance instanceof InventoryChangeTrigger.TriggerInstance) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED);
-        return null;
+        if (instance == null) return null;
+        net.minecraft.advancements.CriterionTrigger<?> made = MADE_BY.get(instance);
+        if (made != null) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(made);
+        // a vanilla condition is nested in its trigger's class: the one registered trigger of that class (several triggers share a class: no answer)
+        Class<?> triggerClass = instance.getClass().getEnclosingClass();
+        if (triggerClass == null) return null;
+        ResourceLocation found = null;
+        for (var e : net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.entrySet()) {
+            if (e.getValue().getClass() != triggerClass) continue;
+            if (found != null) return null;
+            found = e.getKey().location();
+        }
+        return found;
+    }
+
+    /** The trigger of each condition a 1.21.1 factory made as a {@code Criterion} that a legacy call got back as the bare condition ({@link #condition}). */
+    private static final java.util.Map<CriterionTriggerInstance, net.minecraft.advancements.CriterionTrigger<?>> MADE_BY =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** A 1.21.1 factory's {@code Criterion} as the 1.20.1 factory's bare condition; its trigger is remembered for {@link #newCriterion}. */
+    static <T extends CriterionTriggerInstance> T condition(net.minecraft.advancements.Criterion<T> criterion) {
+        MADE_BY.put(criterion.triggerInstance(), criterion.trigger());
+        return criterion.triggerInstance();
+    }
+
+    /** {@code ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(location, tool)}: returned the condition in 1.20.1, a {@code Criterion} in 1.21.1. */
+    public static net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance itemUsedOnBlock(
+            net.minecraft.advancements.critereon.LocationPredicate.Builder location, ItemPredicate.Builder tool) {
+        return condition(net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(location, tool));
     }
 
     /**
