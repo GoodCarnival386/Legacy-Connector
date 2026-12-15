@@ -509,6 +509,46 @@ class Mixin1201Test implements Opcodes {
      * 1.21.1 still has. Mixin rejects an accessor interface holding a plain static method ("is invalid"), so the register invoker calls the method
      * directly, the interface leaves the config and both call sites go to their targets.
      */
+    /** A static getter @Accessor of a field a stage's mc-fields row moved (1.18.2 PoiType.ARMORER, 1.19 PoiTypes.ARMORER key): it reads the row's form. */
+    @Test
+    void staticAccessorOfAMovedFieldReadsItThroughTheFieldRow() {
+        String poi = "net/minecraft/world/entity/ai/village/poi/PoiType";
+        ClassNode n = mixin("m/mixin/PoiTypeFields", poi);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_getArmorer", "()L" + poi + ";", null, null);
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        acc.values = new ArrayList<>(List.of("value", "ARMORER"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(acc));
+        n.methods.add(get);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/Jobs";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "armorer", "()L" + poi + ";", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/PoiTypeFields", get.name, get.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertTrue(get.invisibleAnnotations.isEmpty(), "the accessor is plain code now");
+        List<String> body = new ArrayList<>();
+        for (var in : get.instructions) {
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode f) body.add(f.owner + "." + f.name + ":" + f.desc);
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) body.add(mi.owner + "." + mi.name);
+        }
+        assertEquals(List.of("net/minecraft/world/entity/ai/village/poi/PoiTypes.ARMORER:Lnet/minecraft/resources/ResourceKey;",
+                "org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.poiType"), body);
+        for (var in : use.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) assertEquals("m/Jobs", mi.owner, "the caller goes to its own copy, not the dropped interface");
+        }
+    }
+
     /** ATM7 run 81: a 1.18.2 static @Invoker of PoiType.getBlockStates (moved to PoiTypes in 1.19) calls the stage B row's helper. */
     @Test
     void staticInvokerOfAMethodMovedIn119CallsTheStageBHelper() {

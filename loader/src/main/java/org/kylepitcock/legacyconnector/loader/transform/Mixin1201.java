@@ -449,6 +449,12 @@ final class Mixin1201 {
         if (!invoker && field == null && !m.desc.startsWith("()")) return false;
         String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = field != null ? field : REMOVED_STATIC_MEMBERS.get(target + "." + name);
+        // a static getter @Accessor of a field the stages' mc-fields rows moved or retyped (1.18.2's PoiType.ARMORER is 1.19's PoiTypes.ARMORER key), when
+        // neither hand list above has it: the accessor reads it exactly as a plain read of the field is rewritten
+        if (helper == null && !invoker && tables != null) {
+            Mc1201Tables.Field rule = tables.fields.get(target + "." + name + ":" + Type.getReturnType(m.desc).getDescriptor());
+            if (rule != null) return standInMovedStaticField(m, owner, a, target, name, mixinClass, st, rule);
+        }
         if (helper == null && invoker && tables != null && name.equals("<init>")) {
             // a constructor invoker ({@code @Invoker("<init>") static WoodType create(String)}) of a constructor 1.21.1 lacks: the constructor row's factory
             String ctor = m.desc.substring(0, m.desc.indexOf(')') + 1) + "V";
@@ -519,6 +525,40 @@ final class Mixin1201 {
         // a protected constructor (LegacySinglePoolElement's, which an invoker exists for): the mod's classes may not NEW it, the body builds it reflectively
         ProtectedCalls1201.rewriteProtectedConstructors(mixinClass, body);
         owner.remove(a);
+        st.ctorStandIns.put(mixinClass + "." + m.name + m.desc, body);
+        MethodNode copy = copyOf(body, m.access, m.name);
+        m.instructions = copy.instructions;
+        m.tryCatchBlocks = new ArrayList<>();
+        if (m.localVariables != null) m.localVariables.clear();
+        m.maxStack = body.maxStack;
+        m.maxLocals = body.maxLocals;
+        return true;
+    }
+
+    /**
+     * A static getter {@code @Accessor} of a field an mc-fields row rewrites: the body is {@code return Target.FIELD;} with the row applied (the new field and its
+     * conversion back to the old type, {@link Mc1201Migration#rewriteField}). Callers of the dropped interface get a private copy of that body, as constructor
+     * invokers do ({@code ctorStandIns}).
+     */
+    private static boolean standInMovedStaticField(MethodNode m, List<AnnotationNode> owner, AnnotationNode a, String target, String name, String mixinClass,
+            Stats st, Mc1201Tables.Field rule) {
+        Type type = Type.getReturnType(m.desc);
+        MethodNode body = new MethodNode(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC,
+                "lc$fieldAccessor", m.desc, null, null);
+        org.objectweb.asm.tree.FieldInsnNode read = new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETSTATIC, target, name, type.getDescriptor());
+        body.instructions.add(read);
+        body.instructions.add(new org.objectweb.asm.tree.InsnNode(type.getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+        try {
+            Mc1201Migration.rewriteField(body, read, rule);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        body.maxStack = 4;
+        body.maxLocals = 0;
+        owner.remove(a);
+        for (List<AnnotationNode> l : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+            if (l != null) l.removeIf(x -> x.desc.equals("Lorg/spongepowered/asm/mixin/Mutable;"));
+        }
         st.ctorStandIns.put(mixinClass + "." + m.name + m.desc, body);
         MethodNode copy = copyOf(body, m.access, m.name);
         m.instructions = copy.instructions;
