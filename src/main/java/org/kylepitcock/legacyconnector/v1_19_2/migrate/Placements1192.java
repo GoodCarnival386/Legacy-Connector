@@ -48,4 +48,10 @@ public final class Placements1192 {
         }
         return generator.createState(server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET), randomState, seed);
     }
+
+    /** 1.19.2 {@code ChunkGenerator.hasStructureChunkInRange(set, randomState, seed, x, z, range)}: 1.19.3 moved it to the generator's structure state. */
+    public static boolean hasStructureChunkInRange(ChunkGenerator generator, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet> set,
+            RandomState randomState, long seed, int x, int z, int range) {
+        return state(generator, randomState, seed).hasStructureChunkInRange(set, x, z, range);
+    }
 }
