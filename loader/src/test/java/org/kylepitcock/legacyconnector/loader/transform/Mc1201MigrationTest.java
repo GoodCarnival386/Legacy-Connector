@@ -3070,7 +3070,7 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(L" + pool + ";)Ljava/util/List;", call.desc);
     }
 
-    /** ATM7 run 90: Repurposed Structures' pool merger builds its RegistryOps from a RegistryAccess (the 1.18/1.19.2 form). */
+    /** ATM7 run 90: Repurposed Structures' pool merger builds its RegistryOps from a RegistryAccess (the 1.18/1.19.2 form): the call links. */
     @Test
     void theOldRegistryOpsFactoryCallsTheProviderOne() {
         ClassNode node = new ClassNode();
@@ -3092,9 +3092,11 @@ class Mc1201MigrationTest implements Opcodes {
         h.add(node);
         Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
         MethodInsnNode now = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
-        assertEquals("net/minecraft/resources/RegistryOps", now.owner);
+        // RegistryOps1192.create: links, and keeps 1.19.2's tag lookups (a tag not bound yet is created, as getOrCreateTag did; ATM8 run 97's Data Pack
+        // Anvil "Missing tag" came from a second row that called the 1.21.1 factory directly)
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryOps1192", now.owner);
         assertEquals("create", now.name);
-        assertEquals("(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/resources/RegistryOps;", now.desc);
+        assertEquals("(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/resources/RegistryOps;", now.desc);
     }
 
     @Test
