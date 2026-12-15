@@ -1,5 +1,8 @@
 package org.kylepitcock.legacyconnector.v1_18_2;
 
+import java.util.List;
+import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -80,13 +83,47 @@ public final class Registry1182 {
         return null;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    /**
+     * Registries NeoForge fires before blocks whose 1.18.2 event comes after the block event, in Forge 40's order (blocks, items, then the rest by name).
+     * A 1.18.2 mod may build an entry at the block event and register it at its own registry's event (Phosphophyllite's annotation registry builds the
+     * fluids of a fluid block there); posted in NeoForge's place, that event has passed and the entries are never registered. 1.18.2 code cannot rely on
+     * these entries at block construction, since Forge 40 had none then. Only the legacy event moves: deferred registers and native mods keep NeoForge's
+     * order, and the registries stay open until every event has been posted.
+     */
+    static final List<ResourceKey<? extends Registry<?>>> AFTER_BLOCKS_IN_FORGE_40 =
+            List.of(Registries.ATTRIBUTE, Registries.FLUID, Registries.MOB_EFFECT, Registries.SOUND_EVENT);
+
+    private static final List<ResourceKey<? extends Registry<?>>> HELD = new ArrayList<>();
+    private static boolean blocksPosted;
+
     private static void post(RegisterEvent e, Collection<String> modIds) {
         // stairs whose base block was a supplier (Forge's stateSupplier): the blocks exist once the block registry had its event
         if (!e.getRegistryKey().equals(Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_18_2.migrate.StairBases1182.resolvePending();
-        Class<?> type = typeOf(e.getRegistryKey());
-        if (type == null) return;
         ResourceKey<? extends Registry<?>> key = e.getRegistryKey();
+        if (typeOf(key) == null) return;
+        List<ResourceKey<? extends Registry<?>>> release = null;
+        synchronized (HELD) {
+            if (!blocksPosted && AFTER_BLOCKS_IN_FORGE_40.contains(key)) {
+                HELD.add(key);
+                return;
+            }
+        }
+        postLegacy(key, modIds);
+        synchronized (HELD) {
+            if (key.equals(Registries.BLOCK) && !blocksPosted) {
+                blocksPosted = true;
+                release = new ArrayList<>(HELD);
+                HELD.clear();
+            }
+        }
+        if (release == null) return;
+        release.sort(Comparator.comparingInt(AFTER_BLOCKS_IN_FORGE_40::indexOf));
+        for (ResourceKey<? extends Registry<?>> held : release) postLegacy(held, modIds);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void postLegacy(ResourceKey<? extends Registry<?>> key, Collection<String> modIds) {
+        Class<?> type = typeOf(key);
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(key);
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), type, registry), "RegistryEvent.Register<" + type.getSimpleName() + ">");
     }
