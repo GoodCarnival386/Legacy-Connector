@@ -38,19 +38,27 @@ public final class Client1182 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.18.2");
 
     /** The atlases Forge 1.18.2 posted the stitch event for, with the 1.19.3+ atlas definition ({@code assets/<ns>/atlases/<path>.json}) of each. */
-    static final Map<ResourceLocation, ResourceLocation> ATLASES = new LinkedHashMap<>();
+    private static Map<ResourceLocation, ResourceLocation> atlases;
 
-    static {
-        ATLASES.put(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("blocks"));
-        ATLASES.put(Sheets.BANNER_SHEET, ResourceLocation.withDefaultNamespace("banner_patterns"));
-        ATLASES.put(Sheets.BED_SHEET, ResourceLocation.withDefaultNamespace("beds"));
-        ATLASES.put(Sheets.CHEST_SHEET, ResourceLocation.withDefaultNamespace("chests"));
-        ATLASES.put(Sheets.SHIELD_SHEET, ResourceLocation.withDefaultNamespace("shield_patterns"));
-        ATLASES.put(Sheets.SIGN_SHEET, ResourceLocation.withDefaultNamespace("signs"));
-        ATLASES.put(Sheets.SHULKER_SHEET, ResourceLocation.withDefaultNamespace("shulker_boxes"));
-        ATLASES.put(ResourceLocation.withDefaultNamespace("textures/atlas/particles.png"), ResourceLocation.withDefaultNamespace("particles"));
-        ATLASES.put(ResourceLocation.withDefaultNamespace("textures/atlas/paintings.png"), ResourceLocation.withDefaultNamespace("paintings"));
-        ATLASES.put(ResourceLocation.withDefaultNamespace("textures/atlas/mob_effects.png"), ResourceLocation.withDefaultNamespace("mob_effects"));
+    /**
+     * Built lazily on first client resource reload rather than in {@code <clinit>}: {@link #install} runs during mod construction, when touching
+     * {@link Sheets} triggers NeoForge's {@code Sheets loaded too early} guard.
+     */
+    static Map<ResourceLocation, ResourceLocation> atlases() {
+        if (atlases != null) return atlases;
+        Map<ResourceLocation, ResourceLocation> map = new LinkedHashMap<>();
+        map.put(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("blocks"));
+        map.put(Sheets.BANNER_SHEET, ResourceLocation.withDefaultNamespace("banner_patterns"));
+        map.put(Sheets.BED_SHEET, ResourceLocation.withDefaultNamespace("beds"));
+        map.put(Sheets.CHEST_SHEET, ResourceLocation.withDefaultNamespace("chests"));
+        map.put(Sheets.SHIELD_SHEET, ResourceLocation.withDefaultNamespace("shield_patterns"));
+        map.put(Sheets.SIGN_SHEET, ResourceLocation.withDefaultNamespace("signs"));
+        map.put(Sheets.SHULKER_SHEET, ResourceLocation.withDefaultNamespace("shulker_boxes"));
+        map.put(ResourceLocation.withDefaultNamespace("textures/atlas/particles.png"), ResourceLocation.withDefaultNamespace("particles"));
+        map.put(ResourceLocation.withDefaultNamespace("textures/atlas/paintings.png"), ResourceLocation.withDefaultNamespace("paintings"));
+        map.put(ResourceLocation.withDefaultNamespace("textures/atlas/mob_effects.png"), ResourceLocation.withDefaultNamespace("mob_effects"));
+        atlases = map;
+        return map;
     }
 
     private Client1182() {}
@@ -96,7 +104,7 @@ public final class Client1182 {
      * mods asked for as {@code single} sources of the atlas definitions in the generated pack (merged with what other layers put there).
      */
     static void stitchPre(Collection<String> modIds, Map<String, Supplier<byte[]>> out) {
-        for (var atlas : ATLASES.entrySet()) {
+        for (var atlas : atlases().entrySet()) {
             TextureAtlas texture = atlas(atlas.getKey());
             if (texture == null) continue;
             Set<ResourceLocation> sprites = new LinkedHashSet<>();
