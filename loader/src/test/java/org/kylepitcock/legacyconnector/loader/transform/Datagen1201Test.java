@@ -81,6 +81,33 @@ class Datagen1201Test implements Opcodes {
     }
 
     @Test
+    void aRunTimeClassImplementingAnotherJarsRecipeProviderInterfaceIsKept() {
+        // Industrial Foregoing's ConveyorUpgradeFactory implements Titanium's IRecipeProvider (it contributes the upgrade's recipe) and is the run-time factory
+        // of every conveyor upgrade; its subclasses are constructed in a static initializer
+        String recipes = "lib/api/IRecipeProvider";
+        ClassNode base = cls("a/api/UpgradeFactory", "java/lang/Object");
+        base.access |= ACC_ABSTRACT;
+        base.interfaces.add(recipes);
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "create", "(Ljava/lang/Object;Lnet/minecraft/core/Direction;)Ljava/lang/Object;", null, null);
+        base.methods.add(create);
+        method(base, ACC_PUBLIC, "getUpgradeItem", "()Lnet/minecraft/world/item/Item;", null, null);
+        method(base, ACC_PUBLIC, "registerRecipe", "(Ljava/util/function/Consumer;)V", null, null);
+        ClassNode sub = cls("a/upgrade/Extraction$Factory", "a/api/UpgradeFactory");
+        MethodNode ctor = method(sub, ACC_PUBLIC, "<init>", "()V", null, null);
+        // a real provider implementing the same interface still is one
+        ClassNode provider = cls("a/data/Recipes", "java/lang/Object");
+        provider.interfaces.add(recipes);
+        method(provider, ACC_PUBLIC, "registerRecipe", "(Ljava/util/function/Consumer;)V", null, null);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(base, sub, provider));
+
+        assertEquals(1, stats.classes, "only the provider");
+        assertEquals(List.of(recipes), base.interfaces);
+        assertTrue(base.methods.contains(create));
+        assertEquals(RETURN, ctor.instructions.getFirst().getOpcode(), "the factory's constructor still runs");
+    }
+
+    @Test
     void nestedRuntimeClassOfProviderIsKept() {
         ClassNode provider = cls("m/data/MyLootModifiers", "net/neoforged/neoforge/common/data/GlobalLootModifierProvider");
         ClassNode modifier = cls("m/data/MyLootModifiers$Inject", "net/neoforged/neoforge/common/loot/LootModifier");

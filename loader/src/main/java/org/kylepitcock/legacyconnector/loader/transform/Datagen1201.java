@@ -170,12 +170,31 @@ final class Datagen1201 {
         // (Immersive Engineering's IEBlockInterfaces.BlockstateProvider, a block state interface of its block entities)
         boolean runtimeSuper = n.superName != null && (n.superName.startsWith("net/minecraft/") || n.superName.startsWith("net/minecraftforge/"))
                 && !n.superName.startsWith("net/minecraft/data/") && !n.superName.contains("/data/") && !n.superName.contains("/datagen/");
-        if (!runtimeSuper && n.interfaces != null) for (String i : n.interfaces) if (datagenSuper(i, known, byName)) return true;
+        if (!runtimeSuper && n.interfaces != null) {
+            for (String i : n.interfaces) {
+                if (!datagenSuper(i, known, byName)) continue;
+                // another jar's interface that is datagen only by its name (Titanium's IRecipeProvider, which run-time factories and blocks implement to
+                // contribute their recipes) does not make a class with run-time methods of its own a data generator
+                if (!byName.containsKey(i) && !known.contains(i) && !DATAGEN_CLASSES.contains(i) && !i.startsWith("net/minecraft/") && runtimeMethods(n) >= 2) continue;
+                return true;
+            }
+        }
         int dollar = n.name.lastIndexOf('$');
         // a class nested in a provider is datagen too, unless it extends a run-time game or loader class: a loot modifier kept next to the provider that
         // generates its JSON is registered and run in the game
         if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return !runtimeGameSuper(n.superName);
         return false;
+    }
+
+    /** Instance methods of the class whose descriptors name no data generation type, other than a provider's own {@code getName}/{@code run} and Object's. */
+    private static int runtimeMethods(ClassNode n) {
+        int count = 0;
+        for (MethodNode m : n.methods) {
+            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0 || m.name.startsWith("<")) continue;
+            if (Set.of("getName", "run", "toString", "hashCode", "equals").contains(m.name) || descriptorUsesDatagen(m.desc)) continue;
+            count++;
+        }
+        return count;
     }
 
     /**
