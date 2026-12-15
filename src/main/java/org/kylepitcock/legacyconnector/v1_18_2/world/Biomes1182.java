@@ -54,6 +54,7 @@ public final class Biomes1182 {
                 LOG.warn("1.18.2 BiomeLoadingEvent for {} failed: {}", key.get().location(), e.toString());
             }
             internDirectFeatures(builder.getGenerationSettings());
+            dropRepeatedFeatures(key.get().location(), builder.getGenerationSettings());
         }
 
         @Override
@@ -85,6 +86,35 @@ public final class Biomes1182 {
                 }
             }
         }
+    }
+
+    /**
+     * A biome whose step lists one placed feature twice ({@code [A, B, A]}, a legacy listener adding a feature the biome already holds, or two equal
+     * direct features after {@link #internDirectFeatures}) is a cycle for 1.21.1's feature index, which orders features by value: every chunk's
+     * decoration then fails ("Feature order cycle found"). The later repeat goes; the first keeps its place.
+     */
+    static int dropRepeatedFeatures(ResourceLocation biome, net.neoforged.neoforge.common.world.BiomeGenerationSettingsBuilder generation) {
+        int dropped = 0;
+        for (GenerationStep.Decoration step : GenerationStep.Decoration.values()) {
+            List<Holder<PlacedFeature>> features = generation.getFeatures(step);
+            Set<Object> seen = new java.util.HashSet<>();
+            for (java.util.Iterator<Holder<PlacedFeature>> it = features.iterator(); it.hasNext(); ) {
+                Holder<PlacedFeature> feature = it.next();
+                Object value;
+                try {
+                    value = feature.value();
+                    if (seen.add(value)) continue;
+                } catch (RuntimeException e) {
+                    continue; // unbound or a configuration whose equals/hashCode fails: left as it is
+                }
+                it.remove();
+                dropped++;
+                String name = feature.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> String.valueOf(((PlacedFeature) value).feature().value().feature()));
+                if (WARNED.add("repeat:" + name))
+                    LOG.warn("1.18.2 biome loading: {} lists feature {} twice in step {}; the repeat was dropped", biome, name, step);
+            }
+        }
+        return dropped;
     }
 
     /** Registers the modifier's codec and puts one instance of it into the generated data pack. */
