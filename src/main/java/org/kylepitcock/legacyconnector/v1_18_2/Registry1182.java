@@ -216,6 +216,27 @@ public final class Registry1182 {
         Class<?> type = typeOf(key);
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(key);
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), type, registry), "RegistryEvent.Register<" + type.getSimpleName() + ">");
+        if (!AFTER_DISPATCH.isEmpty()) {
+            RegistryEvent.Register done = new RegistryEvent.Register(key.location(), type, registry);
+            for (java.util.function.Consumer<Object> c : AFTER_DISPATCH) {
+                try {
+                    c.accept(done);
+                } catch (RuntimeException | LinkageError ex) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").warn("After-dispatch hook failed for {}", key.location(), ex);
+                }
+            }
+        }
+    }
+
+    private static final List<java.util.function.Consumer<Object>> AFTER_DISPATCH = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Runs {@code hook} with each 1.18.2 {@code RegistryEvent.Register} once every mod has had it: the point after Forge 40's
+     * {@code GameData.postRegistryEventDispatch}, which libraries hooked with a mixin of their own (dropped here: NeoForge has no such method).
+     * For compat classes only.
+     */
+    public static void afterDispatch(java.util.function.Consumer<Object> hook) {
+        AFTER_DISPATCH.add(hook);
     }
 
     /**

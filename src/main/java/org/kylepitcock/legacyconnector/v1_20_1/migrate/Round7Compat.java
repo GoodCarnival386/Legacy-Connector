@@ -47,12 +47,11 @@ public final class Round7Compat {
         try {
             return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(clazz, name);
         } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
-            java.lang.reflect.Field standIn = ReflectedItemFields1201.standIn(clazz, name);
-            if (standIn == null) standIn = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(clazz, name);
-            if (standIn != null) return standIn;
             // Item.maxDamage / maxStackSize became default data components: a stand-in field the rewritten Field.get/set turn into the component
             java.lang.reflect.Field component = legacyconnector.v1_20_1.ComponentFields1201.find(clazz, name);
             if (component != null) return component;
+            java.lang.reflect.Field standIn = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(clazz, name);
+            if (standIn != null) return standIn;
             if (clazz != null && clazz.getName().startsWith("net.neoforged.bus.")) {
                 throw Round7Compat.<RuntimeException>sneaky(new IllegalAccessException("Legacy Connector: NeoForge's event bus has no field '" + name
                         + "' (a Forge event bus internal)"));

@@ -49,6 +49,23 @@ public final class Placements1192 {
         return generator.createState(server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET), randomState, seed);
     }
 
+    /**
+     * 1.19.2 {@code ChunkGenerator.possibleStructureSets()}: the structure sets with a structure that can spawn in one of the generator's biomes. 1.19.3
+     * moved it to the generator's structure state (a list): the level's own state when a loaded level uses the generator; otherwise the server's
+     * structure sets filtered by the generator's biomes, as 1.19.2 computed them.
+     */
+    public static java.util.stream.Stream<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet>> possibleStructureSets(ChunkGenerator generator) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return java.util.stream.Stream.empty();
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.getChunkSource().getGenerator() == generator) return level.getChunkSource().getGeneratorState().possibleStructureSets().stream();
+        }
+        var biomes = generator.getBiomeSource().possibleBiomes();
+        return server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).listElements()
+                .filter(set -> set.value().structures().stream().anyMatch(entry -> entry.structure().value().biomes().stream().anyMatch(biomes::contains)))
+                .map(set -> (net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet>) set);
+    }
+
     /** 1.19.2 {@code ChunkGenerator.hasStructureChunkInRange(set, randomState, seed, x, z, range)}: 1.19.3 moved it to the generator's structure state. */
     public static boolean hasStructureChunkInRange(ChunkGenerator generator, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet> set,
             RandomState randomState, long seed, int x, int z, int range) {

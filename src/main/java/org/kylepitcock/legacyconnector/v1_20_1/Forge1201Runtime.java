@@ -45,6 +45,8 @@ public final class Forge1201Runtime {
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
+        // server configs read while the first data packs load (trade events): NeoForge fires those before the world's configs load
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.EarlyServerConfigs1201.install(modBus, modIds);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> LoadGuard1201.loadingDone());
         // Forge 1.20.1's ModLoader.hasCompletedState: each native lifecycle event means the states before it are done
         modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
@@ -149,6 +151,12 @@ public final class Forge1201Runtime {
         int contained = LoadGuard1201.failedCount();
         if (contained > 0) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained, left out on the next launch): {}", LoadGuard1201.failed());
         LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds().size() - contained, contained);
+        // a block item registered before its block resolved (a supplier read too early) answers getBlock() null: other mods iterating the items throw
+        java.util.List<String> blockless = new java.util.ArrayList<>();
+        for (var item : BuiltInRegistries.ITEM) {
+            if (item instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() == null) blockless.add(String.valueOf(BuiltInRegistries.ITEM.getKey(item)) + " (" + item.getClass().getName() + ")");
+        }
+        if (!blockless.isEmpty()) LOG.error("Block items without a block ({}): {}", blockless.size(), blockless);
         LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds().size(), sb);
     }
 

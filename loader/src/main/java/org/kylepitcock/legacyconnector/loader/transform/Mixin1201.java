@@ -398,7 +398,13 @@ final class Mixin1201 {
         }
         if (name == null) return false;
         String helper = (setter ? REMOVED_INSTANCE_FIELD_SETTERS : REMOVED_INSTANCE_FIELDS).get(target + "." + name);
-        if (helper == null && tables != null) {
+        // a field 1.21.1 still has under this name with another descriptor is a retyping: standInRetypedAccessors gives its callers the helper directly
+        McMembers1201.Members host = McMembers1201.get(target);
+        final String fieldName = name;
+        String fieldDesc = setter ? Type.getArgumentTypes(m.desc)[0].getDescriptor() : Type.getReturnType(m.desc).getDescriptor();
+        boolean retyped = host != null && host.fields().stream().anyMatch(f -> f.startsWith(fieldName + ":"))
+                && !host.fields().contains(fieldName + ":" + fieldDesc); // same name, another descriptor (same descriptor, new meaning: the row applies)
+        if (helper == null && tables != null && !retyped) {
             Mc1201Tables.Call rule = tables.calls.get(target + (setter ? ".$set$" : ".$get$") + name + m.desc);
             if (rule != null && !rule.helper().startsWith("=")) {
                 String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
@@ -531,6 +537,17 @@ final class Mixin1201 {
         if (name == null && invoker) name = invokerTargetName(m.name);
         if (name == null) return false;
         String field = invoker ? null : REMOVED_STATIC_FIELDS.get(target + "." + name);
+        if (!invoker && field == null && tables != null && m.desc.startsWith("()")) {
+            // a static getter of a field 1.21.1 removed whose reads the field table ({@code mc-fields.tsv}) already gives to a helper without arguments
+            // ({@code PotionBrewing.POTION_MIXES} to {@code LegacyBrewing.potionMixes}: Quark's AccessorPotionBrewing): the accessor calls that helper,
+            // exactly as a plain read of the field would
+            Mc1201Tables.Field row = tables.fields.get(target + "." + name + ":" + Type.getReturnType(m.desc).getDescriptor());
+            if (row != null && "none".equals(row.newDesc()) && row.post().lastIndexOf('.') > 0) {
+                int dot = row.post().lastIndexOf('.');
+                String cls = row.post().substring(0, dot);
+                field = (cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls) + "#" + row.post().substring(dot + 1);
+            }
+        }
         if (!invoker && !setter && field == null && !m.desc.startsWith("()")) return false;
         String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = field != null ? field : REMOVED_STATIC_MEMBERS.get(target + "." + name);

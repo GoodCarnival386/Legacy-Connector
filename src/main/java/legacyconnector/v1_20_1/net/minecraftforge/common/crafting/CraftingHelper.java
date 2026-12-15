@@ -99,34 +99,33 @@ public final class CraftingHelper {
         });
     }
 
-    /** Whether NeoForge's register event of the ingredient types has run: a type registered later (in common setup) goes in as a late entry. */
-    private static volatile boolean typesFlushed;
-
+    /**
+     * Forge 1.20.1's ingredient serializers were a plain map, so mods registered them whenever they liked, often in common setup (after NeoForge froze
+     * its registries). A plain {@code Registry.register} then threw, the type was parked for a register event that had already passed, and every
+     * ingredient of that type became an unbound holder ("Unregistered holder in ... neoforge:ingredient_serializer" when a recipe was written, "Unknown
+     * registry key" when read). {@code registerLate} registers into a frozen registry, like the condition codecs.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registerType(ResourceLocation key, net.neoforged.neoforge.common.crafting.IngredientType<?> type) {
-        if (typesFlushed) {
-            // Forge 1.20.1 kept ingredient serializers in a plain map a mod could add to at any time (mods registered theirs in common
-            // setup); left pending, the type was never registered and every recipe using it failed with "Unknown registry key"
-            try {
-                if (!net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES.containsKey(key)) {
-                    org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
-                }
-                return;
-            } catch (RuntimeException e) {
-                // falls through to the plain attempt
-            }
-        }
+        registerType((net.minecraft.core.Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
+    }
+
+    static <V> void registerType(net.minecraft.core.Registry<V> registry, ResourceLocation key, V type) {
         try {
-            net.minecraft.core.Registry.register(net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
+            if (registry.containsKey(key)) {
+                PENDING_TYPES.remove(key);
+                return; // the same id again (Forge's map let a mod overwrite it; the registry refuses a duplicate): the first type stays
+            }
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, key, type);
             PENDING_TYPES.remove(key); // registered now: an earlier attempt parked for the flush must not register it again
         } catch (RuntimeException e) {
-            PENDING_TYPES.put(key, type); // the registry is not open yet; the register event of the layer retries
+            PENDING_TYPES.put(key, (net.neoforged.neoforge.common.crafting.IngredientType<?>) type); // not registrable now; the layer's register event retries
         }
     }
 
     /** Called when NeoForge opens the ingredient type registry: types a mod registered earlier than that. */
     public static void flushTypes(java.util.function.BiConsumer<ResourceLocation, net.neoforged.neoforge.common.crafting.IngredientType<?>> sink) {
         flush(PENDING_TYPES, net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES::containsKey, sink);
-        typesFlushed = true;
     }
 
     /**

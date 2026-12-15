@@ -192,7 +192,8 @@ public final class WorldgenData1192 {
                     var trace = e.getStackTrace();
                     for (int i = 0; i < Math.min(4, trace.length); i++) at.append(i == 0 ? " at " : " < ").append(trace[i]);
                 }
-                errors.add((e.getMessage() != null ? e.getMessage() : e.toString()) + at);
+                String message = (e.getMessage() != null ? e.getMessage() : e.toString()) + at;
+                errors.add(message);
             }
         }
         // every attempt's reason: the first (writing by id) usually names the cause, the last (plain JSON) only the first reference it met

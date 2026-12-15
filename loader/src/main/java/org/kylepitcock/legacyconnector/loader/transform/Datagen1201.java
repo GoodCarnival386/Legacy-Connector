@@ -142,7 +142,7 @@ final class Datagen1201 {
 
     /** Applies the pass to all classes of a jar. */
     static Stats apply(List<ClassNode> nodes) {
-        return apply(nodes, s -> false, s -> false, s -> false);
+        return apply(nodes, s -> false);
     }
 
     /**
@@ -151,25 +151,37 @@ final class Datagen1201 {
      * {@code GregTechDatagen}, run at run time, failed with LambdaConversionException when its {@code GTBlockstateProvider} shell extended Object).
      */
     static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper) {
-        return apply(nodes, peerSuper, s -> false, s -> false);
+        return apply(nodes, peerSuper, s -> false);
     }
 
     /** {@code keepAlso}: data generation classes of this jar that the mod set keeps (run-time code of another jar builds a subclass; {@link RuntimeProviders1201#keep}). */
     static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso) {
-        return apply(nodes, peerSuper, keepAlso, s -> false);
+        return apply(nodes, peerSuper, keepAlso, name -> false);
     }
 
     /**
-     * Applies the pass to all classes of a jar; {@code levelgenOutside} answers whether a class outside the jar (another jar of the set, the game)
-     * is or extends a world generation class ({@code net/minecraft/world/level/levelgen/}), for a class of the jar whose super class lives there.
+     * {@code levelgenOutside} answers whether a class outside the jar (another jar of the set, the game) is or extends a world generation class
+     * ({@code net/minecraft/world/level/levelgen/}), for a class of the jar whose super class lives there: such a class is run-time world generation.
      */
     static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso,
             java.util.function.Predicate<String> levelgenOutside) {
+        LEVELGEN_OUTSIDE.set(levelgenOutside);
+        try {
+            return applyWith(nodes, peerSuper, keepAlso);
+        } finally {
+            LEVELGEN_OUTSIDE.remove();
+        }
+    }
+
+    /** For {@link #isDatagenClass}: the current {@code apply}'s answer for classes outside the jar (none outside an {@code apply}). */
+    private static final ThreadLocal<java.util.function.Predicate<String>> LEVELGEN_OUTSIDE = ThreadLocal.withInitial(() -> name -> false);
+
+    private static Stats applyWith(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso) {
         Stats stats = new Stats();
         if (LoaderFlags.KEEP_DATAGEN.on()) return stats; // diagnostics: measure the unresolved references with the datagen code in place
         Map<String, ClassNode> byName = new java.util.HashMap<>();
         for (ClassNode n : nodes) byName.put(n.name, n);
-        Set<String> candidates = datagenClasses(nodes, byName, Set.of(), levelgenOutside);
+        Set<String> candidates = datagenClasses(nodes, byName, Set.of());
         Set<String> keep = new HashSet<>();
         VIEW.set(new JarView(byName.keySet(), candidates));
         try {
@@ -179,7 +191,7 @@ final class Datagen1201 {
         }
         for (String c : candidates) if (!keep.contains(c) && keepAlso.test(c)) keep.add(c);
         keep = expandKept(keep, byName, candidates, null);
-        Set<String> datagen = keep.isEmpty() ? candidates : datagenClasses(nodes, byName, keep, levelgenOutside);
+        Set<String> datagen = keep.isEmpty() ? candidates : datagenClasses(nodes, byName, keep);
         stats.kept.addAll(keep);
         stats.shells.addAll(datagen);
         Set<String> spared = keep.isEmpty() ? Set.of() : sparedMethods(nodes, byName, keep, datagen);
@@ -214,15 +226,14 @@ final class Datagen1201 {
     }
 
     /** The jar's data generation classes (fixed point of {@link #isDatagenClass}); a class in {@code keep} never is one. */
-    private static Set<String> datagenClasses(List<ClassNode> nodes, Map<String, ClassNode> byName, Set<String> keep,
-            java.util.function.Predicate<String> levelgenOutside) {
+    private static Set<String> datagenClasses(List<ClassNode> nodes, Map<String, ClassNode> byName, Set<String> keep) {
         Set<String> datagen = new HashSet<>();
         boolean changed = true;
         while (changed) {
             changed = false;
             for (ClassNode n : nodes) {
                 if (datagen.contains(n.name) || keptOrNested(n.name, keep) || (n.access & Opcodes.ACC_ENUM) != 0) continue;
-                if (isDatagenClass(n, datagen, byName, levelgenOutside)) {
+                if (isDatagenClass(n, datagen, byName)) {
                     datagen.add(n.name);
                     changed = true;
                 }
@@ -414,7 +425,7 @@ final class Datagen1201 {
     static List<String> facts(List<ClassNode> nodes) {
         Map<String, ClassNode> byName = new java.util.HashMap<>();
         for (ClassNode n : nodes) byName.put(n.name, n);
-        Set<String> candidates = datagenClasses(nodes, byName, Set.of(), s -> false);
+        Set<String> candidates = datagenClasses(nodes, byName, Set.of());
         List<String> out = new ArrayList<>();
         VIEW.set(new JarView(byName.keySet(), candidates));
         try {
@@ -467,7 +478,8 @@ final class Datagen1201 {
         }
     }
 
-    private static boolean isDatagenClass(ClassNode n, Set<String> known, Map<String, ClassNode> byName, java.util.function.Predicate<String> levelgenOutside) {
+    private static boolean isDatagenClass(ClassNode n, Set<String> known, Map<String, ClassNode> byName) {
+        java.util.function.Predicate<String> levelgenOutside = LEVELGEN_OUTSIDE.get();
         // by name alone only a class that has a super class to be a provider of (a plain builder or record is used at run time too: AE2's EntropyRecipeBuilder)
         if ((n.access & Opcodes.ACC_INTERFACE) == 0 && nameMatches(n.name)
                 && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName)

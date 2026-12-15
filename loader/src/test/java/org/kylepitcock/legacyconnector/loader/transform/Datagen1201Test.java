@@ -470,8 +470,7 @@ class Datagen1201Test implements Opcodes {
         tree.maxStack = 1;
         worldgen.methods.add(tree);
 
-        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, worldgen), s -> false, s -> false,
-                name -> name.equals("o/world/AbstractSupplierBlockStateProvider"));
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, worldgen), name -> false, name -> false, name -> name.equals("o/world/AbstractSupplierBlockStateProvider"));
 
         assertEquals(0, stats.classes);
         assertEquals(0, stats.methods);

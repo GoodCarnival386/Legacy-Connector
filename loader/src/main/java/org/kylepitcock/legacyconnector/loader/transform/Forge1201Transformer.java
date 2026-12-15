@@ -1064,6 +1064,7 @@ public final class Forge1201Transformer {
             viaCalls += GenericEventGuards1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
+            viaCalls += ForgeApiRewrites1201.providerCasts(node);
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
             viaCalls += PackPaths1201.apply(node);
             viaCalls += GuardedLookups1201.apply(node);
@@ -1104,6 +1105,8 @@ public final class Forge1201Transformer {
             viaCalls += AbstractEventChain1201.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
+            // a class put onto the implementation of a class that became an interface (WritableRegistry -> MappedRegistry) gives up its own overrides
+            if (olderSource()) viaCalls += StageInterfaces.retireOverrides(node, hierarchy);
             viaCalls += shape.apply(node, hierarchy);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
             viaCalls += GenericListenerType1201.apply(node);
@@ -1511,7 +1514,9 @@ public final class Forge1201Transformer {
                 try {
                     ClassWriter writer = hierarchy.frameWriter();
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
-                    bytes = writer.toByteArray();
+                    // computed frames keep dead locals with merged types (a dead ClientLevel/ServerLevel pattern variable typed Level): the verifier then
+                    // loads ClientLevel on a dedicated server. Dead locals become TOP, as in javac's frames
+                    bytes = DeadLocalFrames.clean(writer.toByteArray());
                 } catch (RuntimeException ex) {
                     result.notes.add("Frames of " + node.name + " could not be recomputed (" + ex + "); the class keeps the old ones and may fail to verify");
                     ClassWriter writer = new ClassWriter(0);
@@ -1894,6 +1899,11 @@ public final class Forge1201Transformer {
         DataConverter1201.Stats dataStats = new DataConverter1201.Stats();
         outResources = new LinkedHashMap<>(DataConverter1201.convertAll(outResources, dataStats));
         if (dataStats.total() > 0) result.notes.add("Data and resources converted to the 1.21.1 formats: " + dataStats);
+        Integer approximated = dataStats.counts.get("noise_settings_approximated");
+        if (approximated != null) {
+            result.notes.add("Approximated, not translated: " + approximated + " 1.16 noise settings rebuilt as a look-alike 1.21 noise router"
+                    + " (biome heights, surface patterns and structure starts carried; the terrain resembles the original, not block for block)");
+        }
         int[] shaderFiles = {0};
         outResources = new LinkedHashMap<>(Shaders1201.convertAll(outResources, shaderFiles));
         if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload or blend entry: " + shaderFiles[0] + " file(s)");

@@ -46,6 +46,11 @@ public final class EntityCompat {
 
     // ------------------------------------------------------------------ entities
 
+    /** {@code entity.maxUpStep} (field read): the step height, an attribute since 1.20.5. */
+    public static float maxUpStep(Entity entity) {
+        return entity.maxUpStep();
+    }
+
     /** {@code Entity.setMaxUpStep(float)}: the step height is an attribute of living entities now. */
     public static void setMaxUpStep(Entity entity, float height) {
         if (entity instanceof LivingEntity living) {

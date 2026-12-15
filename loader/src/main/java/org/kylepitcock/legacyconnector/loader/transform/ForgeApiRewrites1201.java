@@ -380,6 +380,30 @@ public final class ForgeApiRewrites1201 {
         return changed;
     }
 
+    /**
+     * Forge 1.20.1 made the game objects capability providers (entities, block entities, stacks, levels, chunks), so mods cast them to
+     * {@code ICapabilityProvider} or test them with {@code instanceof}; 1.21.1's objects do not implement the facade, so the cast threw (an
+     * AttachCapabilitiesEvent handler casting the entity, for every entity made). A cast becomes {@code Caps1201.asProvider} (the object itself when
+     * it is a provider, else a provider answering through the layer's lookup) and a type test {@code Caps1201.isProvider}.
+     */
+    static int providerCasts(ClassNode node) {
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.TypeInsnNode t) || !t.desc.equals(PROVIDER)) continue;
+                if (t.getOpcode() == Opcodes.CHECKCAST) {
+                    m.instructions.set(t, new MethodInsnNode(Opcodes.INVOKESTATIC, CAPS, "asProvider", "(Ljava/lang/Object;)L" + PROVIDER + ";", false));
+                    n++;
+                } else if (t.getOpcode() == Opcodes.INSTANCEOF) {
+                    m.instructions.set(t, new MethodInsnNode(Opcodes.INVOKESTATIC, CAPS, "isProvider", "(Ljava/lang/Object;)Z", false));
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     static final String INIT_CAPABILITIES = "legacyconnector/v1_20_1/Caps1201$InitCapabilities1201";
     static final String INIT_CAPABILITIES_DESC = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)L" + PROVIDER + ";";
 }
