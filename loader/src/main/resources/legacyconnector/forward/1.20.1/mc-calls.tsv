@@ -193,6 +193,9 @@ net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettin
 net/minecraft/advancements/CriteriaTriggers	register	(Lnet/minecraft/advancements/CriterionTrigger;)Lnet/minecraft/advancements/CriterionTrigger;	MiscCompat	registerTrigger	-
 net/minecraft/world/entity/Entity	setMaxUpStep	(F)V	EntityCompat	setMaxUpStep
 net/minecraft/world/entity/Entity	getStepHeight	()F	=	maxUpStep
+# the field itself (private in 1.20.1, made public by mods' access transformers): the step height attribute in 1.21.1
+net/minecraft/world/entity/Entity	$get$maxUpStep	()F	EntityCompat	maxUpStep	-
+net/minecraft/world/entity/Entity	$set$maxUpStep	(F)V	EntityCompat	setMaxUpStep	-
 net/minecraft/world/entity/LivingEntity	dropExperience	()V	EntityCompat	dropExperience
 net/minecraft/world/entity/LivingEntity	getExperienceReward	()I	EntityCompat	xpReward
 net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	EntityCompat	passengersRidingOffset
@@ -1584,7 +1587,10 @@ net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/
 net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	Round10Compat	scanTargets
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
-com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	Round10Compat	newOptionalFieldCodec
+# new OptionalFieldCodec(name, codec) and a subclass's super(name, codec) (DFU 6): DFU 7 adds the lenient flag. The DFU 6 codec answered empty for a
+# present value that failed to parse (why 1.19.3 added ExtraCodecs.strictOptionalField), which is lenient=true, as optionalFieldOf -> lenientOptionalFieldOf.
+# Rewritten in place so super calls of codec subclasses keep working.
+com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	=args	0,1,true	(Ljava/lang/String;Lcom/mojang/serialization/Codec;Z)V
 # 1.20.1 LivingEntity.getEquipmentSlotForItem(stack) was static; 1.20.5 made it an instance method (EntityCompat.equipmentSlotForItem)
 net/minecraft/world/entity/LivingEntity	getEquipmentSlotForItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;	EntityCompat	equipmentSlotForItem	-
 # 1.20.1 BiomeSource.codec() / ChunkGenerator.codec() answered a Codec, 1.20.5 a MapCodec (a call of the old form, an @Invoker of it: EntityCompat)

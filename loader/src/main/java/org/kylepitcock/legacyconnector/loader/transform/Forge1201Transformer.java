@@ -1063,6 +1063,7 @@ public final class Forge1201Transformer {
             viaCalls += GenericEventGuards1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
+            viaCalls += ForgeApiRewrites1201.providerCasts(node);
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
             viaCalls += PackPaths1201.apply(node);
             viaCalls += GuardedLookups1201.apply(node);
