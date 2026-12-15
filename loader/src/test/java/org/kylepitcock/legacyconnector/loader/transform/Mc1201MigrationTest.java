@@ -2521,4 +2521,30 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(Lnet/minecraft/nbt/Tag;)L" + buf + ";", call.desc);
         verify(caller);
     }
+
+    @Test
+    void bridgeReturningARenamedStandInCastsTheSpecificResult() {
+        String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCriterionInstance";
+        String vanilla = "net/minecraft/advancements/critereon/InventoryChangeTrigger$TriggerInstance";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/ExtendedTrigger";
+        node.superName = "net/minecraft/advancements/critereon/InventoryChangeTrigger";
+        MethodNode bridge = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_BRIDGE | Opcodes.ACC_SYNTHETIC, "createInstance", "()L" + standIn + ";", null, null);
+        bridge.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        bridge.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "createInstance", "()L" + vanilla + ";", false));
+        bridge.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(bridge);
+        MethodNode plain = new MethodNode(Opcodes.ACC_PUBLIC, "other", "()L" + standIn + ";", null, null);
+        plain.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        plain.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(plain);
+        Mc1201Migration.castBridgeReturns(node);
+        Mc1201Migration.castBridgeReturns(node);   // once only
+        AbstractInsnNode beforeReturn = bridge.instructions.getLast().getPrevious();
+        assertTrue(beforeReturn instanceof TypeInsnNode t && t.getOpcode() == Opcodes.CHECKCAST && t.desc.equals(standIn));
+        assertFalse(beforeReturn.getPrevious() instanceof TypeInsnNode);
+        assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
+    }
 }
