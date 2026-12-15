@@ -2,6 +2,11 @@
 # hand = curated; a hand row for the same old name wins over a generated one.
 # 1.17 dropped ITickableTileEntity (block entities tick through the ticker their block supplies): a legacy interface the ticker of LevelChunk asks for
 net/minecraft/world/level/block/entity/TickableBlockEntity	org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165	hand
+# 1.17 dropped the fixed-function state shards (alpha test, shade model, diffuse lighting, fog): shards that do nothing stand in (RenderTypes1165)
+net/minecraft/client/renderer/RenderStateShard$AlphaStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/AlphaStateShard1165	hand
+net/minecraft/client/renderer/RenderStateShard$ShadeModelStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/ShadeModelStateShard1165	hand
+net/minecraft/client/renderer/RenderStateShard$DiffuseLightingStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/DiffuseLightingStateShard1165	hand
+net/minecraft/client/renderer/RenderStateShard$FogStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/FogStateShard1165	hand
 com/mojang/blaze3d/vertex/BufferBuilder$State	com/mojang/blaze3d/vertex/BufferBuilder$SortState	gen
 net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$ItemComparator	net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$ItemRowComparator	gen
 net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$BooleanRuleEntry$1	net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$CategoryRuleEntry$1	gen

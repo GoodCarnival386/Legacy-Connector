@@ -1368,6 +1368,12 @@ public final class Mc1201Migration {
             if (rule.helper().startsWith("=args:")) call.name = rule.helper().substring("=args:".length());
             return;
         }
+        if (rule.helper().startsWith("=ret:")) {
+            returnAfter(m, call, rule.helper().substring("=ret:".length()));
+            if (!rule.helperName().equals("-")) call.name = rule.helperName();
+            if (rule.helperDesc() != null) call.desc = rule.helperDesc();
+            return;
+        }
         if (rule.helper().equals("=swap")) m.instructions.insertBefore(call, new InsnNode(Opcodes.SWAP));
         else if (rule.helper().equals("=pop")) m.instructions.insertBefore(call, new InsnNode(Opcodes.POP));
         else if (rule.helper().equals("=swappop")) {
@@ -1383,8 +1389,41 @@ public final class Mc1201Migration {
     }
 
     /**
+     * {@code =ret:N} / {@code =ret:Class.method}: the call lost its return value (1.16's {@code Slot.onTake} returned the stack it was given, 1.17's is
+     * void); after the call the old value is pushed again: old argument N (the arguments are spilled to fresh locals first), or what a static no-argument
+     * helper answers. Needed for super calls, which a static helper cannot make.
+     */
+    private static void returnAfter(MethodNode m, MethodInsnNode call, String token) {
+        Type oldReturn = Type.getReturnType(call.desc);
+        InsnList after = new InsnList();
+        if (token.matches("\\d+")) {
+            Type[] old = Type.getArgumentTypes(call.desc);
+            int[] slot = new int[old.length];
+            int next = m.maxLocals;
+            for (int i = 0; i < old.length; i++) {
+                slot[i] = next;
+                next += old[i].getSize();
+            }
+            m.maxLocals = next;
+            InsnList before = new InsnList();
+            for (int i = old.length - 1; i >= 0; i--) before.add(new VarInsnNode(old[i].getOpcode(Opcodes.ISTORE), slot[i]));
+            for (int i = 0; i < old.length; i++) before.add(new VarInsnNode(old[i].getOpcode(Opcodes.ILOAD), slot[i]));
+            m.instructions.insertBefore(call, before);
+            int n = Integer.parseInt(token);
+            after.add(new VarInsnNode(old[n].getOpcode(Opcodes.ILOAD), slot[n]));
+        } else {
+            int dot = token.lastIndexOf('.');
+            String cls = token.substring(0, dot);
+            if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
+            after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1), "()" + oldReturn.getDescriptor(), false));
+        }
+        m.instructions.insert(call, after);
+        m.maxStack += 2;
+    }
+
+    /**
      * {@code =args}: the call keeps its name and receiver, its arguments are produced again from the old ones. The helper-name column lists one token per
-     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), {@code N>getter} (a getter of old argument N), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter),
+     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), {@code N>getter} (a getter of old argument N), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter; {@code Class.method@} takes none),
      * and the helper-descriptor column is the new descriptor. The old arguments are spilled to fresh locals first, so any argument can be dropped, reordered or
      * converted (super constructors that lost an id, took a {@code Holder}...).
      */
@@ -1401,7 +1440,8 @@ public final class Mc1201Migration {
                 throw new IllegalStateException("=args post hook needs a constructor and arguments: " + call.owner + "." + call.name + call.desc + " ;" + post);
             }
         }
-        String[] tokens = spec.split(",");
+        // no tokens: the new descriptor has no parameters (a constructor that lost its only one; a post hook may still take the old ones)
+        String[] tokens = spec.isBlank() ? new String[0] : spec.split(",");
         if (tokens.length != now.length) throw new IllegalStateException("=args row for " + call.owner + "." + call.name + call.desc + ": " + tokens.length + " tokens for " + now.length + " parameters");
         int[] slot = new int[old.length];
         int next = m.maxLocals;
@@ -1479,7 +1519,8 @@ public final class Mc1201Migration {
                 continue;
             }
             StringBuilder desc = new StringBuilder("(");
-            for (String a : tok.substring(at + 1).split("\\+")) {
+            // "Class.method@" with nothing after the @: a helper without arguments (a constructor that gained parameters it had none of)
+            for (String a : tok.substring(at + 1).isEmpty() ? new String[0] : tok.substring(at + 1).split("\\+")) {
                 int i = Integer.parseInt(a);
                 il.add(new VarInsnNode(old[i].getOpcode(Opcodes.ILOAD), slot[i]));
                 desc.append(old[i].getDescriptor());

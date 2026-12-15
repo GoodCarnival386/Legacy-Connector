@@ -8,3 +8,46 @@ net/minecraftforge/common/extensions/IForgeContainerType	net/minecraftforge/comm
 net/minecraftforge/common/extensions/IForgeTileEntity	net/minecraftforge/common/extensions/IForgeBlockEntity	hand
 # ToolType: gone in Forge 37 (mining tags); the legacy class stands in, and Harvest1165 turns what it says into tags and Tool components
 net/minecraftforge/common/ToolType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165	hand
+# ExtensionPoint: Forge 37 keyed extension points by class; the Forge 36 keys stand in
+net/minecraftforge/fml/ExtensionPoint	org/kylepitcock/legacyconnector/v1_16_5/migrate/ExtensionPoint1165	hand
+# fml/client/registry: renderer binding moved to vanilla's provider registries in 1.17 (Forge 37 dropped it); stand-ins register through them
+net/minecraftforge/fml/client/registry/ClientRegistry	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientRegistry1165	hand
+net/minecraftforge/fml/client/registry/RenderingRegistry	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderingRegistry1165	hand
+net/minecraftforge/fml/client/registry/IRenderFactory	org/kylepitcock/legacyconnector/v1_16_5/migrate/IRenderFactory1165	hand
+# Forge 37 renamed the model loader to the model bakery
+net/minecraftforge/client/model/ModelLoader	net/minecraftforge/client/model/ForgeModelBakery	hand
+net/minecraftforge/client/model/ModelLoader$White	net/minecraftforge/client/model/ForgeModelBakery$White	hand
+# fml.* moves of Forge 37 and 38 (network, server events and hooks, config events, reflection helper, GUI utilities). The targets are the names the
+# later stages read (Forge 38 to 40), not Forge 37's interim fmllegacy/fmlserverevents/fmlclient packages: stage A2 has no Forge class table, and each
+# target is a facade class, a row of a later stage, or a class NeoForge 1.21.1 / FML 4 still has under the generic package rename
+net/minecraftforge/fml/network/NetworkEvent	net/minecraftforge/network/NetworkEvent	hand
+net/minecraftforge/fml/network/NetworkRegistry	net/minecraftforge/network/NetworkRegistry	hand
+net/minecraftforge/fml/network/NetworkDirection	net/minecraftforge/network/NetworkDirection	hand
+net/minecraftforge/fml/network/NetworkHooks	net/minecraftforge/network/NetworkHooks	hand
+net/minecraftforge/fml/network/PacketDistributor	net/minecraftforge/network/PacketDistributor	hand
+net/minecraftforge/fml/network/ICustomPacket	net/minecraftforge/network/ICustomPacket	hand
+net/minecraftforge/fml/network/IContainerFactory	net/minecraftforge/network/IContainerFactory	hand
+net/minecraftforge/fml/network/FMLPlayMessages	net/minecraftforge/network/PlayMessages	hand
+net/minecraftforge/fml/network/FMLHandshakeHandler	net/minecraftforge/network/HandshakeHandler	hand
+net/minecraftforge/fml/network/FMLConnectionData	net/minecraftforge/network/ConnectionData	hand
+net/minecraftforge/fml/network/simple/SimpleChannel	net/minecraftforge/network/simple/SimpleChannel	hand
+net/minecraftforge/fml/network/simple/IndexedMessageCodec	net/minecraftforge/network/simple/IndexedMessageCodec	hand
+net/minecraftforge/fml/network/event/EventNetworkChannel	net/minecraftforge/network/event/EventNetworkChannel	hand
+net/minecraftforge/fml/common/ObfuscationReflectionHelper	net/minecraftforge/fml/util/ObfuscationReflectionHelper	hand
+net/minecraftforge/fml/common/thread/EffectiveSide	net/minecraftforge/fml/util/thread/EffectiveSide	hand
+net/minecraftforge/fml/common/thread/SidedThreadGroups	net/minecraftforge/fml/util/thread/SidedThreadGroups	hand
+net/minecraftforge/fml/common/registry/IEntityAdditionalSpawnData	net/minecraftforge/entity/IEntityAdditionalSpawnData	hand
+net/minecraftforge/fml/server/ServerLifecycleHooks	net/minecraftforge/server/ServerLifecycleHooks	hand
+net/minecraftforge/fml/LogicalSidedProvider	net/minecraftforge/common/util/LogicalSidedProvider	hand
+net/minecraftforge/fml/event/lifecycle/IModBusEvent	net/minecraftforge/fml/event/IModBusEvent	hand
+net/minecraftforge/fml/config/ModConfig$ModConfigEvent	net/minecraftforge/fml/event/config/ModConfigEvent	hand
+net/minecraftforge/fml/config/ModConfig$Loading	net/minecraftforge/fml/event/config/ModConfigEvent$Loading	hand
+net/minecraftforge/fml/config/ModConfig$Reloading	net/minecraftforge/fml/event/config/ModConfigEvent$Reloading	hand
+net/minecraftforge/fml/event/server/FMLServerAboutToStartEvent	net/minecraftforge/event/server/ServerAboutToStartEvent	hand
+net/minecraftforge/fml/event/server/FMLServerStartingEvent	net/minecraftforge/event/server/ServerStartingEvent	hand
+net/minecraftforge/fml/event/server/FMLServerStartedEvent	net/minecraftforge/event/server/ServerStartedEvent	hand
+net/minecraftforge/fml/event/server/FMLServerStoppingEvent	net/minecraftforge/event/server/ServerStoppingEvent	hand
+net/minecraftforge/fml/event/server/FMLServerStoppedEvent	net/minecraftforge/event/server/ServerStoppedEvent	hand
+net/minecraftforge/fml/event/lifecycle/GatherDataEvent	net/minecraftforge/forge/event/lifecycle/GatherDataEvent	hand
+net/minecraftforge/fml/client/gui/GuiUtils	net/minecraftforge/client/gui/GuiUtils	hand
+net/minecraftforge/fml/client/gui/widget/ExtendedButton	net/minecraftforge/client/gui/widget/ExtendedButton	hand

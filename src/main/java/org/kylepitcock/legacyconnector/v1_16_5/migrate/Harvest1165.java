@@ -159,6 +159,7 @@ public final class Harvest1165 {
 
     /** Called when an item is built ({@code Item} constructor): its properties' tool types become the item's. */
     public static void itemMade(Item item, Item.Properties p) {
+        Isters1165.itemMade(item, p);
         if (ITEM_PROPERTIES.isEmpty()) return;
         Map<ToolType1165, Integer> tools = ITEM_PROPERTIES.get(p);
         if (tools != null) ITEMS.put(item, Map.copyOf(tools));

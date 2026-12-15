@@ -5,3 +5,7 @@
 net/minecraftforge/registries/ForgeRegistries	TILE_ENTITIES	BLOCK_ENTITIES	hand
 net/minecraftforge/registries/ForgeRegistries	POTIONS	MOB_EFFECTS	hand
 net/minecraftforge/registries/ForgeRegistries	POTION_TYPES	POTIONS	hand
+# TextureStitchEvent.getMap() is getAtlas() since Forge 37
+net/minecraftforge/client/event/TextureStitchEvent	getMap	getAtlas	hand
+net/minecraftforge/client/event/TextureStitchEvent$Pre	getMap	getAtlas	hand
+net/minecraftforge/client/event/TextureStitchEvent$Post	getMap	getAtlas	hand

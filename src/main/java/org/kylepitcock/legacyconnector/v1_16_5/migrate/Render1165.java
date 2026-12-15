@@ -6,7 +6,20 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import java.util.function.Supplier;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -177,5 +190,47 @@ public final class Render1165 {
         if (format == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) return GameRenderer::getPositionColorTexLightmapShader;
         if (format == DefaultVertexFormat.POSITION_COLOR_NORMAL) return GameRenderer::getRendertypeLinesShader;
         return null;
+    }
+
+    // ------------------------------------------------------------------ item rendering (1.17 added a random seed, 1.19.4 the level)
+
+    public static void renderStatic(ItemRenderer renderer, ItemStack stack, ItemDisplayContext context, int light, int overlay, PoseStack pose,
+            MultiBufferSource buffers) {
+        renderer.renderStatic(stack, context, light, overlay, pose, buffers, Minecraft.getInstance().level, 0);
+    }
+
+    public static void renderStatic(ItemRenderer renderer, LivingEntity entity, ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose,
+            MultiBufferSource buffers, Level level, int light, int overlay) {
+        renderer.renderStatic(entity, stack, context, leftHand, pose, buffers, level, light, overlay, entity == null ? 0 : entity.getId());
+    }
+
+    public static BakedModel getModel(ItemRenderer renderer, ItemStack stack, Level level, LivingEntity entity) {
+        return renderer.getModel(stack, level, entity, 0);
+    }
+
+    // ------------------------------------------------------------------ renderer constructors (1.17: a provider context instead of the dispatcher)
+
+    /** The context a 1.17+ block entity renderer is built with, for a legacy renderer built with the dispatcher. */
+    public static BlockEntityRendererProvider.Context blockEntityContext(BlockEntityRenderDispatcher dispatcher) {
+        Minecraft mc = Minecraft.getInstance();
+        return new BlockEntityRendererProvider.Context(dispatcher != null ? dispatcher : mc.getBlockEntityRenderDispatcher(), mc.getBlockRenderer(),
+                mc.getItemRenderer(), mc.getEntityRenderDispatcher(), mc.getEntityModels(), mc.font);
+    }
+
+    /** The context a 1.17+ entity renderer is built with, for a legacy renderer built with the dispatcher. */
+    public static EntityRendererProvider.Context entityContext(EntityRenderDispatcher dispatcher) {
+        Minecraft mc = Minecraft.getInstance();
+        EntityRenderDispatcher d = dispatcher != null ? dispatcher : mc.getEntityRenderDispatcher();
+        return new EntityRendererProvider.Context(d, mc.getItemRenderer(), mc.getBlockRenderer(), d.getItemInHandRenderer(), mc.getResourceManager(),
+                mc.getEntityModels(), mc.font);
+    }
+
+    /** {@code new ItemStackTileEntityRenderer()}: 1.17's item renderer is built with the block entity dispatcher and the entity models. */
+    public static BlockEntityRenderDispatcher itemRendererDispatcher() {
+        return Minecraft.getInstance().getBlockEntityRenderDispatcher();
+    }
+
+    public static net.minecraft.client.model.geom.EntityModelSet itemRendererModels() {
+        return Minecraft.getInstance().getEntityModels();
     }
 }

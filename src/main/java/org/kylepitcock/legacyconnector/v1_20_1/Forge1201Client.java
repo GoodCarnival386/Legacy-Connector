@@ -41,6 +41,8 @@ final class Forge1201Client {
         modBus.addListener(Forge1201Client::onClientSetup);
         // Forge 1.18.2 client events and registries (forward stage B): key bindings, tooltip factories, model registry, stitch, level-last
         org.kylepitcock.legacyconnector.v1_18_2.client.Client1182.install(modBus, Forge1201Runtime.modIds());
+        // Forge 1.16.5 item renderers given with the item properties (forward stage A1)
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Client1165.install(modBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Client::onLayerPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Forge1201Client::onLayerPost);
     }

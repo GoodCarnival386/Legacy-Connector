@@ -46,11 +46,28 @@ class Mc1165JarsTest {
             out.write(toml.getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
             out.putNextEntry(new ZipEntry("example/Example.class"));
-            // not a real class: the inspector only looks for names in the bytes (constant pool)
-            out.write(("Êþº¾ " + (classRef == null ? "net/minecraft/item/Item" : classRef)).getBytes(StandardCharsets.ISO_8859_1));
+            out.write(exampleClass(classRef == null ? "net/minecraft/item/Item" : classRef, null));
             out.closeEntry();
         }
         return p;
+    }
+
+    /** A class that references {@code classRef} (a class entry: {@code new}) and holds {@code string} only as a string constant, if given. */
+    private static byte[] exampleClass(String classRef, String string) {
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_PUBLIC, "example/Example", null, "java/lang/Object", null);
+        org.objectweb.asm.MethodVisitor mv = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_STATIC, "make", "()Ljava/lang/Object;", null, null);
+        mv.visitCode();
+        if (string != null) {
+            mv.visitLdcInsn(string);
+            mv.visitInsn(org.objectweb.asm.Opcodes.POP);
+        }
+        mv.visitTypeInsn(org.objectweb.asm.Opcodes.NEW, classRef);
+        mv.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
+        mv.visitMaxs(1, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
     }
 
     private static LegacyJar inspect(Path p) throws IOException {
@@ -90,9 +107,30 @@ class Mc1165JarsTest {
     }
 
     @Test
+    void mojangNamesInStringsAreNoEvidenceOfLaterVersions() throws IOException {
+        // a 1.16 mixin names its target in a string, some in Mojang's names (Architectury): only real class references count
+        Path p = dir.resolve("h.jar");
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(p))) {
+            out.putNextEntry(new ZipEntry("META-INF/mods.toml"));
+            out.write(toml("[28,)", "[35.1.0,)", "[1.16.4,)").getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry("example/Example.class"));
+            out.write(exampleClass("net/minecraft/item/Item", "Lnet/minecraft/world/level/Level;getBlockState"));
+            out.closeEntry();
+        }
+        assertEquals(LegacyVersion.V1_16_5, inspect(p).sourceVersion);
+    }
+
+    @Test
     void switchOff() throws IOException {
         System.setProperty(LoaderFlags.MC1165.property(), "false");
-        assertNotEquals(LegacyVersion.V1_16_5, inspect(jar("g.jar", toml("[36,)", "[36,)", "[1.16.5,1.17)"), null)).sourceVersion);
+        try {
+            // off: the jar is left alone (its range excludes 1.20.1, so the inspector refuses it) or at least not marked 1.16.5
+            LegacyJar j = inspect(jar("g.jar", toml("[36,)", "[36,)", "[1.16.5,1.17)"), null));
+            assertTrue(j == null || j.sourceVersion != LegacyVersion.V1_16_5);
+        } finally {
+            System.clearProperty(LoaderFlags.MC1165.property());
+        }
     }
 
     @Test

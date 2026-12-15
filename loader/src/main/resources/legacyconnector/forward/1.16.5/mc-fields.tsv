@@ -1,0 +1,12 @@
+# Static fields whose name or type changed (columns as forward/1.20.1/mc-fields.tsv): owner, name, old descriptor, new name, new descriptor, post.
+# The removed fixed-function state shards' constants (none = no field: the helper produces the value; RenderTypes1165)
+net/minecraft/client/renderer/RenderStateShard	NO_ALPHA	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/AlphaStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.noAlpha
+net/minecraft/client/renderer/RenderStateShard	DEFAULT_ALPHA	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/AlphaStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.defaultAlpha
+net/minecraft/client/renderer/RenderStateShard	MIDWAY_ALPHA	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/AlphaStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.midwayAlpha
+net/minecraft/client/renderer/RenderStateShard	FLAT_SHADE	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ShadeModelStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.flatShade
+net/minecraft/client/renderer/RenderStateShard	SMOOTH_SHADE	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ShadeModelStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.smoothShade
+net/minecraft/client/renderer/RenderStateShard	DIFFUSE_LIGHTING	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/DiffuseLightingStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.diffuseLighting
+net/minecraft/client/renderer/RenderStateShard	NO_DIFFUSE_LIGHTING	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/DiffuseLightingStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.noDiffuseLighting
+net/minecraft/client/renderer/RenderStateShard	NO_FOG	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FogStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.noFog
+net/minecraft/client/renderer/RenderStateShard	FOG	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FogStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.fog
+net/minecraft/client/renderer/RenderStateShard	BLACK_FOG	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FogStateShard1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.blackFog

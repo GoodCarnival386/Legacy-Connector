@@ -99,23 +99,56 @@ public final class Mc1165Jars {
             "net/minecraft/block/AbstractBlock", "net/minecraft/util/RegistryKey", "net/minecraft/util/text/IFormattableTextComponent",
             "net/minecraft/world/server/ServerWorld", "net/minecraft/util/math/vector/Quaternion", "net/minecraft/world/ISeedReader"};
 
-    /** The first Mojang-named (1.17+) package the jar's classes reference, or null. */
+    /**
+     * The first Mojang-named (1.17+) package the jar's classes reference, or null. Only real references count: class entries and the descriptors of
+     * member references in the constant pool. Strings do not: 1.16 mixins name their targets in strings, some in Mojang's names (Architectury's), and
+     * such a string is no evidence that the jar was built against 1.17.
+     */
     static String mojangApi(ZipFile zip) throws IOException {
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
-            String bytes = classBytes(zip, en.nextElement());
-            if (bytes == null) continue;
-            for (String p : MOJANG_PACKAGES) if (bytes.contains(p)) return p;
+            String refs = classRefs(zip, en.nextElement());
+            if (refs == null) continue;
+            for (String p : MOJANG_PACKAGES) if (refs.contains(p)) return p;
         }
         return null;
     }
 
-    /** Report text naming the first 1.16-only MCP class the jar's classes use, or null (also when a class references a Mojang-named package). */
+    /**
+     * The class names and member descriptors a class file references (constant pool class entries and name-and-type descriptors), joined, or null
+     * for a non-class entry. A class file ASM cannot read counts as referencing nothing.
+     */
+    static String classRefs(ZipFile zip, ZipEntry e) throws IOException {
+        if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) return null;
+        byte[] bytes;
+        try (InputStream in = zip.getInputStream(e)) {
+            bytes = in.readAllBytes();
+        }
+        StringBuilder out = new StringBuilder();
+        try {
+            org.objectweb.asm.ClassReader cr = new org.objectweb.asm.ClassReader(bytes);
+            char[] buf = new char[cr.getMaxStringLength()];
+            for (int i = 1; i < cr.getItemCount(); i++) {
+                int offset = cr.getItem(i);
+                if (offset <= 0) continue;
+                int tag = bytes[offset - 1];
+                if (tag == 7) out.append(cr.readUTF8(offset, buf)).append('\n');                 // CONSTANT_Class
+                else if (tag == 12) out.append(cr.readUTF8(offset + 2, buf)).append('\n');       // CONSTANT_NameAndType: the descriptor
+            }
+        } catch (RuntimeException unreadable) {
+            return "";
+        }
+        return out.toString();
+    }
+
+    /** Report text naming the first 1.16-only MCP class the jar's classes use, or null (also when a class references a Mojang-named package; see {@link #mojangApi}). */
     static String classEvidence(ZipFile zip) throws IOException {
         String found = null;
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
-            String bytes = classBytes(zip, en.nextElement());
-            if (bytes == null) continue;
-            for (String p : MOJANG_PACKAGES) if (bytes.contains(p)) return null;
+            ZipEntry e = en.nextElement();
+            String refs = classRefs(zip, e);
+            if (refs == null) continue;
+            for (String p : MOJANG_PACKAGES) if (refs.contains(p)) return null;
+            String bytes = classBytes(zip, e);
             if (found == null) {
                 for (String marker : MCP_116) {
                     if (bytes.contains(marker)) {
