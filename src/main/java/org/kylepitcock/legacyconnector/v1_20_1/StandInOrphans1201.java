@@ -1,0 +1,47 @@
+package org.kylepitcock.legacyconnector.v1_20_1;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * A block or item whose supplier fails gets a plain stand-in under its id ({@code ForgeApi1201.standIn}). The object the supplier was building had
+ * already asked its registry for an intrusive holder (vanilla does that in the Block/Item constructor) before it failed, and at freeze vanilla stops the
+ * game over that holder: "Some intrusive holders were not registered". The objects created while a supplier runs are noted; when the supplier fails
+ * they are orphans, and the freeze leaves those out if they are still unregistered (MappedRegistryUnregisteredReportMixin). An object that did register
+ * (an entry another supplier resolved on the way) is no longer pending and is not touched.
+ */
+public final class StandInOrphans1201 {
+    private static final ThreadLocal<List<Object>> BUILDING = new ThreadLocal<>();
+    private static final Set<Object> ORPHANS = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
+
+    private StandInOrphans1201() {}
+
+    /** Starts noting; returns the list of an enclosing supplier, to be handed to {@link #end}. */
+    public static List<Object> begin() {
+        List<Object> outer = BUILDING.get();
+        BUILDING.set(new ArrayList<>());
+        return outer;
+    }
+
+    /** Stops noting; the objects built since {@link #begin} become orphans when the supplier failed, and also count for an enclosing supplier. */
+    public static void end(List<Object> outer, boolean failed) {
+        List<Object> built = BUILDING.get();
+        BUILDING.set(outer);
+        if (built == null) return;
+        if (failed) ORPHANS.addAll(built);
+        if (outer != null) outer.addAll(built);
+    }
+
+    /** Called when a registry makes an intrusive holder for {@code value}. */
+    public static void noteHolder(Object value) {
+        List<Object> built = BUILDING.get();
+        if (built != null) built.add(value);
+    }
+
+    public static boolean orphan(Object value) {
+        return ORPHANS.contains(value);
+    }
+}
