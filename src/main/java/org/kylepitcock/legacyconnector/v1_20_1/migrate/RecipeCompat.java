@@ -501,12 +501,13 @@ public final class RecipeCompat {
     /**
      * {@code RecipeType.register(String)}: until 1.20.1 the name was a full id ({@code "libx:empty"}, parsed by {@code new ResourceLocation(id)});
      * 1.21.1 puts it under {@code minecraft:} as a path, where the colon fails. A name without a colon stays on {@code minecraft:}, as before. The
-     * type answers its id from {@code toString}, as vanilla's does.
+     * type answers its id from {@code toString}, as vanilla's does. Registered late when the registry is already frozen (1.18.2 did not freeze vanilla
+     * registries; mods registered recipe types in common setup).
      */
     public static <T extends Recipe<?>> RecipeType<T> recipeTypeRegister(String name) {
         net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(name);
         String text = id.toString();
-        return net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE, id, new RecipeType<T>() {
+        return MiscCompat.registerLate(net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE, id, new RecipeType<T>() {
             @Override
             public String toString() {
                 return text;
