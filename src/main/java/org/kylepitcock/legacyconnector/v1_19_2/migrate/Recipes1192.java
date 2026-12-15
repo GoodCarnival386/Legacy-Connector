@@ -87,7 +87,34 @@ public final class Recipes1192 {
      * gone from recipes (the recipe manager keeps it beside them); the factory gets a placeholder, as 1.20.1 code does ({@code RoundCompat}).
      */
     public static SimpleCraftingRecipeSerializer newSimpleSerializer(Function factory) {
-        return new SimpleCraftingRecipeSerializer(craftingFactory(factory));
+        return new AnyRecipeSerializer(factory);
+    }
+
+    /**
+     * The serializer {@link #newSimpleSerializer} makes. 1.16 to 1.19.2's special serializer made a recipe of any kind from its id (a mod's trade or ritual
+     * recipe that only exists to be listed); 1.21.1's is typed to crafting recipes and its factory result is cast to one. This one hands back whatever the
+     * factory made: the recipe's JSON held only its type (no book category: "misc"), its network form nothing.
+     */
+    static final class AnyRecipeSerializer extends SimpleCraftingRecipeSerializer {
+        private final com.mojang.serialization.MapCodec codec;
+        private final net.minecraft.network.codec.StreamCodec streamCodec;
+
+        AnyRecipeSerializer(Function factory) {
+            super(craftingFactory(factory));
+            java.util.function.Supplier<Object> make = () -> factory.apply(UNKNOWN);
+            codec = com.mojang.serialization.MapCodec.unit(make);
+            streamCodec = net.minecraft.network.codec.StreamCodec.of((buf, recipe) -> {}, buf -> make.get());
+        }
+
+        @Override
+        public com.mojang.serialization.MapCodec codec() {
+            return codec;
+        }
+
+        @Override
+        public net.minecraft.network.codec.StreamCodec streamCodec() {
+            return streamCodec;
+        }
     }
 
     /** The same factory for a mod's subclass of the serializer ({@code super(factory)} in its constructor). */
