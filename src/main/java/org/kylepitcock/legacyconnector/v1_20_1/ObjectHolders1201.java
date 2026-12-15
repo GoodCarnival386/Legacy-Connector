@@ -146,7 +146,14 @@ public final class ObjectHolders1201 {
             ResourceLocation name = ResourceLocation.tryParse(h.registry);
             return name == null ? null : BuiltInRegistries.REGISTRY.getOptional(name).orElse(null);
         }
-        Class<?> t = h.field.getType();
+        return registryForType(h.field.getType());
+    }
+
+    /**
+     * The registry a holder without a registry name fills from, by the field's type (Forge until 1.18.2 named none: the type picked the registry among
+     * all of Forge's, the worldgen types included); null for a type without a built-in registry in 1.21.1.
+     */
+    public static Registry<?> registryForType(Class<?> t) {
         for (Map.Entry<Class<?>, Registry<?>> e : byType().entrySet()) {
             if (e.getKey().isAssignableFrom(t)) return e.getValue();
         }
@@ -172,7 +179,20 @@ public final class ObjectHolders1201 {
             m.put(net.minecraft.world.item.crafting.RecipeType.class, BuiltInRegistries.RECIPE_TYPE);
             m.put(net.minecraft.world.entity.npc.VillagerProfession.class, BuiltInRegistries.VILLAGER_PROFESSION);
             m.put(net.minecraft.world.entity.ai.village.poi.PoiType.class, BuiltInRegistries.POINT_OF_INTEREST_TYPE);
-            m.put(net.minecraft.world.entity.ai.attributes.Attribute.class, BuiltInRegistries.ATTRIBUTE);
+            m.put(net.minecraft.world.entity.ai.attributes.Attribute.class, BuiltInRegistries.ATTRIBUTE);
+            // the rest of Forge 40's registries that 1.21.1 still has built in (Cyclops' foliage placer holder: a null type fails its tree's encoding)
+            m.put(net.minecraft.stats.StatType.class, BuiltInRegistries.STAT_TYPE);
+            m.put(net.minecraft.world.entity.ai.memory.MemoryModuleType.class, BuiltInRegistries.MEMORY_MODULE_TYPE);
+            m.put(net.minecraft.world.entity.ai.sensing.SensorType.class, BuiltInRegistries.SENSOR_TYPE);
+            m.put(net.minecraft.world.entity.schedule.Schedule.class, BuiltInRegistries.SCHEDULE);
+            m.put(net.minecraft.world.entity.schedule.Activity.class, BuiltInRegistries.ACTIVITY);
+            m.put(net.minecraft.world.level.levelgen.carver.WorldCarver.class, BuiltInRegistries.CARVER);
+            m.put(net.minecraft.world.level.levelgen.feature.Feature.class, BuiltInRegistries.FEATURE);
+            m.put(net.minecraft.world.level.chunk.status.ChunkStatus.class, BuiltInRegistries.CHUNK_STATUS);
+            m.put(net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType.class, BuiltInRegistries.BLOCKSTATE_PROVIDER_TYPE);
+            m.put(net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType.class, BuiltInRegistries.FOLIAGE_PLACER_TYPE);
+            m.put(net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType.class, BuiltInRegistries.TREE_DECORATOR_TYPE);
+            m.put(net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType.class, BuiltInRegistries.TRUNK_PLACER_TYPE);
             byType = m;
         }
         return byType;
