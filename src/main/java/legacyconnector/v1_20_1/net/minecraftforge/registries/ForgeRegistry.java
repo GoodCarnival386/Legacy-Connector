@@ -113,6 +113,15 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     }
 
     public Codec<V> getCodec() {
+        if (((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
+            // the legacy registry holds only the mods' own enchantments; a vanilla or native one (data-driven in 1.21.1, "minecraft:efficiency" in a
+            // mod's data file) is found the way getValue finds it, and written back under its own id
+            return ResourceLocation.CODEC.comapFlatMap(id -> {
+                V v = getValue(id);
+                return v != null ? com.mojang.serialization.DataResult.success(v)
+                        : com.mojang.serialization.DataResult.error(() -> "Unknown enchantment: " + id);
+            }, this::getKey);
+        }
         return mcc$registry().byNameCodec();
     }
 
