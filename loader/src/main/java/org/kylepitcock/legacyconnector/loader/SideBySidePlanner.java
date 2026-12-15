@@ -55,7 +55,7 @@ public final class SideBySidePlanner {
             if (roots.isEmpty()) continue;
             for (LegacyModDecl m : jar.mods) {
                 String newId = SideBySide.newIdFor(m.modernId(), jar.version);
-                units.add(new SideBySide.Unit(jar.version, m.modernId(), newId, roots, why != null ? why : "native " + id + " (NeoForge 1.21.1) is installed"));
+                units.add(new SideBySide.Unit(SideBySide.unitVersion(jar), m.modernId(), newId, roots, why != null ? why : "native " + id + " (NeoForge 1.21.1) is installed"));
             }
             isolated.add(jar);
         }
@@ -64,7 +64,7 @@ public final class SideBySidePlanner {
         for (SideBySide.Unit u : units) byKey.put(u.version().id() + ":" + u.modId(), u);
         for (LegacyJar jar : legacy) {
             for (LegacyModDecl m : jar.mods) {
-                SideBySide.Unit u = byKey.get(jar.version.id() + ":" + m.modernId());
+                SideBySide.Unit u = byKey.get(SideBySide.unitVersion(jar).id() + ":" + m.modernId());
                 if (u == null || !u.roots().isEmpty() && !isolated.contains(jar) || u.roots().isEmpty() && !crossVersion.contains(u)) continue;
                 m.fmlIdOverride = u.newId();
                 // two legacy versions of one mod, both hosted in full: the older 1.7.10-family copy registers under its own namespace
@@ -94,12 +94,21 @@ public final class SideBySidePlanner {
      * ({@link LibraryState1201}: evidence in the jar, overridable by the table flags) and a mod that depends on it has references the native build does not have
      * ({@link LibraryApiCheck1201}), the 1.20.1 copy is isolated next to the native one instead of leaving those references unresolved. Returns the reason for
      * the unit, or null to keep the bridge (stateful library, or every reference links).
+     *
+     * <p>A copy of an OLDER generation of the library (a 1.18.2 or 1.19.2 jar, {@link LegacyJar#sourceVersion}) is judged by its dependents' references
+     * alone: the table's bridges ({@code lib-*.tsv}) describe the 1.20.1 API, and an older API that the native build no longer has (Balm 3's block entity
+     * and registry classes, Bookshelf 13's registry API) would leave its dependents without their library at all, while the old copy in the pack runs
+     * as it did with them. Its own state (registries, network channels) lives under the unit's id, apart from the native build's.</p>
      */
     static String codeOnlyFallback(LegacyJar libJar, NativeLibraries1201.Library lib, List<LegacyJar> legacy, Map<LegacyJar, String> notes) {
         boolean codeOnly;
         String evidence;
-        if ("stateful".equals(lib.state())) return null;
-        if ("codeonly".equals(lib.state())) {
+        boolean older = libJar.sourceVersion != null && libJar.sourceVersion != LegacyVersion.V1_20_1;
+        if (older) {
+            codeOnly = true;
+            evidence = "a " + libJar.sourceVersion.id() + " copy, an older API than the bridged 1.20.1 one";
+        } else if ("stateful".equals(lib.state())) return null;
+        else if ("codeonly".equals(lib.state())) {
             codeOnly = true;
             evidence = "table flag codeOnly";
         } else {
@@ -121,6 +130,7 @@ public final class SideBySidePlanner {
         List<String> broken = new ArrayList<>();
         for (LegacyJar dep : legacy) {
             if (dep == libJar || dep.version != LegacyVersion.V1_20_1 || dep.mods.isEmpty()) continue;
+            if (older && dep.sourceVersion != libJar.sourceVersion) continue; // a 1.20.1 dependent links against the native build, as before
             if (!NativeLibraries1201.dependencies(dep).containsKey(id)) continue;
             Set<String> un = org.kylepitcock.legacyconnector.loader.transform.LibraryApiCheck1201.unresolved(dep.existing(), classes::contains);
             if (!un.isEmpty()) broken.add(dep.fileName() + " (" + un.size() + (un.size() >= 40 ? "+" : "") + ", e.g. " + un.iterator().next() + ")");
