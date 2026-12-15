@@ -1560,3 +1560,6 @@ net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/au
 com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	Round10Compat	newOptionalFieldCodec
 # 1.20.1 LivingEntity.getEquipmentSlotForItem(stack) was static; 1.20.5 made it an instance method (EntityCompat.equipmentSlotForItem)
 net/minecraft/world/entity/LivingEntity	getEquipmentSlotForItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;	EntityCompat	equipmentSlotForItem	-
+# 1.20.1 BiomeSource.codec() / ChunkGenerator.codec() answered a Codec, 1.20.5 a MapCodec (a call of the old form, an @Invoker of it: EntityCompat)
+net/minecraft/world/level/biome/BiomeSource	codec	()Lcom/mojang/serialization/Codec;	EntityCompat	biomeSourceCodec	-
+net/minecraft/world/level/chunk/ChunkGenerator	codec	()Lcom/mojang/serialization/Codec;	EntityCompat	chunkGeneratorCodec	-
