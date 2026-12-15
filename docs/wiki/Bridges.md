@@ -176,6 +176,13 @@ version's copy. For every version the layer decides, in this order:
    `render(..., DeltaTracker)`, Balm `registerCreativeModeTab` argument order, Puzzles Lib `ModConstructor.construct`, Xaero `getDimensionKey`, Moonlight and
    Rhino package moves); false positives were the absent-copy notes of 4 mods (their own or an add-on's classes in the author's namespace) and the code-only verdict
    of two mixin libraries whose configs are named `*.mixin.json` (Konkrete, FerriteCore), both fixed.
+   **Nested copies.** The same happens to a library a 1.20.1 mod carries in its own jar-in-jar (`META-INF/jarjar/`) when a native build of all its mod ids is
+   installed (top level or nested in a native mod): FML keeps one copy per mod id, the native one, so the nested 1.20.1 copy is normally dropped. When the
+   enclosing mod references classes of its copy that the native build no longer has (`LibraryApiCheck1201` against the copy's classes, never a mod name list),
+   the copy is kept and hosted side by side instead (`transform/NestedCopies1201`): its packages move under the relocation prefix, its mod id becomes
+   `<id>_l1201` (its `jarjar/metadata.json` artifact gets the same suffix) and the enclosing mod's references link to it. Report:
+   `Nested x.jar runs side by side as [...]: the installed native build lacks classes this mod uses (e.g. ...)`. Example: a 1.20.1 mod that bundles Infiniverse
+   1.0 next to a native mod that bundles Infiniverse 2.0 (which dropped `UnregisterDimensionEvent`).
 2. **Side by side** (`experimental.sideBySideLibraries`, default on): when the native API cannot be bridged (rows marked `sideBySide` in `libraries.tsv`,
    no table library carries the marker since 2026-12-13: Citadel did, but has mixins and entity data and is bridged to the native build now) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
    the other one. Report: `side-by-side: citadel loads as citadel_l1201 next to its other copy ..., packages [...] relocated under ...`.

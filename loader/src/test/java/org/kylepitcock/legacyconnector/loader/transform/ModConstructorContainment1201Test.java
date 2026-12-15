@@ -17,7 +17,7 @@ import org.objectweb.asm.tree.TryCatchBlockNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** The handler the loader puts around a translated {@code @Mod} constructor's body, and the entry class FML constructs instead of the main class. */
+/** The handler the loader puts around a translated {@code @Mod} constructor's body, the entry class FML constructs instead of the main class, and the jar-in-jar metadata of a side-by-side copy. */
 class ModConstructorContainment1201Test {
     private static ClassNode modClass(String id) {
         ClassNode n = new ClassNode();
@@ -113,5 +113,14 @@ class ModConstructorContainment1201Test {
         n.methods.add(new MethodNode(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null));
         assertTrue(ModConstructors1201.entryClasses(List.of(n)).isEmpty());
         assertEquals(1, n.visibleAnnotations.size());
+    }
+
+    @Test
+    void sideBySideCopiesGetTheirOwnArtifact() {
+        String json = "{\"jars\":[{\"identifier\":{\"group\":\"g\",\"artifact\":\"lib-1.20.1\"},\"path\":\"META-INF/jarjar/lib.jar\"},"
+                + "{\"identifier\":{\"group\":\"g\",\"artifact\":\"other\"},\"path\":\"META-INF/jarjar/other.jar\"}]}";
+        String out = Forge1201Transformer.renameNestedArtifacts(json, java.util.Set.of("META-INF/jarjar/lib.jar"));
+        assertTrue(out.contains("\"artifact\":\"lib-1.20.1-l1201\""), out);
+        assertTrue(out.contains("\"artifact\":\"other\""), out);
     }
 }

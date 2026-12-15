@@ -549,9 +549,20 @@ public final class Forge1201Transformer {
 
     /** @param peers the classes of the other jars of the set (see {@link #scan}), by name */
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) throws IOException {
+        SideBySide before = plan;
+        try {
+            return transformJar(jar, output, peers);
+        } finally {
+            plan = before;
+            nestedCopies.clear();
+        }
+    }
+
+    private LegacyJarTransformer.Result transformJar(LegacyJar jar, Path output, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) throws IOException {
         LegacyJarTransformer.Result result = new LegacyJarTransformer.Result();
         this.currentPeers = peers;
         droppedNested.clear();
+        nestedCopies.clear();
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         Manifest manifest = null;
@@ -572,6 +583,7 @@ public final class Forge1201Transformer {
         ownClasses = new HashSet<>(classes.keySet());
         ownIds = new HashSet<>();
         for (var m : jar.mods) ownIds.add(m.modernId());
+        planNestedCopies(jar, other, result);
         boolean ownUnit = false;
         for (String id : ownIds) if (plan.unit(VER, id) != null) ownUnit = true;
         Mapper mapper = new Mapper();
@@ -1322,6 +1334,10 @@ public final class Forge1201Transformer {
             }
             outResources.put(name, data);
         }
+        if (!nestedCopies.isEmpty() && outResources.get("META-INF/jarjar/metadata.json") != null) {
+            outResources.put("META-INF/jarjar/metadata.json", renameNestedArtifacts(new String(outResources.get("META-INF/jarjar/metadata.json"), StandardCharsets.UTF_8),
+                    nestedCopies).getBytes(StandardCharsets.UTF_8));
+        }
         byte[] jarJarMeta = outResources.get("META-INF/jarjar/metadata.json");
         if (jarJarMeta != null && !droppedNested.isEmpty()) {   // nested jars dropped for their installed native build leave the metadata too
             outResources.put("META-INF/jarjar/metadata.json", jarJarMetadata(new String(jarJarMeta, StandardCharsets.UTF_8), droppedNested).getBytes(StandardCharsets.UTF_8));
@@ -1745,7 +1761,7 @@ public final class Forge1201Transformer {
                 nested.versionEvidence = "library nested in a Forge 1.20.1 jar; its classes name Forge or Minecraft classes";
             }
             if (nested == null || nested.version != LegacyVersion.V1_20_1) return data;
-            if (providedNatively(nested)) {
+            if (!nestedCopies.contains(path) && providedNatively(nested)) {
                 // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one
                 // copy by version, and the 1.20.1 one (older, translated) then shadows the native one every native dependent asks for
                 result.notes.add("Dropped nested " + path.substring(path.lastIndexOf('/') + 1) + " (its native 1.21.1 build is installed)");
@@ -1793,6 +1809,54 @@ public final class Forge1201Transformer {
             return game;
         } catch (IOException e) {
             return false;
+        }
+    }
+
+    /** Nested jars of the jar being translated that run side by side next to their native build ({@link NestedCopies1201}). */
+    private final java.util.Set<String> nestedCopies = new java.util.HashSet<>();
+
+    /**
+     * The nested 1.20.1 copies of libraries a native build replaces whose classes the jar still needs ({@link NestedCopies1201}): units of the plan for this
+     * jar, so its references, the copy's packages and the copy's mod id move together before any class is rewritten.
+     */
+    private void planNestedCopies(LegacyJar jar, Map<String, byte[]> other, LegacyJarTransformer.Result result) {
+        String sbs = org.kylepitcock.legacyconnector.loader.LoaderFlags.SIDE_BY_SIDE_LIBRARIES.get();
+        if (sbs != null && "false".equalsIgnoreCase(sbs.trim())) return;
+        List<SideBySide.Unit> added = new ArrayList<>();
+        for (var e : other.entrySet()) {
+            String path = e.getKey();
+            if (!NestedCopies1201.nestedJarPath(path) || providedByHost(path) || forgeLanguageProvider(e.getValue(), 0)) continue;
+            NestedCopies1201.Decision d = NestedCopies1201.decide(jar.existing(), e.getValue());
+            if (d == null) continue;
+            for (String id : d.modIds()) {
+                if (plan.unit(VER, id) != null) continue;
+                added.add(new SideBySide.Unit(VER, id, SideBySide.newIdFor(id, VER), d.roots(), "the native build lacks " + d.example()));
+            }
+            nestedCopies.add(path);
+            result.notes.add("Nested " + path.substring(path.lastIndexOf('/') + 1) + " runs side by side as " + d.modIds().stream().map(i -> SideBySide.newIdFor(i, VER)).toList()
+                    + ": the installed native build lacks classes this mod uses (e.g. " + d.example() + "); packages " + d.roots() + " relocated under " + SideBySide.prefix(VER));
+        }
+        if (added.isEmpty()) return;
+        List<SideBySide.Unit> all = new ArrayList<>(plan.units());
+        all.addAll(added);
+        plan = SideBySide.of(all);
+    }
+
+    /** {@code META-INF/jarjar/metadata.json} with the artifacts of side-by-side copies renamed, so JarJar never takes them for the native copy. */
+    static String renameNestedArtifacts(String json, java.util.Set<String> paths) {
+        try {
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            JsonArray jars = root.getAsJsonArray("jars");
+            if (jars == null) return json;
+            for (JsonElement el : jars) {
+                JsonObject o = el.getAsJsonObject();
+                if (!o.has("path") || !paths.contains(o.get("path").getAsString()) || !o.has("identifier")) continue;
+                JsonObject id = o.getAsJsonObject("identifier");
+                if (id.has("artifact")) id.addProperty("artifact", id.get("artifact").getAsString() + "-" + SideBySide.newIdFor("", VER).substring(1));
+            }
+            return root.toString();
+        } catch (RuntimeException e) {
+            return json;
         }
     }
 
