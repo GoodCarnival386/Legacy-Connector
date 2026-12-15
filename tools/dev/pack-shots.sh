@@ -14,7 +14,7 @@
 # Env (defaults in brackets): PACK (required), NAME [pack folder name], MC [] (put top-level non-NeoForge jars into mods/<MC>/, e.g. 1.20.1),
 # CONFIG [] (another config folder; the pack's config/, defaultconfigs/, kubejs/ are copied anyway), BLOCKS [6] ITEMS [6] (per mod), MODS [] (comma list of mod ids), SKIP [] (shotSkip), TOUR [0], RD [4],
 # WORLD [minecraft:flat], SEED [20241022], SCENARIO [full], PACE [ready], WIDTH/HEIGHT [640x360], HEAP [10G], NOPERF [] (no performance mods),
-# PERFMODS [run-perfmods], JVM_EXTRA [] (more JVM arguments, e.g. -XX:StartFlightRecording=...), STALL [600] (s without log growth before the
+# PERFMODS [run-perfmods], JAVA [] (java executable for the client, default the captured one), JVM_EXTRA [] (more JVM arguments, e.g. -XX:StartFlightRecording=...), STALL [600] (s without log growth before the
 # game is stopped), MAXRUN [7200] (s), FRESH_WORLD [] (1: a new world even if one is kept), BUILD [] (1: Gradle writes the launch command again).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
@@ -104,6 +104,8 @@ for a in "${base[@]}"; do
   cmd+=("$a")
 done
 cmd[0]="$(cygpath -u "${cmd[0]}")"
+# JAVA=<java executable> runs the client on another Java than the captured one (e.g. a newer JDK; Minecraft 1.21.1 needs 21 or later)
+[ -n "${JAVA:-}" ] && cmd[0]="$(cygpath -u "$JAVA")"
 cmd+=(--width "${WIDTH:-640}" --height "${HEIGHT:-360}")
 
 LOG="$GAME/logs/latest.log"
