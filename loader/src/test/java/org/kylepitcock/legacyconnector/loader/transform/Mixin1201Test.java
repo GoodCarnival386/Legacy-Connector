@@ -605,6 +605,62 @@ class Mixin1201Test implements Opcodes {
         assertTrue(w.toByteArray().length > 0);
     }
 
+    /**
+     * A 1.19.2 constructor invoker of a PROTECTED constructor ({@code @Invoker("<init>") static LegacySinglePoolElement construct(Either, Holder,
+     * Projection)}): the stage D row adds the liquid settings, and 1.21.1's four-argument constructor is protected too, so the stand-in (and the caller's
+     * bridge) cannot NEW it: it is built through {@code ProtectedAccess1201.construct}, the same vanilla class.
+     */
+    @Test
+    void constructorInvokerOfAProtectedConstructorBuildsTheObjectThroughTheHelper() throws Exception {
+        String element = "net/minecraft/world/level/levelgen/structure/pools/LegacySinglePoolElement";
+        String projection = "Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection;";
+        String oldArgs = "(Lcom/mojang/datafixers/util/Either;Lnet/minecraft/core/Holder;" + projection + ")";
+        ClassNode n = mixin("m/mixin/ElementAccess", element);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "construct", oldArgs + "L" + element + ";", null, null);
+        create.visitTypeInsn(NEW, "java/lang/Error");
+        create.visitInsn(DUP);
+        create.visitMethodInsn(INVOKESPECIAL, "java/lang/Error", "<init>", "()V", false);
+        create.visitInsn(ATHROW);
+        create.visitMaxs(2, 3);
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        n.methods.add(create);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.access = ACC_PUBLIC;
+        user.name = "m/Pools";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", create.desc, null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/ElementAccess", create.name, create.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        use.maxStack = 3;
+        use.maxLocals = 3;
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertTrue(create.invisibleAnnotations.isEmpty(), "the invoker annotation goes");
+        String construct = "org/kylepitcock/legacyconnector/v1_20_1/migrate/ProtectedAccess1201.construct(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;";
+        List<String> made = calls(create);
+        assertEquals(construct, made.get(made.size() - 1), "the element is built through the helper: " + made);
+        assertTrue(made.stream().noneMatch(c -> c.startsWith(element + ".<init>")), "no direct call of the protected constructor: " + made);
+        for (var in : create.instructions) assertTrue(in.getOpcode() != NEW, "no NEW is left");
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, create);
+
+        MethodNode bridge = user.methods.stream().filter(m -> m.name.startsWith("lc$ctorInvoker$")).findFirst().orElseThrow();
+        assertEquals(made, calls(bridge));
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(user.name, bridge);
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
+        user.accept(w);
+        assertTrue(w.toByteArray().length > 0);
+    }
+
     private static List<String> calls(MethodNode m) {
         List<String> out = new ArrayList<>();
         for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) out.add(mi.owner + "." + mi.name + mi.desc);

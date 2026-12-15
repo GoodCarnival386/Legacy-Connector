@@ -473,7 +473,8 @@ final class Mixin1201 {
      * {@code return new Target(args...)} with the row applied, exactly what a plain {@code new Target(args...)} in the mod becomes (the class was migrated
      * before its mixins are handled, so the row is applied here). The interface leaves its config like the other stand-ins, so its callers cannot call it:
      * they get a private static bridge with the same body ({@link #redirectStandIns}, {@link Stats#ctorStandIns}). Nothing changes when the 1.21.1 class
-     * lacks the rewritten constructor or declares it private or package-private.
+     * lacks the rewritten constructor or declares it private or package-private. A protected one (the reason the mod had an invoker) is built through
+     * {@code ProtectedAccess1201.construct} ({@link ProtectedCalls1201#rewriteProtectedConstructors}): a plain NEW of it from the mod's classes is illegal.
      */
     private static boolean standInInPlaceConstructorInvoker(MethodNode m, List<AnnotationNode> owner, AnnotationNode a, String target, String mixinClass, Stats st,
             Mc1201Tables.Call rule, McMembers1201.Members host) {
@@ -483,6 +484,8 @@ final class Mixin1201 {
         if (made == null || !host.methods().contains(made)) return false;
         McMembers1201.Members hidden = McMembers1201.hidden(target);
         if (hidden != null && hidden.methods().contains(made)) return false;   // private or package-private: only the generated invoker reaches it
+        // a protected constructor (LegacySinglePoolElement's, which an invoker exists for): the mod's classes may not NEW it, the body builds it reflectively
+        ProtectedCalls1201.rewriteProtectedConstructors(mixinClass, body);
         owner.remove(a);
         st.ctorStandIns.put(mixinClass + "." + m.name + m.desc, body);
         MethodNode copy = copyOf(body, m.access, m.name);
