@@ -9,6 +9,11 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite$AnimatedTexture	net/min
 net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	net/minecraft/client/renderer/texture/SpriteContents$InterpolationData	hand
 net/minecraft/server/level/ChunkHolder$FullChunkStatus	net/minecraft/server/level/FullChunkStatus	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Result	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result	hand
+net/minecraft/commands/arguments/ResourceOrTagLocationArgument	net/minecraft/commands/arguments/ResourceOrTagKeyArgument	hand
+net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Info	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Info	hand
+net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Info$Template	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Info$Template	hand
+net/minecraft/commands/arguments/ResourceOrTagLocationArgument$ResourceResult	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$ResourceResult	hand
+net/minecraft/commands/arguments/ResourceOrTagLocationArgument$TagResult	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$TagResult	hand
 net/minecraft/core/RegistryAccess$RegistryData	net/minecraft/resources/RegistryDataLoader$RegistryData	hand
 net/minecraft/world/level/biome/MultiNoiseBiomeSource$Preset	net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	hand
 net/neoforged/neoforge/items/CapabilityItemHandler	legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ForgeCapabilities	hand
