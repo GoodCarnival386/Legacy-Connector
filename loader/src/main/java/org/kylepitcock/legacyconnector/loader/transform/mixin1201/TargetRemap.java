@@ -165,7 +165,8 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("C") && f.length >= 5) {
-                    MOVED.put(f[1], new String[] {f[2].trim(), f[3].trim(), f[4].trim()});
+                    String newName = f.length > 5 && !f[5].isBlank() ? f[5].trim() : f[2].trim();
+                    MOVED.put(f[1], new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
                     continue;
                 }
                 if (f[0].equals("E") && f.length >= 4) {
@@ -184,7 +185,10 @@ public final class TargetRemap {
 
     private static final Map<String, String[]> MOVED = new HashMap<>();
 
-    /** A C row for a mixin target class: {method name, new owner, the local type the new method stores once}, or null. */
+    /**
+     * A C row for a mixin target class: {method name, new owner, the local type the new method stores once ("-": none, so no {@code @ModifyVariable} is
+     * retargeted), the method's name in the new owner}, or null.
+     */
     public static synchronized String[] movedMethod(String owner) {
         load();
         return MOVED.get(owner);

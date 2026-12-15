@@ -1588,6 +1588,7 @@ final class Mixin1201 {
         String name = moved[0];
         String newOwner = moved[1];
         String storedOnce = moved[2];
+        String newName = moved.length > 3 ? moved[3] : name;
         List<AnnotationNode> injectors = new ArrayList<>();
         for (FieldNode f : node.fields) if (hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations)) return null;
         for (MethodNode m : node.methods) {
@@ -1614,7 +1615,7 @@ final class Mixin1201 {
         }
         if (injectors.isEmpty()) return null;
         for (AnnotationNode a : injectors) {
-            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(List.of(name)));
+            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(List.of(newName)));
         }
         for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
             if (!(mixin.values.get(i + 1) instanceof List<?> list)) continue;
