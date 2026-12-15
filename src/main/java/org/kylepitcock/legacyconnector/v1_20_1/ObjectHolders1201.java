@@ -159,7 +159,17 @@ public final class ObjectHolders1201 {
         for (Map.Entry<Class<?>, Registry<?>> e : byType().entrySet()) {
             if (e.getKey().isAssignableFrom(t)) return e.getValue();
         }
+        for (Map.Entry<Class<?>, Registry<?>> e : MOD_TYPES.entrySet()) {
+            if (e.getKey().isAssignableFrom(t)) return e.getValue();
+        }
         return null;
+    }
+
+    /** Mod registries by entry type ({@code RegistryBuilder.setType} of Forge 1.16-1.18), for holders that name no registry. */
+    private static final Map<Class<?>, Registry<?>> MOD_TYPES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void registryType(Class<?> type, Registry<?> registry) {
+        MOD_TYPES.put(type, registry);
     }
 
     private static Map<Class<?>, Registry<?>> byType;

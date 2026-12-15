@@ -413,3 +413,7 @@ net/minecraft/world/item/Item$Properties	durability	(I)Lnet/minecraft/world/item
 net/minecraft/world/level/Level	isInWorldBounds	(Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isInWorldBounds
 net/minecraft/world/level/Level	isOutsideBuildHeight	(Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isOutsideBuildHeight
 net/minecraft/world/level/Level	isOutsideBuildHeight	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isOutsideBuildHeight
+# 1.16 ArmorItem.slot (an EquipmentSlot; 1.20 keeps the armor type, whose slot is getEquipmentSlot())
+net/minecraft/world/item/ArmorItem	$get$slot	()Lnet/minecraft/world/entity/EquipmentSlot;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	armorSlot	(Lnet/minecraft/world/item/ArmorItem;)Lnet/minecraft/world/entity/EquipmentSlot;
+# Forge 36's BannerPattern.create(enumName, fileName, hashName, hasPatternItem) (an enum extension; banner patterns are data since 1.20.5)
+net/minecraft/world/level/block/entity/BannerPattern	create	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	bannerPattern

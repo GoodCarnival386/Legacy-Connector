@@ -14,3 +14,4 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyWoodButtonBlock1192	net/mi
 org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/PackConstructor1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockStateParser1192	java/lang/Object

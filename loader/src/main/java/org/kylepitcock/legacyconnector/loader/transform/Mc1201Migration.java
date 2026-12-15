@@ -919,8 +919,23 @@ public final class Mc1201Migration {
                     String hd = rule.helperDesc() != null ? rule.helperDesc() : "(L" + rule.owner() + ";" + cd.substring(1);
                     // a client receiver (Minecraft.player.level of a packet class loaded on a server) is typed as the helper's parameter first: the verifier
                     // would load LocalPlayer to check it against Entity, which the dist cleaner refuses on a dedicated server
-                    if (get && f.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";") && !f.owner.equals(rule.owner())) {
-                        m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, rule.owner()));
+                    org.objectweb.asm.Type[] helperArgs = org.objectweb.asm.Type.getArgumentTypes(hd);
+                    String receiverType = helperArgs.length > 0 && helperArgs[0].getSort() == org.objectweb.asm.Type.OBJECT ? helperArgs[0].getInternalName() : null;
+                    if (f.owner.startsWith("net/minecraft/client/") && receiverType != null && !f.owner.equals(receiverType)) {
+                        if (get) {
+                            m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, receiverType));
+                        } else if (f.desc.equals("J") || f.desc.equals("D")) {
+                            // receiver below a two-slot value: v r v -> v r -> cast -> r v r -> r v
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.DUP2_X1));
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.POP2));
+                            m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, receiverType));
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.DUP_X2));
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.POP));
+                        } else {
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.SWAP));
+                            m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, receiverType));
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.SWAP));
+                        }
                     }
                     m.instructions.set(f, new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false));
                     c.fields++;

@@ -72,3 +72,6 @@ net/minecraft/world/item/WaterLilyBlockItem	net/minecraft/world/item/PlaceOnWate
 # 1.19.3 dropped the pack constructor: a repository source makes its packs itself (Packs1192)
 net/minecraft/server/packs/repository/Pack$PackConstructor	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackConstructor1192	hand
 net/minecraft/server/packs/repository/RepositorySource	org/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192	hand
+net/minecraft/commands/arguments/blocks/BlockStateParser	org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockStateParser1192	hand
+# 1.20 folded PredicateManager into LootDataManager (the layer's LegacyLootData): its class literal and fields of its type keep linking
+net/minecraft/world/level/storage/loot/PredicateManager	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	hand

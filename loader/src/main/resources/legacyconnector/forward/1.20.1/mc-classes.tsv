@@ -200,3 +200,5 @@ net/minecraft/advancements/critereon/MinMaxBounds$BoundsFactory	org/kylepitcock/
 net/minecraft/advancements/critereon/MinMaxBounds$BoundsFromReaderFactory	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds$BoundsFromReaderFactory
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent$ImpactResult	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult
 net/minecraft/world/effect/HealthBoostMobEffect	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect
+# 1.20.2 dropped LootDataManager.CompositePredicate (a predicate file holding a list); a list of conditions decodes to AllOfCondition since
+net/minecraft/world/level/storage/loot/LootDataManager$CompositePredicate	net/minecraft/world/level/storage/loot/predicates/AllOfCondition

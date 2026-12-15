@@ -182,3 +182,7 @@ net/minecraftforge/common/world/ForgeWorldType$IBasicChunkGeneratorFactory	org/k
 # batch 12: Forge 37 renamed the packet buffer extension
 net/minecraftforge/common/extensions/IForgePacketBuffer	net/minecraftforge/common/extensions/IForgeFriendlyByteBuf	hand
 net/minecraftforge/common/util/ReverseTagWrapper	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReverseTagWrapper1165	hand
+# Forge 36's BiomeManager (overworld biome lists by climate type; removed in Forge 37): the layer's, feeding the legacy biome placement
+net/minecraftforge/common/BiomeManager	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165	hand
+net/minecraftforge/common/BiomeManager$BiomeType	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165$BiomeType	hand
+net/minecraftforge/common/BiomeManager$BiomeEntry	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165$BiomeEntry	hand

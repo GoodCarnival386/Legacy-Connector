@@ -61,6 +61,9 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     /** 1.16 decorators 1.17 removed (stage A1 reaches them through the 1.16 names). */
     public static final FeatureDecorator1171<org.kylepitcock.legacyconnector.v1_16_5.migrate.DepthAverageConfiguration1165> DEPTH_AVERAGE = new FeatureDecorator1171<>("depth_average");
     public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> WATER_LAKE = new FeatureDecorator1171<>("water_lake");
+    /** 1.16: the world surface and the ocean floor heightmaps without a configuration (1.17 made one heightmap decorator with a configuration). */
+    public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> HEIGHTMAP_WORLD_SURFACE = new FeatureDecorator1171<>("heightmap_world_surface");
+    public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> TOP_SOLID_HEIGHTMAP = new FeatureDecorator1171<>("top_solid_heightmap");
 
     private final String name;
 
@@ -101,6 +104,10 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
                 return List.of(HeightRangePlacement.of(((RangeDecoratorConfiguration1171) c).height));
             case "heightmap":
                 return List.of(HeightmapPlacement.onHeightmap(((HeightmapConfiguration1171) c).heightmap));
+            case "heightmap_world_surface":
+                return List.of(HeightmapPlacement.onHeightmap(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG));
+            case "top_solid_heightmap":
+                return List.of(HeightmapPlacement.onHeightmap(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG));
             case "heightmap_spread_double":
                 return List.of(new Placements1171.HeightmapSpreadDouble(((HeightmapConfiguration1171) c).heightmap));
             case "spread_32_above":

@@ -96,14 +96,7 @@ public final class DataContainment1201 {
         if (errors == null) return false;
         Set<String> missing = new HashSet<>();
         for (var d : DROPPED.keySet()) missing.add(d.substring(d.indexOf('|') + 1));
-        for (var e : errors.entrySet()) {
-            Matcher m = KEY.matcher(String.valueOf(e.getValue().getMessage()));
-            // "Unbound values in registry ResourceKey[root / reg]: [ResourceKey[reg / ns:id], ...]": the first key is the registry itself
-            boolean unbound = String.valueOf(e.getValue().getMessage()).startsWith("Unbound values");
-            if (!unbound) continue;
-            m.find();
-            while (m.find()) missing.add(m.group(2));
-        }
+        for (var e : errors.entrySet()) missing.addAll(unboundIds(String.valueOf(e.getValue().getMessage())));
         if (missing.isEmpty()) return false;
         record Entry(ResourceKey<?> key, String text) {}
         List<Entry> candidates = new ArrayList<>();
@@ -139,6 +132,33 @@ public final class DataContainment1201 {
             }
         }
         return any;
+    }
+
+    /**
+     * The ids an "Unbound values" message lists: {@code Unbound values in registry ResourceKey[root / reg]: [ids]}, the ids either as
+     * {@code ResourceKey[reg / ns:id]} or bare {@code ns:id} (1.21.1 prints the locations). Empty for any other message.
+     */
+    static Set<String> unboundIds(String message) {
+        Set<String> ids = new java.util.LinkedHashSet<>();
+        if (message == null || !message.startsWith("Unbound values")) return ids;
+        int open = message.indexOf("]: [");
+        if (open < 0) return ids;
+        int close = message.lastIndexOf(']');
+        if (close <= open + 4) return ids;
+        String list = message.substring(open + 4, close);
+        Matcher m = KEY.matcher(list);
+        boolean keys = false;
+        while (m.find()) {
+            ids.add(m.group(2));
+            keys = true;
+        }
+        if (!keys) {
+            for (String part : list.split(",")) {
+                String id = part.strip();
+                if (!id.isEmpty() && id.indexOf(':') > 0 && id.indexOf(' ') < 0) ids.add(id);
+            }
+        }
+        return ids;
     }
 
     /** The first missing id the JSON text names as a string value ({@code "ns:path"}; ids of the minecraft namespace also unprefixed or as {@code #tag}), else null. */

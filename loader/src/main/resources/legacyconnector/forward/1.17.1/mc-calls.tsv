@@ -104,3 +104,5 @@ net/minecraft/world/level/block/MushroomBlock	<init>	(Lnet/minecraft/world/level
 net/minecraft/world/level/block/MushroomBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	0,org/kylepitcock/legacyconnector/v1_17_1/world/Features1171.noHugeMushroom@0	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Supplier;)V
 # 1.16/1.17 VanillaBiomes.theVoidBiome(): a biome made in code (1.18 made biomes data)
 net/minecraft/data/worldgen/biome/VanillaBiomes	theVoidBiome	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_17_1/world/Features1171	theVoidBiome
+# 1.18 logs through SLF4J: the uncaught exception handler takes an SLF4J logger
+net/minecraft/DefaultUncaughtExceptionHandler	<init>	(Lorg/apache/logging/log4j/Logger;)V	org/kylepitcock/legacyconnector/v1_17_1/migrate/Misc1171	uncaughtHandler	(Lorg/apache/logging/log4j/Logger;)Lnet/minecraft/DefaultUncaughtExceptionHandler;

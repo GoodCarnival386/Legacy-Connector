@@ -198,4 +198,27 @@ public final class Worldgen1192 {
     public static RuleTest netherOreReplaceables() {
         return new TagMatchTest(BlockTags.BASE_STONE_NETHER);
     }
+
+    /** {@code Biome.ClimateSettings.precipitation} (1.19.3 and older): none, or rain/snow as the temperature decides (snow below 0.15, vanilla's freezing line). */
+    public static Biome.Precipitation climatePrecipitation(Biome.ClimateSettings climate) {
+        if (!climate.hasPrecipitation()) return Biome.Precipitation.NONE;
+        return climate.temperature() < 0.15F ? Biome.Precipitation.SNOW : Biome.Precipitation.RAIN;
+    }
+
+    public static float climateTemperature(Biome.ClimateSettings climate) {
+        return climate.temperature();
+    }
+
+    public static Biome.TemperatureModifier climateTemperatureModifier(Biome.ClimateSettings climate) {
+        return climate.temperatureModifier();
+    }
+
+    public static float climateDownfall(Biome.ClimateSettings climate) {
+        return climate.downfall();
+    }
+
+    /** {@code new Biome.ClimateSettings(precipitation, temperature, modifier, downfall)}: rain and snow both mean "has precipitation". */
+    public static Biome.ClimateSettings climateSettings(Biome.Precipitation precipitation, float temperature, Biome.TemperatureModifier modifier, float downfall) {
+        return new Biome.ClimateSettings(precipitation != Biome.Precipitation.NONE, temperature, modifier, downfall);
+    }
 }

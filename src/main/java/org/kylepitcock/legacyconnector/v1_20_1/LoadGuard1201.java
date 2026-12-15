@@ -110,9 +110,10 @@ public final class LoadGuard1201 {
      * A failure the layer contained itself while posting a legacy event to one hosted mod (no loader-made catch around that handler): recorded and
      * quarantined like a contained one. Not for mods the layer does not host, nor after loading.
      */
-    public static void recordContained(String modId, String eventName, Throwable t) {
-        if (loadingDone || !enabled() || modId == null || !Forge1201Runtime.modIds().contains(modId)) return;
+    public static boolean recordContained(String modId, String eventName, Throwable t) {
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || modId == null || !Forge1201Runtime.modIds().contains(modId)) return false;
         fail(modId, eventName, t);
+        return true;
     }
 
     /**

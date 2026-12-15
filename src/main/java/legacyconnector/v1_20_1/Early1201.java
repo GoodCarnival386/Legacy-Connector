@@ -33,7 +33,13 @@ public final class Early1201 {
      * {@code Field.get} in mod code: the three lists of a {@code LootPool} (entries, conditions, functions) were arrays in 1.20.1 and mods add loot to a
      * table by reading them reflectively; a list is handed out as the array they cast it to.
      */
+    /** {@code Item.maxDamage}/{@code maxStackSize} looked up by reflection (names only: this class runs in mixin config plugins). */
+    private static final String REFLECTED_ITEM_FIELDS = "org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201";
+
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
+        if (field.getDeclaringClass().getName().equals(REFLECTED_ITEM_FIELDS)) {
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201.get(field, target);
+        }
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
         return value;
@@ -41,6 +47,10 @@ public final class Early1201 {
 
     /** {@code Field.set} in mod code: the array a mod built for a {@code LootPool} list goes back as a list. */
     public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
+        if (field.getDeclaringClass().getName().equals(REFLECTED_ITEM_FIELDS)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201.set(field, target, value);
+            return;
+        }
         if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
             value = java.util.List.of(array);
         }

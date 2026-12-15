@@ -739,4 +739,19 @@ public final class Misc1165 {
     public static boolean isOutsideBuildHeight(int y) {
         return y < net.minecraft.world.level.dimension.DimensionType.MIN_Y || y > net.minecraft.world.level.dimension.DimensionType.MAX_Y;
     }
+
+    /** 1.16's {@code ArmorItem.slot}: the armor's equipment slot. */
+    public static net.minecraft.world.entity.EquipmentSlot armorSlot(net.minecraft.world.item.ArmorItem item) {
+        return item.getEquipmentSlot();
+    }
+
+    /**
+     * Forge 36's {@code BannerPattern.create(enumName, fileName, hashName, hasPatternItem)}: a pattern whose asset is 1.16's texture name (1.16 read
+     * {@code textures/entity/banner/<fileName>.png} in the minecraft namespace) and whose translation key is 1.16's
+     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: this one is not in the banner pattern registry, so it is not offered on looms.
+     */
+    public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, boolean hasPatternItem) {
+        return new net.minecraft.world.level.block.entity.BannerPattern(net.minecraft.resources.ResourceLocation.withDefaultNamespace(fileName),
+                "block.minecraft.banner." + fileName);
+    }
 }

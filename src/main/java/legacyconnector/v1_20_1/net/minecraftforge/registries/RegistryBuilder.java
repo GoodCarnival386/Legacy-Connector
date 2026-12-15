@@ -38,7 +38,15 @@ public class RegistryBuilder<T> {
     }
 
     public RegistryBuilder<T> setType(Class<T> type) {
+        this.entryType = type;
         return this;
+    }
+
+    /** Forge 1.16-1.18's entry type ({@code setType}); 1.16 object holders without a registry name find the registry by it. */
+    private Class<?> entryType;
+
+    public Class<?> mcc$type() {
+        return entryType;
     }
 
     public RegistryBuilder<T> setIDRange(int min, int max) {

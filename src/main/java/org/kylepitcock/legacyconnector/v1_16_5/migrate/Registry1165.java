@@ -50,13 +50,17 @@ public final class Registry1165 {
         NewRegistryEvent event = current;
         if (event != null) {
             IForgeRegistry made = (IForgeRegistry) ForgeApi1201.newRegistryCreate(event, builder).get();
-            if (made instanceof ForgeRegistryWrapper w && builder.mcc$name() != null) MADE.put(builder.mcc$name(), w.mcc$registry());
+            if (made instanceof ForgeRegistryWrapper w && builder.mcc$name() != null) {
+                MADE.put(builder.mcc$name(), w.mcc$registry());
+                if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.registryType(builder.mcc$type(), w.mcc$registry());
+            }
             return made;
         }
         // outside the event (Forge 36 allowed it until the registries froze): made now, added when NeoForge's event comes
         ResourceKey key = ResourceKey.createRegistryKey(builder.mcc$name());
         Registry registry = builder.mcc$toNeo(key).create();
         MADE.put(key.location(), registry);
+        if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.registryType(builder.mcc$type(), registry);
         ModContainer container = ModLoadingContext.get().getActiveContainer();
         IEventBus bus = container == null ? null : container.getEventBus();
         if (bus == null) LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());
