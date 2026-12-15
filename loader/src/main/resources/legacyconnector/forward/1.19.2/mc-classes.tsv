@@ -14,6 +14,8 @@ net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Info	net/minecraf
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Info$Template	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Info$Template	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$ResourceResult	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$ResourceResult	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$TagResult	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$TagResult	hand
+net/minecraft/commands/CommandBuildContext$MissingTagAccessPolicy	org/kylepitcock/legacyconnector/v1_19_2/migrate/MissingTagAccessPolicy1192	hand
+net/minecraft/world/item/crafting/SimpleRecipeSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192	hand
 net/minecraft/core/RegistryAccess$RegistryData	net/minecraft/resources/RegistryDataLoader$RegistryData	hand
 net/minecraft/world/level/biome/MultiNoiseBiomeSource$Preset	net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	hand
 net/neoforged/neoforge/items/CapabilityItemHandler	legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ForgeCapabilities	hand

@@ -142,6 +142,13 @@ public final class Common1192 {
         return CommandBuildContext.simple(access, FeatureFlags.REGISTRY.allFlags());
     }
 
+    /**
+     * {@code context.missingTagAccessPolicy(policy)} (1.19.2): 1.21.1's command context has no such setting (a mod's dev command set it before
+     * building its arguments); nothing changes.
+     */
+    public static void missingTagAccessPolicy(CommandBuildContext context, MissingTagAccessPolicy1192 policy) {
+    }
+
     // ---- registries and world generation ---------------------------------------------------------------------------------------------
 
     /** {@code RegistryAccess.BUILTIN}: the built-in registries (the world's once one is loaded), see {@link BuiltinRegistries1192#access()}. */

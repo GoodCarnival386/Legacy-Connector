@@ -946,8 +946,6 @@ net/minecraft/world/item/crafting/BlastingRecipe	<init>	(Lnet/minecraft/resource
 net/minecraft/world/item/crafting/SmokingRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;FI)V	=args	1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.cookingCategory@0,2,3,4,5	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CookingBookCategory;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;FI)V
 net/minecraft/world/item/crafting/CampfireCookingRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;FI)V	=args	1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.cookingCategory@0,2,3,4,5	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CookingBookCategory;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;FI)V
 net/minecraft/world/item/crafting/StonecutterRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	=args	1,2,3	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V
-net/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer	<init>	(Ljava/util/function/Function;)V	Recipes1192	newSimpleSerializer	(Ljava/util/function/Function;)Lnet/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer;
-net/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer	<init>	(Ljava/util/function/Function;)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.craftingFactory@0	(Lnet/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer$Factory;)V
 
 # ==================================================================================================== end
 # UpgradeRecipe(id, base, addition, result) (renamed in mc-classes.tsv) -> SmithingTransformRecipe(template = empty, base, addition, result)
@@ -1021,6 +1019,7 @@ net/minecraft/commands/arguments/blocks/BlockStateParser	parseForTesting	(Lnet/m
 net/minecraft/commands/arguments/blocks/BlockStateParser	parseForTesting	(Lnet/minecraft/core/Registry;Ljava/lang/String;Z)Lcom/mojang/datafixers/util/Either;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	parseForTesting	-
 # 1.19.3 added feature flags: a 1.19.2 command context had them all
 net/minecraft/commands/CommandBuildContext	<init>	(Lnet/minecraft/core/RegistryAccess;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	commandBuildContext	-
+net/minecraft/commands/CommandBuildContext	missingTagAccessPolicy	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/MissingTagAccessPolicy1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	missingTagAccessPolicy
 # translatable contents gained a fallback key (1.19.4)
 net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	translatable	-
 net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;[Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	translatable	-

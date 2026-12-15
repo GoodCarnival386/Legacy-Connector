@@ -7,14 +7,11 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat;
 
-import java.util.function.Function;
 
 /**
  * Forward stage C (1.19.2 to 1.20.1), stage 4 helpers for recipe code: 1.19.3 gave crafting recipes a book category and 1.19.4 made the result depend on the
@@ -81,21 +78,6 @@ public final class Recipes1192 {
     public static Ingredient noTemplate(ResourceLocation id) {
         return Ingredient.EMPTY;
     }
-
-    /**
-     * {@code new SimpleRecipeSerializer<>(MyRecipe::new)}: the 1.19.2 serializer made a recipe from its id; the 1.21.1 one from its book category. The id is
-     * gone from recipes (the recipe manager keeps it beside them); the factory gets a placeholder, as 1.20.1 code does ({@code RoundCompat}).
-     */
-    public static SimpleCraftingRecipeSerializer newSimpleSerializer(Function factory) {
-        return new SimpleCraftingRecipeSerializer(craftingFactory(factory));
-    }
-
-    /** The same factory for a mod's subclass of the serializer ({@code super(factory)} in its constructor). */
-    public static SimpleCraftingRecipeSerializer.Factory craftingFactory(Function factory) {
-        return category -> (CraftingRecipe) factory.apply(UNKNOWN);
-    }
-
-    private static final ResourceLocation UNKNOWN = ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
 
     /** {@code new CraftingContainer(menu, width, height)}: 1.20 made CraftingContainer an interface; the 1.19.2 class is TransientCraftingContainer. */
     public static net.minecraft.world.inventory.CraftingContainer craftingContainer(net.minecraft.world.inventory.AbstractContainerMenu menu, int width, int height) {
