@@ -227,6 +227,31 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void anOldRecipeConditionGetsTheContextTest() {
+        // ATM7 run 78: Aquaculture's condition only had Forge 40's test(); NeoForge calls test(IContext) (AbstractMethodError, data pack load failed)
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Condition";
+        node.superName = "java/lang/Object";
+        node.interfaces.add("net/neoforged/neoforge/common/conditions/ICondition");
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "test", "()Z", null, null);
+        m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodNode bridge = node.methods.stream().filter(x -> x.name.equals("test")
+                && x.desc.equals("(Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Z")).findFirst().orElse(null);
+        org.junit.jupiter.api.Assertions.assertNotNull(bridge, "test(IContext)");
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : bridge.instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        assertTrue(calls.contains("x/Condition.test()Z"), calls.toString());
+    }
+
+    @Test
     void oldModelDataGetQuadsGetsTheLayeredOverride() {
         Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
         String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
