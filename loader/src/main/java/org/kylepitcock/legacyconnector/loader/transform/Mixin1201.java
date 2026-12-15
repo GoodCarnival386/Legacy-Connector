@@ -398,7 +398,11 @@ final class Mixin1201 {
         }
         if (name == null) return false;
         String helper = (setter ? REMOVED_INSTANCE_FIELD_SETTERS : REMOVED_INSTANCE_FIELDS).get(target + "." + name);
-        if (helper == null && tables != null) {
+        // a field 1.21.1 still has under this name with another type is a retyping: standInRetypedAccessors gives its callers the helper directly
+        McMembers1201.Members host = McMembers1201.get(target);
+        final String fieldName = name;
+        boolean retyped = host != null && host.fields().stream().anyMatch(f -> f.startsWith(fieldName + ":"));
+        if (helper == null && tables != null && !retyped) {
             Mc1201Tables.Call rule = tables.calls.get(target + (setter ? ".$set$" : ".$get$") + name + m.desc);
             if (rule != null && !rule.helper().startsWith("=")) {
                 String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
