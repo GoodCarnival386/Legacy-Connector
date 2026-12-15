@@ -75,4 +75,17 @@ class ReflectiveAdapters1201Test {
     void aMissingMemberOfANonGameClassStillFailsTheLookup() {
         org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> Round7Compat.findMethod(ReflectiveAdapters1201Test.class, "noSuchMember"));
     }
+
+    @Test
+    void registrateHolderLookupsHaveStandIns() throws Exception {
+        // Registrate's RegistryEntry.<clinit>: RegistryObject.empty() and the two updateReference overloads, read reflectively
+        // (the holder itself looks its registry up when it is made, which needs a bootstrapped game: checked in the client run)
+        Method empty = Round7Compat.findMethod(net.neoforged.neoforge.registries.DeferredHolder.class, "empty");
+        assertTrue(ReflectiveAdapters1201.isAdapter(empty));
+        assertEquals(net.neoforged.neoforge.registries.DeferredHolder.class, empty.getReturnType());
+        Method update = Round7Compat.findMethod(net.neoforged.neoforge.registries.DeferredHolder.class, "updateReference",
+                net.neoforged.neoforge.registries.RegisterEvent.class);
+        assertTrue(ReflectiveAdapters1201.isAdapter(update));
+        assertNull(ForgeApi1201.methodInvoke(update, null, (Object) null));
+    }
 }

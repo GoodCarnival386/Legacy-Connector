@@ -73,4 +73,5 @@ public final class Packs1192 {
                 new Pack.Metadata(description, compatibility, net.minecraft.world.flag.FeatureFlagSet.of(), java.util.List.of(), hidden),
                 new net.minecraft.server.packs.PackSelectionConfig(required, position, fixedPosition));
     }
+
 }

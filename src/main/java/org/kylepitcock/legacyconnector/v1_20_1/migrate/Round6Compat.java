@@ -177,15 +177,36 @@ public final class Round6Compat {
         return LegacyRecipeMaps.recipes(manager);
     }
 
-    /** {@code RecipeManager.recipes = map} (field write): the manager takes exactly these recipes. */
+    /**
+     * {@code RecipeManager.recipes = map} (field write): the manager takes exactly these recipes. 1.20.1 kept the map as it was given, so an entry under a
+     * null key (a recipe a mod keyed by a {@code getId()} that had no answer) sat there unused; 1.21.1's holders need an id, so such an entry is keyed by
+     * the recipe's own id when it has one and otherwise left out with a warning, instead of failing the whole data load.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setRecipes(net.minecraft.world.item.crafting.RecipeManager manager, java.util.Map map) {
         java.util.List<net.minecraft.world.item.crafting.RecipeHolder<?>> holders = new java.util.ArrayList<>();
+        int dropped = 0;
+        String first = null;
         for (Object byId : map.values()) {
             for (Object e : ((java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>) byId).entrySet()) {
                 java.util.Map.Entry<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> entry = (java.util.Map.Entry) e;
-                holders.add(new net.minecraft.world.item.crafting.RecipeHolder(entry.getKey(), entry.getValue()));
+                ResourceLocation id = entry.getKey();
+                net.minecraft.world.item.crafting.Recipe<?> recipe = entry.getValue();
+                if (id == null && recipe != null) id = RecipeCompat.getId(recipe);
+                if (id == null || id == RecipeCompat.UNKNOWN_ID || recipe == null) {
+                    // a recipe a mod put in without an id its getId() can answer: 1.21.1 cannot hold it; counted, the others still load
+                    if (first == null) first = recipe == null ? "null" : recipe.getClass().getName();
+                    dropped++;
+                    org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_RECIPE,
+                            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.OTHER, "recipe without id: " + (recipe == null ? "null" : recipe.getClass().getName()),
+                            "a mod put a recipe into the recipe manager's map without an id; left out");
+                    continue;
+                }
+                holders.add(new net.minecraft.world.item.crafting.RecipeHolder(id, recipe));
             }
+        }
+        if (dropped > 0) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").warn("{} recipe(s) handed to the recipe manager without an id were left out (first: {})", dropped, first);
         }
         manager.replaceRecipes(holders);
     }
@@ -206,7 +227,11 @@ public final class Round6Compat {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         net.minecraft.core.HolderLookup.Provider registries = server != null ? server.registryAccess() : MigrateContext.provider();
         var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, registries);
-        return net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, RecipeSerializerCompat.legacyResult(json)).getOrThrow(msg -> new com.google.gson.JsonParseException(id + ": " + msg));
+        net.minecraft.world.item.crafting.Recipe<?> recipe = net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, RecipeSerializerCompat.legacyResult(json))
+                .getOrThrow(msg -> new com.google.gson.JsonParseException(id + ": " + msg));
+        // the recipe answers getId() with this id while the data load runs (a mod collecting recipes by id: KubeJS)
+        RecipeCompat.rememberId(recipe, id);
+        return recipe;
     }
 
     /** Argument producer for the cauldron constructors: 1.20.1 passed the plain item map, 1.21.1 a named interaction map. */
@@ -322,6 +347,19 @@ public final class Round6Compat {
     }
 
     /** The mixin accessor {@code WorldGenRegion.structureManager}: the field is gone, the structure manager of the region's level is the same object. */
+    /**
+     * The accessor of Forge's {@code StrictNBTIngredient.stack}: the stack of a 1.20.1 subclass (moved onto {@code LegacyStrictNBTIngredient}), else the first
+     * item of the ingredient ({@code StrictNBTIngredient.of} makes a native data-component ingredient of one stack), else empty.
+     */
+    public static net.minecraft.world.item.ItemStack strictIngredientStack(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyStrictNBTIngredient l) return l.stack;
+        if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i) {
+            net.minecraft.world.item.ItemStack[] items = i.getItems();
+            if (items.length > 0) return items[0];
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
     public static net.minecraft.world.level.StructureManager worldGenRegionStructureManager(Object region) {
         return ((net.minecraft.server.level.WorldGenRegion) region).getLevel().structureManager();
     }
@@ -452,12 +490,14 @@ public final class Round6Compat {
 
     /** {@code LootPool.entries} (field read, an array in 1.20.1): a copy of the pool's entry list. */
     public static net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] poolEntries(net.minecraft.world.level.storage.loot.LootPool pool) {
+        // a pool whose array legacy code wrote answers that array, so writes into a later read of the field reach the pool (PoolEntryArray1201)
+        if (pool.entries instanceof PoolEntryArray1201 view) return view.array;
         return pool.entries.toArray(new net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[0]);
     }
 
-    /** {@code LootPool.entries = array} (field write): the pool draws from the new entries (it reads its list on every roll). */
+    /** {@code LootPool.entries = array} (field write): the pool draws from that array itself (it reads its list on every roll; later reads answer it). */
     public static void setPoolEntries(net.minecraft.world.level.storage.loot.LootPool pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries) {
-        pool.entries = new java.util.ArrayList<>(java.util.Arrays.asList(entries));
+        pool.entries = new PoolEntryArray1201(entries);
     }
 
     /** The mixin accessor {@code LootPool.entries} (an array in 1.20.1, a List in 1.21.1): the entries as an array. */

@@ -63,8 +63,8 @@ public final class DataConverter1201 {
     }
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-    /** The built-in empty loot table, which data packs cannot redefine. */
-    private static final String EMPTY_LOOT_TABLE = "data/minecraft/loot_table/empty.json";
+    /** The path of {@code minecraft:empty} as a loot table file: 1.21.1 registers that table itself (BuiltInLootTables.EMPTY). */
+    static final String BUILTIN_EMPTY_LOOT_TABLE = "data/minecraft/loot_table/empty.json";
 
     /** Data folders that became singular in 1.21 (1.20.2 to 1.21 renamed them). */
     private static final Map<String, String> PLURAL_DIRS = Map.of(
@@ -266,10 +266,10 @@ public final class DataConverter1201 {
     /** Converts one resource entry. Apart from binary structure NBT, entries other than data/assets JSON keep their bytes and mapped path. */
     public static List<Out> convert(String path, byte[] data, Stats stats) {
         String np = mapPath(path);
-        // a pack's own minecraft:empty loot table: 1.20.1 and older ignored it with an error ("Datapack tried to redefine minecraft:empty loot table,
-        // ignoring"); 1.21.1 registers the built-in one next to the pack's and the whole reload fails on the duplicate key
-        if (np.equals(EMPTY_LOOT_TABLE)) {
-            stats.add("loot_table_redefines_empty");
+        // 1.20.1's loot data manager put the built-in empty table over a pack's minecraft:empty, so the file never counted; 1.21.1 registers both and
+        // fails the world load on the duplicate key (Occultism ships one). Dropped: the table stays the built-in empty one, as in 1.20.1
+        if (np.equals(BUILTIN_EMPTY_LOOT_TABLE)) {
+            stats.add("builtin_empty_loot_table");
             return List.of();
         }
         boolean dataJson = path.startsWith("data/") && path.endsWith(".json");
@@ -383,6 +383,11 @@ public final class DataConverter1201 {
                 stats.add("registry_tag_shaped");
                 return List.of();
             }
+            if (np.contains("/worldgen/noise_settings/") && root.isJsonObject() && NoiseSettings1165.isOld(root.getAsJsonObject())) {
+                // 1.16/1.17 noise configuration: no exact 1.21 form; a look-alike router, reported as an approximation
+                root = NoiseSettings1165.approximate(root.getAsJsonObject());
+                c.hit("noise_settings_approximated");
+            }
             if (np.contains("/worldgen/") || dir.equals("dimension_type")) worldgenShapes(root, c);
             if (np.contains("/lithostitched/worldgen_modifier/") && root.isJsonObject()) modLoadedPredicate(root.getAsJsonObject(), c);
             // a tag file with "replace": "false" (a string; 1.20.1 read it leniently) is a boolean in 1.21
@@ -457,6 +462,8 @@ public final class DataConverter1201 {
         entries = applyOverlays(entries, stats);
         // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201)
         entries = PatchouliBooks1201.apply(entries, stats);
+        // 1.16 noise settings with the biomes of the dimensions that use them (an approximation: NoiseSettings1165)
+        entries = NoiseSettings1165.applyAll(entries, stats);
         boolean hasAssets = false;
         boolean hasData = false;
         for (String n : entries.keySet()) {
@@ -488,6 +495,12 @@ public final class DataConverter1201 {
                     converted = List.of(new Out(mapPath(name), e.getValue()));
                 }
                 for (Out o : converted) {
+                    if (o.path().equals(BUILTIN_EMPTY_LOOT_TABLE)) {
+                        // 1.18.2-1.20.1 ignored a pack's minecraft:empty loot table ("Datapack tried to redefine ... ignoring"); 1.21.1 registers its own
+                        // after the pack's tables and throws on the duplicate key, which stops the server's data pack load
+                        stats.add("empty_loot_table_dropped");
+                        continue;
+                    }
                     byte[] previous = out.get(o.path());
                     out.put(o.path(), previous != null && o.path().contains("/tags/") ? mergeTags(previous, o.data()) : o.data());
                 }
@@ -2029,7 +2042,8 @@ public final class DataConverter1201 {
                 }
             }
             case "minecraft:set_contents" -> {
-                if (o.has("type") && !o.has("component")) {
+                // 1.20.1 named the block entity type, 1.16 to 1.19 nothing: since 1.20.5 the contents go to a data component, the container one
+                if (!o.has("component")) {
                     o.remove("type");
                     o.addProperty("component", "minecraft:container");
                     c.hit("loot_function");
@@ -2234,8 +2248,21 @@ public final class DataConverter1201 {
 
     // ---- dimension types -----------------------------------------------------------------------------------------------------------
 
-    /** 1.21 requires the monster spawn light fields of a dimension type. */
+    /**
+     * 1.21 requires the monster spawn light fields of a dimension type. A 1.16/1.17 dimension type has no height (the world was 256 blocks from y 0,
+     * the default 1.18 kept for it) and names its infiniburn tag without the {@code #} 1.18 made mandatory.
+     */
     private static void dimensionType(JsonObject o, Ctx c) {
+        if (!o.has("height") && !o.has("min_y")) {
+            o.addProperty("min_y", 0);
+            o.addProperty("height", 256);
+            if (!o.has("logical_height")) o.addProperty("logical_height", 256);
+            c.hit("dimension_type");
+        }
+        if (o.get("infiniburn") instanceof JsonPrimitive p && p.isString() && !p.getAsString().startsWith("#")) {
+            o.addProperty("infiniburn", "#" + p.getAsString());
+            c.hit("dimension_type");
+        }
         if (!o.has("monster_spawn_light_level")) {
             JsonObject light = new JsonObject();
             light.addProperty("type", "minecraft:uniform");

@@ -907,3 +907,6 @@ software/bernie/geckolib/core/molang/LazyVariable	software/bernie/geckolib/loadi
 com/eliotlash/mclib/math/IValue	software/bernie/geckolib/loading/math/MathValue
 # GeckoLib 4.8 mclib Constant (instanceof checks in a mod's keyframe sampler, #543 Saint's Dragons): a record of one double with get() in 4.9
 com/eliotlash/mclib/math/Constant	software/bernie/geckolib/loading/math/value/Constant
+# Kotlin for Forge 4 (1.20.1) to 5 (NeoForge 1.21.1): the forge helpers moved to the neoforge package; KDeferredRegister's registerObject delegate is gone (KotlinForForgeCompat)
+thedarkcolour/kotlinforforge/forge/ForgeKt	thedarkcolour/kotlinforforge/neoforge/forge/ForgeKt
+thedarkcolour/kotlinforforge/forge/ObjectHolderDelegate	org/kylepitcock/legacyconnector/v1_20_1/migrate/KotlinForForgeCompat$ObjectHolderDelegate

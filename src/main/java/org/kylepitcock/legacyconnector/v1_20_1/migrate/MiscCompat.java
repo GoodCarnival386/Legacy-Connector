@@ -716,7 +716,21 @@ public final class MiscCompat {
      * started): the registry is opened for this one entry. Mods are constructed in parallel, so these calls are serialized: two at once wrote the registry's
      * maps together (ConcurrentModificationException) and one could close the registry while the other was still registering.
      */
+    @SuppressWarnings("unchecked")
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
+        // the deferred register whose supplier this is registers the value right after (a second registration fails on 1.21.1)
+        if (legacyconnector.v1_20_1.ForgeApi1201.suppliedByDeferredRegister(registry, id)) return value;
+        // a legacy Codec registered into a host registry that holds MapCodecs since 1.20.5 (biome sources, chunk generators): the map codec is
+        // registered, as on the DeferredRegister path (ForgeApi1201.legacyCodecValue); the caller gets back what it passed
+        Object stored = registry == null ? value : legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(registry.key(), value);
+        if (stored != value) {
+            registerLateValue(registry, id, (V) stored);
+            return value;
+        }
+        return registerLateValue(registry, id, value);
+    }
+
+    private static <V, T extends V> T registerLateValue(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
         synchronized (LATE_REGISTRATION) {
             if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(registry, id)) return value;
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
@@ -732,6 +746,19 @@ public final class MiscCompat {
     }
 
     private static final Object LATE_REGISTRATION = new Object();
+
+    /**
+     * {@code LootItemConditionalFunction.simpleBuilder(Function<LootItemCondition[], LootItemFunction>)} (until 1.20.4): 1.20.5 hands the function a
+     * {@code List}; a legacy lambda typed with the array then fails with a ClassCastException when the builder is built (inside a loot table load,
+     * which stops the server's data pack load). The legacy function gets the array it was written for.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction.Builder<?> simpleBuilder(java.util.function.Function legacy) {
+        return net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction.simpleBuilder(
+                (java.util.List<net.minecraft.world.level.storage.loot.predicates.LootItemCondition> conditions) ->
+                        (net.minecraft.world.level.storage.loot.functions.LootItemFunction) legacy.apply(
+                                conditions.toArray(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0])));
+    }
 
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, String name, T value) {
         return registerLate(registry, ResourceLocation.parse(name), value);
@@ -898,6 +925,17 @@ public final class MiscCompat {
      */
     public static com.mojang.datafixers.DataFixer buildOptimized(com.mojang.datafixers.DataFixerBuilder builder, java.util.concurrent.Executor executor) {
         return builder.build().fixer();
+    }
+
+    /**
+     * {@code DataFixerBuilder.buildOptimized(types, executor)} (Datafixer Upper 6): 8 builds a result holding the fixer, and its {@code optimize} starts the
+     * same background rule optimisation for those types. No set (null: mods that ran with a lazy-DFU mod, which never read it) optimises nothing.
+     */
+    public static com.mojang.datafixers.DataFixer buildOptimized(com.mojang.datafixers.DataFixerBuilder builder,
+            java.util.Set<com.mojang.datafixers.DSL.TypeReference> types, java.util.concurrent.Executor executor) {
+        com.mojang.datafixers.DataFixerBuilder.Result result = builder.build();
+        if (types != null && !types.isEmpty()) result.optimize(types, executor);
+        return result.fixer();
     }
 
     /** Minecraft 1.20.1's data version. */
@@ -1388,5 +1426,36 @@ public final class MiscCompat {
      */
     public static net.minecraft.world.food.FoodProperties foodOf(LivingEntity entity, ItemStack stack) {
         return stack.getFoodProperties(entity);
+    }
+
+    /** The 1.20.1 value of {@code RealmsPlayerScreen.OPTIONS_BACKGROUND}, which 1.21.1 removed (its realms screens draw the shared menu background). */
+    public static final ResourceLocation LEGACY_REALMS_OPTIONS_BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/options_background.png");
+
+    private static volatile ResourceLocation realmsOptionsBackground = LEGACY_REALMS_OPTIONS_BACKGROUND;
+
+    /** {@code RealmsPlayerScreen.OPTIONS_BACKGROUND} read through a mixin accessor: the value last set, else the 1.20.1 one. */
+    public static ResourceLocation realmsOptionsBackground() {
+        return realmsOptionsBackground;
+    }
+
+    /**
+     * {@code RealmsPlayerScreen.OPTIONS_BACKGROUND = x} through a mixin accessor (Cumulus applies a menu theme's background and the vanilla value back): kept
+     * for reads, but 1.21.1 draws nothing from it, so another background is a loss, counted once on the mod that set it.
+     */
+    public static void setRealmsOptionsBackground(ResourceLocation texture) {
+        realmsOptionsBackground = texture == null ? LEGACY_REALMS_OPTIONS_BACKGROUND : texture;
+        if (texture != null && !LEGACY_REALMS_OPTIONS_BACKGROUND.equals(texture))
+            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
+                    texture.getNamespace(), "RealmsPlayerScreen.OPTIONS_BACKGROUND", "1.21.1 realms screens draw the shared menu background; " + texture + " is not shown");
+    }
+
+    /** 1.20.1's {@code ConcretePowderBlock.concrete} (the state the powder turns into in water): 1.21.1 keeps the Block, whose default state 1.20.1 stored. */
+    public static net.minecraft.world.level.block.state.BlockState concretePowderSolid(net.minecraft.world.level.block.ConcretePowderBlock block) {
+        return block.concrete.defaultBlockState();
+    }
+
+    /** An item where 1.21.1 takes its registry holder (the {@code LootItem} constructor). */
+    public static net.minecraft.core.Holder<net.minecraft.world.item.Item> itemHolder(net.minecraft.world.item.Item item) {
+        return item.builtInRegistryHolder();
     }
 }

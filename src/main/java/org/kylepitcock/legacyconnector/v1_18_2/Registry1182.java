@@ -216,5 +216,50 @@ public final class Registry1182 {
         Class<?> type = typeOf(key);
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(key);
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), type, registry), "RegistryEvent.Register<" + type.getSimpleName() + ">");
+        if (!AFTER_DISPATCH.isEmpty()) {
+            RegistryEvent.Register done = new RegistryEvent.Register(key.location(), type, registry);
+            for (java.util.function.Consumer<Object> c : AFTER_DISPATCH) {
+                try {
+                    c.accept(done);
+                } catch (RuntimeException | LinkageError ex) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").warn("After-dispatch hook failed for {}", key.location(), ex);
+                }
+            }
+        }
+    }
+
+    private static final List<java.util.function.Consumer<Object>> AFTER_DISPATCH = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Runs {@code hook} with each 1.18.2 {@code RegistryEvent.Register} once every mod has had it: the point after Forge 40's
+     * {@code GameData.postRegistryEventDispatch}, which libraries hooked with a mixin of their own (dropped here: NeoForge has no such method).
+     * For compat classes only.
+     */
+    public static void afterDispatch(java.util.function.Consumer<Object> hook) {
+        AFTER_DISPATCH.add(hook);
+    }
+
+    /**
+     * A 1.18.2-or-older mod's {@code instanceof IForgeRegistryEntry} (Forge 41 removed the interface): whether {@code value} is an entry of a registry.
+     * Blocks and items always are (Forge 40's classes implemented it); any other value is one when a built-in registry holds it.
+     */
+    public static boolean isRegistryEntry(Object value) {
+        if (value == null) return false;
+        if (value instanceof net.minecraft.world.level.block.Block || value instanceof net.minecraft.world.item.Item) return true;
+        if (value instanceof CharSequence || value instanceof Number || value instanceof net.minecraft.world.item.ItemStack
+                || value instanceof net.minecraft.world.item.crafting.Ingredient || value.getClass().isArray()) return false;
+        for (net.minecraft.core.Registry<?> registry : net.minecraft.core.registries.BuiltInRegistries.REGISTRY) {
+            if (contains(registry, value)) return true;
+        }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> boolean contains(net.minecraft.core.Registry<T> registry, Object value) {
+        try {
+            return registry.getResourceKey((T) value).isPresent();
+        } catch (ClassCastException e) {
+            return false;
+        }
     }
 }

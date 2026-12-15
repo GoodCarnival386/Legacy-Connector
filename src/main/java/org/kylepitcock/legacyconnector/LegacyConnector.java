@@ -78,7 +78,12 @@ public final class LegacyConnector {
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOME_SOURCES =
             DeferredRegister.create(Registries.BIOME_SOURCE, MOD_ID);
 
+    /** {@code legacyconnector:terrain_1165}: the biome depth and scale of 1.16 noise settings the loader approximated (Terrain1165). */
+    private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.DensityFunction>> DENSITY_FUNCTION_TYPES =
+            DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, MOD_ID);
+
     static {
+        DENSITY_FUNCTION_TYPES.register("terrain_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165.CODEC);
         // Mod dimensions (see org.kylepitcock.legacyconnector.v1_7_10.dimension): ids "legacyconnector:legacy".
         CHUNK_GENERATORS.register("legacy", () -> org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.CODEC);
         CHUNK_GENERATORS.register("legacy_end", () -> org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyEndChunkGenerator.CODEC);
@@ -157,6 +162,11 @@ public final class LegacyConnector {
             forge1201.remove("");
             org.kylepitcock.legacyconnector.core.Quarantine.install(forge1201);
             if (!forge1201.isEmpty()) org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.install(modBus);
+            // the template-less smithing recipe of 1.19.2 and older under its old id, for recipes made at run time (scripts, world data packs); keyed by
+            // the config switch, not the mod set: a synced registry entry must be the same on a client and a server whose mod sets differ (client-only mods)
+            if (!"false".equalsIgnoreCase(org.kylepitcock.legacyconnector.core.LegacyConfig.currentValue("experimental.forge1201", "true").trim())) {
+                org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacySmithingSerializer1192.register(modBus);
+            }
         }
         org.kylepitcock.legacyconnector.core.SilentFailureChecks.register();
         org.kylepitcock.legacyconnector.core.SelfTestWatchdogGuard.register();
@@ -188,6 +198,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.install();   // 1.17 structure sets from code (forward stage A2)   // 1.17 decorated features and patches (forward stage A2)
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
+        DENSITY_FUNCTION_TYPES.register(modBus);
         STRUCTURE_TYPES.register(modBus);
         STRUCTURE_PIECES.register(modBus);
         TRIGGERS.register(modBus);

@@ -76,6 +76,8 @@ public final class RecipeCompat {
             RecipeHolder<?> holder = existing.get(recipe);
             if (holder == null) {
                 net.minecraft.resources.ResourceLocation id = ownId(recipe);
+                if (id == null) id = LegacyRecipeIds.of(recipe);
+                if (id == null) id = KNOWN_IDS.get(recipe);
                 if (id == null) throw new IllegalArgumentException("Cannot replace recipes with an unregistered recipe without an id: " + recipe);
                 holder = new RecipeHolder<>(id, recipe);
             }
@@ -142,7 +144,29 @@ public final class RecipeCompat {
 
     private static final ThreadLocal<Boolean> IN_OWN_ID = ThreadLocal.withInitial(() -> false);
 
-    /** {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager (null for a recipe it does not hold). */
+    /**
+     * Ids the layer has seen a recipe under while the manager is not the answer yet (the server's first data load, before it is "current"): the recipes a
+     * legacy mod read from the manager's map ({@code Round6Compat.recipes}) or decoded from JSON ({@code Round6Compat.recipeFromJson}). Weak, by identity.
+     */
+    private static final java.util.Map<Object, net.minecraft.resources.ResourceLocation> KNOWN_IDS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** Remembers the id a recipe was handed out or decoded under (see {@link #getId}). */
+    public static void rememberId(Object recipe, net.minecraft.resources.ResourceLocation id) {
+        if (recipe != null && id != null) KNOWN_IDS.put(recipe, id);
+    }
+
+    /**
+     * Post hook of a migrated 1.20.1 recipe super call ({@code super(id, category)} of a {@code CustomRecipe} or {@code SingleItemRecipe} subclass;
+     * mc-calls.tsv {@code ;RecipeCompat.rememberId}): 1.21.1's constructor takes no id, so the one the mod passed is kept for {@link #getId}.
+     */
+    public static void rememberId(Object recipe, Object id) {
+        if (id instanceof net.minecraft.resources.ResourceLocation rl) rememberId(recipe, rl);
+    }
+
+    /**
+     * {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager, else an id the layer saw the
+     * recipe under ({@link #rememberId}), else null.
+     */
     public static net.minecraft.resources.ResourceLocation getId(net.minecraft.world.item.crafting.Recipe<?> recipe) {
         // a recipe class that declares its own getId() (1.20.1 recipes carried their id) answers it
         if (!IN_OWN_ID.get()) {
@@ -161,6 +185,9 @@ public final class RecipeCompat {
         if (server != null) {
             for (net.minecraft.world.item.crafting.RecipeHolder<?> h : server.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
         }
+        // a recipe the layer handed out or decoded under an id while the server was not current yet (a legacy mod rebuilding the manager's map: KubeJS)
+        net.minecraft.resources.ResourceLocation known = KNOWN_IDS.get(recipe);
+        if (known != null) return known;
         // a recipe that asks for its own id while its serializer still builds it (Mana and Artifice's pattern registers itself under it): the one being parsed
         net.minecraft.resources.ResourceLocation parsing = PARSING_ID.get();
         if (parsing != null) return parsing;
@@ -171,7 +198,9 @@ public final class RecipeCompat {
     /** The client's own recipe manager (a mod's info book reads recipes on the render thread, before or without an integrated server being current). */
     private static final class ClientIds {
         static net.minecraft.resources.ResourceLocation find(net.minecraft.world.item.crafting.Recipe<?> recipe) {
-            net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            // no game instance yet (a mod asking while the client still loads)
+            net.minecraft.client.multiplayer.ClientLevel level = mc == null ? null : mc.level;
             if (level == null) return null;
             for (net.minecraft.world.item.crafting.RecipeHolder<?> h : level.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
             return null;
@@ -199,7 +228,7 @@ public final class RecipeCompat {
         return id != null ? id : UNKNOWN_ID;
     }
 
-    private static final net.minecraft.resources.ResourceLocation UNKNOWN_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
+    static final net.minecraft.resources.ResourceLocation UNKNOWN_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
 
     private static java.lang.reflect.Method legacy(Object serializer, String name, Class<?>... params) {
         try {

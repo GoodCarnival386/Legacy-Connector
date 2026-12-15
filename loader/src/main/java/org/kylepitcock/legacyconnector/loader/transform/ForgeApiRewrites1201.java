@@ -332,27 +332,17 @@ public final class ForgeApiRewrites1201 {
      * (the method no longer overrides anything in NeoForge's block entity / entity / item classes).
      */
     static boolean markProviders(ClassNode node) {
-        if ((node.access & Opcodes.ACC_INTERFACE) != 0) {
-            // a library interface that items implement, with a default initCapabilities (Forge's IForgeItem method overridden in a sub-interface):
-            // the interface extends the facade, so its items reach Caps1201 as the classes that declare the method do
-            for (MethodNode m : node.methods) {
-                if (m.name.equals("initCapabilities") && m.desc.equals(INIT_CAPABILITIES_DESC) && (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0
-                        && !node.interfaces.contains(INIT_CAPABILITIES)) {
-                    node.interfaces.add(INIT_CAPABILITIES);
-                    return true;
-                }
-            }
-            return false;
-        }
         boolean marked = false;
         for (MethodNode m : node.methods) {
-            // Item.initCapabilities(stack, nbt) no longer overrides anything: the facade interface lets Caps1201 call it
+            // Item.initCapabilities(stack, nbt) no longer overrides anything: the facade interface lets Caps1201 call it. An interface of the mod that
+            // gives items a default initCapabilities (an item class implementing it declares none of its own) gets the facade too, so its items have it
             if (m.name.equals("initCapabilities") && m.desc.equals(INIT_CAPABILITIES_DESC) && (m.access & Opcodes.ACC_STATIC) == 0
                     && !node.interfaces.contains(INIT_CAPABILITIES)) {
                 node.interfaces.add(INIT_CAPABILITIES);
                 marked = true;
             }
         }
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return marked;
         if (node.interfaces.contains(PROVIDER)) return marked;
         for (MethodNode m : node.methods) {
             if (m.name.equals("getCapability") && m.desc.equals(GET_CAPABILITY_DESC) && (m.access & Opcodes.ACC_STATIC) == 0) {
@@ -386,6 +376,30 @@ public final class ForgeApiRewrites1201 {
             if (changed) m.maxStack = Math.max(m.maxStack, 3);
         }
         return changed;
+    }
+
+    /**
+     * Forge 1.20.1 made the game objects capability providers (entities, block entities, stacks, levels, chunks), so mods cast them to
+     * {@code ICapabilityProvider} or test them with {@code instanceof}; 1.21.1's objects do not implement the facade, so the cast threw (an
+     * AttachCapabilitiesEvent handler casting the entity, for every entity made). A cast becomes {@code Caps1201.asProvider} (the object itself when
+     * it is a provider, else a provider answering through the layer's lookup) and a type test {@code Caps1201.isProvider}.
+     */
+    static int providerCasts(ClassNode node) {
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.TypeInsnNode t) || !t.desc.equals(PROVIDER)) continue;
+                if (t.getOpcode() == Opcodes.CHECKCAST) {
+                    m.instructions.set(t, new MethodInsnNode(Opcodes.INVOKESTATIC, CAPS, "asProvider", "(Ljava/lang/Object;)L" + PROVIDER + ";", false));
+                    n++;
+                } else if (t.getOpcode() == Opcodes.INSTANCEOF) {
+                    m.instructions.set(t, new MethodInsnNode(Opcodes.INVOKESTATIC, CAPS, "isProvider", "(Ljava/lang/Object;)Z", false));
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 
     static final String INIT_CAPABILITIES = "legacyconnector/v1_20_1/Caps1201$InitCapabilities1201";

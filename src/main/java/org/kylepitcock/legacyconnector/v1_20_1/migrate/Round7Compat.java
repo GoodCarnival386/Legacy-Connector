@@ -50,12 +50,40 @@ public final class Round7Compat {
             // Item.maxDamage / maxStackSize became default data components: a stand-in field the rewritten Field.get/set turn into the component
             java.lang.reflect.Field component = legacyconnector.v1_20_1.ComponentFields1201.find(clazz, name);
             if (component != null) return component;
+            java.lang.reflect.Field standIn = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(clazz, name);
+            if (standIn != null) return standIn;
             if (clazz != null && clazz.getName().startsWith("net.neoforged.bus.")) {
                 throw Round7Compat.<RuntimeException>sneaky(new IllegalAccessException("Legacy Connector: NeoForge's event bus has no field '" + name
                         + "' (a Forge event bus internal)"));
             }
             throw e;
         }
+    }
+
+    /**
+     * {@code ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name)}. Forge 1.20.1's {@code StairBlock} kept its base as a
+     * {@code Supplier<BlockState> stateSupplier} that mods set after building the block on a placeholder (Create's copper stairs: AIR); 1.21.1 keeps the base
+     * block and state as fields, which are set from the supplier instead (stone while the base is not registered yet, as for the supplier constructor).
+     * Everything else goes to NeoForge's helper.
+     */
+    @SuppressWarnings("unchecked")
+    public static void setPrivateValue(Class<?> clazz, Object instance, Object value, String name) {
+        if ("stateSupplier".equals(name) && instance instanceof net.minecraft.world.level.block.StairBlock stairs && value instanceof java.util.function.Supplier<?> supplier
+                && clazz != null && clazz.isAssignableFrom(net.minecraft.world.level.block.StairBlock.class)) {
+            BlockState base = EntityCompat.stairBase((java.util.function.Supplier<BlockState>) supplier);
+            try {
+                java.lang.reflect.Field block = net.minecraft.world.level.block.StairBlock.class.getDeclaredField("base");
+                java.lang.reflect.Field state = net.minecraft.world.level.block.StairBlock.class.getDeclaredField("baseState");
+                block.setAccessible(true);
+                state.setAccessible(true);
+                block.set(stairs, base.getBlock());
+                state.set(stairs, base);
+                return;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Legacy Connector: could not set the stair base", e);
+            }
+        }
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue((Class<Object>) clazz, instance, value, name);
     }
 
     @SuppressWarnings("unchecked")

@@ -83,7 +83,7 @@ public final class Materials1192 {
      * else stone (properties of no block yet, made without a material: 1.19.2 had no such properties).
      */
     public static LegacyMaterial1192 propertiesMaterial(BlockBehaviour.Properties p) {
-        if (p == null) return null;
+        if (p == null) throw new NullPointerException("material of null properties"); // a field read through null, as in 1.19.2
         LegacyMaterial1192 m = BY_PROPERTIES.get(p);
         if (m != null) return m;
         try {

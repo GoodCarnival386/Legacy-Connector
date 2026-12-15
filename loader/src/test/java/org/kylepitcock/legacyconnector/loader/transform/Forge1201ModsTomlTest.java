@@ -1,6 +1,8 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -96,5 +98,32 @@ class Forge1201ModsTomlTest {
         String migrated = Forge1201Transformer.modsToml(input);
         assertTrue(migrated.contains("[[dependencies.examplemod]]"), migrated);
         assertFalse(migrated.contains("[[dependencies.first]]"), migrated);
+    }
+
+    /** FML 4 takes only versions that start with a digit; Forge 36 to 47 took any (found in a 1.16.5 server run: six mods stopped the launch). */
+    @Test
+    void modVersionsAreMadeValidForFml4() {
+        assertNull(Forge1201Transformer.modVersion("1.0.2", null));
+        assertEquals("1.1", Forge1201Transformer.modVersion("v1.1", null));
+        assertEquals("1.0.2", Forge1201Transformer.modVersion("${version}", "1.0.2"));
+        assertEquals("0.0.0-legacy", Forge1201Transformer.modVersion("${version}", null));
+        assertNull(Forge1201Transformer.modVersion("${file.jarVersion}", "2.6.1"));
+        assertEquals("1.9", Forge1201Transformer.modVersion("${file.jarVersion}", "v1.9"));
+        assertEquals("0-beta_2", Forge1201Transformer.modVersion("beta 2", null));
+
+        String migrated = Forge1201Transformer.modsToml("""
+                modLoader="javafml"
+                loaderVersion="[35,)"
+                license="MIT"
+                [[mods]]
+                modId="example"
+                version="v1.1" # the mod's own comment
+                [[dependencies.example]]
+                modId="minecraft"
+                mandatory=true
+                versionRange="[1.16,1.17]"
+                """, java.util.List.of(), null);
+        assertTrue(migrated.contains("version=\"1.1\""), migrated);
+        assertTrue(migrated.contains("versionRange="), migrated);
     }
 }

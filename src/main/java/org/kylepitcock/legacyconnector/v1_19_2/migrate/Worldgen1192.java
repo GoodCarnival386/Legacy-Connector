@@ -122,19 +122,19 @@ public final class Worldgen1192 {
      */
     public static BiomeGenerationSettings.Builder addFeature(BiomeGenerationSettings.PlainBuilder target, GenerationStep.Decoration step, Holder<PlacedFeature> feature) {
         target.addFeature(step, feature);
-        return new Forwarding(target);
+        return target instanceof BiomeGenerationSettings.Builder b ? b : new Forwarding(target);
     }
 
     /** As {@link #addFeature(BiomeGenerationSettings.PlainBuilder, GenerationStep.Decoration, Holder)}, by step index. */
     public static BiomeGenerationSettings.Builder addFeature(BiomeGenerationSettings.PlainBuilder target, int step, Holder<PlacedFeature> feature) {
         target.addFeature(step, feature);
-        return new Forwarding(target);
+        return target instanceof BiomeGenerationSettings.Builder b ? b : new Forwarding(target);
     }
 
     /** As {@link #addFeature(BiomeGenerationSettings.PlainBuilder, GenerationStep.Decoration, Holder)}, for a carver. */
     public static BiomeGenerationSettings.Builder addCarver(BiomeGenerationSettings.PlainBuilder target, GenerationStep.Carving step, Holder<ConfiguredWorldCarver<?>> carver) {
         target.addCarver(step, carver);
-        return new Forwarding(target);
+        return target instanceof BiomeGenerationSettings.Builder b ? b : new Forwarding(target);
     }
 
     /** A {@code Builder} whose additions go to another builder (chained calls on what {@code addFeature} answered keep adding to the biome's builder). */
@@ -224,5 +224,41 @@ public final class Worldgen1192 {
             net.minecraft.world.level.levelgen.GenerationStep.Decoration step, net.minecraft.world.level.levelgen.structure.TerrainAdjustment terrain) {
         return new net.minecraft.world.level.levelgen.structure.Structure.StructureSettings(
                 BuiltinRegistries1192.tag(net.minecraft.core.registries.Registries.BIOME, biomes), spawns, step, terrain);
+    }
+
+    /** {@code Biome.ClimateSettings.precipitation} (1.19.3 and older): none, or rain/snow as the temperature decides (snow below 0.15, vanilla's freezing line). */
+    public static Biome.Precipitation climatePrecipitation(Biome.ClimateSettings climate) {
+        if (!climate.hasPrecipitation()) return Biome.Precipitation.NONE;
+        return climate.temperature() < 0.15F ? Biome.Precipitation.SNOW : Biome.Precipitation.RAIN;
+    }
+
+    public static float climateTemperature(Biome.ClimateSettings climate) {
+        return climate.temperature();
+    }
+
+    public static Biome.TemperatureModifier climateTemperatureModifier(Biome.ClimateSettings climate) {
+        return climate.temperatureModifier();
+    }
+
+    public static float climateDownfall(Biome.ClimateSettings climate) {
+        return climate.downfall();
+    }
+
+    /** {@code new Biome.ClimateSettings(precipitation, temperature, modifier, downfall)}: rain and snow both mean "has precipitation". */
+    public static Biome.ClimateSettings climateSettings(Biome.Precipitation precipitation, float temperature, Biome.TemperatureModifier modifier, float downfall) {
+        return new Biome.ClimateSettings(precipitation != Biome.Precipitation.NONE, temperature, modifier, downfall);
+    }
+
+    /**
+     * {@code new DiskConfiguration(state, radius, halfHeight, targets)} (until 1.19.2): 1.19.3 takes a rule based state provider and a target predicate,
+     * as Mojang converted its own disks: the state everywhere, on blocks whose block is one of the targets'.
+     */
+    public static net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration diskConfiguration(net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.util.valueproviders.IntProvider radius, int halfHeight, java.util.List<net.minecraft.world.level.block.state.BlockState> targets) {
+        java.util.List<net.minecraft.world.level.block.Block> blocks = new java.util.ArrayList<>();
+        for (net.minecraft.world.level.block.state.BlockState t : targets) if (!blocks.contains(t.getBlock())) blocks.add(t.getBlock());
+        return new net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration(
+                net.minecraft.world.level.levelgen.feature.stateproviders.RuleBasedBlockStateProvider.simple(net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider.simple(state)),
+                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesBlocks(blocks), radius, halfHeight);
     }
 }

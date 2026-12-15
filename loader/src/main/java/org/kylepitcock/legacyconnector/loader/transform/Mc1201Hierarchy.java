@@ -104,12 +104,17 @@ public final class Mc1201Hierarchy {
         return out;
     }
 
-    /** Test hook: replaces the Minecraft class tree (name to {super, interface...}). */
+    /** Test hook: replaces the Minecraft class tree (name to {super, interface...}); {@code null} goes back to the real tree, read again on next use. */
     static void setMinecraftForTests(Map<String, String[]> classes) {
-        Map<String, McClass> map = new HashMap<>();
-        classes.forEach((k, v) -> map.put(k, new McClass(v[0], java.util.Arrays.copyOfRange(v, 1, v.length))));
-        mc = map;
+        if (classes == null) {
+            mc = null;
+        } else {
+            Map<String, McClass> map = new HashMap<>();
+            classes.forEach((k, v) -> map.put(k, new McClass(v[0], java.util.Arrays.copyOfRange(v, 1, v.length))));
+            mc = map;
+        }
         children = null;
+        mcInterfaces = null;
     }
 
     public boolean isMinecraft(String name) {
@@ -118,6 +123,13 @@ public final class Mc1201Hierarchy {
 
     public boolean isMod(String name) {
         return mod.containsKey(name);
+    }
+
+    /** A non-final class of another mod jar (a peer, not a game class): a class of this jar may keep it as its super class. */
+    public boolean isExtensiblePeer(String name) {
+        var p = peers.get(name);
+        return p != null && !mc().containsKey(name) && (p.access & org.objectweb.asm.Opcodes.ACC_FINAL) == 0
+                && (p.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0;
     }
 
     /**
@@ -248,7 +260,80 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"),
             // 1.19.2 (forward stage C): GuiComponent, which 1.19.3 to 1.20 removed, and Button.OnTooltip; nothing above them has call rules
             Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent", "java/lang/Object"),
-            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"));
+            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"),
+            // the layer's own class hierarchy: a mod method that merges two of these at a branch target (a tree grower or its mega variant) needs their common
+            // super class for the frame; without it the frame said Object and the JVM rejected the next call (VerifyError, Productive Trees). Kept complete
+            // by StandInSupers1201Test: every rename target with a super class other than Object or Enum has its entry
+            Map.entry(MIG + "LegacyMegaTreeGrower", MIG + "LegacyTreeGrower"),
+            Map.entry(MIG + "LegacyArrowDamageEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyArrowFireEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyArrowInfiniteEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyArrowKnockbackEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyArrowPiercingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyBindingCurseEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyDamageEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyDigDurabilityEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyDiggingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyFireAspectEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyFishingSpeedEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyKnockbackEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyLootBonusEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyMendingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyMultiShotEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyOxygenEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyProtectionEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyQuickChargeEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacySoulSpeedEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacySweepingEdgeEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacySwiftSneakEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyTridentChannelingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyTridentImpalerEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyTridentLoyaltyEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyTridentRiptideEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyUntouchingEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyVanishingCurseEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyWaterWalkerEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyWaterWorkerEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyCommandRuntimeException", "java/lang/RuntimeException"),
+            Map.entry(MIG + "BlueprintCompat$BewlrBlockItem", "net/minecraft/world/item/BlockItem"),
+            Map.entry(MIG + "MoonlightCompat$FuelBlockItem", "net/minecraft/world/item/BlockItem"),
+            Map.entry(MIG + "FarmersDelightCompat$KelpRollItem", "net/minecraft/world/item/Item"),
+            Map.entry(MIG + "MutilCompat$ToggleableSlot", "net/neoforged/neoforge/items/SlotItemHandler"),
+            Map.entry(MIG + "LegacySimpleCriterionTrigger", "net/minecraft/advancements/critereon/SimpleCriterionTrigger"),
+            Map.entry(MIG + "LegacyLootPoolSingletonSerializer", MIG + "LegacyLootEntrySerializer"),
+            Map.entry(MIG + "BlueprintCompat$EmptyTrigger", MIG + "LegacySimpleCriterionTrigger"),
+            Map.entry(MIG + "BlueprintCompat$EmptyTrigger$Instance", MIG + "LegacyCriterionInstance"),
+            // forward stage B (1.16.5 to 1.18.2 jars): Forge's biome generation builder, a game Builder again; the rules of Builder apply to its calls
+            Map.entry("org/kylepitcock/legacyconnector/v1_18_2/world/GenerationSettingsBuilder1182", "net/minecraft/world/level/biome/BiomeGenerationSettings$Builder"));
+
+    /** The super type a stand-in class of the layer is known by here, or null (the completeness test reads it). */
+    public static String standInSuper(String name) {
+        return STAND_IN_SUPERS.get(name);
+    }
+
+    private static volatile Set<String> mcInterfaces;
+
+    /**
+     * Whether {@code name} is an interface: from the class itself for the jar's and the other legacy jars' classes and the native libraries; for
+     * Minecraft and NeoForge, whether some class of their tree implements it (the tree has no access flags). Null when nothing here knows the class.
+     */
+    public Boolean isInterface(String name) {
+        ClassNode n = mod.get(name);
+        if (n != null) return (n.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+        var p = peers.get(name);
+        if (p != null && !mc().containsKey(name)) return (p.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+        if (mc().containsKey(name)) {
+            Set<String> i = mcInterfaces;
+            if (i == null) {
+                Set<String> all = new HashSet<>();
+                for (McClass c : mc().values()) if (c.interfaces() != null) all.addAll(java.util.Arrays.asList(c.interfaces()));
+                mcInterfaces = i = all;
+            }
+            return i.contains(name);
+        }
+        NativeClasses1201.Info info = NativeClasses1201.info(name);
+        return info == null ? null : info.isInterface();
+    }
 
     private static volatile Map<String, String> standInSupers;
 
@@ -528,6 +613,8 @@ public final class Mc1201Hierarchy {
                 var library = NativeClasses1201.info(c);
                 if (library != null && !library.supers().isEmpty()) sup = library.supers().get(0); // the super class comes first
             }
+            // a stand-in of the layer on the way up (LegacyMegaTreeGrower under LegacyTreeGrower): stopping here typed the merge Object
+            if (sup == null) sup = STAND_IN_SUPERS.get(c);
             if (sup == null) break;
             if (isSubclassOf(b, sup)) return sup;
             c = sup;

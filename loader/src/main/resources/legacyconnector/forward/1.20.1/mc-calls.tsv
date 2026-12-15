@@ -156,7 +156,7 @@ net/minecraft/world/food/FoodProperties	getEffects	()Ljava/util/List;	MiscCompat
 com/mojang/blaze3d/vertex/VertexConsumer	defaultColor	(IIII)V	MiscCompat	defaultColor	-
 com/mojang/blaze3d/vertex/VertexConsumer	unsetDefaultColor	()V	MiscCompat	unsetDefaultColor	-
 net/minecraft/client/resources/DefaultPlayerSkin	getDefaultSkin	(Ljava/util/UUID;)Lnet/minecraft/resources/ResourceLocation;	ClientCompat	getDefaultSkin	-
-net/minecraft/world/item/crafting/CustomRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V	=swappop	<init>	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
+net/minecraft/world/item/crafting/CustomRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V	=args	1;RecipeCompat.rememberId@0	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
 net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;	MiscCompat	getMobType	-
 net/minecraft/server/MinecraftServer	getLootData	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	MiscCompat	getLootData	-
 net/minecraft/core/Registry	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Ljava/lang/Object;	MiscCompat	registerLate	-
@@ -172,6 +172,7 @@ net/minecraft/world/item/crafting/ShapedRecipe	<init>	(Lnet/minecraft/resources/
 net/minecraft/world/level/block/FlowerBlock	<init>	(Lnet/minecraft/world/effect/MobEffect;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	HolderCompat.holder@0,MiscCompat.intToFloat@1,2	(Lnet/minecraft/core/Holder;FLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	MiscCompat.conditions@0	(Ljava/util/List;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	builderConditions	-
+net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	simpleBuilder	(Ljava/util/function/Function;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;	MiscCompat	simpleBuilder	-
 net/minecraft/core/dispenser/BlockSource	getPos	()Lnet/minecraft/core/BlockPos;	MiscCompat	sourcePos	-
 net/minecraft/core/dispenser/BlockSource	getLevel	()Lnet/minecraft/server/level/ServerLevel;	MiscCompat	sourceLevel	-
 net/minecraft/core/dispenser/BlockSource	getBlockState	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	sourceState	-
@@ -192,6 +193,9 @@ net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettin
 net/minecraft/advancements/CriteriaTriggers	register	(Lnet/minecraft/advancements/CriterionTrigger;)Lnet/minecraft/advancements/CriterionTrigger;	MiscCompat	registerTrigger	-
 net/minecraft/world/entity/Entity	setMaxUpStep	(F)V	EntityCompat	setMaxUpStep
 net/minecraft/world/entity/Entity	getStepHeight	()F	=	maxUpStep
+# the field itself (private in 1.20.1, made public by mods' access transformers): the step height attribute in 1.21.1
+net/minecraft/world/entity/Entity	$get$maxUpStep	()F	EntityCompat	maxUpStep	-
+net/minecraft/world/entity/Entity	$set$maxUpStep	(F)V	EntityCompat	setMaxUpStep	-
 net/minecraft/world/entity/LivingEntity	dropExperience	()V	EntityCompat	dropExperience
 net/minecraft/world/entity/LivingEntity	getExperienceReward	()I	EntityCompat	xpReward
 net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	EntityCompat	passengersRidingOffset
@@ -511,6 +515,8 @@ net/minecraft/world/level/block/state/properties/BlockSetType	<init>	(Ljava/lang
 net/minecraft/world/entity/decoration/PaintingVariant	<init>	(II)V	RoundCompat	newPaintingVariant	-
 net/minecraft/world/level/block/entity/BannerPattern	<init>	(Ljava/lang/String;)V	RoundCompat	newBannerPattern	-
 net/minecraft/world/item/Rarity	create	(Ljava/lang/String;Lnet/minecraft/ChatFormatting;)Lnet/minecraft/world/item/Rarity;	RoundCompat	createRarity	-
+net/minecraft/world/item/Rarity	name	()Ljava/lang/String;	RoundCompat	rarityName	-
+net/minecraft/world/item/Rarity	toString	()Ljava/lang/String;	RoundCompat	rarityName	-
 # --- round 2 batch 4
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z@special	MiddleCompat	superCanSustainPlant
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z	MiddleCompat	blockCanSustainPlant
@@ -795,7 +801,7 @@ net/minecraft/world/item/crafting/ShapedRecipe	patternFromJson	(Lcom/google/gson
 net/minecraft/world/item/crafting/ShapedRecipe	keyFromJson	(Lcom/google/gson/JsonObject;)Ljava/util/Map;	RecipeSerializerCompat	keyFromJson
 net/minecraft/world/item/crafting/ShapedRecipe	shrink	([Ljava/lang/String;)[Ljava/lang/String;	RecipeSerializerCompat	shrink
 net/minecraft/world/item/crafting/ShapedRecipe	dissolvePattern	([Ljava/lang/String;Ljava/util/Map;II)Lnet/minecraft/core/NonNullList;	RecipeSerializerCompat	dissolvePattern
-net/minecraft/world/item/crafting/SingleItemRecipe	<init>	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeSerializer;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	=args	0,1,3,4,5	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeSerializer;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/item/crafting/SingleItemRecipe	<init>	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeSerializer;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	=args	0,1,3,4,5;RecipeCompat.rememberId@2	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeSerializer;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer	<init>	(II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	0,1,Round4Compat.conditionList@2,Round4Compat.functionList@3	(IILjava/util/List;Ljava/util/List;)V
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	Round4Compat.conditionList@0	(Ljava/util/List;)V
 net/minecraft/world/item/ItemStack	hideTooltipPart	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTooltipPart;)V	Round4Compat	hideTooltipPart
@@ -917,6 +923,7 @@ net/minecraft/world/entity/SpawnPlacementType	valueOf	(Ljava/lang/String;)Lnet/m
 net/minecraft/world/level/levelgen/structure/StructureType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/StructureType;	MiscCompat	registerStructureType	-
 com/mojang/datafixers/DataFixerBuilder	buildUnoptimized	()Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildUnoptimized	-
 com/mojang/datafixers/DataFixerBuilder	buildOptimized	(Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
+com/mojang/datafixers/DataFixerBuilder	buildOptimized	(Ljava/util/Set;Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
 # getSchema(Integer.MAX_VALUE - 1) and the like ask for the newest schema; a 1.20.1 mod can know 1.20.1's at most (a guard refusing newer games)
 com/mojang/datafixers/DataFixer	getSchema	(I)Lcom/mojang/datafixers/schemas/Schema;	MiscCompat	dataFixerSchema	(Lcom/mojang/datafixers/DataFixer;I)Lcom/mojang/datafixers/schemas/Schema;
 net/minecraft/world/level/storage/DimensionDataStorage	<init>	(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;)V	MiscCompat	dimensionDataStorage	-
@@ -972,6 +979,10 @@ net/minecraft/client/resources/SkinManager	registerTexture	(Lcom/mojang/authlib/
 net/minecraft/advancements/critereon/InventoryChangeTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;[Lnet/minecraft/advancements/critereon/ItemPredicate;)V	Round8Compat	newInventoryChange
 net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStackSimple$SwapEmpty	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1,2	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)V
 net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStackSimple	<init>	(Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;I)V
+# the nested templates take the fluid component like their outer class
+net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStack$Consumable	<init>	(Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;I)V
+net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStackSimple$Consumable	<init>	(Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;I)V
+net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStack$SwapEmpty	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1,2	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)V
 net/neoforged/neoforge/fluids/capability/wrappers/BucketPickupHandlerWrapper	<init>	(Lnet/minecraft/world/level/block/BucketPickup;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	=args	Round8Compat.noPlayer@1,0,1,2	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/BucketPickup;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V
 net/neoforged/neoforge/event/entity/living/MobEffectEvent$Remove	<init>	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/effect/MobEffectInstance;)V	=args	0,1,Round8Compat.noCure@1	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/effect/MobEffectInstance;Lnet/neoforged/neoforge/common/EffectCure;)V
 net/neoforged/neoforge/common/conditions/OrCondition	<init>	([Lnet/neoforged/neoforge/common/conditions/ICondition;)V	=args	Round8Compat.conditions@0	(Ljava/util/List;)V
@@ -1100,6 +1111,8 @@ net/minecraft/world/level/storage/loot/predicates/LootItemRandomChanceCondition	
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$drops	()Lnet/minecraft/resources/ResourceLocation;	Round11Compat	propsDrops	-
 net/minecraft/server/packs/repository/ServerPacksSource	<init>	()V	Round11Compat	serverPacksSource	-
 net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	Round11Compat.entryList@0,Round4Compat.conditionList@1	(Ljava/util/List;Ljava/util/List;)V
+# CompositeEntryBase.createSerializer(constructor): a legacy serializer over 1.21.1's createCodec (same JSON)
+net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	createSerializer	(Lnet/minecraft/world/level/storage/loot/entries/CompositeEntryBase$CompositeEntryConstructor;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootEntrySerializer;	LootCompat	compositeSerializer	-
 net/minecraft/world/item/crafting/Ingredient$TagValue	serialize	()Lcom/google/gson/JsonObject;	Round11Compat	tagValueSerialize	-
 net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	Round11Compat	register	-
 net/minecraft/core/Registry	lifecycle	(Ljava/lang/Object;)Lcom/mojang/serialization/Lifecycle;	Round11Compat	lifecycle	-
@@ -1369,7 +1382,6 @@ net/minecraft/client/renderer/LevelRenderer	hasRenderedAllChunks	()Z	=	hasRender
 # block classes that became abstract (they must name a codec): the mod gets a plain concrete one
 net/minecraft/world/level/block/BushBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	bush
 net/minecraft/world/level/block/BaseCoralPlantTypeBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	coralPlant
-net/minecraft/world/level/block/FallingBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	falling
 # subclasses of ResourceLocation (Tinkers' ResourceId): their super calls take the namespace and path constructor
 net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;)V@special	=args	Round15CommonCompat.namespaceOf@0,Round15CommonCompat.pathOf@0	(Ljava/lang/String;Ljava/lang/String;)V
 net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/ResourceLocationDummy;)V	=pop	-	(Ljava/lang/String;Ljava/lang/String;)V
@@ -1489,9 +1501,18 @@ net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/r
 # IntProvider.codec(min, max, codec) (bounds check around a provider codec) is validateCodec in 1.21.1, same arguments
 net/minecraft/util/valueproviders/IntProvider	codec	(IILcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	=	validateCodec
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
-net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	Round19Compat	newTestFunction
-# a mod's own TestFunction subclass (Create's CreateTestFunction) calls the 1.20.1 super constructor: manualOnly and skyAccess false, as newTestFunction
-net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V@special	=args	0,1,2,3,4,5,6,false,7,8,false,9	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZZIIZLjava/util/function/Consumer;)V
+# TestFunction(batch, name, structure, rotation, maxTicks, setupTicks, required, requiredSuccesses, maxAttempts, function) is the 1.21.1 record constructor with manualOnly and skyAccess off (1.20.1 had neither) and the two counts in the record order; =args so a subclass's super call is rewritten too
+net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	=args	0,1,2,3,4,5,6,false,8,7,false,9	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZZIIZLjava/util/function/Consumer;)V
+# TestFunction is a record in 1.21.1: its 1.20.1 getters are the record accessors (a subclass that overrides one gets a bridge, mc-bridges.tsv)
+net/minecraft/gametest/framework/TestFunction	getTestName	()Ljava/lang/String;	=	testName
+net/minecraft/gametest/framework/TestFunction	getStructureName	()Ljava/lang/String;	=	structureName
+net/minecraft/gametest/framework/TestFunction	getMaxTicks	()I	=	maxTicks
+net/minecraft/gametest/framework/TestFunction	isRequired	()Z	=	required
+net/minecraft/gametest/framework/TestFunction	getBatchName	()Ljava/lang/String;	=	batchName
+net/minecraft/gametest/framework/TestFunction	getSetupTicks	()J	=	setupTicks
+net/minecraft/gametest/framework/TestFunction	getRotation	()Lnet/minecraft/world/level/block/Rotation;	=	rotation
+net/minecraft/gametest/framework/TestFunction	getMaxAttempts	()I	=	maxAttempts
+net/minecraft/gametest/framework/TestFunction	getRequiredSuccesses	()I	=	requiredSuccesses
 net/minecraft/gametest/framework/GameTestHelper	makeMockPlayer	()Lnet/minecraft/world/entity/player/Player;	Round19Compat	makeMockPlayer	-
 net/minecraft/world/item/WrittenBookItem	makeSureTagIsValid	(Lnet/minecraft/nbt/CompoundTag;)Z	Round19Compat	makeSureWrittenBookTagIsValid
 net/minecraft/world/item/WritableBookItem	makeSureTagIsValid	(Lnet/minecraft/nbt/CompoundTag;)Z	Round19Compat	makeSureWritableBookTagIsValid
@@ -1548,8 +1569,6 @@ net/minecraft/WorldVersion	getDataVersion	()Lnet/minecraft/world/level/storage/D
 net/minecraft/util/datafix/DataFixers	getDataFixer	()Lcom/mojang/datafixers/DataFixer;	LegacyDataVersion	dataFixer	-
 net/minecraft/network/chat/Component$Serializer	<init>	()V	LegacyComponentSerializer	create	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer;
 net/minecraft/network/chat/Style$Serializer	<init>	()V	LegacyComponentSerializer	createStyle	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer$StyleAdapter;
-# 1.20.1 composite loot entry serializers (JSON): built from the mod's constructor (1.21.1 has CompositeEntryBase.createCodec)
-net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	createSerializer	(Lnet/minecraft/world/level/storage/loot/entries/CompositeEntryBase$CompositeEntryConstructor;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootEntrySerializer;	LootCompat	compositeSerializer	-
 # BlockEntityType had no registry holder before 1.21: a type a mod builds and never registers is noted and dropped before the freeze (LegacyRegistrar)
 net/minecraft/world/level/block/entity/BlockEntityType$Builder	build	(Lcom/mojang/datafixers/types/Type;)Lnet/minecraft/world/level/block/entity/BlockEntityType;	MiscCompat	buildBlockEntityType	-
 # super.eat(level, stack) of an override set aside by mc-overrides.tsv: the three-argument method of the super class, with the food the final method would ask for
@@ -1568,12 +1587,25 @@ net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/
 net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	Round10Compat	scanTargets
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
-com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	Round10Compat	newOptionalFieldCodec
+# new OptionalFieldCodec(name, codec) and a subclass's super(name, codec) (DFU 6): DFU 7 adds the lenient flag. The DFU 6 codec answered empty for a
+# present value that failed to parse (why 1.19.3 added ExtraCodecs.strictOptionalField), which is lenient=true, as optionalFieldOf -> lenientOptionalFieldOf.
+# Rewritten in place so super calls of codec subclasses keep working.
+com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	=args	0,1,true	(Ljava/lang/String;Lcom/mojang/serialization/Codec;Z)V
 # 1.20.1 LivingEntity.getEquipmentSlotForItem(stack) was static; 1.20.5 made it an instance method (EntityCompat.equipmentSlotForItem)
 net/minecraft/world/entity/LivingEntity	getEquipmentSlotForItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;	EntityCompat	equipmentSlotForItem	-
 # 1.20.1 BiomeSource.codec() / ChunkGenerator.codec() answered a Codec, 1.20.5 a MapCodec (a call of the old form, an @Invoker of it: EntityCompat)
 net/minecraft/world/level/biome/BiomeSource	codec	()Lcom/mojang/serialization/Codec;	EntityCompat	biomeSourceCodec	-
 net/minecraft/world/level/chunk/ChunkGenerator	codec	()Lcom/mojang/serialization/Codec;	EntityCompat	chunkGeneratorCodec	-
+net/minecraft/world/level/block/FallingBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	falling
+java/lang/Class	getAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	ModAnnotationCompat	getAnnotation	(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
+java/lang/Class	getDeclaredAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	ModAnnotationCompat	getDeclaredAnnotation	(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
+java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isAnnotationPresent	(Ljava/lang/Class;Ljava/lang/Class;)Z
+# WolfModel.createBodyLayer() is gone in 1.21.1 (createMeshDefinition(CubeDeformation)); the helper builds the same 64x32 layer
+net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/model/geom/builders/LayerDefinition;	ClientCompat	wolfBodyLayer
+# ConcretePowderBlock.concrete: the solid BlockState in 1.20.1, the Block in 1.21.1 (Create reads it through an accessor for its washing recipes)
+net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-
+# LootItem(item, weight, quality, conditions[], functions[]): the super call of a 1.20.1 subclass (GTCEu chest loot); 1.21.1 takes the item as a holder and lists
+net/minecraft/world/level/storage/loot/entries/LootItem	<init>	(Lnet/minecraft/world/item/Item;II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	MiscCompat.itemHolder@0,1,2,Round4Compat.conditionList@3,Round4Compat.functionList@4	(Lnet/minecraft/core/Holder;IILjava/util/List;Ljava/util/List;)V
 # DFU 6 and older (1.20.1 and before): Codec.optionalFieldOf answered empty (or the default) for a present value that failed to parse; DFU 7+ fails the
 # whole record. lenientOptionalFieldOf is the old behaviour (a mod data file with "nbt": "{Damage:0}" for a CompoundTag field loaded, the field left empty)
 com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
@@ -1593,6 +1625,15 @@ net/minecraft/advancements/AdvancementHolder	$get$criteria	()Ljava/util/Map;	Adv
 net/minecraft/advancements/AdvancementHolder	$get$requirements	()[[Ljava/lang/String;	AdvancementCompat	getRequirements
 net/minecraft/advancements/AdvancementHolder	$set$criteria	(Ljava/util/Map;)V	AdvancementCompat	setCriteria
 net/minecraft/advancements/AdvancementHolder	$set$requirements	([[Ljava/lang/String;)V	AdvancementCompat	setRequirements
+# 1.20.5 folded the vanilla trade listings' item fields into ItemCost / ItemStack / SuspiciousStewEffects: reads of the 1.20.1 fields (and mixin accessors of them)
+net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$item	()Lnet/minecraft/world/item/Item;	VillagerTradeFields1201	emeraldForItemsItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/Item;
+net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$cost	()I	VillagerTradeFields1201	emeraldForItemsCost	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$fromItem	()Lnet/minecraft/world/item/ItemStack;	VillagerTradeFields1201	toItemsFromItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$fromCount	()I	VillagerTradeFields1201	toItemsFromCount	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$toCount	()I	VillagerTradeFields1201	toItemsToCount	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsForEmeralds	$get$numberOfItems	()I	VillagerTradeFields1201	forEmeraldsNumberOfItems	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$effect	()Lnet/minecraft/world/effect/MobEffect;	VillagerTradeFields1201	stewEffect	(Ljava/lang/Object;)Lnet/minecraft/world/effect/MobEffect;
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$duration	()I	VillagerTradeFields1201	stewDuration	(Ljava/lang/Object;)I
 # 1.21.1 trigger factories answer a Criterion (trigger and condition); 1.20.1's answered the condition: the call takes the new descriptor and
 # Round6Compat.conditionOf hands back the condition, its trigger remembered for new Criterion(condition). Generated from the 1.21.1 member index
 # (scratch script, rows whose arguments 1.20.1 did not have never match).

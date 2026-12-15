@@ -27,8 +27,18 @@ public final class GuardedReloadListeners {
     /** Module name -> owning mod id of a translated jar ("" when the module is not one). */
     private static final Map<String, String> OWNERS = new ConcurrentHashMap<>();
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
+    /** NeoForge's condition context of the latest data reload (it reads that reload's tags once they are loaded); null before the first. */
+    private static volatile ICondition.IContext reloadContext;
 
     private GuardedReloadListeners() {}
+
+    /**
+     * The condition context of the latest data reload, which NeoForge hands every context-aware loader: legacy code that tests conditions without one
+     * (Forge 36-40's {@code CraftingHelper.processConditions(json, member)}) uses it. Null before the first reload with a translated mod's loader.
+     */
+    public static ICondition.IContext reloadContext() {
+        return reloadContext;
+    }
 
     /** Called by AddReloadListenerEventGuardMixin for every listener a mod adds. */
     public static PreparableReloadListener guard(PreparableReloadListener listener) {
@@ -79,6 +89,7 @@ public final class GuardedReloadListeners {
 
         @Override
         public void injectContext(ICondition.IContext context, HolderLookup.Provider registryLookup) {
+            reloadContext = context;
             if (wrapped instanceof ContextAwareReloadListener aware) aware.injectContext(context, registryLookup);
         }
 

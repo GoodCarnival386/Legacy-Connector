@@ -27,3 +27,23 @@ net/minecraft/world/level/block/WeepingVinesPlant	net/minecraft/world/level/bloc
 net/minecraft/world/level/storage/loot/BinomialDistributionGenerator	net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator	gen
 net/minecraft/world/level/storage/loot/BinomialDistributionGenerator$Serializer	net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator$Serializer	gen
 net/minecraft/world/level/storage/loot/GsonAdapterFactory$DefaultSerializer	net/minecraft/world/level/storage/loot/GsonAdapterFactory$InlineSerializer	gen
+# 1.17 made loot numbers providers (NumberProvider): the 1.16 range types are their constant, uniform and binomial kinds (Misc1165 draws them)
+net/minecraft/world/level/storage/loot/RandomIntGenerator	net/minecraft/world/level/storage/loot/providers/number/NumberProvider	hand
+net/minecraft/world/level/storage/loot/RandomValueBounds	net/minecraft/world/level/storage/loot/providers/number/UniformGenerator	hand
+net/minecraft/world/level/storage/loot/ConstantIntValue	net/minecraft/world/level/storage/loot/providers/number/ConstantValue	hand
+net/minecraft/world/level/storage/loot/RandomIntGenerators	net/minecraft/world/level/storage/loot/providers/number/NumberProviders	hand
+# batch 8: 1.16 weighted picks (1.17: WeightedRandom with Optional results); classes 1.17 renamed
+net/minecraft/util/WeighedRandom	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeighedRandom1165	hand
+net/minecraft/util/WeighedRandom$WeighedRandomItem	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeighedRandom1165$WeighedRandomItem	hand
+net/minecraft/advancements/critereon/PlacedBlockTrigger	net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	hand
+net/minecraft/world/level/block/Lantern	net/minecraft/world/level/block/LanternBlock	hand
+net/minecraft/world/level/block/GrassPathBlock	net/minecraft/world/level/block/DirtPathBlock	hand
+# 1.16 ServerResources (Forge: DataPackRegistries), the server's reloadable data
+net/minecraft/server/ServerResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	hand
+# batch 11: 1.16 DEPTH_AVERAGE's configuration (Mojang's spelling), placed as a triangle by FeatureDecorator1171
+net/minecraft/world/level/levelgen/placement/DepthAverageConfigation	org/kylepitcock/legacyconnector/v1_16_5/migrate/DepthAverageConfiguration1165	hand
+# 1.16 surface builders (1.18 made the surface a rule of the dimension): ConfiguredSurfaceBuilder1165
+net/minecraft/world/level/levelgen/surfacebuilders/ConfiguredSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165	hand
+net/minecraft/world/level/levelgen/surfacebuilders/SurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165	hand
+net/minecraft/world/level/levelgen/surfacebuilders/SurfaceBuilderBaseConfiguration	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfig1165	hand
+net/minecraft/world/level/levelgen/surfacebuilders/SurfaceBuilderConfiguration	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165	hand

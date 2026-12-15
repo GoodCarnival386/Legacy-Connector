@@ -110,7 +110,11 @@ public final class LegacyRecipeMaps {
 
     private static Map<ResourceLocation, Recipe<?>> snapshot(RecipeManager manager, RecipeType<?> type) {
         Map<ResourceLocation, Recipe<?>> out = new LinkedHashMap<>();
-        for (RecipeHolder<?> h : type == null ? manager.byName.values() : manager.byType.get(type)) out.put(h.id(), h.value());
+        for (RecipeHolder<?> h : type == null ? manager.byName.values() : manager.byType.get(type)) {
+            out.put(h.id(), h.value());
+            // a mod that rebuilds the manager from these maps reads each recipe's id back while the server is not current yet (the first data load)
+            RecipeCompat.rememberId(h.value(), h.id());
+        }
         return out;
     }
 
@@ -127,7 +131,9 @@ public final class LegacyRecipeMaps {
         @Override
         public Recipe<?> get(Object key) {
             RecipeHolder<?> h = key instanceof ResourceLocation id ? manager.byName.get(id) : null;
-            return h == null || (type != null && h.value().getType() != type) ? null : h.value();
+            if (h == null || (type != null && h.value().getType() != type)) return null;
+            RecipeCompat.rememberId(h.value(), h.id());
+            return h.value();
         }
 
         @Override

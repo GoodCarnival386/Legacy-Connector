@@ -28,6 +28,16 @@ class DataConverter1201Test {
         assertEquals(JsonParser.parseString(expected), actual);
     }
 
+    /** Occultism: data/minecraft/loot_tables/empty.json. 1.20.1 kept the built-in empty table over it; 1.21.1 would register the id twice. */
+    @Test
+    void aPacksOwnMinecraftEmptyLootTableIsDropped() {
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        byte[] json = "{\"type\":\"minecraft:empty\",\"pools\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(DataConverter1201.convert("data/minecraft/loot_tables/empty.json", json, stats).isEmpty());
+        assertEquals(1, stats.total());
+        assertEquals(1, DataConverter1201.convert("data/m/loot_tables/empty.json", json, new DataConverter1201.Stats()).size(), "a mod's own empty table stays");
+    }
+
     @Test
     void advancementCriteriaModifiersNameTheReplaceFlag() {
         JsonElement out = one("data/m/modifiers/advancements/husbandry/breed.json", """
@@ -351,6 +361,24 @@ class DataConverter1201Test {
     void dimensionTypeGetsTheSpawnLightFields() {
         String s = one("data/m/dimension_type/d.json", "{\"ultrawarm\":false}", "data/m/dimension_type/d.json").toString();
         assertTrue(s.contains("monster_spawn_light_level") && s.contains("monster_spawn_block_light_limit"), s);
+    }
+
+    @Test
+    void setContentsWithoutATypeGetsTheContainerComponent() {
+        String s = one("data/m/loot_tables/blocks/b.json", "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"m:b\","
+                + "\"functions\":[{\"function\":\"minecraft:set_contents\",\"entries\":[{\"type\":\"minecraft:dynamic\",\"name\":\"minecraft:contents\"}]}]}]}]}",
+                "data/m/loot_table/blocks/b.json").toString();
+        assertTrue(s.contains("\"component\":\"minecraft:container\""), s);
+    }
+
+    @Test
+    void oldDimensionTypeGetsHeightAndATagInfiniburn() {
+        JsonObject o = one("data/m/dimension_type/d.json", "{\"logical_height\":128,\"infiniburn\":\"minecraft:infiniburn_overworld\"}", "data/m/dimension_type/d.json")
+                .getAsJsonObject();
+        assertEquals(0, o.get("min_y").getAsInt());
+        assertEquals(256, o.get("height").getAsInt());
+        assertEquals(128, o.get("logical_height").getAsInt());
+        assertEquals("#minecraft:infiniburn_overworld", o.get("infiniburn").getAsString());
     }
 
     @Test
@@ -977,14 +1005,5 @@ class DataConverter1201Test {
 
         byte[] clean = "{\"pack\":{\"pack_format\":15,\"description\":\"plain\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         org.junit.jupiter.api.Assertions.assertSame(clean, DataConverter1201.packDescription(clean), "an unchanged pack keeps its bytes");
-    }
-
-    /** A pack's minecraft:empty loot table was ignored before 1.21 and fails the whole reload in 1.21.1: it is left out. */
-    @Test
-    void aPacksEmptyLootTableIsLeftOut() {
-        DataConverter1201.Stats stats = new DataConverter1201.Stats();
-        assertTrue(DataConverter1201.convert("data/minecraft/loot_tables/empty.json", "{\"type\":\"minecraft:empty\",\"pools\":[]}".getBytes(StandardCharsets.UTF_8), stats).isEmpty());
-        assertEquals(1, stats.total());
-        assertEquals(1, DataConverter1201.convert("data/mymod/loot_tables/empty.json", "{\"type\":\"minecraft:empty\",\"pools\":[]}".getBytes(StandardCharsets.UTF_8), new DataConverter1201.Stats()).size());
     }
 }

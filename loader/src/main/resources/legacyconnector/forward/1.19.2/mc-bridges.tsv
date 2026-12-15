@@ -67,6 +67,8 @@ net/minecraft/world/item/crafting/Recipe	getResultItem	()Lnet/minecraft/world/it
 net/minecraft/world/item/crafting/Recipe	assemble	(Lnet/minecraft/world/Container;)Lnet/minecraft/world/item/ItemStack;	assemble	(Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	BridgeHelpers.container@0	-	1
 net/minecraft/world/item/crafting/ShapedRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;)Lnet/minecraft/world/item/ItemStack;	assemble	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	RoundCompat.craftingContainer@0	-	1
 net/minecraft/world/item/crafting/ShapelessRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;)Lnet/minecraft/world/item/ItemStack;	assemble	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	RoundCompat.craftingContainer@0	-	1
+# --- resource packs: 1.20 renamed PackResources.getName() to packId(); 1.21.1 answers packId() from location(), which the layer answers from packId()
+net/minecraft/server/packs/PackResources	getName	()Ljava/lang/String;	packId	()Ljava/lang/String;	-	-	-
 
 # ==================================================================================================== end
 # a mod's own UnbakedModel / Forge 41-43 IUnbakedGeometry keeps its ModelBakery-shaped bake/getMaterials; the 1.21.1 bake/resolveParents call them

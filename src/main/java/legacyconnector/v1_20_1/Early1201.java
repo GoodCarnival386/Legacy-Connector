@@ -41,8 +41,14 @@ public final class Early1201 {
      * {@code Field.get} in mod code: the three lists of a {@code LootPool} (entries, conditions, functions) were arrays in 1.20.1 and mods add loot to a
      * table by reading them reflectively; a list is handed out as the array they cast it to.
      */
+    /** {@code Item.maxDamage}/{@code maxStackSize} looked up by reflection (names only: this class runs in mixin config plugins). */
+    private static final String REFLECTED_FIELDS_1165 = "org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165";
+
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.get(field, target);
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
+        }
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
         if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
@@ -69,6 +75,10 @@ public final class Early1201 {
     public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.set(field, target, value);
+            return;
+        }
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
         if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
@@ -178,7 +188,7 @@ public final class Early1201 {
     }
 
     /** Classes {@code ReflectiveAdapters1201} answers lookups on, by name: loading the adapters (and their game classes) for any other owner would be early. */
-    private static final java.util.Set<String> ADAPTED_OWNERS = java.util.Set.of("net.neoforged.neoforge.registries.DeferredHolder",
+    private static final java.util.Set<String> ADAPTED_OWNERS = java.util.Set.of("net.neoforged.neoforge.registries.DeferredHolder", "net.neoforged.neoforge.registries.GameData",
             "net.neoforged.fml.config.ModConfig", "legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler");
 
     /**
@@ -230,15 +240,6 @@ public final class Early1201 {
         return file.versionString();
     }
 
-    /**
-     * {@code FMLLoader.isProduction()} in a translated jar: true. A legacy jar is always its mod's released build, never a development run of it, whatever
-     * environment hosts it (a NeoForge development run of the layer answered false, which turned on mods' development-only checks: Moonlight's
-     * {@code PlatformHelper.isDev()} and Supplementaries' assertion that a server loads no client config).
-     */
-    public static boolean isProduction() {
-        return true;
-    }
-
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */
     public static net.neoforged.fml.loading.targets.CommonLaunchHandler launchHandler() {
         try {
@@ -248,6 +249,15 @@ public final class Early1201 {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * {@code FMLLoader.isProduction()} asked, or {@code FMLEnvironment.production} read, by a legacy mod: always true. A legacy jar is a release build; its "development" branch is for the mod's own
+     * workspace (debug content, extra checks, unlocked tiers) and never what a player gets, also when the host game itself runs from a development
+     * workspace (the layer's own test launches).
+     */
+    public static boolean isProduction() {
+        return true;
     }
 
     /** {@code LoadingModList.getErrors()}: FML 4 keeps issues of every severity. */

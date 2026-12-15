@@ -24,15 +24,38 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
     private final ResourceKey<? extends Registry<V>> key;
     private final Registry<V> fixed;
+    /** How the legacy registry sees the 1.21.1 registry's entries, or null: its entries are the 1.21.1 registry's ({@link ForgeRegistry.View}). */
+    private final View view;
 
     public ForgeRegistryWrapper(Registry<V> registry) {
+        this(registry, (View) null);
+    }
+
+    /**
+     * A legacy registry over a 1.21.1 registry whose entries are of another kind: Forge 1.18.2's {@code STRUCTURE_FEATURES} held structure features,
+     * while 1.21.1's structure type registry holds them next to vanilla's own types, which are none. Listing and lookup answer every entry through the
+     * view (legacy code casts each element to the legacy type).
+     */
+    public ForgeRegistryWrapper(Registry<V> registry, java.util.function.Predicate<Object> visible) {
+        this(registry, View.filter(visible));
+    }
+
+    /** A legacy registry over a 1.21.1 registry seen through {@code view} ({@link ForgeRegistry.View}). */
+    public ForgeRegistryWrapper(Registry<V> registry, View view) {
         this.fixed = registry;
         this.key = registry.key();
+        this.view = view;
     }
 
     public ForgeRegistryWrapper(ResourceKey<? extends Registry<V>> key) {
         this.fixed = null;
         this.key = key;
+        this.view = null;
+    }
+
+    @Override
+    protected View mcc$view() {
+        return view;
     }
 
     /** The one handle per game registry (seeded with the {@link ForgeRegistries} constants, so those are the handles handed out). */
@@ -241,7 +264,8 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         private Stream<V> values() {
             Registry<V> r = registryOrNull();
             if (r == null) return Stream.empty();
-            return r.getTag(tag).map(HolderSet.Named::stream).orElseGet(Stream::empty).map(Holder::value);
+            Stream<V> raw = r.getTag(tag).map(HolderSet.Named::stream).orElseGet(Stream::empty).map(Holder::value);
+            return view == null ? raw : raw.map(ForgeRegistryWrapper.this::mcc$legacy).filter(java.util.Objects::nonNull);
         }
 
         @Override

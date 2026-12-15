@@ -40,6 +40,11 @@ public final class ReflectiveAdapters1201 {
                 return ReflectiveAdapters1201.class.getMethod("emptyHolder", Object.class);
             if (owner == net.neoforged.neoforge.registries.DeferredHolder.class && "updateReference".equals(name) && params.length == 1)
                 return ReflectiveAdapters1201.class.getMethod("updateReference", net.neoforged.neoforge.registries.DeferredHolder.class, Object.class);
+            // Forge 36's private GameData.makeRegistry(key, type, defaultKey), called by reflection to make a defaulted registry of a mod's own
+            if (owner == net.neoforged.neoforge.registries.GameData.class && "makeRegistry".equals(name) && params.length == 3
+                    && params[0] == net.minecraft.resources.ResourceKey.class && params[1] == Class.class && params[2] == String.class)
+                return ReflectiveAdapters1201.class.getMethod("gameDataMakeRegistry", Object.class, net.minecraft.resources.ResourceKey.class, Class.class,
+                        String.class);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException(e);
         }
@@ -113,6 +118,16 @@ public final class ReflectiveAdapters1201 {
      */
     public static void updateReference(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder, Object registryOrEvent) {
         // bound on access
+    }
+
+    /**
+     * Forge 36's {@code GameData.makeRegistry(key, type, defaultKey)}: a builder with that name, type and default key (Forge also set the largest id
+     * and the wrapper, which every NeoForge registry has). The mod creates it with {@code builder.create()} as usual.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object gameDataMakeRegistry(Object unused, net.minecraft.resources.ResourceKey<?> key, Class<?> type, String defaultKey) {
+        return legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder.of(key.location()).setType((Class) type)
+                .setDefaultKey(net.minecraft.resources.ResourceLocation.parse(defaultKey));
     }
 
     /** Whether a method came from {@link #find}: it is called with the receiver as its first argument. */
