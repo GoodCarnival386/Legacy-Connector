@@ -43,7 +43,8 @@ public class LegacyEnchantment {
         }
     }
 
-    private final Rarity rarity;
+    /** Public and not final: 1.20.1 kept it private, mods widen it through an access transformer and read it directly. */
+    public Rarity rarity;
     public LegacyEnchantmentCategory category;
     /** Public and not final: mods write it (TC widens the fire/blast protection slots through an access transformer). */
     public EquipmentSlot[] slots;
