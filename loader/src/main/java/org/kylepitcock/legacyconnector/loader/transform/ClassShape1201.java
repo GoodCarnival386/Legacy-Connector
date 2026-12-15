@@ -31,6 +31,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   nulls, since the mod answers through its own getters), implements {@code LegacyBlockSource} (the 1.20.1 interface, which the call helpers of
  *   {@code MiscCompat} prefer over the record's slots) and bridges the record's accessors to its own getters. A class that also has another superclass cannot
  *   be converted: it is reported.</li>
+ *   <li><b>final methods that 1.20.1 left open</b> ({@code LivingEntity.eat(Level, ItemStack)}, NeoForge's {@code ContextAwareReloadListener.getContext()}):
+ *   a mod class that overrides one fails to load ("overrides final method"); the jar gets a {@code public-f}/{@code protected-f} line for that method, the
+ *   access kept. The set is {@code mc-final-methods.txt.gz} ({@code tools/dev/gen_mc_final_methods.py}).</li>
  * </ul>
  */
 final class ClassShape1201 {
@@ -45,9 +48,13 @@ final class ClassShape1201 {
     private static final String CTOR = "(" + LEVEL + POS + STATE + DISPENSER + ")V";
 
     private static volatile Set<String> closed;
+    /** {@code owner name+desc} to the method's access ({@code public} or {@code protected}). */
+    private static volatile java.util.Map<String, String> finalMethods;
 
     /** Access transformer classes (dotted, {@code public-f}) the processed classes need. */
     final Set<String> opened = new TreeSet<>();
+    /** Access transformer method lines ({@code public-f net.minecraft.Foo bar(desc)}) for final game methods the processed classes override. */
+    final Set<String> openedMethods = new TreeSet<>();
     /** Classes that implement a changed interface and could not be converted (another superclass). */
     final Set<String> unconverted = new TreeSet<>();
     int converted;
@@ -137,6 +144,53 @@ final class ClassShape1201 {
 
     static boolean isClosed(String internalName) {
         return closed().contains(internalName);
+    }
+
+    /**
+     * Records an access transformer line for every final game method {@code node} overrides (an instance method of the same name and descriptor declared
+     * by a game class above it, public or protected there). Returns the number found.
+     */
+    int openFinalOverrides(ClassNode node, Mc1201Hierarchy hierarchy) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
+        java.util.Map<String, String> fin = finalMethods();
+        if (fin.isEmpty()) return 0;
+        java.util.List<String> above = null;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0 || m.name.startsWith("<")) continue;
+            if (above == null) {
+                above = new java.util.ArrayList<>(hierarchy.minecraftAncestors(node.name));
+                above.remove(node.name);
+            }
+            for (String owner : above) {
+                String access = fin.get(owner + " " + m.name + m.desc);
+                if (access == null) continue;
+                if (openedMethods.add(access + "-f " + owner.replace('/', '.') + " " + m.name + m.desc)) n++;
+                break;
+            }
+        }
+        return n;
+    }
+
+    static java.util.Map<String, String> finalMethods() {
+        java.util.Map<String, String> f = finalMethods;
+        if (f != null) return f;
+        synchronized (ClassShape1201.class) {
+            if (finalMethods != null) return finalMethods;
+            java.util.Map<String, String> map = new java.util.HashMap<>();
+            try (InputStream raw = ForwardStage.D_1201.open("mc-final-methods.txt.gz")) {
+                if (raw != null) {
+                    BufferedReader r = new BufferedReader(new InputStreamReader(new GZIPInputStream(raw), StandardCharsets.UTF_8));
+                    for (String l = r.readLine(); l != null; l = r.readLine()) {
+                        String[] t = l.split("\t");
+                        if (t.length == 3) map.put(t[0] + " " + t[1], t[2]);
+                    }
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Corrupt mc-final-methods.txt.gz", e);
+            }
+            return finalMethods = map;
+        }
     }
 
     private static Set<String> closed() {
