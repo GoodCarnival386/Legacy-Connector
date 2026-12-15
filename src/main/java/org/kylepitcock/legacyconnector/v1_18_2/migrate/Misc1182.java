@@ -137,20 +137,4 @@ public final class Misc1182 {
         return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.processConditions(json, member,
                 net.neoforged.neoforge.common.conditions.ICondition.IContext.TAGS_INVALID);
     }
-
-    /**
-     * {@code RecipeType.register(String)}: until 1.20.1 the name was a full id ({@code "libx:empty"}); 1.21.1 puts it under {@code minecraft:} as a
-     * path, where the colon fails. The type answers its id from {@code toString}, as vanilla's does.
-     */
-    public static <T extends net.minecraft.world.item.crafting.Recipe<?>> net.minecraft.world.item.crafting.RecipeType<T> recipeTypeRegister(String name) {
-        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(name);
-        String text = id.toString();
-        return net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE, id,
-                new net.minecraft.world.item.crafting.RecipeType<T>() {
-                    @Override
-                    public String toString() {
-                        return text;
-                    }
-                });
-    }
 }

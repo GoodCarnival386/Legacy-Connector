@@ -112,5 +112,3 @@ legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	proces
 net/neoforged/neoforge/registries/DeferredHolder	updateReference	(Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	updateReference	-
 # Forge's StairBlock.stateSupplier set by reflection (a stair built on air, its base block made later): held and written once blocks exist (StairBases1182)
 net/neoforged/fml/util/ObfuscationReflectionHelper	setPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/StairBases1182	setPrivateValue	-
-# RecipeType.register(String) parsed a full id until 1.20.1 ("libx:empty"); 1.21.1 reads it as a path under minecraft: (Misc1182)
-net/minecraft/world/item/crafting/RecipeType	register	(Ljava/lang/String;)Lnet/minecraft/world/item/crafting/RecipeType;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	recipeTypeRegister	-
