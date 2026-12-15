@@ -196,6 +196,9 @@ net/minecraft/world/entity/Entity	getStepHeight	()F	=	maxUpStep
 # the field itself (private in 1.20.1, made public by mods' access transformers): the step height attribute in 1.21.1
 net/minecraft/world/entity/Entity	$get$maxUpStep	()F	EntityCompat	maxUpStep	-
 net/minecraft/world/entity/Entity	$set$maxUpStep	(F)V	EntityCompat	setMaxUpStep	-
+# LevelRenderer.renderChunksInFrustum (the sections drawn this frame) is visibleSections now, sections without the RenderChunkInfo wrapper; RenderChunk.getCompiledChunk is RenderSection.getCompiled
+net/minecraft/client/renderer/LevelRenderer	$get$renderChunksInFrustum	()Lit/unimi/dsi/fastutil/objects/ObjectArrayList;	ClientRenderChunkInfo1201	inFrustum	-
+net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	getCompiledChunk	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection;	=	getCompiled
 net/minecraft/world/entity/LivingEntity	dropExperience	()V	EntityCompat	dropExperience
 net/minecraft/world/entity/LivingEntity	getExperienceReward	()I	EntityCompat	xpReward
 net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	EntityCompat	passengersRidingOffset
@@ -321,6 +324,7 @@ net/minecraft/world/level/saveddata/maps/MapItemSavedData	addDecoration	(Lorg/ky
 net/minecraft/world/item/BucketItem	getFluid	()Lnet/minecraft/world/level/material/Fluid;	MiscCompat	bucketFluid	-
 net/minecraft/world/effect/MobEffectInstance	save	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	saveEffect	-
 net/minecraft/world/item/crafting/RecipeSerializer	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/crafting/Recipe;	RecipeCompat	fromJson	-
+net/minecraft/world/item/crafting/RecipeSerializer	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Lnet/minecraft/world/item/crafting/Recipe;	RecipeCompat	fromJson	-
 net/minecraft/world/item/crafting/RecipeSerializer	fromNetwork	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;	RecipeCompat	fromNetwork	-
 net/minecraft/world/item/crafting/RecipeSerializer	toNetwork	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/item/crafting/Recipe;)V	RecipeCompat	toNetwork	-
 # --- advancement triggers and predicates

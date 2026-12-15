@@ -140,21 +140,43 @@ public final class CraftingHelper {
         pending.clear();
     }
 
+    /** Forge 1.20.1's key of its vanilla ingredient serializer ({@code VanillaIngredientSerializer} was registered as {@code minecraft:item}). */
+    static final ResourceLocation VANILLA = ResourceLocation.withDefaultNamespace("item");
+
     /**
-     * {@code CraftingHelper.write(buffer, ingredient)}: the ingredient's network form. APPROXIMATION: with a registry buffer the 1.21.1 codec is used, with a
-     * plain buffer the matching stacks go as item id and count.
+     * {@code CraftingHelper.write(buffer, ingredient)}, in Forge 1.20.1's form: {@code -1}, the serializer's key, then what the serializer writes. Mods read
+     * it back with {@code Ingredient.fromNetwork} or, after reading the marker and key themselves, {@link #getIngredient(ResourceLocation,
+     * net.minecraft.network.FriendlyByteBuf)}. A plain ingredient goes under {@code minecraft:item} as its matching items (the layer's
+     * {@code Ingredient.toNetwork} form).
      */
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public static void write(net.minecraft.network.FriendlyByteBuf buffer, net.minecraft.world.item.crafting.Ingredient ingredient) {
-        if (buffer instanceof net.minecraft.network.RegistryFriendlyByteBuf registryBuffer) {
-            net.minecraft.world.item.crafting.Ingredient.CONTENTS_STREAM_CODEC.encode(registryBuffer, ingredient);
+        buffer.writeVarInt(-1);
+        AbstractIngredient.Bridge bridge = ingredient.getCustomIngredient() instanceof AbstractIngredient.Bridge b ? b : null;
+        IIngredientSerializer serializer = bridge == null ? null
+                : bridge.serializer != null ? bridge.serializer
+                : bridge.owner() instanceof AbstractIngredient a ? a.getSerializer() : null;
+        ResourceLocation key = serializer == null ? null : getID(serializer);
+        if (key == null || serializer instanceof VanillaIngredientSerializer) {
+            buffer.writeResourceLocation(VANILLA);
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.ingredientToNetwork(ingredient, buffer);
             return;
         }
-        ItemStack[] stacks = ingredient.getItems();
-        buffer.writeVarInt(stacks.length);
-        for (ItemStack stack : stacks) {
-            buffer.writeResourceLocation(BuiltInRegistries.ITEM.getKey(stack.getItem()));
-            buffer.writeVarInt(stack.getCount());
+        buffer.writeResourceLocation(key);
+        serializer.write(buffer, bridge.owner() != null ? bridge.owner() : ingredient);
+    }
+
+    /**
+     * {@code CraftingHelper.getIngredient(type, buffer)}: the network form a serializer wrote, read by the serializer registered under {@code type}
+     * ({@code minecraft:item}: the plain form {@link #write} sends).
+     */
+    public static net.minecraft.world.item.crafting.Ingredient getIngredient(ResourceLocation type, net.minecraft.network.FriendlyByteBuf buffer) {
+        IIngredientSerializer<?> serializer = INGREDIENTS.get(type);
+        if (serializer == null || serializer instanceof VanillaIngredientSerializer) {
+            if (VANILLA.equals(type)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.ingredientFromNetwork(buffer);
+            throw new IllegalArgumentException("Can not deserialize unknown Ingredient type: " + type);
         }
+        return serializer.parse(buffer);
     }
 
     /** The 1.20.1 serializer a mod registered under {@code key}, or null (layer use: {@code MiscCompat.ingredientFromJson}). */

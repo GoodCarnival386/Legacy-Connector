@@ -1243,6 +1243,14 @@ public final class ForgeApi1201 {
 
     private static final java.util.Map<Object, Object> RESULTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
+    /**
+     * Forge's {@code Event.getPhase()} outside a {@code @SubscribeEvent} method (there the loader puts the method's own priority): NeoForge does not say
+     * which priority is being dispatched, so the default one.
+     */
+    public static net.neoforged.bus.api.EventPriority eventGetPhase(Object event) {
+        return net.neoforged.bus.api.EventPriority.NORMAL;
+    }
+
     /** Forge's {@code Event.setResult}: kept per event object; the events the layer posts itself read it, NeoForge's own events have their own result types. */
     public static void eventSetResult(Object event, legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result result) {
         RESULTS.put(event, result);
@@ -1754,6 +1762,7 @@ public final class ForgeApi1201 {
     public static net.minecraft.world.inventory.RecipeBookType recipeBookTypeCreate(String name) {
         net.minecraft.world.inventory.RecipeBookType type = org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name,
                 new Class<?>[0], new Object[0]);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeBookTypes1201.addTagFields(type);
         refreshClientRecipeBookTypes();
         return type;
     }

@@ -181,6 +181,15 @@ public final class ForgeApiRewrites1201 {
                     // NeoForge's events are only cancellable when they say so (ICancellableEvent): Forge's Event had the methods itself
                     helper = rules.get("@event." + call.name + call.desc);
                     anyReceiver = helper != null;
+                    // Forge's Event.getPhase(): the priority of the listener being run. In a @SubscribeEvent method that is the annotation's priority,
+                    // known here; elsewhere the helper answers NORMAL (a listener added in code at another priority is not known to it)
+                    String phase = "eventGetPhase".equals(helper) && call.desc.equals(GET_PHASE_DESC) ? subscribedPriority(m) : null;
+                    if (phase != null) {
+                        m.instructions.insertBefore(call, new org.objectweb.asm.tree.InsnNode(Opcodes.POP));
+                        m.instructions.set(call, new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC, EVENT_PRIORITY, phase, "L" + EVENT_PRIORITY + ";"));
+                        n++;
+                        continue;
+                    }
                 }
                 // a call through a class of the jar that inherits the method (ItemStackHandlerNA.serializeNBT() where ItemStackHandlerNA extends ItemStackHandler): the
                 // rule of the declaring Minecraft/NeoForge class applies when no class of the mod declares the method on the way up; the helper takes that ancestor
@@ -406,4 +415,21 @@ public final class ForgeApiRewrites1201 {
 
     static final String INIT_CAPABILITIES = "legacyconnector/v1_20_1/Caps1201$InitCapabilities1201";
     static final String INIT_CAPABILITIES_DESC = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)L" + PROVIDER + ";";
+    private static final String EVENT_PRIORITY = "net/neoforged/bus/api/EventPriority";
+    private static final String GET_PHASE_DESC = "()L" + EVENT_PRIORITY + ";";
+
+    /** The priority of a {@code @SubscribeEvent} method (its constant name; NORMAL when the annotation names none), or null when the method has no such annotation. */
+    static String subscribedPriority(MethodNode m) {
+        for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (list == null) continue;
+            for (org.objectweb.asm.tree.AnnotationNode a : list) {
+                if (!a.desc.equals("Lnet/neoforged/bus/api/SubscribeEvent;") && !a.desc.equals("Lnet/minecraftforge/eventbus/api/SubscribeEvent;")) continue;
+                if (a.values != null) for (int k = 0; k + 1 < a.values.size(); k += 2) {
+                    if ("priority".equals(a.values.get(k)) && a.values.get(k + 1) instanceof String[] e && e.length == 2) return e[1];
+                }
+                return "NORMAL";
+            }
+        }
+        return null;
+    }
 }

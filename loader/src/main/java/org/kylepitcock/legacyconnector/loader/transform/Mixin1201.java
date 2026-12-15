@@ -55,6 +55,11 @@ final class Mixin1201 {
         final Map<String, String> standIns = new java.util.HashMap<>();
         /** stood-in instance accessors: "owner.name+desc" of the interface method to the Round6Compat helper taking the instance */
         final Map<String, String> instanceStandIns = new java.util.HashMap<>();
+        /**
+         * stood-in instance accessor interfaces: internal name to what {@code instanceof} of the interface becomes once it leaves its config, the accessor's
+         * target class or "helperOwner#helper", a static {@code (Object)Z} test ({@link #STAND_IN_INSTANCE_TESTS})
+         */
+        final Map<String, String> standInInstanceTests = new java.util.HashMap<>();
         /** instance invokers of a static Minecraft method 1.21.1 dropped: "owner.name+desc" to "helperOwner#helper" (the receiver is dropped at the call site) */
         final Map<String, String> staticInvokers = new java.util.HashMap<>();
         /**
@@ -363,6 +368,14 @@ final class Mixin1201 {
             // Forge's StrictNBTIngredient.stack (the class maps onto Ingredient): the stack of a LegacyStrictNBTIngredient subclass, else the ingredient's first item
             Map.entry("net/minecraft/world/item/crafting/Ingredient.stack", "strictIngredientStack"));
 
+    /**
+     * Stood-in fields whose 1.21.1 owner stands for a narrower 1.20.1 class: "owner.field" to the static {@code (Object)Z} test that {@code instanceof} of the
+     * accessor interface becomes. Forge's StrictNBTIngredient maps onto Ingredient, so "is a strict NBT ingredient" is no test of the class (every ingredient
+     * would pass): it asks for the strict data-component ingredient or a 1.20.1 subclass ({@code Round6Compat.isStrictIngredient}).
+     */
+    static final Map<String, String> STAND_IN_INSTANCE_TESTS = Map.of(
+            "net/minecraft/world/item/crafting/Ingredient.stack", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isStrictIngredient");
+
     /** The setters of {@link #REMOVED_INSTANCE_FIELDS} fields whose type 1.21.1 changed: "owner.field" to the {@code Round6Compat} helper (takes the instance, then the value). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(
             "net/minecraft/world/level/storage/loot/LootPool.entries", "setLootPoolEntries",
@@ -415,6 +428,9 @@ final class Mixin1201 {
         if (helper == null) return false;
         owner.remove(a);
         st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helper);
+        String test = STAND_IN_INSTANCE_TESTS.get(target + "." + name);
+        if (test != null) st.standInInstanceTests.put(mixinClass, test);
+        else st.standInInstanceTests.putIfAbsent(mixinClass, target);
         return true;
     }
 
@@ -499,6 +515,7 @@ final class Mixin1201 {
         d.append(')').append(Type.getReturnType(m.desc).getDescriptor());
         owner.remove(a);
         st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + d);
+        st.standInInstanceTests.putIfAbsent(mixinClass, target);
         return true;
     }
 
@@ -972,6 +989,16 @@ final class Mixin1201 {
         if (!standInOwners.isEmpty()) {
             for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && standInOwners.contains(cast.desc)) { m.instructions.remove(cast); n++; }
+                // "x instanceof Accessor" would load the interface too (GTCEu asks it of ingredients): an interface out of its config was mixed into the
+                // target and nothing else, so the test is the target class, or the target's own test where the 1.21.1 class is wider than the 1.20.1 one
+                else if (in instanceof org.objectweb.asm.tree.TypeInsnNode io && io.getOpcode() == org.objectweb.asm.Opcodes.INSTANCEOF && st.droppedClasses.contains(io.desc)
+                        && st.standInInstanceTests.containsKey(io.desc)) {
+                    String test = st.standInInstanceTests.get(io.desc);
+                    int hash = test.indexOf('#');
+                    if (hash < 0) io.desc = test;
+                    else m.instructions.set(io, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, test.substring(0, hash), test.substring(hash + 1), "(Ljava/lang/Object;)Z", false));
+                    n++;
+                }
                 // the frames still type the local as the interface: the verifier would load it to check the assignment
                 else if (in instanceof org.objectweb.asm.tree.FrameNode fr) {
                     for (List<Object> l : java.util.Arrays.asList(fr.local, fr.stack)) {

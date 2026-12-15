@@ -269,8 +269,19 @@ public final class RecipeCompat {
 
     /** {@code RecipeSerializer.fromJson(id, json)} on any serializer: the mod's legacy method, or the codec of a modern serializer. */
     public static Recipe fromJson(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json) {
+        return fromJson(serializer, id, json, net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
+    }
+
+    /**
+     * Forge's {@code RecipeSerializer.fromJson(id, json, context)} on any serializer: a mod's legacy three-argument method gets the caller's context, otherwise
+     * as the two-argument form. 1.21.1 has no such method: a mod that reads recipes through it (a recipe scripting mod reads every recipe of the pack so)
+     * failed on each one ("Error parsing recipe", over 100,000 log lines in ATM9 client run 84) and fell back to its vanilla path.
+     */
+    public static Recipe fromJson(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json,
+            net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
         var withContext = legacyWithContext(serializer);
-        if (withContext != null) return (Recipe) invoke(withContext, serializer, id, legacyView(json), net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
+        if (withContext != null) return (Recipe) invoke(withContext, serializer, id, legacyView(json),
+                context != null ? context : net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
         if (m != null) return (Recipe) invoke(m, serializer, id, legacyView(json));
         // a modern (vanilla) serializer called by a hosted mod's wrapper (Mekanism's mek_data, a storage tier upgrade: RecipeSerializer.SHAPED_RECIPE.fromJson)
