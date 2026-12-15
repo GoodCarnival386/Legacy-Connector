@@ -109,6 +109,20 @@ public final class Materials1192 {
     }
 
     /**
+     * {@code Properties.material} (1.19.2): the material the properties were made from, else that of the registered block that owns them (a library
+     * copying a vanilla block's properties: {@code block.properties.material}), else stone.
+     */
+    public static LegacyMaterial1192 propertiesMaterial(BlockBehaviour.Properties p) {
+        LegacyMaterial1192 m = BY_PROPERTIES.get(p);
+        if (m != null) return m;
+        if (p == null) throw new NullPointerException("material of null properties");
+        for (Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (b.properties() == p) return material(b);
+        }
+        return LegacyMaterial1192.STONE;
+    }
+
+    /**
      * The 1.19.2 material of a block that was not made from one: by class first (the vanilla block families), then by sound and properties.
      * Reads only what a block knows without a level and without tags (tags are not bound while mods load).
      */

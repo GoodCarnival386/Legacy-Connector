@@ -39,7 +39,12 @@ public final class Villagers1182 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static VillagerProfession newProfession(String name, PoiType jobSite, ImmutableSet requestedItems, ImmutableSet secondaryPoi, SoundEvent workSound) {
-        java.util.function.Predicate<Holder<PoiType>> site = jobSite == null ? holder -> false : holder -> holder.value() == jobSite;
+        java.util.function.Predicate<Holder<PoiType>> site = jobSite(jobSite);
         return new VillagerProfession(name, site, site, requestedItems, secondaryPoi, workSound);
+    }
+
+    /** A 1.18.2 profession's one job site type as 1.19's predicate over holders (a mod subclass's super call takes it too); none for null. */
+    public static java.util.function.Predicate<Holder<PoiType>> jobSite(PoiType jobSite) {
+        return jobSite == null ? holder -> false : holder -> holder.value() == jobSite;
     }
 }
