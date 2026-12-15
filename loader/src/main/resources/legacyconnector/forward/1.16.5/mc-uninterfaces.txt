@@ -1,0 +1,3 @@
+# Interfaces of 1.16.5 that are classes from 1.17 on: calls on them get invokevirtual (StageInterfaces.applyClasses). Host names (stand-ins included).
+# ITagCollectionSupplier (TagContainer) was an interface; 1.17's TagContainer is a class, and so is its stand-in
+org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171

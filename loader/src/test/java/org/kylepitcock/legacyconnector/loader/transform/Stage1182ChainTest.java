@@ -113,6 +113,9 @@ class Stage1182ChainTest {
         assertEquals("sourcePackId", t.members.get("net/minecraft/server/packs/resources/Resource.getSourceName()Ljava/lang/String;"));
         // 1.16/1.17 BlockStateParser.getTag() gave the id; 1.18 a TagKey (the stand-in has both)
         assertEquals("getTagId", t.members.get("net/minecraft/commands/arguments/blocks/BlockStateParser.getTag()Lnet/minecraft/resources/ResourceLocation;"));
+        // 1.16 ITagCollectionSupplier was an interface, 1.17 TagContainer (and its stand-in) a class; 1.17.1 jars already call it virtually
+        assertTrue(StageInterfaces.classesOf("1.16.5").contains("org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171"));
+        assertFalse(StageInterfaces.classesOf("1.17.1").contains("org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171"));
     }
 
     @Test
