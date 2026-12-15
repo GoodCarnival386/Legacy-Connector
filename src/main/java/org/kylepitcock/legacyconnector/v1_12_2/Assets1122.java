@@ -836,43 +836,130 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             alt.add("transform", alt.get(ITEM_TRANSFORM));
         }
         if (alt.has("transform") && alt.get("transform").isJsonObject()) {
-            JsonObject display = new JsonObject();
-            for (var e : alt.getAsJsonObject("transform").entrySet()) {
-                if (!e.getValue().isJsonObject()) continue;
-                JsonObject t = e.getValue().getAsJsonObject();
-                JsonObject d = new JsonObject();
-                double[] rot = new double[3];
-                if (t.has("rotation") && t.get("rotation").isJsonArray()) {
-                    for (var r : t.getAsJsonArray("rotation")) {
-                        if (!r.isJsonObject()) continue;
-                        for (var axis : r.getAsJsonObject().entrySet()) {
-                            int i = "xyz".indexOf(axis.getKey());
-                            if (i >= 0 && axis.getValue().isJsonPrimitive()) rot[i] = axis.getValue().getAsDouble();
-                        }
-                    }
-                }
-                com.google.gson.JsonArray ra = new com.google.gson.JsonArray();
-                for (double v : rot) ra.add(v);
-                d.add("rotation", ra);
-                if (t.has("translation") && t.get("translation").isJsonArray()) {
-                    com.google.gson.JsonArray ta = new com.google.gson.JsonArray();
-                    for (var v : t.getAsJsonArray("translation")) ta.add(Math.max(-80, Math.min(80, v.getAsDouble() * 16)));
-                    d.add("translation", ta);
-                }
-                if (t.has("scale") && t.get("scale").isJsonPrimitive()) {
-                    double sc = t.get("scale").getAsDouble();
-                    com.google.gson.JsonArray sa = new com.google.gson.JsonArray();
-                    for (int i = 0; i < 3; i++) sa.add(sc);
-                    d.add("scale", sa);
-                }
-                display.add(e.getKey(), d);
-            }
+            JsonObject display = forgeTransformDisplay(alt.getAsJsonObject("transform"));
             if (display.size() > 0) model.add("display", display);
         } else if (alt.has("transform") && alt.get("transform").isJsonPrimitive()) {
             // a Forge transform preset by name (Techguns' charging station: "forge:default-block"), the display of the vanilla model it copies
             JsonObject preset = forgeTransformPreset(alt.get("transform").getAsString());
             if (preset != null) model.add("display", preset);
         }
+    }
+
+    private static final String[] PERSPECTIVES = {"thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand", "firstperson_lefthand",
+            "head", "gui", "ground", "fixed"};
+
+    /**
+     * The display sections of a Forge 1.12 blockstate {@code "transform"} object (ForgeBlockStateV1). Its keys are perspectives
+     * ({@code thirdperson_righthand} ..., and the older {@code thirdperson}/{@code firstperson}, whose left hand is the mirror image) and, at the
+     * top level, a base transform ({@code translation}, {@code rotation}, {@code scale}, {@code post-rotation}). Forge applied the base to the
+     * model itself and each perspective on top of it, and a perspective the file leaves out got the base alone (a large
+     * machine model: base scale 0.125, gui scale 1.5). A scale is a number or an array. Each section is the composed matrix, decomposed again.
+     */
+    static JsonObject forgeTransformDisplay(JsonObject transform) {
+        java.util.Map<String, org.joml.Matrix4f> views = new java.util.LinkedHashMap<>();
+        JsonObject base = new JsonObject();
+        for (var e : transform.entrySet()) {
+            String k = e.getKey();
+            switch (k) {
+                case "translation", "rotation", "scale", "post-rotation" -> base.add(k, e.getValue());
+                default -> {
+                    if (!e.getValue().isJsonObject()) continue;
+                    org.joml.Matrix4f m = trsr(e.getValue().getAsJsonObject());
+                    if (k.equals("thirdperson") || k.equals("firstperson")) {
+                        views.putIfAbsent(k + "_righthand", m);
+                        views.putIfAbsent(k + "_lefthand", new org.joml.Matrix4f().scaling(-1, 1, 1).mul(m).mul(new org.joml.Matrix4f().scaling(-1, 1, 1)));
+                    } else {
+                        views.put(k, m);
+                    }
+                }
+            }
+        }
+        boolean hasBase = base.size() > 0;
+        org.joml.Matrix4f b = hasBase ? trsr(base) : new org.joml.Matrix4f();
+        JsonObject display = new JsonObject();
+        for (String v : PERSPECTIVES) {
+            org.joml.Matrix4f m = views.get(v);
+            if (m == null && !hasBase) continue;
+            org.joml.Matrix4f all = new org.joml.Matrix4f(m == null ? new org.joml.Matrix4f() : m).mul(b);
+            display.add(v, displaySection(all));
+        }
+        for (var e : views.entrySet()) {
+            if (!display.has(e.getKey()) && !e.getKey().startsWith("thirdperson") && !e.getKey().startsWith("firstperson")) {
+                display.add(e.getKey(), displaySection(new org.joml.Matrix4f(e.getValue()).mul(b)));
+            }
+        }
+        return display;
+    }
+
+    /** A Forge TRSR object as a matrix: translation, then rotation, scale and post-rotation (all about the block centre). */
+    private static org.joml.Matrix4f trsr(JsonObject t) {
+        org.joml.Matrix4f m = new org.joml.Matrix4f();
+        if (t.has("translation") && t.get("translation").isJsonArray() && t.getAsJsonArray("translation").size() == 3) {
+            var a = t.getAsJsonArray("translation");
+            m.translate(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
+        }
+        m.rotate(rotation(t.get("rotation")));
+        if (t.has("scale")) {
+            JsonElement sc = t.get("scale");
+            if (sc.isJsonPrimitive()) {
+                float f = sc.getAsFloat();
+                m.scale(f);
+            } else if (sc.isJsonArray() && sc.getAsJsonArray().size() == 3) {
+                var a = sc.getAsJsonArray();
+                m.scale(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
+            }
+        }
+        m.rotate(rotation(t.get("post-rotation")));
+        return m;
+    }
+
+    /** A Forge rotation: a list of single-axis rotations in degrees, one such object, or a quaternion [x, y, z, w]. */
+    private static org.joml.Quaternionf rotation(JsonElement r) {
+        org.joml.Quaternionf q = new org.joml.Quaternionf();
+        if (r == null || r.isJsonNull()) return q;
+        if (r.isJsonArray() && r.getAsJsonArray().size() == 4 && r.getAsJsonArray().get(0).isJsonPrimitive()) {
+            var a = r.getAsJsonArray();
+            return q.set(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat(), a.get(3).getAsFloat()).normalize();
+        }
+        List<JsonElement> parts = new ArrayList<>();
+        if (r.isJsonArray()) r.getAsJsonArray().forEach(parts::add);
+        else parts.add(r);
+        for (JsonElement p : parts) {
+            if (!p.isJsonObject()) continue;
+            for (var axis : p.getAsJsonObject().entrySet()) {
+                if (!axis.getValue().isJsonPrimitive()) continue;
+                float rad = (float) Math.toRadians(axis.getValue().getAsDouble());
+                switch (axis.getKey()) {
+                    case "x" -> q.rotateX(rad);
+                    case "y" -> q.rotateY(rad);
+                    case "z" -> q.rotateZ(rad);
+                    default -> { }
+                }
+            }
+        }
+        return q;
+    }
+
+    /** One display section (rotation in XYZ degrees, translation in 1/16 block, scale) of a composed transform. */
+    private static JsonObject displaySection(org.joml.Matrix4f m) {
+        org.joml.Vector3f translation = m.getTranslation(new org.joml.Vector3f());
+        org.joml.Vector3f scale = m.getScale(new org.joml.Vector3f());
+        if (m.determinant() < 0) scale.x = -scale.x; // a mirrored view (the left hand of an older "thirdperson")
+        org.joml.Matrix3f rot = new org.joml.Matrix3f(m.get3x3(new org.joml.Matrix3f())).scale(1 / scale.x, 1 / scale.y, 1 / scale.z);
+        org.joml.Vector3f euler = rot.getNormalizedRotation(new org.joml.Quaternionf()).getEulerAnglesXYZ(new org.joml.Vector3f());
+        JsonObject d = new JsonObject();
+        com.google.gson.JsonArray ra = new com.google.gson.JsonArray(), ta = new com.google.gson.JsonArray(), sa = new com.google.gson.JsonArray();
+        for (float v : new float[] {euler.x, euler.y, euler.z}) ra.add(round(Math.toDegrees(v)));
+        for (float v : new float[] {translation.x, translation.y, translation.z}) ta.add(round(Math.max(-80, Math.min(80, v * 16))));
+        for (float v : new float[] {scale.x, scale.y, scale.z}) sa.add(round(Math.max(-4, Math.min(4, v))));
+        d.add("rotation", ra);
+        d.add("translation", ta);
+        d.add("scale", sa);
+        return d;
+    }
+
+    private static double round(double v) {
+        return Math.round(v * 10000) / 10000.0;
     }
 
     /** Forge 1.12's named item transforms (ForgeBlockStateV1): the display sections of vanilla's block, generated-item and handheld models. */
