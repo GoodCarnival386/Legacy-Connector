@@ -58,3 +58,8 @@ net/minecraft/world/level/levelgen/structure/NoiseAffectingStructureStart	org/ky
 net/minecraft/world/level/levelgen/feature/configurations/StructureFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeatureConfiguration1171	hand
 net/minecraft/world/level/levelgen/StructureSettings	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureSettings1171	hand
 net/minecraft/tags/SetTag	org/kylepitcock/legacyconnector/v1_17_1/migrate/SetTag1171	hand
+# mods' own decorators (1.16/1.17): run as the layer's placement modifier (Placements1171.ModDecorator)
+net/minecraft/world/level/levelgen/placement/DecorationContext	org/kylepitcock/legacyconnector/v1_17_1/world/DecorationContext1171	hand
+net/minecraft/world/level/levelgen/placement/SimpleFeatureDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/SimpleFeatureDecorator1171	hand
+net/minecraft/world/level/levelgen/placement/BaseHeightmapDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/BaseHeightmapDecorator1171	hand
+net/minecraft/world/level/levelgen/placement/TopSolidHeightMapDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/TopSolidHeightMapDecorator1171	hand

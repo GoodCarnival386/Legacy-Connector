@@ -29,6 +29,9 @@ public final class Registry1165 {
 
     /** Hooks the event into the layer's mod bus; {@code modIds} are the hosted Forge mods. */
     public static void install(IEventBus layerBus, Collection<String> modIds) {
+        // Forge 36 events NeoForge has no counterpart for, posted from NeoForge's (a listener registration does not initialize the event class)
+        UseHoeEvent1165.install();
+        TagsUpdated1165.install();
         layerBus.addListener((NewRegistryEvent e) -> {
             current = e;
             try {

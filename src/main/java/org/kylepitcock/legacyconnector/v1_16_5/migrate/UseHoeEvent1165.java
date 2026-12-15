@@ -12,12 +12,16 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * Forge 36's {@code UseHoeEvent} (removed in Forge 37: hoes till through {@code BlockToolModificationEvent}). Posted on the game bus when a player tills
  * for real (not a simulation), before the block answers, as Forge 36's {@code HoeItem.useOn} did through {@code ForgeEventFactory.onHoeUse}: cancelled,
  * the hoe does nothing; {@code ALLOW}, a mod tilled the block itself, so the hoe takes one point of damage and the block is not changed again.
- * Listeners are added when a mod first loads this class (a subscriber naming it).
+ * The bridge is installed with the layer's 1.20.1 runtime ({@code Registry1165.install}).
  */
 public class UseHoeEvent1165 extends PlayerEvent implements ICancellableEvent {
     private final UseOnContext context;
 
-    static {
+    private static boolean installed;
+
+    public static synchronized void install() {
+        if (installed) return;
+        installed = true;
         NeoForge.EVENT_BUS.addListener(UseHoeEvent1165::fromToolModification);
     }
 

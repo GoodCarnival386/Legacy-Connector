@@ -99,3 +99,8 @@ net/minecraft/world/item/Item	is	(Lorg/kylepitcock/legacyconnector/v1_17_1/migra
 net/minecraft/world/level/block/Block	is	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Z	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	blockIs	(Lnet/minecraft/world/level/block/Block;Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Z
 net/minecraft/world/item/Item	getTags	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	itemTags	(Lnet/minecraft/world/item/Item;)Ljava/util/Set;
 net/minecraft/world/level/block/Block	getTags	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	blockTags	(Lnet/minecraft/world/level/block/Block;)Ljava/util/Set;
+# 1.17 MushroomBlock(properties): 1.18 takes the huge mushroom's feature too; a mod's mushroom grew none in 1.17 (stage B's row turns the empty supplier into a key)
+net/minecraft/world/level/block/MushroomBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_17_1/world/Features1171.noHugeMushroom@0	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Supplier;)V
+net/minecraft/world/level/block/MushroomBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	0,org/kylepitcock/legacyconnector/v1_17_1/world/Features1171.noHugeMushroom@0	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Supplier;)V
+# 1.16/1.17 VanillaBiomes.theVoidBiome(): a biome made in code (1.18 made biomes data)
+net/minecraft/data/worldgen/biome/VanillaBiomes	theVoidBiome	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_17_1/world/Features1171	theVoidBiome

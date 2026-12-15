@@ -432,3 +432,5 @@ net/neoforged/neoforge/common/Tags$Items	STORAGE_BLOCKS_NETHERITE	Lorg/kylepitco
 net/neoforged/neoforge/common/Tags$Items	STORAGE_BLOCKS_QUARTZ	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171.forgeItemField
 net/neoforged/neoforge/common/Tags$Items	STORAGE_BLOCKS_REDSTONE	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171.forgeItemField
 net/neoforged/neoforge/common/Tags$Items	STRINGS	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171.forgeItemField
+# 1.18 dropped the barrier particle as a simple type
+net/minecraft/core/particles/ParticleTypes	BARRIER	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	org/kylepitcock/legacyconnector/v1_17_1/world/Features1171.barrierParticle

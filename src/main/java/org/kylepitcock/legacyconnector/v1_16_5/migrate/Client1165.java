@@ -17,6 +17,7 @@ public final class Client1165 {
     private Client1165() {}
 
     public static void install(IEventBus modBus) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.Tooltips1165.activate();
         modBus.addListener(Client1165::registerExtensions);
     }
 
