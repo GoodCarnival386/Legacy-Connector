@@ -198,7 +198,9 @@ public final class RecipeCompat {
     /** The client's own recipe manager (a mod's info book reads recipes on the render thread, before or without an integrated server being current). */
     private static final class ClientIds {
         static net.minecraft.resources.ResourceLocation find(net.minecraft.world.item.crafting.Recipe<?> recipe) {
-            net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            // no game instance yet (a mod asking while the client still loads)
+            net.minecraft.client.multiplayer.ClientLevel level = mc == null ? null : mc.level;
             if (level == null) return null;
             for (net.minecraft.world.item.crafting.RecipeHolder<?> h : level.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
             return null;

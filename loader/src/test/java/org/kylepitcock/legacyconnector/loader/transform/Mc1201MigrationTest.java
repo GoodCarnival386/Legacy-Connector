@@ -519,7 +519,7 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(1, apply(c).constructors);
         apply(sub);
 
-        MethodInsnNode factory = find(m, MIGRATE + "LegacyFallingBlock", "create");
+        MethodInsnNode factory = find(m, MIGRATE + "PlainBlocks1201", "falling");
         assertNotNull(factory);
         assertEquals("(L" + props + ";)L" + falling + ";", factory.desc);
         assertNotNull(find(init, falling, "<init>"), "the subclass's super call stays");

@@ -1580,7 +1580,7 @@ net/minecraft/world/entity/LivingEntity	getEquipmentSlotForItem	(Lnet/minecraft/
 # 1.20.1 BiomeSource.codec() / ChunkGenerator.codec() answered a Codec, 1.20.5 a MapCodec (a call of the old form, an @Invoker of it: EntityCompat)
 net/minecraft/world/level/biome/BiomeSource	codec	()Lcom/mojang/serialization/Codec;	EntityCompat	biomeSourceCodec	-
 net/minecraft/world/level/chunk/ChunkGenerator	codec	()Lcom/mojang/serialization/Codec;	EntityCompat	chunkGeneratorCodec	-
-net/minecraft/world/level/block/FallingBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	LegacyFallingBlock	create
+net/minecraft/world/level/block/FallingBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	falling
 java/lang/Class	getAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	ModAnnotationCompat	getAnnotation	(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
 java/lang/Class	getDeclaredAnnotation	(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	ModAnnotationCompat	getDeclaredAnnotation	(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
 java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isAnnotationPresent	(Ljava/lang/Class;Ljava/lang/Class;)Z
