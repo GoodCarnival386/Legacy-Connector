@@ -120,6 +120,16 @@ public final class Mc1201Hierarchy {
         return mod.containsKey(name);
     }
 
+    /**
+     * Whether a class of another legacy jar (a peer, nested jars included; not a game class) declares the member ({@code name+desc} for a method,
+     * {@code name:desc} for a field), or null when {@code owner} is no such peer.
+     */
+    public Boolean peerDeclares(String owner, String key, boolean method) {
+        var p = peers.get(owner);
+        if (p == null || mc().containsKey(owner)) return null;
+        return method ? p.methods.containsKey(key) : p.fields.containsKey(key);
+    }
+
     /** A non-final class of another mod jar (a peer, not a game class): a class of this jar may keep it as its super class. */
     public boolean isExtensiblePeer(String name) {
         var p = peers.get(name);

@@ -78,6 +78,30 @@ class SoftLink1201Test implements Opcodes {
     }
 
     @Test
+    void methodsInheritedFromAnotherLegacyJarLink() {
+        // GTCEu's GTRegistrate extends Registrate's AbstractRegistrate (a nested jar of the set): entry(...) is declared there
+        ClassNode base = cls("lib/AbstractReg", "java/lang/Object");
+        base.methods.add(new MethodNode(ACC_PUBLIC, "entry", "(Ljava/lang/String;)Ljava/lang/Object;", null, null));
+        ClassNode sub = cls("mod/GTReg", "lib/AbstractReg");
+        ClassNode c = cls("mod/User2", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "(Lmod/GTReg;)V", null, null);
+        c.methods.add(m);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("x"));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/GTReg", "entry", "(Ljava/lang/String;)Ljava/lang/Object;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/GTReg", "absent", "()V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        Mc1201Hierarchy h = new Mc1201Hierarchy().peers(java.util.Map.of(base.name, org.kylepitcock.legacyconnector.loader.shim.ClassInfo.of(base)));
+        h.add(sub);
+        h.add(c);
+        new SoftLink1201(List.of(sub, c), h).apply(c);
+        assertTrue(has(m, INVOKEVIRTUAL, "entry"), "the other jar declares it");
+        assertFalse(has(m, INVOKEVIRTUAL, "absent"), "neither declares it");
+    }
+
+    @Test
     void methodsTheJarsOwnMixinAddsToAGameClassLink() {
         // KubeJS style: a mixin on Sub implements the mod's interface, whose default method the mod calls on a Sub receiver
         ClassNode iface = cls("mod/core/SubKJS", "java/lang/Object");

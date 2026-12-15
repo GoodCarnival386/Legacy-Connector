@@ -226,6 +226,9 @@ public final class SoftLink1201 implements Opcodes {
             } else {
                 for (FieldNode f : n.fields) if ((f.name + ":" + f.desc).equals(key)) return Res.FOUND;
             }
+        } else if (hierarchy.peerDeclares(owner, key, method) != null) {
+            // a class of another legacy jar of the set (GTCEu's nested Registrate: AbstractRegistrate.entry): its own members, then its supertypes below
+            if (hierarchy.peerDeclares(owner, key, method)) return Res.FOUND;
         } else {
             McMembers1201.Members mm = McMembers1201.get(owner);
             if (mm == null && !mixinSupers.containsKey(owner) && !mixinMethods.containsKey(owner))
