@@ -164,7 +164,9 @@ final class Mixin1201 {
         if (targets.size() == 1) st.stringsMoved += ChatMixin1201.apply(node, targets.get(0));
         if (targets.size() == 1) {
             boolean stoodIn = false;
-            for (MethodNode m : node.methods) stoodIn |= standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
+            List<MethodNode> stoodInMethods = new ArrayList<>();
+            for (MethodNode m : node.methods) if (standInRemovedStaticMember(m, targets.get(0), node.name, st, t)) stoodInMethods.add(m);
+            stoodIn = !stoodInMethods.isEmpty();
             // a plain static method left in an accessor interface makes Mixin reject the whole class ("is invalid", BYG's WoodTypeAccess: its constructor
             // invoker stood in, its register invoker not): the other static invokers of public static methods 1.21.1 still has call them directly
             if (stoodIn) for (MethodNode m : node.methods) directStaticInvoker(m, targets.get(0), node.name, st);
@@ -176,6 +178,10 @@ final class Mixin1201 {
                 if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
                 return 1;
             }
+            // the interface keeps accessors Mixin applies (BYG's HoeItemAccess: its constructor invoker stood in, its TILLABLES accessors not): a plain static
+            // method next to them makes Mixin reject the class ("is not an interface", then "is invalid"), so the stood-in methods leave it; every call
+            // of them in the jar goes to the helper or to a bridge of the calling class already (redirectStandIns)
+            if (stoodIn && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) node.methods.removeAll(stoodInMethods);
         }
         if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) {
             boolean instanceStoodIn = false;
