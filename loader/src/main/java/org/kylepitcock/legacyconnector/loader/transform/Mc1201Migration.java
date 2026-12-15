@@ -1549,6 +1549,24 @@ public final class Mc1201Migration {
             if (rule.helper().startsWith("=args:")) call.name = rule.helper().substring("=args:".length());
             return;
         }
+        if (rule.helper().startsWith("=post:")) {
+            // "=post:Class.method": the call takes the new descriptor, and its new result goes through a static helper (new return type to Object) whose
+            // answer is cast to the old return type (1.21.1 trigger factories answer a Criterion where 1.20.1's answered the condition inside it)
+            String token = rule.helper().substring("=post:".length());
+            Type oldReturn = Type.getReturnType(call.desc);
+            if (!rule.helperName().equals("-")) call.name = rule.helperName();
+            call.desc = rule.helperDesc();
+            int dot = token.lastIndexOf('.');
+            String cls = token.substring(0, dot);
+            if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
+            InsnList after = new InsnList();
+            after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1),
+                    "(" + Type.getReturnType(call.desc).getDescriptor() + ")Ljava/lang/Object;", false));
+            after.add(new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
+            m.instructions.insert(call, after);
+            m.maxStack += 1;
+            return;
+        }
         if (rule.helper().startsWith("=ret:")) {
             returnAfter(m, call, rule.helper().substring("=ret:".length()));
             if (!rule.helperName().equals("-")) call.name = rule.helperName();

@@ -95,6 +95,21 @@ public final class Round6Compat {
         return criterion.triggerInstance();
     }
 
+    /**
+     * The {@code =post} helper of the trigger factory rows ({@code mc-calls.tsv}): a 1.21.1 factory's {@code Criterion} as the condition the 1.20.1 factory
+     * returned, its trigger remembered for {@link #newCriterion}.
+     */
+    public static Object conditionOf(net.minecraft.advancements.Criterion<?> criterion) {
+        return condition(criterion);
+    }
+
+    /** {@code ConsumeItemTrigger.TriggerInstance.usedItem(ItemPredicate)}: 1.21.1 only has the builder and item forms; the same condition, any player. */
+    public static net.minecraft.advancements.critereon.ConsumeItemTrigger.TriggerInstance usedItem(ItemPredicate item) {
+        var condition = new net.minecraft.advancements.critereon.ConsumeItemTrigger.TriggerInstance(Optional.empty(), Optional.ofNullable(item));
+        MADE_BY.put(condition, net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM);
+        return condition;
+    }
+
     /** {@code ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(location, tool)}: returned the condition in 1.20.1, a {@code Criterion} in 1.21.1. */
     public static net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance itemUsedOnBlock(
             net.minecraft.advancements.critereon.LocationPredicate.Builder location, ItemPredicate.Builder tool) {
