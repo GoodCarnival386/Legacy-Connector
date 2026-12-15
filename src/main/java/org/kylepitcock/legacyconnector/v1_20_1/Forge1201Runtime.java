@@ -48,6 +48,8 @@ public final class Forge1201Runtime {
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> LoadGuard1201.loadingDone());
         // Forge filled @ObjectHolder fields after each registry's event
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> ObjectHolders1201.inject());
+        // vanilla states a refused block override took over after its registration go back to the vanilla block
+        modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> legacyconnector.v1_20_1.ForgeApi1201.returnRefusedStates());
         // registries fire one after another for all mods: by a later registry's event the pot patterns of every mod are in
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.PotPatterns1201.fix());
         // Forge 1.18.2's RegistryEvent.Register<T> for jars hosted through forward stage B (before the deferred entries and holders of the same registry)
