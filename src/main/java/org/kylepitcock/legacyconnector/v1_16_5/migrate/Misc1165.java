@@ -643,4 +643,50 @@ public final class Misc1165 {
     public static int spawnDataWeight(net.minecraft.world.level.SpawnData data) {
         return 1;
     }
+
+    // ---- batch 10: found by the first 1.16.5 server run
+
+    /**
+     * 1.16 {@code IRecipeType.register("modid:name")}: the id as written ({@code new ResourceLocation(key)}); 1.21.1's {@code RecipeType.register} puts
+     * every name under {@code minecraft:}, so {@code "modid:name"} became an invalid {@code minecraft:modid:name}. Registered late like the layer's other
+     * vanilla registry writes; the type's {@code toString} is the key, as in 1.16.
+     */
+    public static <T extends net.minecraft.world.item.crafting.Recipe<?>> net.minecraft.world.item.crafting.RecipeType<T> recipeType(String key) {
+        net.minecraft.world.item.crafting.RecipeType<T> type = new net.minecraft.world.item.crafting.RecipeType<>() {
+            @Override
+            public String toString() {
+                return key;
+            }
+        };
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE,
+                net.minecraft.resources.ResourceLocation.parse(key), type);
+    }
+
+    /** Forge 36's {@code DyeColor.getTag()} (the item tag of the dye, {@code forge:dyes/<color>}): NeoForge's dye tag of that colour. */
+    public static org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171.Named<Item> dyeTag(DyeColor color) {
+        return new org.kylepitcock.legacyconnector.v1_17_1.migrate.NamedTag1171<>(color.getTag());
+    }
+
+    /** 1.16 {@code new ResourceLocation(String[] parts)} (a subclass's super call): an empty namespace is {@code minecraft}. */
+    public static String rlNamespace(String[] parts) {
+        return parts[0] == null || parts[0].isEmpty() ? "minecraft" : parts[0];
+    }
+
+    public static String rlPath(String[] parts) {
+        return parts[1];
+    }
+
+    /**
+     * {@code ForgeConfigSpec.Builder.comment(...)} with nothing but blank lines: Forge 36 wrote an empty comment, NeoForge refuses the option ("comprises
+     * entirely of blank lines/whitespace"). Such a comment is left out; any other goes on as written.
+     */
+    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String comment) {
+        return comment == null || comment.isBlank() ? builder : builder.comment(comment);
+    }
+
+    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String[] comment) {
+        if (comment == null) return builder;
+        for (String line : comment) if (line != null && !line.isBlank()) return builder.comment(comment);
+        return builder;
+    }
 }

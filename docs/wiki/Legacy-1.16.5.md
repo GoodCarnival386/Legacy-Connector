@@ -5,8 +5,9 @@ Forge 1.16.5 mods (Forge 36; 1.16.1 to 1.16.4 jars, Forge 32 to 35, come along) 
 C (1.19.2 to 1.20.1) and D (1.20.1 to NeoForge 1.21.1). There is no shim of its own. Measurements and the plan:
 [Legacy-1.16.5-Estimate](Legacy-1.16.5-Estimate.md), [the 1.16 to 1.19 plan](Legacy-1.16-1.19-Plan.md); this page says what is built.
 
-Status: plumbing, the name step and the first adapters of stage A1 are done. **Nothing has been played in a game client, and no 1.16.5 jar has been
-started on a server yet**: every number below is the offline link check.
+Status: plumbing, the name step and the first adapters of stage A1 are done. **Nothing has been played in a game client.** A dedicated server with
+the ATM 6 jars that link gets through mod discovery and constructs most of them, but does not finish starting yet ([Server runs](#server-runs)); the link
+numbers below are the offline check.
 
 ## How a jar is recognised
 
@@ -80,6 +81,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Forge 36 vertex pipeline (batch 9) | `IVertexConsumer`, `BakedQuadBuilder`, `VertexTransformer`, `TRSRTransformer` and `LightUtil` (removed in Forge 39) are stand-ins that keep Forge's element-by-element packing on the host's vertex formats; `BakedQuad.pipe(consumer)` feeds a quad through them. The host's block format has no padding element, so it has five elements where Forge 36's had six | `client/pipeline/*1165` |
 | Batch 9 calls | `ServerResources`/`DataPackRegistries` (`ServerResources1165`: recipes and advancements of the reload, the running server's resource manager), the world generation seed methods that answered the seed (`setBaseChunkSeed`, `setFeatureSeed`, `setLargeFeatureSeed`, `seedSlimeChunk`), `PerlinSimplexNoise` from an octave stream, `SpawnData` built, saved and read (one entry weighs 1; the spawner's next entry is writable), `getSlipperiness` (calls and overrides: `getFriction`), sounds built without a random, `ItemOverrides.resolve` (calls and overrides; seed 0), `addVertexData` (`putBulkData`), `TerrainParticle.init(pos)`, Forge's tooltip stack hooks (nothing to remember now) | `Misc1165`, `Render1165` |
 | Hand rows over generated ones | The loader let a generated class row override a hand row for the same 1.16 class; now the hand row wins. The 1.16 tickable block entity interface and the alpha state shard therefore become their stand-ins instead of 1.17's `TickingBlockEntity` and `ShaderStateShard` | `Mc1201Tables` |
+| Batch 10: tools | Forge 36 `ToolItem(damage, speed, tier, Set<Block>, props)`: the set becomes a generated block tag (`legacyconnector:forge36_digger_<n>`, read when the data pack is built), then the later stages' `DiggerItem` rows apply. Tool modification: `state.getToolModifiedState(world, pos, player, stack, toolType)` asks NeoForge's `getToolModifiedState(context, ability, false)` (event and block); a block's override is bridged from NeoForge's call (the context's parts, the ability's tool type); its super call answers Forge 36's default (axe strips, shovel makes paths, hoe tills grass, paths and dirt). `BlockToolInteractEvent.getToolType()`, `isToolEffective` through `IForgeBlockState` and `ForgeHooks.isToolEffective(world, pos, stack)` | `Harvest1165` |
+| Batch 10: tooltip post events | Forge 36's `RenderTooltipEvent.PostBackground`/`PostText` (NeoForge has no post event): posted at the end of `GuiGraphics.renderTooltipInternal` (mixin `GuiGraphicsTooltipPost1165Mixin`), with the box measured as vanilla measured it after NeoForge's `Pre` (position, font), at the tooltip's depth. Inactive until a mod loads one of the classes | `v1_16_5/client/Tooltips1165` |
+| Batch 10: from the server runs | `mods.toml` versions FML 4 refuses (`v1.1`, an unexpanded `${version}`; it wants a leading digit: the manifest's version, a dropped `v`, else a `0-` prefix), `IRecipeType.register("modid:name")` (1.21.1 put it under `minecraft:`), `Util.ioPool()`, `DyeColor.getTag()`, `ForgeTagHandler` (`ForgeTagHandler1165`; defaults of optional tags are not added), `UseHoeEvent` (`UseHoeEvent1165`, posted from NeoForge's tool modification event for a player's real tilling: cancelled, nothing happens; `ALLOW`, the hoe takes a point of damage and the block is left to the mod), `ResourceLocation`'s 1.16 fields and `String[]` super call for a subclass, config comments of blank lines only (left out), `ModConfig(type, ForgeConfigSpec, ...)`, `ForgeRegistries.LOOT_MODIFIER_SERIALIZERS` read as a field (stage B's table) | `Forge1201Transformer.modVersion`, `Misc1165`, stand-ins |
+| Batch 10: two loader fixes | A mod's own static method was redirected by an ancestor's instance-method row of the same name and descriptor (a `VerifyError`); a method reference to a renamed method whose return type widened (`this::addButton`) now goes through a trampoline whose call is cast back | `Mc1201Migration` |
 | Saved data | `WorldSavedData(String)`: the name is kept beside the object (`set(data)` stores under it); `computeIfAbsent(Supplier, String)` and `get(Supplier, String)` call the mod's own `load(CompoundTag)` through 1.21.1's `SavedData.Factory` | `Saved1165` |
 | Menus and slots | `AbstractContainerMenu.clicked` and `Slot.onTake` returned a stack until 1.17: calls get it from a helper, a mod's override answers the new void method (bridge), and a `super` call keeps the call and pushes the old value after it (`=ret:` rows) | `Misc1165`, `mc-bridges.tsv` |
 | Model loader | Forge 37 renamed `ModelLoader` to `ForgeModelBakery` | `forge-classes.tsv` |
@@ -88,6 +93,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 ## Known limits
 
 - A mod's own override of `Entity.remove()` is no longer called: 1.17 replaced it with `remove(RemovalReason)`.
+- Tooltip post events: both come after the text (Forge 36 posted `PostBackground` before it, so what a mod draws there now covers the text); the lines are
+  the text given to `renderTooltip`/`renderComponentTooltip` (empty for a tooltip passed as split character sequences or as components only).
+- A digger's block set makes those blocks correct for drops with the item (1.21.1's tool rule), where Forge 36 left drops to the tier and tool type.
+- A block's tool modification override is asked for NeoForge's simulated questions too, and gets a null tool type for abilities 1.16 did not have.
 - An item with several tool types gets one `Tool` component; blocks above its best harvest level are denied for all of them.
 - `@CapabilityInject` is filled when the class initializes, not when the capability is registered; a capability of an installed mod is there from the start.
 - Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; if NeoForge has already built the renderers by then,
@@ -127,10 +136,22 @@ survey indexes FML when the FML loader jar is among the targets (it used to coun
 | Batch 7 (Forge tag constants, cauldrons, profiles, menus, smaller calls) | 55 | 36 | **91 of 349 (26.1%)** |
 | Batch 8 (HUD element events, models built in code, weighted random, set tags, renamed classes) | 60 | 38 | **98 of 349 (28.1%)** |
 | Batch 9 (Forge 36 vertex pipeline, server resources, world generation seeds, spawner data, sounds, hand class rows) | 61 | 40 | **101 of 349 (28.9%)** |
+| Batch 10 (tools and tool modification, tooltip post events, `addButton` references, fixes from the first server runs; 2030 symbols left, 2045 before) | 61 | 40 | **101 of 349 (28.9%)** |
+
+## Server runs
+
+First runtime signal (2026-12-15, not a client): a dedicated server (`runServerSubTest`, own run folder and port, fresh world and config) with the 101
+ATM 6 jars that link and the 32 jars they require (133). Each run is a fresh folder: the quarantine leaves a mod that failed out of the next launch.
+
+| Run | Stops at | What failed, by cause |
+|---|---|---|
+| 1 | mod discovery | 6 `mods.toml` versions FML 4 refuses (fixed) |
+| 2 | mod construction, 14 mods | recipe type ids (3 mods), a static-method redirect `VerifyError` (Botania), loot modifier serializer field (2), `Util.ioPool`, `DyeColor.getTag`, `ForgeTagHandler`, a blank config comment (AE2), `UseHoeEvent` (CoFH Core), `ResourceLocation` fields (ValkyrieLib), world generation decorators (A2), a mod's own registry by class (Blood Magic) |
+| 3 to 5 | mod construction, 8 mods | each failing mod's next gap: Silent Gear (Forge's internal network handshake), Botania (`ForgeWorldType`), KubeJS (a `Material` field), RFTools Base (`SimpleFeatureDecorator`, A2 world generation), Ars Nouveau (1.16 tree configuration builder), Blood Magic (its own registry asked for by class before `makeRegistry(name)` names it), Integrated Dynamics (a particle that is null), Mekanism (its `ModConfig` subclass, fixed in run 5; then Forge 36's `TagsUpdatedEvent.VanillaTagTypes`) |
 
 ## Testing
 
 - Unit tests: `Mc1165JarsTest` (recognition), `Stage1165TablesTest` (rows parse, every helper row names a static helper method of the descriptor
   the rewrite calls), `Mc1201TablesAuditTest` (stand-in super classes).
 - Jars in `mods/1.16.5/` (or anywhere in `mods/`, recognised by their `mods.toml`). Test jars are user-supplied and gitignored; never commit them.
-- Nothing has been played in a game client, and no server run has been made with 1.16.5 jars yet.
+- Server runs: see [Server runs](#server-runs). Nothing has been played in a game client.

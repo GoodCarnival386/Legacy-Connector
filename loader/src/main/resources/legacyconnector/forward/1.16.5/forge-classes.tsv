@@ -165,3 +165,10 @@ net/minecraftforge/client/model/pipeline/BakedQuadBuilder	org/kylepitcock/legacy
 net/minecraftforge/client/model/pipeline/LightUtil	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/LightUtil1165	hand
 net/minecraftforge/client/model/pipeline/VertexTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexTransformer1165	hand
 net/minecraftforge/client/model/pipeline/TRSRTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/TRSRTransformer1165	hand
+# batch 10 (first 1.16.5 server run): classes Forge 37 removed
+net/minecraftforge/common/ForgeTagHandler	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeTagHandler1165	hand
+net/minecraftforge/event/entity/player/UseHoeEvent	org/kylepitcock/legacyconnector/v1_16_5/migrate/UseHoeEvent1165	hand
+# Forge 36's tooltip post events (NeoForge has none): posted by the layer at the end of the tooltip's drawing (v1_16_5/client/Tooltips1165)
+net/minecraftforge/client/event/RenderTooltipEvent$Post	org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPost1165	hand
+net/minecraftforge/client/event/RenderTooltipEvent$PostText	org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPostText1165	hand
+net/minecraftforge/client/event/RenderTooltipEvent$PostBackground	org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPostBackground1165	hand

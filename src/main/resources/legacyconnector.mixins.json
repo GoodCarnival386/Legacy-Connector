@@ -320,6 +320,7 @@
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
     "GuiGraphicsHudMeasureMixin",
+    "GuiGraphicsTooltipPost1165Mixin",
     "CameraHook1122r8AMixin",
     "GameRendererHook1122r8AMixin",
     "ItemRendererGlintHook1122r8AMixin",
