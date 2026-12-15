@@ -42,3 +42,5 @@ net/minecraft/world/level/block/GrassPathBlock	net/minecraft/world/level/block/D
 net/minecraft/server/ServerResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	hand
 # batch 11: 1.16 DEPTH_AVERAGE's configuration (Mojang's spelling), placed as a triangle by FeatureDecorator1171
 net/minecraft/world/level/levelgen/placement/DepthAverageConfigation	org/kylepitcock/legacyconnector/v1_16_5/migrate/DepthAverageConfiguration1165	hand
+# 1.16 surface builders (1.18 made the surface a rule of the dimension): ConfiguredSurfaceBuilder1165
+net/minecraft/world/level/levelgen/surfacebuilders/ConfiguredSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165	hand
