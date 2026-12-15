@@ -810,7 +810,10 @@ public final class ForgeApi1201 {
                 if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
             }
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
-            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
+            // a host registry of map codecs (1.20.1 held codecs) takes the map codec; a registry a translated mod made for its own codecs keeps the
+            // codec it registered, which the mod's codecs look up by identity (registry.byNameCodec() of a dispatch codec)
+            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m && !ownRegistryOfTranslatedMod(register.getRegistryKey())
+                    ? m.codec() : unregistered(register.getRegistryKey().location(), value);
         });
         DeferredHolder holder = register.register(name, entry);
         return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
@@ -880,6 +883,17 @@ public final class ForgeApi1201 {
     }
 
     /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
+    /** A registry made by a translated legacy mod (its namespace is that mod's id): it holds what the mod registers, unchanged. */
+    static boolean ownRegistryOfTranslatedMod(net.minecraft.resources.ResourceKey<?> registryKey) {
+        String ns = registryKey.location().getNamespace();
+        if (ns.equals("minecraft") || ns.equals("neoforge")) return false;
+        try {
+            return org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(ns);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     private static boolean mapCodecRegistry(net.minecraft.resources.ResourceKey<?> key) {
         return key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
                 || key.equals(net.minecraft.core.registries.Registries.CHUNK_GENERATOR)
