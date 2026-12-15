@@ -29,6 +29,11 @@ import net.minecraft.util.ExtraCodecs;
  * Writing the data writes nothing for the field, as before. Row: forward/1.19.2/mc-calls.tsv.
  */
 public final class RegistryOps1192 {
+    /** 1.19.2 {@code RegistryOps.create(ops, registryAccess)}: 1.19.3 takes a {@code HolderLookup.Provider}, which a registry access is. */
+    public static <T> net.minecraft.resources.RegistryOps<T> create(com.mojang.serialization.DynamicOps<T> ops, net.minecraft.core.RegistryAccess access) {
+        return net.minecraft.resources.RegistryOps.create(ops, (net.minecraft.core.HolderLookup.Provider) access);
+    }
+
     private RegistryOps1192() {}
 
     public static <E> MapCodec<Registry<E>> retrieveRegistry(ResourceKey<? extends Registry<? extends E>> key) {
