@@ -1386,6 +1386,15 @@ public final class Mc1201Migration {
         m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, old));
     }
 
+    /**
+     * The in-place rewrite of one call by a {@code =} row ({@code =args}, {@code =swap}, {@code =pop}, ...), exactly as {@code rewriteBody} applies it, for code
+     * generated after the class was migrated (a constructor invoker stood in by {@code Mixin1201}). {@code =args} spills to fresh locals from
+     * {@code m.maxLocals} and raises it; the caller sets {@code maxStack}.
+     */
+    static void rewriteInPlace(MethodNode m, MethodInsnNode call, Call rule) {
+        inPlace(m, call, rule);
+    }
+
     private static void inPlace(MethodNode m, MethodInsnNode call, Call rule) {
         if (rule.helper().equals("=args") || rule.helper().startsWith("=args:")) {
             rewriteArgs(m, call, rule);

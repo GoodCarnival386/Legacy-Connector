@@ -787,6 +787,14 @@ public final class MiscCompat {
         return builder.build().fixer();
     }
 
+    /**
+     * {@code DataFixerBuilder.buildOptimized(Executor)} (Datafixer Upper 5, Minecraft 1.19.2 and older): 8 builds a result and optimises only the type
+     * references named. The fixer works unoptimised (its rules are built on first use), so it is returned as built.
+     */
+    public static com.mojang.datafixers.DataFixer buildOptimized(com.mojang.datafixers.DataFixerBuilder builder, java.util.concurrent.Executor executor) {
+        return builder.build().fixer();
+    }
+
     /** Minecraft 1.20.1's data version. */
     static final int DATA_VERSION_1201 = 3465;
 
