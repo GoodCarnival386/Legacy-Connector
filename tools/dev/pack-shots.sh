@@ -12,7 +12,7 @@
 #   - the shots wait for the world to be loaded and drawn (legacyconnector.shotPace=ready), not for fixed tick counts; PACE=fixed restores them.
 #
 # Env (defaults in brackets): PACK (required), NAME [pack folder name], MC [] (put top-level non-NeoForge jars into mods/<MC>/, e.g. 1.20.1),
-# CONFIG [] (another config folder; the pack's config/, defaultconfigs/, kubejs/ are copied anyway), BLOCKS [6] ITEMS [6] STANDS [6] (per mod; STANDS=0 leaves the armor stand shots out), MODS [] (comma list of mod ids), SKIP [] (shotSkip), TOUR [0], RD [4],
+# CONFIG [] (another config folder; the pack's config/, defaultconfigs/, kubejs/ are copied anyway), BLOCKS [6] ITEMS [6] STANDS [6] (per mod; STANDS=0 leaves the armor stand shots out), MODS [] (comma list of mod ids), SKIP [] (shotSkip), SKIP_BLOCKS [] (shotSkipBlocks: mods whose block showcase is left out), TOUR [0], RD [4],
 # WORLD [minecraft:flat], SEED [20241022], SCENARIO [full], PACE [ready], WIDTH/HEIGHT [640x360], HEAP [10G], NOPERF [] (no performance mods),
 # PERFMODS [run-perfmods], JAVA [] (java executable for the client, default the captured one), JVM_EXTRA [] (more JVM arguments, e.g. -XX:StartFlightRecording=...), STALL [600] (s without log growth before the
 # game is stopped), MAXRUN [7200] (s), FRESH_WORLD [] (1: a new world even if one is kept), BUILD [] (1: Gradle writes the launch command again).
@@ -95,6 +95,7 @@ props=(-Xmx"$HEAP" -Xms1G -XX:+UseG1GC
   -Dlegacyconnector.shotLoadWorld="$world" -Dlegacyconnector.sharedCache="$sc")
 [ -n "${MODS:-}" ] && props+=(-Dlegacyconnector.shotMods="$MODS")
 [ -n "${SKIP:-}" ] && props+=(-Dlegacyconnector.shotSkip="$SKIP")
+[ -n "${SKIP_BLOCKS:-}" ] && props+=(-Dlegacyconnector.shotSkipBlocks="$SKIP_BLOCKS")
 # shellcheck disable=SC2206
 [ -n "${JVM_EXTRA:-}" ] && props+=($JVM_EXTRA)
 mapfile -t base < <(tr -d '\r' < "$LAUNCH")
