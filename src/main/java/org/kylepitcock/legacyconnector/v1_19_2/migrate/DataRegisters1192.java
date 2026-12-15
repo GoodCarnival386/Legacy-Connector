@@ -33,7 +33,9 @@ public final class DataRegisters1192 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredHolder register(DeferredRegister register, String name, Supplier supplier) {
         ResourceKey<? extends Registry<?>> registryKey = register.getRegistryKey();
-        if (!BuiltinRegistries1192.isStandInKey(registryKey)) return legacyconnector.v1_20_1.ForgeApi1201.drRegister(register, name, supplier);
+        if (!BuiltinRegistries1192.isStandInKey(registryKey) && !forgeDataRegistry(registryKey)) {
+            return legacyconnector.v1_20_1.ForgeApi1201.drRegister(register, name, supplier);
+        }
         ResourceKey key = ResourceKey.create((ResourceKey) registryKey, ResourceLocation.fromNamespaceAndPath(register.getNamespace(), name));
         DataHolder holder = new DataHolder(key, supplier);
         synchronized (PENDING) {
@@ -43,19 +45,41 @@ public final class DataRegisters1192 {
         return holder;
     }
 
+    /**
+     * Forge 1.19.2's own data pack registries (biome and structure modifiers): a deferred register on them gave built-in entries, which Forge copied
+     * into each world's registry ({@code DeferredRegister.create(ForgeRegistries.Keys.BIOME_MODIFIERS, modid)}, a mod's ore biome modifiers). NeoForge
+     * fires no {@code RegisterEvent} for a data pack registry, so the entries become files of the layer's data pack instead
+     * ({@link WorldgenData1192#other}).
+     */
+    static boolean forgeDataRegistry(ResourceKey<?> key) {
+        return key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.BIOME_MODIFIERS)
+                || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.STRUCTURE_MODIFIERS);
+    }
+
     /** Makes the entries no mod asked for yet (common setup: every mod's registration has run). */
     public static void install(IEventBus layerBus) {
         layerBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> flush());
     }
 
+    /**
+     * Makes every pending entry, one registry at a time in the order of 1.19.2's registry events ({@link BuiltinRegistries1192#order}: configured
+     * features before the placed features that carry them, those before the biomes), each registry's entries in their registration order. A mod
+     * whose class registers its biomes before its features (the biome deferred register first in the static initializer) had them made in that
+     * order on Forge too, since each register was filled at its own registry's event; made in plain registration order, the biome read its placed
+     * features before any existed. A supplier still reads another entry by key or holder at any time, which makes that one first.
+     */
     static void flush() {
         List<DataHolder<?, ?>> all;
         synchronized (PENDING) {
             all = new ArrayList<>(PENDING);
             PENDING.clear();
-            BY_KEY.clear();
         }
+        all.sort(java.util.Comparator.comparingInt(h -> BuiltinRegistries1192.order(h.getKey().registryKey())));
+        // the keys stay known while the entries are made: a supplier that looks another pending entry up by key makes it on the spot
         for (DataHolder<?, ?> h : all) h.resolve(true);
+        synchronized (PENDING) {
+            for (DataHolder<?, ?> h : all) BY_KEY.remove(h.getKey(), h);
+        }
     }
 
     /**
@@ -107,8 +131,14 @@ public final class DataRegisters1192 {
             try {
                 T value = supplier.get();
                 if (value == null) throw new NullPointerException("the supplier returned null");
-                Registry<R> standIn = BuiltinRegistries1192.standIn(key.registryKey());
-                made = BuiltinRegistries1192.register(standIn, key, (R) value);
+                if (BuiltinRegistries1192.isStandInKey(key.registryKey())) {
+                    Registry<R> standIn = BuiltinRegistries1192.standIn(key.registryKey());
+                    made = BuiltinRegistries1192.register(standIn, key, (R) value);
+                } else {
+                    // a data pack registry without a stand-in (biome modifiers): a file of the layer's data pack; the code keeps the object
+                    WorldgenData1192.other(key.registryKey(), key.location(), value);
+                    made = Holder.direct((R) value);
+                }
             } catch (RuntimeException | LinkageError e) {
                 if (!last && notYet(e)) {
                     LOG.debug("Legacy Connector: the {} entry {} waits for common setup: {}", key.registry(), key.location(), e.toString());

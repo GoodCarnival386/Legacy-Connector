@@ -1613,10 +1613,12 @@ com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/Strin
 # 1.19.3 to 1.20.4 ExtraCodecs.strictOptionalField: the strict optional field is DFU 7's optionalFieldOf (Round10Compat)
 net/minecraft/util/ExtraCodecs	strictOptionalField	(Lcom/mojang/serialization/Codec;Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	Round10Compat	strictOptionalField	-
 net/minecraft/util/ExtraCodecs	strictOptionalField	(Lcom/mojang/serialization/Codec;Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	Round10Compat	strictOptionalField	-
-# Advancement.criteria / requirements read directly (an access-transformed field; Advancement is the record AdvancementHolder.value() now): read only,
-# a write stays dropped (the record cannot change; AdvancementCompat)
+# Advancement.criteria / requirements read and written directly (an access-transformed field; Advancement is the record AdvancementHolder.value() now):
+# a write replaces the record's component in place (mixin AdvancementFieldsAccess), seen by the manager's tree and players' progress (AdvancementCompat)
 net/minecraft/advancements/AdvancementHolder	$get$criteria	()Ljava/util/Map;	AdvancementCompat	getCriteria
 net/minecraft/advancements/AdvancementHolder	$get$requirements	()[[Ljava/lang/String;	AdvancementCompat	getRequirements
+net/minecraft/advancements/AdvancementHolder	$set$criteria	(Ljava/util/Map;)V	AdvancementCompat	setCriteria
+net/minecraft/advancements/AdvancementHolder	$set$requirements	([[Ljava/lang/String;)V	AdvancementCompat	setRequirements
 # Legacy mods must not terminate the JVM via System.exit / Runtime.exit / Runtime.halt (same guard as JavaCompatRedirects for 1.7.10/1.12.2)
 java/lang/System	exit	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	exit	-
 java/lang/Runtime	exit	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	exit	-
