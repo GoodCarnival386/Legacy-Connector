@@ -40,7 +40,7 @@ body:
     id: legacy-version
     attributes:
       label: Legacy Minecraft version of the mod
-      description: "Beta: 1.7.10, 1.12.2 and 1.6.4. Alpha: 1.5.2, 1.4.7, 1.2.5, 1.7.2, 1.11.2, Forge 1.16.5 to 1.20.1 and Beta 1.7.3. Not supported yet: 1.8 to 1.10.2 (choose Other)."
+      description: "Beta: 1.7.10 (includes 1.7.2), 1.12.2 and 1.6.4. Alpha: 1.5.2, 1.4.7, 1.2.5, 1.11.2, Forge 1.16.5 to 1.20.1 and Beta 1.7.3. Not supported yet: 1.8 to 1.10.2 (choose Other)."
       options:
         - "1.7.10"
         - "1.12.2"
@@ -55,7 +55,6 @@ body:
         - "1.16.5 (alpha)"
         - "1.11.2 (alpha)"
         - "1.2.5 (experimental, opt-in)"
-        - "1.7.2 (alpha)"
         - "Beta 1.7.3 (alpha, ModLoader)"
         - "Other (1.8 - 1.10.2 are not supported)"
     validations:

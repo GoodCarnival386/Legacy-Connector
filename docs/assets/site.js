@@ -16,7 +16,8 @@
   function counted(s) { return EXTRA.indexOf(s) < 0; }
   // legacy Minecraft versions with a tab: supported ones first, planned ones greyed out until they have data
   var SUPPORTED = ["1.7.10", "1.12.2"];
-  var PLANNED = ["1.6.4", "1.5.2", "1.4.7", "1.2.5", "1.7.2", "1.11.2", "b1.7.3", "1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5"]; // roadmap order (docs/wiki/Version-Roadmap.md)
+  var PLANNED = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.11.2", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "b1.7.3"];
+  var VERSION_ORDER = SUPPORTED.concat(PLANNED);
   // Plain-language result categories of the automated check (probe.py "kind"). "unresolved" is the older, unsplit cause of runs made before the split.
   var KINDS = [
     { key: "links", label: "Ready to test", color: "var(--links)", hint: "translates, and nothing it needs is missing" },
@@ -59,7 +60,7 @@
   function safeLink(url) { return /^https?:\/\//i.test(url || "") ? url : ""; }
   // option labels of the "legacy-version" dropdown of .github/ISSUE_TEMPLATE/compatibility_report.yml (GitHub prefills a dropdown from a matching label)
   var FORM_VERSION = { "1.7.10": "1.7.10", "1.12.2": "1.12.2", "1.6.4": "1.6.4 (in development)", "1.5.2": "1.5.2 (planned)", "1.4.7": "1.4.7 (planned)", "1.20.1": "1.20.1 (Forge)",
-    "1.19.2": "1.19.2 (alpha)", "1.18.2": "1.18.2 (alpha)", "1.17.1": "1.17.1 (alpha)", "1.16.5": "1.16.5 (alpha)", "1.11.2": "1.11.2 (alpha)", "1.2.5": "1.2.5 (experimental, opt-in)", "1.7.2": "1.7.2 (alpha)", "b1.7.3": "Beta 1.7.3 (alpha, ModLoader)" };
+    "1.19.2": "1.19.2 (alpha)", "1.18.2": "1.18.2 (alpha)", "1.17.1": "1.17.1 (alpha)", "1.16.5": "1.16.5 (alpha)", "1.11.2": "1.11.2 (alpha)", "1.2.5": "1.2.5 (experimental, opt-in)", "b1.7.3": "Beta 1.7.3 (alpha, ModLoader)" };
   function reportUrl(name, mc) {
     var u = "https://github.com/" + REPO + "/issues/new?template=compatibility_report.yml";
     if (name) u += "&mod=" + encodeURIComponent(name) + "&title=" + encodeURIComponent("[Compat] " + name + (mc ? " (" + mc + ")" : ""));
@@ -70,6 +71,7 @@
   // "1.8 - 1.12.2" or "1.7.10 (forge)" -> the version a report is filed under; unknown text stays empty
   function mcOf(s) {
     s = String(s || "");
+    if (s.indexOf("1.7.2") >= 0) return "1.7.10";
     var known = SUPPORTED.concat(PLANNED);
     for (var i = 0; i < known.length; i++) if (s.indexOf(known[i]) >= 0) return known[i];
     return "";
@@ -79,6 +81,11 @@
     var x = a.split("."), y = b.split(".");
     for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; }
     return 0;
+  }
+  function byDisplayOrder(a, b) {
+    var ia = VERSION_ORDER.indexOf(a), ib = VERSION_ORDER.indexOf(b);
+    if (ia >= 0 || ib >= 0) return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+    return byVersion(b, a);
   }
   // "native" and "engine" are in none of these: the counts of a run are of the mods the layer has to handle
   function total(c) { return (c.links || 0) + (c.soft || 0) + (c.stubs || 0) + missingCount(c) + (c.obsolete || 0); }
@@ -240,7 +247,7 @@
     return srcs.indexOf(want) >= 0 ? want : srcs[0];
   }
   function runsOf(mc) { return runsOfSource(mc, sourceFor(mc)); }
-  function probeVersions() { return Array.from(new Set(state.runs.map(function (r) { return r.mc; }))).sort(byVersion); }
+  function probeVersions() { return Array.from(new Set(state.runs.map(function (r) { return r.mc; }))).sort(byDisplayOrder); }
 
   // ---------- routing ----------
   // Routes (hash): #/ (search; filters in the query: #/?q=thaum&mc=1.7.10&s=works), #/mod/<mc>/<name>, #/automated[/<mc>],
@@ -409,7 +416,7 @@
   }
 
   // ---------- search view (the landing page) ----------
-  var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Alpha", "1.4.7": "Alpha", "1.2.5": "Alpha", "1.7.2": "Alpha", "1.11.2": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha", "1.19.2": "Alpha", "1.18.2": "Alpha", "1.17.1": "Alpha", "1.16.5": "Alpha" };
+  var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Alpha", "1.4.7": "Alpha", "1.2.5": "Alpha", "1.11.2": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha", "1.19.2": "Alpha", "1.18.2": "Alpha", "1.17.1": "Alpha", "1.16.5": "Alpha" };
   var WHO = { community: "Player report", maintainer: "Maintainer", client: "In-game test", corpus: "Startup test", probe: "Automated check" };
   var STATUS_HINT = { works: "works in testing", partial: "some features broken", loads: "starts cleanly, play test pending", fails: "disabled at startup", crashes: "takes the game down",
                       native: "a native NeoForge 1.21.1 version exists; not rated", engine: "never hosted by design; not rated" };
@@ -524,8 +531,7 @@
     // with no search or rating filter the card counts the mods the layer has to handle; a search still counts every match, native and engine mods included
     facet.forEach(function (x) { if (hasQ || counted(x.m.status)) byMc[x.m.mc] = (byMc[x.m.mc] || 0) + 1; });
     Object.keys(nativeByMc).concat(Object.keys(engineByMc)).forEach(function (v) { if (!totalByMc[v]) totalByMc[v] = 0; });
-    var knownOthers = Object.keys(totalByMc).concat(Object.keys(VERSION_STAGE)).filter(function (v, i, arr) { return SUPPORTED.indexOf(v) < 0 && arr.indexOf(v) === i; }).sort(byVersion).reverse();
-    var versions = SUPPORTED.concat(knownOthers);
+    var versions = Object.keys(totalByMc).concat(Object.keys(VERSION_STAGE)).filter(function (v, i, arr) { return arr.indexOf(v) === i; }).sort(byDisplayOrder);
     versions = versions.filter(function (v) { return totalByMc[v] || nativeByMc[v] || engineByMc[v] || VERSION_STAGE[v]; });
     function card(id, title, stage, count, sub, bar) {
       var b = el("button", "vcard");
@@ -581,7 +587,7 @@
   function versionNote(host, mc) {
     if (!host) return;
     host.textContent = "";
-    host.hidden = mc !== "1.20.1" && mc !== "1.19.2" && mc !== "1.18.2" && mc !== "1.17.1" && mc !== "1.16.5" && mc !== "1.11.2" && mc !== "1.7.2" && mc !== "b1.7.3" && mc !== "1.2.5";
+    host.hidden = mc !== "1.20.1" && mc !== "1.19.2" && mc !== "1.18.2" && mc !== "1.17.1" && mc !== "1.16.5" && mc !== "1.11.2" && mc !== "b1.7.3" && mc !== "1.2.5";
     if (host.hidden) return;
     function p(parts) {
       var e = el("p");
@@ -597,10 +603,6 @@
     }
     if (mc === "1.11.2") {
       host.appendChild(p([b("Alpha (started), on by default. "), "Minecraft 1.11.2 Forge mods are translated through the 1.12.2 shim with 1.11.2 names, signatures and registration calls on top; put jars in ", code("mods/1.11.2/"), " (", code("versions.minecraft1112=false"), " turns it off). Offline-checked and server-tested only."]));
-      return;
-    }
-    if (mc === "1.7.2") {
-      host.appendChild(p([b("Alpha, on by default. "), "Minecraft 1.7.2 Forge mods run on the 1.7.10 shim with the few members 1.7.10 removed bridged; put jars in ", code("mods/1.7.2/"), " (or ", code("mods/1.7.10/"), "; ", code("versions.minecraft172=false"), " turns it off)."]));
       return;
     }
     if (mc === "1.19.2" || mc === "1.18.2" || mc === "1.17.1" || mc === "1.16.5") {
@@ -1022,7 +1024,7 @@
   // ---------- missing resources ----------
   // data/resources.json: {runs: {<mc>: {version, date, checked, mods: [{name, version, layer, mod, layerItems, modItems}]}}}; an item is
   // [kind (texture|model), where, what, missing reference]. "layer" = lost in translation, "mod" = missing in the mod's own jar too.
-  function resVersions() { return Object.keys(state.res).sort(byVersion); }
+  function resVersions() { return Object.keys(state.res).sort(byDisplayOrder); }
   function isVanillaRef(ref) { return ref.indexOf(":") < 0 || /^minecraft:/i.test(ref); }
 
   function renderResources() {
