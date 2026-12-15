@@ -17,6 +17,7 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -2230,6 +2231,23 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESPECIAL, call.getOpcode());
         assertEquals("(Lnet/minecraft/core/Holder;IIZZ)V", call.desc);
         assertNotNull(find(m, MIGRATE + "HolderCompat", "holder"));
+    }
+
+    /** An entity subclass writing and reading 1.20.1's maxUpStep field (made public by an access transformer) goes through the step height helpers. */
+    @Test
+    void maxUpStepFieldOfAnEntitySubclassGoesThroughTheStepHeightHelpers() {
+        ClassNode c = cls("test/MyMob", "net/minecraft/world/entity/PathfinderMob");
+        MethodNode m = method(c, ACC_PUBLIC, "step", "()F");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new LdcInsnNode(1.2f));
+        m.instructions.add(new FieldInsnNode(PUTFIELD, "test/MyMob", "maxUpStep", "F"));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, "test/MyMob", "maxUpStep", "F"));
+        m.instructions.add(new InsnNode(FRETURN));
+        apply(c);
+        assertNotNull(find(m, MIGRATE + "EntityCompat", "setMaxUpStep"));
+        assertNotNull(find(m, MIGRATE + "EntityCompat", "maxUpStep"));
+        for (var in : m.instructions) assertFalse(in instanceof FieldInsnNode f && f.name.equals("maxUpStep"), "field access left");
     }
 
     /** A codec subclass's DFU 6 super(name, codec) keeps its super call and gets DFU 8's strict lenient flag (false), as does a plain new. */
