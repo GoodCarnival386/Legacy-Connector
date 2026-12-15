@@ -47,6 +47,42 @@ public final class Biomes1192 {
         return BuiltinRegistries1192.referenceLookup(key);
     }
 
+    /**
+     * 1.19.2's {@code OverworldBiomes.biome(precipitation, temperature, downfall, spawns, generation, music)} (private, reached through an access
+     * widener or invoker): the plain overworld biome with vanilla's water and fog colours and the sky colour of its temperature. 1.19.4 replaced the
+     * precipitation with a flag and the method is private on 1.21.1, so it is built here the same way.
+     */
+    public static Biome overworldBiome(Biome.Precipitation precipitation, float temperature, float downfall, MobSpawnSettings.Builder spawns,
+            BiomeGenerationSettings.Builder generation, Music music) {
+        return overworldBiome(precipitation, temperature, downfall, 4159204, 329011, spawns, generation, music);
+    }
+
+    /** {@code OverworldBiomes.biome(precipitation, temperature, downfall, waterColor, waterFogColor, spawns, generation, music)} (1.19.2). */
+    public static Biome overworldBiome(Biome.Precipitation precipitation, float temperature, float downfall, int waterColor, int waterFogColor,
+            MobSpawnSettings.Builder spawns, BiomeGenerationSettings.Builder generation, Music music) {
+        return new Biome.BiomeBuilder()
+                .hasPrecipitation(precipitation != Biome.Precipitation.NONE)
+                .temperature(temperature)
+                .downfall(downfall)
+                .specialEffects(new net.minecraft.world.level.biome.BiomeSpecialEffects.Builder()
+                        .waterColor(waterColor)
+                        .waterFogColor(waterFogColor)
+                        .fogColor(12638463)
+                        .skyColor(skyColor(temperature))
+                        .ambientMoodSound(net.minecraft.world.level.biome.AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
+                        .backgroundMusic(music)
+                        .build())
+                .mobSpawnSettings(spawns.build())
+                .generationSettings(generation.build())
+                .build();
+    }
+
+    /** Vanilla's sky colour for a temperature ({@code OverworldBiomes.calculateSkyColor}, protected on 1.21.1). */
+    static int skyColor(float temperature) {
+        float f = net.minecraft.util.Mth.clamp(temperature / 3.0F, -1.0F, 1.0F);
+        return net.minecraft.util.Mth.hsvToRgb(0.62222224F - f * 0.05F, 0.5F + f * 0.1F, 1.0F);
+    }
+
     /** {@code OverworldBiomes.meadow()}: 1.20 made it {@code meadowOrCherryGrove(..., false)}. */
     public static Biome overworldMeadow() {
         return OverworldBiomes.meadowOrCherryGrove(placed(), carvers(), false);

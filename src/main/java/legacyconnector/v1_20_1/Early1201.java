@@ -74,7 +74,8 @@ public final class Early1201 {
         if (value != null && field.getName().equals("fluid") && field.getDeclaringClass().getName().equals(FLUID_STACK)
                 && field.getType().getName().equals(FLUID) && !field.getType().isInstance(value)) {
             value = holderValue(value);
-            // a delegate/holder not bound yet (written before the stack's setFluid): NeoForge's stack has the fluid alone, so keep what it has
+            // a holder not bound yet (a library's own Holder.Reference, bound to its fluid later, written before the stack's setFluid): Forge kept
+            // the delegate apart from the fluid; NeoForge's stack has the fluid alone, which the mod sets right after, so there is nothing to write
             if (value == null || !field.getType().isInstance(value)) return;
         }
         field.set(target, value);

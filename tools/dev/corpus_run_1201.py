@@ -1208,6 +1208,8 @@ def main():
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
     ap.add_argument("--native-builds", action="store_true", help="a mod of the set with an official NeoForge 1.21.1 build (by jar sha1, as for --include-native) runs as that build, downloaded from Modrinth into --native-dir with its required dependencies (logged in <native-dir>/downloads.tsv), where another mod depends on it")
+    ap.add_argument("--originals", action="store_true", help="only the jars of the jar dirs, as they are (a pack's own jars): no native 1.21.1 build of a libraries.tsv library, language provider or mod of the set is swapped in, and a mod with an official 1.21.1 build is tested too (implies --include-native; with --pack, no --native-builds)")
+    ap.add_argument("--with", dest="with_dirs", action="append", default=[], help="a folder of 1.21.1 jars every start carries as they are, in mods/ (the standard test-only jars: performance mods, C2ME); repeatable")
     ap.add_argument("--pack", action="store_true", help="whole-pack mode (implies --native-builds): every start also carries the native builds of all native mods of the set; with a large --batch this is one start of the whole pack, failed mods dropped per iteration")
     ap.add_argument("--shard", default="", help="i/n: measure only every n-th seed starting at i (0-based), so n runners in n worktrees share one corpus")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
@@ -1232,6 +1234,11 @@ def main():
     (out / "logs").mkdir(parents=True, exist_ok=True)
     ndir = pathlib.Path(a.native_dir) if a.native_dir else pathlib.Path(a.dirs[0]).resolve().parent / "test-mods-1201-native"
     libs = load_libs()
+    extra_jars = [j.resolve() for d in a.with_dirs for j in sorted(pathlib.Path(d).glob("*.jar"))]
+    if a.originals:   # the pack's own jars only: every library and language provider runs translated
+        libs = {}
+        LANG_NATIVES.clear()
+        a.include_native = True
 
     index = {}
     for d in a.dirs:
@@ -1298,6 +1305,7 @@ def main():
         if a.pack:   # --pack: every start carries every native build of the set, so a start looks like the whole pack
             for nl in native_of.values():
                 natives.update(dict.fromkeys(nl))
+        natives.update(dict.fromkeys(extra_jars))   # --with: the test-only 1.21.1 jars, in every start
         return list(jars), list(natives), missing
 
     if a.only:
@@ -1312,7 +1320,7 @@ def main():
     seeds = [p for p in seeds if not (a.skip_done and p.name in results and results[p.name].get("status") not in redo)]
     pending_notes = {}
     native_of = {}   # --native-builds: 1.20.1 jar -> its native 1.21.1 build (+ that build's required dependencies)
-    if a.pack:
+    if a.pack and not a.originals:
         a.native_builds = True
     if a.native_builds:   # every jar of the set, libraries of other jars included (a library with an official 1.21.1 build runs as that build)
         import sys

@@ -123,7 +123,7 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").info("Legacy Connector: registry {} of a side-by-side library copy is the native build's", name);
         return () -> {
             net.minecraft.core.Registry reg = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(name);
-            return reg == null ? null : new ForgeRegistryWrapper(reg);
+            return reg == null ? null : ForgeRegistryWrapper.of(reg);
         };
     }
 
@@ -1240,7 +1240,7 @@ public final class ForgeApi1201 {
         return holder.isBound() ? Stream.of(holder.get()) : Stream.empty();
     }
 
-    /** {@code RegisterEvent.getForgeRegistry()}. */
+    /** {@code RegisterEvent.getForgeRegistry()}: the same handle as the {@code ForgeRegistries} constant of that registry, as on Forge ({@code ==} works). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry registerEventForgeRegistry(RegisterEvent event) {
         Registry<?> registry = event.getRegistry();
@@ -1264,7 +1264,7 @@ public final class ForgeApi1201 {
             copy(nb, (net.neoforged.neoforge.registries.RegistryBuilder) b);
         });
         dropIfNeverRegistered(register, reg);
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /**
@@ -1394,7 +1394,7 @@ public final class ForgeApi1201 {
         if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(builder.mcc$name());
         if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /**
@@ -1417,10 +1417,10 @@ public final class ForgeApi1201 {
         return () -> new ForgeRegistryWrapper(key);
     }
 
-    /** A view of a vanilla registry as Forge's handle. */
+    /** A view of a vanilla registry as Forge's handle: the one handle of a game registry ({@link ForgeRegistryWrapper#of}, mods compare handles by identity). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry wrap(Registry<?> registry) {
-        return new ForgeRegistryWrapper((Registry) registry);
+        return ForgeRegistryWrapper.of((Registry) registry);
     }
 
     // ---- registry-aware saving ----------------------------------------------------------------------------------------------

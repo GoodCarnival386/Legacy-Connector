@@ -536,9 +536,24 @@ public final class Mc1201Migration {
         for (MethodNode m : node.methods) if (clientOnly(m)) marked = true;
         if (!marked || !reachesLayerType(node.name, h)) return;
         for (MethodNode m : node.methods) {
-            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m)) continue;
+            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m) || namesModClass(m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
+    }
+
+    /**
+     * Whether the signature of {@code m} names a class of the mod: it may be one of the mod's own client-only classes (an item's
+     * {@code @OnlyIn(CLIENT) CustomRenderer createItemRenderer()}), which the verifier loads with the class on a server. The methods the layer reads
+     * ({@code ArmorMaterial.getName}) take and return game and Java types only.
+     */
+    private static boolean namesModClass(MethodNode m, Mc1201Hierarchy h) {
+        java.util.List<Type> types = new java.util.ArrayList<>(java.util.Arrays.asList(Type.getArgumentTypes(m.desc)));
+        types.add(Type.getReturnType(m.desc));
+        for (Type t : types) {
+            while (t.getSort() == Type.ARRAY) t = t.getElementType();
+            if (t.getSort() == Type.OBJECT && h.isMod(t.getInternalName())) return true;
+        }
+        return false;
     }
 
     private static boolean clientOnly(MethodNode m) {
