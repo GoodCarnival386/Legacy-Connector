@@ -161,11 +161,21 @@ public final class WorldgenData1192 {
     private static JsonElement encodeConfigured(ResourceLocation id, ConfiguredFeature<?, ?> feature) {
         var result = encode(ConfiguredFeature.DIRECT_CODEC, feature);
         if (result.error().isPresent()) {
-            if (WARNED.add(id)) LOG.warn("1.19.2 configured feature {} registered in code cannot be written as data and is left out of the world registries: {}", id,
+            // placed features, biome modifiers and tree growers still name it: a feature that places nothing keeps the id bound (one unbound id
+            // stops the world registries from loading)
+            if (WARNED.add(id)) LOG.warn("1.19.2 configured feature {} registered in code cannot be written as data; it places nothing (a no-op stand-in keeps its id): {}", id,
                     result.error().get().message());
-            return null;
+            return noOp();
         }
         return result.result().orElse(null);
+    }
+
+    /** {@code minecraft:no_op}: a configured feature that places nothing. */
+    static JsonObject noOp() {
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "minecraft:no_op");
+        o.add("config", new JsonObject());
+        return o;
     }
 
     private static JsonElement encodePlaced(ResourceLocation id, PlacedFeature feature) {
