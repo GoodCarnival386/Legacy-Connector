@@ -781,7 +781,12 @@ def missing_in_native(lib_jar, native_jars, users, renames=None, handled=frozens
                             c = c[1:]   # a descriptor (Lpkg/Cls;): the class it names
                         if c in mine or c.rsplit("/", 1)[0] not in pkgs or c not in own or c in handled:
                             continue
-                        if renames.get(c, c) not in have:
+                        if "/client/" in c or n.find("/client/") >= 0:
+                            continue   # client code: a dedicated server never loads it (the layer leaves such a reference soft); a client test judges it
+                        to = renames.get(c, c)
+                        if to != c and to.startswith(("org/kylepitcock/", "legacyconnector/")):
+                            continue   # the table moves it onto a class of the layer (Architectury's EventBuses): the layer provides it
+                        if to not in have:
                             miss.add(c)
         except Exception:
             pass

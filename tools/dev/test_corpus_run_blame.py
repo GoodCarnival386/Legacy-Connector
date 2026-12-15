@@ -142,3 +142,5 @@ class DisplacingNativesTest(unittest.TestCase):
         user = jar("user.jar", {"u/Mod": b"\x01a/lib/Api\x01La/lib/Gone;\x01a/lib/Moved\x01u/Mod\x01java/lang/Object"})
         self.assertEqual({"user.jar": ["a/lib/Gone"]}, cr.missing_in_native(lib, [nat], [user], {"a/lib/Moved": "a/lib2/Moved"}))
         self.assertEqual({}, cr.missing_in_native(lib, [nat], [user], {"a/lib/Moved": "a/lib2/Moved"}, {"a/lib/Gone"}))
+        # a class the table moves onto a class of the layer is provided by the layer
+        self.assertEqual({}, cr.missing_in_native(lib, [nat], [user], {"a/lib/Moved": "a/lib2/Moved", "a/lib/Gone": "org/kylepitcock/legacyconnector/x/Gone"}))
