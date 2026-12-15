@@ -576,10 +576,12 @@ public final class Forge1201Transformer {
                     ClassNode node = new ClassNode();
                     reader.accept(new ClassRemapper(node, mapper), ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     if (!Mixin1201.isMixin(node)) continue;
-                    if (tables == null) tables = Mc1201Tables.get();
+                    // the chain of the jar being translated (stage C rows too for a 1.19.2 jar): its nested jars are translated from the same source
+                    if (tables == null) tables = tables();
                     Mixin1201.Stats scratch = new Mixin1201.Stats();
                     Mixin1201.foreignStandIns(node, tables, scratch);
                     st.standIns.putAll(scratch.standIns);
+                    st.ctorStandIns.putAll(scratch.ctorStandIns);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
                 }
@@ -883,8 +885,6 @@ public final class Forge1201Transformer {
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             viaCalls += shape.apply(node, hierarchy);
-            // 1.18.2 / 1.19.2: a resource pack class with the old getResource / getResources / getRootResource (after the call migration)
-            if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += PackResources1192Pass.apply(node);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
             viaCalls += GenericListenerType1201.apply(node);
             int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
@@ -1697,7 +1697,8 @@ public final class Forge1201Transformer {
                 if (cfg.get(list) instanceof JsonArray a) {
                     JsonArray kept = new JsonArray();
                     for (var m : a) {
-                        if (m.isJsonPrimitive() && accessorOnly(classes.get(pkg + m.getAsString().replace('.', '/') + ".class"))) kept.add(m);
+                        byte[] mixin = m.isJsonPrimitive() ? classes.get(pkg + m.getAsString().replace('.', '/') + ".class") : null;
+                        if (mixin != null && (accessorOnly(mixin) || targetsOnlyOwnClasses(mixin, classes))) kept.add(m);
                         else muted++;
                     }
                     cfg.add(list, kept);
@@ -1707,6 +1708,33 @@ public final class Forge1201Transformer {
             e.setValue(cfg.toString().getBytes(StandardCharsets.UTF_8));
         }
         return muted;
+    }
+
+    /**
+     * Whether every target of a mixin class is a class of the copy itself (Caelus's API mixin completes the copy's own {@code CaelusApi.getInstance}): it
+     * patches nothing of the game or of the native build, and without it the copy's own code is left unfinished.
+     */
+    static boolean targetsOnlyOwnClasses(byte[] bytes, Map<String, byte[]> classes) {
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+        List<String> targets = new java.util.ArrayList<>();
+        for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(node.visibleAnnotations, node.invisibleAnnotations)) {
+            if (list == null) continue;
+            for (org.objectweb.asm.tree.AnnotationNode an : list) {
+                if (!an.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;") || an.values == null) continue;
+                for (int i = 0; i + 1 < an.values.size(); i += 2) {
+                    Object v = an.values.get(i + 1);
+                    if (!(v instanceof List<?> l)) continue;
+                    for (Object t : l) {
+                        if (t instanceof org.objectweb.asm.Type type) targets.add(type.getInternalName());
+                        else if (t instanceof String name) targets.add(name.replace('.', '/'));
+                    }
+                }
+            }
+        }
+        if (targets.isEmpty()) return false;
+        for (String t : targets) if (!classes.containsKey(t + ".class")) return false;
+        return true;
     }
 
     private static final Set<String> ACCESSOR_ANNOTATIONS = Set.of("Lorg/spongepowered/asm/mixin/gen/Accessor;", "Lorg/spongepowered/asm/mixin/gen/Invoker;");

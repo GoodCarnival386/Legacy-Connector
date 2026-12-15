@@ -55,4 +55,97 @@ public final class Pools1192 {
         if (name == null) throw new IllegalStateException("Legacy Connector: a template pool without a 1.19.2 name cannot be registered by name");
         return BuiltinRegistries1192.register((Registry<StructureTemplatePool>) BuiltinRegistries1192.registry("TEMPLATE_POOL"), name, pool);
     }
+
+    // ---- registerOrOverride: a mod's elements added to a pool of the world ------------------------------------------------------------------------
+
+    /** Elements mods added to pools that are not their own, by pool: each element as data (its references by id) and its weight. */
+    private static final Map<ResourceKey<StructureTemplatePool>, List<Pair<com.google.gson.JsonElement, Integer>>> ADDITIONS = new java.util.LinkedHashMap<>();
+    private static final Map<StructureTemplatePool, Boolean> APPLIED = Collections.synchronizedMap(new WeakHashMap<>());
+    private static boolean listening;
+
+    /**
+     * {@code WritableRegistry.registerOrOverride(id, key, value, lifecycle)} (gone in 1.19.3). Into the built-in template pool registry, 1.19.2 mods used
+     * it to put a copy of a pool with their own elements added in place of the original (Immersive Engineering's village houses: read the pool, copy
+     * its elements, add the house, override). 1.21.1 pools are the world's data: the elements the copy has beyond what the registry held are added to
+     * the world's pool of that key when the server starts, beside the pool's own (the way 1.21.1 mods extend village pools); a pool of the mod's own
+     * (one it registered) is written again as data. Any other registry registers the value.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Holder<?> registerOrOverride(net.minecraft.core.WritableRegistry registry, java.util.OptionalInt id, ResourceKey key, Object value,
+            com.mojang.serialization.Lifecycle lifecycle) {
+        if (!(value instanceof StructureTemplatePool pool) || !registry.key().equals(Registries.TEMPLATE_POOL) || !BuiltinRegistries1192.isStandInKey(registry.key())) {
+            return BuiltinRegistries1192.register((Registry) registry, key, value);
+        }
+        Object existing = registry.get(key);
+        if (existing != null) return BuiltinRegistries1192.register((Registry) registry, key, value);
+        var ops = BuiltinRegistries1192.dataOps(com.mojang.serialization.JsonOps.INSTANCE);
+        int added = 0;
+        synchronized (ADDITIONS) {
+            List<Pair<com.google.gson.JsonElement, Integer>> list = ADDITIONS.computeIfAbsent((ResourceKey<StructureTemplatePool>) key, k -> new java.util.ArrayList<>());
+            for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) {
+                var json = StructurePoolElement.CODEC.encodeStart(ops, e.getFirst()).result();
+                if (json.isEmpty()) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").warn("1.19.2 template pool element {} of {} cannot be written as data; left out", e.getFirst(), key.location());
+                    continue;
+                }
+                list.add(Pair.of(json.get(), e.getSecond()));
+                added++;
+            }
+            if (!listening) {
+                listening = true;
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Pools1192::apply);
+            }
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").debug("{} elements for template pool {} added at server start", added, key.location());
+        return Holder.direct(pool);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Pair<StructurePoolElement, Integer>> rawTemplates(StructureTemplatePool pool) {
+        try {
+            java.lang.reflect.Field f = StructureTemplatePool.class.getDeclaredField("rawTemplates");
+            f.setAccessible(true);
+            return (List<Pair<StructurePoolElement, Integer>>) f.get(pool);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("StructureTemplatePool.rawTemplates", e);
+        }
+    }
+
+    private static void apply(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
+        var access = event.getServer().registryAccess();
+        Registry<StructureTemplatePool> pools = access.registryOrThrow(Registries.TEMPLATE_POOL);
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);
+        var log = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192");
+        synchronized (ADDITIONS) {
+            for (var e : ADDITIONS.entrySet()) {
+                StructureTemplatePool pool = pools.get(e.getKey());
+                if (pool == null) {
+                    log.warn("1.19.2 mods added {} elements to template pool {}, which this world does not have", e.getValue().size(), e.getKey().location());
+                    continue;
+                }
+                if (APPLIED.put(pool, Boolean.TRUE) != null) continue;
+                try {
+                    java.lang.reflect.Field raw = StructureTemplatePool.class.getDeclaredField("rawTemplates");
+                    java.lang.reflect.Field flat = StructureTemplatePool.class.getDeclaredField("templates");
+                    raw.setAccessible(true);
+                    flat.setAccessible(true);
+                    List<Pair<StructurePoolElement, Integer>> rawList = new java.util.ArrayList<>(rawTemplates(pool));
+                    @SuppressWarnings("unchecked")
+                    it.unimi.dsi.fastutil.objects.ObjectArrayList<StructurePoolElement> templates = (it.unimi.dsi.fastutil.objects.ObjectArrayList<StructurePoolElement>) flat.get(pool);
+                    for (Pair<com.google.gson.JsonElement, Integer> add : e.getValue()) {
+                        var element = StructurePoolElement.CODEC.parse(ops, add.getFirst());
+                        if (element.result().isEmpty()) {
+                            log.warn("A 1.19.2 element for template pool {} does not read back: {}", e.getKey().location(), element.error().map(Object::toString).orElse("?"));
+                            continue;
+                        }
+                        rawList.add(Pair.of(element.result().get(), add.getSecond()));
+                        for (int i = 0; i < add.getSecond(); i++) templates.add(element.result().get());
+                    }
+                    raw.set(pool, List.copyOf(rawList));
+                } catch (ReflectiveOperationException | RuntimeException ex) {
+                    log.warn("Elements of 1.19.2 mods could not be added to template pool {}: {}", e.getKey().location(), ex.toString());
+                }
+            }
+        }
+    }
 }

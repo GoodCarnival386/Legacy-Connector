@@ -30,4 +30,22 @@ class QuarantineTest {
         Files.write(jarFile, new byte[] {1, 2, 3, 4}); // a new version of the mod
         assertNull(Quarantine.matching(entries, jar));
     }
+
+    @Test
+    void clientOnlyEntryAppliesOnADedicatedServerOnly(@TempDir Path dir) throws Exception {
+        Path mods = Files.createDirectories(dir.resolve("mods"));
+        Path jarFile = mods.resolve("tips.jar");
+        Files.write(jarFile, new byte[] {1, 2, 3});
+        Files.createDirectories(dir.resolve(".legacyconnector"));
+        Files.writeString(dir.resolve(".legacyconnector").resolve(Quarantine.FILE),
+                "tips\ttips.jar\t3\t" + Quarantine.CLIENT_ONLY + "loading it needs the client class net.minecraft.client.player.LocalPlayer on a dedicated server\n");
+        Map<String, Quarantine.Entry> entries = Quarantine.read(dir);
+        LegacyJar jar = new LegacyJar(jarFile);
+        jar.version = LegacyVersion.V1_20_1;
+        LegacyModDecl mod = new LegacyModDecl();
+        mod.legacyId = "tips";
+        jar.mods.add(mod);
+        assertNotNull(Quarantine.matching(entries, jar, "SERVER"));
+        assertNull(Quarantine.matching(entries, jar, "CLIENT")); // a client in the same folder still loads it
+    }
 }

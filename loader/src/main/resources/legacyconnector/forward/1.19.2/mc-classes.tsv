@@ -72,3 +72,10 @@ net/minecraft/world/item/WaterLilyBlockItem	net/minecraft/world/item/PlaceOnWate
 # 1.19.3 dropped the pack constructor: a repository source makes its packs itself (Packs1192)
 net/minecraft/server/packs/repository/Pack$PackConstructor	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackConstructor1192	hand
 net/minecraft/server/packs/repository/RepositorySource	org/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192	hand
+# 1.19.4 merged the item-on-block and placed-block triggers into ItemUsedOnLocationTrigger (trigger(ServerPlayer, BlockPos, ItemStack) on both)
+net/minecraft/advancements/critereon/ItemInteractWithBlockTrigger	net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	hand
+net/minecraft/advancements/critereon/ItemInteractWithBlockTrigger$TriggerInstance	net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger$TriggerInstance	hand
+net/minecraft/advancements/critereon/PlacedBlockTrigger	net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	hand
+net/minecraft/advancements/critereon/PlacedBlockTrigger$TriggerInstance	net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger$TriggerInstance	hand
+# 1.19.4 removed the Wearable marker interface (mod items implement it): an empty marker of the layer
+net/minecraft/world/item/Wearable	org/kylepitcock/legacyconnector/v1_19_2/migrate/Wearable1192	hand

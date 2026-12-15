@@ -74,7 +74,8 @@ public final class Early1201 {
         if (value != null && field.getName().equals("fluid") && field.getDeclaringClass().getName().equals(FLUID_STACK)
                 && field.getType().getName().equals(FLUID) && !field.getType().isInstance(value)) {
             value = holderValue(value);
-            // a delegate whose entry is not set yet: the stack keeps the fluid it has
+            // a holder not bound yet (a library's own Holder.Reference, bound to its fluid later, written before the stack's setFluid): Forge kept
+            // the delegate apart from the fluid; NeoForge's stack has the fluid alone, which the mod sets right after, so there is nothing to write
             if (value == null || !field.getType().isInstance(value)) return;
         }
         field.set(target, value);
@@ -86,7 +87,7 @@ public final class Early1201 {
      */
     public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
-        if (method.getDeclaringClass().getName().equals("org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201")) {
+        if (Reflect1201.isAdapter(method)) {
             String missing = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.missingSymbol(method);
             if (missing != null) {
                 throw new java.lang.reflect.InvocationTargetException(org.kylepitcock.legacyconnector.v1_20_1.migrate.SoftLink1201Runtime.unresolved(missing));
@@ -179,6 +180,15 @@ public final class Early1201 {
             if ("neoforge".equals(mod.getModId())) return legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION;
         }
         return file.versionString();
+    }
+
+    /**
+     * {@code FMLLoader.isProduction()} in a translated jar: true. A legacy jar is always its mod's released build, never a development run of it, whatever
+     * environment hosts it (a NeoForge development run of the layer answered false, which turned on mods' development-only checks: Moonlight's
+     * {@code PlatformHelper.isDev()} and Supplementaries' assertion that a server loads no client config).
+     */
+    public static boolean isProduction() {
+        return true;
     }
 
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */

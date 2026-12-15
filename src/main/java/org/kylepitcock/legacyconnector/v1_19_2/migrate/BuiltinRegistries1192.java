@@ -79,13 +79,13 @@ public final class BuiltinRegistries1192 {
         return standIn(key);
     }
 
-    /** {@code BuiltinRegistries.ACCESS}. */
+    /** {@code BuiltinRegistries.ACCESS} (and {@code RegistryAccess.BUILTIN}'s value): a {@link RegistryAccess.Frozen}, as 1.19.2's was. */
     public static RegistryAccess access() {
         RegistryAccess a = access;
         if (a == null) {
             synchronized (BuiltinRegistries1192.class) {
                 if (access == null) {
-                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.class}, new AccessHandler());
+                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.Frozen.class}, new AccessHandler());
                 }
                 a = access;
             }
@@ -183,6 +183,27 @@ public final class BuiltinRegistries1192 {
                 return builtIn == null ? Optional.empty() : Optional.of(RegistryOps.RegistryInfo.fromRegistryLookup(builtIn.asLookup()));
             }
         });
+    }
+
+    /**
+     * What a 1.19.2 caller passed as a registry, as the lookup 1.19.3 code takes instead: a built-in registry stand-in gives references written by id (as
+     * {@link #referenceLookup}); any other registry (the world's) is its own lookup.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> HolderGetter<T> lookupOf(Registry<T> registry) {
+        if (KEYS.containsValue(registry.key())) return referenceLookup((ResourceKey) registry.key());
+        return registry.asLookup();
+    }
+
+    /** The lookup of another registry next to {@code beside}: from the same world when {@code beside} is a world registry, else the stand-in's references. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> HolderGetter<T> lookupBeside(Registry<?> beside, ResourceKey<? extends Registry<? extends T>> key) {
+        RegistryAccess world = KEYS.containsValue(beside.key()) ? null : worldAccess();
+        if (world != null) {
+            var found = world.lookup((ResourceKey) key);
+            if (found.isPresent()) return (HolderGetter<T>) found.get();
+        }
+        return referenceLookup(key);
     }
 
     /** The registry access of the world being played (the server's; on a client without a server, the connection's), or null. */
@@ -285,6 +306,9 @@ public final class BuiltinRegistries1192 {
                 case "toString":
                     if (method.getParameterCount() == 0) return "LegacyBuiltinRegistryAccess";
                     break;
+                case "freeze":
+                    if (method.getParameterCount() == 0) return proxy;   // already frozen: stays the proxy, which follows the world
+                    break;
                 default:
                     break;
             }
@@ -338,6 +362,19 @@ public final class BuiltinRegistries1192 {
     }
 
     /**
+     * An object a 1.18.2/1.19.2 mod registers through a Forge registry handle of a registry that is data driven on 1.21.1 ({@code ForgeRegistries.BIOMES}
+     * at its RegisterEvent, before any world exists): it becomes a file of the layer's data pack, the way {@link #register} handles the built-in
+     * registries, so the world's registry has it under its id. False when {@code registry} is not data driven.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean registerData(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+        if (!dataRegistries().containsKey(registry)) return false;
+        if (KEYS.containsValue(registry)) register((Registry) standIn(registry), ResourceKey.create((ResourceKey) registry, id), value);
+        else WorldgenData1192.other(registry, id, value);
+        return true;
+    }
+
+    /**
      * {@code RegistryAccess.REGISTRIES} (1.19.2): the data pack registries by key. 1.19.3 dropped the field; the host's list (vanilla worldgen and dimensions,
      * and the ones NeoForge mods add) answers. Read at each access, so registries declared later count.
      */
@@ -373,6 +410,20 @@ public final class BuiltinRegistries1192 {
                     (java.util.function.Consumer<net.neoforged.neoforge.registries.NewRegistryEvent>) event -> event.register(registry));
         }
         return (net.minecraft.core.DefaultedRegistry<T>) registry;
+    }
+
+    /**
+     * {@code Registry.registerSimple(key, lifecycle, bootstrap)} (1.19.2, private): the same registry; the lifecycle (stable or experimental) only marked
+     * 1.19.2's world-generation settings, and a registry made in code here is a NeoForge registry of its own.
+     */
+    public static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, com.mojang.serialization.Lifecycle lifecycle, RegistryBootstrap1192<T> bootstrap) {
+        return registerSimple(key, bootstrap);
+    }
+
+    /** {@code Registry.registerDefaulted(key, defaultId, lifecycle, bootstrap)} (1.19.2, private): as {@link #registerSimple(ResourceKey, com.mojang.serialization.Lifecycle, RegistryBootstrap1192)}. */
+    public static <T> net.minecraft.core.DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId,
+            com.mojang.serialization.Lifecycle lifecycle, RegistryBootstrap1192<T> bootstrap) {
+        return registerDefaulted(key, defaultId, bootstrap);
     }
 
     /** {@code Registry.registerSimple(key, bootstrap)} (1.19.2, private): as {@link #registerDefaulted}, without a default entry. */

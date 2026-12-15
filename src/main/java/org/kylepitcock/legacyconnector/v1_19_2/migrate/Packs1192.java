@@ -63,4 +63,10 @@ public final class Packs1192 {
                 new Pack.Metadata(description, compatibility, net.minecraft.world.flag.FeatureFlagSet.of(), java.util.List.of(), hidden),
                 new net.minecraft.server.packs.PackSelectionConfig(required, position, fixedPosition));
     }
+
+    /** 1.19.2's nine-argument form (no hidden flag; Moonlight's dynamic packs use it). */
+    public static Pack newPack(String id, boolean required, Supplier<PackResources> resources, Component title, Component description,
+            net.minecraft.server.packs.repository.PackCompatibility compatibility, Pack.Position position, boolean fixedPosition, PackSource source) {
+        return newPack(id, required, resources, title, description, compatibility, position, fixedPosition, source, false);
+    }
 }

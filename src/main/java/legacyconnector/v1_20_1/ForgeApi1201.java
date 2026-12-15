@@ -123,7 +123,7 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").info("Legacy Connector: registry {} of a side-by-side library copy is the native build's", name);
         return () -> {
             net.minecraft.core.Registry reg = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(name);
-            return reg == null ? null : new ForgeRegistryWrapper(reg);
+            return reg == null ? null : ForgeRegistryWrapper.of(reg);
         };
     }
 
@@ -958,16 +958,22 @@ public final class ForgeApi1201 {
 
     /**
      * {@code RegisterEvent.register(key, helper -> helper.register(id, CODEC))}: the same conversion for values registered through the helper, and Forge's
-     * tolerance of the same object registered twice under one name ({@link #alreadyRegistered}).
+     * tolerance of the same object registered twice under one name ({@link #alreadyRegistered}). A consumer that registers nothing at an event NeoForge
+     * posts before the block event (fluids, sound events, attributes; Forge posted those after blocks) is called once more after blocks
+     * ({@link org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201#registeredNothing}): a library that fills its fluid queue at the block event
+     * registers the fluids then, as on Forge.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventHelper(RegisterEvent event, net.minecraft.resources.ResourceKey key, java.util.function.Consumer consumer) {
         java.util.function.Consumer<RegisterEvent.RegisterHelper> wrapped = helper -> {
+            int[] calls = {0};
             RegisterEvent.RegisterHelper converting = (id, value) -> {
+                calls[0]++;
                 Object converted = legacyCodecValue(key, value);
                 if (!alreadyRegistered(event, key, (ResourceLocation) id, converted)) helper.register((ResourceLocation) id, converted);
             };
             consumer.accept(converting);
+            if (calls[0] == 0) org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201.registeredNothing(key, consumer);
         };
         event.register(key, (java.util.function.Consumer) wrapped);
     }
@@ -1041,8 +1047,10 @@ public final class ForgeApi1201 {
         // an event the game never posts (Forge 40's missing mappings, listened to on either bus): nothing to listen to
         if (org.kylepitcock.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
-            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach && !filter.isInstance(attach.getObject())) return;
-            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
+            // the attach event is generic too, but its type is the object's own class: filtered by the object, as Forge's type hierarchy did
+            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
+                if (!filter.isInstance(attach.getObject())) return;
+            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
             handler.accept((T) event);
         });
     }
@@ -1054,6 +1062,8 @@ public final class ForgeApi1201 {
      */
     public static boolean genericMismatch(Object event, String typeName) {
         if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
+        // the attach event's type is the object's own class, not the declared one: its handlers have their own guard (AttachGuards1201)
+        if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?>) return false;
         return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName));
     }
 
@@ -1237,7 +1247,7 @@ public final class ForgeApi1201 {
         return holder.isBound() ? Stream.of(holder.get()) : Stream.empty();
     }
 
-    /** {@code RegisterEvent.getForgeRegistry()}. */
+    /** {@code RegisterEvent.getForgeRegistry()}: the same handle as the {@code ForgeRegistries} constant of that registry, as on Forge ({@code ==} works). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry registerEventForgeRegistry(RegisterEvent event) {
         Registry<?> registry = event.getRegistry();
@@ -1261,7 +1271,7 @@ public final class ForgeApi1201 {
             copy(nb, (net.neoforged.neoforge.registries.RegistryBuilder) b);
         });
         dropIfNeverRegistered(register, reg);
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /**
@@ -1391,7 +1401,7 @@ public final class ForgeApi1201 {
         if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(builder.mcc$name());
         if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /**
@@ -1414,10 +1424,10 @@ public final class ForgeApi1201 {
         return () -> new ForgeRegistryWrapper(key);
     }
 
-    /** A view of a vanilla registry as Forge's handle. */
+    /** A view of a vanilla registry as Forge's handle: the one handle of a game registry ({@link ForgeRegistryWrapper#of}, mods compare handles by identity). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry wrap(Registry<?> registry) {
-        return new ForgeRegistryWrapper((Registry) registry);
+        return ForgeRegistryWrapper.of((Registry) registry);
     }
 
     // ---- registry-aware saving ----------------------------------------------------------------------------------------------

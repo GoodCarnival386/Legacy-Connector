@@ -112,3 +112,35 @@ class DisplacingNativesTest(unittest.TestCase):
             self.assertEqual({"attributefix"}, no_lib)
             self.assertEqual([balm], native_of[cr.LIBS_KEY])
             self.assertEqual([], cr.drop_unstartable_libs(native_of, libs, no_lib, nd))   # settled
+
+    def test_only_the_libraries_the_set_ships_or_needs_are_installed(self):
+        libs = {"balm": "balm", "photon": "photon-editor", "colorwheel": "colorwheel", "crafttweaker": "crafttweaker", "kotlinforforge": "kotlin-for-forge"}
+        index = {
+            "balm.jar": {"ids": {"balm"}, "deps": set()},                          # the pack ships the library
+            "cooking.jar": {"ids": {"cookingforblockheads"}, "deps": {"balm"}},
+            "kotlinmod.jar": {"ids": {"km"}, "deps": {"kotlinforforge"}},          # needed, not shipped
+            "botania.jar": {"ids": {"botania"}, "deps": set()},                     # CraftTweaker is only optional there: not in deps
+        }
+        self.assertEqual({"balm": "balm", "kotlinforforge": "kotlin-for-forge"}, cr.needed_libs(libs, index))
+
+    def test_an_optional_dependency_is_not_required(self):
+        t = {"dependencies": {"mekanism": [{"modId": "crafttweaker", "mandatory": False}, {"modId": "forge", "mandatory": True},
+                                           {"modId": "jei", "type": "optional"}, {"modId": "curios", "type": "required"}]}}
+        self.assertEqual({"crafttweaker", "jei"}, cr.optional_deps(t))
+        self.assertEqual({"curios"}, cr.required_deps(t))
+
+    def test_a_native_library_lacking_classes_its_users_need_is_found_before_a_start(self):
+        import tempfile, zipfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        def jar(name, classes):
+            with zipfile.ZipFile(d / name, "w") as z:
+                for c, body in classes.items():
+                    z.writestr(c + ".class", body)
+            return d / name
+        lib = jar("lib.jar", {"a/lib/Api": b"", "a/lib/Gone": b"", "a/lib/Moved": b""})
+        nat = jar("nat.jar", {"a/lib/Api": b"", "a/lib2/Moved": b""})
+        user = jar("user.jar", {"u/Mod": b"\x01a/lib/Api\x01La/lib/Gone;\x01a/lib/Moved\x01u/Mod\x01java/lang/Object"})
+        self.assertEqual({"user.jar": ["a/lib/Gone"]}, cr.missing_in_native(lib, [nat], [user], {"a/lib/Moved": "a/lib2/Moved"}))
+        self.assertEqual({}, cr.missing_in_native(lib, [nat], [user], {"a/lib/Moved": "a/lib2/Moved"}, {"a/lib/Gone"}))
+        # a class the table moves onto a class of the layer is provided by the layer
+        self.assertEqual({}, cr.missing_in_native(lib, [nat], [user], {"a/lib/Moved": "a/lib2/Moved", "a/lib/Gone": "org/kylepitcock/legacyconnector/x/Gone"}))

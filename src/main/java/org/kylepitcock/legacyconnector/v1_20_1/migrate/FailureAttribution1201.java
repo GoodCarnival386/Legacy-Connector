@@ -66,6 +66,15 @@ public final class FailureAttribution1201 extends AbstractFilter {
     public static String attribute(Throwable t, boolean fatal, String context) {
         String mod = ModOwners1201.of(t);
         if (mod == null) return null;
+        String clientOnly = org.kylepitcock.legacyconnector.core.Quarantine.clientOnlyReason(t);
+        if (clientOnly != null && !phase.equals("running")) {
+            if (REPORTED.add(mod + "|" + clientOnly)) {
+                LOG.warn("Legacy 1.20.1 mod '{}' is a client-only mod ({}); a dedicated server leaves it out from the next launch.", mod,
+                        clientOnly.substring(org.kylepitcock.legacyconnector.core.Quarantine.CLIENT_ONLY.length()));
+                org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, clientOnly);
+            }
+            return mod;
+        }
         String detail = describe(t);
         String key = mod + "|" + detail;
         if (REPORTED.add(key)) {
