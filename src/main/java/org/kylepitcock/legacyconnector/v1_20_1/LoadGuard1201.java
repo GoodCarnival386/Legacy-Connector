@@ -118,6 +118,36 @@ public final class LoadGuard1201 {
         });
     }
 
+    /**
+     * Forge 1.20.1's {@code ModLoader.postEventWithWrapInModOrder(event, pre, post)}: each mod in order, {@code pre} and {@code post} around its bus (the
+     * caller sets the active container there). A translated mod that throws while the game loads (in its handler or in the caller's {@code pre}/{@code post})
+     * has the failure put on it and the next mod still gets the event; a failure of any other mod, or after loading, propagates as on Forge.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <E extends Event> void postInModOrder(E event, java.util.function.BiConsumer<ModContainer, E> pre, java.util.function.BiConsumer<ModContainer, E> post) {
+        if (!(event instanceof IModBusEvent)) return;
+        net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+            boolean inPost = false;
+            try {
+                if (pre != null) pre.accept(container, event);
+                container.acceptEvent((Event & IModBusEvent) event);
+                inPost = true;
+                if (post != null) post.accept(container, event);
+            } catch (RuntimeException | LinkageError t) {
+                String mod = container.getModId();
+                if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
+                fail(mod, event.getClass().getSimpleName(), t);
+                if (post != null && !inPost) {
+                    try {
+                        post.accept(container, event);
+                    } catch (RuntimeException | LinkageError ignored) {
+                        // the failure is already on this mod
+                    }
+                }
+            }
+        });
+    }
+
     /** Whether {@link #postInModOrder} replaces NeoForge's loop: translated mods are hosted and containment is on. */
     public static boolean containsRegisterEvents() {
         return enabled() && !loadingDone && !Forge1201Runtime.modIds().isEmpty();

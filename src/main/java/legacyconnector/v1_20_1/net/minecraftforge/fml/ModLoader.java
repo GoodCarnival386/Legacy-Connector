@@ -27,6 +27,18 @@ public final class ModLoader {
         if (event instanceof IModBusEvent) net.neoforged.fml.ModLoader.postEventWrapContainerInModOrder((Event & IModBusEvent) event);
     }
 
+    /**
+     * {@code ModLoader.get().postEventWithWrapInModOrder(event, pre, post)}: the event to every mod's bus in mod order, {@code pre} and {@code post} called
+     * around each mod (libraries make that mod the active container there, so its registrations get its namespace). A library re-posts its own
+     * per-registry event this way from the {@code RegisterEvent}; without the method its whole register phase failed. A translated mod whose handler
+     * throws while the game loads has the failure put on it and the next mod still gets the event (as {@code LoadGuard1201.postInModOrder}). An event
+     * that is not a mod bus event is not posted.
+     */
+    public <T extends Event> void postEventWithWrapInModOrder(T event, java.util.function.BiConsumer<net.neoforged.fml.ModContainer, T> pre,
+            java.util.function.BiConsumer<net.neoforged.fml.ModContainer, T> post) {
+        if (event instanceof IModBusEvent) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.postInModOrder(event, pre, post);
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T extends Event> T postEventWithReturn(T event) {
         if (event instanceof IModBusEvent) net.neoforged.fml.ModLoader.postEvent((Event & IModBusEvent) event);
