@@ -706,4 +706,37 @@ public final class Misc1165 {
         for (String line : comment) if (line != null && !line.isBlank()) return builder.comment(comment);
         return builder;
     }
+
+    /** 1.16's {@code Block.box} (pixels): inverted bounds gave an empty shape, where 1.17 throws. */
+    public static net.minecraft.world.phys.shapes.VoxelShape box(double x1, double y1, double z1, double x2, double y2, double z2) {
+        return net.minecraft.world.phys.shapes.Shapes.create(x1 / 16.0, y1 / 16.0, z1 / 16.0, x2 / 16.0, y2 / 16.0, z2 / 16.0);
+    }
+
+    /** 1.16's {@code Shapes.box} (block units): inverted bounds gave an empty shape, where 1.17 throws. */
+    public static net.minecraft.world.phys.shapes.VoxelShape shapesBox(double x1, double y1, double z1, double x2, double y2, double z2) {
+        return net.minecraft.world.phys.shapes.Shapes.create(x1, y1, z1, x2, y2, z2);
+    }
+
+    /** 1.16's {@code Item.Properties.durability(n)}: 0 meant not damageable (and a stack of one, until {@code stacksTo}); 1.21 would mark it damageable. */
+    public static net.minecraft.world.item.Item.Properties durability(net.minecraft.world.item.Item.Properties properties, int maxDamage) {
+        return maxDamage <= 0 ? properties.stacksTo(1) : properties.durability(maxDamage);
+    }
+
+    /**
+     * 1.16's static {@code Level.isInWorldBounds(pos)} (1.17 made it an instance method over the level's own height): inside the world border's
+     * 30 million blocks and within the widest height a 1.21 level can have (the level is not known here; 1.16 had 0 to 255).
+     */
+    public static boolean isInWorldBounds(net.minecraft.core.BlockPos pos) {
+        return !isOutsideBuildHeight(pos) && pos.getX() >= -30000000 && pos.getZ() >= -30000000 && pos.getX() < 30000000 && pos.getZ() < 30000000;
+    }
+
+    /** 1.16's static {@code Level.isOutsideBuildHeight(pos)}: outside the widest height a 1.21 level can have. */
+    public static boolean isOutsideBuildHeight(net.minecraft.core.BlockPos pos) {
+        return isOutsideBuildHeight(pos.getY());
+    }
+
+    /** 1.16's static {@code Level.isOutsideBuildHeight(y)}. */
+    public static boolean isOutsideBuildHeight(int y) {
+        return y < net.minecraft.world.level.dimension.DimensionType.MIN_Y || y > net.minecraft.world.level.dimension.DimensionType.MAX_Y;
+    }
 }

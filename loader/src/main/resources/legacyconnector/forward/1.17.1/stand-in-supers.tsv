@@ -36,3 +36,4 @@ org/kylepitcock/legacyconnector/v1_17_1/world/DecorationContext1171	java/lang/Ob
 org/kylepitcock/legacyconnector/v1_17_1/world/SimpleFeatureDecorator1171	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171
 org/kylepitcock/legacyconnector/v1_17_1/world/BaseHeightmapDecorator1171	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171
 org/kylepitcock/legacyconnector/v1_17_1/world/TopSolidHeightMapDecorator1171	org/kylepitcock/legacyconnector/v1_17_1/world/BaseHeightmapDecorator1171
+org/kylepitcock/legacyconnector/v1_17_1/world/RegistryLookupCodec1171	com/mojang/serialization/MapCodec

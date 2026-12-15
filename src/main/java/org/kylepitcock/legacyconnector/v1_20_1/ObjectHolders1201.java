@@ -71,6 +71,15 @@ public final class ObjectHolders1201 {
             if (!seen.add(file)) continue;
             var scan = file.getScanResult();
             if (scan == null) continue;
+            // a class-level holder's value is the namespace of its fields' own holders that name no namespace (Forge 36; a class of mod
+            // thermal_expansion annotated @ObjectHolder("thermal") holds thermal:machine_furnace in a field marked @ObjectHolder("machine_furnace"))
+            Map<String, String> classNamespace = new java.util.HashMap<>();
+            for (var a : scan.getAnnotations()) {
+                if (!a.annotationType().getDescriptor().equals(DESC)) continue;
+                String className = a.clazz().getClassName();
+                String value = str(a.annotationData().get("value"));
+                if ((a.memberName().equals(className) || a.memberName().isEmpty()) && !value.isEmpty()) classNamespace.put(className, value);
+            }
             for (var a : scan.getAnnotations()) {
                 if (!a.annotationType().getDescriptor().equals(DESC)) continue;
                 String className = a.clazz().getClassName();
@@ -90,7 +99,7 @@ public final class ObjectHolders1201 {
                     } else {
                         Field f = owner.getDeclaredField(a.memberName());
                         if (!Modifier.isStatic(f.getModifiers())) continue;
-                        ResourceLocation key = ResourceLocation.tryParse(value.contains(":") ? value : id + ":" + value);
+                        ResourceLocation key = ResourceLocation.tryParse(value.contains(":") ? value : classNamespace.getOrDefault(className, id) + ":" + value);
                         if (key != null) out.add(new Holder(f, registry, key));
                     }
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

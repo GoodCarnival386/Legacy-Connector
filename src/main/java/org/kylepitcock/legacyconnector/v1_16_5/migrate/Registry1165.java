@@ -24,6 +24,8 @@ import org.slf4j.LoggerFactory;
 public final class Registry1165 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.16.5");
     private static volatile NewRegistryEvent current;
+    /** The registries {@link #create} made, by name, for {@link #getWrapper}: NeoForge adds them to the registry of registries only after the event. */
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, Registry<?>> MADE = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Registry1165() {}
 
@@ -46,14 +48,38 @@ public final class Registry1165 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry create(RegistryBuilder builder) {
         NewRegistryEvent event = current;
-        if (event != null) return (IForgeRegistry) ForgeApi1201.newRegistryCreate(event, builder).get();
+        if (event != null) {
+            IForgeRegistry made = (IForgeRegistry) ForgeApi1201.newRegistryCreate(event, builder).get();
+            if (made instanceof ForgeRegistryWrapper w && builder.mcc$name() != null) MADE.put(builder.mcc$name(), w.mcc$registry());
+            return made;
+        }
         // outside the event (Forge 36 allowed it until the registries froze): made now, added when NeoForge's event comes
         ResourceKey key = ResourceKey.createRegistryKey(builder.mcc$name());
         Registry registry = builder.mcc$toNeo(key).create();
+        MADE.put(key.location(), registry);
         ModContainer container = ModLoadingContext.get().getActiveContainer();
         IEventBus bus = container == null ? null : container.getEventBus();
         if (bus == null) LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());
         else bus.addListener(NewRegistryEvent.class, (Consumer<NewRegistryEvent>) e -> e.register(registry));
         return new ForgeRegistryWrapper(registry);
+    }
+
+    /**
+     * Forge 36's {@code GameData.getWrapper(key, lifecycle[, defaultKey])}: the vanilla view of a Forge registry. Every NeoForge registry is one, so
+     * this is the registry itself (one a mod made here, or one already in the registry of registries); the lifecycle is not kept.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.core.DefaultedRegistry getWrapper(ResourceKey key, com.mojang.serialization.Lifecycle lifecycle, String defaultKey) {
+        Registry<?> r = getWrapper(key, lifecycle);
+        if (r instanceof net.minecraft.core.DefaultedRegistry d) return d;
+        throw new IllegalStateException("Legacy Connector: registry " + key.location() + " has no default key");
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Registry getWrapper(ResourceKey key, com.mojang.serialization.Lifecycle lifecycle) {
+        Registry<?> r = MADE.get(key.location());
+        if (r == null) r = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(key.location());
+        if (r == null) throw new IllegalStateException("Legacy Connector: no registry " + key.location());
+        return r;
     }
 }

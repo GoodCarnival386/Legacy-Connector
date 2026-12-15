@@ -179,3 +179,6 @@ net/minecraftforge/event/TagsUpdatedEvent$VanillaTagTypes	org/kylepitcock/legacy
 net/minecraftforge/event/TagsUpdatedEvent$CustomTagTypes	org/kylepitcock/legacyconnector/v1_16_5/migrate/TagsUpdated1165$CustomTagTypes	hand
 net/minecraftforge/common/world/ForgeWorldType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165	hand
 net/minecraftforge/common/world/ForgeWorldType$IBasicChunkGeneratorFactory	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165$IBasicChunkGeneratorFactory	hand
+# batch 12: Forge 37 renamed the packet buffer extension
+net/minecraftforge/common/extensions/IForgePacketBuffer	net/minecraftforge/common/extensions/IForgeFriendlyByteBuf	hand
+net/minecraftforge/common/util/ReverseTagWrapper	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReverseTagWrapper1165	hand

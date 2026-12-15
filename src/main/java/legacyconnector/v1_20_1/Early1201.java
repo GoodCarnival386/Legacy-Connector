@@ -98,7 +98,7 @@ public final class Early1201 {
     }
 
     /** Classes {@code ReflectiveAdapters1201} answers lookups on, by name: loading the adapters (and their game classes) for any other owner would be early. */
-    private static final java.util.Set<String> ADAPTED_OWNERS = java.util.Set.of("net.neoforged.neoforge.registries.DeferredHolder",
+    private static final java.util.Set<String> ADAPTED_OWNERS = java.util.Set.of("net.neoforged.neoforge.registries.DeferredHolder", "net.neoforged.neoforge.registries.GameData",
             "net.neoforged.fml.config.ModConfig", "legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler");
 
     /**

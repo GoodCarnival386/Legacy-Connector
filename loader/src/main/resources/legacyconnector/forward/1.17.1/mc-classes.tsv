@@ -63,3 +63,4 @@ net/minecraft/world/level/levelgen/placement/DecorationContext	org/kylepitcock/l
 net/minecraft/world/level/levelgen/placement/SimpleFeatureDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/SimpleFeatureDecorator1171	hand
 net/minecraft/world/level/levelgen/placement/BaseHeightmapDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/BaseHeightmapDecorator1171	hand
 net/minecraft/world/level/levelgen/placement/TopSolidHeightMapDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/TopSolidHeightMapDecorator1171	hand
+net/minecraft/resources/RegistryLookupCodec	org/kylepitcock/legacyconnector/v1_17_1/world/RegistryLookupCodec1171	hand

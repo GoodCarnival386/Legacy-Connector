@@ -81,6 +81,14 @@ public class RegistryBuilder<T> {
         return this;
     }
 
+    /**
+     * Forge 36's {@code tagFolder(folder)}: tags of a mod's own registry read from {@code tags/<folder>}. A NeoForge registry has tags under its own
+     * name ({@code tags/<namespace>/<path>}), so the folder is not kept: such tags are not read unless the folder matches.
+     */
+    public RegistryBuilder<T> tagFolder(String folder) {
+        return this;
+    }
+
     public RegistryBuilder<T> add(IForgeRegistry.AddCallback<T> cb) {
         add.add(cb);
         return this;

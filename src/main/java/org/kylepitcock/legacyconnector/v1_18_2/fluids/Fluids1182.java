@@ -77,9 +77,21 @@ public final class Fluids1182 {
 
     /** {@code fluid.getAttributes()}. */
     public static FluidAttributes1182 attributes(Fluid fluid) {
-        FluidType type = fluid.getFluidType();
+        FluidType type;
+        try {
+            type = fluid.getFluidType();
+        } catch (NullPointerException unbound) {
+            // read while blocks register (a light level function over fluid states), before NeoForge binds the vanilla fluid types: the defaults,
+            // which is what Forge 36's empty fluid answered; not kept, so a later read gets the real type
+            return new FluidAttributes1182.Foreign(fluid, Unbound.TYPE);
+        }
         if (type instanceof LegacyFluidType1182 own) return own.attributes();
         return FOREIGN.computeIfAbsent(fluid, FluidAttributes1182.Foreign::new);
+    }
+
+    /** A fluid type of default values, for reads before the fluid types are bound. */
+    private static final class Unbound {
+        static final FluidType TYPE = new FluidType(FluidType.Properties.create());
     }
 
     /** The registered types of the hosted mods' fluids (client extensions, atlas sprites). */

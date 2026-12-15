@@ -117,4 +117,35 @@ public final class Misc1182 {
         var file = net.neoforged.fml.ModList.get().getModFileById(modId);
         return file == null ? java.util.Optional.empty() : java.util.Optional.of(legacyconnector.v1_20_1.ForgeApi1201.createPackForMod(file));
     }
+
+    /** Minecraft 1.16 to 1.18's {@code new PoiType(name, states, maxTickets, validRange)} (the type matching itself): a record since 1.19. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.entity.ai.village.poi.PoiType poiType(String name, java.util.Set states, int maxTickets, int validRange) {
+        return new net.minecraft.world.entity.ai.village.poi.PoiType(states, maxTickets, validRange);
+    }
+
+    /**
+     * Minecraft 1.16 to 1.18's {@code new VillagerProfession(name, jobSite, requestedItems, secondaryPoi, workSound)}: since 1.19 the job site is a
+     * predicate over point type holders; the profession's own point type is both the one it holds and the one it can take.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.entity.npc.VillagerProfession villagerProfession(String name, net.minecraft.world.entity.ai.village.poi.PoiType jobSite,
+            com.google.common.collect.ImmutableSet requestedItems, com.google.common.collect.ImmutableSet secondaryPoi, net.minecraft.sounds.SoundEvent workSound) {
+        java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> site = h -> h.value() == jobSite;
+        return new net.minecraft.world.entity.npc.VillagerProfession(name, site, site, requestedItems, secondaryPoi, workSound);
+    }
+
+    /** Minecraft 1.16 to 1.18's {@code PoiType.registerBlockStates(type)}: NeoForge maps a point type's states when the type is registered. */
+    public static net.minecraft.world.entity.ai.village.poi.PoiType registerBlockStates(net.minecraft.world.entity.ai.village.poi.PoiType type) {
+        return type;
+    }
+
+    private static final java.util.UUID[] ARMOR_UUIDS = {java.util.UUID.fromString("845DB27C-C624-495F-8C9F-6020A9A58B6B"),
+            java.util.UUID.fromString("D8499B04-0E66-4726-AB29-64469D734E0D"), java.util.UUID.fromString("9F3D476D-C118-4544-8365-64846904B48E"),
+            java.util.UUID.fromString("2AD3F246-FEE1-4E67-B886-69FD380BB150")};
+
+    /** Minecraft 1.16 to 1.19.2's {@code ArmorItem.ARMOR_MODIFIER_UUID_PER_SLOT} (feet, legs, chest, head): the same ids, as 1.19.4 kept them per type. */
+    public static java.util.UUID[] armorModifierUuids() {
+        return ARMOR_UUIDS.clone();
+    }
 }

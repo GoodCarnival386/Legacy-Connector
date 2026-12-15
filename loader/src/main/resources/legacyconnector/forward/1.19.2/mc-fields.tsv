@@ -771,3 +771,5 @@ net/minecraft/data/worldgen/placement/VillagePlacements	PILE_PUMPKIN_VILLAGE	Lne
 net/minecraft/data/worldgen/placement/VillagePlacements	PILE_SNOW_VILLAGE	Lnet/minecraft/core/Holder;	-	Lnet/minecraft/resources/ResourceKey;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.reference
 net/minecraft/data/worldgen/placement/VillagePlacements	PINE_VILLAGE	Lnet/minecraft/core/Holder;	-	Lnet/minecraft/resources/ResourceKey;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.reference
 net/minecraft/data/worldgen/placement/VillagePlacements	SPRUCE_VILLAGE	Lnet/minecraft/core/Holder;	-	Lnet/minecraft/resources/ResourceKey;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.reference
+# 1.19.4 keyed the armor modifier ids by armor type
+net/minecraft/world/item/ArmorItem	ARMOR_MODIFIER_UUID_PER_SLOT	[Ljava/util/UUID;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182.armorModifierUuids

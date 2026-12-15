@@ -109,6 +109,7 @@
     "MappedRegistryIntrusiveHolderMixin",
     "SynchedEntityDataDefineIdMixin",
     "BlockEntityNullStateMixin",
+    "BaseRailWaterlogged1165Mixin",
     "BlockEntityTypeExtraBlocksMixin",
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",

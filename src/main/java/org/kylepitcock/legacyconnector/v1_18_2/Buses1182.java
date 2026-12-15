@@ -30,8 +30,13 @@ public final class Buses1182 {
                 try {
                     context.setActiveContainer(c);
                     c.getEventBus().post(event.get());
-                } catch (RuntimeException | LinkageError ex) {
+                } catch (VirtualMachineError fatal) {
+                    throw fatal;
+                } catch (RuntimeException | Error ex) {
+                    // also plain errors (a mod's mixin accessor whose target is gone: IllegalClassLoadError; a registry assertion): one mod's
+                    // handler must not stop the others'
                     LOG.warn("{} failed in its {} handler: {}", id, what, ex.toString());
+                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.recordContained(id, what, ex);
                 }
             }
         } finally {
