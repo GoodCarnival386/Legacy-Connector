@@ -75,6 +75,11 @@ public final class Registry1182 {
         return TYPES.get(key);
     }
 
+    /** The entry classes of the registries 1.18.2 had a Forge registry for. */
+    public static Collection<Class<?>> registryTypes() {
+        return java.util.Collections.unmodifiableCollection(TYPES.values());
+    }
+
     /** The registry whose 1.18.2 entry class is exactly {@code type}, or null. */
     public static ResourceKey<? extends Registry<?>> keyOf(Class<?> type) {
         for (Map.Entry<ResourceKey<?>, Class<?>> e : TYPES.entrySet()) {
