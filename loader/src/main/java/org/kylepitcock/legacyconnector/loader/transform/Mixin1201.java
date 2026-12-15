@@ -195,6 +195,9 @@ final class Mixin1201 {
         // a constructor @Invoker ("<init>": an enum mixin adding a constant from its own static initializer) whose constructor 1.21.1 reshaped: the
         // initializer calls it while the target class loads, so the target's static initializer failed and the game with it (a chat-icon enum whose
         // constructor took texture coordinates in 1.20.1 and a sprite in 1.21.1); the mixin goes as a whole, the report names it
+        // the chat icon enum is the one such case 1.21.1 offers a constructor of the same meaning for: the invoker is re-declared onto it
+        if (ChatIconEnumMixin1201.apply(node, targets) > 0) st.repair.notes.add("Mixin " + node.name + ": chat icon constructor invoker re-declared for the 1.21.1 constructor (sprite "
+                + ChatIconEnumMixin1201.SPRITE + " in place of the texture position)");
         String ctor = missingConstructorInvoker(node, targets);
         if (ctor != null) {
             st.dropped.add(node.name + " (constructor invoker " + ctor + ": " + targets.get(0) + " has no such constructor in 1.21.1)");
