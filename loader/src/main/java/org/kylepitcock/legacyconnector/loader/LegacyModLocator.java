@@ -1416,29 +1416,38 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         org.kylepitcock.legacyconnector.loader.transform.PeerClasses out = new org.kylepitcock.legacyconnector.loader.transform.PeerClasses();
         // Scan member signatures using original names of all available providers; otherwise a
         // peer's return type can be remapped to an optional shim even though the real API is present.
-        Set<String> owned = new HashSet<>();
         // every version (it was 1.12.2 only): a 1.7.10 ProjectRed Base scanned without the real CodeChickenLib's class names had its
         // MCDataOutput return types mapped to the shim copy, and the jars calling it were linked against that descriptor (NoSuchMethodError)
+        // Replaced or skipped libraries never provide peer classes at runtime, for any version.
+        List<LegacyJar> providers = new ArrayList<>();
         for (LegacyJar jar : legacy) {
             if (jar.version != version || skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null
                     || LibraryBridges.obsoleteReason(jar) != null) continue;
+            providers.add(jar);
+        }
+        TranslationPool.heartbeat();
+        // the jars are read in parallel (each scan reads its own jar); the results are added in the jars' order, as one after the other did
+        Set<String> owned = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        providers.parallelStream().forEach(jar -> {
             try {
-                TranslationPool.heartbeat();
                 owned.addAll(transformer.originalClassNames(jar));
             } catch (IOException | RuntimeException e) {
                 LOG.debug("Legacy Connector: could not read peer class names in {}", jar.fileName(), e);
             }
-        }
-        for (LegacyJar jar : legacy) {
-            if (jar.version != version || skipReason(jar) != null) continue;
-            // Replaced or skipped libraries never provide peer classes at runtime, for any version.
-            if (LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-            TranslationPool.heartbeat();
+        });
+        TranslationPool.heartbeat();
+        Set<String> ownedView = java.util.Collections.unmodifiableSet(owned);
+        List<List<ClassInfo>> scanned = providers.parallelStream().map(jar -> {
             try {
-                out.add(transformer.scan(jar, owned));
+                return transformer.scan(jar, ownedView);
             } catch (IOException | RuntimeException e) {
                 LOG.debug("Legacy Connector: could not scan {}", jar.fileName(), e);
+                return null;
             }
+        }).toList();
+        TranslationPool.heartbeat();
+        for (List<ClassInfo> s : scanned) {
+            if (s != null) out.add(s);
         }
         return out.classes();
     }
