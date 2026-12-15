@@ -806,45 +806,8 @@ public class World implements IBlockAccess {
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(region, mcc$readPos(x, y, z));
     }
 
-    /**
-     * A block read of a generator inside the chunks it may touch (the generation region's centre and its neighbours): the state, read
-     * with one thread-local lookup for the deep pass instead of the general path's eight (own state, region binding, deep shift, read
-     * position, ore split); {@code null} when the general path must answer (another level, a far read, an own-state read). Legacy
-     * populators read thousands of blocks per chunk (Artifice's cave check, Gany's Surface's surface scan): these lookups were a fifth of
-     * the generation workers' time. {@code legacy[0]}: the legacy answer the deep pass gives without reading (1 air above its top, 2
-     * stone above its band), else 0.
-     */
-    private BlockState mcc$nearGenState(int x, int y, int z, int[] legacy) {
-        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region) || MCC_OWN_ACTIVE.get() != 0) return null;
-        var center = region.getCenter();
-        int cx = x >> 4, cz = z >> 4;
-        if (Math.abs(cx - center.x) > 1 || Math.abs(cz - center.z) > 1 || !region.hasChunk(cx, cz)) return null;
-        int[] deep = DEEP_PASSES.get() == 0 ? null : DEEP_SHIFT.get();
-        int modernY = y;
-        legacy[0] = 0;
-        if (deep != null) {
-            // legacyTop() from the deep shift and region already in hand (it looked both up again per read)
-            int top = deep[1] == Integer.MAX_VALUE ? Math.max(256, region.getMaxBuildHeight() - deep[0]) : 256;
-            if (y >= top) { legacy[0] = 1; return Blocks.AIR.defaultBlockState(); }
-            if (y + deep[0] >= deep[1]) { legacy[0] = 2; return Blocks.STONE.defaultBlockState(); }
-            modernY = y + deep[0];
-        }
-        BlockState state = region.getChunk(cx, cz).getBlockState(new BlockPos(x, modernY, z));
-        // ore generators replace stone; the deep layer is deepslate and tuff (as the general path)
-        if (mcc$isDeepslateHost(state) && (deep != null || y < 0 && mcc$oreVeinBelowZero(y))) return Blocks.STONE.defaultBlockState();
-        return state;
-    }
-
     @Override
     public Block getBlock(int x, int y, int z) {
-        int[] legacy = new int[1];
-        BlockState near = mcc$nearGenState(x, y, z, legacy);
-        if (near != null) {
-            if (legacy[0] == 1) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
-            if (legacy[0] == 2) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
-            if (mcc$bedrockFloor(x, y, z, near)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
-            return BlockBridge.legacyBlock(near);
-        }
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyBlock(own);
         int under = mcc$underWorld(y);
@@ -917,9 +880,6 @@ public class World implements IBlockAccess {
 
     @Override
     public int getBlockMetadata(int x, int y, int z) {
-        int[] legacy = new int[1];
-        BlockState near = mcc$nearGenState(x, y, z, legacy);
-        if (near != null) return legacy[0] != 0 ? 0 : BlockBridge.legacyMeta(near);
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyMeta(own);
         if (mcc$underWorld(y) != 0) return 0;
@@ -950,16 +910,24 @@ public class World implements IBlockAccess {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion r) || inDeepPass() && p.getY() >= deepCross()) return;
         // The shifted pass keeps ore writes only ({@link #mcc$splitDrops}), but past the region the block it would replace is unknown, so that
         // filter cannot run: a structure generator's second (shifted) run queued its air, stairs, chest and tile entity again after the normal
-        // run's, and the repeat replaced the filled chests by empty ones (Advanced Lightsabers' Sith tomb). Only plain full blocks, which
-        // is what an ore is, are queued by it.
+        // run's, and the repeat replaced the filled chests by empty ones (Advanced Lightsabers' Sith tomb). Only plain full blocks that are
+        // ores are queued by it: any other full block a generator spills past its region (a cloud in the sky) was queued again by every
+        // shifted run, each copy a fixed distance lower and cut off at the region's edge.
         if (shiftedPass() && (state == null || state.isAir() || state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock
-                || !state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO))) return;
+                || !state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || !mcc$oreLike(state))) return;
         Runnable write = state != null ? () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state)
                 : () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.meta(r.getLevel(), p, meta);
         // part of what the generator run builds (a locatable legacy structure, LegacyGeneratorStructures)
         org.kylepitcock.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(r, p, state);
         // held with the generator run until it returns (DeferredGenWrites.beginRun); a call InPlaceStructureGuard undoes drops them
         write.run();
+    }
+
+    /** An ore as the shifted pass keeps it: tagged as one ({@code c:ores}), or a legacy block of rock (1.7.10 ores are; mods do not all tag theirs). */
+    private static boolean mcc$oreLike(BlockState state) {
+        if (state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) return true;
+        Block legacy = BlockBridge.rawLegacyBlock(state);
+        return legacy != null && legacy.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock;
     }
 
     /** Whether {@code state} is a deep-layer rock host (deepslate, tuff, or any block in {@code deepslate_ore_replaceables}). */
