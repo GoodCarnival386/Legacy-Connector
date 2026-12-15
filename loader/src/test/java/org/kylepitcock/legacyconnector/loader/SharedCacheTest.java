@@ -100,6 +100,37 @@ class SharedCacheTest {
     }
 
     @Test
+    void pruneDropsOldEntriesThenTheLeastRecentlyUsedPastTheCap() throws Exception {
+        SharedCache c = new SharedCache(dir.resolve("shared"));
+        long day = 86_400_000L, now = System.currentTimeMillis();
+        for (String k : List.of("old", "mid", "new", "fresh")) assertTrue(c.publish(k, translation(dir.resolve(k), "m", "x".repeat(1000))));
+        java.util.function.BiConsumer<String, Long> usedAt = (k, t) -> {
+            try {
+                Files.setLastModifiedTime(dir.resolve("shared").resolve(k).resolve(SharedCache.MANIFEST), java.nio.file.attribute.FileTime.fromMillis(t));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        };
+        usedAt.accept("old", now - 30 * day);
+        usedAt.accept("mid", now - 5 * day);
+        usedAt.accept("new", now - 2 * day);
+        Path tmp = Files.createDirectories(dir.resolve("shared").resolve(".tmp-left"));
+        Files.setLastModifiedTime(tmp, java.nio.file.attribute.FileTime.fromMillis(now - 3 * day));
+        long[] r = c.prune(14 * day, 0, now);
+        assertEquals(1, r[0], "only the entry unused for 30 days is past 14 days");
+        assertFalse(c.has("old"));
+        assertFalse(Files.exists(tmp), "a day-old leftover .tmp- folder goes");
+        long entry = r[3] / 3;
+        r = c.prune(0, entry * 2, now); // cap of two entries: 90% of it holds one, the fresh one is never removed
+        assertEquals(2, r[0]);
+        assertFalse(c.has("mid"));
+        assertFalse(c.has("new"));
+        assertTrue(c.has("fresh"), "an entry used in the last hour stays even past the cap");
+        Files.createDirectories(dir.resolve("b"));
+        assertTrue(c.fetch("fresh", LegacyModLocator.sharedParts(dir.resolve("b").resolve("m.jar"))));
+    }
+
+    @Test
     void aCorruptEntryIsIgnored() throws Exception {
         SharedCache c = new SharedCache(dir.resolve("shared"));
         assertTrue(c.publish("k1", translation(dir.resolve("a"), "m", "good")));

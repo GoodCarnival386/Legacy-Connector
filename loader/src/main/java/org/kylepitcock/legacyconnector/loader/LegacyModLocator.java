@@ -1216,7 +1216,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // every jar is translated: the coremod changes (a before and an after tree of each class a coremod touched, about 15k
             // ClassNodes and 230 MB in a 35-mod pack) are not read again and must not stay for the game's life
             org.kylepitcock.legacyconnector.loader.transform.CoremodAdditionMixins.clear();
-            if (shared != null) LOG.info("Legacy Connector: {}", shared.summary());
+            if (shared != null) {
+                LOG.info("Legacy Connector: {}", shared.summary());
+                shared.pruneLater();
+            }
 
             // providers that take classes from the user's copy of a legacy mod: the copy is translated (never loaded as a mod) and the listed
             // classes go into a copy of the provider jar, which loads in its place
