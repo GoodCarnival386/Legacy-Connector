@@ -2567,6 +2567,42 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void a1192PackClassGetsThe1211ResourceMethodsBridgedToItsOwn() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/DynamicPack";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(List.of("net/minecraft/server/packs/PackResources"));
+        String type = "Lnet/minecraft/server/packs/PackType;", id = "Lnet/minecraft/resources/ResourceLocation;";
+        String[][] old = {
+                {"getResource", "(" + type + id + ")Ljava/io/InputStream;"},
+                {"hasResource", "(" + type + id + ")Z"},
+                {"getRootResource", "(Ljava/lang/String;)Ljava/io/InputStream;"},
+                {"getResources", "(" + type + "Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;"}};
+        for (String[] m : old) {
+            MethodNode mn = new MethodNode(Opcodes.ACC_PUBLIC, m[0], m[1], null, null);
+            mn.instructions.add(new InsnNode(m[1].endsWith("Z") ? Opcodes.ICONST_0 : Opcodes.ACONST_NULL));
+            mn.instructions.add(new InsnNode(m[1].endsWith("Z") ? Opcodes.IRETURN : Opcodes.ARETURN));
+            node.methods.add(mn);
+        }
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/PackResources1192";
+        for (String itf : List.of("$Open", "$Has", "$Root", "$Listing")) assertTrue(node.interfaces.contains(helper + itf), itf);
+        String[][] bridged = {
+                {"getResource", "(" + type + id + ")Lnet/minecraft/server/packs/resources/IoSupplier;", "supplier"},
+                {"getRootResource", "([Ljava/lang/String;)Lnet/minecraft/server/packs/resources/IoSupplier;", "root"},
+                {"listResources", "(" + type + "Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/server/packs/PackResources$ResourceOutput;)V", "list"}};
+        for (String[] b : bridged) {
+            MethodNode m = node.methods.stream().filter(x -> x.name.equals(b[0]) && x.desc.equals(b[1])).findFirst().orElse(null);
+            assertNotNull(m, b[0] + b[1]);
+            assertNotNull(find(m, helper, b[2]), b[0] + " calls " + b[2]);
+        }
+    }
+
+    @Test
     void a1192SoundEventReadUnwrapsTheHolderAndANoiseGeneratorSuperCallLosesItsRegistries() {
         Mc1201Tables t = Mc1201Tables.forSource("1.19.2");
         assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Wearable1192", t.classes.get("net/minecraft/world/item/Wearable"));
