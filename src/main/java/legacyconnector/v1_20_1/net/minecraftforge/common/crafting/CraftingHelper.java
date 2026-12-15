@@ -100,12 +100,27 @@ public final class CraftingHelper {
         });
     }
 
+    /**
+     * Forge 1.20.1's ingredient serializers were a plain map, so mods registered them whenever they liked, often in common setup (after NeoForge froze
+     * its registries). A plain {@code Registry.register} then threw, the type was parked for a register event that had already passed, and every
+     * ingredient of that type became an unbound holder ("Unregistered holder in ... neoforge:ingredient_serializer" when a recipe was written, "Unknown
+     * registry key" when read). {@code registerLate} registers into a frozen registry, like the condition codecs.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registerType(ResourceLocation key, net.neoforged.neoforge.common.crafting.IngredientType<?> type) {
+        registerType((net.minecraft.core.Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
+    }
+
+    static <V> void registerType(net.minecraft.core.Registry<V> registry, ResourceLocation key, V type) {
         try {
-            net.minecraft.core.Registry.register(net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
+            if (registry.containsKey(key)) {
+                PENDING_TYPES.remove(key);
+                return; // the same id again (Forge's map let a mod overwrite it; the registry refuses a duplicate): the first type stays
+            }
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, key, type);
             PENDING_TYPES.remove(key); // registered now: an earlier attempt parked for the flush must not register it again
         } catch (RuntimeException e) {
-            PENDING_TYPES.put(key, type); // the registry is not open yet (or any more); the register event of the layer retries
+            PENDING_TYPES.put(key, (net.neoforged.neoforge.common.crafting.IngredientType<?>) type); // not registrable now; the layer's register event retries
         }
     }
 
