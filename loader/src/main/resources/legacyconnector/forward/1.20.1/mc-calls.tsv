@@ -1489,6 +1489,8 @@ net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/r
 net/minecraft/util/valueproviders/IntProvider	codec	(IILcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	=	validateCodec
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
 net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	Round19Compat	newTestFunction
+# a mod's own TestFunction subclass (Create's CreateTestFunction) calls the 1.20.1 super constructor: manualOnly and skyAccess false, as newTestFunction
+net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V@special	=args	0,1,2,3,4,5,6,false,7,8,false,9	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZZIIZLjava/util/function/Consumer;)V
 net/minecraft/gametest/framework/GameTestHelper	makeMockPlayer	()Lnet/minecraft/world/entity/player/Player;	Round19Compat	makeMockPlayer	-
 net/minecraft/world/item/WrittenBookItem	makeSureTagIsValid	(Lnet/minecraft/nbt/CompoundTag;)Z	Round19Compat	makeSureWrittenBookTagIsValid
 net/minecraft/world/item/WritableBookItem	makeSureTagIsValid	(Lnet/minecraft/nbt/CompoundTag;)Z	Round19Compat	makeSureWritableBookTagIsValid
