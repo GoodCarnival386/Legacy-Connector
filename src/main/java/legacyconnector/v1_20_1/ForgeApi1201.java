@@ -500,11 +500,14 @@ public final class ForgeApi1201 {
                 return;
             }
         }
-        // an object a translated mod puts on its own mod bus goes through the guarded per-method path: a load-phase handler that throws is contained
+        // an object or class a translated mod puts on its own mod bus goes through the guarded per-method path: a load-phase handler that throws is contained
+        // (a class's static handlers too: Apotheosis registers its client module class, whose item colour handler stopped the client from Minecraft's
+        // constructor when one of its items was missing)
         String active = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
-        if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active) && !(target instanceof Class<?>)
-                && (bus == legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() || hasRegisterEventSubscriber(target.getClass()))
-                && hasSubscriber(target.getClass())) {
+        Class<?> listenerType = target instanceof Class<?> c ? c : target.getClass();
+        if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active)
+                && (bus == legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() || hasRegisterEventSubscriber(listenerType))
+                && hasSubscriber(listenerType)) {
             registerEachMethod(bus, target);
             // the object is on its mod bus now: a game bus registration of it must not route its mod bus handlers there a second time (registerSplit)
             onModBus(bus, target);
