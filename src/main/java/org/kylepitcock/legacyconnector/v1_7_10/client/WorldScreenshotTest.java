@@ -667,6 +667,7 @@ public final class WorldScreenshotTest {
                         }));
             }
         }
+        queueStands(items.keySet(), intProp(Flags.SHOT_STANDS_PER_MOD, 6));
         add(run(mc -> {
             flushShots();
             LOG.info("Screenshot test finished");
@@ -1084,6 +1085,118 @@ public final class WorldScreenshotTest {
         for (int i = 0; i < ids.size(); i++) {
             conn.sendCommand("item replace block " + (x + 1 - i / 27) + " " + y + " " + z + " container." + (i % 27) + " with " + ids.get(i) + " 1");
         }
+    }
+
+    /**
+     * Armor stand shots: a row of stands wearing a mod's armor and holding its tools, weapons and shields, seen from the front with the GUI hidden. The
+     * chest shots only show inventory icons; this shows the armor layers and the third-person (held) item models. East of the item chest.
+     */
+    private static final int STANDS_X = 40, STANDS_Y = 230, STANDS_Z = 0;
+
+    /** Where an item goes on a stand; {@code NONE} items are not shown. */
+    enum StandSlot { HEAD, CHEST, LEGS, FEET, MAIN_HAND, OFF_HAND, NONE }
+
+    private static final StandSlot[] ARMOR_SLOTS = {StandSlot.HEAD, StandSlot.CHEST, StandSlot.LEGS, StandSlot.FEET};
+
+    /**
+     * The stands of one mod, at most {@code max}: each piece of armor goes on the first stand whose slot is still free (sets registered helmet to boots end up
+     * on one stand), main-hand and off-hand items one per stand in order. Each stand is {@code [head, chest, legs, feet, main hand, off hand]}, null = empty.
+     */
+    static <T> List<List<T>> planStands(List<T> items, java.util.function.Function<T, StandSlot> slotOf, int max) {
+        List<List<T>> stands = new ArrayList<>();
+        int[] nextHand = new int[2];
+        for (T item : items) {
+            StandSlot slot = slotOf.apply(item);
+            if (slot == null || slot == StandSlot.NONE) continue;
+            int index = slot.ordinal();
+            int from = slot == StandSlot.MAIN_HAND ? nextHand[0] : slot == StandSlot.OFF_HAND ? nextHand[1] : 0;
+            int at = -1;
+            for (int i = from; i < max; i++) {
+                if (i >= stands.size() || stands.get(i).get(index) == null) {
+                    at = i;
+                    break;
+                }
+            }
+            if (at < 0) continue;
+            while (stands.size() <= at) stands.add(new ArrayList<>(java.util.Collections.nCopies(6, (T) null)));
+            stands.get(at).set(index, item);
+            if (slot == StandSlot.MAIN_HAND) nextHand[0] = at + 1;
+            if (slot == StandSlot.OFF_HAND) nextHand[1] = at + 1;
+        }
+        return stands;
+    }
+
+    /** Where a stand shows {@code item}: its armor slot, a hand for tools, weapons and shields (block items and anything else: NONE). */
+    private static StandSlot standSlot(net.minecraft.world.item.Item item) {
+        try {
+            var stack = new net.minecraft.world.item.ItemStack(item);
+            net.minecraft.world.entity.EquipmentSlot slot = stack.getEquipmentSlot();
+            if (slot == null) {
+                var equipable = net.minecraft.world.item.Equipable.get(stack);
+                if (equipable != null) slot = equipable.getEquipmentSlot();
+            }
+            if (slot != null && slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) {
+                return switch (slot) {
+                    case HEAD -> StandSlot.HEAD;
+                    case CHEST -> StandSlot.CHEST;
+                    case LEGS -> StandSlot.LEGS;
+                    default -> StandSlot.FEET;
+                };
+            }
+            if (item instanceof net.minecraft.world.item.BlockItem) return StandSlot.NONE;
+            if (item instanceof net.minecraft.world.item.ShieldItem || slot == net.minecraft.world.entity.EquipmentSlot.OFFHAND) return StandSlot.OFF_HAND;
+            if (item instanceof net.minecraft.world.item.TieredItem || item instanceof net.minecraft.world.item.ProjectileWeaponItem
+                    || item instanceof net.minecraft.world.item.TridentItem || item instanceof net.minecraft.world.item.MaceItem
+                    || slot == null && stack.isDamageableItem()) return StandSlot.MAIN_HAND;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.info("Armor stand shot: {} not shown: {}", BuiltInRegistries.ITEM.getKey(item), e.toString());
+        }
+        return StandSlot.NONE;
+    }
+
+    /** One armor stand shot per mod of {@code mods} that has armor or held items ({@code max} stands; 0 leaves them out). */
+    private static void queueStands(java.util.Set<String> mods, int max) {
+        if (max <= 0 || mods.isEmpty()) return;
+        Map<String, List<net.minecraft.world.item.Item>> byMod = new LinkedHashMap<>();
+        for (var e : inIdOrder(BuiltInRegistries.ITEM)) {
+            String ns = e.getKey().location().getNamespace();
+            if (mods.contains(ns)) byMod.computeIfAbsent(ns, k -> new ArrayList<>()).add(e.getValue());
+        }
+        int shots = 0;
+        for (var entry : byMod.entrySet()) {
+            List<List<net.minecraft.world.item.Item>> stands = planStands(entry.getValue(), WorldScreenshotTest::standSlot, max);
+            if (stands.isEmpty()) continue;
+            shots++;
+            String mod = entry.getKey();
+            double eyeX = STANDS_X + 0.5 + (stands.size() - 1) * 0.75;
+            add(command("gamemode creative"), command("clear @s"), command("tp @s " + eyeX + " " + STANDS_Y + " " + (STANDS_Z - 4) + ".5 0 12"), wait(20),
+                    run(mc -> dressStands(mc, mod, stands)), wait(20), hideGui(true), settle(10, 2, 200), shot("stands_" + mod), hideGui(false));
+        }
+        LOG.info("Armor stand shots: {} of {} mod(s) have armor, tools or weapons to show", shots, byMod.size());
+    }
+
+    /** A floor and one stand per entry of {@code stands} (see {@link #planStands}), 1.5 blocks apart, facing the camera; earlier stands are removed. */
+    private static void dressStands(Minecraft mc, String mod, List<List<net.minecraft.world.item.Item>> stands) {
+        var conn = mc.player.connection;
+        int x = STANDS_X, y = STANDS_Y, z = STANDS_Z;
+        conn.sendCommand("kill @e[type=minecraft:armor_stand,x=" + (x - 3) + ",y=" + (y - 1) + ",z=" + (z - 3) + ",dx=16,dy=5,dz=6]");
+        conn.sendCommand("fill " + (x - 3) + " " + y + " " + (z - 6) + " " + (x + 12) + " " + (y + 3) + " " + (z + 3) + " minecraft:air");
+        conn.sendCommand("fill " + (x - 3) + " " + (y - 1) + " " + (z - 6) + " " + (x + 12) + " " + (y - 1) + " " + (z + 3) + " minecraft:smooth_stone");
+        for (int i = 0; i < stands.size(); i++) {
+            List<net.minecraft.world.item.Item> s = stands.get(i);
+            // ArmorItems: feet, legs, chest, head; HandItems: main, off
+            String armor = String.join(",", stack(s.get(3)), stack(s.get(2)), stack(s.get(1)), stack(s.get(0)));
+            String hands = stack(s.get(4)) + "," + stack(s.get(5));
+            String command = "summon minecraft:armor_stand " + (x + 0.5 + i * 1.5) + " " + y + " " + (z + 0.5)
+                    + " {ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Rotation:[180f,0f],Pose:{RightArm:[-30f,0f,0f],LeftArm:[-30f,0f,0f]},"
+                    + "ArmorItems:[" + armor + "],HandItems:[" + hands + "]}";
+            conn.sendCommand(command);
+        }
+        LOG.info("Armor stands of {}: {}", mod, stands.stream().map(s -> s.stream().map(it -> it == null ? "-" : BuiltInRegistries.ITEM.getKey(it).getPath()).toList()).toList());
+    }
+
+    private static String stack(net.minecraft.world.item.Item item) {
+        return item == null ? "{}" : "{id:\"" + BuiltInRegistries.ITEM.getKey(item) + "\",count:1}";
     }
 
     /** Opens the double chest of {@link #fillDoubleChest} as a player's right click on its front does. */

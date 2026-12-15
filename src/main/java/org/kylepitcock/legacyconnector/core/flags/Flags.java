@@ -115,6 +115,9 @@ public enum Flags implements Switch {
     SHOT_BLOCKS_PER_MOD("legacyconnector.shotBlocksPerMod", Type.INT, "24", Category.TEST, "Cap of blocks shown per mod."),
     /** Cap of items shown per mod. */
     SHOT_ITEMS_PER_MOD("legacyconnector.shotItemsPerMod", Type.INT, "36", Category.TEST, "Cap of items shown per mod."),
+    /** Armor stands per mod in the armor stand shot (its armor worn, its tools and weapons held); 0 leaves the shot out. */
+    SHOT_STANDS_PER_MOD("legacyconnector.shotStandsPerMod", Type.INT, "6", Category.TEST,
+            "Armor stands per mod in the armor stand shot (its armor worn, its tools and weapons held); 0 leaves the shot out."),
     /** Block metadata values the block survey shows. */
     SHOT_METAS("legacyconnector.shotMetas", Type.STRING, "0", Category.TEST, "Block metadata values the block survey shows."),
     /** Number of stops of the terrain tour. */
