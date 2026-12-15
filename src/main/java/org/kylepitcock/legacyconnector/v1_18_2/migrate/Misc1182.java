@@ -137,4 +137,28 @@ public final class Misc1182 {
         return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.processConditions(json, member,
                 net.neoforged.neoforge.common.conditions.ICondition.IContext.TAGS_INVALID);
     }
+
+    private static volatile java.lang.reflect.Field poolTemplates;
+
+    /**
+     * {@code StructureTemplatePool.templates} read as the {@code List} it was declared as in 1.18.2 (an {@code ObjectArrayList} since 1.19; mods open it
+     * with their access transformer and add elements to it): the pool's own list, so what a mod adds is in the pool.
+     */
+    public static java.util.List<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement> poolTemplates(
+            net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool pool) {
+        try {
+            java.lang.reflect.Field f = poolTemplates;
+            if (f == null) {
+                f = net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.class.getDeclaredField("templates");
+                f.setAccessible(true);
+                poolTemplates = f;
+            }
+            @SuppressWarnings("unchecked")
+            java.util.List<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement> list =
+                    (java.util.List<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement>) f.get(pool);
+            return list;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("StructureTemplatePool.templates", e);
+        }
+    }
 }
