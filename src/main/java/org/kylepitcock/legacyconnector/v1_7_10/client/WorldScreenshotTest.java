@@ -1244,7 +1244,11 @@ public final class WorldScreenshotTest {
         for (int i = 0; i < ids.size(); i++) {
             int x = x0 + (i % 6) * 2;
             int z = z0 + (i / 6) * 3;
-            conn.sendCommand("setblock " + x + " " + y + " " + z + " " + ids.get(i));
+            // a block that never calls registerDefaultState keeps the first value of each property: waterlogged=true for a waterloggable one (a mod's
+            // rails on 1.20.1 as well), whose water then flooded the platform; a player's placement asks the fluid at the spot, so show it dry
+            boolean waterloggable = BuiltInRegistries.BLOCK.get(ids.get(i)).defaultBlockState()
+                    .hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED);
+            conn.sendCommand("setblock " + x + " " + y + " " + z + " " + ids.get(i) + (waterloggable ? "[waterlogged=false]" : ""));
             placed.add(Map.entry(new BlockPos(x, y, z), BuiltInRegistries.BLOCK.get(ids.get(i))));
         }
         conn.sendCommand("tp @s " + (x0 + 5) + " " + (y + 3) + " " + (z0 - 6));
