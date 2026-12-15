@@ -34,6 +34,24 @@ class Datagen1201Test implements Opcodes {
         return m;
     }
 
+    /** A subclass of another jar's builder-nested parameter class is run-time code; one of its builder's result class is data generation. */
+    @Test
+    void subclassOfAnotherJarsBuilderParamsIsKept() {
+        ClassNode params = cls("m/RollingParams", "o/recipe/ProcessingRecipeBuilder$ProcessingRecipeParams");
+        method(params, ACC_PUBLIC, "getID", "()Ljava/lang/Object;", null, null);
+        ClassNode result = cls("m/MyResult", "o/recipe/ProcessingRecipeBuilder$DataGenResult");
+        method(result, ACC_PUBLIC, "serialize", "()V", null, null);
+
+        Datagen1201.apply(List.of(params, result));
+
+        assertEquals("o/recipe/ProcessingRecipeBuilder$ProcessingRecipeParams", params.superName);
+        assertEquals(1, params.methods.size());
+        assertEquals("java/lang/Object", result.superName);
+        assertTrue(Datagen1201.runtimeClassOfBuilder("o/recipe/ProcessingRecipeBuilder$ProcessingRecipeParams"));
+        assertTrue(!Datagen1201.runtimeClassOfBuilder("o/recipe/ShapedRecipeBuilder$Result"));
+        assertTrue(!Datagen1201.runtimeClassOfBuilder("net/minecraft/data/recipes/ShapedRecipeBuilder$Params"));
+    }
+
     @Test
     void providerClassBecomesShellKeepingStaticConstants() {
         ClassNode provider = cls("m/data/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
