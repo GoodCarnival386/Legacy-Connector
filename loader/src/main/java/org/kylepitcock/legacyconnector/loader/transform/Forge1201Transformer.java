@@ -601,11 +601,15 @@ public final class Forge1201Transformer {
      * Structure of a jar's classes for the translation of the OTHER jars of the set ({@link Mc1201Hierarchy#peers}): class names after the Forge renames,
      * supertypes, and the declared methods whose name a migration table mentions (the old-signature overrides a subclass in another jar may call or override).
      * Keep declarations of the entity data field too, to distinguish inherited access from a hiding field. Method bodies are skipped.
+     * The jars nested in it are part of it here as in its own translation ({@link #nestedPeers}): another jar's class may extend a class of a nested jar
+     * (Thermal Locomotion's minecart extends Thermal Core's, which Thermal Foundation carries), and without it that hierarchy ended in "unknown", so the
+     * other jar's {@code super.defineSynchedData()} kept its 1.20.1 form, which no class has.
      */
     public List<org.kylepitcock.legacyconnector.loader.shim.ClassInfo> scan(LegacyJar jar) throws IOException {
         useSourceOf(jar);
         Set<String> watched = tables().watchedMethodNames();
         List<org.kylepitcock.legacyconnector.loader.shim.ClassInfo> out = new ArrayList<>();
+        Map<String, byte[]> nestedJars = new LinkedHashMap<>();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             Set<String> names = new HashSet<>();
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
@@ -617,6 +621,12 @@ public final class Forge1201Transformer {
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String name = e.getName();
+                if (!e.isDirectory() && nestedJarPath(name)) {
+                    try (InputStream in = zip.getInputStream(e)) {
+                        nestedJars.put(name, in.readAllBytes());
+                    }
+                    continue;
+                }
                 if (e.isDirectory() || !name.endsWith(".class") || name.startsWith("META-INF/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
                     byte[] data = in.readAllBytes();
@@ -626,7 +636,17 @@ public final class Forge1201Transformer {
                 }
             }
         }
+        if (!nestedJars.isEmpty()) {
+            Set<String> own = new HashSet<>();
+            for (var info : out) own.add(info.name);
+            for (var info : nestedPeers(nestedJars).values()) if (own.add(info.name)) out.add(info);
+        }
         return out;
+    }
+
+    /** A jar nested in a mod jar, as FML's jar-in-jar and {@link #nestedClassBytes} read it. */
+    private static boolean nestedJarPath(String path) {
+        return path.endsWith(".jar") && (path.startsWith("META-INF/jars/") || path.startsWith("META-INF/jarjar/"));
     }
 
     /** What {@link #scan} keeps of one class: its supertypes and the methods the migration tables name. */
@@ -784,16 +804,27 @@ public final class Forge1201Transformer {
     public Set<String> peerNames(LegacyJar jar) throws IOException {
         useSourceOf(jar);
         Set<String> names = new HashSet<>();
+        Map<String, byte[]> nestedJars = new LinkedHashMap<>();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String n = e.getName();
-                if (!e.isDirectory() && n.endsWith(".class") && !n.startsWith("META-INF/")) names.add(n.substring(0, n.length() - 6));
+                if (!e.isDirectory() && nestedJarPath(n)) {
+                    try (InputStream in = zip.getInputStream(e)) {
+                        nestedJars.put(n, in.readAllBytes());
+                    }
+                } else if (!e.isDirectory() && n.endsWith(".class") && !n.startsWith("META-INF/")) names.add(n.substring(0, n.length() - 6));
             }
         }
         Mapper mapper = new Mapper(names);
         Set<String> out = new HashSet<>();
         for (String n : names) out.add(mapper.map(n));
+        // the nested jars' classes as scan adds them
+        for (Map<String, byte[]> classes : nestedClassBytes(nestedJars)) {
+            if (replacedByNative(classes.keySet())) continue;
+            Mapper nestedMapper = new Mapper(classes.keySet());
+            for (String n : classes.keySet()) out.add(nestedMapper.map(n));
+        }
         return out;
     }
 
