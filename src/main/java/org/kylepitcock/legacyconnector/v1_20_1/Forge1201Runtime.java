@@ -51,6 +51,8 @@ public final class Forge1201Runtime {
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.PotPatterns1201.fix());
         // Forge 1.18.2's RegistryEvent.Register<T> for jars hosted through forward stage B (before the deferred entries and holders of the same registry)
         org.kylepitcock.legacyconnector.v1_18_2.Registry1182.install(modBus, modIds);
+        // Forge 36's RegistryEvent.NewRegistry (forward stage A1): mods make their own registries during NeoForge's NewRegistryEvent
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Registry1165.install(modBus, modIds);
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.flushDeferred(e));
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments::onNewRegistry);
         org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyComponents.COMPONENTS.register(modBus);

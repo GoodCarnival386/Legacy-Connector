@@ -1707,7 +1707,9 @@ public final class Mc1201Migration {
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
             // Object, Enum, Record (tool tier enums, recipe records) never declare it
-            if (!isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")) forwardMarkedSuper(node, bridge, b);
+            // and only when the superclass can have the method: an interface owner (BucketPickup) the superclass does not implement has none
+            if (!isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
+                    && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, bridge, b);
             node.methods.add(bridge);
             c.bridges++;
         }

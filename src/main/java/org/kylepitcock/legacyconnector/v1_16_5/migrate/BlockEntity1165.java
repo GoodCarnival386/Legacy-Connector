@@ -106,6 +106,18 @@ public final class BlockEntity1165 {
         }, blocks);
     }
 
+    /** {@code new BlockEntityType(supplier, blocks, dataType)}: the supplier as a 1.17 factory, as {@link #builder} makes it. */
+    public static <T extends BlockEntity> BlockEntityType.BlockEntitySupplier<T> factory(Supplier<? extends T> supplier) {
+        return (pos, state) -> {
+            next(pos, state);
+            try {
+                return supplier.get();
+            } finally {
+                NEXT.remove();
+            }
+        };
+    }
+
     /** {@code type.create()}: a block entity without a place yet (origin and a state of the type's first block; the world sets the real one). */
     public static BlockEntity create(BlockEntityType<?> type) {
         BlockState state = state((Object) type);
@@ -117,9 +129,10 @@ public final class BlockEntity1165 {
         return ((BlockEntity) blockEntity).getBlockState();
     }
 
-    /** {@code BlockEntity.setLevelAndPosition(level, pos)}: the position is fixed since 1.17 (it comes with the constructor); the level is set. */
+    /** {@code BlockEntity.setLevelAndPosition(level, pos)}: the level, and the position (fixed at construction since 1.17; opened by the layer's access transformer). */
     public static void setLevelAndPosition(BlockEntity be, Level level, BlockPos pos) {
         be.setLevel(level);
+        if (pos != null && !pos.equals(be.getBlockPos())) be.worldPosition = pos.immutable();
     }
 
     /** The registry access a 1.21.1 load needs ({@code super.load(state, tag)} became {@code super.loadAdditional(tag, provider)}). */

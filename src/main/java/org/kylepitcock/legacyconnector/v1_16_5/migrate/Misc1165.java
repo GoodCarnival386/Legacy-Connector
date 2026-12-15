@@ -247,4 +247,154 @@ public final class Misc1165 {
     public static net.minecraft.world.damagesource.DamageSource fallSource(Object entity) {
         return ((Entity) entity).damageSources().fall();
     }
+
+    // ---- loot number providers (1.17: NumberProvider; the 1.16 RandomIntGenerator, RandomValueBounds, ConstantIntValue) -------------------------
+
+    /** A constant number of a 1.16 bound or count. */
+    public static net.minecraft.world.level.storage.loot.providers.number.NumberProvider constant(float value) {
+        return net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(value);
+    }
+
+    /** As {@link #constant(float)}, from an int count. */
+    public static net.minecraft.world.level.storage.loot.providers.number.NumberProvider constantI(int value) {
+        return net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(value);
+    }
+
+    /** {@code ConstantIntValue.exactly(int)}. */
+    public static net.minecraft.world.level.storage.loot.providers.number.ConstantValue exactly(int value) {
+        return net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(value);
+    }
+
+    /** An int argument where 1.17 takes a float. */
+    public static float toFloat(int value) {
+        return value;
+    }
+
+    /** {@code RandomValueBounds.getMin()}: the lower bound (a 1.16 bound is always constant). */
+    public static float uniformMin(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator bounds) {
+        return constantOf(bounds.min());
+    }
+
+    /** {@code RandomValueBounds.getMax()}. */
+    public static float uniformMax(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator bounds) {
+        return constantOf(bounds.max());
+    }
+
+    private static float constantOf(net.minecraft.world.level.storage.loot.providers.number.NumberProvider n) {
+        return n instanceof net.minecraft.world.level.storage.loot.providers.number.ConstantValue c ? c.value() : 0F;
+    }
+
+    /** {@code getInt(Random)} of a 1.16 number (1.17 reads it from a loot context): drawn as 1.16 drew it. */
+    public static int lootInt(net.minecraft.world.level.storage.loot.providers.number.NumberProvider n, Object random) {
+        if (n instanceof net.minecraft.world.level.storage.loot.providers.number.UniformGenerator u) {
+            int lo = Mth.floor(constantOf(u.min())), hi = Mth.floor(constantOf(u.max()));
+            return lo >= hi ? lo : lo + nextInt(random, hi - lo + 1);
+        }
+        if (n instanceof net.minecraft.world.level.storage.loot.providers.number.BinomialDistributionGenerator b) {
+            int count = 0, tries = Mth.floor(constantOf(b.n()));
+            float p = constantOf(b.p());
+            for (int i = 0; i < tries; i++) if (nextFloat(random) < p) count++;
+            return count;
+        }
+        return Mth.floor(constantOf(n));
+    }
+
+    /** {@code getFloat(Random)} of a 1.16 number. */
+    public static float lootFloat(net.minecraft.world.level.storage.loot.providers.number.NumberProvider n, Object random) {
+        if (n instanceof net.minecraft.world.level.storage.loot.providers.number.UniformGenerator u) {
+            float lo = constantOf(u.min()), hi = constantOf(u.max());
+            return lo >= hi ? lo : nextFloat(random) * (hi - lo) + lo;
+        }
+        return n instanceof net.minecraft.world.level.storage.loot.providers.number.ConstantValue c ? c.value() : lootInt(n, random);
+    }
+
+    private static int nextInt(Object random, int bound) {
+        return random instanceof net.minecraft.util.RandomSource r ? r.nextInt(bound) : ((java.util.Random) random).nextInt(bound);
+    }
+
+    private static float nextFloat(Object random) {
+        return random instanceof net.minecraft.util.RandomSource r ? r.nextFloat() : ((java.util.Random) random).nextFloat();
+    }
+
+    // ---- 1.17 reshapes ------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code BucketPickup.takeLiquid(level, pos, state)}: 1.17 answers the filled bucket; the fluid is the bucket's. */
+    public static net.minecraft.world.level.material.Fluid takeLiquid(net.minecraft.world.level.block.BucketPickup pickup,
+            net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+        ItemStack bucket = pickup.pickupBlock(null, level, pos, state);
+        return bucket.getItem() instanceof net.minecraft.world.item.BucketItem b ? b.content : net.minecraft.world.level.material.Fluids.EMPTY;
+    }
+
+    /** Result of a legacy {@code takeLiquid} override as 1.17's {@code pickupBlock}: the fluid's bucket (empty for none). */
+    public static ItemStack bucketOf(net.minecraft.world.level.material.Fluid fluid) {
+        if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return ItemStack.EMPTY;
+        Item bucket = fluid.getBucket();
+        return bucket == null || bucket == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(bucket);
+    }
+
+    /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
+    public static net.neoforged.fml.loading.moddiscovery.ModFileInfo modFileById(net.neoforged.fml.ModList list, String modId) {
+        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) list.getModFileById(modId);
+    }
+
+    /** {@code IForgeItem.getFontRenderer(stack)}: Forge 36's default, no font of the item's own (callers then use the game's). */
+    public static Object noFont(Item item, ItemStack stack) {
+        return null;
+    }
+
+    /** {@code BlockEntity.setPosition(pos)} (fixed at construction since 1.17; the layer's access transformer opens it). */
+    public static void setPosition(net.minecraft.world.level.block.entity.BlockEntity be, BlockPos pos) {
+        be.worldPosition = pos.immutable();
+    }
+
+    /** {@code Level.setBlockEntity(pos, be)}: 1.17 places a block entity at its own position, so the position is set first. */
+    public static void setBlockEntity(Level level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity be) {
+        if (be == null) {
+            level.removeBlockEntity(pos);
+            return;
+        }
+        if (!be.getBlockPos().equals(pos)) setPosition(be, pos);
+        level.setBlockEntity(be);
+    }
+
+    /** {@code new BoundingBox(a, b)} (1.16): the box spanning both corners. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox box(Vec3i a, Vec3i b) {
+        return net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b);
+    }
+
+    /** {@code BoundingBox.createProper(x0, y0, z0, x1, y1, z1)}: the corners in either order. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox createProper(int x0, int y0, int z0, int x1, int y1, int z1) {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1),
+                Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
+    }
+
+    /** {@code box.expand(other)} (1.17: encapsulate, which answers the box). */
+    public static void expand(net.minecraft.world.level.levelgen.structure.BoundingBox box, net.minecraft.world.level.levelgen.structure.BoundingBox other) {
+        box.encapsulate(other);
+    }
+
+    /** {@code pos.distSqr(position, useCenter)}. */
+    public static double distSqrPos(Vec3i pos, net.minecraft.core.Position p, boolean useCenter) {
+        return useCenter ? pos.distToCenterSqr(p) : pos.distToLowCornerSqr(p.x(), p.y(), p.z());
+    }
+
+    /** {@code chunk.setBlockEntity(pos, be)}: as {@link #setBlockEntity}, for a chunk. */
+    public static void chunkSetBlockEntity(net.minecraft.world.level.chunk.ChunkAccess chunk, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity be) {
+        if (be == null) {
+            chunk.removeBlockEntity(pos);
+            return;
+        }
+        if (!be.getBlockPos().equals(pos)) setPosition(be, pos);
+        chunk.setBlockEntity(be);
+    }
+
+    /** {@code chunkSource.generator} (private since 1.17). */
+    public static net.minecraft.world.level.chunk.ChunkGenerator generator(net.minecraft.server.level.ServerChunkCache cache) {
+        return cache.getGenerator();
+    }
+
+    /** {@code new BoundingBox(box)} (1.16): a copy. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox copy(net.minecraft.world.level.levelgen.structure.BoundingBox b) {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+    }
 }

@@ -151,3 +151,9 @@ net/minecraftforge/fml/packs/ResourcePackLoader$IPackInfoFinder	net/minecraftfor
 net/minecraftforge/fml/server/LanguageHook	net/minecraftforge/fmllegacy/server/LanguageHook	gen
 net/minecraftforge/fml/server/ServerModLoader	net/minecraftforge/fmllegacy/server/ServerModLoader	gen
 net/minecraftforge/fml/util/ThreeConsumer	net/minecraftforge/fmllegacy/util/ThreeConsumer	gen
+# batch 5: Forge 36 types Forge 37 removed
+net/minecraftforge/event/RegistryEvent$NewRegistry	org/kylepitcock/legacyconnector/v1_16_5/migrate/NewRegistry1165	hand
+net/minecraftforge/resource/ISelectiveResourceReloadListener	org/kylepitcock/legacyconnector/v1_16_5/migrate/SelectiveReloadListener1165	hand
+net/minecraftforge/resource/IResourceType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourceType1165	hand
+net/minecraftforge/resource/VanillaResourceType	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaResourceType1165	hand
+net/minecraftforge/resource/ReloadRequirements	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReloadRequirements1165	hand

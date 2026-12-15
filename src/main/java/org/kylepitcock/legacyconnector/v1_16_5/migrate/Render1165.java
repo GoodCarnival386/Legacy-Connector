@@ -274,4 +274,31 @@ public final class Render1165 {
     /** {@code ForgeHooksClient.setRenderLayer(layer)}: nothing reads it any more. */
     public static void setRenderLayer(RenderType layer) {
     }
+
+    /** {@code BlockRenderDispatcher.renderBlock(state, pose, buffers, light, overlay, modelData)} (Forge 36): the single-block render with every render type. */
+    public static void renderBlock(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, net.minecraft.world.level.block.state.BlockState state,
+            PoseStack pose, MultiBufferSource buffers, int light, int overlay, net.neoforged.neoforge.client.model.data.ModelData data) {
+        dispatcher.renderSingleBlock(state, pose, buffers, light, overlay, data, null);
+    }
+
+    /** The seed 1.17 added to {@code renderAndDecorateItem(entity, stack, x, y)}: 0, as the game's own overload without a seed passed. */
+    public static int noSeed() {
+        return 0;
+    }
+
+    /** {@code renderAndDecorateItem(entity, stack, x, y)}: 1.17 added a seed (0, as the overload without one passed); drawn as the 1.19.2 layer draws it. */
+    public static void renderAndDecorateItem(Object renderer, LivingEntity entity, ItemStack stack, int x, int y) {
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.renderAndDecorateItem(renderer, entity, stack, x, y, 0);
+    }
+
+    /** {@code ScreenEvent.Init.Post.addListener(widget)} (Forge 36 took a widget, NeoForge any listener). */
+    public static void addListener(net.neoforged.neoforge.client.event.ScreenEvent.Init event, net.minecraft.client.gui.components.AbstractWidget widget) {
+        event.addListener(widget);
+    }
+
+    /** Forge 36 {@code ForgeHooksClient.handlePerspective(model, transform, pose)}: the model's own transform (right hand, as Forge 36 had no hand). */
+    public static net.minecraft.client.resources.model.BakedModel handlePerspective(net.minecraft.client.resources.model.BakedModel model,
+            ItemDisplayContext context, PoseStack pose) {
+        return net.neoforged.neoforge.client.ClientHooks.handleCameraTransforms(pose, model, context, false);
+    }
 }

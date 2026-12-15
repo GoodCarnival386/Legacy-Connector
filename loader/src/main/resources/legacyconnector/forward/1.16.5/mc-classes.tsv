@@ -29,3 +29,8 @@ net/minecraft/world/level/block/entity/TickableBlockEntity	net/minecraft/world/l
 net/minecraft/world/level/storage/loot/BinomialDistributionGenerator	net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator	gen
 net/minecraft/world/level/storage/loot/BinomialDistributionGenerator$Serializer	net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator$Serializer	gen
 net/minecraft/world/level/storage/loot/GsonAdapterFactory$DefaultSerializer	net/minecraft/world/level/storage/loot/GsonAdapterFactory$InlineSerializer	gen
+# 1.17 made loot numbers providers (NumberProvider): the 1.16 range types are their constant, uniform and binomial kinds (Misc1165 draws them)
+net/minecraft/world/level/storage/loot/RandomIntGenerator	net/minecraft/world/level/storage/loot/providers/number/NumberProvider	hand
+net/minecraft/world/level/storage/loot/RandomValueBounds	net/minecraft/world/level/storage/loot/providers/number/UniformGenerator	hand
+net/minecraft/world/level/storage/loot/ConstantIntValue	net/minecraft/world/level/storage/loot/providers/number/ConstantValue	hand
+net/minecraft/world/level/storage/loot/RandomIntGenerators	net/minecraft/world/level/storage/loot/providers/number/NumberProviders	hand
