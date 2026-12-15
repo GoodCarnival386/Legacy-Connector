@@ -990,6 +990,13 @@ class Mc1201MigrationTest implements Opcodes {
         run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
         run.instructions.add(new TypeInsnNode(CHECKCAST, beh));
         run.instructions.add(new MethodInsnNode(INVOKESTATIC, "test/Brains", "check", "(L" + beh + ";)V", false));
+        run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        run.instructions.add(new TypeInsnNode(INSTANCEOF, beh));
+        run.instructions.add(new InsnNode(POP));
+        run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        run.instructions.add(new TypeInsnNode(CHECKCAST, beh));
+        run.instructions.add(new FieldInsnNode(GETFIELD, beh, "entryCondition", "Ljava/util/Map;"));
+        run.instructions.add(new InsnNode(POP));
         run.instructions.add(new InsnNode(RETURN));
         ClassNode task = cls("test/Task", beh);
         Mc1201Hierarchy h = hierarchy(c, task);
@@ -1004,8 +1011,9 @@ class Mc1201MigrationTest implements Opcodes {
             if (in instanceof TypeInsnNode t) seen.add("cast " + t.desc);
             if (in instanceof MethodInsnNode m) seen.add(m.getOpcode() + " " + m.owner + "." + m.name + m.desc);
         }
+        // instanceof keeps Behavior; a member only Behavior has gets its receiver cast back
         assertEquals(List.of("cast " + ctl, INVOKEINTERFACE + " " + ctl + ".getStatus" + status, "cast " + ctl,
-                INVOKESTATIC + " test/Brains.check(L" + ctl + ";)V"), seen);
+                INVOKESTATIC + " test/Brains.check(L" + ctl + ";)V", "cast " + beh, "cast " + ctl, "cast " + beh), seen);
         assertEquals(beh, task.superName, "a mod task still extends Behavior");
     }
 

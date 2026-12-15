@@ -26,8 +26,9 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * entries) hands such a task where its own code wants a {@code Behavior}: the verifier rejects the class, or the cast fails.
  * <p>
  * In the mod's code the old class as a value type becomes the interface: the descriptors of the mod's own fields and methods and of references to them
- * (they stay consistent across the jars of a set, each gets the same rewrite), {@code checkcast}/{@code instanceof}/{@code anewarray}, and a call of an old
- * class's method that the interface declares goes to the interface. The old class as a super class, {@code new} and its other members stay: a mod task
+ * (they stay consistent across the jars of a set, each gets the same rewrite), {@code checkcast}/{@code anewarray}, and a call of an old class's method that
+ * the interface declares goes to the interface; a member only the old class has gets its receiver cast back. {@code instanceof} keeps the old class: in
+ * 1.21.1 a task that is no {@code Behavior} has none of its members. The old class as a super class, {@code new} and its other members stay: a mod task
  * that extends {@code Behavior} is still one, and is a {@code BehaviorControl} too. A member a Minecraft ancestor declares with the old type keeps it.
  */
 final class WidenedTypes {
@@ -81,7 +82,8 @@ final class WidenedTypes {
             if (m.instructions == null) continue;
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof TypeInsnNode t) {
-                    if (t.getOpcode() == Opcodes.NEW) continue;
+                    // new: the class itself; instanceof: the honest question (a BehaviorBuilder task is no Behavior and has none of its members)
+                    if (t.getOpcode() == Opcodes.NEW || t.getOpcode() == Opcodes.INSTANCEOF) continue;
                     String to = internal(t.desc, widened);
                     if (!to.equals(t.desc)) {
                         t.desc = to;
@@ -94,6 +96,10 @@ final class WidenedTypes {
                         call.itf = true;
                         call.setOpcode(Opcodes.INVOKEINTERFACE);
                         n++;
+                    } else if (to != null && call.getOpcode() == Opcodes.INVOKEVIRTUAL) {
+                        // a member only the old class has: its receiver may now be typed as the interface
+                        castReceiver(m, call, Type.getArgumentTypes(call.desc), call.owner);
+                        n++;
                     } else if (legacyOwner(call.owner, h)) {
                         String d = desc(call.desc, widened);
                         if (!d.equals(call.desc) && !hostDeclares(call.owner, call.name + call.desc, false, h)) {
@@ -102,6 +108,11 @@ final class WidenedTypes {
                         }
                     }
                 } else if (insn instanceof FieldInsnNode f) {
+                    if (widened.containsKey(f.owner) && (f.getOpcode() == Opcodes.GETFIELD || f.getOpcode() == Opcodes.PUTFIELD)) {
+                        castReceiver(m, f, f.getOpcode() == Opcodes.GETFIELD ? new Type[0] : new Type[] {Type.getType(f.desc)}, f.owner);
+                        n++;
+                        continue;
+                    }
                     if (!legacyOwner(f.owner, h)) continue;
                     String d = desc(f.desc, widened);
                     if (!d.equals(f.desc) && !hostDeclares(f.owner, f.name + ":" + f.desc, true, h)) {
@@ -131,6 +142,25 @@ final class WidenedTypes {
             }
         }
         return n;
+    }
+
+    /**
+     * {@code checkcast old} on the receiver of {@code insn}, under its {@code args}: inserted right before it when nothing lies above the receiver,
+     * else the arguments are parked in fresh locals and pushed back after the cast.
+     */
+    private static void castReceiver(MethodNode m, AbstractInsnNode insn, Type[] args, String old) {
+        org.objectweb.asm.tree.InsnList il = new org.objectweb.asm.tree.InsnList();
+        int[] slot = new int[args.length];
+        int next = m.maxLocals;
+        for (int i = 0; i < args.length; i++) {
+            slot[i] = next;
+            next += args[i].getSize();
+        }
+        for (int i = args.length - 1; i >= 0; i--) il.add(new org.objectweb.asm.tree.VarInsnNode(args[i].getOpcode(Opcodes.ISTORE), slot[i]));
+        il.add(new TypeInsnNode(Opcodes.CHECKCAST, old));
+        for (int i = 0; i < args.length; i++) il.add(new org.objectweb.asm.tree.VarInsnNode(args[i].getOpcode(Opcodes.ILOAD), slot[i]));
+        m.instructions.insertBefore(insn, il);
+        m.maxLocals = next;
     }
 
     private static Handle handle(Handle hd, Map<String, String> widened, Mc1201Hierarchy h) {
