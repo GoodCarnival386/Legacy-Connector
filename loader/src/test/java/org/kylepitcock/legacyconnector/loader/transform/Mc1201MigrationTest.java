@@ -2282,7 +2282,7 @@ class Mc1201MigrationTest implements Opcodes {
         m.instructions.add(new InsnNode(POP));
         m.instructions.add(new InsnNode(RETURN));
         apply(c);
-        assertNotNull(find(m, MIGRATE + "RenderChunkInfo1201", "inFrustum"));
+        assertNotNull(find(m, MIGRATE + "ClientRenderChunkInfo1201", "inFrustum"));
         assertNotNull(find(m, section, "getCompiled"));
         for (var in : m.instructions) assertFalse(in instanceof FieldInsnNode f && f.name.equals("renderChunksInFrustum"), "field access left");
     }

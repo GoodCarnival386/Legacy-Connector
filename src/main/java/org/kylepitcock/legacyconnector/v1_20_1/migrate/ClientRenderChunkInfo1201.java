@@ -15,10 +15,10 @@ import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
  * answers {@link #inFrustum}. Only {@code chunk} is kept: the culling graph's directions and step have no 1.21.1 counterpart on a visible section.
  * With a renderer that replaces vanilla's section rendering (Sodium, as Embeddium in 1.20.1), vanilla's list is empty and so is this one.
  */
-public final class RenderChunkInfo1201 {
+public final class ClientRenderChunkInfo1201 {
     public final SectionRenderDispatcher.RenderSection chunk;
 
-    public RenderChunkInfo1201(SectionRenderDispatcher.RenderSection chunk) {
+    public ClientRenderChunkInfo1201(SectionRenderDispatcher.RenderSection chunk) {
         this.chunk = chunk;
     }
 
@@ -36,14 +36,14 @@ public final class RenderChunkInfo1201 {
 
     /** {@code levelRenderer.renderChunksInFrustum}: the sections 1.21.1 draws this frame, each as a 1.20.1 entry (a fresh list, read once per call). */
     @SuppressWarnings("unchecked")
-    public static ObjectArrayList<RenderChunkInfo1201> inFrustum(LevelRenderer renderer) {
-        ObjectArrayList<RenderChunkInfo1201> out = new ObjectArrayList<>();
+    public static ObjectArrayList<ClientRenderChunkInfo1201> inFrustum(LevelRenderer renderer) {
+        ObjectArrayList<ClientRenderChunkInfo1201> out = new ObjectArrayList<>();
         if (renderer == null || VISIBLE_SECTIONS == null) return out;
         try {
             ObjectArrayList<SectionRenderDispatcher.RenderSection> sections = (ObjectArrayList<SectionRenderDispatcher.RenderSection>) VISIBLE_SECTIONS.invoke(renderer);
             if (sections == null) return out;
             out.ensureCapacity(sections.size());
-            for (SectionRenderDispatcher.RenderSection section : sections) out.add(new RenderChunkInfo1201(section));
+            for (SectionRenderDispatcher.RenderSection section : sections) out.add(new ClientRenderChunkInfo1201(section));
         } catch (Throwable ignored) {
             // the field moved: nothing drawn this frame for the mod, as with a replacing renderer
         }

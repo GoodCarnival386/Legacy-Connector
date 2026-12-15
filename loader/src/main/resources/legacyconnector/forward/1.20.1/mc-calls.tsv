@@ -197,7 +197,7 @@ net/minecraft/world/entity/Entity	getStepHeight	()F	=	maxUpStep
 net/minecraft/world/entity/Entity	$get$maxUpStep	()F	EntityCompat	maxUpStep	-
 net/minecraft/world/entity/Entity	$set$maxUpStep	(F)V	EntityCompat	setMaxUpStep	-
 # LevelRenderer.renderChunksInFrustum (the sections drawn this frame) is visibleSections now, sections without the RenderChunkInfo wrapper; RenderChunk.getCompiledChunk is RenderSection.getCompiled
-net/minecraft/client/renderer/LevelRenderer	$get$renderChunksInFrustum	()Lit/unimi/dsi/fastutil/objects/ObjectArrayList;	RenderChunkInfo1201	inFrustum	-
+net/minecraft/client/renderer/LevelRenderer	$get$renderChunksInFrustum	()Lit/unimi/dsi/fastutil/objects/ObjectArrayList;	ClientRenderChunkInfo1201	inFrustum	-
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	getCompiledChunk	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection;	=	getCompiled
 net/minecraft/world/entity/LivingEntity	dropExperience	()V	EntityCompat	dropExperience
 net/minecraft/world/entity/LivingEntity	getExperienceReward	()I	EntityCompat	xpReward
