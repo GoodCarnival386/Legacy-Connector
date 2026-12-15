@@ -76,6 +76,15 @@ public final class Caps1201 {
         return nativeGet(recv, cap, null, true);
     }
 
+    /**
+     * {@code getCapability(cap, side)} of a game object (entity, block entity, stack, chunk) that its class does not override: what is attached to it,
+     * then NeoForge's capabilities. Forge 1.20.1's game objects were providers themselves; the layer's mixins make them implement the facade again with
+     * this as the body, so a mod that hands one around as a provider keeps the object itself (a later cast back to the entity works).
+     */
+    public static <T> LazyOptional<T> objectGetCapability(Object recv, Capability<T> cap, Direction side) {
+        return nativeGet(recv, cap, side, true);
+    }
+
     /** {@code super.getCapability(cap, side)} of a legacy class whose parent is a Minecraft class: what the base object offers by itself. */
     public static <T> LazyOptional<T> superGetCapability(Object recv, Capability<T> cap, Direction side) {
         LazyOptional<T> found = nativeGet(recv, cap, side, false);
@@ -103,6 +112,8 @@ public final class Caps1201 {
         List<ICapabilityProvider> attached = attached(recv);
         if (attached != null) {
             for (ICapabilityProvider p : attached) {
+                // a handler may attach the object itself (it is its own provider, as on Forge): asking it again would not end
+                if (p == recv) continue;
                 LazyOptional<T> lo = p.getCapability(cap, side);
                 if (lo.isPresent()) return lo;
             }
