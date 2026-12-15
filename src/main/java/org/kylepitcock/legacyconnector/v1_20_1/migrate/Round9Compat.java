@@ -117,6 +117,12 @@ public final class Round9Compat {
         return path;
     }
 
+    /** {@code BannerPattern.location(key, banner)} (removed in 1.20.5): {@code entity/banner/<path>} or {@code entity/shield/<path>}. */
+    public static ResourceLocation bannerPatternLocation(ResourceKey<?> pattern, boolean banner) {
+        String prefix = banner ? "entity/banner/" : "entity/shield/";
+        return pattern.location().withPrefix(prefix);
+    }
+
     /** {@code BannerBlockEntity.createPatterns(base, listTag)}: the layers of the old {@code [{Pattern, Color}]} list, the base colour first. */
     public static List<Pair<Holder<BannerPattern>, DyeColor>> createPatterns(DyeColor base, ListTag tags) {
         List<Pair<Holder<BannerPattern>, DyeColor>> out = new ArrayList<>();

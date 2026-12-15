@@ -36,6 +36,13 @@ import org.slf4j.LoggerFactory;
  */
 public final class Client1182 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.18.2");
+    private static final java.util.List<java.util.function.BiConsumer<TextureAtlas, java.util.function.Consumer<ResourceLocation>>> EXTRA_PRE_STITCH =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Registers an extra pre-stitch callback (e.g. Architectury 1.19.2's ClientTextureStitchEvent.PRE) without coupling Client1182 to optional libraries. */
+    public static void registerPreStitch(java.util.function.BiConsumer<TextureAtlas, java.util.function.Consumer<ResourceLocation>> hook) {
+        if (hook != null) EXTRA_PRE_STITCH.add(hook);
+    }
 
     /** The atlases Forge 1.18.2 posted the stitch event for, with the 1.19.3+ atlas definition ({@code assets/<ns>/atlases/<path>.json}) of each. */
     private static Map<ResourceLocation, ResourceLocation> atlases;
@@ -111,6 +118,13 @@ public final class Client1182 {
             // Forge 40 stitched every fluid's textures into the block atlas
             if (atlas.getKey().equals(TextureAtlas.LOCATION_BLOCKS)) org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182.addTextures(sprites);
             Buses1182.postEach(modIds, () -> new TextureStitchPre1182(texture, sprites), "TextureStitchEvent.Pre");
+            for (var hook : EXTRA_PRE_STITCH) {
+                try {
+                    hook.accept(texture, sprites::add);
+                } catch (RuntimeException e) {
+                    LOG.warn("Extra pre-stitch callback threw for {}: {}", atlas.getKey(), e.toString());
+                }
+            }
             if (!sprites.isEmpty()) addSources(out, atlas.getValue(), sprites);
         }
     }

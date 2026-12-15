@@ -1630,3 +1630,5 @@ org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(ILjava/lang/CharSequence;)V
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
 com/mojang/blaze3d/platform/GlStateManager	glShaderSource	(ILjava/util/List;)V	ShaderCompat1201	glShaderSourceList	-
 com/mojang/blaze3d/platform/GlStateManager	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+# BannerPattern.location(ResourceKey, boolean) was removed in 1.20.5 when patterns became data-driven
+net/minecraft/world/level/block/entity/BannerPattern	location	(Lnet/minecraft/resources/ResourceKey;Z)Lnet/minecraft/resources/ResourceLocation;	Round9Compat	bannerPatternLocation	-
