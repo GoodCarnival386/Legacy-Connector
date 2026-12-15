@@ -1958,7 +1958,8 @@ public final class DataConverter1201 {
                 }
             }
             case "minecraft:set_contents" -> {
-                if (o.has("type") && !o.has("component")) {
+                // 1.20.1 named the block entity type, 1.16 to 1.19 nothing: since 1.20.5 the contents go to a data component, the container one
+                if (!o.has("component")) {
                     o.remove("type");
                     o.addProperty("component", "minecraft:container");
                     c.hit("loot_function");
