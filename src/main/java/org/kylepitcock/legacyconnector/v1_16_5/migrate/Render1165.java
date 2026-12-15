@@ -301,4 +301,25 @@ public final class Render1165 {
             ItemDisplayContext context, PoseStack pose) {
         return net.neoforged.neoforge.client.ClientHooks.handleCameraTransforms(pose, model, context, false);
     }
+
+    /** {@code BlockEntityRenderDispatcher.getFont()}: the game's font. */
+    public static Font dispatcherFont(BlockEntityRenderDispatcher dispatcher) {
+        return Minecraft.getInstance().font;
+    }
+
+    /** {@code LocalPlayer.chat(message)}: a command when it starts with '/', else a chat message. */
+    public static void chat(net.minecraft.client.player.LocalPlayer player, String message) {
+        if (message.startsWith("/")) player.connection.sendCommand(message.substring(1));
+        else player.connection.sendChat(message);
+    }
+
+    /** Forge 36 {@code FMLClientSetupEvent.getMinecraftSupplier()}. */
+    public static Supplier<Minecraft> minecraftSupplier(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        return Minecraft::getInstance;
+    }
+
+    /** {@code EntityRenderDispatcher.getFont()}: the game's font. */
+    public static Font entityDispatcherFont(EntityRenderDispatcher dispatcher) {
+        return Minecraft.getInstance().font;
+    }
 }

@@ -23,3 +23,5 @@ net/minecraft/world/level/block/Block	fallOn	(Lnet/minecraft/world/level/Level;L
 # the 1.16 sync overrides: handleUpdateTag(state, tag) and getUpdatePacket() typed as the block entity data packet
 net/minecraft/world/level/block/entity/BlockEntity	handleUpdateTag	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;)V	handleUpdateTag	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165.blockState@this,0	-	-
 net/minecraft/world/level/block/entity/BlockEntity	getUpdatePacket	()Lnet/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket;	getUpdatePacket	()Lnet/minecraft/network/protocol/Packet;	-	-	-
+# ContainerListener.setContainerData became dataChanged (1.17)
+net/minecraft/world/inventory/ContainerListener	setContainerData	(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V	dataChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V	-	-	-

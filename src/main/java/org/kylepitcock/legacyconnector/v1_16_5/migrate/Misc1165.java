@@ -454,4 +454,111 @@ public final class Misc1165 {
     public static boolean isEntityTickingChunk(net.minecraft.world.level.chunk.ChunkSource source, ChunkPos pos) {
         return !(source instanceof net.minecraft.server.level.ServerChunkCache cache) || cache.isPositionTicking(pos.toLong());
     }
+
+    // ---- batch 7 ------------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code CauldronBlock.LEVEL}: the water level moved to the water cauldron in 1.17 (1 to 3; an empty cauldron is its own block). */
+    public static net.minecraft.world.level.block.state.properties.IntegerProperty cauldronLevel() {
+        return net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL;
+    }
+
+    /** {@code cauldron.setWaterLevel(level, pos, state, n)}: the empty cauldron for 0, else the water cauldron at that level. */
+    public static void setWaterLevel(Block cauldron, Level level, BlockPos pos, BlockState state, int n) {
+        BlockState next = n <= 0 ? net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState()
+                : net.minecraft.world.level.block.Blocks.WATER_CAULDRON.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, Mth.clamp(n, 1, 3));
+        level.setBlock(pos, next, 2);
+        level.updateNeighbourForOutputSignal(pos, next.getBlock());
+    }
+
+    /** Forge 36 {@code item.getItemStackLimit(stack)}: the stack's size limit (a data component since 1.20.5). */
+    public static int stackLimit(Item item, ItemStack stack) {
+        return stack.getMaxStackSize();
+    }
+
+    /** {@code super.getItemStackLimit(stack)}: Forge 36's default, the item's own limit. */
+    public static int defaultStackLimit(Item item, ItemStack stack) {
+        return item.getDefaultMaxStackSize();
+    }
+
+    /** {@code AbstractContainerMenu.consideredTheSameItem(a, b)}: same item and same data. */
+    public static boolean sameItem(ItemStack a, ItemStack b) {
+        return ItemStack.isSameItemSameComponents(a, b);
+    }
+
+    /** {@code be.clearCache()}: 1.16 dropped the cached block state; 1.17 keeps it current, nothing to drop. */
+    public static void clearCache(Object be) {
+    }
+
+    /** {@code type.isValid(block)} (1.17: by state). */
+    public static boolean isValid(net.minecraft.world.level.block.entity.BlockEntityType<?> type, Block block) {
+        return type.isValid(block.defaultBlockState());
+    }
+
+    /** {@code Entity.getHorizontalDistanceSqr(vec)}. */
+    public static double horizontalDistanceSqr(net.minecraft.world.phys.Vec3 vec) {
+        return vec.horizontalDistanceSqr();
+    }
+
+    /** {@code Player.createPlayerUUID(profile)}. */
+    public static java.util.UUID playerUuid(com.mojang.authlib.GameProfile profile) {
+        java.util.UUID id = profile.getId();
+        return id != null ? id : net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(profile.getName());
+    }
+
+    /** {@code GameProfileCache.get(name)} (an Optional since 1.17). */
+    public static com.mojang.authlib.GameProfile profile(net.minecraft.server.players.GameProfileCache cache, String name) {
+        return cache.get(name).orElse(null);
+    }
+
+    /** {@code GameProfileCache.get(uuid)}. */
+    public static com.mojang.authlib.GameProfile profile(net.minecraft.server.players.GameProfileCache cache, java.util.UUID id) {
+        return cache.get(id).orElse(null);
+    }
+
+    /** {@code MobEffectUtil.formatDuration(effect, factor)}: the text (a component at the normal tick rate since 1.20.3). */
+    public static String formatDuration(net.minecraft.world.effect.MobEffectInstance effect, float factor) {
+        return net.minecraft.world.effect.MobEffectUtil.formatDuration(effect, factor, 20F).getString();
+    }
+
+    /** Forge 36 {@code BreakSpeed.getPos()} (an Optional since Forge 41). */
+    public static BlockPos breakSpeedPos(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed event) {
+        return event.getPosition().orElse(null);
+    }
+
+    /** {@code SpawnData.getTag()}. */
+    public static net.minecraft.nbt.CompoundTag spawnTag(net.minecraft.world.level.SpawnData data) {
+        return data.entityToSpawn();
+    }
+
+    /** {@code LootPool.Builder.bonusRolls(min, max)}. */
+    public static net.minecraft.world.level.storage.loot.LootPool.Builder bonusRolls(net.minecraft.world.level.storage.loot.LootPool.Builder builder, float min, float max) {
+        return builder.setBonusRolls(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(min, max));
+    }
+
+    /** {@code new WorldgenRandom()}: a legacy random of a fresh seed. */
+    public static net.minecraft.world.level.levelgen.WorldgenRandom worldgenRandom() {
+        return new net.minecraft.world.level.levelgen.WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(net.minecraft.world.level.levelgen.RandomSupport.generateUniqueSeed()));
+    }
+
+    /** {@code new WorldgenRandom(seed)}: the legacy random 1.16 was. */
+    public static net.minecraft.world.level.levelgen.WorldgenRandom worldgenRandom(long seed) {
+        return new net.minecraft.world.level.levelgen.WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(seed));
+    }
+
+    /** {@code templates.get(id)}: the template or null (an Optional since 1.17). */
+    public static net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template(
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager manager, net.minecraft.resources.ResourceLocation id) {
+        return manager.get(id).orElse(null);
+    }
+
+    /** {@code player.refreshContainer(menu)}: the whole menu to the client. */
+    public static void refreshContainer(ServerPlayer player, net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        menu.sendAllDataToRemote();
+    }
+
+    /** {@code fluid.getTags()}: the ids of its tags. */
+    public static java.util.Set<net.minecraft.resources.ResourceLocation> fluidTags(net.minecraft.world.level.material.Fluid fluid) {
+        return fluid.builtInRegistryHolder().tags().map(net.minecraft.tags.TagKey::location).collect(java.util.stream.Collectors.toSet());
+    }
 }
