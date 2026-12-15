@@ -28,3 +28,5 @@ net/minecraft/tags/Tag$Named	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag
 net/minecraft/tags/TagCollection	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171	hand
 net/minecraft/tags/TagContainer	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	hand
 net/minecraft/tags/SerializationTags	org/kylepitcock/legacyconnector/v1_17_1/migrate/SerializationTags1171	hand
+# tick lists (Ticks1171)
+net/minecraft/world/level/TickList	org/kylepitcock/legacyconnector/v1_17_1/migrate/TickList1171	hand
