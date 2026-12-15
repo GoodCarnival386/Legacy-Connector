@@ -821,6 +821,8 @@ public final class ForgeApi1201 {
             stub = new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
         } else if (registry.equals(net.minecraft.core.registries.Registries.ITEM)) {
             stub = new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties());
+        } else if (registry.equals(net.minecraft.core.registries.Registries.MOB_EFFECT)) {
+            stub = new StandInEffect();
         }
         if (stub == null) {
             if (why instanceof RuntimeException r) throw r;
@@ -831,6 +833,13 @@ public final class ForgeApi1201 {
                 "Legacy Connector: {} entry {} could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: {}",
                 registry.location(), id, why.toString(), why);
         return stub;
+    }
+
+    /** A mob effect that does nothing, in place of one whose class could not be created (it keeps the id, so the mod's other entries register). */
+    private static final class StandInEffect extends net.minecraft.world.effect.MobEffect {
+        StandInEffect() {
+            super(net.minecraft.world.effect.MobEffectCategory.NEUTRAL, 0x808080);
+        }
     }
 
     /**
