@@ -304,7 +304,7 @@ class Stage1182ChainTest {
         init.instructions.add(new InsnNode(Opcodes.RETURN));
         node.methods.add(init);
 
-        assertTrue(StageInterfaces.apply(node, "1.18.2") >= 3);
+        assertTrue(StageInterfaces.apply(node, "1.18.2") >= 2); // adopt (1) + the dropped interface (1)
         assertEquals(standIn, node.superName);
         assertTrue(node.interfaces.isEmpty());
         assertEquals(standIn, superCall.owner, "super() goes to the stand-in");
