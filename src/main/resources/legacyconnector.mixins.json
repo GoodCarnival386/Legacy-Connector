@@ -114,6 +114,7 @@
     "EntityEarlyDataMixin",
     "SynchedEntityDataUnknownIdMixin",
     "MappedRegistryIntrusiveHolderMixin",
+    "MappedRegistryCodecKeyMixin",
     "SynchedEntityDataDefineIdMixin",
     "BlockEntityNullStateMixin",
     "BaseRailWaterlogged1165Mixin",

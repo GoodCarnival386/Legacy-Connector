@@ -119,6 +119,31 @@ public final class Early1201 {
     private static Object forgeItemStackCapNBT;
 
     /**
+     * {@code Class.getAnnotation} in mod code. The translator moves a mod's {@code @Mod} annotation from its main class to the generated
+     * {@code <Main>_LcModEntry} FML constructs (ModConstructors1201); a library that reads the annotation of the mod class it was handed (LibX's
+     * {@code ModX}: "Mod class has no @Mod annotation", and the mod registered nothing) gets the entry class's.
+     */
+    public static <A extends java.lang.annotation.Annotation> A classGetAnnotation(Class<?> owner, Class<A> type) {
+        A found = owner.getAnnotation(type);
+        if (found != null || !type.getName().equals("net.neoforged.fml.common.Mod")) return found;
+        Class<?> entry = modEntryOf(owner);
+        return entry == null ? null : entry.getAnnotation(type);
+    }
+
+    /** {@code Class.isAnnotationPresent}, the same way as {@link #classGetAnnotation}. */
+    public static boolean classIsAnnotationPresent(Class<?> owner, Class<? extends java.lang.annotation.Annotation> type) {
+        return classGetAnnotation(owner, type) != null;
+    }
+
+    private static Class<?> modEntryOf(Class<?> owner) {
+        try {
+            return Class.forName(owner.getName() + "_LcModEntry", false, owner.getClassLoader());
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /**
      * {@code Class.getDeclaredField} in mod code. A field Forge 1.20.1 added to a game class that NeoForge 1.21.1 does not have (capabilities became data
      * components) is answered with a static stand-in holding null: an item stack key that reflects {@code ItemStack.capNBT} in its static initializer
      * failed on the first server tick and stopped the server.

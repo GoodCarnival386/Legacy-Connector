@@ -865,6 +865,13 @@ public final class MiscCompat {
 
     /** {@code new ShapedRecipe(id, group, category, width, height, ingredients, result)}: the shape is a pattern object now. */
     public static net.minecraft.world.item.crafting.ShapedRecipePattern pattern(int width, int height, NonNullList<Ingredient> ingredients) {
+        // 1.21.1's pattern reads width x height ingredients when it is made; 1.20.1's shaped recipe took any list (a recipe that overrides
+        // getIngredients/matches and fills its own list later passed an empty one: Index 0 out of bounds). A short list is padded with empty ingredients.
+        if (ingredients.size() < width * height) {
+            NonNullList<Ingredient> padded = NonNullList.withSize(width * height, Ingredient.EMPTY);
+            for (int i = 0; i < ingredients.size(); i++) padded.set(i, ingredients.get(i));
+            ingredients = padded;
+        }
         return new net.minecraft.world.item.crafting.ShapedRecipePattern(width, height, ingredients, java.util.Optional.empty());
     }
 
@@ -1098,6 +1105,35 @@ public final class MiscCompat {
 
     public static java.util.function.Predicate<ItemStack> asPredicate(Ingredient ingredient) {
         return ingredient;
+    }
+
+    private static final java.lang.reflect.Field TEMPT_ITEMS = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+            net.minecraft.world.entity.ai.goal.TemptGoal.class, "items");
+    private static final java.util.Map<java.util.function.Predicate<?>, Ingredient> TEMPT_INGREDIENTS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * 1.20.1 {@code TemptGoal.items}, an {@link Ingredient} then, a {@code Predicate<ItemStack>} in 1.21.1 (vanilla animals tempt with a lambda over an
+     * item tag). A goal built from an ingredient answers it; otherwise the ingredient of every item the predicate accepts (computed once per predicate).
+     * A mod that read the field to test an item (what breeds or tempts this animal) failed with a ClassCastException on each vanilla animal.
+     */
+    @SuppressWarnings("unchecked")
+    public static Ingredient temptItems(net.minecraft.world.entity.ai.goal.TemptGoal goal) {
+        Object items;
+        try {
+            items = TEMPT_ITEMS.get(goal);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+        if (items instanceof Ingredient ingredient) return ingredient;
+        if (!(items instanceof java.util.function.Predicate<?> predicate)) return Ingredient.EMPTY;
+        java.util.function.Predicate<ItemStack> test = (java.util.function.Predicate<ItemStack>) predicate;
+        return TEMPT_INGREDIENTS.computeIfAbsent(predicate, k -> {
+            net.minecraft.world.level.ItemLike[] accepted = BuiltInRegistries.ITEM.stream()
+                    .filter(item -> item != net.minecraft.world.item.Items.AIR && test.test(new ItemStack(item)))
+                    .toArray(net.minecraft.world.level.ItemLike[]::new);
+            return accepted.length == 0 ? Ingredient.EMPTY : Ingredient.of(accepted);
+        });
     }
 
     public static net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings setKeepLiquids(
