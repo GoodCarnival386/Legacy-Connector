@@ -143,3 +143,6 @@ net/minecraft/world/entity/ai/village/poi/PoiType	registerBlockStates	(Lnet/mine
 net/neoforged/neoforge/common/conditions/ICondition	test	()Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	testCondition	(Lnet/neoforged/neoforge/common/conditions/ICondition;)Z
 # StructureTemplatePool.templates was a List in 1.18.2 (an ObjectArrayList since 1.19): reads of the old descriptor get the pool's own list
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$templates	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	poolTemplates	-
+# FallbackResourceManager.fallbacks held the packs up to 1.18.2; 1.19 made it a list of its pack entries, as 1.21.1 still has (so 1.19.2 code
+# reads it as it is): plain reads and @Accessors of 1.18.2 code read the packs
+net/minecraft/server/packs/resources/FallbackResourceManager	$get$fallbacks	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackResources1192	fallbacks
