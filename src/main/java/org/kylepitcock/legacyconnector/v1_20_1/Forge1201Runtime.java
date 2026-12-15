@@ -59,6 +59,8 @@ public final class Forge1201Runtime {
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.LiquidBlocks1201.resolvePending();
             }
         });
+        // Forge 36's RegistryEvent.NewRegistry (forward stage A1): mods make their own registries during NeoForge's NewRegistryEvent
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Registry1165.install(modBus, modIds);
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.flushDeferred(e));
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments::onNewRegistry);
         org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyComponents.COMPONENTS.register(modBus);

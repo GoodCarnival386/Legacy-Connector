@@ -96,3 +96,10 @@ net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getLandNode	(IIIIDLnet/mi
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	setDirty	(II)V	setColorsDirty	gen
 net/minecraft/world/level/saveddata/maps/MapItemSavedData$HoldingPlayer	markDirty	(II)V	markColorsDirty	gen
 net/minecraft/world/level/storage/loot/GsonAdapterFactory$Builder	withDefaultSerializer	(Lnet/minecraft/world/level/storage/loot/SerializerType;Lnet/minecraft/world/level/storage/loot/GsonAdapterFactory$DefaultSerializer;)Lnet/minecraft/world/level/storage/loot/GsonAdapterFactory$Builder;	withInlineSerializer	gen
+# structure box corners (1.17: minX ... maxZ, opened by the layer's access transformer)
+net/minecraft/world/level/levelgen/structure/BoundingBox	x0	:I	minX	hand
+net/minecraft/world/level/levelgen/structure/BoundingBox	y0	:I	minY	hand
+net/minecraft/world/level/levelgen/structure/BoundingBox	z0	:I	minZ	hand
+net/minecraft/world/level/levelgen/structure/BoundingBox	x1	:I	maxX	hand
+net/minecraft/world/level/levelgen/structure/BoundingBox	y1	:I	maxY	hand
+net/minecraft/world/level/levelgen/structure/BoundingBox	z1	:I	maxZ	hand

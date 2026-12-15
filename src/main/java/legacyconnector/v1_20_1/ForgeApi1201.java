@@ -810,6 +810,10 @@ public final class ForgeApi1201 {
                 if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
             }
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
+            // a Forge 1.18.2 loot modifier serializer registered through a DeferredRegister: its map codec, as on the registry event path
+            if (register.getRegistryKey().equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS)) {
+                value = org.kylepitcock.legacyconnector.v1_18_2.loot.Loot1182.registryValue(value);
+            }
             return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
         });
         DeferredHolder holder = register.register(name, entry);

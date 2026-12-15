@@ -28,6 +28,11 @@ public abstract class BlockEntityNullStateMixin {
             return;
         }
         BlockEntity self = (BlockEntity) (Object) this;
+        // Forge 36 tiles built while their own type is still being made (the type's supplier reads a holder not yet bound): no type to check against
+        if (self.getType() == null) {
+            ci.cancel();
+            return;
+        }
         var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (!org.kylepitcock.legacyconnector.api.internal.InPlaceMods.isInPlace(id)) return;
         // a block of a 1.20.1 mod: no check in the constructor, as on 1.20.1 (also not the mod's own isValidBlockState override, which 1.20.1

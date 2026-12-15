@@ -106,4 +106,26 @@ public final class Loot1192 {
         items.addAll(splittable);
         net.minecraft.Util.shuffle(items, random);
     }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> tableKey(ResourceLocation id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
+    }
+
+    /** 1.19's {@code ValidationContext.hasVisitedTable(id)}. */
+    public static boolean hasVisitedTable(net.minecraft.world.level.storage.loot.ValidationContext context, ResourceLocation id) {
+        return context.hasVisitedElement(tableKey(id));
+    }
+
+    /** 1.19's {@code ValidationContext.resolveLootTable(id)}: the table through the context's resolver, null when there is none. */
+    public static net.minecraft.world.level.storage.loot.LootTable resolveLootTable(net.minecraft.world.level.storage.loot.ValidationContext context,
+            ResourceLocation id) {
+        return context.resolver().get(net.minecraft.core.registries.Registries.LOOT_TABLE, tableKey(id))
+                .map(net.minecraft.core.Holder::value).orElse(null);
+    }
+
+    /** 1.19's {@code ValidationContext.enterTable(name, id)}. */
+    public static net.minecraft.world.level.storage.loot.ValidationContext enterTable(net.minecraft.world.level.storage.loot.ValidationContext context,
+            String name, ResourceLocation id) {
+        return context.enterElement(name, tableKey(id));
+    }
 }

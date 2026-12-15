@@ -228,6 +228,31 @@ public final class LoadGuard1201 {
         fail(mod, "deferred setup", t);
     }
 
+    /**
+     * A failure the layer contained itself while posting a legacy event to one hosted mod (no loader-made catch around that handler): recorded and
+     * quarantined like a contained one. Not for mods the layer does not host, nor after loading.
+     */
+    public static boolean recordContained(String modId, String eventName, Throwable t) {
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || modId == null || !Forge1201Runtime.modIds().contains(modId)) return false;
+        fail(modId, eventName, t);
+        return true;
+    }
+
+    /**
+     * Whether the class comes from a hosted mod whose loading failed and was contained: objects it built and never registered are left over from
+     * the failure.
+     */
+    public static boolean ofFailedMod(Class<?> c) {
+        if (FAILED.isEmpty() || c == null) return false;
+        String module = c.getModule().getName();
+        if (module == null) return false;
+        for (String id : FAILED.keySet()) {
+            var container = net.neoforged.fml.ModList.get().getModContainerById(id).orElse(null);
+            if (container != null && module.equals(container.getModInfo().getOwningFile().moduleName())) return true;
+        }
+        return false;
+    }
+
     static void fail(String modId, String eventName, Throwable t) {
         Throwable root = t;
         while (root.getCause() != null && root.getCause() != root) root = root.getCause();

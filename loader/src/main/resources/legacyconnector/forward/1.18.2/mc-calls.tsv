@@ -113,3 +113,7 @@ legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	getIng
 legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	processConditions	(Lcom/google/gson/JsonObject;Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	processConditions	-
 # Forge 1.18.2's public RegistryObject.updateReference(IForgeRegistry) (Registrate, CoFH): a DeferredHolder binds when read (Misc1182)
 net/neoforged/neoforge/registries/DeferredHolder	updateReference	(Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	updateReference	-
+# 1.16 to 1.18 point types and professions made in code (records since 1.19)
+net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;II)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	poiType	-
+net/minecraft/world/entity/npc/VillagerProfession	<init>	(Ljava/lang/String;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	villagerProfession	-
+net/minecraft/world/entity/ai/village/poi/PoiType	registerBlockStates	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;)Lnet/minecraft/world/entity/ai/village/poi/PoiType;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	registerBlockStates

@@ -115,7 +115,7 @@ public final class Mcp1165Names {
     }
 
     private static final Pattern CLASS_TOKEN = Pattern.compile("(?<![A-Za-z0-9_$])(?:net([/.])minecraft|com([/.])mojang)[/.][A-Za-z0-9_$/.]*[A-Za-z0-9_$]");
-    private static final Pattern MEMBER_TOKEN = Pattern.compile("(?<![A-Za-z0-9_$])(?:func|field)_\\d+_[A-Za-z]+_?(?![A-Za-z0-9$])");
+    private static final Pattern MEMBER_TOKEN = Pattern.compile("(?<![A-Za-z0-9_$])(?:func|field)_\\d+_[A-Za-z]+_*(?![A-Za-z0-9$])");
 
     /**
      * A string with its MCP class names and SRG ids renamed. A class name is found by the longest prefix of the token that names an MCP class (the rest,

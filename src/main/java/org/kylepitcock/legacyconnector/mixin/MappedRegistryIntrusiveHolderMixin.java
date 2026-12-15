@@ -30,4 +30,22 @@ public abstract class MappedRegistryIntrusiveHolderMixin {
     private void legacyconnector$noteBuilt(Object value, CallbackInfoReturnable<?> ci) {
         org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.noteHolder(value);
     }
+
+    /**
+     * Legacy mods construct in parallel (FML's mod loading workers), and each block or item they make there adds its holder to the registry's
+     * holder map, a plain {@code IdentityHashMap}: two threads at once lost entries, and the later registration failed with "Missing intrusive
+     * holder". Adding to the map is serialized on the map (registration runs on one thread afterwards).
+     */
+    @WrapOperation(method = "createIntrusiveHolder", at = @At(value = "INVOKE",
+            target = "Ljava/util/Map;computeIfAbsent(Ljava/lang/Object;Ljava/util/function/Function;)Ljava/lang/Object;"), require = 0)
+    private Object legacyconnector$serializeHolderMap(java.util.Map<Object, Object> map, Object key, java.util.function.Function<Object, Object> make,
+            Operation<Object> original) {
+        synchronized (map) {
+            boolean fresh = !map.containsKey(key);
+            Object holder = original.call(map, key, make);
+            // built by a legacy jar while the registry is closed (mod construction): remember which version's jar built it, for the report at freeze
+            if (fresh && ((MappedRegistry<?>) (Object) this).frozen) org.kylepitcock.legacyconnector.util.LegacyCallers.noteBuilt(key);
+            return holder;
+        }
+    }
 }

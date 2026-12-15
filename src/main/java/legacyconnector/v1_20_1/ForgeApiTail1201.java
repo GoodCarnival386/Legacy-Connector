@@ -186,7 +186,8 @@ public final class ForgeApiTail1201 {
     /**
      * {@code ParallelDispatchEvent.enqueueWork} of a 1.20.1 mod. A side-by-side copy beside its native build registers none of its content (the native
      * build owns those ids), so its deferred setup (screens, renderers, item properties for that content) meets unbound holders: such a task's failure is
-     * logged and skipped instead of failing the loading stage. Every other mod's work is enqueued unchanged.
+     * logged and skipped instead of failing the loading stage. A hosted mod's own deferred work that throws is contained like its handlers (the mod is
+     * quarantined, the start goes on); FML ran it after the handlers, outside the guard around them.
      */
     @SuppressWarnings("unchecked")
     public static java.util.concurrent.CompletableFuture<Void> enqueueWork(Object receiver, Runnable work) {
@@ -194,26 +195,15 @@ public final class ForgeApiTail1201 {
         if (!(receiver instanceof net.neoforged.fml.event.lifecycle.ParallelDispatchEvent event))
             return (java.util.concurrent.CompletableFuture<Void>) otherEnqueueWork(receiver, Runnable.class, work);
         String unit = ForgeApi1201.copyBesideNative(work.getClass());
-        if (unit == null) {
-            // deferred setup of a translated mod: a failure there (a class whose initialiser already failed in the mod's contained construction) is put
-            // on that mod like a failing listener; FML's deferred queue would otherwise stop the whole loading stage
-            String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
-            if (!org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guardsWork(mod)) return event.enqueueWork(work);
-            return event.enqueueWork(() -> {
-                try {
-                    work.run();
-                } catch (VirtualMachineError e) {
-                    throw e;
-                } catch (Throwable t) {
-                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containWork(mod, t);
-                }
-            });
-        }
+        String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
         return event.enqueueWork(() -> {
             try {
                 work.run();
-            } catch (RuntimeException | LinkageError e) {
-                copyWorkSkipped(unit, e);
+            } catch (VirtualMachineError fatal) {
+                throw fatal;
+            } catch (RuntimeException | Error e) {
+                if (unit != null && !(e instanceof Error && !(e instanceof LinkageError))) copyWorkSkipped(unit, e);
+                else if (!org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.recordContained(mod, "deferred work", e)) throw e;
             }
         });
     }
@@ -241,12 +231,15 @@ public final class ForgeApiTail1201 {
         if (!(receiver instanceof net.neoforged.fml.event.lifecycle.ParallelDispatchEvent event))
             return (java.util.concurrent.CompletableFuture<T>) otherEnqueueWork(receiver, java.util.function.Supplier.class, work);
         String unit = ForgeApi1201.copyBesideNative(work.getClass());
-        if (unit == null) return event.enqueueWork(work);
+        String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
         return event.enqueueWork(() -> {
             try {
                 return work.get();
-            } catch (RuntimeException | LinkageError e) {
-                copyWorkSkipped(unit, e);
+            } catch (VirtualMachineError fatal) {
+                throw fatal;
+            } catch (RuntimeException | Error e) {
+                if (unit != null && !(e instanceof Error && !(e instanceof LinkageError))) copyWorkSkipped(unit, e);
+                else if (!org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.recordContained(mod, "deferred work", e)) throw e;
                 return null;
             }
         });

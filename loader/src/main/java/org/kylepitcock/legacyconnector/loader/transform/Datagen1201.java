@@ -178,7 +178,9 @@ final class Datagen1201 {
      */
     static boolean runtimeGameSuper(String sup) {
         if (sup == null) return false;
-        boolean game = sup.startsWith("net/minecraft/") || sup.startsWith("net/minecraftforge/") || sup.startsWith("net/neoforged/") || sup.startsWith("legacyconnector/");
+        // the layer's stand-ins too (org/kylepitcock/legacyconnector/...): a Forge 1.18-and-older loot modifier serializer extends GlobalLootModifierSerializer1182
+        boolean game = sup.startsWith("net/minecraft/") || sup.startsWith("net/minecraftforge/") || sup.startsWith("net/neoforged/") || sup.startsWith("legacyconnector/")
+                || sup.startsWith("org/kylepitcock/legacyconnector/");
         return game && !sup.contains("/data/") && !sup.contains("/datagen/") && !datagenName(sup);
     }
 

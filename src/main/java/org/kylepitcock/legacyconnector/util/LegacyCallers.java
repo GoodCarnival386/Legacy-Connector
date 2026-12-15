@@ -33,4 +33,42 @@ public final class LegacyCallers {
             return false;
         }
     }
+
+    private static final java.util.Map<Module, String> SOURCE_VERSIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The Minecraft version a translated jar was written for when it is hosted as another ({@code sourceVersion} of its provenance file, e.g. "1.16.5"
+     * for a jar run through the 1.20.1 chain), else the empty string. Read once per module.
+     */
+    public static String sourceVersion(Class<?> c) {
+        if (c == null || !c.getModule().isNamed()) return "";
+        return SOURCE_VERSIONS.computeIfAbsent(c.getModule(), m -> {
+            if (!fromTranslatedJar(c)) return "";
+            try (java.io.InputStream in = m.getResourceAsStream("META-INF/legacyconnector/provenance.json")) {
+                if (in == null) return "";
+                var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                return o.has("sourceVersion") ? o.get("sourceVersion").getAsString() : "";
+            } catch (java.io.IOException | RuntimeException e) {
+                return "";
+            }
+        });
+    }
+
+    private static final java.util.Map<Object, String> BUILT_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * Notes the source version of the translated jar that is building {@code value} now (the nearest such frame), so a plain vanilla object (a
+     * {@code new Item(...)} of a mod) can still be traced to the version that built it. Only called for objects built while their registry is closed.
+     */
+    public static void noteBuilt(Object value) {
+        String v = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(s -> s.map(StackWalker.StackFrame::getDeclaringClass)
+                .filter(LegacyCallers::fromTranslatedJar).findFirst().map(LegacyCallers::sourceVersion).orElse(null));
+        if (v != null) BUILT_BY.put(value, v);
+    }
+
+    /** The source version {@link #noteBuilt} found for the object, else that of its class's jar. */
+    public static String builtBy(Object value) {
+        String v = BUILT_BY.get(value);
+        return v != null ? v : sourceVersion(value.getClass());
+    }
 }
