@@ -583,6 +583,8 @@ registerGap('gap1201', '1.20.1', ':loader:genSrgMojang1201', 'generated/srg-moja
 registerGap('gap1192', '1.19.2', ':loader:genSrgMojang1192', 'generated/srg-mojang-1192/legacyconnector/mappings/1.19.2/srg-mojang.tsv')
 // 1.18.2 (docs/wiki/Legacy-1.18.2.md): like gap1192; with -Pgap.translate=true the transformer runs forward stages B and C for the jars it detects as 1.18.2.
 registerGap('gap1182', '1.18.2', ':loader:genSrgMojang1182', 'generated/srg-mojang-1182/legacyconnector/mappings/1.18.2/srg-mojang.tsv')
+// 1.17.1 (docs/wiki/Legacy-1.17.1.md): like gap1182; with -Pgap.translate=true the transformer runs forward stages A2, B and C for the jars it detects as 1.17.1.
+registerGap('gap1171', '1.17.1', ':loader:genSrgMojang1171', 'generated/srg-mojang-1171/legacyconnector/mappings/1.17.1/srg-mojang.tsv')
 // 1.16.5 (docs/wiki/Legacy-1.16.5.md): like gap1182; with -Pgap.translate=true the transformer renames the jars it detects as 1.16.5 to Mojang's names and runs
 // forward stages A1, A2, B and C. A raw run (no translation) also needs
 // -Pgap.extraRenames=<loader/build/generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/mc-classes.tsv> (MCP class names -> Mojang names)

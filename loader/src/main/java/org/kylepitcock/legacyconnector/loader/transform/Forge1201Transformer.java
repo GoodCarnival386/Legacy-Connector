@@ -221,26 +221,59 @@ public final class Forge1201Transformer {
     /**
      * forge-members.tsv of the stages a jar of {@code source} goes through: {@code owner<TAB>name<TAB>newName} (original Forge owner; fields and methods of
      * that name, whatever the descriptor), or {@code owner<TAB>name(descriptor)<TAB>newName} for one overload only (descriptor in the jar's own names).
-     * A rename of an earlier stage is followed by the later stages' rename of the new name ({@code a -> b} then {@code b -> c} is {@code a -> c}).
+     * A rename of an earlier stage is followed by the later stages' rename of the new name ({@code a -> b} then {@code b -> c} is {@code a -> c}), and a later
+     * stage's row reaches the jar's own class name through the earlier stages' class renames (forge-classes.tsv): a row of Forge 40's
+     * {@code ScreenEvent$DrawScreenEvent} applies to Forge 37's {@code GuiScreenEvent$DrawScreenEvent}.
      */
     static Map<String, String> forgeMembers(String source) {
         return membersCache.computeIfAbsent(source, v -> {
-            List<Map<String, String>> perStage = new ArrayList<>();
-            for (ForwardStage stage : ForwardStage.chainFrom(v)) perStage.add(forgeMembersOf(stage));
-            Map<String, String> out = new HashMap<>();
-            for (int i = 0; i < perStage.size(); i++) {
-                for (Map.Entry<String, String> e : perStage.get(i).entrySet()) {
+            List<ForwardStage> chain = ForwardStage.chainFrom(v);
+            // from the last stage back: "later" holds the rows that apply to the class names a stage's output uses
+            Map<String, String> later = new HashMap<>();
+            for (int i = chain.size() - 1; i >= 0; i--) {
+                Map<String, String> classes = forgeClassesOf(chain.get(i));
+                Map<String, String> here = new HashMap<>();
+                for (Map.Entry<String, String> e : forgeMembersOf(chain.get(i)).entrySet()) {
                     String owner = e.getKey().substring(0, e.getKey().indexOf('.'));
-                    String renamed = e.getValue();
-                    for (int j = i + 1; j < perStage.size(); j++) {
-                        String next = perStage.get(j).get(owner + "." + renamed);
-                        if (next != null) renamed = next;
-                    }
-                    out.putIfAbsent(e.getKey(), renamed);
+                    String next = later.get(renamedBy(classes, owner) + "." + e.getValue());
+                    here.put(e.getKey(), next != null ? next : e.getValue());
                 }
+                for (Map.Entry<String, String> e : later.entrySet()) {
+                    String owner = e.getKey().substring(0, e.getKey().indexOf('.'));
+                    String rest = e.getKey().substring(owner.length());
+                    for (String old : namesBefore(classes, owner)) here.putIfAbsent(old + rest, e.getValue());
+                }
+                later = here;
             }
-            return Map.copyOf(out);
+            return Map.copyOf(later);
         });
+    }
+
+    /** A class name after one stage's forge-classes.tsv: its own row, else its outer class's row ({@code GuiScreenEvent$X} with {@code GuiScreenEvent}). */
+    private static String renamedBy(Map<String, String> classes, String name) {
+        String r = classes.get(name);
+        if (r != null) return r;
+        int dollar = name.indexOf('$');
+        if (dollar > 0) {
+            String outer = classes.get(name.substring(0, dollar));
+            if (outer != null) return outer + name.substring(dollar);
+        }
+        return name;
+    }
+
+    /** The class names one stage's forge-classes.tsv turns into {@code name} (the name itself when the stage does not rename it away). */
+    private static List<String> namesBefore(Map<String, String> classes, String name) {
+        List<String> out = new ArrayList<>();
+        if (renamedBy(classes, name).equals(name)) out.add(name);
+        for (Map.Entry<String, String> e : classes.entrySet()) {
+            if (e.getValue().equals(name) && !out.contains(e.getKey())) out.add(e.getKey());
+            int dollar = name.indexOf('$');
+            if (dollar > 0 && e.getValue().equals(name.substring(0, dollar))) {
+                String nested = e.getKey() + name.substring(dollar);
+                if (renamedBy(classes, nested).equals(name) && !out.contains(nested)) out.add(nested);
+            }
+        }
+        return out;
     }
 
     private static Map<String, String> forgeMembersOf(ForwardStage stage) {
@@ -289,24 +322,27 @@ public final class Forge1201Transformer {
     static Map<String, String> forgeClasses(String source) {
         return forgeClassesCache.computeIfAbsent(source, v -> {
             List<Map<String, String>> perStage = new ArrayList<>();
-            for (ForwardStage stage : ForwardStage.chainFrom(v)) {
-                Map<String, String> map = new HashMap<>();
-                try (InputStream in = stage.open("forge-classes.tsv")) {
-                    if (in != null) {
-                        for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
-                            if (l.startsWith("#") || l.isBlank()) continue;
-                            String[] a = l.strip().split("\t");
-                            if (a.length < 2) throw new IllegalStateException("Corrupt row in " + stage.resource("forge-classes.tsv") + ": " + l);
-                            map.put(a[0], a[1]);
-                        }
-                    }
-                } catch (IOException e) {
-                    throw new IllegalStateException(e);
-                }
-                perStage.add(map);
-            }
+            for (ForwardStage stage : ForwardStage.chainFrom(v)) perStage.add(forgeClassesOf(stage));
             return Map.copyOf(ForwardStage.composeRenames(perStage));
         });
+    }
+
+    /** One stage's forge-classes.tsv: old TAB new [TAB provenance]. */
+    private static Map<String, String> forgeClassesOf(ForwardStage stage) {
+        Map<String, String> map = new HashMap<>();
+        try (InputStream in = stage.open("forge-classes.tsv")) {
+            if (in != null) {
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    if (l.startsWith("#") || l.isBlank()) continue;
+                    String[] a = l.strip().split("\t");
+                    if (a.length < 2) throw new IllegalStateException("Corrupt row in " + stage.resource("forge-classes.tsv") + ": " + l);
+                    map.put(a[0], a[1]);
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return map;
     }
 
     /** An older Forge class name of the jar being translated as Forge 1.20.1 names it (forge-classes.tsv of its chain), else the name itself. */

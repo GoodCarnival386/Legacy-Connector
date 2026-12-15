@@ -7,7 +7,8 @@
 # - A descriptor ending in @native (lib-calls.tsv) also rewrites a call made through a native 1.21.1 library class that still declares the method (other
 #   rows leave such a call alone): for a method that kept its signature but must answer differently for a translated mod.
 # - helper = "=" keeps the call but renames/re-describes it (helper method "-" keeps the name); "=swap" also swaps the last two arguments, "=pop" drops the
-#   last argument.
+#   last argument, "=retarg" answers the only argument of a method that returns void now (1.17 super.save(tag)). A constructor row's helper
+#   method ending in @this also gets the building object (this; null in static methods and constructors) as a last Object argument.
 net/minecraft/world/item/ItemStack	getTag	()Lnet/minecraft/nbt/CompoundTag;	ItemStackNbt	getTag	-
 net/minecraft/world/item/ItemStack	hasTag	()Z	ItemStackNbt	hasTag	-
 net/minecraft/world/item/ItemStack	getOrCreateTag	()Lnet/minecraft/nbt/CompoundTag;	ItemStackNbt	getOrCreateTag	-

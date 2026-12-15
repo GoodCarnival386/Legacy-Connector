@@ -116,9 +116,6 @@ public final class Gap1201 {
     /** The target jars are indexed twice: first without, then only their jar-in-jar libraries. */
     private static int nestedMode;   // 0 everything (mods), 1 without jar-in-jar, 2 only jar-in-jar
 
-    /** Runtime classes of the forward stages (helpers and stand-ins of 1.16.5 to 1.20.1). */
-    private static final java.util.regex.Pattern FORWARD_HELPERS = java.util.regex.Pattern.compile("org/kylepitcock/legacyconnector/v1_(16_5|17_1|18_2|19_2|20_1)/");
-
     private static void index(Path jar, Map<String, Cls> into) throws IOException {
         if (Files.isDirectory(jar)) {
             if (nestedMode == 2) return;
@@ -126,9 +123,9 @@ public final class Gap1201 {
             try (Stream<Path> files = Files.walk(jar)) {
                 for (Path f : files.filter(x -> x.toString().endsWith(".class")).toList()) {
                     String rel = jar.relativize(f).toString().replace((char) 92, '/');
-                    // the facades, and the migrate helpers the translated jars call (org/kylepitcock/legacyconnector/v1_20_1/migrate, and those of the
-                    // earlier forward stages, v1_16_5 to v1_19_2: they exist at run time)
-                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !FORWARD_HELPERS.matcher(rel).lookingAt()) continue;
+                    // the facades, and the layer classes the translated jars call (org/kylepitcock/legacyconnector/v1_20_1, and the version package of
+                    // every forward stage's helpers, v1_19_2 of stage C down to the oldest: they exist at run time)
+                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/") && !inStagePackage(rel)) continue;
                     ClassNode n = new ClassNode();
                     new ClassReader(Files.readAllBytes(f)).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     Cls c = new Cls();
@@ -457,6 +454,16 @@ public final class Gap1201 {
     }
 
     /** -Dgap.shimIndex=<file>: the real shim index, so the facade classes get the names they have in the game (descriptors of the library tables match). */
+    /** Whether a class file lies in the version package of a forward stage's helpers ({@code org/kylepitcock/legacyconnector/v1_18_2/...} for stage B). */
+    static boolean inStagePackage(String rel) {
+        for (var stage : org.kylepitcock.legacyconnector.loader.transform.ForwardStage.ALL) {
+            String helpers = stage.helperPackage();
+            int version = helpers.indexOf('/', "org/kylepitcock/legacyconnector/".length());
+            if (version > 0 && rel.startsWith(helpers.substring(0, version + 1))) return true;
+        }
+        return false;
+    }
+
     private static org.kylepitcock.legacyconnector.loader.shim.ShimIndex shimIndex() throws IOException {
         String file = LoaderFlags.GAP_SHIM_INDEX.get();
         if (file == null || !Files.isRegularFile(Path.of(file))) return org.kylepitcock.legacyconnector.loader.shim.ShimIndex.empty();
