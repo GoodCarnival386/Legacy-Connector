@@ -95,9 +95,33 @@ public final class PackPaths1201 {
         ResourceLocation modern = modern(loc);
         if (modern != null) {
             Optional<Resource> found = provider.getResource(modern);
-            if (found.isPresent()) return found;
+            if (found.isPresent()) return found.map(r -> legacyRecipe(loc, r));
         }
         return provider.getResource(loc);
+    }
+
+    /**
+     * A recipe file the mod asked for under the 1.20.1 folder ({@code recipes/}): the data converter wrote it in the 1.21.1 shape ({@code result.id}),
+     * the mod parses it itself in the shape it wrote (a library reading a recipe as a template for its generated ones reads {@code result.item}).
+     * The file is handed over in that shape ({@link RecipeCompat#legacyFile}); a file that is not JSON is handed over unchanged.
+     */
+    static Resource legacyRecipe(ResourceLocation asked, Resource found) {
+        if (!asked.getPath().startsWith("recipes/") || !asked.getPath().endsWith(".json")) return found;
+        return new Resource(found.source(), () -> {
+            byte[] bytes;
+            try (InputStream in = found.open()) {
+                bytes = in.readAllBytes();
+            }
+            try {
+                com.google.gson.JsonElement json = com.google.gson.JsonParser.parseString(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                if (json instanceof com.google.gson.JsonObject o) {
+                    bytes = RecipeCompat.legacyFile(o).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                }
+            } catch (RuntimeException notJson) {
+                // handed over as it is
+            }
+            return new java.io.ByteArrayInputStream(bytes);
+        }, found::metadata);
     }
 
     /** {@code ResourceProvider.getResourceOrThrow(location)}: the exception names the location as the mod asked for it. */
@@ -115,7 +139,7 @@ public final class PackPaths1201 {
         ResourceLocation modern = modern(loc);
         if (modern != null) {
             List<Resource> found = manager.getResourceStack(modern);
-            if (!found.isEmpty()) return found;
+            if (!found.isEmpty()) return found.stream().map(r -> legacyRecipe(loc, r)).toList();
         }
         return manager.getResourceStack(loc);
     }
