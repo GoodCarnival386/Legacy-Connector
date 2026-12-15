@@ -972,6 +972,44 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * ATM8 run 93: SmartBrainLib types brain tasks as 1.19.2's Behavior and hands a GateBehavior (a BehaviorControl since 1.19.4, no Behavior) to its own
+     * method: VerifyError. In 1.19.2 code the value type becomes BehaviorControl; Behavior$Status and the class as a super class stay.
+     */
+    @Test
+    void behaviorAsAValueTypeIsWidenedToBehaviorControl() {
+        String beh = "net/minecraft/world/entity/ai/behavior/Behavior", ctl = "net/minecraft/world/entity/ai/behavior/BehaviorControl";
+        String status = "()L" + beh + "$Status;";
+        ClassNode c = cls("test/Brains", "java/lang/Object");
+        MethodNode check = method(c, ACC_PUBLIC | ACC_STATIC, "check", "(L" + beh + ";)V");
+        check.instructions.add(new InsnNode(RETURN));
+        MethodNode run = method(c, ACC_PUBLIC | ACC_STATIC, "run", "(Ljava/lang/Object;)V");
+        run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        run.instructions.add(new TypeInsnNode(CHECKCAST, beh));
+        run.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, beh, "getStatus", status, false));
+        run.instructions.add(new InsnNode(POP));
+        run.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        run.instructions.add(new TypeInsnNode(CHECKCAST, beh));
+        run.instructions.add(new MethodInsnNode(INVOKESTATIC, "test/Brains", "check", "(L" + beh + ";)V", false));
+        run.instructions.add(new InsnNode(RETURN));
+        ClassNode task = cls("test/Task", beh);
+        Mc1201Hierarchy h = hierarchy(c, task);
+        org.junit.jupiter.api.Assumptions.assumeTrue(McMembers1201.get(ctl) != null, "mc-members.index.gz not on the test classpath");
+
+        assertTrue(WidenedTypes.apply(c, "1.19.2", h) > 0);
+        WidenedTypes.apply(task, "1.19.2", h);
+
+        assertEquals("(L" + ctl + ";)V", check.desc);
+        List<String> seen = new java.util.ArrayList<>();
+        for (var in : run.instructions) {
+            if (in instanceof TypeInsnNode t) seen.add("cast " + t.desc);
+            if (in instanceof MethodInsnNode m) seen.add(m.getOpcode() + " " + m.owner + "." + m.name + m.desc);
+        }
+        assertEquals(List.of("cast " + ctl, INVOKEINTERFACE + " " + ctl + ".getStatus" + status, "cast " + ctl,
+                INVOKESTATIC + " test/Brains.check(L" + ctl + ";)V"), seen);
+        assertEquals(beh, task.superName, "a mod task still extends Behavior");
+    }
+
+    /**
      * ATM8 run 91: CyclopsCore's item extends Forge's ItemFluidContainer (the layer's facade) and reads 1.19.2's {@code this.category}. The hierarchy walks
      * through the facade (shim index) to Item, so the read goes to the $get$category row instead of the plain field access.
      */
