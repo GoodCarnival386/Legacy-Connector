@@ -141,6 +141,28 @@ public final class Tags1171 {
         return stateIs(state, tag) && also.test(state);
     }
 
+    /** Forge 36's {@code item.is(tag)} (1.16.5). */
+    public static boolean itemIs(net.minecraft.world.item.Item item, Tag1171<net.minecraft.world.item.Item> tag) {
+        TagKey<net.minecraft.world.item.Item> k = key(tag, Registries.ITEM);
+        return k != null ? item.builtInRegistryHolder().is(k) : tag.contains(item);
+    }
+
+    /** Forge 36's {@code block.is(tag)} (1.16.5). */
+    public static boolean blockIs(net.minecraft.world.level.block.Block block, Tag1171<net.minecraft.world.level.block.Block> tag) {
+        TagKey<net.minecraft.world.level.block.Block> k = key(tag, Registries.BLOCK);
+        return k != null ? block.builtInRegistryHolder().is(k) : tag.contains(block);
+    }
+
+    /** Forge's {@code item.getTags()} (1.16.5 and 1.17.1): the ids of the item tags it is in. */
+    public static java.util.Set<ResourceLocation> itemTags(net.minecraft.world.item.Item item) {
+        return item.builtInRegistryHolder().tags().map(TagKey::location).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    /** Forge's {@code block.getTags()} (1.16.5 and 1.17.1): the ids of the block tags it is in. */
+    public static java.util.Set<ResourceLocation> blockTags(net.minecraft.world.level.block.Block block) {
+        return block.builtInRegistryHolder().tags().map(TagKey::location).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     public static boolean stackIs(ItemStack stack, Tag1171<net.minecraft.world.item.Item> tag) {
         TagKey<net.minecraft.world.item.Item> k = key(tag, Registries.ITEM);
         return k != null ? stack.is(k) : tag.contains(stack.getItem());

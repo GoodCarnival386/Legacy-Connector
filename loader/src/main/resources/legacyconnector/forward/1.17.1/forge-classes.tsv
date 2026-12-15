@@ -125,3 +125,4 @@ net/minecraftforge/client/model/ModelLoader$ItemLoadingException	net/minecraftfo
 net/minecraftforge/client/model/ModelLoader$White	net/minecraftforge/client/model/ForgeModelBakery$White	hand
 net/minecraftforge/common/extensions/IForgeContainerType	net/minecraftforge/common/extensions/IForgeMenuType	hand
 net/minecraftforge/common/world/MobSpawnInfoBuilder	net/minecraftforge/common/world/MobSpawnSettingsBuilder	hand
+net/minecraftforge/fmllegacy/hooks/BasicEventHooks	net/minecraftforge/event/ForgeEventFactory	hand
