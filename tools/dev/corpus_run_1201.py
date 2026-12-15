@@ -734,6 +734,78 @@ def served_libs(libs, no_lib, ndir):
     return frozenset(d for d in set(libs) | set(LANG_NATIVES) if d not in no_lib and native_jar(libs.get(d) or LANG_NATIVES[d], ndir))
 
 
+def jar_classes(j, nested=True):
+    """Class names (internal form) of a jar, with those of its jar-in-jar jars when nested."""
+    out = set()
+    try:
+        with zipfile.ZipFile(j) as z:
+            for n in z.namelist():
+                if n.endswith(".class") and not n.startswith("META-INF/"):
+                    out.add(n[:-6])
+                elif nested and n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                            out |= {m[:-6] for m in inner.namelist() if m.endswith(".class") and not m.startswith("META-INF/")}
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+    return out
+
+
+CLASS_REF = re.compile(rb"[A-Za-z_][A-Za-z0-9_]*(?:/[A-Za-z0-9_$]+)+")
+
+
+def missing_in_native(lib_jar, native_jars, users, renames=None, handled=frozenset()):
+    """Classes of the library jar's packages that the users (jars of the set built against it) reference and the native builds do not have, after the
+    lib-classes renames: those users cannot link against the native build, so the library runs as the set's own translated jar (a start that tries
+    the native only fails on them). A class-level answer; a missing method still shows up in a start. Returns {user jar name: sorted missing}."""
+    own = jar_classes(lib_jar, nested=False)
+    pkgs = {c.rsplit("/", 1)[0] for c in own if "/" in c}
+    have = set()
+    for j in native_jars:
+        have |= jar_classes(j)
+    renames = renames or {}
+    out = {}
+    for u in users:
+        mine = jar_classes(u, nested=False)
+        miss = set()
+        try:
+            with zipfile.ZipFile(u) as z:
+                for n in z.namelist():
+                    if not n.endswith(".class") or n.startswith("META-INF/"):
+                        continue
+                    for m in CLASS_REF.findall(z.read(n)):
+                        c = m.decode("ascii", "replace")
+                        if c not in own and c[:1] == "L" and c[1:] in own:
+                            c = c[1:]   # a descriptor (Lpkg/Cls;): the class it names
+                        if c in mine or c.rsplit("/", 1)[0] not in pkgs or c not in own or c in handled:
+                            continue
+                        if renames.get(c, c) not in have:
+                            miss.add(c)
+        except Exception:
+            pass
+        if miss:
+            out[u.name] = sorted(miss)
+    return out
+
+
+def lib_class_renames():
+    """Old-to-new class names of every forward stage's lib-classes.tsv (a bridged library class that moved); a class another lib-*.tsv row handles
+    (calls redirected, a stand-in) maps to itself and counts as present."""
+    out, handled = {}, set()
+    for f in sorted((ROOT / "loader/src/main/resources/legacyconnector/forward").glob("*/lib-*.tsv")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            c = line.split("\t")
+            if line.startswith("#") or not c[0]:
+                continue
+            if f.name == "lib-classes.tsv" and len(c) >= 2 and c[1]:
+                out.setdefault(c[0], c[1])
+            else:
+                handled.add(c[0])
+    return out, handled
+
+
 def native_ids(j):
     """Mod ids of a native 1.21.1 jar (its neoforge.mods.toml and those of its jar-in-jar mods: Create 6 ships Flywheel and Ponder inside), cached."""
     if j not in NATIVE_IDS:
@@ -1253,7 +1325,35 @@ def main():
                 else:
                     print("  no startable native build of %s (%s): runs translated" % (p.name, row["slug"]), flush=True)
         nlook.save()
+        # a native build whose packages lack classes other jars of the set use (Balm 4's BalmBlockEntity, Moonlight's PlatformHelper, Create 0.5's
+        # AllInteractionBehaviours$BehaviourProvider) cannot serve them: the set's own jar runs translated from the first start
+        renames, handled = lib_class_renames()
+        for p in sorted([q for q in native_of if q != LIBS_KEY], key=lambda q: q.name):
+            users = [u for u, i in index.items() if u != p and (i["deps"] & index[p]["ids"])]
+            miss = missing_in_native(p, native_of[p], users, renames, handled) if users else {}
+            if miss:
+                u0 = sorted(miss)[0]
+                native_of.pop(p)
+                pending_notes[p.name] = "native 1.21.1 build lacks classes %s uses (e.g. %s): runs translated" % (u0, miss[u0][0])
+                print("  native build of %s lacks %d classes %d jars of the set use (e.g. %s in %s): runs translated"
+                      % (p.name, len({c for v in miss.values() for c in v}), len(miss), miss[u0][0], u0), flush=True)
         lib_natives = [j for j in (native_jar(sl, ndir) for sl in sorted(set(needed_libs(libs, index).values()))) if j]
+        # the same for a libraries.tsv library the set carries as a jar of its own (Balm 4 of a 1.19.2 pack): classes its users need that neither the
+        # native build nor a bridge row provides make it a fallback library from the first start
+        for d in sorted(needed_libs(libs, index)):
+            own = [q for q, i in index.items() if d in i["ids"]]
+            nat = [j for j in lib_natives if d in native_ids(j)]
+            if not own or not nat or d in no_lib:
+                continue
+            users = [u for u, i in index.items() if u != own[0] and d in i["deps"]]
+            miss = missing_in_native(own[0], nat, users, renames, handled) if users else {}
+            if miss:
+                u0 = sorted(miss)[0]
+                no_lib.add(d)
+                lib_natives = [j for j in lib_natives if d not in native_ids(j)]
+                pending_notes[own[0].name] = "native 1.21.1 build lacks classes %s uses (e.g. %s): runs translated" % (u0, miss[u0][0])
+                print("  native library %s lacks %d classes %d jars of the set use (e.g. %s in %s): the pack's %s runs translated"
+                      % (d, len({c for v in miss.values() for c in v}), len(miss), miss[u0][0], u0, own[0].name), flush=True)
         native_of[LIBS_KEY] = list(lib_natives)
         resolve_native_deps(native_of, [], index, ndir)
         settle_natives(native_of, index, libs, no_lib, ndir)

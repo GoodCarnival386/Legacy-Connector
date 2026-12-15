@@ -128,3 +128,17 @@ class DisplacingNativesTest(unittest.TestCase):
                                            {"modId": "jei", "type": "optional"}, {"modId": "curios", "type": "required"}]}}
         self.assertEqual({"crafttweaker", "jei"}, cr.optional_deps(t))
         self.assertEqual({"curios"}, cr.required_deps(t))
+
+    def test_a_native_library_lacking_classes_its_users_need_is_found_before_a_start(self):
+        import tempfile, zipfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        def jar(name, classes):
+            with zipfile.ZipFile(d / name, "w") as z:
+                for c, body in classes.items():
+                    z.writestr(c + ".class", body)
+            return d / name
+        lib = jar("lib.jar", {"a/lib/Api": b"", "a/lib/Gone": b"", "a/lib/Moved": b""})
+        nat = jar("nat.jar", {"a/lib/Api": b"", "a/lib2/Moved": b""})
+        user = jar("user.jar", {"u/Mod": b"\x01a/lib/Api\x01La/lib/Gone;\x01a/lib/Moved\x01u/Mod\x01java/lang/Object"})
+        self.assertEqual({"user.jar": ["a/lib/Gone"]}, cr.missing_in_native(lib, [nat], [user], {"a/lib/Moved": "a/lib2/Moved"}))
+        self.assertEqual({}, cr.missing_in_native(lib, [nat], [user], {"a/lib/Moved": "a/lib2/Moved"}, {"a/lib/Gone"}))
