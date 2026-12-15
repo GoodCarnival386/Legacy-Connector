@@ -597,6 +597,15 @@ public final class ForgeApiTail1201 {
      * never have). Syncing with the full codec instead failed too when that codec refers to a registry the client does not have ("#minecraft:village" as a
      * set of structures). The registry keeps the mod's network codec and is sent in full, as in 1.20.1 ({@code FullySyncedRegistries1201}).
      */
+    /**
+     * Forge's {@code VanillaPacketSplitter.appendPackets(protocol, flow, packet, out)}: the packet, split into parts when it is over the vanilla limit. NeoForge
+     * 1.21.1 splits an oversized packet on the connection itself (GenericPacketSplitter), so the packet goes on whole and is split as it is sent.
+     */
+    public static void vanillaPacketSplitterAppend(net.minecraft.network.ConnectionProtocol protocol, net.minecraft.network.protocol.PacketFlow flow,
+            net.minecraft.network.protocol.Packet<?> packet, java.util.List<? super net.minecraft.network.protocol.Packet<?>> out) {
+        out.add(packet);
+    }
+
     public static <T> void dataPackRegistryFullSync(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry event,
             net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<T>> key, com.mojang.serialization.Codec<T> codec,
             com.mojang.serialization.Codec<T> networkCodec) {

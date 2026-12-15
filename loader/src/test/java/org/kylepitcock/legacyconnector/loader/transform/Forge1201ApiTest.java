@@ -380,6 +380,45 @@ class Forge1201ApiTest {
         assertEquals(0, ForgeApiRewrites1201.apply(own));
     }
 
+    /** JourneyMap compares {@code event.getPhase()} with HIGHEST in a listener subscribed at HIGHEST: there the phase is the annotation's priority. */
+    @Test
+    void getPhaseInASubscribedMethodIsItsOwnPriority() {
+        String post = "net/neoforged/neoforge/client/event/RenderGuiLayerEvent$Post";
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, post, "getPhase", "()Lnet/neoforged/bus/api/EventPriority;", false));
+        MethodNode m = node.methods.get(0);
+        org.objectweb.asm.tree.AnnotationNode sub = new org.objectweb.asm.tree.AnnotationNode("Lnet/neoforged/bus/api/SubscribeEvent;");
+        sub.values = new java.util.ArrayList<>(List.of("priority", new String[] {"Lnet/neoforged/bus/api/EventPriority;", "HIGHEST"}));
+        m.visibleAnnotations = new java.util.ArrayList<>(List.of(sub));
+
+        assertEquals(1, ForgeApiRewrites1201.apply(node));
+
+        assertEquals(Opcodes.POP, m.instructions.getFirst().getOpcode(), "the event is dropped");
+        var read = (org.objectweb.asm.tree.FieldInsnNode) m.instructions.getFirst().getNext();
+        assertEquals("net/neoforged/bus/api/EventPriority", read.owner);
+        assertEquals("HIGHEST", read.name);
+        // no priority in the annotation: NORMAL; no annotation at all: the helper
+        sub.values = null;
+        ClassNode plain = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, post, "getPhase", "()Lnet/neoforged/bus/api/EventPriority;", false));
+        plain.methods.get(0).visibleAnnotations = new java.util.ArrayList<>(List.of(sub));
+        ForgeApiRewrites1201.apply(plain);
+        assertEquals("NORMAL", ((org.objectweb.asm.tree.FieldInsnNode) plain.methods.get(0).instructions.getFirst().getNext()).name);
+        ClassNode helper = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, post, "getPhase", "()Lnet/neoforged/bus/api/EventPriority;", false));
+        assertEquals(1, ForgeApiRewrites1201.apply(helper));
+        assertEquals("eventGetPhase", firstCall(helper).name);
+        assertEquals("(Ljava/lang/Object;)Lnet/neoforged/bus/api/EventPriority;", firstCall(helper).desc);
+    }
+
+    /** Modonomicon splits its book data with Forge's VanillaPacketSplitter; NeoForge splits on the connection, so the call goes to the stand-in. */
+    @Test
+    void vanillaPacketSplitterAppendGoesToTheTail() {
+        String desc = "(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;Ljava/util/List;)V";
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/neoforged/neoforge/network/filters/VanillaPacketSplitter", "appendPackets", desc, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(node));
+        assertEquals("legacyconnector/v1_20_1/ForgeApiTail1201", firstCall(node).owner);
+        assertEquals("vanillaPacketSplitterAppend", firstCall(node).name);
+        assertEquals(desc, firstCall(node).desc);
+    }
+
     @Test
     void anItemThatDeclaresInitCapabilitiesGetsTheInitInterface() {
         ClassNode node = new ClassNode();

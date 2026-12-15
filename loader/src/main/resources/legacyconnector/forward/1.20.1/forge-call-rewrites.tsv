@@ -44,6 +44,10 @@ net/neoforged/bus/api/IEventBus.addGenericListener(Ljava/lang/Class;Lnet/neoforg
 @event.setResult(Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;)V	eventSetResult
 @event.getResult()Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	eventGetResult
 @event.hasResult()Z	eventHasResult
+# Forge's VanillaPacketSplitter: NeoForge splits oversized packets on the connection, the packet goes on whole
+net/neoforged/neoforge/network/filters/VanillaPacketSplitter.appendPackets(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;Ljava/util/List;)V	Tail.vanillaPacketSplitterAppend
+# Forge's Event.getPhase() (the priority being dispatched): a @SubscribeEvent method's own priority (ForgeApiRewrites1201), elsewhere NORMAL
+@event.getPhase()Lnet/neoforged/bus/api/EventPriority;	eventGetPhase
 # milestone 2: NBT/packet/capability signatures that moved to registry-aware or component-based forms
 net/neoforged/neoforge/items/ItemStackHandler.serializeNBT()Lnet/minecraft/nbt/CompoundTag;	itemHandlerSerialize
 net/neoforged/neoforge/items/ItemStackHandler.deserializeNBT(Lnet/minecraft/nbt/CompoundTag;)V	itemHandlerDeserialize
