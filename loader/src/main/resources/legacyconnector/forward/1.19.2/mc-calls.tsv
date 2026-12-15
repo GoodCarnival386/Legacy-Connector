@@ -102,6 +102,9 @@ net/minecraft/server/network/ServerGamePacketListenerImpl	$get$connection	()Lnet
 # 1.19.3 gave doors, trapdoors, buttons, plates and fence gates a block set or wood type (Blocks1192: what the 1.19.2 block behaved like)
 net/minecraft/world/level/block/DoorBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.oakSet@0,0	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/TrapDoorBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.oakSet@0,0	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+# music takes a holder of its sound since 1.19.3 (Sounds1192)
+net/minecraft/sounds/Musics	createGameMusic	(Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/sounds/Music;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192	createGameMusic
+net/minecraft/sounds/Music	<init>	(Lnet/minecraft/sounds/SoundEvent;IIZ)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.holder@0,1,2,3	(Lnet/minecraft/core/Holder;IIZ)V
 # 1.19.3 replaced RegistryOps.retrieveRegistry (the registry a codec reads against) with retrieveGetter (RegistryOps1192: a registry over that lookup)
 net/minecraft/resources/RegistryOps	retrieveRegistry	(Lnet/minecraft/resources/ResourceKey;)Lcom/mojang/serialization/MapCodec;	org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryOps1192	retrieveRegistry
 # 1.19.3 gave the fungus block its feature key and ground block (Fungus1192: both read from the 1.19.2 supplied feature)
