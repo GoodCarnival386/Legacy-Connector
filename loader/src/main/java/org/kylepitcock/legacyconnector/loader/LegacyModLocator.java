@@ -392,7 +392,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         Path gameDir = FMLPaths.GAMEDIR.get();
         org.kylepitcock.legacyconnector.loader.transform.compat.MixinAdmissionPolicy.configure(gameDir);
         Path modsDir = FMLPaths.MODSDIR.get();
-        QUARANTINED = Quarantine.enabled(modsDir) ? Quarantine.read(gameDir) : Map.of();
+        QUARANTINED = Quarantine.enabled(modsDir) ? Quarantine.read(gameDir, loaderBuildId()) : Map.of();
         Path cacheDir = gameDir.resolve(".legacyconnector").resolve("cache");
         Path coremodEvidence = gameDir.resolve(".legacyconnector").resolve("coremod-transform-evidence.tsv");
         Path coremodRequests = gameDir.resolve(".legacyconnector").resolve("coremod-mixin-requests.tsv");
@@ -804,11 +804,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             forge1201Mods.addAll(nestedForge1201Mods);
             LoaderFlags.FORGE1201_MODS.set(String.join(",", forge1201Mods));
             LoaderFlags.FORGE1201_SOURCES.set(String.join(",", forge1201Sources));
-            Quarantine.writeLoaded(gameDir, loading);
+            Quarantine.writeLoaded(gameDir, loading, loaderBuildId());
             for (LegacyJar jar : legacy) {
                 Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar);
                 if (q == null) continue;
-                String text = "{0} was left out because it failed to load on the previous launch (" + q.reason() + "). Delete .legacyconnector/quarantine.tsv to try it again.";
+                String text = "{0} was left out because " + Quarantine.leftOutText(q) + ".";
                 LOG.warn("Legacy Connector: {}", text.replace("{0}", jar.fileName()));
                 if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(text, jar.fileName()));
             }
@@ -2049,7 +2049,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static String skipReason(LegacyJar jar) {
         if (jar.otherVersionReason != null) return jar.otherVersionReason;
         Quarantine.Entry quarantined = Quarantine.matching(QUARANTINED, jar);
-        if (quarantined != null) return "disabled because it failed to load on the previous launch (" + quarantined.reason() + "); delete .legacyconnector/quarantine.tsv to try it again";
+        if (quarantined != null) return "disabled because " + Quarantine.leftOutText(quarantined);
         String lib = LIBRARY_SKIPS.get(jar);
         if (lib != null) return lib;
         String noFallback = NativeLibraries1201.refusedFallback(jar, LibraryBridges.installedModernIds());
@@ -2264,6 +2264,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static byte[] runtimeDigest;
     /** Digest of the loader's own jar: any change to the translator re-translates, without manual version bumps. */
     private static final byte[] LOADER_DIGEST = loaderDigest();
+
+    /** The loader build id (the translation cache key's loader part), or empty when the build carries none. */
+    static String loaderBuildId() {
+        return new String(LOADER_DIGEST, java.nio.charset.StandardCharsets.UTF_8).trim();
+    }
 
     private static byte[] loaderDigest() {
         try (InputStream in = LegacyModLocator.class.getClassLoader().getResourceAsStream("legacyconnector/loader-build-id.txt")) {

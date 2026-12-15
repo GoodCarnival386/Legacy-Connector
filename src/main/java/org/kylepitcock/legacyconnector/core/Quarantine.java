@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
  * Writer of the quarantine list the loader reads at the next start (loader class {@code Quarantine} documents the format and the reasons).
  * When the game ends with loading errors that name a translated 1.20.1 mod, that mod is listed, so the next launch leaves it out
  * and the rest of the pack starts. A shutdown hook does it because a loading error stops FML before any later event could.
+ * Each row carries the jar's identity and the loader build from {@code loaded-1201.tsv}, so an update of the mod or of the layer retries it.
  */
 public final class Quarantine {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Quarantine");
@@ -39,14 +40,14 @@ public final class Quarantine {
     /** Writes one mod to the list at once (a handler of the mod threw during loading and was contained, see {@code LoadGuard1201}). */
     public static void recordNow(String modId, String reason) {
         Path dir = FMLPaths.GAMEDIR.get().resolve(".legacyconnector");
-        String[] jar = loaded(dir.resolve("loaded-1201.tsv")).get(modId);
+        String jar = loaded(dir.resolve("loaded-1201.tsv")).get(modId);
         if (jar == null) return;
         try {
             Path file = dir.resolve("quarantine.tsv");
             List<String> lines = new ArrayList<>();
             if (Files.isRegularFile(file)) lines.addAll(Files.readAllLines(file, StandardCharsets.UTF_8));
             lines.removeIf(l -> l.startsWith(modId + "\t"));
-            lines.add(modId + "\t" + jar[0] + "\t" + jar[1] + "\t" + reason);
+            lines.add(modId + "\t" + jar + "\t" + clean(reason));
             Files.write(file, lines, StandardCharsets.UTF_8);
         } catch (IOException e) {
             LOG.warn("Could not write the quarantine list: {}", e.toString());
@@ -77,16 +78,16 @@ public final class Quarantine {
     private static synchronized void write(Map<String, String> failed) {
         if (failed.isEmpty()) return;
         Path dir = FMLPaths.GAMEDIR.get().resolve(".legacyconnector");
-        Map<String, String[]> loaded = loaded(dir.resolve("loaded-1201.tsv"));
+        Map<String, String> loaded = loaded(dir.resolve("loaded-1201.tsv"));
         List<String> lines = new ArrayList<>();
         try {
             Path file = dir.resolve("quarantine.tsv");
             if (Files.isRegularFile(file)) lines.addAll(Files.readAllLines(file, StandardCharsets.UTF_8));
             for (Map.Entry<String, String> e : failed.entrySet()) {
-                String[] jar = loaded.get(e.getKey());
+                String jar = loaded.get(e.getKey());
                 if (jar == null) continue;
                 lines.removeIf(l -> l.startsWith(e.getKey() + "\t"));
-                lines.add(e.getKey() + "\t" + jar[0] + "\t" + jar[1] + "\t" + e.getValue());
+                lines.add(e.getKey() + "\t" + jar + "\t" + clean(e.getValue()));
                 LOG.error("Legacy Connector will leave {} out on the next launch: {}", e.getKey(), e.getValue());
             }
             Files.write(file, lines, StandardCharsets.UTF_8);
@@ -108,13 +109,21 @@ public final class Quarantine {
         return text.length() > 160 ? text.substring(0, 160) + "..." : text;
     }
 
-    private static Map<String, String[]> loaded(Path file) {
-        Map<String, String[]> out = new LinkedHashMap<>();
+    private static String clean(String reason) {
+        return reason == null ? "" : reason.replaceAll("[\\t\\r\\n]+", " ");
+    }
+
+    /**
+     * Each mod id's jar identity as the loader wrote it (file name, size, modification time, loader build: every column after the id), copied into
+     * the quarantine row so the loader can tell whether the jar or the layer changed since.
+     */
+    static Map<String, String> loaded(Path file) {
+        Map<String, String> out = new LinkedHashMap<>();
         try {
             if (!Files.isRegularFile(file)) return out;
             for (String l : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                String[] p = l.split("\t");
-                if (p.length >= 3) out.putIfAbsent(p[0], new String[] {p[1], p[2]});
+                int tab = l.indexOf('\t');
+                if (tab > 0 && tab < l.length() - 1) out.putIfAbsent(l.substring(0, tab), l.substring(tab + 1));
             }
         } catch (IOException ignored) {
             // nothing to stamp with: no entry is written
