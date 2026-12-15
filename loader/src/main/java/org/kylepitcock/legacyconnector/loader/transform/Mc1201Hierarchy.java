@@ -302,7 +302,9 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacySimpleCriterionTrigger", "net/minecraft/advancements/critereon/SimpleCriterionTrigger"),
             Map.entry(MIG + "LegacyLootPoolSingletonSerializer", MIG + "LegacyLootEntrySerializer"),
             Map.entry(MIG + "BlueprintCompat$EmptyTrigger", MIG + "LegacySimpleCriterionTrigger"),
-            Map.entry(MIG + "BlueprintCompat$EmptyTrigger$Instance", MIG + "LegacyCriterionInstance"));
+            Map.entry(MIG + "BlueprintCompat$EmptyTrigger$Instance", MIG + "LegacyCriterionInstance"),
+            // forward stage B (1.16.5 to 1.18.2 jars): Forge's biome generation builder, a game Builder again; the rules of Builder apply to its calls
+            Map.entry("org/kylepitcock/legacyconnector/v1_18_2/world/GenerationSettingsBuilder1182", "net/minecraft/world/level/biome/BiomeGenerationSettings$Builder"));
 
     /** The super type a stand-in class of the layer is known by here, or null (the completeness test reads it). */
     public static String standInSuper(String name) {
