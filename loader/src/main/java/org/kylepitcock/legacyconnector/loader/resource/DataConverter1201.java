@@ -63,6 +63,8 @@ public final class DataConverter1201 {
     }
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    /** The built-in empty loot table, which data packs cannot redefine. */
+    private static final String EMPTY_LOOT_TABLE = "data/minecraft/loot_table/empty.json";
 
     /** Data folders that became singular in 1.21 (1.20.2 to 1.21 renamed them). */
     private static final Map<String, String> PLURAL_DIRS = Map.of(
@@ -244,6 +246,12 @@ public final class DataConverter1201 {
     /** Converts one resource entry. Apart from binary structure NBT, entries other than data/assets JSON keep their bytes and mapped path. */
     public static List<Out> convert(String path, byte[] data, Stats stats) {
         String np = mapPath(path);
+        // a pack's own minecraft:empty loot table: 1.20.1 and older ignored it with an error ("Datapack tried to redefine minecraft:empty loot table,
+        // ignoring"); 1.21.1 registers the built-in one next to the pack's and the whole reload fails on the duplicate key
+        if (np.equals(EMPTY_LOOT_TABLE)) {
+            stats.add("loot_table_redefines_empty");
+            return List.of();
+        }
         boolean dataJson = path.startsWith("data/") && path.endsWith(".json");
         boolean model = path.startsWith("assets/") && path.endsWith(".json") && path.contains("/models/");
         int namespaceEnd = path.startsWith("assets/") ? path.indexOf('/', "assets/".length()) : -1;
