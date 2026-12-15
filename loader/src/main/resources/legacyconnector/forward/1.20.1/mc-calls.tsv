@@ -1612,3 +1612,12 @@ net/minecraft/advancements/AdvancementHolder	$get$criteria	()Ljava/util/Map;	Adv
 net/minecraft/advancements/AdvancementHolder	$get$requirements	()[[Ljava/lang/String;	AdvancementCompat	getRequirements
 net/minecraft/advancements/AdvancementHolder	$set$criteria	(Ljava/util/Map;)V	AdvancementCompat	setCriteria
 net/minecraft/advancements/AdvancementHolder	$set$requirements	([[Ljava/lang/String;)V	AdvancementCompat	setRequirements
+# 1.20.5 folded the vanilla trade listings' item fields into ItemCost / ItemStack / SuspiciousStewEffects: reads of the 1.20.1 fields (and mixin accessors of them)
+net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$item	()Lnet/minecraft/world/item/Item;	VillagerTradeFields1201	emeraldForItemsItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/Item;
+net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$cost	()I	VillagerTradeFields1201	emeraldForItemsCost	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$fromItem	()Lnet/minecraft/world/item/ItemStack;	VillagerTradeFields1201	toItemsFromItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$fromCount	()I	VillagerTradeFields1201	toItemsFromCount	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$toCount	()I	VillagerTradeFields1201	toItemsToCount	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsForEmeralds	$get$numberOfItems	()I	VillagerTradeFields1201	forEmeraldsNumberOfItems	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$effect	()Lnet/minecraft/world/effect/MobEffect;	VillagerTradeFields1201	stewEffect	(Ljava/lang/Object;)Lnet/minecraft/world/effect/MobEffect;
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$duration	()I	VillagerTradeFields1201	stewDuration	(Ljava/lang/Object;)I
