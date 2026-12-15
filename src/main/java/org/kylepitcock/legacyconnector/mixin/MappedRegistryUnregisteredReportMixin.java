@@ -36,11 +36,15 @@ public abstract class MappedRegistryUnregisteredReportMixin {
         // objects a side-by-side library copy built for its own registration path, left out because the native build owns those ids: no one can reach them
         // through the registry, so they are dropped instead of failing the freeze
         java.util.List<String> dropped = new java.util.ArrayList<>();
-        pending.keySet().removeIf(value -> {
+        // the map is rebuilt, not trimmed in place: vanilla trusts its count (IntrusiveHolders)
+        org.kylepitcock.legacyconnector.core.IntrusiveHolders.Result first = org.kylepitcock.legacyconnector.core.IntrusiveHolders.rebuildWithout(pending, value -> {
             if (value == null || !value.getClass().getName().startsWith("legacyconnector_relocated.")) return false;
             if (dropped.size() < 20) dropped.add(value.getClass().getName());
             return true;
         });
+        if (first.countWasWrong())
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Registry {}: its unregistered-holder map counted {} but held {} on thread {}; rebuilt",
+                    key.location(), first.reportedSize(), first.entries(), Thread.currentThread().getName());
         if (!dropped.isEmpty())
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").warn("Registry {}: {} object(s) a side-by-side library copy built and never registered are dropped: {}",
                     key.location(), dropped.size(), dropped);
@@ -48,7 +52,7 @@ public abstract class MappedRegistryUnregisteredReportMixin {
         // objects of a translated 1.20.1 mod whose registration failed and was contained: put on that mod instead of failing every mod's start
         java.util.Set<Object> contained = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containUnregistered(key.location().toString(), pending.keySet());
         if (!contained.isEmpty()) {
-            pending.keySet().removeIf(contained::contains);
+            org.kylepitcock.legacyconnector.core.IntrusiveHolders.rebuildWithout(pending, contained::contains);
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Registry {}: {} object(s) of translated mods built and never registered are left out",
                     key.location(), contained.size());
         }
