@@ -1767,3 +1767,7 @@ net/minecraft/server/level/WorldGenRegion	getBiomeManager	()Lnet/minecraft/world
 net/minecraft/server/level/WorldGenRegion	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;	RegionBiomes1201	biome	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;
 # WorldGenRegion's own StructureManager field (1.18.2: structureFeatureManager) is gone in 1.21.1: the level's manager seen from the region
 net/minecraft/server/level/WorldGenRegion	$get$structureManager	()Lnet/minecraft/world/level/StructureManager;	RegionStructures1201	structureManager	-
+# --- 2026-12-15 member audit (groups B/F): members of game classes whose shape changed, read by mods' own subclasses
+# AbstractWidget's tooltip moved into a private WidgetTooltipHolder: a widget subclass reads its tooltip, and asks for 1.20.1's positioner
+net/minecraft/client/gui/components/AbstractWidget	$get$tooltip	()Lnet/minecraft/client/gui/components/Tooltip;	Members1201ClientCompat	tooltip	-
+net/minecraft/client/gui/components/AbstractWidget	createTooltipPositioner	()Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;	Members1201ClientCompat	createTooltipPositioner	-

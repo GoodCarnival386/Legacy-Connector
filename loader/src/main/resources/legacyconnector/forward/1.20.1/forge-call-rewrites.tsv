@@ -246,3 +246,5 @@ java/nio/file/Files.list(Ljava/nio/file/Path;)Ljava/util/stream/Stream;	Tail.fil
 net/neoforged/neoforge/registries/DataPackRegistryEvent$NewRegistry.dataPackRegistry(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)V	Tail.dataPackRegistryFullSync
 # ForgeHooks.loadLootTable(gson, name, json, custom): read through the 1.21.1 loot table codec
 net/neoforged/neoforge/common/CommonHooks.loadLootTable(Lcom/google/gson/Gson;Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;Z)Lnet/minecraft/world/level/storage/loot/LootTable;	Tail.loadLootTable
+# --- 2026-12-15 member audit: Forge's writeRegistryIdUnsafe overload taking the entry's key
+net/minecraft/network/FriendlyByteBuf.writeRegistryIdUnsafe(Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;Lnet/minecraft/resources/ResourceLocation;)V	writeRegistryIdUnsafeKey
