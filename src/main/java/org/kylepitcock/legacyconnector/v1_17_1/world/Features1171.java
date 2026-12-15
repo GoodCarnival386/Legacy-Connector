@@ -8,6 +8,7 @@ import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureConfiguration;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.CountPlacement;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
+import net.minecraft.world.level.levelgen.feature.WeightedPlacedFeature;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.minecraft.core.registries.Registries;
@@ -144,6 +146,11 @@ public final class Features1171 {
 
     /** The placed feature a biome gets for a 1.17 configured feature: its decoration (if any), then the biome check. */
     public static Holder<PlacedFeature> placed(ConfiguredFeature<?, ?> feature) {
+        return placed(feature, true);
+    }
+
+    /** A 1.17 configured feature as a placed feature: its decoration (if any), then (for a biome's own list) the biome check. */
+    static Holder<PlacedFeature> placed(ConfiguredFeature<?, ?> feature, boolean biomeCheck) {
         List<PlacementModifier> modifiers = new ArrayList<>();
         Holder<ConfiguredFeature<?, ?>> inner;
         if (feature.feature() == DecoratedFeature1171.INSTANCE && feature.config() instanceof DecoratedFeature1171.Config decorated) {
@@ -152,8 +159,36 @@ public final class Features1171 {
         } else {
             inner = Holder.direct(feature);
         }
-        modifiers.add(BiomeFilter.biome());
+        if (biomeCheck) modifiers.add(BiomeFilter.biome());
         return Holder.direct(new PlacedFeature(inner, List.copyOf(modifiers)));
+    }
+
+    /**
+     * 1.16/1.17 {@code new WeightedConfiguredFeature(feature, chance)} and {@code configuredFeature.weighted(chance)}: 1.18's weighted entry of a random
+     * selector holds a placed feature. The configured feature's own decoration (if any) becomes its placement; no biome check (the selector is placed
+     * itself, and 1.17 ran the chosen feature where the selector stood).
+     */
+    public static WeightedPlacedFeature weighted(ConfiguredFeature<?, ?> feature, float chance) {
+        return new WeightedPlacedFeature(placed(feature, false), chance);
+    }
+
+    /**
+     * 1.16/1.17 {@code new RandomFeatureConfiguration(List<WeightedConfiguredFeature>, ConfiguredFeature defaultFeature)} (1.16's
+     * {@code MultipleRandomFeatureConfig}): the entries are already 1.18 weighted placed features ({@link #weighted}); the default becomes a placed feature.
+     */
+    @SuppressWarnings("unchecked")
+    public static RandomFeatureConfiguration randomFeatures(List<?> features, ConfiguredFeature<?, ?> defaultFeature) {
+        return new RandomFeatureConfiguration((List<WeightedPlacedFeature>) List.copyOf(features), placed(defaultFeature, false));
+    }
+
+    /**
+     * 1.16/1.17 {@code Features.register(name, configuredFeature)} (private; mods reach it through a static {@code @Invoker}): what its body did,
+     * {@code Registry.register(BuiltinRegistries.CONFIGURED_FEATURE, name, feature)}, through the layer's path for that call; answers the feature.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ConfiguredFeature<?, ?> register(String name, ConfiguredFeature<?, ?> feature) {
+        return (ConfiguredFeature<?, ?>) org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(
+                (net.minecraft.core.Registry) org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("CONFIGURED_FEATURE"), name, feature);
     }
 
     /** {@code generation.addFeature(step, configuredFeature)} (a biome builder, Forge's or the game's). */

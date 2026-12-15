@@ -273,8 +273,23 @@ public final class RecipeCompat {
         if (withContext != null) return (Recipe) invoke(withContext, serializer, id, legacyView(json), net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
         if (m != null) return (Recipe) invoke(m, serializer, id, legacyView(json));
-        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), json);
+        // a modern (vanilla) serializer called by a hosted mod's wrapper (Mekanism's mek_data, a storage tier upgrade: RecipeSerializer.SHAPED_RECIPE.fromJson)
+        // with the recipe as the mod wrote it: the 1.20.1 result {"item": ..} is read as the 1.21.1 stack {"id": ..}
+        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), modernForm(serializer, json));
         return (Recipe) r.getOrThrow(msg -> new com.google.gson.JsonParseException(String.valueOf(msg)));
+    }
+
+    /**
+     * The JSON a 1.21.1 serializer reads for a recipe a hosted mod's wrapper hands it in its own (older) form: the result as {@code {"id": ..}}, and the
+     * empty template slot of a 1.19.2 smithing upgrade (its serializer is the transform one now, which requires a template).
+     */
+    static com.google.gson.JsonObject modernForm(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, com.google.gson.JsonObject json) {
+        com.google.gson.JsonObject out = RecipeSerializerCompat.legacyResult(json);
+        if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM && !out.has("template")) {
+            if (out == json) out = json.deepCopy();
+            out.add("template", new com.google.gson.JsonArray());
+        }
+        return out;
     }
 
     /** {@code RecipeSerializer.fromNetwork(id, buf)}. */
@@ -399,6 +414,58 @@ public final class RecipeCompat {
             return view;
         }
         return json;
+    }
+
+    /**
+     * A converted recipe file in the shape its mod wrote it, for a mod that reads the file itself ({@code PackPaths1201}): the kept original where the
+     * converter kept one ({@link #legacyView}); else the 1.21.1 result {@code {id, count, components}} back as {@code {item, count, nbt}} (custom data
+     * is the stack's tag; other components have no 1.20.1 spelling and are dropped). The conditions go back under {@code conditions}, NeoForge's
+     * condition types under Forge's names. Everything else is the file as converted.
+     */
+    public static com.google.gson.JsonObject legacyFile(com.google.gson.JsonObject json) {
+        com.google.gson.JsonElement conditions = json.get("neoforge:conditions");
+        com.google.gson.JsonObject out;
+        if (json.get(ORIGINAL_KEY) instanceof com.google.gson.JsonObject) {
+            out = legacyView(json);
+        } else {
+            out = json.deepCopy();
+            out.remove("neoforge:conditions");
+            if (out.get("result") instanceof com.google.gson.JsonObject result) out.add("result", legacyStack(result));
+        }
+        if (conditions != null && !out.has("conditions")) out.add("conditions", legacyConditions(conditions.deepCopy()));
+        return out;
+    }
+
+    private static com.google.gson.JsonObject legacyStack(com.google.gson.JsonObject stack) {
+        if (!stack.has("id") || stack.has("item")) return stack;
+        com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+        for (var e : stack.entrySet()) {
+            switch (e.getKey()) {
+                case "id" -> out.add("item", e.getValue());
+                case "components" -> {
+                    if (e.getValue() instanceof com.google.gson.JsonObject c && c.get("minecraft:custom_data") instanceof com.google.gson.JsonElement nbt) out.add("nbt", nbt);
+                }
+                default -> out.add(e.getKey(), e.getValue());
+            }
+        }
+        return out;
+    }
+
+    /** NeoForge's condition types ({@code neoforge:mod_loaded}, {@code neoforge:not} ...) under Forge's names, nested ones too. */
+    private static com.google.gson.JsonElement legacyConditions(com.google.gson.JsonElement e) {
+        if (e instanceof com.google.gson.JsonArray a) {
+            for (int i = 0; i < a.size(); i++) a.set(i, legacyConditions(a.get(i)));
+        } else if (e instanceof com.google.gson.JsonObject o) {
+            for (String k : new java.util.ArrayList<>(o.keySet())) {
+                com.google.gson.JsonElement v = o.get(k);
+                if (k.equals("type") && v.isJsonPrimitive() && v.getAsString().startsWith("neoforge:")) {
+                    o.addProperty("type", "forge:" + v.getAsString().substring("neoforge:".length()));
+                } else {
+                    o.add(k, legacyConditions(v));
+                }
+            }
+        }
+        return e;
     }
 
     /** {@code DataConverter1201.ORIGINAL_KEY} (the loader's class is not on this side). */

@@ -115,6 +115,13 @@ public final class Mcp1165Names {
     }
 
     private static final Pattern CLASS_TOKEN = Pattern.compile("(?<![A-Za-z0-9_$])(?:net([/.])minecraft|com([/.])mojang)[/.][A-Za-z0-9_$/.]*[A-Za-z0-9_$]");
+    /**
+     * Fields a 1.16 mod reads by reflection (an SRG id in a string) whose type changed: the Mojang name would find the 1.21.1 field, holding a value the
+     * mod casts to the old type. The string names a field the class does not have, and the failed lookup gets the layer's stand-in field
+     * ({@code v1_16_5/migrate/ReflectedFields1165}), which answers in the old type. {@code MinecraftServer.resources}: 1.16's {@code ServerResources}.
+     */
+    static final java.util.Map<String, String> REFLECTED_STAND_INS = java.util.Map.of("field_195576_ac", "legacy$serverResources");
+
     private static final Pattern MEMBER_TOKEN = Pattern.compile("(?<![A-Za-z0-9_$])(?:func|field)_\\d+_[A-Za-z]+_*(?![A-Za-z0-9$])");
 
     /**
@@ -144,7 +151,7 @@ public final class Mcp1165Names {
             StringBuilder sb = null;
             int last = 0;
             while (m.find()) {
-                String name = members.get(m.group());
+                String name = REFLECTED_STAND_INS.getOrDefault(m.group(), members.get(m.group()));
                 if (name == null) continue;
                 if (sb == null) sb = new StringBuilder(out.length());
                 sb.append(out, last, m.start()).append(name);

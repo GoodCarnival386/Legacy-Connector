@@ -84,6 +84,10 @@ public final class DataConverter1201 {
             Map.entry("forge:swim_speed", "neoforge:swim_speed"),
             Map.entry("forge:block_reach", "minecraft:player.block_interaction_range"),
             Map.entry("forge:entity_reach", "minecraft:player.entity_interaction_range"),
+            // Forge 1.19.2's names of the reach attributes (1.20 renamed them block_reach / entity_reach)
+            Map.entry("forge:reach_distance", "minecraft:player.block_interaction_range"),
+            Map.entry("forge:attack_range", "minecraft:player.entity_interaction_range"),
+            Map.entry("forge:nametag_distance", "neoforge:nametag_distance"),
             Map.entry("generic.movement_speed", "minecraft:generic.movement_speed"),
             // 1.16 renamed the camel case names (mods kept writing them: Forge 1.20.1 read them through the data fixer, 1.21.1 does not); 1.20.5 renamed the horse one
             Map.entry("generic.maxHealth", "minecraft:generic.max_health"), Map.entry("generic.followRange", "minecraft:generic.follow_range"),
@@ -106,6 +110,22 @@ public final class DataConverter1201 {
             "tools/fishing_rods", "tools/fishing_rod", "tools/tridents", "tools/spear", "tools/shears", "tools/shear");
     private static final Set<String> ITEM_PRED_HOLDERS = Set.of("item", "tool", "weapon", "mainhand", "offhand", "head", "chest", "legs", "feet", "held_item");
     private static final JsonPrimitive PATCHOULI_GUIDE = new JsonPrimitive("patchouli:guide_book");
+
+    /**
+     * Whether a mod is installed as its native 1.21.1 build (true) or not (then a legacy build of it, if any, is hosted by the layer). A data
+     * component of a mod's own (not {@code minecraft:}) exists only in its native build: legacy NBT is written as that component only when the
+     * native build is installed; for a hosted legacy build it stays the stack's custom data, which the legacy code reads as the stack's tag.
+     * The answer is recorded for the per-jar translation cache ({@code native-modid}, as the other native-build checks). Tests replace it.
+     */
+    static volatile java.util.function.Predicate<String> nativeBuild = DataConverter1201::nativeBuildInstalled;
+
+    private static boolean nativeBuildInstalled(String modId) {
+        boolean has = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds().contains(modId);
+        if (org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.active()) {
+            org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.record("native-modid", modId, () -> String.valueOf(has));
+        }
+        return has;
+    }
     private static final Pattern POTION = Pattern.compile("Potion\\s*:\\s*[\"']([^\"']+)[\"']");
     private static final Pattern ENCHANT_ENTRY = Pattern.compile("\\{\\s*(?:id\\s*:\\s*[\"']([^\"']+)[\"']\\s*,\\s*lvl\\s*:\\s*(\\d+)\\s*[sS]?|lvl\\s*:\\s*(\\d+)\\s*[sS]?\\s*,\\s*id\\s*:\\s*[\"']([^\"']+)[\"'])\\s*\\}");
 
@@ -363,6 +383,11 @@ public final class DataConverter1201 {
                 stats.add("registry_tag_shaped");
                 return List.of();
             }
+            if (np.contains("/worldgen/noise_settings/") && root.isJsonObject() && NoiseSettings1165.isOld(root.getAsJsonObject())) {
+                // 1.16/1.17 noise configuration: no exact 1.21 form; a look-alike router, reported as an approximation
+                root = NoiseSettings1165.approximate(root.getAsJsonObject());
+                c.hit("noise_settings_approximated");
+            }
             if (np.contains("/worldgen/") || dir.equals("dimension_type")) worldgenShapes(root, c);
             if (np.contains("/lithostitched/worldgen_modifier/") && root.isJsonObject()) modLoadedPredicate(root.getAsJsonObject(), c);
             // a tag file with "replace": "false" (a string; 1.20.1 read it leniently) is a boolean in 1.21
@@ -437,6 +462,8 @@ public final class DataConverter1201 {
         entries = applyOverlays(entries, stats);
         // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201)
         entries = PatchouliBooks1201.apply(entries, stats);
+        // 1.16 noise settings with the biomes of the dimensions that use them (an approximation: NoiseSettings1165)
+        entries = NoiseSettings1165.applyAll(entries, stats);
         boolean hasAssets = false;
         boolean hasData = false;
         for (String n : entries.keySet()) {
@@ -924,6 +951,15 @@ public final class DataConverter1201 {
                         c.hit("renamed_ids");
                     }
                 }
+                // a map keyed by attribute id ({"forge:reach_distance": [modifiers]}): Forge's attribute ids are renamed (keys of other namespaces stay)
+                for (String k : new ArrayList<>(o.keySet())) {
+                    if (!k.startsWith("forge:")) continue;
+                    String r = mapAttributeId(k);
+                    if (!r.equals(k) && !o.has(r)) {
+                        o.add(r, o.remove(k));
+                        c.hit("attribute_ids");
+                    }
+                }
             }
             wrapIngredientArrays(o, c);
             if (o.has("forge_data")) {
@@ -1263,8 +1299,10 @@ public final class DataConverter1201 {
             switch (en.getKey()) {
                 case "item" -> out.add("id", en.getValue());
                 case "nbt" -> {
-                    // Patchouli's guide book names its book in a data component of its own on 1.21.1 (not custom data)
-                    JsonObject comps = PATCHOULI_GUIDE.equals(o.get("item")) ? patchouliBookComponent(en.getValue()) : null;
+                    // Patchouli's guide book names its book in a data component of its own on 1.21.1 (not custom data); a hosted legacy
+                    // Patchouli has no such component and reads the book id from the stack's tag (custom data), as everything below
+                    JsonObject comps = PATCHOULI_GUIDE.equals(o.get("item")) && nativeBuild.test("patchouli")
+                            ? patchouliBookComponent(en.getValue()) : null;
                     if (comps == null) comps = components(en.getValue(), c, o.has("item") && o.get("item").isJsonPrimitive() ? o.get("item").getAsString() : null, true);
                     if (comps.size() > 0) out.add("components", comps);
                     c.hit("recipe_nbt");
@@ -2004,7 +2042,8 @@ public final class DataConverter1201 {
                 }
             }
             case "minecraft:set_contents" -> {
-                if (o.has("type") && !o.has("component")) {
+                // 1.20.1 named the block entity type, 1.16 to 1.19 nothing: since 1.20.5 the contents go to a data component, the container one
+                if (!o.has("component")) {
                     o.remove("type");
                     o.addProperty("component", "minecraft:container");
                     c.hit("loot_function");
@@ -2209,8 +2248,21 @@ public final class DataConverter1201 {
 
     // ---- dimension types -----------------------------------------------------------------------------------------------------------
 
-    /** 1.21 requires the monster spawn light fields of a dimension type. */
+    /**
+     * 1.21 requires the monster spawn light fields of a dimension type. A 1.16/1.17 dimension type has no height (the world was 256 blocks from y 0,
+     * the default 1.18 kept for it) and names its infiniburn tag without the {@code #} 1.18 made mandatory.
+     */
     private static void dimensionType(JsonObject o, Ctx c) {
+        if (!o.has("height") && !o.has("min_y")) {
+            o.addProperty("min_y", 0);
+            o.addProperty("height", 256);
+            if (!o.has("logical_height")) o.addProperty("logical_height", 256);
+            c.hit("dimension_type");
+        }
+        if (o.get("infiniburn") instanceof JsonPrimitive p && p.isString() && !p.getAsString().startsWith("#")) {
+            o.addProperty("infiniburn", "#" + p.getAsString());
+            c.hit("dimension_type");
+        }
         if (!o.has("monster_spawn_light_level")) {
             JsonObject light = new JsonObject();
             light.addProperty("type", "minecraft:uniform");

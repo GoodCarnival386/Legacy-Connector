@@ -164,6 +164,9 @@ net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority
 # JDK reflection: Early1201 names no game class (it runs while Mixin prepares; a game class defined then misses its mixins)
 java/lang/reflect/Field.get(Ljava/lang/Object;)Ljava/lang/Object;	Early.fieldGet
 java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V	Early.fieldSet
+# Item.maxDamage / maxStackSize (default data components now) reached by reflection: the lookup answers a stand-in field (ComponentFields1201)
+java/lang/reflect/Field.getInt(Ljava/lang/Object;)I	Early.fieldGetInt
+java/lang/reflect/Field.setInt(Ljava/lang/Object;I)V	Early.fieldSetInt
 # a reflective lookup of a Forge 1.20.1 member NeoForge lacks may be answered with a static stand-in taking the receiver first (ReflectiveAdapters1201)
 java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;	Early.methodInvoke
 # reflection-only mods: a Minecraft constructor 1.21.1 made private; proxies of library interfaces (undeclared failures, attribute map keys)
@@ -214,6 +217,7 @@ net/neoforged/neoforge/event/EventHooks.onFinalizeSpawnSpawner(Lnet/minecraft/wo
 net/neoforged/neoforge/event/EventHooks.doPlayerHarvestCheck(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	Tail.doPlayerHarvestCheck
 # dungeon (monster room) spawner mobs are a data map in 1.21.1
 net/neoforged/neoforge/common/DungeonHooks.addDungeonMob(Lnet/minecraft/world/entity/EntityType;I)F	addDungeonMob
+net/neoforged/neoforge/common/DungeonHooks.getRandomDungeonMob(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/entity/EntityType;	getRandomDungeonMob
 net/neoforged/fml/loading/LoadingModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	Early.loadingFileById
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.versionString()Ljava/lang/String;	Early.modFileVersionString
 net/neoforged/neoforge/event/entity/EntityAttributeCreationEvent.put(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/AttributeSupplier;)V	Tail.attributeCreationPut

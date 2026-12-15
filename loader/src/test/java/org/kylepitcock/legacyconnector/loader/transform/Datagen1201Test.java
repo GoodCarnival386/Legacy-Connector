@@ -34,6 +34,24 @@ class Datagen1201Test implements Opcodes {
         return m;
     }
 
+    /** A subclass of another jar's builder-nested parameter class is run-time code; one of its builder's result class is data generation. */
+    @Test
+    void subclassOfAnotherJarsBuilderParamsIsKept() {
+        ClassNode params = cls("m/RollingParams", "o/recipe/ProcessingRecipeBuilder$ProcessingRecipeParams");
+        method(params, ACC_PUBLIC, "getID", "()Ljava/lang/Object;", null, null);
+        ClassNode result = cls("m/MyResult", "o/recipe/ProcessingRecipeBuilder$DataGenResult");
+        method(result, ACC_PUBLIC, "serialize", "()V", null, null);
+
+        Datagen1201.apply(List.of(params, result));
+
+        assertEquals("o/recipe/ProcessingRecipeBuilder$ProcessingRecipeParams", params.superName);
+        assertEquals(1, params.methods.size());
+        assertEquals("java/lang/Object", result.superName);
+        assertTrue(Datagen1201.runtimeClassOfBuilder("o/recipe/ProcessingRecipeBuilder$ProcessingRecipeParams"));
+        assertTrue(!Datagen1201.runtimeClassOfBuilder("o/recipe/ShapedRecipeBuilder$Result"));
+        assertTrue(!Datagen1201.runtimeClassOfBuilder("net/minecraft/data/recipes/ShapedRecipeBuilder$Params"));
+    }
+
     @Test
     void providerClassBecomesShellKeepingStaticConstants() {
         ClassNode provider = cls("m/data/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
@@ -435,5 +453,31 @@ class Datagen1201Test implements Opcodes {
         assertTrue(impl.getName().indexOf('<') < 0 && impl.getName().indexOf('>') < 0, "a legal method name: " + impl.getName());
         assertEquals("(L" + gen + ";L" + helper + ";)Lm/datagen/ModTextureProvider;", impl.getDesc());
         assertTrue(main.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
+    }
+
+    /**
+     * A feature block state provider of an addon whose super class is its parent mod's abstract provider (another jar, over the game's
+     * {@code BlockStateProvider}): run-time world generation, so neither the class nor the supplier that builds a tree with it is emptied.
+     */
+    @Test
+    void levelgenProviderOverAnotherJarsSuperIsKept() {
+        ClassNode provider = cls("m/util/SupplierBlockStateProviderX", "o/world/AbstractSupplierBlockStateProvider");
+        method(provider, ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", "o/world/AbstractSupplierBlockStateProvider", "<init>");
+        ClassNode worldgen = cls("m/world/ModWorldgen", "java/lang/Object");
+        MethodNode tree = new MethodNode(ACC_PRIVATE | ACC_STATIC, "lambda$static$0", "()Ljava/lang/Object;", null, null);
+        tree.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "m/util/SupplierBlockStateProviderX"));
+        tree.instructions.add(new InsnNode(ARETURN));
+        tree.maxStack = 1;
+        worldgen.methods.add(tree);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, worldgen), name -> false, name -> false, name -> name.equals("o/world/AbstractSupplierBlockStateProvider"));
+
+        assertEquals(0, stats.classes);
+        assertEquals(0, stats.methods);
+        assertEquals("o/world/AbstractSupplierBlockStateProvider", provider.superName);
+        assertEquals(NEW, tree.instructions.getFirst().getOpcode());
+        // without the hierarchy the name decides, as before
+        ClassNode again = cls("m/util/SupplierBlockStateProviderX", "o/world/AbstractSupplierBlockStateProvider");
+        assertEquals(1, Datagen1201.apply(List.of(again)).classes);
     }
 }

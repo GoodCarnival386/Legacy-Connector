@@ -22,10 +22,20 @@ import org.objectweb.asm.tree.MethodNode;
  * <p>
  * A line may name a second class, the class that took the old one's place ({@code CraftingContainer TransientCraftingContainer}, 1.20): a mod class that
  * extended the old class extends that one, and its {@code new}/{@code super(...)}/{@code super.m()} calls on the old class go to it (same constructors).
+ * <p>
+ * A third column {@code implementation} says the successor is the complete implementation of what the old abstract class left to its subclasses
+ * ({@code WritableRegistry} -> {@code MappedRegistry}): a mod class that extended the old class implemented all of it with its own storage, while 1.21.1 code
+ * now registers through the successor's methods. After the member migration ({@link #retireOverrides}) the mod class's methods that the successor's 1.21.1
+ * tree declares are renamed away, so registration and lookups answer from one storage; methods 1.21.1 does not have stay.
  */
 public final class StageInterfaces {
     private static final Map<String, Set<String>> BY_SOURCE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<String, Map<String, String>> SUCCESSORS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Successors marked {@code implementation} in any stage's {@code mc-interfaces.txt}. */
+    private static final Set<String> IMPLEMENTATIONS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Mod classes reparented onto an {@code implementation} successor (internal names), waiting for {@link #retireOverrides}. */
+    private static final Set<String> TAKEN_OVER = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    static final String RETIRED = "lc$retired$";
 
     /** Interfaces that a forward stage turned into classes ({@code mc-uninterfaces.txt}): 1.19 made {@code MutableComponent} a class. */
     private static final String UNINTERFACES = "mc-uninterfaces.txt";
@@ -80,9 +90,12 @@ public final class StageInterfaces {
                     String line = l.strip();
                     if (line.isEmpty() || line.startsWith("#")) continue;
                     String[] cols = line.split("\\s+");
-                    if (cols.length > 2) throw new IllegalStateException("Corrupt line in " + stage.resource("mc-interfaces.txt") + ": " + line);
+                    if (cols.length > 3 || cols.length == 3 && !cols[2].equals("implementation")) {
+                        throw new IllegalStateException("Corrupt line in " + stage.resource("mc-interfaces.txt") + ": " + line);
+                    }
                     names.add(cols[0]);
-                    if (cols.length == 2) successors.put(cols[0], cols[1]);
+                    if (cols.length >= 2) successors.put(cols[0], cols[1]);
+                    if (cols.length == 3) IMPLEMENTATIONS.add(cols[1]);
                 }
             } catch (IOException e) {
                 throw new IllegalStateException("Corrupt table " + stage.resource("mc-interfaces.txt"), e);
@@ -140,6 +153,7 @@ public final class StageInterfaces {
         if (to == null) return 0;
         String from = node.superName;
         node.superName = to;
+        if (IMPLEMENTATIONS.contains(to)) TAKEN_OVER.add(node.name);
         int n = 1;
         for (MethodNode m : node.methods) {
             if (m.instructions == null) continue;
@@ -153,6 +167,34 @@ public final class StageInterfaces {
                     n++;
                 }
             }
+        }
+        return n;
+    }
+
+    /**
+     * After the member migration: a mod class {@link #reparent} put onto an {@code implementation} successor gives up its methods that the successor's 1.21.1
+     * tree declares with the same name and descriptor (renamed {@code lc$retired$<name>}; calls of them, the class's own included, reach the successor's).
+     * Static, private and constructor methods stay. Returns how many were renamed.
+     */
+    static int retireOverrides(ClassNode node, Mc1201Hierarchy h) {
+        if (!TAKEN_OVER.remove(node.name)) return 0;
+        Set<String> host = new HashSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>();
+        todo.add(node.superName);
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c) || c.equals("java/lang/Object")) continue;
+            McMembers1201.Members m = McMembers1201.get(c);
+            if (m != null) host.addAll(m.methods());
+            todo.addAll(h.supers(c));
+        }
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0 || m.name.startsWith("<")) continue;
+            if (!host.contains(m.name + m.desc)) continue;
+            m.name = RETIRED + m.name;
+            n++;
         }
         return n;
     }
@@ -176,9 +218,32 @@ public final class StageInterfaces {
                         indy.bsmArgs[i] = new Handle(tag, h.getOwner(), h.getName(), h.getDesc(), true);
                         n++;
                     }
+                    n += receiverOwner(indy, interfaces);
                 }
             }
         }
         return n;
+    }
+
+    /**
+     * A method reference on a value of a type that became an interface, to a method its old super class declared: javac names the declaring class
+     * in the handle ({@code Registry.BLOCK::getOrCreateTag} is {@code REF_invokeVirtual MappedRegistry.getOrCreateTag} with a {@code DefaultedRegistry}
+     * receiver), where a direct call names the receiver's type. 1.19.2's {@code DefaultedRegistry} extended {@code MappedRegistry}; the interface does
+     * not, so {@code LambdaMetafactory} rejects the receiver ({@code BootstrapMethodError}). The handle names the receiver's type instead, as the direct
+     * call does, and becomes an interface handle; the method is found through the interface's own hierarchy.
+     */
+    static int receiverOwner(InvokeDynamicInsnNode indy, Set<String> interfaces) {
+        if (!"java/lang/invoke/LambdaMetafactory".equals(indy.bsm.getOwner()) || indy.bsmArgs.length < 3) return 0;
+        if (!(indy.bsmArgs[1] instanceof Handle h) || h.getTag() != Opcodes.H_INVOKEVIRTUAL || h.isInterface()) return 0;
+        if (!(indy.bsmArgs[2] instanceof org.objectweb.asm.Type instantiated)) return 0;
+        // the receiver: the first captured value, else the first parameter of the function's own method
+        org.objectweb.asm.Type[] captured = org.objectweb.asm.Type.getArgumentTypes(indy.desc);
+        org.objectweb.asm.Type receiver = captured.length > 0 ? captured[0]
+                : instantiated.getSort() == org.objectweb.asm.Type.METHOD && instantiated.getArgumentTypes().length > 0 ? instantiated.getArgumentTypes()[0] : null;
+        if (receiver == null || receiver.getSort() != org.objectweb.asm.Type.OBJECT) return 0;
+        String type = receiver.getInternalName();
+        if (type.equals(h.getOwner()) || h.getOwner().equals("java/lang/Object") || !interfaces.contains(type)) return 0;
+        indy.bsmArgs[1] = new Handle(Opcodes.H_INVOKEINTERFACE, type, h.getName(), h.getDesc(), true);
+        return 1;
     }
 }

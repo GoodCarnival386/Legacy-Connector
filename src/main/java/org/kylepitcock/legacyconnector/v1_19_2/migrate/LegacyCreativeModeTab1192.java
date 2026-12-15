@@ -48,8 +48,9 @@ public abstract class LegacyCreativeModeTab1192 {
     public static final LegacyCreativeModeTab1192 TAB_INVENTORY = new Vanilla(11, "inventory", CreativeModeTabs.INVENTORY, () -> new ItemStack(Items.CHEST))
             .setBackgroundSuffix("inventory.png").hideScroll().hideTitle();
 
-    private final int id;
-    private final String langId;
+    /** Public and not final: legacy access transformers widen vanilla's {@code CreativeModeTab.id} and {@code langId}, and mods read them directly. */
+    public int id;
+    public String langId;
     private final Component displayName;
     private String recipeFolderName;
     private String backgroundSuffix = "items.png";

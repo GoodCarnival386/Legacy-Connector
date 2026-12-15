@@ -117,8 +117,17 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - A 1.16 villager profession or point type made by subclassing (records since 1.19) is not adapted; one made with the constructor is.
 - `RegistryBuilder.tagFolder`: a mod registry's tags are read from NeoForge's folder for its name, not the mod's old folder.
 - AE2 8: its mixin accessor of 1.16's `Features` (gone) stops its feature registration; the failure is contained and AE2 is left out.
-- Not done yet (the survey's next items): world generation (decorators, `Feature.configured`, `BiomeLoadingEvent` additions), the 1.18 items that belong to
-  stage A2 (`BlockEntity.save`, `ClientboundBlockEntityDataPacket`, `RenderWorldLastEvent`, `Item.getTags`).
+- Banner patterns a 1.16 mod names (`BannerPattern.RHOMBUS_MIDDLE` and the like) are the vanilla patterns; a mod's own pattern made with
+  `BannerPattern.create` is not offered on looms.
+- Surface builders: a 1.16 biome's surface builder (`Builder.surfaceBuilder`, `ConfiguredSurfaceBuilders`) does not change the biome. Since 1.18 the
+  dimension's surface rules give the surface; a modern overworld gives every biome the grass and dirt of 1.16's default builder, so sand, gravel or
+  mycelium surfaces of mod biomes are lost.
+- A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) cannot be converted; the dimension that uses it is left out
+  (Blood Magic's dungeon dimension). Its dimension type loads (height 256 from y 0 when it names none).
+- 1.16 mods that register command argument types in common setup (after the registries froze) have them left out; a client may not receive those
+  commands (not checked in a client).
+- Runtime lookups of a `forge:` tag by string (Resourceful Bees' bee data) find nothing: only data packs get the `forge:` to `c:` tag conversion.
+- Equal direct placed features that translated mods add to biomes are shared (one instance per value), as vanilla's feature index expects.
 - Forge 36 to 37 class moves: `gen` rows of `forge-classes.tsv`/`forge-members.tsv`, from `tools/dev/forge_class_moves.py` over two
   `tools/compat/forge_api_index.py` indexes (Forge 36.2.39 universal with `--rename forward/1.16.5/mc-classes.tsv`; Forge 37.1.1 universal, fmlcore
   and javafmllanguage; the jars come from Forge's Maven at development time and are never committed). Forge 37's interim packages (`fmllegacy`,
@@ -169,6 +178,14 @@ ATM 6 jars that link and the 32 jars they require (133). Each run is a fresh fol
 | 13 to 14 | registry events | "Missing intrusive holder": the holder map race above (showed once Mekanism constructed in parallel with the others); then Mekanism's static `isInWorldBounds` at the block bake |
 | 15 to 18 | registry freeze | AE2's accessor stopped the start (now contained); objects 1.16 mods built and never registered (rsgauges' switched-off blocks, Botania's items after its disc constructor failed) |
 | 19 | setup phase | The registries freeze. Common setup and deferred work fail for 10 mods (Patchouli's `BlockStateParser` and Mekanism's `PredicateManager` stop the start; client classes on the server, reflection on `Item.maxDamage`, `BannerPattern.create`, `BiomeManager.BiomeEntry`, an ingredient as an item stack); next batch |
+| 20 to 27 | setup, data reload | Deferred work contained per mod; Forge's item fields read by reflection (`ReflectedItemFields1201`); 1.16 `BiomeManager` entries; a global loot modifier serializer whose class the datagen pass had emptied (its super is now kept); 1.16 banner pattern constants (`Banners1192`) and `addPattern(BannerPattern, DyeColor)` |
+| 28 | server start | Architectury's `ClimateSettings.precipitation` (1.19.4 made it a boolean), Botania's `DefaultUncaughtExceptionHandler(log4j Logger)` (slf4j since 1.18); fixed |
+| 29 to 33 | level preparation | `Index -1 out of bounds` in `applyBiomeDecoration`: equal but distinct direct placed features added to several biomes, which vanilla's feature index merges into one entry and then looks up by identity. Translated mods' direct features are now interned per biome modifier pass (`Biomes1182`) |
+| 34 to 35 | spawn generation | Mekanism's 1.16 `Feature.place(level, generator, random, pos, config)` override (bridged to `place(FeaturePlaceContext)`); 1.16's `IChunk` was an interface (`mc-uninterfaces.txt`) |
+| 36 | spawn area, 18% | A spawn check handler called `getEntity()` for a `LivingEntity` on `MobSpawnEvent` (NeoForge answers the `Mob`); fixed |
+| 37 to 41 | after "Done" | **The server finishes starting.** Then server-start handlers: Patchouli reads `MinecraftServer.resources` by reflection (a stand-in field answers 1.16's `ServerResources`, `ReflectedFields1165`), casts its resource manager to the reloadable one and registers a loader at server start (`LateReloadListeners1165` adds it to later reloads); Cyclops Core's info book misses Integrated Dynamics' sections because Integrated Dynamics' registration failed on 1.16 surface builders and `VanillaBiomes.defaultSpawns()` (fixed), then on `WeightedStateProvider` (separate branch) |
+| 42 | **complete** | Same folder, so the quarantine of run 41 leaves Integrated Dynamics and Ars Nouveau out: the server starts, generates the overworld (1466 chunks, mobs spawning), runs the 700-tick test, saves and stops cleanly. One silent-failure check failed (FTB Library's `FluidHandlerItemStack$Consumable`) |
+| 43 | after "Done" | Fresh folder: silent-failure checks 9 of 9; Blood Magic's dimension type loads (its 1.16 `noise_settings` cannot); Cyclops Core's info book again (Integrated Dynamics, as in run 41) |
 
 ## Testing
 

@@ -64,3 +64,5 @@ net/minecraft/world/level/levelgen/placement/SimpleFeatureDecorator	org/kylepitc
 net/minecraft/world/level/levelgen/placement/BaseHeightmapDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/BaseHeightmapDecorator1171	hand
 net/minecraft/world/level/levelgen/placement/TopSolidHeightMapDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/TopSolidHeightMapDecorator1171	hand
 net/minecraft/resources/RegistryLookupCodec	org/kylepitcock/legacyconnector/v1_17_1/world/RegistryLookupCodec1171	hand
+# 1.16/1.17 WeightedConfiguredFeature (a random selector's weighted entry; 1.16 ConfiguredRandomFeatureList): 1.18's WeightedPlacedFeature (Features1171.weighted)
+net/minecraft/world/level/levelgen/feature/WeightedConfiguredFeature	net/minecraft/world/level/levelgen/feature/WeightedPlacedFeature	hand

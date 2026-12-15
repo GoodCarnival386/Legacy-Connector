@@ -62,6 +62,7 @@ net/minecraft/world/item/ItemStack	hasContainerItem	()Z	hasCraftingRemainingItem
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	noDrops	()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	noLootTable	hand
 # 1.19 Resource: open() gives the stream (hand)
 net/minecraft/server/packs/resources/Resource	getInputStream	()Ljava/io/InputStream;	open	hand
+net/minecraft/server/packs/resources/Resource	getSourceName	()Ljava/lang/String;	sourcePackId	hand
 net/minecraft/core/Registry	MOTIVE	:Lnet/minecraft/core/DefaultedRegistry;	PAINTING_VARIANT	hand
 net/minecraft/core/Registry	MOTIVE_REGISTRY	:Lnet/minecraft/resources/ResourceKey;	PAINTING_VARIANT_REGISTRY	hand
 # 1.19 renamed the structure registries (configured structure features are structures, structure features structure types)

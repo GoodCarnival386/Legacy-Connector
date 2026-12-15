@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_20_1.net.minecraftforge.common.crafting.conditions.IConditionSerializer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -64,7 +63,7 @@ public final class CraftingHelper {
                         });
                         Object parsed = s.parse(obj);
                         if (parsed instanceof AbstractIngredient a) return com.mojang.serialization.DataResult.success((AbstractIngredient.Bridge) a.getCustomIngredient());
-                        if (parsed instanceof net.minecraft.world.item.crafting.Ingredient i) return com.mojang.serialization.DataResult.success(new AbstractIngredient.Bridge(i, s));
+                        if (parsed instanceof net.minecraft.world.item.crafting.Ingredient i) return com.mojang.serialization.DataResult.success(AbstractIngredient.Bridge.adopt(i, s));
                         return com.mojang.serialization.DataResult.error(() -> "The ingredient serializer did not return an ingredient");
                     } catch (RuntimeException e) {
                         return com.mojang.serialization.DataResult.error(() -> String.valueOf(e.getMessage()));
@@ -88,7 +87,7 @@ public final class CraftingHelper {
                 public AbstractIngredient.Bridge decode(net.minecraft.network.RegistryFriendlyByteBuf buf) {
                     Object parsed = ((IIngredientSerializer) s).parse(buf);
                     return parsed instanceof AbstractIngredient a ? (AbstractIngredient.Bridge) a.getCustomIngredient()
-                            : new AbstractIngredient.Bridge((net.minecraft.world.item.crafting.Ingredient) parsed, s);
+                            : AbstractIngredient.Bridge.adopt((net.minecraft.world.item.crafting.Ingredient) parsed, s);
                 }
 
                 @Override
@@ -156,6 +155,11 @@ public final class CraftingHelper {
             buffer.writeResourceLocation(BuiltInRegistries.ITEM.getKey(stack.getItem()));
             buffer.writeVarInt(stack.getCount());
         }
+    }
+
+    /** The 1.20.1 serializer a mod registered under {@code key}, or null (layer use: {@code MiscCompat.ingredientFromJson}). */
+    public static IIngredientSerializer<?> mcc$serializer(ResourceLocation key) {
+        return key == null ? null : INGREDIENTS.get(key);
     }
 
     public static ResourceLocation getID(IIngredientSerializer<?> serializer) {
@@ -259,7 +263,9 @@ public final class CraftingHelper {
     /** NBT given as an SNBT string or as a JSON object. */
     public static CompoundTag getNBT(JsonElement element) {
         try {
-            if (element.isJsonObject()) return (CompoundTag) JsonOps.INSTANCE.convertTo(NbtOps.INSTANCE, element);
+            // Forge parsed a JSON object as SNBT text too: a number without a suffix is an int (through NbtOps it became the smallest type, a
+            // byte, and an NBT ingredient or result never matched what the mod stores)
+            if (element.isJsonObject()) return TagParser.parseTag(element.toString());
             return TagParser.parseTag(net.minecraft.util.GsonHelper.convertToString(element, "nbt"));
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new JsonSyntaxException("Invalid NBT Entry: " + e);
@@ -298,6 +304,7 @@ public final class CraftingHelper {
     /** An ingredient from JSON (an item, a tag or an array of them); {@code array} said whether an array was allowed. */
     public static net.minecraft.world.item.crafting.Ingredient getIngredient(JsonElement json, boolean array) {
         if (json == null || json.isJsonNull()) throw new JsonSyntaxException("Json cannot be null");
-        return net.minecraft.world.item.crafting.Ingredient.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(JsonSyntaxException::new);
+        // Forge's NBT ingredients are no 1.21.1 type: MiscCompat reads them as data component ingredients
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.parseIngredient(json, net.minecraft.world.item.crafting.Ingredient.CODEC);
     }
 }

@@ -675,8 +675,7 @@ public final class MiddleCompat {
 
     /** {@code Ingredient.fromJson(JsonElement, boolean allowEmpty)}. */
     public static net.minecraft.world.item.crafting.Ingredient ingredientFromJson(com.google.gson.JsonElement json, boolean allowEmpty) {
-        var codec = allowEmpty ? net.minecraft.world.item.crafting.Ingredient.CODEC : net.minecraft.world.item.crafting.Ingredient.CODEC_NONEMPTY;
-        return codec.parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), MiscCompat.singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+        return MiscCompat.parseIngredient(json, allowEmpty ? net.minecraft.world.item.crafting.Ingredient.CODEC : net.minecraft.world.item.crafting.Ingredient.CODEC_NONEMPTY);
     }
 
     /** {@code Ingredient.isVanilla()}: no custom ingredient type behind it. */

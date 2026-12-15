@@ -193,6 +193,24 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESTATIC, find(init, MIGRATE + "Round15CommonCompat", "pathOf").getOpcode());
     }
 
+    /** A 1.20.1 trigger factory answered the condition; 1.21.1's answers a Criterion: the call takes the new descriptor, the helper hands back the condition. */
+    @Test
+    void triggerFactoryCallHandsBackTheConditionOfTheCriterion() {
+        String instance = "net/minecraft/advancements/critereon/ConsumeItemTrigger$TriggerInstance";
+        ClassNode node = cls("test/Advancements", "java/lang/Object");
+        MethodNode make = method(node, ACC_PUBLIC | ACC_STATIC, "make", "()L" + instance + ";");
+        make.instructions.add(new MethodInsnNode(INVOKESTATIC, instance, "usedItem", "()L" + instance + ";", false));
+        make.instructions.add(new InsnNode(ARETURN));
+
+        apply(node);
+
+        var call = find(make, instance, "usedItem");
+        assertEquals("()Lnet/minecraft/advancements/Criterion;", call.desc);
+        var helper = find(make, MIGRATE + "Round6Compat", "conditionOf");
+        assertEquals("(Lnet/minecraft/advancements/Criterion;)Ljava/lang/Object;", helper.desc);
+        assertTrue(helper.getNext() instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.desc.equals(instance), "the answer is cast back to the condition");
+    }
+
     @Test
     void inheritedLegacyResourceLocationDecomposeCallsTheCompatibilityHelper() {
         ClassNode id = cls("test/Id", "net/minecraft/resources/ResourceLocation");
@@ -2250,7 +2268,7 @@ class Mc1201MigrationTest implements Opcodes {
         for (var in : m.instructions) assertFalse(in instanceof FieldInsnNode f && f.name.equals("maxUpStep"), "field access left");
     }
 
-    /** A codec subclass's DFU 6 super(name, codec) keeps its super call and gets DFU 8's strict lenient flag (false), as does a plain new. */
+    /** A codec subclass's DFU 6 super(name, codec) keeps its super call and gets the lenient flag (true: DFU 6 answered empty for an invalid value), as does a plain new. */
     @Test
     void optionalFieldCodecSuperConstructorGetsTheLenientFlag() {
         String codec = "com/mojang/serialization/codecs/OptionalFieldCodec";
@@ -2269,7 +2287,7 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESPECIAL, call.getOpcode());
         assertEquals(codec, call.owner);
         assertEquals("(Ljava/lang/String;Lcom/mojang/serialization/Codec;Z)V", call.desc);
-        assertEquals(ICONST_0, call.getPrevious().getOpcode());
+        assertEquals(ICONST_1, call.getPrevious().getOpcode());
     }
 
     /** Gap round 12: calls of methods that lost or gained a parameter, and the TagType implementations of a mod, reach the 1.21.1 shapes. */
@@ -2947,6 +2965,59 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(beforeReturn instanceof TypeInsnNode t && t.getOpcode() == Opcodes.CHECKCAST && t.desc.equals(standIn));
         assertFalse(beforeReturn.getPrevious() instanceof TypeInsnNode);
         assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
+    }
+
+    /** ATM7 run 93: Farmer's Delight adds village houses to a pool's templates, a List in 1.18.2 (its access transformer opens the field). */
+    @Test
+    void aRead1182PoolTemplatesListGetsThePoolsOwnList() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/VillageHouses";
+        node.superName = "java/lang/Object";
+        String pool = "net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "templates", "(L" + pool + ";)Ljava/util/List;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, pool, "templates", "Ljava/util/List;"));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182", call.owner);
+        assertEquals("poolTemplates", call.name);
+        assertEquals("(L" + pool + ";)Ljava/util/List;", call.desc);
+    }
+
+    /** ATM7 run 90: Repurposed Structures' pool merger builds its RegistryOps from a RegistryAccess (the 1.18/1.19.2 form). */
+    @Test
+    void theOldRegistryOpsFactoryCallsTheProviderOne() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/PoolMerger";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "ops", "(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/RegistryAccess;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/resources/RegistryOps", "create",
+                "(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/resources/RegistryOps;", false);
+        m.instructions.add(call);
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 2;
+        m.maxLocals = 2;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        MethodInsnNode now = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals("net/minecraft/resources/RegistryOps", now.owner);
+        assertEquals("create", now.name);
+        assertEquals("(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/resources/RegistryOps;", now.desc);
     }
 
     @Test

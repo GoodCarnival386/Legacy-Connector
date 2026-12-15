@@ -187,6 +187,11 @@ public final class RoundCompat {
         return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, stack);
     }
 
+    /** Argument producer for {@code super(stack)} in a subclass of the strict NBT ingredient: the custom part of {@link #strictIngredient}. */
+    public static net.neoforged.neoforge.common.crafting.ICustomIngredient strictCustom(ItemStack stack) {
+        return strictIngredient(stack).getCustomIngredient();
+    }
+
     /** {@code PartialNBTIngredient.of(Item, CompoundTag)}: the item whose NBT contains the given tag. */
     public static net.minecraft.world.item.crafting.Ingredient partialIngredient(net.minecraft.world.item.Item item, CompoundTag nbt) {
         return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.CUSTOM_DATA,
@@ -207,11 +212,6 @@ public final class RoundCompat {
         // no tag (a stack without data): Forge's partial match of an empty tag accepted any of the items
         if (nbt == null) return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.EMPTY, like).getCustomIngredient();
         return partialIngredient(nbt, like).getCustomIngredient();
-    }
-
-    /** Argument producer for a mod subclass's {@code super(stack)} call to Forge's {@code StrictNBTIngredient}: the item with exactly its data. */
-    public static net.neoforged.neoforge.common.crafting.ICustomIngredient strictCustom(ItemStack stack) {
-        return strictIngredient(stack).getCustomIngredient();
     }
 
     // ------------------------------------------------------------------ recipe holders (1.21.1 hands out RecipeHolder: id plus recipe)
@@ -426,9 +426,20 @@ public final class RoundCompat {
                 net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false));
     }
 
-    /** {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. */
+    /**
+     * {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. 1.20.1 and older took any hex number
+     * after {@code #} (a mod's data with {@code "#6238757"}, seven digits); 1.21.1 refuses one above {@code 0xFFFFFF}: such a value is taken as before.
+     */
     public static net.minecraft.network.chat.TextColor parseColor(String text) {
-        return net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
+        net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
+        if (color == null && text != null && text.startsWith("#")) {
+            try {
+                color = net.minecraft.network.chat.TextColor.fromRgb(Integer.parseInt(text.substring(1), 16));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return color;
     }
 
     /** {@code EntityType.updateCustomEntityTag(level, player, entity, tag)}: the tag is custom data now. */

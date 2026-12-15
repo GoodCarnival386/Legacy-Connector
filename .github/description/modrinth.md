@@ -39,7 +39,7 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
 | 1.19.2 | `mods/1.19.2/` | 🧪 Alpha (started) | Forge 1.19.2 mods, renamed to 1.20.1 and run on the 1.20.1 support; early, link-checked only |
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha (started) | Forge 1.18.2 mods, renamed to 1.19.2 and 1.20.1 and run on the 1.20.1 support; early: an ATM 7 server gets through mod loading but does not start yet, structures not yet |
-| 1.16.5 | `mods/1.16.5/` | 🧪 Alpha (started) | Forge 1.16.5 mods, translated stage by stage up to 1.20.1 and run on the 1.20.1 support; early: link-checked, and a server with them does not finish starting yet |
+| 1.16.5 | `mods/1.16.5/` | 🧪 Alpha (started) | Forge 1.16.5 mods, translated stage by stage up to 1.20.1 and run on the 1.20.1 support; early: a server with an ATM 6 set starts and generates the world; not played in a client yet |
 
 Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, alpha), then 1.10.2, 1.9.4 and 1.8.9. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
 

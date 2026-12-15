@@ -22,6 +22,11 @@ public final class Villagers1182 {
         return BuiltInRegistries.POINT_OF_INTEREST_TYPE.getOrThrow(key);
     }
 
+    /** {@code PoiType.getBlockStates(block)} (private static in 1.18.2, on {@code PoiTypes} from 1.19): every state of the block. */
+    public static Set<net.minecraft.world.level.block.state.BlockState> blockStates(net.minecraft.world.level.block.Block block) {
+        return com.google.common.collect.ImmutableSet.copyOf(block.getStateDefinition().getPossibleStates());
+    }
+
     /** {@code new PoiType(name, states, maxTickets, validRange)}: the name comes from the registry entry since 1.19. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static PoiType newPoiType(String name, Set states, int maxTickets, int validRange) {
@@ -34,7 +39,12 @@ public final class Villagers1182 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static VillagerProfession newProfession(String name, PoiType jobSite, ImmutableSet requestedItems, ImmutableSet secondaryPoi, SoundEvent workSound) {
-        java.util.function.Predicate<Holder<PoiType>> site = jobSite == null ? holder -> false : holder -> holder.value() == jobSite;
+        java.util.function.Predicate<Holder<PoiType>> site = jobSite(jobSite);
         return new VillagerProfession(name, site, site, requestedItems, secondaryPoi, workSound);
+    }
+
+    /** A 1.18.2 profession's one job site type as 1.19's predicate over holders (a mod subclass's super call takes it too); none for null. */
+    public static java.util.function.Predicate<Holder<PoiType>> jobSite(PoiType jobSite) {
+        return jobSite == null ? holder -> false : holder -> holder.value() == jobSite;
     }
 }

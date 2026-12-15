@@ -935,7 +935,9 @@ public final class Forge1201Transformer {
             hierarchy.add(node);
             nodes.add(node);
         }
-        Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep);
+        // levelgenOutside: a class whose super class is in another jar of the set, the hierarchy (peers) says whether that one is a world generation class
+        Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep, name -> hierarchy.minecraftAncestors(name).stream()
+                .anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")));
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
         if (!datagen.kept.isEmpty()) result.notes.add("Data generation code kept (run-time code builds it): " + datagen.kept.size() + " class(es): "
                 + String.join(", ", datagen.kept.stream().limit(8).map(x -> x.replace('/', '.')).toList()) + (datagen.kept.size() > 8 ? ", ..." : ""));
@@ -1098,8 +1100,12 @@ public final class Forge1201Transformer {
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += CapabilityInjectPass.apply(node);
             }
+            // an abstract event class below a concrete one of the mod set: NeoForge's bus refuses it, Forge's took it
+            viaCalls += AbstractEventChain1201.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
+            // a class put onto the implementation of a class that became an interface (WritableRegistry -> MappedRegistry) gives up its own overrides
+            if (olderSource()) viaCalls += StageInterfaces.retireOverrides(node, hierarchy);
             viaCalls += shape.apply(node, hierarchy);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
             viaCalls += GenericListenerType1201.apply(node);
@@ -1210,6 +1216,8 @@ public final class Forge1201Transformer {
             } else {
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, tables(), mixinStats, this::mapClass);
             }
+            // a shadow field whose value is spelt differently in 1.21.1 (TagLoader.directory "tags/item"): the mixin reads the 1.20.1 value
+            mixinResigned += ShadowFieldValues1201.apply(node);
             // the mod's mixin config plugin runs in Mixin's own bootstrap: its failures are contained (MixinPluginGuard1201)
             int pluginGuarded = MixinPluginGuard1201.apply(node);
             if (pluginGuarded > 0) result.notes.add("Mixin config plugin " + node.name + ": " + pluginGuarded + " callback(s) guarded (a failure is logged and answers 'no mixin applies', it no longer stops the game)");
@@ -1888,6 +1896,11 @@ public final class Forge1201Transformer {
         DataConverter1201.Stats dataStats = new DataConverter1201.Stats();
         outResources = new LinkedHashMap<>(DataConverter1201.convertAll(outResources, dataStats));
         if (dataStats.total() > 0) result.notes.add("Data and resources converted to the 1.21.1 formats: " + dataStats);
+        Integer approximated = dataStats.counts.get("noise_settings_approximated");
+        if (approximated != null) {
+            result.notes.add("Approximated, not translated: " + approximated + " 1.16 noise settings rebuilt as a look-alike 1.21 noise router"
+                    + " (biome heights, surface patterns and structure starts carried; the terrain resembles the original, not block for block)");
+        }
         int[] shaderFiles = {0};
         outResources = new LinkedHashMap<>(Shaders1201.convertAll(outResources, shaderFiles));
         if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload or blend entry: " + shaderFiles[0] + " file(s)");

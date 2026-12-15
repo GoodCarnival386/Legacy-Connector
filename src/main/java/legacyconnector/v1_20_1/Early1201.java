@@ -42,11 +42,12 @@ public final class Early1201 {
      * table by reading them reflectively; a list is handed out as the array they cast it to.
      */
     /** {@code Item.maxDamage}/{@code maxStackSize} looked up by reflection (names only: this class runs in mixin config plugins). */
-    private static final String REFLECTED_ITEM_FIELDS = "org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201";
+    private static final String REFLECTED_FIELDS_1165 = "org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165";
 
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
-        if (field.getDeclaringClass().getName().equals(REFLECTED_ITEM_FIELDS)) {
-            return org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201.get(field, target);
+        if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.get(field, target);
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
         }
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
@@ -72,8 +73,12 @@ public final class Early1201 {
 
     /** {@code Field.set} in mod code: the array a mod built for a {@code LootPool} list goes back as a list. */
     public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
-        if (field.getDeclaringClass().getName().equals(REFLECTED_ITEM_FIELDS)) {
-            org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201.set(field, target, value);
+        if (ComponentFields1201.isStandIn(field)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.set(field, target, value);
+            return;
+        }
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
         if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
@@ -89,6 +94,21 @@ public final class Early1201 {
             if (value == null || !field.getType().isInstance(value)) return;
         }
         field.set(target, value);
+    }
+
+    /** {@code Field.getInt} in mod code: a stand-in of an item field that became a data component ({@link ComponentFields1201}) reads the component. */
+    public static int fieldGetInt(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
+        if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.getInt(field, target);
+        return field.getInt(target);
+    }
+
+    /** {@code Field.setInt} in mod code: a stand-in of an item field that became a data component writes the component. */
+    public static void fieldSetInt(java.lang.reflect.Field field, Object target, int value) throws IllegalAccessException {
+        if (ComponentFields1201.isStandIn(field)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.setInt(field, target, value);
+            return;
+        }
+        field.setInt(target, value);
     }
 
     /**
@@ -160,6 +180,9 @@ public final class Early1201 {
             // Forge's FluidStack kept its fluid as a Holder.Reference "fluidDelegate"; NeoForge keeps the fluid in "fluid". A mod that rewrites a stack's
             // fluid through it (Phosphophyllite's fluid stack, in its static initializer) gets that field; fieldSet turns the holder it writes into its fluid
             if ("fluidDelegate".equals(name) && owner.getName().equals(FLUID_STACK)) return owner.getDeclaredField("fluid");
+            // Item.maxDamage / maxStackSize are default data components now: a stand-in that fieldGet/fieldSet turn into the component
+            java.lang.reflect.Field component = ComponentFields1201.find(owner, name);
+            if (component != null) return component;
             throw e;
         }
     }

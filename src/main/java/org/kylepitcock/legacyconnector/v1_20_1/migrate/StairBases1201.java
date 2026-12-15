@@ -32,6 +32,7 @@ public final class StairBases1201 {
             }
             return;
         }
+        if (ReflectiveFields1201.setVirtual(cls, instance, value, name)) return;
         net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name);
     }
 
