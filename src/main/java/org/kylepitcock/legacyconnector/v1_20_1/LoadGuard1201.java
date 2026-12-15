@@ -81,10 +81,23 @@ public final class LoadGuard1201 {
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
+                if (event instanceof ContainedLegacyEvent) {
+                    containedOnce(modId, event.getClass().getSimpleName(), t);
+                    return;
+                }
                 if (!containLoadFailures || loadingDone || !(event instanceof IModBusEvent)) sneaky(t);
                 fail(modId, event.getClass().getSimpleName(), t);
             }
         };
+    }
+
+    private static final java.util.Set<String> CONTAINED = ConcurrentHashMap.newKeySet();
+
+    /** A legacy listener of a {@link ContainedLegacyEvent} threw: the stack once per mod and event, the rest of the listeners still run. */
+    private static void containedOnce(String modId, String eventName, Throwable t) {
+        if (CONTAINED.add(modId + " " + eventName)) {
+            LOG.warn("Legacy mod {} threw in its {} listener; the failure is contained (logged once), the other listeners and the server go on", modId, eventName, t);
+        }
     }
 
     private static boolean legacyEquipmentSlot(EquipmentSlot slot) {

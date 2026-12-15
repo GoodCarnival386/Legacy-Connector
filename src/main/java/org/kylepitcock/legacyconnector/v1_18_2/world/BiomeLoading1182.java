@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
  * biome modifiers ({@link Biomes1182.Modifier}, the add phase), so features and spawns a mod adds go into the biome as a native modifier's would. The
  * builders are the modifier's own: changes to the feature and spawn lists take effect directly.
  */
-public class BiomeLoading1182 extends Event {
+public class BiomeLoading1182 extends Event implements org.kylepitcock.legacyconnector.v1_20_1.ContainedLegacyEvent {
     private final ResourceLocation name;
     private final ModifiableBiomeInfo.BiomeInfo.Builder builder;
     private BiomeCategory1182 category;
