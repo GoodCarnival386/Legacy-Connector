@@ -1,0 +1,44 @@
+package org.kylepitcock.legacyconnector.v1_16_5.migrate;
+
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ReloadableServerResources;
+import net.minecraft.server.ServerAdvancementManager;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+/**
+ * Minecraft 1.16's {@code ServerResources} (Forge's {@code DataPackRegistries}): the server's reloadable data. 1.18.2 replaced it by
+ * {@code ReloadableServerResources}, which no longer holds the resource manager; forward stage A1 renames the class here
+ * ({@code forward/1.16.5/mc-classes.tsv}). The resource manager is the running server's.
+ */
+public final class ServerResources1165 {
+    private final ReloadableServerResources resources;
+    private final MinecraftServer server;
+
+    ServerResources1165(ReloadableServerResources resources, MinecraftServer server) {
+        this.resources = resources;
+        this.server = server;
+    }
+
+    private MinecraftServer server() {
+        return server != null ? server : ServerLifecycleHooks.getCurrentServer();
+    }
+
+    public RecipeManager getRecipeManager() {
+        return resources != null ? resources.getRecipeManager() : server().getRecipeManager();
+    }
+
+    public ServerAdvancementManager getAdvancements() {
+        return resources != null ? resources.getAdvancements() : server().getAdvancements();
+    }
+
+    /** The running server's resource manager (null while the first data packs load, before there is a server). */
+    public ResourceManager getResourceManager() {
+        MinecraftServer s = server();
+        return s != null ? s.getResourceManager() : null;
+    }
+
+    public void close() {
+    }
+}

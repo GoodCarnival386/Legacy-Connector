@@ -394,4 +394,24 @@ public final class Render1165 {
     /** {@code super.renderToolTip(...)}: 1.16's base widget drew nothing. */
     public static void noToolTip(Object widget, Object pose, int mouseX, int mouseY) {
     }
+
+    // ---- batch 9 ------------------------------------------------------------------------------------------------------------------------------
+
+    /** The random a sound takes since 1.19 ({@code new SimpleSoundInstance(...)} built one itself). */
+    public static net.minecraft.util.RandomSource soundRandom() {
+        return net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom();
+    }
+
+    /** Forge 36 {@code GuiUtils.preItemToolTip(stack)}: remembered the stack for the tooltip events, which carry it themselves now. */
+    public static void preItemToolTip(net.minecraft.world.item.ItemStack stack) {
+    }
+
+    /** Forge 36 {@code GuiUtils.postItemToolTip()}. */
+    public static void postItemToolTip() {
+    }
+
+    /** 1.16 {@code particle.init(pos)}: the tint of the block there, which 1.21's particle takes from its own position. */
+    public static net.minecraft.client.particle.TerrainParticle particleAt(net.minecraft.client.particle.TerrainParticle particle, net.minecraft.core.BlockPos pos) {
+        return particle;
+    }
 }

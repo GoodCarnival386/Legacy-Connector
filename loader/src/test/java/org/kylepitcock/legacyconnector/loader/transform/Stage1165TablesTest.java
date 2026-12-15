@@ -59,6 +59,14 @@ class Stage1165TablesTest {
         });
     }
 
+    /** A hand-curated class row wins over the generated row for the same 1.16 class, even when the generated one stands below it. */
+    @Test
+    void handClassRowsWinOverGeneratedOnes() {
+        Mc1201Tables t = Mc1201Tables.load(ForwardStage.A1_1165);
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/AlphaStateShard1165", t.classes.get("net/minecraft/client/renderer/RenderStateShard$AlphaStateShard"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165", t.classes.get("net/minecraft/world/level/block/entity/TickableBlockEntity"));
+    }
+
     @Test
     void tablesParse() throws IOException {
         assertTrue(rows("mc-calls.tsv").stream().allMatch(r -> r.length >= 5), "mc-calls.tsv rows need five columns");

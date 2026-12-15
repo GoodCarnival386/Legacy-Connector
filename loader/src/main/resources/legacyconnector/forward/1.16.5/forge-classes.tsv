@@ -159,3 +159,9 @@ net/minecraftforge/resource/VanillaResourceType	org/kylepitcock/legacyconnector/
 net/minecraftforge/resource/ReloadRequirements	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReloadRequirements1165	hand
 # Forge 36 EnderTeleportEvent: NeoForge's teleport event (its ender subclass is what 1.16 posted)
 net/minecraftforge/event/entity/living/EnderTeleportEvent	net/neoforged/neoforge/event/entity/EntityTeleportEvent	hand
+# Forge 36's vertex pipeline (removed in Forge 39): stand-ins with Forge's element-by-element packing on the host's formats
+net/minecraftforge/client/model/pipeline/IVertexConsumer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/IVertexConsumer1165	hand
+net/minecraftforge/client/model/pipeline/BakedQuadBuilder	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/BakedQuadBuilder1165	hand
+net/minecraftforge/client/model/pipeline/LightUtil	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/LightUtil1165	hand
+net/minecraftforge/client/model/pipeline/VertexTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexTransformer1165	hand
+net/minecraftforge/client/model/pipeline/TRSRTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/TRSRTransformer1165	hand

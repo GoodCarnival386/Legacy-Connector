@@ -574,4 +574,73 @@ public final class Misc1165 {
     public static net.minecraft.world.entity.LivingEntity teleportingEntity(net.neoforged.neoforge.event.entity.EntityTeleportEvent event) {
         return event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
     }
+
+    // ---- batch 9 ------------------------------------------------------------------------------------------------------------------------------
+
+    /** Forge 36 {@code AddReloadListenerEvent.getDataPackRegistries()}. */
+    public static ServerResources1165 serverResources(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
+        return new ServerResources1165(event.getServerResources(), null);
+    }
+
+    /** Forge 36 {@code MinecraftServer.getDataPackRegistries()}. */
+    public static ServerResources1165 serverResourcesOf(net.minecraft.server.MinecraftServer server) {
+        return new ServerResources1165(null, server);
+    }
+
+    /** 1.16 {@code WorldgenRandom.setBaseChunkSeed(x, z)}. */
+    public static long baseChunkSeed(net.minecraft.world.level.levelgen.WorldgenRandom random, int x, int z) {
+        long seed = (long) x * 341873128712L + (long) z * 132897987541L;
+        random.setSeed(seed);
+        return seed;
+    }
+
+    /** 1.16 {@code WorldgenRandom.setFeatureSeed(seed, index, step)}: the seed set (1.17 answers nothing). */
+    public static long featureSeed(net.minecraft.world.level.levelgen.WorldgenRandom random, long base, int index, int step) {
+        long seed = base + (long) index + (long) (10000 * step);
+        random.setSeed(seed);
+        return seed;
+    }
+
+    /** 1.16 {@code WorldgenRandom.setLargeFeatureSeed(seed, x, z)}: the seed set. */
+    public static long largeFeatureSeed(net.minecraft.world.level.levelgen.WorldgenRandom random, long base, int x, int z) {
+        random.setSeed(base);
+        long a = random.nextLong();
+        long b = random.nextLong();
+        long seed = (long) x * a ^ (long) z * b ^ base;
+        random.setSeed(seed);
+        return seed;
+    }
+
+    /** 1.16 {@code WorldgenRandom.seedSlimeChunk(x, z, worldSeed, salt)}: the slime chunk random 1.16 made. */
+    public static java.util.Random slimeChunkRandom(int x, int z, long worldSeed, long salt) {
+        return new java.util.Random(worldSeed + (long) (x * x * 4987142) + (long) (x * 5947611) + (long) (z * z) * 4392871L + (long) (z * 389711) ^ salt);
+    }
+
+    /** The octaves 1.16 gave as a stream ({@code new PerlinSimplexNoise(random, IntStream)}). */
+    public static java.util.List<Integer> octaves(java.util.stream.IntStream octaves) {
+        return octaves.boxed().toList();
+    }
+
+    /** 1.16 {@code new SpawnData(weight, entity)}: the entity to spawn (the weight moved to the spawner's list in 1.17). */
+    public static net.minecraft.world.level.SpawnData spawnData(int weight, net.minecraft.nbt.CompoundTag entity) {
+        return new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty(), java.util.Optional.empty());
+    }
+
+    /** 1.16 {@code new SpawnData(saved)}: from the tag {@link #spawnDataSave} writes. */
+    public static net.minecraft.world.level.SpawnData spawnDataFrom(net.minecraft.nbt.CompoundTag saved) {
+        return spawnData(saved.getInt("Weight"), saved.getCompound("Entity"));
+    }
+
+    /** 1.16 {@code spawnData.save()}: its weight (1) and entity. */
+    public static net.minecraft.nbt.CompoundTag spawnDataSave(net.minecraft.world.level.SpawnData data) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("Entity", data.entityToSpawn());
+        tag.putInt("Weight", 1);
+        return tag;
+    }
+
+    /** 1.16 {@code spawnData.weight}: a single entry weighs 1. */
+    public static int spawnDataWeight(net.minecraft.world.level.SpawnData data) {
+        return 1;
+    }
 }
