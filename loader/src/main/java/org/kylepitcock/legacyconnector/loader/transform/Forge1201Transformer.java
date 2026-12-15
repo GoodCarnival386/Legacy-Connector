@@ -883,6 +883,8 @@ public final class Forge1201Transformer {
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             viaCalls += shape.apply(node, hierarchy);
+            // 1.18.2 / 1.19.2: a resource pack class with the old getResource / getResources / getRootResource (after the call migration)
+            if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += PackResources1192Pass.apply(node);
             int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
