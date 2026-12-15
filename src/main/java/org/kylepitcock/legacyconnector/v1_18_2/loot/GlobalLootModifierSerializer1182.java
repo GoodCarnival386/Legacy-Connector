@@ -19,6 +19,26 @@ public abstract class GlobalLootModifierSerializer1182<T extends IGlobalLootModi
 
     public GlobalLootModifierSerializer1182() {}
 
+    /** Forge 1.18.2's registry entry methods (the serializer was a {@code ForgeRegistryEntry}): the name goes where every 1.18.2 entry's name goes. */
+    public final GlobalLootModifierSerializer1182<T> setRegistryName(ResourceLocation name) {
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.setRegistryName(this, name);
+        return this;
+    }
+
+    public final GlobalLootModifierSerializer1182<T> setRegistryName(String name) {
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.setRegistryName(this, name);
+        return this;
+    }
+
+    public final GlobalLootModifierSerializer1182<T> setRegistryName(String namespace, String path) {
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.setRegistryName(this, namespace, path);
+        return this;
+    }
+
+    public final ResourceLocation getRegistryName() {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.getRegistryName(this);
+    }
+
     public abstract T read(ResourceLocation location, JsonObject object, LootItemCondition[] conditions);
 
     public abstract JsonObject write(T instance);
