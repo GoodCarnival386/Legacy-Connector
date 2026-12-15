@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.event.IModBusEvent;
@@ -113,22 +114,28 @@ public final class LoadGuard1201 {
     /**
      * NeoForge's {@code ModLoader.postEventWrapContainerInModOrder} for the registry events: each mod in order, as the active container. A handler of a
      * translated mod that throws there (its {@code DeferredRegister}, a scanned subscriber: the handlers the other guards do not reach) would stop the
-     * event for every mod after it, and the game then rolls every registry back to vanilla. While the game loads, such a failure is put on its mod (log,
-     * problems, quarantine) and the next mod still gets the event; a failure of any other mod stops the start as before.
+     * event for every mod after it, and the game then rolls every registry back to vanilla. NeoForge dispatches each priority to every mod in order;
+     * preserve those priority rounds while putting a translated mod's failure on that mod and continuing the round.
      */
     public static void postInModOrder(Event event) {
         ModLoadingContext context = ModLoadingContext.get();
-        net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+        if (!(event instanceof IModBusEvent modBusEvent)) return;
+        postAtEachPriority(priority -> net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
             context.setActiveContainer(container);
             try {
-                if (event instanceof IModBusEvent) container.acceptEvent((Event & IModBusEvent) event);
+                container.acceptEvent(priority, (Event & IModBusEvent) event);
             } catch (RuntimeException | LinkageError t) {
                 String mod = container.getModId();
                 if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
                 fail(mod, event.getClass().getSimpleName(), t);
+            } finally {
+                context.setActiveContainer(null);
             }
-            context.setActiveContainer(null);
-        });
+        }));
+    }
+
+    static void postAtEachPriority(Consumer<EventPriority> dispatch) {
+        for (EventPriority priority : EventPriority.values()) dispatch.accept(priority);
     }
 
     /**
