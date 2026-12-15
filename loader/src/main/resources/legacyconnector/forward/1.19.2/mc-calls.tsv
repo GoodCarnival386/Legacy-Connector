@@ -1071,3 +1071,5 @@ net/minecraft/commands/arguments/ResourceArgument	getSummonableEntity	(Lcom/moja
 net/minecraft/server/packs/resources/FallbackResourceManager	$get$fallbacks	()Ljava/util/List;	PackResources1192	fallbacks
 # DiskConfiguration(state, radius, halfHeight, targets) until 1.19.2; 1.19.3: (RuleBasedBlockStateProvider, BlockPredicate, radius, halfHeight)
 net/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration	<init>	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/valueproviders/IntProvider;ILjava/util/List;)V	Worldgen1192	diskConfiguration	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/valueproviders/IntProvider;ILjava/util/List;)Lnet/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration;
+# FallbackResourceManager.getWrappedResource(location, pack) (protected until 1.19.2; @Invokers of it too): the pack's resource of the manager's type, opened
+net/minecraft/server/packs/resources/FallbackResourceManager	getWrappedResource	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/PackResources;)Ljava/io/InputStream;	PackResources1192	getWrappedResource	-
