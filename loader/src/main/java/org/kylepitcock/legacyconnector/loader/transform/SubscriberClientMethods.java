@@ -25,16 +25,45 @@ final class SubscriberClientMethods {
     static int apply(ClassNode node) {
         AnnotationNode subscriber = annotation(node.visibleAnnotations, SUBSCRIBER);
         if (subscriber == null || clientOnly(subscriber) || annotation(node.visibleAnnotations, ONLY_IN) != null) return 0;
-        int n = 0;
+        java.util.Set<MethodNode> marked = new java.util.HashSet<>();
         for (MethodNode m : node.methods) {
-            if (annotation(m.visibleAnnotations, ONLY_IN) != null || !namesClientClass(m.desc)) continue;
+            if (annotation(m.visibleAnnotations, ONLY_IN) == null && namesClientClass(m.desc)) marked.add(m);
+        }
+        // a method that code kept on the server still calls (or takes a handle of) stays: stripping it would break that code
+        boolean changed = true;
+        while (changed && !marked.isEmpty()) {
+            changed = false;
+            for (MethodNode user : node.methods) {
+                if (marked.contains(user) || annotation(user.visibleAnnotations, ONLY_IN) != null || user.instructions == null) continue;
+                for (org.objectweb.asm.tree.AbstractInsnNode in : user.instructions) {
+                    MethodNode target = null;
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals(node.name)) target = find(node, c.name, c.desc);
+                    else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
+                        for (Object a : d.bsmArgs) {
+                            if (a instanceof org.objectweb.asm.Handle h && h.getOwner().equals(node.name)) {
+                                MethodNode t = find(node, h.getName(), h.getDesc());
+                                if (t != null && marked.remove(t)) changed = true;
+                            }
+                        }
+                    } else if (in instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof org.objectweb.asm.Handle h && h.getOwner().equals(node.name)) {
+                        target = find(node, h.getName(), h.getDesc());
+                    }
+                    if (target != null && marked.remove(target)) changed = true;
+                }
+            }
+        }
+        for (MethodNode m : marked) {
             if (m.visibleAnnotations == null) m.visibleAnnotations = new ArrayList<>();
             AnnotationNode onlyIn = new AnnotationNode(ONLY_IN);
             onlyIn.visitEnum("value", DIST, "CLIENT");
             m.visibleAnnotations.add(onlyIn);
-            n++;
         }
-        return n;
+        return marked.size();
+    }
+
+    private static MethodNode find(ClassNode node, String name, String desc) {
+        for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return m;
+        return null;
     }
 
     /** A class NeoForge marks client-only (its dist cleaner refuses it on a server). */

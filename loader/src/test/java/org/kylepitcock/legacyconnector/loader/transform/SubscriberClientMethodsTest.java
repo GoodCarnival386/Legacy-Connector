@@ -38,4 +38,12 @@ class SubscriberClientMethodsTest {
     void aClientSubscriberIsLeftAlone() {
         assertEquals(0, SubscriberClientMethods.apply(subscriber("CLIENT")));
     }
+    @Test
+    void aClientMethodCommonCodeCallsStays() {
+        ClassNode c = subscriber(null);
+        MethodNode init = c.methods.get(1);
+        init.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, "m/Particles", "registerFactory",
+                c.methods.get(0).desc, false));
+        assertEquals(0, SubscriberClientMethods.apply(c));
+    }
 }
