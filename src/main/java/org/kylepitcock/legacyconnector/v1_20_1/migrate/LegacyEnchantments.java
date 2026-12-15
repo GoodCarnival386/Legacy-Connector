@@ -60,7 +60,7 @@ public final class LegacyEnchantments {
         for (LegacyEnchantment e : all) {
             ResourceLocation id = REGISTRY.getKey(e);
             try {
-                JsonObject json = definition(e, id, all);
+                JsonObject json = definition(e, id, all, out);
                 byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
                 out.put("data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", () -> bytes);
                 String s = id.toString();
@@ -92,7 +92,16 @@ public final class LegacyEnchantments {
         out.put("data/minecraft/tags/enchantment/" + name + ".json", () -> bytes);
     }
 
-    private static JsonObject definition(LegacyEnchantment e, ResourceLocation id, List<LegacyEnchantment> all) {
+    /**
+     * The item tag holding an enchantment's supported items. The enchantment names the tag instead of listing the items: an enchantment that takes any
+     * item listed every item of the pack inline (5.5 MB of NBT in a large pack), and the client refuses a synced registry entry over 2 MiB, so joining
+     * failed. Tags are synced as numeric ids in their own packet, as vanilla's enchantments use theirs ({@code #minecraft:enchantable/...}).
+     */
+    static ResourceLocation supportedItemsTag(ResourceLocation id) {
+        return ResourceLocation.fromNamespaceAndPath("legacyconnector", "enchantable/" + id.getNamespace() + "/" + id.getPath());
+    }
+
+    private static JsonObject definition(LegacyEnchantment e, ResourceLocation id, List<LegacyEnchantment> all, Map<String, Supplier<byte[]>> out) {
         JsonObject json = new JsonObject();
         JsonObject description = new JsonObject();
         description.addProperty("translate", "enchantment." + id.getNamespace() + "." + id.getPath().replace('/', '.'));
@@ -107,7 +116,13 @@ public final class LegacyEnchantments {
             }
             if (ok) items.add(BuiltInRegistries.ITEM.getKey(item).toString());
         }
-        json.add("supported_items", items);
+        ResourceLocation tag = supportedItemsTag(id);
+        JsonObject tagFile = new JsonObject();
+        tagFile.addProperty("replace", false);
+        tagFile.add("values", items);
+        byte[] tagBytes = tagFile.toString().getBytes(StandardCharsets.UTF_8);
+        out.put("data/" + tag.getNamespace() + "/tags/item/" + tag.getPath() + ".json", () -> tagBytes);
+        json.addProperty("supported_items", "#" + tag);
         LegacyEnchantment.Rarity rarity = e.getRarity();
         json.addProperty("weight", rarity.getWeight());
         int max = maxLevel(e.getMaxLevel());
