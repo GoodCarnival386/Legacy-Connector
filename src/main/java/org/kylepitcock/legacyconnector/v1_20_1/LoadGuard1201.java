@@ -254,11 +254,14 @@ public final class LoadGuard1201 {
                 container.acceptEvent(phase, (Event & IModBusEvent) event);
             } catch (RuntimeException | LinkageError t) {
                 String mod = container.getModId();
+                org.kylepitcock.legacyconnector.core.SafeLog.repairAfter(mod + " (" + event.getClass().getSimpleName() + ")");
                 if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
                 failed.add(mod);
                 fail(mod, event.getClass().getSimpleName(), t);
             } finally {
                 context.setActiveContainer(null);
+                // one thread runs every mod's handlers: a mod that broke log4j's state would make every later mod's log calls throw
+                org.kylepitcock.legacyconnector.core.SafeLog.repairAfter(container.getModId() + " (" + event.getClass().getSimpleName() + ")");
             }
         }));
     }
