@@ -176,8 +176,24 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     /** Entries registered directly while their registry was frozen, per registry; {@link ForgeRegistryWrapper#flushDeferred} writes them. */
     static final Map<ResourceKey<?>, java.util.List<Object[]>> DEFERRED = new java.util.HashMap<>();
 
+    /**
+     * {@code register("name", value)}: Forge 1.20.1 completed a bare name with the active mod's namespace ({@code GameData.checkPrefix}), not
+     * {@code minecraft}. A library that posts registry events to each mod with that mod's container active registers its users' items, menus,
+     * particles and potions this way; under {@code minecraft:} they were never bound under the ids the mods read back.
+     */
     public void register(String k, V value) {
-        register(ResourceLocation.parse(k.contains(":") ? k : "minecraft:" + k), value);
+        register(ResourceLocation.parse(k.contains(":") ? k : prefix() + ":" + k), value);
+    }
+
+    /** The namespace of the mod whose code is running (its container is the active one), else {@code minecraft} as Forge's fallback. */
+    static String prefix() {
+        try {
+            String ns = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeNamespace(net.neoforged.fml.ModLoadingContext.get());
+            // no mod active: the layer's fallback is NeoForge's own container, where Forge would have used minecraft
+            return ns == null || ns.isEmpty() || ns.equals("neoforge") ? "minecraft" : ns;
+        } catch (RuntimeException e) {
+            return "minecraft";
+        }
     }
 
     public boolean isLocked() {
