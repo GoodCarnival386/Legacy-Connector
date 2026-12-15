@@ -148,6 +148,28 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void commandArgumentFactoriesTakeTheRegistrationsBuildContext() {
+        // ATM7 run 69: Curios's command called ItemArgument.item(), which 1.19 gave a CommandBuildContext
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182";
+        String[][] calls = {
+            {"net/minecraft/commands/arguments/item/ItemArgument", "item"},
+            {"net/minecraft/commands/arguments/item/ItemPredicateArgument", "itemPredicate"},
+            {"net/minecraft/commands/arguments/blocks/BlockStateArgument", "block"},
+            {"net/minecraft/commands/arguments/blocks/BlockPredicateArgument", "blockPredicate"}};
+        MethodInsnNode[] insns = new MethodInsnNode[calls.length];
+        for (int i = 0; i < calls.length; i++) insns[i] = new MethodInsnNode(Opcodes.INVOKESTATIC, calls[i][0], calls[i][1], "()L" + calls[i][0] + ";", false);
+        ClassNode node = classWith(insns);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        java.util.List<MethodInsnNode> after = new java.util.ArrayList<>();
+        for (var insn : node.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) after.add(c);
+        for (int i = 0; i < calls.length; i++) {
+            assertEquals(helper + "." + calls[i][1] + "()L" + calls[i][0] + ";", after.get(i).owner + "." + after.get(i).name + after.get(i).desc);
+        }
+    }
+
+    @Test
     void forgeRegistriesFieldsFollowForge41() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.18.2");
         assertEquals("BLOCK_ENTITY_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries.BLOCK_ENTITIES"));

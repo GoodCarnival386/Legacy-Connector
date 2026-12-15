@@ -88,6 +88,11 @@ net/neoforged/neoforge/registries/DeferredHolder	createOptional	(Lnet/minecraft/
 net/neoforged/bus/EventBus	<init>	(Lnet/neoforged/bus/api/BusBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	newBus	(Lnet/neoforged/bus/api/BusBuilder;)Lnet/neoforged/bus/EventBus;
 net/minecraft/network/FriendlyByteBuf	writeRegistryId	(Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	writeRegistryId	-
 net/minecraft/commands/synchronization/ArgumentTypes	register	(Ljava/lang/String;Ljava/lang/Class;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/ArgumentSerializer1182;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	register	-
+# 1.19: item and block command arguments take the build context of the command registration (ContextArguments1182)
+net/minecraft/commands/arguments/item/ItemArgument	item	()Lnet/minecraft/commands/arguments/item/ItemArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182	item	-
+net/minecraft/commands/arguments/item/ItemPredicateArgument	itemPredicate	()Lnet/minecraft/commands/arguments/item/ItemPredicateArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182	itemPredicate	-
+net/minecraft/commands/arguments/blocks/BlockStateArgument	block	()Lnet/minecraft/commands/arguments/blocks/BlockStateArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182	block	-
+net/minecraft/commands/arguments/blocks/BlockPredicateArgument	blockPredicate	()Lnet/minecraft/commands/arguments/blocks/BlockPredicateArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182	blockPredicate	-
 net/neoforged/fml/loading/FileUtils	getOrCreateDirectory	(Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	getOrCreateDirectory	-
 net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;ILjava/util/function/Predicate;I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	poiType	-
 net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;II)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182	newPoiType	-
