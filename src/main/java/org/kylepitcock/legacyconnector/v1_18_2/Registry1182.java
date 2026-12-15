@@ -85,15 +85,21 @@ public final class Registry1182 {
 
     /**
      * Registries NeoForge fires before blocks whose 1.18.2 event comes after the block event, in Forge 40's order (blocks, items, then the rest by name).
-     * A 1.18.2 mod may build an entry at the block event and register it at its own registry's event (Phosphophyllite's annotation registry builds the
-     * fluids of a fluid block there); posted in NeoForge's place, that event has passed and the entries are never registered. 1.18.2 code cannot rely on
-     * these entries at block construction, since Forge 40 had none then. Only the legacy event moves: deferred registers and native mods keep NeoForge's
-     * order, and the registries stay open until every event has been posted.
+     * 1.18.2 code cannot rely on these entries at block construction, since Forge 40 had none then. Only the legacy event moves: deferred registers and
+     * native mods keep NeoForge's order, and the registries stay open until every event has been posted. Fluids are not among them: NeoForge's
+     * {@code LiquidBlock} takes the fluid itself, so mods whose fluid blocks take a supplier (Create's Registrate, Cyclops Core) need their fluids
+     * registered first; see {@link #LATE_FLUIDS} for the other kind.
      */
     static final List<ResourceKey<? extends Registry<?>>> AFTER_BLOCKS_IN_FORGE_40 =
-            List.of(Registries.ATTRIBUTE, Registries.FLUID, Registries.MOB_EFFECT, Registries.SOUND_EVENT);
+            List.of(Registries.ATTRIBUTE, Registries.MOB_EFFECT, Registries.SOUND_EVENT);
 
     private static final List<ResourceKey<? extends Registry<?>>> HELD = new ArrayList<>();
+    /**
+     * Mods whose fluid event registered nothing. A 1.18.2 mod may build its fluids at the block event and register them at the fluid event, which
+     * Forge 40 fired later (Phosphophyllite's annotation registry); these mods get the fluid event once more after the block event. A mod that
+     * registered fluids at the first event is not asked again, so no handler builds its fluids twice.
+     */
+    private static final List<String> LATE_FLUIDS = new ArrayList<>();
     private static boolean blocksPosted;
 
     private static void post(RegisterEvent e, Collection<String> modIds) {
@@ -108,17 +114,44 @@ public final class Registry1182 {
                 return;
             }
         }
-        postLegacy(key, modIds);
+        if (key.equals(Registries.FLUID) && !blocksPosted) {
+            postFluidsNoting(modIds);
+        } else {
+            postLegacy(key, modIds);
+        }
+        List<String> lateFluids = null;
         synchronized (HELD) {
             if (key.equals(Registries.BLOCK) && !blocksPosted) {
                 blocksPosted = true;
                 release = new ArrayList<>(HELD);
                 HELD.clear();
+                lateFluids = new ArrayList<>(LATE_FLUIDS);
+                LATE_FLUIDS.clear();
             }
         }
         if (release == null) return;
+        if (!lateFluids.isEmpty()) {
+            int before = net.minecraft.core.registries.BuiltInRegistries.FLUID.size();
+            postLegacy(Registries.FLUID, lateFluids);
+            int added = net.minecraft.core.registries.BuiltInRegistries.FLUID.size() - before;
+            if (added > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2")
+                    .info("1.18.2 fluids built at the block event: {} registered at the fluid event posted after it (Forge 40's order)", added);
+        }
         release.sort(Comparator.comparingInt(AFTER_BLOCKS_IN_FORGE_40::indexOf));
         for (ResourceKey<? extends Registry<?>> held : release) postLegacy(held, modIds);
+    }
+
+    /** The fluid event in NeoForge's place, mod by mod, noting the mods that registered no fluid ({@link #LATE_FLUIDS}). */
+    private static void postFluidsNoting(Collection<String> modIds) {
+        List<String> late = new ArrayList<>();
+        for (String id : modIds) {
+            int before = net.minecraft.core.registries.BuiltInRegistries.FLUID.size();
+            postLegacy(Registries.FLUID, List.of(id));
+            if (net.minecraft.core.registries.BuiltInRegistries.FLUID.size() == before) late.add(id);
+        }
+        synchronized (HELD) {
+            LATE_FLUIDS.addAll(late);
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
