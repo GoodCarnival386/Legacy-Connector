@@ -88,4 +88,42 @@ class Gap1201NativeLibrariesTest {
         assertTrue(Gap1201.nativeReplaced(legacy));
         assertFalse(Gap1201.nativeReplaced(legacy2));
     }
+
+    @Test
+    void aModsDashVersionFolderTakesTheNativesOfItsSiblingModsFolder() throws IOException {
+        Path legacyDir = Files.createDirectories(dir.resolve("mods-1.19.2"));
+        Path mods = Files.createDirectories(dir.resolve("mods"));
+        assertTrue(mods.equals(Gap1201.nativeFolderOf(legacyDir)));
+        Path lone = Files.createDirectories(dir.resolve("x").resolve("mods-1.18.2"));
+        assertTrue(dir.resolve("x").equals(Gap1201.nativeFolderOf(lone)), "no sibling mods/: the parent folder");
+        assertTrue(Gap1201.nativeFolderOf(Files.createDirectories(dir.resolve("plain"))) == null);
+        assertTrue(dir.resolve("mods").equals(Gap1201.nativeFolderOf(Files.createDirectories(dir.resolve("mods").resolve("1.20.1")))));
+    }
+
+    @Test
+    void aNestedLibraryIsLeftOutOnlyWhenItsNativeBuildIsInstalled() throws IOException {
+        byte[] nested = Files.readAllBytes(jar("architectury-nested.jar", "mods.toml", "architectury"));
+        Path empty = Files.createDirectories(dir.resolve("none"));
+        System.setProperty("gap.nativeMods", empty.toString());
+        assertFalse(Gap1201.nestedIsNativeLibrary(nested), "no native build: the game loads the nested copy, so its classes are present");
+
+        Path natives = Files.createDirectories(dir.resolve("natives"));
+        Files.move(jar("architectury-neoforge-1.21.1.jar", "neoforge.mods.toml", "architectury"), natives.resolve("architectury-neoforge-1.21.1.jar"));
+        System.setProperty("gap.nativeMods", natives.toString());
+        assertTrue(Gap1201.nestedIsNativeLibrary(nested), "native build installed: the nested copy is replaced");
+        assertFalse(Gap1201.nestedIsNativeLibrary(Files.readAllBytes(jar("content-nested.jar", "mods.toml", "somecontentmod"))));
+    }
+
+    @Test
+    void aLibraryJarWithAnFmlModTypeIsANativeJarButALegacyLibraryIsNot() throws IOException {
+        Path lib = dir.resolve("scala-library.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(lib))) {
+            z.putNextEntry(new ZipEntry("META-INF/MANIFEST.MF"));
+            z.write("Manifest-Version: 1.0\r\nFMLModType: LIBRARY\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+            z.closeEntry();
+        }
+        assertTrue(Gap1201.isNativeJar(lib));
+        assertFalse(Gap1201.isNativeJar(jar("legacy-lib-1.20.1.jar", "mods.toml", "somelib")), "a Forge 1.20.1 jar is part of the set, not beside it");
+        assertTrue(Gap1201.isNativeJar(jar("native-1.21.1.jar", "neoforge.mods.toml", "somemod")));
+    }
 }

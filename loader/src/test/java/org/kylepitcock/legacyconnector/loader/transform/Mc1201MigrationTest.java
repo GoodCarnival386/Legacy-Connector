@@ -729,8 +729,12 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(source, modern.superName);
     }
 
+    /**
+     * {@code new AABB(BlockPos, BlockPos)} keeps its constructor call with the six coordinates 1.20.1 took from the corners ({@code =args}), so a subclass's
+     * super call (Titanium's {@code IndexedAxisAlignedBB}) is rewritten the same way as a plain {@code new}.
+     */
     @Test
-    void legacyAabbBlockPosConstructorBecomesCompatFactoryCall() {
+    void legacyAabbBlockPosConstructorTakesTheCornersCoordinatesAlsoInASuperCall() {
         String pos = "net/minecraft/core/BlockPos";
         String aabb = "net/minecraft/world/phys/AABB";
         String constructor = "(L" + pos + ";L" + pos + ";)V";
@@ -744,17 +748,22 @@ class Mc1201MigrationTest implements Opcodes {
         m.instructions.add(new MethodInsnNode(INVOKESPECIAL, aabb, "<init>", constructor, false));
         m.instructions.add(new InsnNode(ARETURN));
 
-        assertEquals(1, apply(c).constructors);
+        ClassNode sub = cls("test/IndexedBox", aabb);
+        MethodNode init = method(sub, ACC_PUBLIC, "<init>", constructor);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new VarInsnNode(ALOAD, 2));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, aabb, "<init>", constructor, false));
+        init.instructions.add(new InsnNode(RETURN));
 
-        MethodInsnNode factory = find(m, MIGRATE + "MiscCompat", "newAabb");
-        assertNotNull(factory);
-        assertEquals(INVOKESTATIC, factory.getOpcode());
-        assertEquals("(L" + pos + ";L" + pos + ";)L" + aabb + ";", factory.desc);
-        assertNull(find(m, aabb, "<init>"), "the removed target constructor must not remain");
-        for (AbstractInsnNode in : m.instructions) {
-            if (in instanceof TypeInsnNode type && type.getOpcode() == NEW) {
-                assertFalse(type.desc.equals(aabb), "the AABB allocation is replaced by the factory call");
-            }
+        apply(c);
+        apply(sub);
+        for (MethodNode x : List.of(m, init)) {
+            MethodInsnNode ctor = find(x, aabb, "<init>");
+            assertNotNull(ctor);
+            assertEquals("(DDDDDD)V", ctor.desc);
+            assertNotNull(find(x, MIGRATE + "RemovedCalls1201", "blockX"));
+            assertNotNull(find(x, MIGRATE + "RemovedCalls1201", "blockZ"));
         }
         verify(c);
     }
