@@ -58,6 +58,9 @@ public final class Geometries1192 {
     @SuppressWarnings("rawtypes")
     public static BakedModel callBake(IUnbakedGeometry geometry, IGeometryBakingContext context, ModelBakery bakery,
             Function<Material, TextureAtlasSprite> spriteGetter, ModelState state, ItemOverrides overrides, ResourceLocation location) {
+        // a mod geometry's super.bake(...) of the Forge 43 shape, redirected here: the super class's method, never the mod's own again
+        String caller = org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.consume(geometry, BAKE_KEY);
+        if (caller != null) return superBake(geometry, caller, context, bakery, spriteGetter, state, overrides, location);
         if (geometry instanceof Bake legacy) return legacy.bake(context, bakery, spriteGetter, state, overrides, location);
         return geometry.bake(context, Bakery1192.baker(), spriteGetter, state, overrides);
     }
@@ -141,6 +144,48 @@ public final class Geometries1192 {
             throw new IllegalStateException(t);
         }
         return List.of();
+    }
+    private static final String BAKE_KEY = "bake(Lnet/neoforged/neoforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraft/client/resources/model/ModelBakery;"
+            + "Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/client/renderer/block/model/ItemOverrides;"
+            + "Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel;";
+
+    /**
+     * {@code super.bake(context, bakery, sprites, state, overrides, location)} of the mod class {@code caller}: the super class's own Forge 43 {@code bake}
+     * when it has one, else the 1.21.1 {@code bake} of a native super class (NeoForge's {@code ElementsModel}) with the baker of the bake in progress.
+     */
+    @SuppressWarnings("rawtypes")
+    private static BakedModel superBake(IUnbakedGeometry geometry, String caller, IGeometryBakingContext context, ModelBakery bakery,
+            Function<Material, TextureAtlasSprite> spriteGetter, ModelState state, ItemOverrides overrides, ResourceLocation location) {
+        Class<?> callerClass = geometry.getClass();
+        String name = caller.replace('/', '.');
+        while (callerClass != null && !callerClass.getName().equals(name)) callerClass = callerClass.getSuperclass();
+        if (callerClass == null || callerClass.getSuperclass() == null) throw new AbstractMethodError("super.bake of " + caller + ": class not found");
+        Class<?> sup = callerClass.getSuperclass();
+        java.lang.invoke.MethodHandles.Lookup lookup;
+        try {
+            Geometries1192.class.getModule().addReads(callerClass.getModule());
+            lookup = java.lang.invoke.MethodHandles.privateLookupIn(callerClass, java.lang.invoke.MethodHandles.lookup());
+        } catch (IllegalAccessException e) {
+            throw new AbstractMethodError("super.bake of " + caller + ": " + e);
+        }
+        try {
+            try {
+                java.lang.invoke.MethodHandle h = lookup.findSpecial(sup, "bake", java.lang.invoke.MethodType.methodType(BakedModel.class,
+                        IGeometryBakingContext.class, ModelBakery.class, Function.class, ModelState.class, ItemOverrides.class, ResourceLocation.class), callerClass);
+                return (BakedModel) h.invoke(geometry, context, bakery, spriteGetter, state, overrides, location);
+            } catch (NoSuchMethodException e) {
+                // a native super class: the 1.21.1 bake
+            }
+            java.lang.invoke.MethodHandle h = lookup.findSpecial(sup, "bake", java.lang.invoke.MethodType.methodType(BakedModel.class,
+                    IGeometryBakingContext.class, ModelBaker.class, Function.class, ModelState.class, ItemOverrides.class), callerClass);
+            return (BakedModel) h.invoke(geometry, context, Bakery1192.baker(), spriteGetter, state, overrides);
+        } catch (NoSuchMethodException | IllegalAccessException e) {
+            throw new AbstractMethodError("super.bake of " + caller + ": " + sup.getName() + " has no bake (" + e + ")");
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
     }
     // --- END ATM8 client gaps
 
