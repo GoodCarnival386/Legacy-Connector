@@ -50,6 +50,23 @@ public class NetworkEvent extends Event {
         }
     }
 
+    /**
+     * Forge's login-phase form of {@link ServerCustomPayloadEvent}. 1.21.1 has no custom payloads in the login phase (the configuration phase took that
+     * role), so it is never posted; it exists because handlers test {@code event instanceof ServerCustomPayloadLoginEvent} on every payload.
+     */
+    public static class ServerCustomPayloadLoginEvent extends ServerCustomPayloadEvent {
+        public ServerCustomPayloadLoginEvent(net.minecraft.network.FriendlyByteBuf payload, Context context) {
+            super(payload, context);
+        }
+    }
+
+    /** The login-phase form of {@link ClientCustomPayloadEvent}; never posted (see {@link ServerCustomPayloadLoginEvent}). */
+    public static class ClientCustomPayloadLoginEvent extends ClientCustomPayloadEvent {
+        public ClientCustomPayloadLoginEvent(net.minecraft.network.FriendlyByteBuf payload, Context context) {
+            super(payload, context);
+        }
+    }
+
     public static class GatherLoginPayloadsEvent extends NetworkEvent {
         public GatherLoginPayloadsEvent(Context context) {
             super(context);

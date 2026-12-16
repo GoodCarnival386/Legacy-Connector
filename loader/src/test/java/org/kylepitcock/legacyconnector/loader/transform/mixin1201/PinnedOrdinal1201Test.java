@@ -56,4 +56,22 @@ class PinnedOrdinal1201Test {
         assertFalse(InjectionRepair.pinOrdinal(injector("loadFrom"), at("Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"), List.of(HOST)));
         assertFalse(InjectionRepair.pinOrdinal(injector("getOrDefault"), at(COPY_OF), List.of(HOST)));
     }
+
+    /** A @ModifyArg holds one @At, not an array: the repair pass pins it too (Moonlight's language mixin put strings into the component map). */
+    @Test
+    void theSingleAtOfAModifyArgIsPinned() {
+        AnnotationNode injector = injector("loadFrom");
+        AnnotationNode at = at(COPY_OF);
+        injector.values.add("at");
+        injector.values.add(at);
+        HostIndex none = new HostIndex() {
+            public boolean hasClass(String owner) { return false; }
+            public Lookup methods(String owner, String name) { return null; }
+            public Boolean isStatic(String owner, String name, String desc) { return null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        org.objectweb.asm.tree.MethodNode handler = new org.objectweb.asm.tree.MethodNode(0, "addEntries", "(Ljava/util/Map;)Ljava/util/Map;", null, null);
+        assertTrue(InjectionRepair.atProof(injector, handler, "test", none, new InjectionRepair.Counts(), List.of(HOST)));
+        assertEquals(0, ordinal(at));
+    }
 }

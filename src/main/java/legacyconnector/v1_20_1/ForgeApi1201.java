@@ -895,6 +895,7 @@ public final class ForgeApi1201 {
             return deferredValue(register.getRegistryKey(), value);
         });
         DeferredHolder holder = register.register(name, entry);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(register.getRegistryKey(), id, entry);
         return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
     }
 

@@ -548,12 +548,17 @@ public final class InjectionRepair {
     // ---- @At targets --------------------------------------------------------------------------------------------------------
 
     /** Repairs and prunes the {@code @At(target)} of an injector; returns true when something changed. */
-    private static boolean atProof(AnnotationNode injector, MethodNode handler, String id, HostIndex idx, Counts counts, List<String> hosts) {
+    static boolean atProof(AnnotationNode injector, MethodNode handler, String id, HostIndex idx, Counts counts, List<String> hosts) {
         if (injector.values == null) return false;
         boolean changed = false;
         for (int i = 0; i + 1 < injector.values.size(); i += 2) {
             if (!"at".equals(injector.values.get(i))) continue;
             Object v = injector.values.get(i + 1);
+            if (v instanceof AnnotationNode single && AT.equals(single.desc)) {
+                // @Redirect, @ModifyArg, @ModifyVariable... take one @At, not an array: repaired and pinned the same way; an injector keeps its only point
+                changed |= singleAtProof(injector, handler, single, id, idx, counts, hosts);
+                continue;
+            }
             List<Object> ats = v instanceof List<?> l ? castList(l) : null;
             if (ats == null) continue;
             for (Iterator<Object> it = ats.iterator(); it.hasNext(); ) {
@@ -589,6 +594,29 @@ public final class InjectionRepair {
                 }
             }
             if (ats.isEmpty()) setList(injector, "at", ats);
+        }
+        return changed;
+    }
+
+    private static boolean singleAtProof(AnnotationNode injector, MethodNode handler, AnnotationNode at, String id, HostIndex idx, Counts counts, List<String> hosts) {
+        boolean changed = false;
+        if (objectHolderSync(at)) {
+            counts.atRepaired++;
+            counts.notes.add("Mixin " + id + ": ObjectHolderRegistry.applyObjectHolders injection point moved to the end of each RegisterEvent dispatch");
+            return true;
+        }
+        if (pinOrdinal(injector, at, hosts)) {
+            counts.atRepaired++;
+            counts.notes.add("Mixin " + id + ": @At " + string(at, "target") + " pinned to the call 1.20.1 had (1.21.1 added more of it)");
+            changed = true;
+        }
+        Outcome o = atOutcome(injector.desc, handler, at, idx);
+        if (o.kind == Kind.EXACT) counts.atExact++;
+        else if (o.kind == Kind.REPAIR) {
+            counts.atRepaired++;
+            counts.notes.add("Mixin " + id + ": @At target repaired for 1.21.1: " + o.selector);
+            setString(at, "target", o.selector);
+            changed = true;
         }
         return changed;
     }

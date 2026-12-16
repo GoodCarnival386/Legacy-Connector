@@ -190,7 +190,14 @@ public final class HolderCompat {
     }
 
     public static net.minecraft.world.item.enchantment.EnchantmentInstance newEnchantmentInstance(LegacyEnchantment e, int level) {
-        return new net.minecraft.world.item.enchantment.EnchantmentInstance(holder(e), level);
+        try {
+            return new net.minecraft.world.item.enchantment.EnchantmentInstance(holder(e), level);
+        } catch (IllegalStateException beforeAWorld) {
+            // 1.20.1's enchantments were static, so an instance made in a mod's setup (an IMC message) was valid: one by key, bound when read
+            ResourceLocation id = e.wrappedId() != null ? e.wrappedId() : LegacyEnchantments.idOf(e);
+            if (id == null) throw beforeAWorld;
+            return new net.minecraft.world.item.enchantment.EnchantmentInstance(new LazyEnchantmentHolder(e, id), level);
+        }
     }
 
     public static AttributeModifier newModifier(String name, double amount, AttributeModifier.Operation op) {
@@ -384,6 +391,13 @@ public final class HolderCompat {
                             if (name.equals("spliterator")) return all.spliterator();
                             return name.equals("iterator") ? all.iterator() : all.stream();
                         }
+                        if (args != null && args.length == 1 && name.equals("getTagOrEmpty")) {
+                            // the holders of a tag hand out the legacy wrappers too (Mantle's tag value streams map Holder::value), like the iteration
+                            java.util.List<net.minecraft.core.Holder<Enchantment>> holders = new java.util.ArrayList<>();
+                            for (net.minecraft.core.Holder<Enchantment> h : real.getTagOrEmpty((net.minecraft.tags.TagKey<Enchantment>) args[0]))
+                                holders.add(legacyValued(h));
+                            return holders;
+                        }
                         if (args == null && name.equals("entrySet")) {
                             // key-value pairs with the legacy wrappers as values, like the iteration above
                             java.util.Set<java.util.Map.Entry<net.minecraft.resources.ResourceKey<Enchantment>, Object>> entries = new java.util.LinkedHashSet<>();
@@ -393,6 +407,30 @@ public final class HolderCompat {
                             }
                             return java.util.Collections.unmodifiableSet(entries);
                         }
+                        return method.invoke(real, args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+    }
+
+    /** A holder of the real registry whose {@code value()} is the legacy wrapper (what a 1.20.1 mod's code casts it to); everything else is the holder's. */
+    @SuppressWarnings("unchecked")
+    static net.minecraft.core.Holder<Enchantment> legacyValued(net.minecraft.core.Holder<Enchantment> real) {
+        java.util.Optional<net.minecraft.resources.ResourceKey<Enchantment>> key = real.unwrapKey();
+        LegacyEnchantment legacy = key.map(k -> LegacyEnchantments.lookupLegacy(k.location())).orElse(null);
+        if (legacy == null) return real;
+        return (net.minecraft.core.Holder<Enchantment>) java.lang.reflect.Proxy.newProxyInstance(net.minecraft.core.Holder.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.core.Holder.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("value") && method.getParameterCount() == 0) return legacy;
+                    if (method.getDeclaringClass() == Object.class) {
+                        return switch (method.getName()) {
+                            case "hashCode" -> real.hashCode();
+                            case "equals" -> args[0] == proxy || real.equals(args[0]);
+                            default -> real.toString();
+                        };
+                    }
+                    try {
                         return method.invoke(real, args);
                     } catch (java.lang.reflect.InvocationTargetException e) {
                         throw e.getCause();

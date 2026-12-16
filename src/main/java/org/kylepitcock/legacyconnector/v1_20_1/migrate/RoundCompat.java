@@ -1100,9 +1100,14 @@ public final class RoundCompat {
         return EnchantmentHelper.getItemEnchantmentLevel(ench(Enchantments.VANISHING_CURSE), stack) > 0;
     }
 
-    /** {@code EnchantmentHelper.getTagEnchantmentLevel(Enchantment, ItemStack)}: the level stored on the stack. */
+    /**
+     * {@code EnchantmentHelper.getTagEnchantmentLevel(Enchantment, ItemStack)}: the level stored on the stack, read from the stack itself as 1.20.1 read its
+     * NBT. Not through {@code ItemStack.getEnchantmentLevel}, which asks the item: an item whose own {@code getEnchantmentLevel} adds the stored level
+     * through this method (Forge's documented pattern) called itself without end.
+     */
     public static int getTagEnchantmentLevel(LegacyEnchantment e, ItemStack stack) {
-        return HolderCompat.stackEnchantmentLevel(stack, e);
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> h = HolderCompat.holderOrNullOf(e);
+        return h == null ? 0 : EnchantmentHelper.getTagEnchantmentLevel(h, stack);
     }
 
     /** {@code EnchantmentInstance.enchantment} (a holder in 1.21.1). */

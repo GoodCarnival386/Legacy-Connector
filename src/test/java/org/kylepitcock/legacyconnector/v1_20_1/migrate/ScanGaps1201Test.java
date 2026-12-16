@@ -165,4 +165,21 @@ class ScanGaps1201Test {
         assertTrue(fixer instanceof com.mojang.datafixers.DataFixerUpper, "mods tell the vanilla fixer by its type");
         assertNotNull(fixer.getSchema(com.mojang.datafixers.DataFixUtils.makeKey(3465)));
     }
+
+    /** A mod's painting variant (a static registry in 1.20.1, data-driven in 1.21.1) becomes a data file of the generated pack. */
+    @Test
+    void deferredEntriesOfADataDrivenRegistryBecomeDataFiles() {
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("paintmod", "sunset");
+        DataDrivenEntries1201.record(net.minecraft.core.registries.Registries.PAINTING_VARIANT, id,
+                () -> new net.minecraft.world.entity.decoration.PaintingVariant(2, 1, id));
+        DataDrivenEntries1201.record(net.minecraft.core.registries.Registries.ITEM, id, () -> null);
+        var out = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+        DataDrivenEntries1201.contribute(net.minecraft.server.packs.PackType.SERVER_DATA, out);
+        var file = out.get("data/paintmod/painting_variant/sunset.json");
+        assertNotNull(file, "the painting variant is a data file");
+        var json = com.google.gson.JsonParser.parseString(new String(file.get(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("paintmod:sunset", json.get("asset_id").getAsString());
+        assertEquals(2, json.get("width").getAsInt());
+        assertTrue(out.keySet().stream().noneMatch(k -> k.contains("/item/")), "a built-in registry's entries are not data");
+    }
 }
