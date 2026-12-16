@@ -56,4 +56,11 @@ class CapsBridgeReentryTest {
         assertEquals(1, asked[0]);
         assertTrue(!o.getCapability(ForgeCapabilities.ENERGY, null).isPresent(), "outside the bridge the object answers as before");
     }
+
+    @Test
+    void aCapabilityAModNeverFilledAnswersNothing() {
+        GameObject o = new GameObject();
+        assertTrue(!o.getCapability(null, null).isPresent());
+        assertTrue(!Caps1201.getCapability(o, null).isPresent());
+    }
 }

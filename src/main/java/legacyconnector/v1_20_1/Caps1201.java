@@ -137,7 +137,8 @@ public final class Caps1201 {
                 if (lo.isPresent()) return lo;
             }
         }
-        if (!askNeoForge || BRIDGING.get().contains(recv)) return LazyOptional.empty();
+        // a capability field a mod never filled (Forge compared it by identity, so its providers answered nothing): no NeoForge capability to ask
+        if (!askNeoForge || cap == null || BRIDGING.get().contains(recv)) return LazyOptional.empty();
         Object instance = null;
         if (recv instanceof BlockEntity be && cap.mcc$block != null && be.getLevel() != null) {
             BlockCapability c = cap.mcc$block;
