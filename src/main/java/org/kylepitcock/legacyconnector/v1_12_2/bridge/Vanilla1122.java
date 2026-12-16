@@ -1167,6 +1167,9 @@ public final class Vanilla1122 {
     public static final class VanillaFood extends legacyconnector.v1_12_2.net.minecraft.item.ItemFood {
         VanillaFood(int amount, float saturation) {
             super(amount, saturation, false);
+            // ItemFood's constructor files it under food; 1.12's registration then moved some (golden carrot: brewing, chorus fruit:
+            // miscellaneous). Without a tab of its own the item answers the table's.
+            setCreativeTab(null);
         }
     }
 
