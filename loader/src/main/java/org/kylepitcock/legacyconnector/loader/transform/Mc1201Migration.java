@@ -1050,6 +1050,8 @@ public final class Mc1201Migration {
                 if (rule != null) {
                     rewriteField(m, f, rule);
                     c.fields++;
+                } else if (codecBecameMapCodec(m, f, h)) {
+                    c.fields++;
                 }
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTSTATIC && !h.isMod(f.owner)) {
                 // a static field of Minecraft that mods WRITE and that no longer exists (Chicken.FOOD_ITEMS = ...): mc-calls.tsv rows named $put$field
@@ -1066,6 +1068,31 @@ public final class Mc1201Migration {
                 }
             }
         }
+    }
+
+    private static final String CODEC_DESC = "Lcom/mojang/serialization/Codec;";
+    private static final String MAP_CODEC = "com/mojang/serialization/MapCodec";
+
+    /**
+     * A {@code CODEC} constant that was a {@code Codec} in 1.20.1 and is a {@code MapCodec} in 1.21.1 (the subtypes of a dispatched type:
+     * {@code RandomSpreadStructurePlacement.CODEC}, placers, state providers ...). The JVM resolves a field by name and descriptor up the superclasses, so
+     * the old read silently binds to the PARENT's dispatch codec ({@code StructurePlacement.CODEC}), which wants a {@code "type"} key the mod's data never
+     * had: nothing reports it as unresolved. The read takes the class's own map codec as a codec, as 1.20.1's field was.
+     */
+    private static boolean codecBecameMapCodec(MethodNode m, FieldInsnNode f, Mc1201Hierarchy h) {
+        if (!f.desc.equals(CODEC_DESC) || h.isMod(f.owner)) return false;
+        for (String owner : h.minecraftAncestors(f.owner)) {
+            McMembers1201.Members members = McMembers1201.get(owner);
+            if (members == null) continue;
+            if (members.fields().contains(f.name + ":" + CODEC_DESC)) return false;
+            if (!members.fields().contains(f.name + ":L" + MAP_CODEC + ";")) continue;
+            f.owner = owner;
+            f.desc = "L" + MAP_CODEC + ";";
+            // the call takes the field's value from the stack and leaves the codec in its place: the stack depth does not change
+            m.instructions.insert(f, new MethodInsnNode(Opcodes.INVOKEVIRTUAL, MAP_CODEC, "codec", "()" + CODEC_DESC, false));
+            return true;
+        }
+        return false;
     }
 
     /** Library interfaces of 1.20.1 that are classes now under the renamed name (GeckoLib's {@code CoreGeoBone} became {@code GeoBone}): their calls are virtual. */

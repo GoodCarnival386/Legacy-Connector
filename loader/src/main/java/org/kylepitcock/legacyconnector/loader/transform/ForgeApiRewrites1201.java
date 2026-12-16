@@ -193,8 +193,11 @@ public final class ForgeApiRewrites1201 {
                 }
                 // a call through a class of the jar that inherits the method (ItemStackHandlerNA.serializeNBT() where ItemStackHandlerNA extends ItemStackHandler): the
                 // rule of the declaring Minecraft/NeoForge class applies when no class of the mod declares the method on the way up; the helper takes that ancestor
+                // A static method is inherited the same way: javac names the class the call was written through, so
+                // MyShapedRecipe.itemStackFromJson(json) in a ShapedRecipe subclass is 1.20.1's ShapedRecipe.itemStackFromJson (an interface's static is not inherited)
                 String ruleOwner = null;
-                if (helper == null && hierarchy != null && (call.getOpcode() == Opcodes.INVOKEVIRTUAL || call.getOpcode() == Opcodes.INVOKEINTERFACE)
+                boolean inheritedStatic = call.getOpcode() == Opcodes.INVOKESTATIC && !call.itf;
+                if (helper == null && hierarchy != null && (call.getOpcode() == Opcodes.INVOKEVIRTUAL || call.getOpcode() == Opcodes.INVOKEINTERFACE || inheritedStatic)
                         && !call.owner.startsWith("[") && !hierarchy.isMinecraft(call.owner) && hierarchy.knows(call.owner)
                         && hierarchy.declaredIn(call.owner, call.name, call.desc) == Mc1201Hierarchy.Origin.MINECRAFT) {
                     for (String ancestor : hierarchy.minecraftAncestors(call.owner)) {
