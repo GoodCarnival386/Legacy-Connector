@@ -102,6 +102,25 @@ class ContainedGeometry1201Test {
     }
 
     @Test
+    void aGeometryThatRecursesWithoutEndFailsOnlyItsModel() {
+        Geometry recursing = new Geometry() {
+            @Override
+            public BakedModel bake(IGeometryBakingContext c, ModelBaker b, Function<Material, TextureAtlasSprite> s, ModelState m, ItemOverrides o) {
+                return bake(c, b, s, m, o);
+            }
+
+            @Override
+            public void resolveParents(Function<ResourceLocation, UnbakedModel> getter, IGeometryBakingContext context) {
+                resolveParents(getter, context);
+            }
+        };
+        ContainedGeometry1201.resolveParents(recursing, id -> null, null);
+        RuntimeException e = assertThrows(RuntimeException.class, () -> ContainedGeometry1201.bake(recursing, null, null, null, null, null));
+        assertTrue(e.getCause() instanceof StackOverflowError);
+        assertEquals(2, LegacyProblems.count(MOD, LegacyProblems.Kind.MISSING_MODEL));
+    }
+
+    @Test
     void aModelThatReadsAndBakesIsUntouched() {
         Geometry fine = new Geometry() {
             @Override
