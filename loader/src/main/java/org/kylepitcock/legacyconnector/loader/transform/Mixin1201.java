@@ -267,7 +267,7 @@ final class Mixin1201 {
         }
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
-        wrapActiveEffectsShadow(node, targets, h);
+        wrapShadowMapViews(node, targets, h);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
         st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes, t);
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
@@ -1675,20 +1675,34 @@ final class Mixin1201 {
     }
 
     /**
-     * A mixin's {@code @Shadow Map<MobEffect, MobEffectInstance> activeEffects} of a living entity: 1.21.1 keys the map by {@code Holder<MobEffect>}, so the mixin's
-     * loops over the keys died with a ClassCastException (Roundabout's tickEffects hook). Reads go through a view keyed by MobEffect that writes through.
+     * A mixin's {@code @Shadow} of a Minecraft map field whose key type 1.21.1 changed: reads go through a view keyed the 1.20.1 way that writes through.
+     * Per row: the class the target must be (or extend), the field, the view's static {@code of(Map)} helper.
+     * <ul>
+     *   <li>{@code LivingEntity.activeEffects}: keyed by {@code Holder<MobEffect>} now; the mixin's loops over the keys died with a ClassCastException
+     *       (Roundabout's tickEffects hook).</li>
+     *   <li>{@code ModelBakery.topLevelModels}: keyed by the {@code ModelResourceLocation} record now, no longer a ResourceLocation; a mixin that put a model
+     *       under its legacy location left a key of the wrong class and baking failed (the first resource reload rolled back).</li>
+     * </ul>
      */
-    static void wrapActiveEffectsShadow(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
-        if (targets.size() != 1 || !h.isSubclassOf(targets.get(0), "net/minecraft/world/entity/LivingEntity")) return;
-        boolean has = false;
-        for (FieldNode f : node.fields) has |= f.name.equals("activeEffects") && f.desc.equals("Ljava/util/Map;") && (hasShadow(f.invisibleAnnotations) || hasShadow(f.visibleAnnotations));
-        if (!has) return;
-        for (MethodNode m : node.methods) {
-            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
-                if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == org.objectweb.asm.Opcodes.GETFIELD && fi.owner.equals(node.name)
-                        && fi.name.equals("activeEffects") && fi.desc.equals("Ljava/util/Map;")) {
-                    m.instructions.insert(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC,
-                            "org/kylepitcock/legacyconnector/v1_20_1/migrate/EffectMapView1201", "of", "(Ljava/util/Map;)Ljava/util/Map;", false));
+    static final String[][] SHADOW_MAP_VIEWS = {
+            {"net/minecraft/world/entity/LivingEntity", "activeEffects", "org/kylepitcock/legacyconnector/v1_20_1/migrate/EffectMapView1201"},
+            {"net/minecraft/client/resources/model/ModelBakery", "topLevelModels", "org/kylepitcock/legacyconnector/v1_20_1/migrate/ModelMapView1201"},
+    };
+
+    static void wrapShadowMapViews(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+        if (targets.size() != 1) return;
+        String target = targets.get(0);
+        for (String[] row : SHADOW_MAP_VIEWS) {
+            if (!target.equals(row[0]) && !h.isSubclassOf(target, row[0])) continue;
+            boolean has = false;
+            for (FieldNode f : node.fields) has |= f.name.equals(row[1]) && f.desc.equals("Ljava/util/Map;") && (hasShadow(f.invisibleAnnotations) || hasShadow(f.visibleAnnotations));
+            if (!has) continue;
+            for (MethodNode m : node.methods) {
+                for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                    if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == org.objectweb.asm.Opcodes.GETFIELD && fi.owner.equals(node.name)
+                            && fi.name.equals(row[1]) && fi.desc.equals("Ljava/util/Map;")) {
+                        m.instructions.insert(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, row[2], "of", "(Ljava/util/Map;)Ljava/util/Map;", false));
+                    }
                 }
             }
         }

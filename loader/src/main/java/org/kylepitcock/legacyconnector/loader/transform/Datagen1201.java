@@ -220,10 +220,31 @@ final class Datagen1201 {
         }
         for (String c : candidates) if (!keep.contains(c) && keepAlso.test(c)) keep.add(c);
         keep = expandKept(keep, byName, candidates, null);
+        // the jar's own callbacks handed to a kept provider (a block's model generator taking the provider) run when it runs: they keep their body
+        // when everything of the jar they use is kept too (a callback that also needs a builder the jar does not keep stays empty: kept alone, that
+        // builder may not link in 1.21.1, and a fallback shell throws where an empty callback only leaves a model out)
+        Set<MethodNode> callbacks = new HashSet<>();
+        if (!keep.isEmpty()) {
+            for (MethodNode m : runtimeCallbacks(nodes, keep, keptProviderTypes(keep, byName), candidates)) {
+                boolean self = true;
+                for (AbstractInsnNode in : m.instructions) {
+                    String owner = in instanceof MethodInsnNode mi ? mi.owner : in instanceof FieldInsnNode fi ? fi.owner : in instanceof TypeInsnNode ti ? ti.desc : null;
+                    if (owner != null && candidates.contains(owner) && !keptOrNested(owner, keep)) { self = false; break; }
+                }
+                for (Type t : Type.getArgumentTypes(m.desc)) {
+                    if (t.getSort() == Type.OBJECT && candidates.contains(t.getInternalName()) && !keptOrNested(t.getInternalName(), keep)) self = false;
+                }
+                if (self) callbacks.add(m);
+            }
+        }
         Set<String> datagen = keep.isEmpty() ? candidates : datagenClasses(nodes, byName, keep);
         stats.kept.addAll(keep);
         stats.shells.addAll(datagen);
-        Set<String> spared = keep.isEmpty() ? Set.of() : sparedMethods(nodes, byName, keep, datagen);
+        Set<String> spared = keep.isEmpty() ? Set.of() : new HashSet<>(sparedMethods(nodes, byName, keep, datagen));
+        if (!callbacks.isEmpty()) {
+            for (ClassNode n : nodes) for (MethodNode m : n.methods) if (callbacks.contains(m)) spared.add(n.name + "." + m.name + m.desc);
+            spared.addAll(sparedFrom(callbacks, byName, keep, datagen));
+        }
         VIEW.set(new JarView(byName.keySet(), datagen));
         try {
         for (ClassNode n : nodes) {
@@ -330,6 +351,64 @@ final class Datagen1201 {
             if (m.instructions == null) continue;
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
                 if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
+                for (String owner = mi.owner; owner != null; ) {
+                    ClassNode c = byName.get(owner);
+                    if (c == null || shells.contains(owner) || keptOrNested(owner, keep)) break;
+                    MethodNode found = null;
+                    for (MethodNode x : c.methods) if (x.name.equals(mi.name) && x.desc.equals(mi.desc)) found = x;
+                    if (found != null) {
+                        if (spared.add(owner + "." + mi.name + mi.desc)) todo.add(found);
+                        break;
+                    }
+                    owner = c.superName;
+                }
+            }
+        }
+        return spared;
+    }
+
+    /**
+     * The provider types a kept class is: the kept classes and their super classes and interfaces outside the jar (Registrate's
+     * {@code RegistrateBlockstateProvider} under GTCEu's kept {@code GTBlockstateProvider}).
+     */
+    static Set<String> keptProviderTypes(Set<String> keep, Map<String, ClassNode> byName) {
+        Set<String> out = new HashSet<>(keep);
+        for (String k : keep) {
+            ClassNode n = byName.get(k);
+            if (n == null) continue;
+            if (n.superName != null && !byName.containsKey(n.superName) && !n.superName.equals("java/lang/Object")) out.add(n.superName);
+            if (n.interfaces != null) for (String i : n.interfaces) if (!byName.containsKey(i)) out.add(i);
+        }
+        return out;
+    }
+
+    /** Methods of the jar's non-candidate classes whose parameters name one of the provider types: callbacks a kept provider runs. */
+    static Set<MethodNode> runtimeCallbacks(List<ClassNode> nodes, Set<String> keep, Set<String> providerTypes, Set<String> candidates) {
+        Set<MethodNode> out = new HashSet<>();
+        for (ClassNode n : nodes) {
+            if (candidates.contains(n.name) && !keep.contains(n.name)) continue;
+            for (MethodNode m : n.methods) {
+                if (m.instructions == null || m.instructions.size() == 0) continue;
+                for (Type t : Type.getArgumentTypes(m.desc)) {
+                    if (t.getSort() == Type.OBJECT && providerTypes.contains(t.getInternalName())) {
+                        out.add(m);
+                        break;
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** {@link #sparedMethods} started from the given methods instead of the kept classes' methods. */
+    private static Set<String> sparedFrom(Set<MethodNode> start, Map<String, ClassNode> byName, Set<String> keep, Set<String> shells) {
+        Set<String> spared = new HashSet<>();
+        java.util.ArrayDeque<MethodNode> todo = new java.util.ArrayDeque<>(start);
+        while (!todo.isEmpty()) {
+            MethodNode m = todo.poll();
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof MethodInsnNode mi)) continue;
                 for (String owner = mi.owner; owner != null; ) {
                     ClassNode c = byName.get(owner);
                     if (c == null || shells.contains(owner) || keptOrNested(owner, keep)) break;
