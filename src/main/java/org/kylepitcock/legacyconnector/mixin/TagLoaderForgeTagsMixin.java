@@ -26,4 +26,16 @@ public abstract class TagLoaderForgeTagsMixin {
             // an unmodifiable map handed in by another caller: built as it is
         }
     }
+
+    /** The built {@code c:} tags also under their Forge name ({@link ConventionTags1201#aliasForgeTags}), before other mods' RETURN hooks read them. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    @Inject(method = "build(Ljava/util/Map;)Ljava/util/Map;", at = @At("RETURN"))
+    private void legacyconnector$aliasForgeTags(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags, CallbackInfoReturnable<Map> cir) {
+        if (!TagBuilder1182.hosting()) return;
+        try {
+            ConventionTags1201.aliasForgeTags(cir.getReturnValue());
+        } catch (UnsupportedOperationException e) {
+            // an unmodifiable result: kept as it is
+        }
+    }
 }

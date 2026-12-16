@@ -36,6 +36,23 @@ class ConventionTags1201Test {
     }
 
     @Test
+    void builtConventionTagsAlsoAnswerUnderTheirForgeName() {
+        Map<ResourceLocation, java.util.Collection<String>> built = new HashMap<>();
+        built.put(rl("c:ingots/steel"), List.of("a", "b"));
+        built.put(rl("c:tools/shield"), List.of("shield"));      // Forge's name was tools/shields, which maps to c:tools/shield, not back
+        built.put(rl("forge:plates/steel"), List.of("p"));      // a run-time forge: tag
+        built.put(rl("c:plates/steel"), List.of("q"));
+        built.put(rl("mymod:things"), List.of("x"));
+
+        assertEquals(3, ConventionTags1201.aliasForgeTags(built));
+
+        assertEquals(List.of("a", "b"), List.copyOf(built.get(rl("forge:ingots/steel"))));
+        assertTrue(built.containsKey(rl("forge:tools/shield")), "the same path still names it: harmless extra name");
+        assertEquals(List.of("p", "q"), List.copyOf(built.get(rl("forge:plates/steel"))), "both kept");
+        assertFalse(built.containsKey(rl("forge:things")));
+    }
+
+    @Test
     void runtimeForgeTagEntriesAreFoldedIntoTheTwin() {
         Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags = new HashMap<>();
         List<TagLoader.EntryWithSource> forge = new ArrayList<>();
