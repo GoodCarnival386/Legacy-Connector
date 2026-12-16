@@ -131,3 +131,7 @@ net/minecraft/server/packs/PackResources	getName	()Ljava/lang/String;	packId	han
 # 1.19.3 folded the owned-registry lookups into registry/registryOrThrow
 net/minecraft/core/RegistryAccess	ownedRegistryOrThrow	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Registry;	registryOrThrow	hand
 net/minecraft/core/RegistryAccess	ownedRegistry	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;	registry	hand
+# --- ATM8 client gaps
+# PackMetadataSection.SERIALIZER is TYPE since 1.20 (its class, PackMetadataSectionSerializer, maps to MetadataSectionType in mc-classes.tsv)
+net/minecraft/server/packs/metadata/pack/PackMetadataSection	SERIALIZER	:Lnet/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer;	TYPE	hand
+# --- END ATM8 client gaps
