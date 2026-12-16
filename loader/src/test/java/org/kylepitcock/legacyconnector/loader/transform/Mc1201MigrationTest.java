@@ -333,6 +333,30 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESTATIC, find(ask, MIGRATE + "RemovedCalls1201", "getBeaconColorMultiplier").getOpcode());
     }
 
+    /** A renderer's own (virtual) call of the old {@code setupRotations} keeps the call with 1.21.1's added scale (1, as 1.20.1 had no entity scale). */
+    @Test
+    void virtualSetupRotationsCallGetsTheScaleArgument() {
+        String renderer = "net/minecraft/client/renderer/entity/LivingEntityRenderer";
+        String old = "(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V";
+        ClassNode node = cls("test/BossRenderer", renderer);
+        MethodNode draw = method(node, ACC_PUBLIC, "draw", "(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;)V");
+        draw.instructions.add(new VarInsnNode(ALOAD, 0));
+        draw.instructions.add(new VarInsnNode(ALOAD, 1));
+        draw.instructions.add(new VarInsnNode(ALOAD, 2));
+        draw.instructions.add(new InsnNode(FCONST_0));
+        draw.instructions.add(new InsnNode(FCONST_0));
+        draw.instructions.add(new InsnNode(FCONST_1));
+        draw.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "test/BossRenderer", "setupRotations", old, false));
+        draw.instructions.add(new InsnNode(RETURN));
+
+        apply(node);
+
+        MethodInsnNode call = find(draw, "test/BossRenderer", "setupRotations");
+        assertEquals(INVOKEVIRTUAL, call.getOpcode());
+        assertEquals("(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V", call.desc);
+        assertEquals(INVOKESTATIC, find(draw, MIGRATE + "RoundCompat", "defaultScale").getOpcode());
+    }
+
     @Test
     void adaptsLegacyHolderSetFactoryLambdaWithoutReplacingItsCallback() {
         String owner = "test/Registry";

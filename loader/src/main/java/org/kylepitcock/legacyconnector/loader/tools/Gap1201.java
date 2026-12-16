@@ -918,6 +918,25 @@ public final class Gap1201 {
             }
         }
         var peers = peerSet.classes();
+        // the mod set's data generation classes built at run time, as a launch computes them (RuntimeProviders1201): without it every provider another
+        // jar builds at run time is shelled (GTCEu's run-time block states extend its nested Registrate's provider), and its calls look missing
+        List<List<String>> runtimeFacts = new ArrayList<>();
+        for (Path m : mods) {
+            if (nativeReplaced(m)) continue;
+            try {
+                var lj = new org.kylepitcock.legacyconnector.loader.LegacyJar(m);
+                lj.version = org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1;
+                lj.sourceVersion = detectedSource(m);
+                runtimeFacts.add(transformer.runtimeProviderFacts(lj));
+            } catch (RuntimeException | IOException e) {
+                System.out.println("run-time data generation facts unreadable for " + m.getFileName() + ": " + e);
+            }
+        }
+        var runtimeIndex = new org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.Index(
+                org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.closure(runtimeFacts),
+                org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.candidates(runtimeFacts));
+        org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.setIndex(() -> runtimeIndex);
+        if (!runtimeIndex.kept().isEmpty()) System.out.println("data generation classes built at run time (kept): " + runtimeIndex.kept().size());
         // as the game decides (LegacyModLocator, CheckJar): a 1.20.1 library jar translated with the set is the fallback its callers link against, so the
         // library tables must not rewrite those calls to the native build's shapes
         Set<String> roots = fallbackRoots(mods);

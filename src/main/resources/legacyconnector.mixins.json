@@ -428,6 +428,7 @@
     "GeometryLoaderContainMixin",
     "GeometryParentsContainMixin",
     "GeometryBakeContainMixin",
+    "GeometryHelperBakeContainMixin",
     "MouseHandlerTestWindowMixin",
     "WindowTestHiddenMixin",
     "AdvancementToastAchievementMixin",
