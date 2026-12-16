@@ -266,9 +266,29 @@ public final class Forge1201Transformer {
                 Map<String, String> classes = forgeClassesOf(chain.get(i));
                 Map<String, String> here = new HashMap<>();
                 for (Map.Entry<String, String> e : forgeMembersOf(chain.get(i)).entrySet()) {
-                    String owner = e.getKey().substring(0, e.getKey().indexOf('.'));
-                    String next = later.get(renamedBy(classes, owner) + "." + e.getValue());
-                    here.put(e.getKey(), next != null ? next : e.getValue());
+                    int dot = e.getKey().indexOf('.');
+                    String owner = e.getKey().substring(0, dot);
+                    String member = e.getKey().substring(dot + 1);
+                    String nextOwner = renamedBy(classes, owner);
+                    int paren = member.indexOf('(');
+                    if (paren >= 0) {
+                        String desc = member.substring(paren);
+                        String next = later.get(nextOwner + "." + e.getValue() + desc);
+                        if (next == null) next = later.get(nextOwner + "." + e.getValue());
+                        here.put(e.getKey(), next != null ? next : e.getValue());
+                    } else {
+                        String next = later.get(nextOwner + "." + e.getValue());
+                        here.put(e.getKey(), next != null ? next : e.getValue());
+                        // a later stage may narrow the chained rename to one descriptor (e.g. 1.17.1 getRenderPartialTicks -> getPartialTicks,
+                        // 1.18.2 getPartialTicks()D -> getPartialTick): carry each descriptor-qualified rename back onto the earlier name
+                        String prefix = nextOwner + "." + e.getValue() + "(";
+                        for (Map.Entry<String, String> le : later.entrySet()) {
+                            if (le.getKey().startsWith(prefix)) {
+                                String desc = le.getKey().substring(prefix.length() - 1);
+                                here.put(e.getKey() + desc, le.getValue());
+                            }
+                        }
+                    }
                 }
                 for (Map.Entry<String, String> e : later.entrySet()) {
                     String owner = e.getKey().substring(0, e.getKey().indexOf('.'));
