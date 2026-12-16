@@ -116,6 +116,34 @@ public final class ConventionTags1201 {
     // ---- tag loading ------------------------------------------------------------------------------------------------------------------------
 
     /**
+     * After a registry's tags are built: every {@code c:} tag whose path is the same under Forge's name ({@code c:ingots/steel} is
+     * {@code forge:ingots/steel}) is also present under {@code forge:}, with the same values (added to a {@code forge:} tag of that name that a run-time
+     * pack still wrote). Code that looks a tag up by its Forge name in the built tags (a unifier reading its config's {@code forge:} names, a
+     * script) finds it, as on 1.20.1. Done on the built values, not as tag references: NeoForge's own {@code c:} tags reference {@code #forge:} ones,
+     * so a reference back would be a cycle. Only while the 1.20.1 hosting is on.
+     */
+    public static <T> int aliasForgeTags(Map<ResourceLocation, java.util.Collection<T>> built) {
+        if (built == null || built.isEmpty()) return 0;
+        int aliased = 0;
+        List<Map.Entry<ResourceLocation, java.util.Collection<T>>> cTags = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, java.util.Collection<T>> e : built.entrySet()) if ("c".equals(e.getKey().getNamespace())) cTags.add(e);
+        for (Map.Entry<ResourceLocation, java.util.Collection<T>> e : cTags) {
+            ResourceLocation forge = ResourceLocation.fromNamespaceAndPath("forge", e.getKey().getPath());
+            if (!e.getKey().equals(map(forge))) continue; // a renamed path (forge:stone is c:stones): no Forge name to give back
+            java.util.Collection<T> own = built.get(forge);
+            if (own == null || own.isEmpty()) {
+                built.put(forge, e.getValue());
+            } else {
+                java.util.LinkedHashSet<T> union = new java.util.LinkedHashSet<>(own);
+                union.addAll(e.getValue());
+                built.put(forge, List.copyOf(union));
+            }
+            aliased++;
+        }
+        return aliased;
+    }
+
+    /**
      * Before a registry's tags are built: the entries of every {@code forge:} tag still present (written at run time, not by a jar the loader
      * translated) are added to its {@code c:} twin, made optional (a missing entry must not fail the twin). Removal entries and a reference to the
      * twin itself are left out (no cycle); the {@code forge:} tag stays as it is. Only while the 1.20.1 hosting is on.
