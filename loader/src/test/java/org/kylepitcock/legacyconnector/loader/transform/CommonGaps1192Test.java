@@ -96,6 +96,26 @@ class CommonGaps1192Test implements Opcodes {
     }
 
     @Test
+    void aRecipeImplementingALayerInterfaceGetsACategory() {
+        String itf = "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/IShapedRecipe";
+        var shim = new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(java.util.Map.of(itf, new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(
+                itf, "java/lang/Object", java.util.List.of("net/minecraft/world/item/crafting/Recipe"), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT)));
+        ClassNode n = cls("test/Shaped", "java/lang/Object", "net/minecraft/world/item/crafting/CraftingRecipe", itf);
+        Mc1201Hierarchy h = new Mc1201Hierarchy().shim(shim).add(n);
+        assertFalse(h.reachesUnknown(n.name));
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource("1.19.2"));
+        assertNotNull(find(n, "category", "()Lnet/minecraft/world/item/crafting/CraftingBookCategory;"));
+    }
+
+    @Test
+    void anOwnedEntityAnswersTheOwnableLevel() {
+        ClassNode n = cls("test/Summon", "net/minecraft/world/entity/monster/Monster", "net/minecraft/world/entity/OwnableEntity");
+        MethodNode level = find(migrate(n), "level", "()Lnet/minecraft/world/level/EntityGetter;");
+        assertNotNull(level);
+        assertEquals("ownerLevel", lastCall(level).name);
+    }
+
+    @Test
     void aFluidsOldCanConvertToSourceAnswersTheLevelForm() {
         ClassNode n = cls("test/Concrete", "net/minecraft/world/level/material/FlowingFluid");
         n.methods.add(method("canConvertToSource", "()Z"));
