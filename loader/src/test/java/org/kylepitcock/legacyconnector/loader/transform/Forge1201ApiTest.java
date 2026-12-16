@@ -408,7 +408,44 @@ class Forge1201ApiTest {
         assertEquals(0, ForgeApiRewrites1201.apply(own));
     }
 
-    private static final String RESULT_DESC = "(Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;)V";
+    /**
+     * A library's event contract interface declares isCanceled/setCanceled, which Forge's Event implemented for every event class: the class gets them
+     * (answered by the helper); a class marked cancelable keeps ICancellableEvent's, and a class without such an interface gets nothing.
+     */
+    @Test
+    void anEventContractInterfaceGetsForgesCancelMethods() {
+        ClassNode contract = new ClassNode();
+        contract.name = "lib/EventContract";
+        contract.superName = "java/lang/Object";
+        contract.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        contract.methods.add(new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "isCanceled", "()Z", null, null));
+        contract.methods.add(new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "setCanceled", "(Z)V", null, null));
+        ClassNode event = new ClassNode();
+        event.name = "lib/LibEvent";
+        event.superName = "net/neoforged/bus/api/Event";
+        event.interfaces.add("lib/EventContract");
+        ClassNode child = new ClassNode();
+        child.name = "lib/CancelableLibEvent";
+        child.superName = "lib/LibEvent";
+        ClassNode plain = new ClassNode();
+        plain.name = "lib/PlainEvent";
+        plain.superName = "net/neoforged/bus/api/Event";
+        Mc1201Hierarchy h = new Mc1201Hierarchy().add(contract).add(event).add(child).add(plain);
+
+        assertEquals(2, ForgeApiRewrites1201.addEventContract(event, h));
+        for (MethodNode m : event.methods) {
+            MethodInsnNode call = null;
+            for (var insn : m.instructions) if (insn instanceof MethodInsnNode c) call = c;
+            assertEquals(ForgeApiRewrites1201.HELPERS, call.owner);
+            assertEquals(m.name.equals("isCanceled") ? "legacyEventIsCanceled" : "legacyEventSetCanceled", call.name);
+            assertEquals("(Ljava/lang/Object;" + m.desc.substring(1), call.desc);
+        }
+        assertEquals(0, ForgeApiRewrites1201.addEventContract(child, h), "the parent's methods answer");
+        assertEquals(0, ForgeApiRewrites1201.addEventContract(plain, h), "no contract");
+        assertEquals(0, ForgeApiRewrites1201.addEventContract(contract, h), "never on the interface");
+    }
+
+    private static final String RESULT_DESC ="(Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;)V";
 
     /** A mod event's own {@code setResult} that calls {@code super.setResult(result)}: NeoForge's Event has no such method, the super call goes to the helper. */
     @Test

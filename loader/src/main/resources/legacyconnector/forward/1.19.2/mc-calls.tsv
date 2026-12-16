@@ -1186,3 +1186,15 @@ net/minecraft/client/OptionInstance	<init>	(Ljava/lang/String;Ljava/util/functio
 net/minecraft/client/OptionInstance	createBoolean	(Ljava/lang/String;Ljava/util/function/Function;Z)Lnet/minecraft/client/OptionInstance;	org/kylepitcock/legacyconnector/v1_19_2/client/OptionTooltips1192	createBoolean	-
 net/minecraft/client/OptionInstance	createBoolean	(Ljava/lang/String;Ljava/util/function/Function;ZLjava/util/function/Consumer;)Lnet/minecraft/client/OptionInstance;	org/kylepitcock/legacyconnector/v1_19_2/client/OptionTooltips1192	createBoolean	-
 net/minecraft/client/OptionInstance	createBoolean	(Ljava/lang/String;Ljava/util/function/Function;Lnet/minecraft/client/OptionInstance$CaptionBasedToString;ZLjava/util/function/Consumer;)Lnet/minecraft/client/OptionInstance;	org/kylepitcock/legacyconnector/v1_19_2/client/OptionTooltips1192	createBoolean	-
+
+# --- ATM8 common gaps
+# 1.18.2 and 1.19.2: isValidBonemealTarget(BlockGetter, pos, state, isClient) (stage B jars pass this stage too)
+net/minecraft/world/level/block/BonemealableBlock	isValidBonemealTarget	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	isValidBonemealTarget	(Lnet/minecraft/world/level/block/BonemealableBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z
+# 1.19.2 callers of the entity getter with a plain consumer (it never stops)
+net/minecraft/world/level/entity/LevelEntityGetter	get	(Lnet/minecraft/world/level/entity/EntityTypeTest;Ljava/util/function/Consumer;)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.abortable@1	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/util/AbortableIterationConsumer;)V
+net/minecraft/world/level/entity/LevelEntityGetter	get	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Consumer;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.abortable@2	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)V
+# the entity-bound seeded sound takes a holder since 1.19.3 (the positional one still has a SoundEvent overload)
+net/minecraft/world/level/Level	playSeededSound	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FFJ)V	=args	0,1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.holder@2,3,4,5,6	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/Holder;Lnet/minecraft/sounds/SoundSource;FFJ)V
+# 1.20 light engine names
+net/minecraft/world/level/lighting/LightEventListener	enableLightSources	(Lnet/minecraft/world/level/ChunkPos;Z)V	=	setLightEnabled
+net/minecraft/world/level/chunk/LightChunkGetter	getChunkForLighting	(II)Lnet/minecraft/world/level/BlockGetter;	=	-	(II)Lnet/minecraft/world/level/chunk/LightChunk;
