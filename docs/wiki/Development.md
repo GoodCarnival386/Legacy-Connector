@@ -817,6 +817,17 @@ What it cannot see (so a clean run is not "the game works"):
   resolve (unknown types count as assignable; an unresolved class in a control-flow merge skips that method).
 - Methods the analyzer skips because of its limits are counted in `methods skipped`; none were skipped in the sets above.
 
+## Link audit (whole pack against the real class path)
+
+`tools/dev/LinkAudit.java` checks a folder of translated jars (the survey's `-Pgap.translated.dir`) against the class path the game runs on, without the game:
+abstract methods left unimplemented (A), members that resolve to nothing (B), lambdas passed where their interface does not fit (C), mixin classes named from outside
+(D), classes found nowhere (E). Run it from the repository root: `java -cp <asm, asm-tree, asm-analysis> tools/dev/LinkAudit.java <platform list> <jar folder> <out folder>`.
+
+- The platform list has one jar or folder per line, and must include `build/classes/java/widened` (the layer's own classes). Without it, the layer's classes show as
+  missing (E) and classes built on them are never checked (A drops).
+- Jars the loader never loads (every mod id is an engine mod of `engine-mods.tsv`, matched by id alone as the loader does) are left out and listed with their reason
+  in `<out>/not-loaded.tsv`. `-Daudit.engineMods=<tsv>` names another list; `-Daudit.engineMods=none` audits every jar.
+
 ## Resource check (rendering smoke test without the game)
 
 `./gradlew checkLegacyMod` (and so `tools/compat/probe.py`) also runs `loader/.../tools/ResourceCheck` on the converted assets of every jar, against the
