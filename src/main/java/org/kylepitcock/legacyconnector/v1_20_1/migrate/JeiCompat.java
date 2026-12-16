@@ -119,6 +119,15 @@ public final class JeiCompat {
     }
 
     /**
+     * {@code IRecipeLookup.get()}: JEI 19's vanilla recipe types list {@code RecipeHolder}s, JEI 15's listed the recipes themselves, and a 1.20.1
+     * plugin casts each element to its recipe class. A 1.20.1 mod never sees a holder (the class did not exist), so each holder is answered as its
+     * recipe; {@link #hideRecipes} and the other calls wrap them again by identity.
+     */
+    public static java.util.stream.Stream<?> lookupStream(mezz.jei.api.recipe.IRecipeLookup<?> lookup) {
+        return lookup.get().map(o -> o instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h ? h.value() : o);
+    }
+
+    /**
      * JEI 15's {@code Constants.RECIPE_GUI_VANILLA}, the recipe background sheet JEI 19 no longer has (its art moved to sprites; the field is gone, so
      * a category read null and JEI refused it, and the categories registered after it never were). LOSS: the sheet held copies of vanilla GUI art,
      * which the layer does not ship; this is a plain panel of the same size, so the category's background regions draw as that panel.

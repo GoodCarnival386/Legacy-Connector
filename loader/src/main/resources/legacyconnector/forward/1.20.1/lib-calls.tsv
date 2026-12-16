@@ -766,6 +766,7 @@ mezz/jei/api/registration/IRecipeRegistration	addRecipes	(Lmezz/jei/api/recipe/R
 mezz/jei/api/recipe/IRecipeManager	addRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/List;)V@native	JeiCompat	addRecipes	(Lmezz/jei/api/recipe/IRecipeManager;Lmezz/jei/api/recipe/RecipeType;Ljava/util/List;)V
 mezz/jei/api/recipe/IRecipeManager	hideRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V@native	JeiCompat	hideRecipes	(Lmezz/jei/api/recipe/IRecipeManager;Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V
 mezz/jei/api/recipe/IRecipeManager	unhideRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V@native	JeiCompat	unhideRecipes	(Lmezz/jei/api/recipe/IRecipeManager;Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V
+mezz/jei/api/recipe/IRecipeLookup	get	()Ljava/util/stream/Stream;@native	JeiCompat	lookupStream	(Lmezz/jei/api/recipe/IRecipeLookup;)Ljava/util/stream/Stream;
 # JEI 19: the crafting category takes one extension that gets the recipe holder (addExtension) and is no longer an IExtendableRecipeCategory; a
 # 1.20.1 plugin's per-recipe factory is adapted (JeiCraftingExtensions). @native: the old interface and method still exist in JEI 19
 mezz/jei/api/recipe/category/extensions/IExtendableRecipeCategory	addCategoryExtension	(Ljava/lang/Class;Ljava/util/function/Function;)V@native	JeiCraftingExtensions	addCategoryExtension	(Ljava/lang/Object;Ljava/lang/Class;Ljava/util/function/Function;)V
