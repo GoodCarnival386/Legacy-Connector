@@ -51,6 +51,23 @@ public final class AbstractGaps1192 {
         return ((HolderSet) set).unwrap().left();
     }
 
+    /**
+     * The configured feature a 1.19.2 tree grower answers as a holder, as the key 1.20.1's grower answers: a registered holder names its key; a direct one is
+     * looked up by value in the running game's registry; null (no tree) when it is in none.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static net.minecraft.resources.ResourceKey featureKey(Holder holder) {
+        if (holder == null) return null;
+        Optional<net.minecraft.resources.ResourceKey> key = (Optional) holder.unwrapKey();
+        if (key.isPresent()) return key.get();
+        RegistryAccess registries = org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registries();
+        if (registries == null) return null;
+        Optional<net.minecraft.core.Registry> registry = (Optional) registries.registry(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE);
+        if (registry.isEmpty()) return null;
+        Optional<net.minecraft.resources.ResourceKey> found = registry.get().getResourceKey(holder.value());
+        return found.orElse(null);
+    }
+
     /** {@code TooltipFlag.isCreative()} (1.19.3) of a mod's own tooltip flag: 1.19.2 tooltips had no creative flag. */
     public static boolean isCreative(Object flag) {
         return false;

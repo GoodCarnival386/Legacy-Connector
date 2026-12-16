@@ -81,6 +81,21 @@ class CommonGaps1192Test implements Opcodes {
     }
 
     @Test
+    void aTreeGrowerOfTheHolderShapeAnswersTheKey() {
+        String grower = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMegaTreeGrower";
+        ClassNode n = cls("test/Rubber", grower);
+        n.methods.add(method("getConfiguredFeature", "(Lnet/minecraft/util/RandomSource;Z)Lnet/minecraft/core/Holder;"));
+        n.methods.add(method("getConfiguredMegaFeature", "(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/core/Holder;"));
+        migrate(n);
+        MethodNode normal = find(n, "getConfiguredFeature", "(Lnet/minecraft/util/RandomSource;Z)Lnet/minecraft/resources/ResourceKey;");
+        MethodNode mega = find(n, "getConfiguredMegaFeature", "(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/resources/ResourceKey;");
+        assertNotNull(normal);
+        assertNotNull(mega);
+        assertEquals(HELPERS, lastCall(normal).owner);
+        assertEquals("featureKey", lastCall(mega).name);
+    }
+
+    @Test
     void aFluidsOldCanConvertToSourceAnswersTheLevelForm() {
         ClassNode n = cls("test/Concrete", "net/minecraft/world/level/material/FlowingFluid");
         n.methods.add(method("canConvertToSource", "()Z"));
