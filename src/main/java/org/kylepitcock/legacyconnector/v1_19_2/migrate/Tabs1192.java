@@ -142,7 +142,11 @@ public final class Tabs1192 {
     private static final java.util.Set<Class<?>> UNLISTABLE = ConcurrentHashMap.newKeySet();
 
     private static Overrides overrides(Class<?> c) {
-        return OVERRIDES.computeIfAbsent(c, k -> new Overrides(find(k, "fillItemCategory", 2), find(k, "allowedIn", 1), find(k, "getCreativeTabs", 0)));
+        return OVERRIDES.computeIfAbsent(c, k -> {
+            Method allowed = find(k, "allowedIn", 1);
+            if (allowed == null) allowed = find(k, "allowdedIn", 1);
+            return new Overrides(find(k, "fillItemCategory", 2), allowed, find(k, "getCreativeTabs", 0));
+        });
     }
 
     /** The method a mod class (not Minecraft's) declares with that name and the old tab signature, nearest first. */
@@ -163,7 +167,7 @@ public final class Tabs1192 {
                 Class<?>[] p = m.getParameterTypes();
                 boolean ok = switch (name) {
                     case "fillItemCategory" -> p[0].getName().equals(TAB) && p[1] == NonNullList.class;
-                    case "allowedIn" -> p[0].getName().equals(TAB) && m.getReturnType() == boolean.class;
+                    case "allowedIn", "allowdedIn" -> p[0].getName().equals(TAB) && m.getReturnType() == boolean.class;
                     default -> Collection.class.isAssignableFrom(m.getReturnType());
                 };
                 if (!ok) continue;
