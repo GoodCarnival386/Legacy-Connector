@@ -562,6 +562,10 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     if (project.findProperty('gap.softlist')) systemProperty 'gap.softlist', project.findProperty('gap.softlist').toString()
     if (project.findProperty('gap.assumeNative')) systemProperty 'gap.assumeNative', project.findProperty('gap.assumeNative').toString()
     if (project.findProperty('gap.limit')) systemProperty 'gap.limit', project.findProperty('gap.limit').toString()
+    // -Pgap.nativeMods=<jars or folders>: the native 1.21.1 mods installed beside the set; a 1.20.1 library is left out only when its native build is among them
+    // (otherwise it is translated as the fallback its callers link against, as in the game); -Pgap.keepNativeLibs=true keeps every library
+    if (project.findProperty('gap.nativeMods')) systemProperty 'gap.nativeMods', project.findProperty('gap.nativeMods').toString()
+    if (project.findProperty('gap.keepNativeLibs')) systemProperty 'gap.keepNativeLibs', project.findProperty('gap.keepNativeLibs').toString()
     if (project.findProperty('gap.translated.dir')) systemProperty 'gap.translated.dir', project.findProperty('gap.translated.dir').toString()
     maxHeapSize = '3g'
     argumentProviders.add({
