@@ -296,6 +296,43 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESPECIAL, find(bridge, block, "getCloneItemStack").getOpcode());
     }
 
+    /**
+     * A mod block's old {@code getBeaconColorMultiplier} (floats) gets the 1.21.1 method (an ARGB Integer) that calls it; its super call answers the
+     * default (no tint) without going through the bridge again; another class's call of the old method reaches the block through the new one.
+     */
+    @Test
+    void beaconColorOverrideIsBridgedAndItsSuperCallAnswersTheDefault() {
+        String block = "net/minecraft/world/level/block/Block";
+        String old = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)[F";
+        ClassNode node = cls("test/GlassBlock", block);
+        MethodNode color = method(node, ACC_PUBLIC, "getBeaconColorMultiplier", old);
+        color.instructions.add(new VarInsnNode(ALOAD, 0));
+        color.instructions.add(new VarInsnNode(ALOAD, 1));
+        color.instructions.add(new VarInsnNode(ALOAD, 2));
+        color.instructions.add(new VarInsnNode(ALOAD, 3));
+        color.instructions.add(new VarInsnNode(ALOAD, 4));
+        color.instructions.add(new MethodInsnNode(INVOKESPECIAL, block, "getBeaconColorMultiplier", old, false));
+        color.instructions.add(new InsnNode(ARETURN));
+        ClassNode user = cls("test/Beam", "java/lang/Object");
+        MethodNode ask = method(user, ACC_PUBLIC | ACC_STATIC, "ask", "(L" + block + ";)[F");
+        ask.instructions.add(new VarInsnNode(ALOAD, 0));
+        ask.instructions.add(new InsnNode(ACONST_NULL));
+        ask.instructions.add(new InsnNode(ACONST_NULL));
+        ask.instructions.add(new InsnNode(ACONST_NULL));
+        ask.instructions.add(new InsnNode(ACONST_NULL));
+        ask.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, block, "getBeaconColorMultiplier", old, false));
+        ask.instructions.add(new InsnNode(ARETURN));
+
+        apply(node);
+        apply(user);
+
+        MethodNode bridge = findDeclared(node, "getBeaconColorMultiplier", old.substring(0, old.length() - 2) + "Ljava/lang/Integer;");
+        assertEquals(INVOKESTATIC, find(bridge, MIGRATE + "RemovedCalls1201", "beaconColorInt").getOpcode());
+        assertNull(find(color, block, "getBeaconColorMultiplier"), "the super call does not reach the bridge");
+        assertEquals(INVOKESTATIC, find(color, MIGRATE + "RemovedCalls1201", "superBeaconColorMultiplier").getOpcode());
+        assertEquals(INVOKESTATIC, find(ask, MIGRATE + "RemovedCalls1201", "getBeaconColorMultiplier").getOpcode());
+    }
+
     @Test
     void adaptsLegacyHolderSetFactoryLambdaWithoutReplacingItsCallback() {
         String owner = "test/Registry";
