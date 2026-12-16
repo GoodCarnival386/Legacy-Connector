@@ -38,7 +38,19 @@ final class Mixin1201 {
 
     /** Totals for the report line. */
     /** An invoker re-declared with {@code newDesc}; {@code from[j]} is the old parameter that new parameter j gets. */
-    record Reshaped(String newDesc, int[] from) {}
+    record Reshaped(String newDesc, int[] from, String[] supply) {
+        Reshaped(String newDesc, int[] from) {
+            this(newDesc, from, new String[from.length]);
+        }
+    }
+
+    /**
+     * A new parameter of a reshaped invoker that no old parameter carries, and the static helper that supplies it ("owner.name"): the 1.19.2
+     * {@code addQuads(context, builder, ModelBakery, sprites, state, location)} of a geometry became {@code addQuads(context, builder, ModelBaker, sprites,
+     * state)}, and the invoker is called from the mod's own addQuads, inside the bake whose baker {@code Bakery1192} holds.
+     */
+    static final Map<String, String> INVOKER_SUPPLIERS = Map.of(
+            "net/minecraft/client/resources/model/ModelBaker", "org/kylepitcock/legacyconnector/v1_19_2/client/model/Bakery1192.baker");
 
     static final class Stats {
         int mixinClasses;
@@ -456,12 +468,21 @@ final class Mixin1201 {
         if (name == null) name = invokerTargetName(m.name);
         if (name == null || name.startsWith("<")) return false;
         for (Mc1201Tables.Bridge b : tables.bridges) {
-            if (!b.oldName().equals(name) || !b.oldDesc().equals(m.desc) || !b.newName().equals(name) || b.ret() != null) continue;
+            if (!b.oldName().equals(name) || !b.oldDesc().equals(m.desc) || !b.newName().equals(name)) continue;
+            // a bridge row with a result adapter, or one that calls the old method through an interface (self:/mark:), reshapes only by type below
+            boolean typed = b.ret() != null && (b.ret().startsWith("self:") || b.ret().startsWith("mark:"));
+            if (b.ret() != null && !typed) continue;
             if (!target.equals(b.owner()) && !h.isSubclassOf(target, b.owner())) continue;
             if (!Type.getReturnType(b.oldDesc()).equals(Type.getReturnType(b.newDesc()))) continue;
-            int[] from = positionalMap(b, Type.getArgumentTypes(b.oldDesc()), Type.getArgumentTypes(b.newDesc()));
-            if (from == null) continue;
-            st.reshapedInvokers.put(mixinClass + "." + m.name + m.desc, new Reshaped(b.newDesc(), from));
+            Type[] oldArgs = Type.getArgumentTypes(b.oldDesc()), newArgs = Type.getArgumentTypes(b.newDesc());
+            int[] from = typed ? null : positionalMap(b, oldArgs, newArgs);
+            String[] supply = new String[newArgs.length];
+            if (from == null && !typed) continue;
+            if (from == null) {
+                from = typeMap(oldArgs, newArgs, supply);
+                if (from == null) continue;
+            }
+            st.reshapedInvokers.put(mixinClass + "." + m.name + m.desc, new Reshaped(b.newDesc(), from, supply));
             m.desc = b.newDesc();
             m.signature = null;
             m.parameters = null;
@@ -470,6 +491,30 @@ final class Mixin1201 {
             return true;
         }
         return false;
+    }
+
+    /**
+     * For each new parameter the first unused old parameter of the same type, in order; a new parameter none carries is supplied by its
+     * {@link #INVOKER_SUPPLIERS} helper ({@code -1} in the map, the helper in {@code supply}), else null. Old parameters left over are dropped.
+     */
+    static int[] typeMap(Type[] oldArgs, Type[] newArgs, String[] supply) {
+        int[] from = new int[newArgs.length];
+        boolean[] used = new boolean[oldArgs.length];
+        for (int j = 0; j < newArgs.length; j++) {
+            from[j] = -1;
+            for (int i = 0; i < oldArgs.length; i++) {
+                if (!used[i] && oldArgs[i].equals(newArgs[j])) {
+                    from[j] = i;
+                    used[i] = true;
+                    break;
+                }
+            }
+            if (from[j] >= 0) continue;
+            if (newArgs[j].getSort() != Type.OBJECT) return null;
+            supply[j] = INVOKER_SUPPLIERS.get(newArgs[j].getInternalName());
+            if (supply[j] == null) return null;
+        }
+        return from;
     }
 
     /**
@@ -885,7 +930,19 @@ final class Mixin1201 {
                     int slot = 1;
                     for (int i = 0; i < oldArgs.length; i++) { slots[i] = slot; slot += oldArgs[i].getSize(); }
                     b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
-                    for (int j : r.from()) b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[j].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[j]));
+                    Type[] newArgs = Type.getArgumentTypes(r.newDesc());
+                    for (int k = 0; k < r.from().length; k++) {
+                        int j = r.from()[k];
+                        if (j >= 0) {
+                            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[j].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[j]));
+                            continue;
+                        }
+                        // a new parameter no old one carries: its supplier (Bakery1192.baker for the baker of the bake in progress)
+                        String helper = r.supply()[k];
+                        int dot = helper.lastIndexOf('.');
+                        b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helper.substring(0, dot),
+                                helper.substring(dot + 1), "()" + newArgs[k].getDescriptor(), false));
+                    }
                     b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEINTERFACE, mi.owner, mi.name, r.newDesc(), true));
                     b.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(mi.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
                     b.maxStack = slot + 1;
