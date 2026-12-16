@@ -723,6 +723,8 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "name", id.toString());
             EnumBind.set(declared, "fallback", (java.util.function.Supplier<net.minecraft.world.item.ItemDisplayContext>) () -> parent);
+            // Forge 1.20.1 listed a created context under its id (model transforms and data name it): the legacy registry lists it too
+            legacyconnector.v1_20_1.net.minecraftforge.registries.DisplayContextRegistry1201.created(declared);
             return declared;
         }
         return EnumBind.undeclared(net.minecraft.world.item.ItemDisplayContext.class, name, parent != null ? parent : net.minecraft.world.item.ItemDisplayContext.NONE);
