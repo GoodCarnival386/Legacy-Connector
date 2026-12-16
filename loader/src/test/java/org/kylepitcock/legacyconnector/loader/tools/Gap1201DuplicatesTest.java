@@ -123,5 +123,7 @@ class Gap1201DuplicatesTest {
         assertTrue(Gap1201.dataProvider("tc/data/TagProvider", supers::get));
         assertTrue(Gap1201.dataProvider("tc/data/TagProvider$Builder", supers::get), "nested in a data generator");
         assertFalse(Gap1201.dataProvider("tc/block/Anvil", supers::get));
+        assertTrue(Gap1201.dataProvider("tc/data/Lang", java.util.Map.of("tc/data/Lang", List.of("net/minecraftforge/common/data/LanguageProvider"))::get),
+                "a Forge 1.20.1 data generator as the jar names it");
     }
 }

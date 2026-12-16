@@ -720,6 +720,8 @@ public final class Gap1201 {
     private void run(List<Path> mods, Path report) throws IOException {
         mods = dropEngineMods(mods);
         mods = dropOlderDuplicates(mods);
+        // the class headers of the jars as written: the translator empties data generators and drops their interfaces, so whether a class is one is read here
+        originalSupers = classHeaders(mods);
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
         chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
@@ -1132,9 +1134,42 @@ public final class Gap1201 {
         }
     }
 
-    /** A data generator: a class whose supertypes reach {@code net/minecraft/data/DataProvider}, or one nested in such a class. */
+    /** Direct supertypes of every class of the surveyed jars as written (before translation). */
+    private Map<String, List<String>> originalSupers = Map.of();
+
+    /** The direct supertypes of the classes of the jars, read from the class headers only (in parallel). */
+    static Map<String, List<String>> classHeaders(List<Path> jars) {
+        Map<String, List<String>> out = new java.util.concurrent.ConcurrentHashMap<>();
+        jars.parallelStream().forEach(j -> {
+            try (ZipFile zip = new ZipFile(j.toFile())) {
+                for (var en = zip.entries(); en.hasMoreElements(); ) {
+                    ZipEntry e = en.nextElement();
+                    if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+                    try {
+                        ClassReader r = new ClassReader(zip.getInputStream(e).readAllBytes());
+                        List<String> sup = new ArrayList<>();
+                        if (r.getSuperName() != null) sup.add(r.getSuperName());
+                        sup.addAll(List.of(r.getInterfaces()));
+                        out.putIfAbsent(r.getClassName(), sup);
+                    } catch (RuntimeException | IOException ignored) {
+                        // unreadable entry
+                    }
+                }
+            } catch (IOException ignored) {
+                // unreadable jar
+            }
+        });
+        return out;
+    }
+
+    /**
+     * A data generator: a class whose supertypes reach {@code net/minecraft/data/DataProvider}, or one nested in such a class. The jars' classes are
+     * judged as written (the translator turns data generators into shells without their interfaces), Minecraft's through the target index.
+     */
     private boolean dataProvider(String name, Map<String, Cls> own) {
         return dataProvider(name, c -> {
+            List<String> orig = originalSupers.get(c);
+            if (orig != null) return orig;
             Cls k = own.get(c);
             if (k == null) k = target.get(c);
             if (k == null) return null;
@@ -1152,7 +1187,9 @@ public final class Gap1201 {
             while (!todo.isEmpty() && seen.size() < 64) {
                 String c = todo.poll();
                 if (c == null || !seen.add(c)) continue;
-                if (c.equals("net/minecraft/data/DataProvider")) return true;
+                // Forge 1.20.1's own data generators (a jar as written names them, the target index holds only their NeoForge successors)
+                if (c.equals("net/minecraft/data/DataProvider") || c.startsWith("net/minecraftforge/common/data/") || c.startsWith("net/minecraftforge/client/model/generators/"))
+                    return true;
                 List<String> sup = supersOf.apply(c);
                 if (sup != null) todo.addAll(sup);
             }
