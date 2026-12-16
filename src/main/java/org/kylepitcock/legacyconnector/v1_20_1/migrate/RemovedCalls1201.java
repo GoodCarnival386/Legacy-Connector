@@ -404,6 +404,104 @@ public final class RemovedCalls1201 {
         return net.minecraft.advancements.critereon.MobEffectsPredicate.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
     }
 
+    // ---- batch 4: members inherited by mod classes, accessor fields ----------------------------------------------------------------------------
+
+    /** {@code CrossbowItem.getChargedProjectiles(stack)} (1.20.1, static): the charged projectiles component's items. */
+    public static java.util.List<ItemStack> getChargedProjectiles(ItemStack crossbow) {
+        var charged = crossbow.get(DataComponents.CHARGED_PROJECTILES);
+        return charged == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(charged.getItems());
+    }
+
+    /** {@code CrossbowItem.getShootingPower(stack)} (1.20.1, static): 1.6 with a firework charged, else 3.15. */
+    public static float getShootingPower(ItemStack crossbow) {
+        var charged = crossbow.get(DataComponents.CHARGED_PROJECTILES);
+        return charged != null && charged.contains(net.minecraft.world.item.Items.FIREWORK_ROCKET) ? 1.6F : 3.15F;
+    }
+
+    /** {@code CrossbowItem.onCrossbowShot(level, shooter, stack)} (1.20.1, static): the shot trigger and statistic, then the crossbow is unloaded. */
+    public static void onCrossbowShot(Level level, LivingEntity shooter, ItemStack crossbow) {
+        if (shooter instanceof ServerPlayer player) {
+            if (!level.isClientSide) net.minecraft.advancements.CriteriaTriggers.SHOT_CROSSBOW.trigger(player, crossbow);
+            player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(crossbow.getItem()));
+        }
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, net.minecraft.world.item.component.ChargedProjectiles.EMPTY);
+    }
+
+    /** {@code AbstractFurnaceMenu.getBurnProgress()} answered the arrow's width in pixels (0-24); 1.21.1 answers the fraction. Same integer formula. */
+    public static int getBurnProgress(net.minecraft.world.inventory.AbstractFurnaceMenu menu) {
+        int progress = menu.data.get(2), total = menu.data.get(3);
+        return total != 0 && progress != 0 ? progress * 24 / total : 0;
+    }
+
+    /** {@code AbstractFurnaceMenu.getLitProgress()} answered the flame's height in pixels (0-13); 1.21.1 answers the fraction. Same integer formula. */
+    public static int getLitProgress(net.minecraft.world.inventory.AbstractFurnaceMenu menu) {
+        int total = menu.data.get(1);
+        if (total == 0) total = 200;
+        return menu.data.get(0) * 13 / total;
+    }
+
+    /** {@code WorldGenRegion.firstPos} (1.20.1 field): the lowest chunk of the region's cache. */
+    public static net.minecraft.world.level.ChunkPos worldGenFirstPos(net.minecraft.server.level.WorldGenRegion region) {
+        return new net.minecraft.world.level.ChunkPos(region.cache.minX, region.cache.minZ);
+    }
+
+    /** {@code WorldGenRegion.size} (1.20.1 field): the region's width in chunks. */
+    public static int worldGenSize(net.minecraft.server.level.WorldGenRegion region) {
+        return region.cache.sizeX;
+    }
+
+    /** A duration set before the effect (1.20.1 kept two fields; 1.21.1 keeps one list of effect entries). */
+    private static final java.util.Map<net.minecraft.world.entity.animal.MushroomCow, Integer> PENDING_STEW_DURATION =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code MushroomCow.effect} (1.20.1 field): the effect of its stew, the first of the 1.21.1 list; null for none. */
+    public static MobEffect mushroomEffect(net.minecraft.world.entity.animal.MushroomCow cow) {
+        var e = cow.stewEffects;
+        return e == null || e.effects().isEmpty() ? null : e.effects().get(0).effect().value();
+    }
+
+    /** {@code MushroomCow.effectDuration} (1.20.1 field). */
+    public static int mushroomEffectDuration(net.minecraft.world.entity.animal.MushroomCow cow) {
+        var e = cow.stewEffects;
+        if (e == null || e.effects().isEmpty()) return PENDING_STEW_DURATION.getOrDefault(cow, 0);
+        return e.effects().get(0).duration();
+    }
+
+    /** Writes {@code MushroomCow.effect}: the stew has this one effect, with the duration set before (null: no stew effect). */
+    public static void setMushroomEffect(net.minecraft.world.entity.animal.MushroomCow cow, MobEffect effect) {
+        if (effect == null) {
+            cow.stewEffects = null;
+            return;
+        }
+        int duration = mushroomEffectDuration(cow);
+        PENDING_STEW_DURATION.remove(cow);
+        cow.stewEffects = new net.minecraft.world.item.component.SuspiciousStewEffects(
+                java.util.List.of(new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(HolderCompat.holder(effect), duration)));
+    }
+
+    /** Writes {@code MushroomCow.effectDuration}: the duration of the stew's effect, kept for the effect set next when there is none yet. */
+    public static void setMushroomEffectDuration(net.minecraft.world.entity.animal.MushroomCow cow, int duration) {
+        var e = cow.stewEffects;
+        if (e == null || e.effects().isEmpty()) {
+            PENDING_STEW_DURATION.put(cow, duration);
+            return;
+        }
+        cow.stewEffects = new net.minecraft.world.item.component.SuspiciousStewEffects(
+                java.util.List.of(new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(e.effects().get(0).effect(), duration)));
+    }
+
+    /** {@code BlockBehaviour.Properties.offsetFunction} (1.20.1: optional; 1.21.1: null for none). */
+    public static java.util.Optional<net.minecraft.world.level.block.state.BlockBehaviour.OffsetFunction> offsetFunction(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        return java.util.Optional.ofNullable(properties.offsetFunction);
+    }
+
+    /** Writes {@code BlockBehaviour.Properties.offsetFunction}. */
+    public static void setOffsetFunction(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties,
+            java.util.Optional<net.minecraft.world.level.block.state.BlockBehaviour.OffsetFunction> function) {
+        properties.offsetFunction = function == null ? null : function.orElse(null);
+    }
+
     // ---- events ----------------------------------------------------------------------------------------------------------------------------------
 
     /** {@code new LeftClickBlock(Player, BlockPos, Direction)}: the 1.20.1 event was the start of a click. */
