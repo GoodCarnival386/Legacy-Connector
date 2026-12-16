@@ -119,6 +119,25 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * A mixin's bridge runs the mixin's own old method, not a subclass's override. A mixin adding the four-float {@code renderToBuffer} to a game model
+     * gets the bridge; a mod model extending that game model has its {@code super} call rewritten to the 1.21.1 form, which reaches the bridge. A virtual
+     * call there went back into the subclass's override: StackOverflowError drawing armor.
+     */
+    @Test
+    void aMixinsBridgeCallsTheMixinsOwnOldMethodNotASubclassOverride() {
+        String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V";
+        ClassNode node = cls("test/mixin/AnimatedModelMixin", "net/minecraft/client/model/Model");
+        node.invisibleAnnotations = new java.util.ArrayList<>(java.util.List.of(new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;")));
+        method(node, ACC_PUBLIC, "renderToBuffer", old).instructions.add(new InsnNode(RETURN));
+
+        apply(node);
+
+        MethodNode bridge = findDeclared(node, "renderToBuffer", "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V");
+        assertNotNull(bridge);
+        assertEquals(INVOKESPECIAL, find(bridge, node.name, "renderToBuffer").getOpcode());
+    }
+
+    /**
      * A mod recipe interface gives {@code getResultItem(RegistryAccess)} a default body; its classes only inherit it. The interface gets the 1.21.1-shaped
      * default calling the old one through {@code INVOKEINTERFACE} (callers of the 1.21.1 method hit AbstractMethodError before), and the class gets nothing.
      */

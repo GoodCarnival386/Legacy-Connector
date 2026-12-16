@@ -2206,7 +2206,11 @@ public final class Mc1201Migration {
         }
         boolean priv = (old.access & Opcodes.ACC_PRIVATE) != 0;
         boolean isInterface = (node.access & Opcodes.ACC_INTERFACE) != 0;
-        int invoke = priv ? Opcodes.INVOKESPECIAL : (isInterface ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL);
+        // A mixin's bridge is merged into a game class, and a mod subclass of that game class calls super in the 1.21.1 form (the in-place @special
+        // rows): a virtual call back to the old method would land in the subclass's own override again (StackOverflowError). The bridge runs the
+        // mixin's own method there, as the subclass's super call did on 1.20.1. A mod class's bridge stays virtual: its subclasses' super calls keep
+        // the old form, and dispatch must reach the most-derived legacy override.
+        int invoke = priv || !isInterface && isMixinClass(node) ? Opcodes.INVOKESPECIAL : (isInterface ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL);
         il.add(new MethodInsnNode(invoke, node.name, b.oldName(), b.oldDesc(), isInterface));
         Type oldRet = Type.getReturnType(b.oldDesc());
         Type newRet = Type.getReturnType(b.newDesc());
