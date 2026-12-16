@@ -523,6 +523,8 @@ net/minecraft/world/inventory/RecipeCraftingHolder	getRecipeUsed	()Lnet/minecraf
 net/minecraft/world/entity/item/ItemEntity	setThrower	(Ljava/util/UUID;)V	RoundCompat	setThrower	-
 net/minecraft/world/level/block/state/properties/BlockSetType	<init>	(Ljava/lang/String;ZLnet/minecraft/world/level/block/SoundType;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;)V	RoundCompat	newBlockSetType	-
 net/minecraft/world/entity/decoration/PaintingVariant	<init>	(II)V	RoundCompat	newPaintingVariant	-
+net/minecraft/world/entity/decoration/PaintingVariant	getWidth	()I	RoundCompat	paintingWidth	-
+net/minecraft/world/entity/decoration/PaintingVariant	getHeight	()I	RoundCompat	paintingHeight	-
 net/minecraft/world/level/block/entity/BannerPattern	<init>	(Ljava/lang/String;)V	RoundCompat	newBannerPattern	-
 net/minecraft/world/item/Rarity	create	(Ljava/lang/String;Lnet/minecraft/ChatFormatting;)Lnet/minecraft/world/item/Rarity;	RoundCompat	createRarity	-
 net/minecraft/world/item/Rarity	name	()Ljava/lang/String;	RoundCompat	rarityName	-
@@ -1887,3 +1889,10 @@ net/minecraft/advancements/critereon/FilledBucketTrigger$TriggerInstance	filledB
 net/minecraft/advancements/critereon/FishingRodHookedTrigger$TriggerInstance	fishedItem	(Lnet/minecraft/advancements/critereon/ItemPredicate;Lnet/minecraft/advancements/critereon/EntityPredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;)Lnet/minecraft/advancements/critereon/FishingRodHookedTrigger$TriggerInstance;	Round6Compat	fishedItem	-
 # a mod building the tab contents event over its own entry map (NeoForge 1.21.1 takes a parent and a search set; the map is filled back after the post)
 net/neoforged/neoforge/event/BuildCreativeModeTabContentsEvent	<init>	(Lnet/minecraft/world/item/CreativeModeTab;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;Lnet/neoforged/neoforge/common/util/MutableHashedLinkedMap;)V	TabContentsEvents	newEvent	(Lnet/minecraft/world/item/CreativeModeTab;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;Lnet/neoforged/neoforge/common/util/MutableHashedLinkedMap;)Lnet/neoforged/neoforge/event/BuildCreativeModeTabContentsEvent;
+# Forge 1.20.1 shared tags were forge:x; NeoForge's (and the jar data the loader moved) are c:x. A tag key built in code under forge: names the c: tag
+net/minecraft/tags/TagKey	create	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;	ConventionTags1201	create	-
+net/minecraft/tags/ItemTags	create	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;	ConventionTags1201	itemTag	-
+net/minecraft/tags/BlockTags	create	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;	ConventionTags1201	blockTag	-
+net/minecraft/tags/FluidTags	create	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;	ConventionTags1201	fluidTag	-
+net/minecraft/tags/TagKey	codec	(Lnet/minecraft/resources/ResourceKey;)Lcom/mojang/serialization/Codec;	ConventionTags1201	codec	-
+net/minecraft/tags/TagKey	hashedCodec	(Lnet/minecraft/resources/ResourceKey;)Lcom/mojang/serialization/Codec;	ConventionTags1201	hashedCodec	-

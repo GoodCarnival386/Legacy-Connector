@@ -236,7 +236,8 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
 
         @Override
         public TagKey<V> createTagKey(ResourceLocation location) {
-            return TagKey.create(key, location);
+            // forge:x names the c:x tag the loader moved the data to
+            return TagKey.create(key, org.kylepitcock.legacyconnector.v1_20_1.migrate.ConventionTags1201.map(location));
         }
 
         @Override

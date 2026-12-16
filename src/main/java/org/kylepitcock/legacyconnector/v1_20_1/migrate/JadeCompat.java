@@ -223,6 +223,26 @@ public final class JadeCompat {
     }
 
     /**
+     * Jade 11's {@code JadeBeforeRenderCallback.beforeRender(tooltip, rect, graphics, accessor, colorSetting)} is Jade 15's
+     * {@code beforeRender(box, tooltipRect, graphics, accessor)} (lib-lambdas.tsv, lib-bridges.tsv): the tooltip is the box's, the rectangle the
+     * tooltip rectangle's own, and the colour setting a fresh {@link JadeColorSetting1201} with the current theme (see there for what is lost).
+     */
+    public static net.minecraft.client.renderer.Rect2i tooltipRect(snownee.jade.api.ui.TooltipRect rect) {
+        return rect == null ? null : rect.rect;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static JadeColorSetting1201 colorSetting(snownee.jade.api.ui.IBoxElement box) {
+        JadeColorSetting1201 setting = new JadeColorSetting1201();
+        try {
+            setting.theme.setValue(snownee.jade.api.config.IWailaConfig.get().getOverlay().getTheme());
+        } catch (RuntimeException | LinkageError e) {
+            // no config yet: the theme stays empty
+        }
+        return setting;
+    }
+
+    /**
      * Jade 11's {@code new SimpleToolHandler(name, blockTag, tools...)}: Jade 15 builds it with {@code create(uid, tools)} and tells the effective
      * tool from the tools themselves ({@code isCorrectToolForDrops}). The uid is the name in the registering mod's namespace (a name with a namespace
      * keeps it). LOSS: the block tag, which Jade 11 tested first, is not consulted.

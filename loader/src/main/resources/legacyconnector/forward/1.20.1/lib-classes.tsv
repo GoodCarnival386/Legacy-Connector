@@ -916,3 +916,5 @@ thedarkcolour/kotlinforforge/forge/ObjectHolderDelegate	org/kylepitcock/legacyco
 me/jellysquid/mods/sodium/client/render/chunk/map/ChunkTrackerHolder	net/caffeinemc/mods/sodium/client/render/chunk/map/ChunkTrackerHolder
 me/jellysquid/mods/sodium/client/render/chunk/map/ChunkTracker	net/caffeinemc/mods/sodium/client/render/chunk/map/ChunkTracker
 me/jellysquid/mods/sodium/client/render/chunk/map/ChunkStatus	net/caffeinemc/mods/sodium/client/render/chunk/map/ChunkStatus
+# Jade 11 -> 15: the before-render callback lost its colour setting parameter; the class is a layer stand-in (JadeColorSetting1201)
+snownee/jade/api/callback/JadeBeforeRenderCallback$ColorSetting	org/kylepitcock/legacyconnector/v1_20_1/migrate/JadeColorSetting1201

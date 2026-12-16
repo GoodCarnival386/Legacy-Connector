@@ -81,8 +81,6 @@ net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	neighborChan
 net/minecraft/network/syncher/EntityDataAccessor	getId	()I	id
 net/minecraft/network/syncher/EntityDataAccessor	getSerializer	*	serializer
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	noParticlesOnBreak	*	noTerrainParticles
-net/minecraft/world/entity/decoration/PaintingVariant	getWidth	*	width
-net/minecraft/world/entity/decoration/PaintingVariant	getHeight	*	height
 net/minecraft/world/level/storage/ServerLevelData	getAllowCommands	*	isAllowCommands
 net/minecraft/world/entity/Entity	getPortalWaitTime	*	getDimensionChangingDelay
 net/minecraft/world/level/block/entity/JukeboxBlockEntity	getFirstItem	*	getTheItem

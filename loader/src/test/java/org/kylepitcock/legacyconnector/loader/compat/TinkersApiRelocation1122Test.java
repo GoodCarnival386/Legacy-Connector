@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.kylepitcock.legacyconnector.loader.LegacyApiLibraries1122;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
 import org.kylepitcock.legacyconnector.loader.LegacyModDecl;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
@@ -29,8 +28,7 @@ class TinkersApiRelocation1122Test {
     }
 
     @Test
-    void servesTheOriginalJarInPlaceWhenModernFoundryIsInstalled(@TempDir Path mods) throws IOException {
-        LegacyApiLibraries1122.clearInPlace();
+    void movesTheOriginalJarToTheApiFolderWhenModernFoundryIsInstalled(@TempDir Path mods) throws IOException {
         LegacyJar tinkers = jar(mods.resolve("TConstruct-1.12.2.jar"), "tconstruct", LegacyVersion.V1_12_2);
         LegacyJar other = jar(mods.resolve("Other.jar"), "other", LegacyVersion.V1_12_2);
         List<LegacyJar> legacy = new ArrayList<>(List.of(tinkers, other));
@@ -38,11 +36,8 @@ class TinkersApiRelocation1122Test {
         TinkersApiRelocation1122.apply(mods, legacy, Set.of("modernfoundry"));
 
         assertEquals(List.of(other), legacy);
-        // the pack's files stay as they are: the jar serves as the API library from where it is
-        assertTrue(Files.exists(mods.resolve("TConstruct-1.12.2.jar")));
-        assertFalse(Files.exists(mods.resolve("1.12.2/api")));
-        assertTrue(LegacyApiLibraries1122.holdsInPlace("tconstruct"));
-        LegacyApiLibraries1122.clearInPlace();
+        assertTrue(Files.exists(mods.resolve("1.12.2/api/TConstruct-1.12.2.jar")));
+        assertFalse(Files.exists(mods.resolve("TConstruct-1.12.2.jar")));
     }
 
     @Test
@@ -103,8 +98,7 @@ class TinkersApiRelocation1122Test {
     }
 
     @Test
-    void servesTheOldMantleToo_whenAModernMantleAndTinkersAreInstalled(@TempDir Path mods) throws IOException {
-        LegacyApiLibraries1122.clearInPlace();
+    void movesTheOldMantleToo_whenAModernMantleAndTinkersAreInstalled(@TempDir Path mods) throws IOException {
         LegacyJar tinkers = jar(mods.resolve("TConstruct-1.12.2.jar"), "tconstruct", LegacyVersion.V1_12_2);
         LegacyJar mantle = jar(mods.resolve("Mantle-1.12.jar"), "mantle", LegacyVersion.V1_12_2);
         LegacyJar mantleOld = jar(mods.resolve("Mantle-1.7.10.jar"), "mantle", LegacyVersion.V1_7_10);
@@ -113,9 +107,7 @@ class TinkersApiRelocation1122Test {
         TinkersApiRelocation1122.apply(mods, legacy, Set.of("tconstruct", "mantle"));
 
         assertEquals(List.of(mantleOld), legacy);
-        assertTrue(Files.exists(mods.resolve("Mantle-1.12.jar")));
-        assertTrue(LegacyApiLibraries1122.holdsInPlace("mantle-1.12"));
+        assertTrue(Files.exists(mods.resolve("1.12.2/api/Mantle-1.12.jar")));
         assertTrue(Files.exists(mods.resolve("Mantle-1.7.10.jar")));
-        LegacyApiLibraries1122.clearInPlace();
     }
 }

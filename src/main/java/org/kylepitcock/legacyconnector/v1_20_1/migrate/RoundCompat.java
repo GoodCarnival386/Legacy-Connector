@@ -341,7 +341,26 @@ public final class RoundCompat {
      */
     public static net.minecraft.world.entity.decoration.PaintingVariant newPaintingVariant(int width, int height) {
         ResourceLocation id = legacyconnector.v1_20_1.ForgeApi1201.supplyingId(net.minecraft.core.registries.Registries.PAINTING_VARIANT);
-        return new net.minecraft.world.entity.decoration.PaintingVariant(width, height, id != null ? id : ResourceLocation.withDefaultNamespace("kebab"));
+        return new net.minecraft.world.entity.decoration.PaintingVariant(paintingBlocks(width), paintingBlocks(height),
+                id != null ? id : ResourceLocation.withDefaultNamespace("kebab"));
+    }
+
+    /**
+     * Until 1.20.4 a painting's size was in pixels (a 2x1 painting was 32 x 16); 1.21.1 counts blocks (1 to 16, checked when the variant is written as
+     * data, which failed for every mod painting). A size that is no whole number of blocks rounds up.
+     */
+    static int paintingBlocks(int pixels) {
+        return Math.max(1, Math.min(16, (pixels + 15) / 16));
+    }
+
+    /** {@code PaintingVariant.getWidth()}: in pixels, as the legacy renderer and placement code computed with it. */
+    public static int paintingWidth(net.minecraft.world.entity.decoration.PaintingVariant variant) {
+        return variant.width() * 16;
+    }
+
+    /** {@code PaintingVariant.getHeight()}: in pixels. */
+    public static int paintingHeight(net.minecraft.world.entity.decoration.PaintingVariant variant) {
+        return variant.height() * 16;
     }
 
     /** {@code new BannerPattern(hashname)}: the asset id is the hash name in the layer's namespace. */

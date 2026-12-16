@@ -101,3 +101,5 @@ net/minecraft/server/packs/AbstractPackResources	org/kylepitcock/legacyconnector
 net/neoforged/neoforge/common/crafting/MultiItemValue	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMultiItemValue1192	hand
 # 1.19.3: an option's tooltip is a TooltipSupplier; 1.19.2's TooltipSupplierFactory was a Function<Minecraft, TooltipSupplier> (v1_19_2/client/OptionTooltips1192)
 net/minecraft/client/OptionInstance$TooltipSupplierFactory	java/util/function/Function	hand
+# --- ATM8 common gaps: 1.19.2 GameEvent.Message (gone in 1.19.4), the argument of a 1.19.2 listener's handleGameEvent
+net/minecraft/world/level/gameevent/GameEvent$Message	org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192	hand
