@@ -1898,3 +1898,7 @@ net/minecraft/tags/TagKey	codec	(Lnet/minecraft/resources/ResourceKey;)Lcom/moja
 net/minecraft/tags/TagKey	hashedCodec	(Lnet/minecraft/resources/ResourceKey;)Lcom/mojang/serialization/Codec;	ConventionTags1201	hashedCodec	-
 # 1.20.1's cacheAndQueueDependencies: a model location becomes a top-level model (ldlib's renderer model at the old loadModel hook)
 net/minecraft/client/resources/model/ModelBakery	cacheAndQueueDependencies	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelBakeryCompat	cacheAndQueueDependencies	-
+net/neoforged/neoforge/common/CommonHooks	onLivingAttack	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)Z	DamageHooks1201	onLivingAttack
+net/neoforged/neoforge/common/CommonHooks	onLivingHurt	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F	DamageHooks1201	onLivingHurt
+net/neoforged/neoforge/common/CommonHooks	onLivingDamage	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F	DamageHooks1201	onLivingDamage
+net/neoforged/neoforge/common/CommonHooks	onShieldBlock	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)Llegacyconnector/v1_20_1/net/minecraftforge/event/entity/living/ShieldBlockEvent;	DamageHooks1201	onShieldBlock
