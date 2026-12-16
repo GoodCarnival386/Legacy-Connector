@@ -493,7 +493,7 @@ public final class Gap1201 {
             }
             for (Path p : parents) addJars(p, jars);
         }
-        jars.removeIf(j -> !isNeoForgeJar(j));
+        jars.removeIf(j -> !isNativeJar(j));
         return jars;
     }
 
@@ -508,6 +508,22 @@ public final class Gap1201 {
     }
 
     /** A native NeoForge mod jar ({@code META-INF/neoforge.mods.toml}). */
+    /**
+     * A 1.21.1 jar the game loads beside the set: a NeoForge mod ({@code neoforge.mods.toml}), or a library jar that declares an {@code FMLModType} in its
+     * manifest and carries no Forge {@code mods.toml} (ScalableCatsForce's Scala, Kotlin for Forge's runtime: no mod, yet their classes are there).
+     */
+    static boolean isNativeJar(Path jar) {
+        if (isNeoForgeJar(jar)) return true;
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            if (zip.getEntry("META-INF/mods.toml") != null) return false;
+            ZipEntry manifest = zip.getEntry("META-INF/MANIFEST.MF");
+            if (manifest == null) return false;
+            return new java.util.jar.Manifest(zip.getInputStream(manifest)).getMainAttributes().getValue("FMLModType") != null;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     static boolean isNeoForgeJar(Path jar) {
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             return zip.getEntry("META-INF/neoforge.mods.toml") != null;
@@ -516,7 +532,6 @@ public final class Gap1201 {
         }
     }
 
-    /** The mod ids a jar's {@code neoforge.mods.toml} (or {@code mods.toml}) declares, lower case. */
     /** The mod ids a mods.toml declares: the {@code modId} keys of its {@code [[mods]]} tables, not those of its {@code [[dependencies.x]]} tables. */
     static Set<String> declaredModIds(String toml) {
         Set<String> ids = new TreeSet<>();

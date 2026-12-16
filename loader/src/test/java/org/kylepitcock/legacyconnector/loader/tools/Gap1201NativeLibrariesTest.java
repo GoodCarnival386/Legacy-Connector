@@ -113,4 +113,17 @@ class Gap1201NativeLibrariesTest {
         assertTrue(Gap1201.nestedIsNativeLibrary(nested), "native build installed: the nested copy is replaced");
         assertFalse(Gap1201.nestedIsNativeLibrary(Files.readAllBytes(jar("content-nested.jar", "mods.toml", "somecontentmod"))));
     }
+
+    @Test
+    void aLibraryJarWithAnFmlModTypeIsANativeJarButALegacyLibraryIsNot() throws IOException {
+        Path lib = dir.resolve("scala-library.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(lib))) {
+            z.putNextEntry(new ZipEntry("META-INF/MANIFEST.MF"));
+            z.write("Manifest-Version: 1.0\r\nFMLModType: LIBRARY\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+            z.closeEntry();
+        }
+        assertTrue(Gap1201.isNativeJar(lib));
+        assertFalse(Gap1201.isNativeJar(jar("legacy-lib-1.20.1.jar", "mods.toml", "somelib")), "a Forge 1.20.1 jar is part of the set, not beside it");
+        assertTrue(Gap1201.isNativeJar(jar("native-1.21.1.jar", "neoforge.mods.toml", "somemod")));
+    }
 }
