@@ -181,10 +181,25 @@ public final class ApiCompat {
      */
     private static final java.util.Set<net.minecraft.world.item.crafting.Ingredient> UNFILLED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
+    /** Ingredients whose getItems() this thread is running on behalf of {@link #ingredientStacks}. */
+    private static final ThreadLocal<java.util.Set<Object>> IN_GET_ITEMS = ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
     public static ItemStack[] ingredientStacks(net.minecraft.world.item.crafting.Ingredient ingredient) {
         // a subclass (the layer's AbstractIngredient, a mod's or library's own ingredient) answers getItems() itself and may never fill the cache field: 1.20.1
         // code that reads the field after calling getItems() (a counted ingredient wrapper) would get null
-        if (ingredient == null || ingredient.getClass() != net.minecraft.world.item.crafting.Ingredient.class) return ingredient == null ? null : ingredient.getItems();
+        if (ingredient == null) return null;
+        if (ingredient.getClass() != net.minecraft.world.item.crafting.Ingredient.class) {
+            // the subclass's own getItems() reading its cache field (Draconic Evolution's IngredientStack fills itemStacks lazily): answering that read with
+            // getItems() again recursed until the stack overflowed (recipe sync of the ATM9 pack run); inside its own getItems() the read is the field itself
+            java.util.Set<Object> busy = IN_GET_ITEMS.get();
+            if (busy.contains(ingredient)) return ingredient.itemStacks;
+            busy.add(ingredient);
+            try {
+                return ingredient.getItems();
+            } finally {
+                busy.remove(ingredient);
+            }
+        }
         ItemStack[] cached = ingredient.itemStacks;
         if (cached != null) return cached;
         // "read null, call getItems(), read again": when getItems() leaves the field empty (a native optimisation mixin answers from its own cache), the
