@@ -259,3 +259,9 @@ net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickEmpty.g
 net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.getCancellationResult()Lnet/minecraft/world/InteractionResult;	Tail.interactGetCancellationResult
 net/neoforged/neoforge/event/entity/living/LivingBreatheEvent.setCanRefillAir(Z)V	Tail.breatheSetCanRefillAir
 net/neoforged/neoforge/event/entity/living/LivingBreatheEvent.canRefillAir()Z	Tail.breatheCanRefillAir
+# --- ATM 9 link audit (2026-12-16): config API members NeoForge 1.21.1 lacks ---
+net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/lang/String;)Ljava/lang/Object;	specGetRaw
+net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/util/List;)Ljava/lang/Object;	specGetRaw
+net/neoforged/fml/config/IConfigSpec.get(Ljava/util/List;)Ljava/lang/Object;	configSpecGet
+net/neoforged/neoforge/common/ModConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;)I	specCorrect
+net/neoforged/fml/config/ModConfig.acceptSyncedConfig([B)V	modConfigAcceptSynced

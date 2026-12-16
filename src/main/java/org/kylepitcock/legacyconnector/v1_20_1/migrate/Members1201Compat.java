@@ -40,6 +40,118 @@ public final class Members1201Compat {
         entity.readChestVehicleSaveData(tag, ((Entity) entity).registryAccess());
     }
 
+    /** 1.20.1 {@code Entity.getEyeHeight(pose, dimensions)}: 1.21.1's dimensions carry the eye height (a mod's old override reaches them through its bridge). */
+    public static float eyeHeightFor(Entity entity, net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dimensions) {
+        return dimensions.eyeHeight();
+    }
+
+    /** 1.20.1 {@code ExperienceOrb.repairPlayerItems(player, value)}: 1.21.1's private body; returns the experience left after mending. */
+    public static int xpOrbRepair(net.minecraft.world.entity.ExperienceOrb orb, net.minecraft.world.entity.player.Player player, int value) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)) return value;
+        var found = net.minecraft.world.item.enchantment.EnchantmentHelper.getRandomItemWith(
+                net.minecraft.world.item.enchantment.EnchantmentEffectComponents.REPAIR_WITH_XP, sp, net.minecraft.world.item.ItemStack::isDamaged);
+        if (found.isEmpty()) return value;
+        net.minecraft.world.item.ItemStack stack = found.get().itemStack();
+        int repair = net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDurabilityToRepairFromXp(sp.serverLevel(), stack,
+                (int) (value * stack.getXpRepairRatio()));
+        int used = Math.min(repair, stack.getDamageValue());
+        stack.setDamageValue(stack.getDamageValue() - used);
+        if (used > 0 && repair > 0) {
+            int left = value - used * value / repair;
+            if (left > 0) return xpOrbRepair(orb, player, left);
+        }
+        return 0;
+    }
+
+    /** 1.20.1 {@code Mob.enchantSpawnedArmor(random, chance, slot)}: 1.20.1's body (the item enchanted at level 5 + chance x 0..17, no treasure). */
+    public static void enchantSpawnedArmor(net.minecraft.world.entity.Mob mob, net.minecraft.util.RandomSource random, float chance, net.minecraft.world.entity.EquipmentSlot slot) {
+        net.minecraft.world.item.ItemStack stack = mob.getItemBySlot(slot);
+        if (!stack.isEmpty() && random.nextFloat() < 0.5F * chance) {
+            mob.setItemSlot(slot, MiscCompat.enchantItem(random, stack, (int) (5.0F + chance * (float) random.nextInt(18)), false));
+        }
+    }
+
+    /** 1.20.1 {@code CrossbowItem.getShotPitches(random)}: the three pitches of a multishot volley. */
+    public static float[] crossbowShotPitches(net.minecraft.util.RandomSource random) {
+        boolean high = random.nextBoolean();
+        return new float[]{1.0F, shotPitch(high, random), shotPitch(!high, random)};
+    }
+
+    public static float shotPitch(boolean high, net.minecraft.util.RandomSource random) {
+        float f = high ? 0.63F : 0.43F;
+        return 1.0F / (random.nextFloat() * 0.5F + 1.8F) + f;
+    }
+
+    /** 1.20.1 {@code LivingEntity.shouldRemoveSoulSpeed(state)}. */
+    public static boolean shouldRemoveSoulSpeed(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.level.block.state.BlockState state) {
+        return !state.isAir() || entity.isFallFlying();
+    }
+
+    /** 1.20.1 {@code LivingEntity.removeSoulSpeed()}: soul speed is an enchantment location effect now; the next location update removes it. */
+    public static void removeSoulSpeed(net.minecraft.world.entity.LivingEntity entity) {
+    }
+
+    /** 1.20.1 {@code LivingEntity.tryAddSoulSpeed()}: runs the location-changed enchantment effects, which add or remove soul speed in 1.21.1. */
+    public static void tryAddSoulSpeed(net.minecraft.world.entity.LivingEntity entity) {
+        if (entity.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            net.minecraft.world.item.enchantment.EnchantmentHelper.runLocationChangedEffects(level, entity);
+        }
+    }
+
+    /** 1.20.1 {@code FriendlyByteBuf.readById(map, reader)}: 0 = a direct value written with the reader, otherwise the id plus one. */
+    public static <T> net.minecraft.core.Holder<T> readHolderById(net.minecraft.network.FriendlyByteBuf buf, net.minecraft.core.IdMap<net.minecraft.core.Holder<T>> map,
+            net.minecraft.network.codec.StreamDecoder<net.minecraft.network.FriendlyByteBuf, T> reader) {
+        int id = buf.readVarInt();
+        return id == 0 ? net.minecraft.core.Holder.direct(reader.decode(buf)) : map.byIdOrThrow(id - 1);
+    }
+
+    /** 1.20.1 {@code FriendlyByteBuf.writeId(map, holder, writer)}. */
+    public static <T> void writeHolderId(net.minecraft.network.FriendlyByteBuf buf, net.minecraft.core.IdMap<net.minecraft.core.Holder<T>> map,
+            net.minecraft.core.Holder<T> holder, net.minecraft.network.codec.StreamEncoder<net.minecraft.network.FriendlyByteBuf, T> writer) {
+        if (holder.kind() == net.minecraft.core.Holder.Kind.REFERENCE) {
+            int id = map.getId(holder);
+            if (id == -1) throw new IllegalArgumentException("Can't find id for '" + holder.value() + "' in map " + map);
+            buf.writeVarInt(id + 1);
+        } else {
+            buf.writeVarInt(0);
+            writer.encode(buf, holder.value());
+        }
+    }
+
+    /** Forge 1.20.1 {@code FriendlyByteBuf.accessByteBufWithCorrectSize()}: the written bytes, 0 to the writer index. */
+    public static byte[] bufBytesWithCorrectSize(net.minecraft.network.FriendlyByteBuf buf) {
+        byte[] bytes = new byte[buf.writerIndex()];
+        buf.getBytes(0, bytes);
+        return bytes;
+    }
+
+    /** 1.20.1 {@code AreaEffectCloud.effects} (a field): the custom effects of its potion contents (read only now). */
+    public static java.util.List<net.minecraft.world.effect.MobEffectInstance> cloudEffects(net.minecraft.world.entity.AreaEffectCloud cloud) {
+        return GapCompat.cloudContents(cloud).customEffects();
+    }
+
+    /** 1.20.1 {@code AreaEffectCloud.getColor()}: the potion colour, 0 for none. */
+    public static int cloudColor(net.minecraft.world.entity.AreaEffectCloud cloud) {
+        var contents = GapCompat.cloudContents(cloud);
+        return contents.equals(net.minecraft.world.item.alchemy.PotionContents.EMPTY) ? 0 : contents.getColor() & 0xFFFFFF;
+    }
+
+    /** 1.20.1 {@code Saddleable.equipSaddle(sound)} on a non-horse (striders, pigs): 1.21.1 takes the saddle stack. */
+    public static void saddleableEquip(net.minecraft.world.entity.Saddleable saddleable, net.minecraft.sounds.SoundSource sound) {
+        saddleable.equipSaddle(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE), sound);
+    }
+
+    /** 1.20.1 {@code EnchantmentHelper.selectEnchantment(random, stack, level, allowTreasure)}: the holders from the server's registry. */
+    public static java.util.List<net.minecraft.world.item.enchantment.EnchantmentInstance> selectEnchantment(net.minecraft.util.RandomSource random,
+            net.minecraft.world.item.ItemStack stack, int level, boolean allowTreasure) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return new java.util.ArrayList<>();
+        var holders = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).holders()
+                .<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>>map(h -> h)
+                .filter(h -> allowTreasure || !h.is(net.minecraft.tags.EnchantmentTags.TREASURE));
+        return net.minecraft.world.item.enchantment.EnchantmentHelper.selectEnchantment(random, stack, level, holders);
+    }
+
     /** 1.20.1 {@code ItemFrame.getFramedMapId()}: the map id of the framed item, if it is a map. */
     public static OptionalInt framedMapId(ItemFrame frame) {
         MapId id = frame.getFramedMapId(frame.getItem());

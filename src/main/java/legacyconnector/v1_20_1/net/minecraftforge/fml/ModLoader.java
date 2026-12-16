@@ -8,6 +8,8 @@ import net.neoforged.fml.event.IModBusEvent;
  * events must be mod bus events; an event that is not one is not posted (nothing listens to it on a mod bus).
  */
 public final class ModLoader {
+    /** Forge 1.20.1's {@code ModLoader.LOGGER} (log4j): mods reach it by reflection for the log4j LoggerContext. Public so reflection needs no module opening. */
+    public static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("net.minecraftforge.fml.ModLoader");
     private static final ModLoader INSTANCE = new ModLoader();
 
     private ModLoader() {

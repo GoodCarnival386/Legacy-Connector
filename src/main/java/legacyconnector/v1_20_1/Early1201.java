@@ -264,6 +264,11 @@ public final class Early1201 {
      * workspace (debug content, extra checks, unlocked tiers) and never what a player gets, also when the host game itself runs from a development
      * workspace (the layer's own test launches).
      */
+    /** Forge 1.20.1 {@code FMLEnvironment.naming}: "srg" in a release game (what a legacy jar is built for, see {@link #isProduction()}). */
+    public static String naming() {
+        return isProduction() ? "srg" : "mcp";
+    }
+
     public static boolean isProduction() {
         return true;
     }

@@ -1338,8 +1338,15 @@ public final class ForgeApi1201 {
 
     /** {@code ModContainer.getMod()}. */
     public static Object modContainerGetMod(net.neoforged.fml.ModContainer container) {
-        return MOD_INSTANCES.get(container.getModId());
+        String id = container.getModId();
+        Object o = MOD_INSTANCES.get(id);
+        // a legacy mod not constructed yet answers null, as on Forge; Forge's own containers (minecraft, forge) and every other mod answered an object,
+        // so a mod reading getMod().getClass() for "minecraft" (an entity type's namespace) does not meet an empty Optional
+        if (o != null || org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(id)) return o;
+        return FOREIGN_MOD_OBJECTS.computeIfAbsent(id, k -> new Object());
     }
+
+    private static final java.util.Map<String, Object> FOREIGN_MOD_OBJECTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** {@code RegistryObject.lazyMap(f)}: a supplier that applies {@code f} to the entry on first use and keeps the result. */
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -1850,6 +1857,30 @@ public final class ForgeApi1201 {
      * {@code spec.setConfig(config)}: a mod loading its own config file by hand; NeoForge hands the spec a loaded config instead. {@code LoadedConfig} is a
      * package-private record of FML (the interface is sealed), built reflectively with a detached ModConfig and no path, so saving through it is not supported.
      */
+    /** Forge 1.20.1 {@code ForgeConfigSpec.getRaw(path)}: the spec was a config wrapper over its value specs, so this is the spec entry at the path. */
+    public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, String path) {
+        return spec.getSpec().getRaw(path);
+    }
+
+    public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, java.util.List<String> path) {
+        return spec.getSpec().getRaw(path);
+    }
+
+    /** Forge 1.20.1 {@code IConfigSpec.get(path)} (the spec was an UnmodifiableConfig): the spec entry of a NeoForge config spec, null otherwise. */
+    public static Object configSpecGet(net.neoforged.fml.config.IConfigSpec spec, java.util.List<String> path) {
+        return spec instanceof net.neoforged.neoforge.common.ModConfigSpec m ? m.getSpec().get(path) : null;
+    }
+
+    /** Forge 1.20.1 {@code ForgeConfigSpec.correct(config)}: the number of corrected entries. */
+    public static int specCorrect(net.neoforged.neoforge.common.ModConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
+        return spec.correct(config, (action, path, incorrect, corrected) -> { });
+    }
+
+    /** Forge 1.20.1 {@code ModConfig.acceptSyncedConfig(bytes)}: the server's copy of a config, applied as NeoForge's own config sync does. */
+    public static void modConfigAcceptSynced(net.neoforged.fml.config.ModConfig config, byte[] bytes) {
+        net.neoforged.fml.config.ConfigTracker.acceptSyncedConfig(config, bytes);
+    }
+
     public static void specSetConfig(net.neoforged.neoforge.common.ModConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
         try {
             Class<?> type = Class.forName("net.neoforged.fml.config.LoadedConfig", true, net.neoforged.fml.config.IConfigSpec.class.getClassLoader());

@@ -1845,3 +1845,25 @@ com/google/gson/Gson	<init>	()V	LegacyGson	newGson	()Lcom/google/gson/Gson;
 net/neoforged/neoforge/common/ModConfigSpec	$get$childConfig	()Lcom/electronwill/nightconfig/core/Config;	ForgeConfigInternals1201	childConfig	-
 net/minecraft/network/chat/Component	translatable	(Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;	MiscCompat	translatable	-
 net/minecraft/network/chat/Component	translatableWithFallback	(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;	MiscCompat	translatableWithFallback	-
+# --- ATM 9 link audit (2026-12-16): members 1.21.1 removed or changed that translated mods still reach ---
+# the chest vehicle save methods are ContainerEntity's: a mod boat implementing it directly (not through ChestBoat) reaches these
+net/minecraft/world/entity/vehicle/ContainerEntity	addChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	addChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
+net/minecraft/world/entity/vehicle/ContainerEntity	readChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	readChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
+net/minecraft/world/entity/Entity	getEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Members1201Compat	eyeHeightFor	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F
+net/minecraft/world/entity/projectile/AbstractArrow	$get$knockback	()I	EntityCompat	arrowGetKnockback	-
+net/minecraft/world/entity/projectile/AbstractArrow	$set$knockback	(I)V	EntityCompat	arrowSetKnockback	-
+net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/world/entity/player/Player;I)I	Members1201Compat	xpOrbRepair	(Lnet/minecraft/world/entity/ExperienceOrb;Lnet/minecraft/world/entity/player/Player;I)I
+net/minecraft/world/entity/Mob	enchantSpawnedArmor	(Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V	Members1201Compat	enchantSpawnedArmor	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V
+net/minecraft/world/item/CrossbowItem	getShotPitches	(Lnet/minecraft/util/RandomSource;)[F	Members1201Compat	crossbowShotPitches	(Lnet/minecraft/util/RandomSource;)[F
+net/minecraft/world/item/CrossbowItem	getRandomShotPitch	(ZLnet/minecraft/util/RandomSource;)F	Members1201Compat	shotPitch	(ZLnet/minecraft/util/RandomSource;)F
+net/minecraft/world/entity/LivingEntity	shouldRemoveSoulSpeed	(Lnet/minecraft/world/level/block/state/BlockState;)Z	Members1201Compat	shouldRemoveSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/block/state/BlockState;)Z
+net/minecraft/world/entity/LivingEntity	removeSoulSpeed	()V	Members1201Compat	removeSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;)V
+net/minecraft/world/entity/LivingEntity	tryAddSoulSpeed	()V	Members1201Compat	tryAddSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;)V
+net/minecraft/world/entity/Saddleable	equipSaddle	(Lnet/minecraft/sounds/SoundSource;)V	Members1201Compat	saddleableEquip	(Lnet/minecraft/world/entity/Saddleable;Lnet/minecraft/sounds/SoundSource;)V
+net/minecraft/world/item/enchantment/EnchantmentHelper	selectEnchantment	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ)Ljava/util/List;	Members1201Compat	selectEnchantment	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ)Ljava/util/List;
+net/minecraft/network/FriendlyByteBuf	readById	(Lnet/minecraft/core/IdMap;Lnet/minecraft/network/codec/StreamDecoder;)Lnet/minecraft/core/Holder;	Members1201Compat	readHolderById	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/core/IdMap;Lnet/minecraft/network/codec/StreamDecoder;)Lnet/minecraft/core/Holder;
+net/minecraft/network/FriendlyByteBuf	writeId	(Lnet/minecraft/core/IdMap;Lnet/minecraft/core/Holder;Lnet/minecraft/network/codec/StreamEncoder;)V	Members1201Compat	writeHolderId	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/core/IdMap;Lnet/minecraft/core/Holder;Lnet/minecraft/network/codec/StreamEncoder;)V
+net/minecraft/network/FriendlyByteBuf	accessByteBufWithCorrectSize	()[B	Members1201Compat	bufBytesWithCorrectSize	(Lnet/minecraft/network/FriendlyByteBuf;)[B
+net/minecraft/world/entity/AreaEffectCloud	$get$effects	()Ljava/util/List;	Members1201Compat	cloudEffects	(Lnet/minecraft/world/entity/AreaEffectCloud;)Ljava/util/List;
+net/minecraft/world/entity/AreaEffectCloud	getColor	()I	Members1201Compat	cloudColor	(Lnet/minecraft/world/entity/AreaEffectCloud;)I
+net/neoforged/neoforge/common/ModConfigSpec	isCorrect	(Lcom/electronwill/nightconfig/core/CommentedConfig;)Z	=	-	(Lcom/electronwill/nightconfig/core/UnmodifiableCommentedConfig;)Z
