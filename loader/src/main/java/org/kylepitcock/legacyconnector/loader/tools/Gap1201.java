@@ -169,6 +169,8 @@ public final class Gap1201 {
                     // a library with a native 1.21.1 build that a mod carries as jar-in-jar (Ars Nouveau's GeckoLib 4.4.4): the game takes the native, newer one
                     // (the 1.21.1 target jars keep theirs: Create 6 carries Ponder and Catnip, which is the native build)
                     if (indexingSet && !LoaderFlags.GAP_KEEP_NATIVE_LIBS.on() && nestedIsNativeLibrary(nestedBytes)) continue;
+                    // several mods carry one library in different versions: jar-in-jar loads only the newest (META-INF/jarjar/metadata.json)
+                    if (indexingSet && nestedListed.contains(jar + "!" + e.getName()) && !nestedChosen.contains(jar + "!" + e.getName())) continue;
                     try (java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(nestedBytes))) {
                         for (ZipEntry ne; (ne = nested.getNextEntry()) != null; ) {
                             if (!ne.getName().endsWith(".class") || ne.getName().startsWith("META-INF/versions/")) continue;
@@ -387,13 +389,12 @@ public final class Gap1201 {
         try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(jar))) {
             for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
                 if (!e.getName().equals("META-INF/mods.toml") && !e.getName().equals("META-INF/neoforge.mods.toml")) continue;
-                java.util.regex.Matcher m = MOD_ID.matcher(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                Set<String> declared = declaredModIds(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
                 // replaced only when the game would replace it: a library of the table whose native build is installed beside the set (as nativeReplaced);
                 // a nested Ponder or Flywheel with no native beside it is loaded from the jar, so its classes are present
                 Set<String> installed = nativeModIds();
                 boolean any = false;
-                while (m.find()) {
-                    String id = m.group(1).toLowerCase(java.util.Locale.ROOT);
+                for (String id : declared) {
                     if (id.equals("forge") || id.equals("minecraft") || id.equals("neoforge")) continue;
                     any = true;
                     if (!org.kylepitcock.legacyconnector.loader.NativeLibraries1201.table().containsKey(id)) return false;
@@ -413,13 +414,11 @@ public final class Gap1201 {
                 ZipEntry e = zip.getEntry(name);
                 if (e == null) continue;
                 String toml = new String(zip.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                java.util.regex.Matcher m = MOD_ID.matcher(toml);
                 boolean any = false;
-                while (m.find()) {
-                    String id = m.group(1);
+                for (String id : declaredModIds(toml)) {
                     if (id.equals("forge") || id.equals("minecraft") || id.equals("neoforge")) continue;
                     any = true;
-                    if (!org.kylepitcock.legacyconnector.loader.NativeLibraries1201.table().containsKey(id.toLowerCase(java.util.Locale.ROOT))) return false;
+                    if (!org.kylepitcock.legacyconnector.loader.NativeLibraries1201.table().containsKey(id)) return false;
                 }
                 return any;
             }
@@ -518,20 +517,153 @@ public final class Gap1201 {
     }
 
     /** The mod ids a jar's {@code neoforge.mods.toml} (or {@code mods.toml}) declares, lower case. */
+    /** The mod ids a mods.toml declares: the {@code modId} keys of its {@code [[mods]]} tables, not those of its {@code [[dependencies.x]]} tables. */
+    static Set<String> declaredModIds(String toml) {
+        Set<String> ids = new TreeSet<>();
+        boolean inMods = false;
+        for (String raw : toml.split("\\R")) {
+            String line = raw.strip();
+            if (line.startsWith("[")) {
+                inMods = line.replace(" ", "").equals("[[mods]]");
+                continue;
+            }
+            if (!inMods) continue;
+            java.util.regex.Matcher m = MOD_ID.matcher(line);
+            if (m.lookingAt()) ids.add(m.group(1).toLowerCase(java.util.Locale.ROOT));
+        }
+        return ids;
+    }
+
     static Set<String> tomlModIds(Path jar) {
         Set<String> ids = new TreeSet<>();
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (String name : new String[] {"META-INF/neoforge.mods.toml", "META-INF/mods.toml"}) {
                 ZipEntry e = zip.getEntry(name);
                 if (e == null) continue;
-                java.util.regex.Matcher m = MOD_ID.matcher(new String(zip.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
-                while (m.find()) ids.add(m.group(1).toLowerCase(java.util.Locale.ROOT));
+                ids.addAll(declaredModIds(new String(zip.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
                 break;
             }
         } catch (IOException | RuntimeException e) {
             // unreadable: declares nothing
         }
         return ids;
+    }
+
+    /** Nested jars named in their mod's {@code META-INF/jarjar/metadata.json} ("jar!entry"), and the ones jar-in-jar would load (newest per library). */
+    static final Set<String> nestedListed = new HashSet<>(), nestedChosen = new HashSet<>();
+
+    /** Picks, for each library several mods of the set carry as jar-in-jar, the newest version, as NeoForge's jar-in-jar does. */
+    static void chooseNested(List<Path> mods) {
+        nestedListed.clear();
+        nestedChosen.clear();
+        Map<String, String[]> best = new HashMap<>();   // group:artifact -> {version, jar!entry}
+        for (Path m : mods) {
+            try (ZipFile zip = new ZipFile(m.toFile())) {
+                ZipEntry meta = zip.getEntry("META-INF/jarjar/metadata.json");
+                if (meta == null) continue;
+                var root = com.google.gson.JsonParser.parseString(new String(zip.getInputStream(meta).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                if (!root.has("jars")) continue;
+                for (var el : root.getAsJsonArray("jars")) {
+                    var o = el.getAsJsonObject();
+                    if (!o.has("identifier") || !o.has("path")) continue;
+                    var id = o.getAsJsonObject("identifier");
+                    String key = (id.has("group") ? id.get("group").getAsString() : "") + ":" + (id.has("artifact") ? id.get("artifact").getAsString() : "");
+                    String version = o.has("version") && o.getAsJsonObject("version").has("artifactVersion") ? o.getAsJsonObject("version").get("artifactVersion").getAsString() : "";
+                    String where = m + "!" + o.get("path").getAsString();
+                    nestedListed.add(where);
+                    String[] prev = best.get(key);
+                    if (prev == null || compareVersions(version, prev[0]) > 0) best.put(key, new String[] {version, where});
+                }
+            } catch (IOException | RuntimeException e) {
+                // no readable metadata: its nested jars are all indexed
+            }
+        }
+        for (String[] b : best.values()) nestedChosen.add(b[1]);
+    }
+
+    private static final java.util.regex.Pattern TOML_VERSION = java.util.regex.Pattern.compile("version\\s*=\\s*\"([^\"]+)\"");
+
+    /**
+     * Two jars of the set holding one mod id: the game loads only the one with the highest declared version (LegacyModLocator's duplicate rule), so the
+     * survey leaves the older out too (two CC: Tweaked downloads: the older copy's classes would make the newer one's calls look missing).
+     */
+    static List<Path> dropOlderDuplicates(List<Path> mods) {
+        Map<String, Path> best = new HashMap<>();
+        Map<Path, String> version = new HashMap<>();
+        for (Path m : mods) {
+            String v = declaredVersion(m);
+            version.put(m, v);
+            for (String id : tomlModIds(m)) {
+                if (id.equals("forge") || id.equals("minecraft") || id.equals("neoforge")) continue;
+                Path prev = best.get(id);
+                if (prev == null || compareVersions(v, version.get(prev)) > 0) best.put(id, m);
+            }
+        }
+        List<Path> out = new ArrayList<>();
+        for (Path m : mods) {
+            Set<String> ids = tomlModIds(m);
+            ids.removeAll(Set.of("forge", "minecraft", "neoforge"));
+            String lost = ids.stream().filter(id -> best.get(id) != m).findFirst().orElse(null);
+            // a jar is left out only when every mod it holds has a newer copy (a jar that alone holds a mod stays, as in the game)
+            if (lost != null && ids.stream().allMatch(id -> best.get(id) != m)) {
+                System.out.println("left out (older copy of the mod " + lost + "): " + m.getFileName() + ", kept " + best.get(lost).getFileName());
+                continue;
+            }
+            out.add(m);
+        }
+        return out;
+    }
+
+    /**
+     * Engine and performance mods the layer never loads ({@code engine-mods.tsv}, matched by mod id as the loader matches them): a jar whose mods are all
+     * such mods is left out and listed, so its references do not count as gaps.
+     */
+    static List<Path> dropEngineMods(List<Path> mods) {
+        var engine = org.kylepitcock.legacyconnector.loader.LibraryBridges.engineMods();
+        List<Path> out = new ArrayList<>();
+        for (Path m : mods) {
+            Set<String> ids = tomlModIds(m);
+            ids.removeAll(Set.of("forge", "minecraft", "neoforge"));
+            if (!ids.isEmpty() && engine.keySet().containsAll(ids)) {
+                System.out.println("left out (engine mod, never loaded): " + m.getFileName() + " " + ids);
+                continue;
+            }
+            out.add(m);
+        }
+        return out;
+    }
+
+    /** The jar's declared version: the literal version of its mods.toml, else the version in its file name. */
+    static String declaredVersion(Path jar) {
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            for (String name : new String[] {"META-INF/neoforge.mods.toml", "META-INF/mods.toml"}) {
+                ZipEntry e = zip.getEntry(name);
+                if (e == null) continue;
+                String text = new String(zip.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                int mods = text.indexOf("[[mods]]");
+                java.util.regex.Matcher m = TOML_VERSION.matcher(text);
+                if (mods >= 0 && m.find(mods) && !m.group(1).contains("${")) return m.group(1);
+                break;
+            }
+        } catch (IOException | RuntimeException e) {
+            // unreadable: the file name decides
+        }
+        String file = jar.getFileName().toString().replaceFirst("\\.jar$", "");
+        java.util.regex.Matcher last = java.util.regex.Pattern.compile("\\d+(\\.\\d+)+").matcher(file);
+        String v = "";
+        while (last.find()) v = last.group();   // the last version-like run (mod version after the Minecraft version)
+        return v;
+    }
+
+    /** Compares two versions by their numeric parts (1.116.1 > 1.113.1, 1.3.10 > 1.3.9); a version with more parts wins a tie. */
+    static int compareVersions(String a, String b) {
+        String[] x = a.split("[^0-9]+"), y = b.split("[^0-9]+");
+        for (int i = 0; i < Math.min(x.length, y.length); i++) {
+            if (x[i].isEmpty() || y[i].isEmpty()) continue;
+            int c = new java.math.BigInteger(x[i]).compareTo(new java.math.BigInteger(y[i]));
+            if (c != 0) return c;
+        }
+        return Integer.compare(x.length, y.length);
     }
 
     /**
@@ -565,7 +697,10 @@ public final class Gap1201 {
     }
 
     private void run(List<Path> mods, Path report) throws IOException {
+        mods = dropEngineMods(mods);
+        mods = dropOlderDuplicates(mods);
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
+        chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
         // the set's own jars first, their jar-in-jar copies after: a nested older copy of a library must not shadow the library jar of the set
         // (the game loads the top-level jar, or the newest nested copy, never an older nested one over it)
