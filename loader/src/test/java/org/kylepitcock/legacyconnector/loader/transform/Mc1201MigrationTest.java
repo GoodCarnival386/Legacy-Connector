@@ -1060,6 +1060,43 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * ATM8 client run 3: a 1.19.2 mod method takes a GuiComponent (Create's texture render, CyclopsCore's progress bar) and is handed a screen; in
+     * 1.21.1 a screen is no LegacyGuiComponent, so the verifier rejected the caller. The value type becomes Object, an instance call on it goes to
+     * GuiComponentCalls1192 (any receiver), and a mod HUD class still extends the stand-in.
+     */
+    @Test
+    void guiComponentAsAValueTypeIsWidenedToObjectWithHelperCalls() {
+        String gc = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent";
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiComponentCalls1192";
+        String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        ClassNode c = cls("test/Textures", "java/lang/Object");
+        MethodNode render = method(c, ACC_PUBLIC | ACC_STATIC, "render", "(" + ps + "L" + gc + ";)V");
+        render.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        render.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        for (int i = 0; i < 6; i++) render.instructions.add(new InsnNode(ICONST_0));
+        render.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, gc, "blit", "(" + ps + "IIIIII)V", false));
+        render.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        render.instructions.add(new TypeInsnNode(CHECKCAST, gc));
+        render.instructions.add(new InsnNode(POP));
+        render.instructions.add(new InsnNode(RETURN));
+        render.maxStack = 8;
+        render.maxLocals = 2;
+        ClassNode hud = cls("test/Hud", gc);
+        Mc1201Hierarchy h = hierarchy(c, hud);
+
+        assertTrue(WidenedTypes.apply(c, "1.19.2", h) > 0);
+        WidenedTypes.apply(hud, "1.19.2", h);
+
+        assertEquals("(" + ps + "Ljava/lang/Object;)V", render.desc);
+        MethodInsnNode call = find(render, helper, "blit");
+        assertEquals(INVOKESTATIC, call.getOpcode());
+        assertEquals("(Ljava/lang/Object;" + ps + "IIIIII)V", call.desc);
+        for (var in : render.instructions) if (in instanceof TypeInsnNode t) assertEquals("java/lang/Object", t.desc, "no cast back to the stand-in");
+        assertEquals(gc, hud.superName, "a mod HUD class still extends the stand-in");
+        verify(c);
+    }
+
+    /**
      * ATM8 run 91: CyclopsCore's item extends Forge's ItemFluidContainer (the layer's facade) and reads 1.19.2's {@code this.category}. The hierarchy walks
      * through the facade (shim index) to Item, so the read goes to the $get$category row instead of the plain field access.
      */
