@@ -983,7 +983,10 @@ public final class Forge1201Transformer {
             jarClasses.add(node.name);
             if (CallRewrites1201.COMPOUND.equals(node.superName)) compoundSubclasses.add(node.name);
         }
-        java.util.function.Predicate<String> modEvents = n -> jarClasses.contains(n) && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
+        // event classes of the jar, and of the other jars of the set (a library's events that this jar's listeners cancel: Balm's screen events)
+        final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers = peers;
+        java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
+                && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
         for (ClassNode node : nodes) nodeByName.put(node.name, node);
         // super.getCapability(...) naming a class of the jar that does not declare it (nor an ancestor of the jar): Minecraft's parent has none either

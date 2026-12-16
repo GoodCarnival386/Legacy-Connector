@@ -1518,6 +1518,13 @@ public final class ForgeApi1201 {
         buf.writeVarInt(registry.mcc$registry().getId(value));
     }
 
+    /** {@code writeRegistryIdUnsafe(registry, key)}: the numeric id of the entry with that name (Forge's overload taking the entry's key). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void writeRegistryIdUnsafeKey(net.minecraft.network.FriendlyByteBuf buf, IForgeRegistry registry, net.minecraft.resources.ResourceLocation key) {
+        net.minecraft.core.Registry r = registry.mcc$registry();
+        buf.writeVarInt(r.getId(r.get(key)));
+    }
+
     /** The "safe" forms carry the registry's name before the id, so the receiver can find the registry itself ({@link #readRegistryIdAny}). */
     public static Object readRegistryId(net.minecraft.network.FriendlyByteBuf buf, IForgeRegistry registry) {
         buf.readResourceLocation();

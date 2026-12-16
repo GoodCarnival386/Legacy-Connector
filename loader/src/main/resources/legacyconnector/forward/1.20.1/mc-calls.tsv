@@ -1804,3 +1804,29 @@ net/minecraft/world/level/storage/loot/LootPool$Builder	$get$functions	()Ljava/u
 # FoodProperties.effects was Forge 1.20.1's mutable List<Pair<Supplier<MobEffectInstance>, Float>> (the builder's own list); a mod's accessor added an effect
 # to a food of another mod at common setup (Twilight Delight); 1.21.1's is an immutable List<PossibleEffect>: a view whose changes write a changed copy of the food
 net/minecraft/world/food/FoodProperties	$get$effects	()Ljava/util/List;	LegacyFoodFields	effects	-
+
+# --- 2026-12-15 member audit (groups B/F): members of game classes whose shape changed, read by mods' own subclasses
+# AbstractWidget's tooltip moved into a private WidgetTooltipHolder: a widget subclass reads its tooltip, and asks for 1.20.1's positioner
+net/minecraft/client/gui/components/AbstractWidget	$get$tooltip	()Lnet/minecraft/client/gui/components/Tooltip;	Members1201ClientCompat	tooltip	-
+net/minecraft/client/gui/components/AbstractWidget	createTooltipPositioner	()Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;	Members1201ClientCompat	createTooltipPositioner	-
+
+# member audit, part 2: the chest minecart/boat lootTable field and chest-vehicle save data of 1.20.1, ItemFrame.getFramedMapId(), the melee distance
+net/minecraft/world/entity/vehicle/AbstractMinecartContainer	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	containerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/world/entity/vehicle/AbstractMinecartContainer	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	setContainerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/resources/ResourceLocation;)V
+net/minecraft/world/entity/vehicle/AbstractMinecartContainer	addChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	addChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
+net/minecraft/world/entity/vehicle/AbstractMinecartContainer	readChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	readChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
+net/minecraft/world/entity/vehicle/ChestBoat	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	containerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/world/entity/vehicle/ChestBoat	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	setContainerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/resources/ResourceLocation;)V
+net/minecraft/world/entity/vehicle/ChestBoat	addChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	addChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
+net/minecraft/world/entity/vehicle/ChestBoat	readChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	readChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
+net/minecraft/world/entity/vehicle/ChestBoat	getLootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	containerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/world/entity/decoration/ItemFrame	getFramedMapId	()Ljava/util/OptionalInt;	Members1201Compat	framedMapId	(Lnet/minecraft/world/entity/decoration/ItemFrame;)Ljava/util/OptionalInt;
+net/minecraft/world/entity/Mob	getPerceivedTargetDistanceSquareForMeleeAttack	(Lnet/minecraft/world/entity/LivingEntity;)D	Members1201Compat	perceivedTargetDistanceSquareForMeleeAttack	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/entity/LivingEntity;)D
+# member audit, part 3: Entity.getNameTagOffsetY, CrossbowItem.getPowerForTime/performShooting (static in 1.20.1), Mob.maybeDisableShield,
+# ThrowableProjectile.getGravity() on a projectile, super.onChangedBlock(pos) (1.21.1 passes the server level; mc-bridges.tsv bridges the override)
+net/minecraft/world/entity/Entity	getNameTagOffsetY	()F	Members1201Compat	nameTagOffsetY	(Lnet/minecraft/world/entity/Entity;)F
+net/minecraft/world/item/CrossbowItem	getPowerForTime	(ILnet/minecraft/world/item/ItemStack;)F	Members1201Compat	crossbowPowerForTime	(ILnet/minecraft/world/item/ItemStack;)F
+net/minecraft/world/item/CrossbowItem	performShooting	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;FF)V	Members1201Compat	performCrossbowShooting	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;FF)V
+net/minecraft/world/entity/Mob	maybeDisableShield	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V	Members1201Compat	maybeDisableShield	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/entity/projectile/ThrowableProjectile	getGravity	()F@virtual	Members1201Compat	throwableGravity	(Lnet/minecraft/world/entity/projectile/ThrowableProjectile;)F
+net/minecraft/world/entity/LivingEntity	onChangedBlock	(Lnet/minecraft/core/BlockPos;)V	=args	Round12Compat.serverLevel@this:net/minecraft/world/entity/LivingEntity,0	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V

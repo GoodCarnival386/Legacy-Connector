@@ -195,3 +195,5 @@ com/mojang/blaze3d/vertex/VertexConsumer	uv2	(II)Lcom/mojang/blaze3d/vertex/Vert
 com/mojang/blaze3d/vertex/VertexConsumer	normal	(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;	setNormal	(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;	-	-	-
 # a ChunkAccess subclass's getStatus (kept: calls on the mod class name it) answers 1.21.1's abstract getPersistedStatus
 net/minecraft/world/level/chunk/ChunkAccess	getStatus	()Lnet/minecraft/world/level/chunk/status/ChunkStatus;	getPersistedStatus	()Lnet/minecraft/world/level/chunk/status/ChunkStatus;	-	-	-
+# --- 2026-12-15 member audit: an override of 1.20.1 LivingEntity.onChangedBlock(pos) answers 1.21.1's onChangedBlock(level, pos) (server side, as in 1.20.1)
+net/minecraft/world/entity/LivingEntity	onChangedBlock	(Lnet/minecraft/core/BlockPos;)V	onChangedBlock	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	1	-	-

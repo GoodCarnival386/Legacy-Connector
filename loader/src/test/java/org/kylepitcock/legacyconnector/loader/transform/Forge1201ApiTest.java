@@ -408,6 +408,71 @@ class Forge1201ApiTest {
         assertEquals(0, ForgeApiRewrites1201.apply(own));
     }
 
+    private static final String RESULT_DESC = "(Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;)V";
+
+    /** A mod event's own {@code setResult} that calls {@code super.setResult(result)}: NeoForge's Event has no such method, the super call goes to the helper. */
+    @Test
+    void aSuperCallToEventSetResultGoesThroughTheHelper() {
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKESPECIAL, "net/neoforged/bus/api/Event", "setResult", RESULT_DESC, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(node));
+        MethodInsnNode call = firstCall(node);
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("eventSetResult", call.name);
+        assertEquals("(Ljava/lang/Object;" + RESULT_DESC.substring(1), call.desc);
+    }
+
+    /**
+     * Events of another jar of the set (a library's screen events that this jar's listeners cancel) reach the rules like the jar's own; an event class that
+     * declares the method itself keeps its own method.
+     */
+    @Test
+    void eventsOfOtherJarsReachTheRulesUnlessTheyDeclareTheMethod() {
+        ClassNode plain = new ClassNode();
+        plain.name = "lib/ClickEvent";
+        plain.superName = "net/neoforged/bus/api/Event";
+        ClassNode own = new ClassNode();
+        own.name = "lib/ResultEvent";
+        own.superName = "net/neoforged/bus/api/Event";
+        own.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, "setResult", RESULT_DESC, null, null));
+        java.util.function.Predicate<String> events = java.util.Set.of("lib/ClickEvent", "lib/ResultEvent")::contains;
+
+        ClassNode cancel = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "lib/ClickEvent", "setCanceled", "(Z)V", false));
+        assertEquals(1, ForgeApiRewrites1201.apply(cancel, events, (o, d) -> false, new Mc1201Hierarchy().add(plain).add(cancel)));
+        assertEquals("eventSetCanceled", firstCall(cancel).name);
+
+        ClassNode result = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "lib/ResultEvent", "setResult", RESULT_DESC, false));
+        assertEquals(0, ForgeApiRewrites1201.apply(result, events, (o, d) -> false, new Mc1201Hierarchy().add(own).add(result)));
+        assertEquals("lib/ResultEvent", firstCall(result).owner);
+    }
+
+    private static final String TANK = "net/neoforged/neoforge/fluids/capability/templates/FluidTank";
+    private static final String TANK_READ = "(Lnet/minecraft/nbt/CompoundTag;)L" + TANK + ";";
+
+    /**
+     * A mod tank that inherits FluidTank's 1.20.1 {@code readFromNBT(tag)} and calls it on itself, and a subclass of that tank whose override calls
+     * {@code super.readFromNBT(tag)}: both reach the FluidTank rule, the super call its non-virtual base helper (the override must not be re-entered).
+     */
+    @Test
+    void anInheritedTankReadThroughModClassesReachesTheRule() {
+        ClassNode comp = new ClassNode();
+        comp.name = "my/TankComponent";
+        comp.superName = TANK;
+        ClassNode sided = new ClassNode();
+        sided.name = "my/SidedTank";
+        sided.superName = "my/TankComponent";
+        sided.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, "readFromNBT", TANK_READ, null, null));
+        Mc1201Hierarchy h = new Mc1201Hierarchy().add(comp).add(sided);
+
+        ClassNode virtual = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "my/TankComponent", "readFromNBT", TANK_READ, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(virtual, java.util.Set.<String>of()::contains, (o, d) -> false, h.add(virtual)));
+        assertEquals("tankRead", firstCall(virtual).name);
+
+        ClassNode superCall = with(new MethodInsnNode(Opcodes.INVOKESPECIAL, "my/TankComponent", "readFromNBT", TANK_READ, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(superCall, java.util.Set.<String>of()::contains, (o, d) -> o.equals("my/TankComponent"), h.add(superCall)));
+        assertEquals("superTankRead", firstCall(superCall).name);
+        assertEquals(Opcodes.INVOKESTATIC, firstCall(superCall).getOpcode());
+    }
+
     /** JourneyMap compares {@code event.getPhase()} with HIGHEST in a listener subscribed at HIGHEST: there the phase is the annotation's priority. */
     @Test
     void getPhaseInASubscribedMethodIsItsOwnPriority() {

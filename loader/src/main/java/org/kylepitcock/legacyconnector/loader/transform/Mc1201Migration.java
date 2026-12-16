@@ -1003,6 +1003,19 @@ public final class Mc1201Migration {
                 m.maxStack++;
                 c.fields++;
             } else if (in instanceof FieldInsnNode f && (f.getOpcode() == Opcodes.GETFIELD || f.getOpcode() == Opcodes.PUTFIELD)) {
+                // a renamed Minecraft field read through a mod subclass (a minecart subclass's this.lSteps, 1.21.1's lerpSteps): mc-members.tsv names the
+                // field on the Minecraft class, the instruction names the subclass; the class remapper only sees the latter
+                if (h.isMod(f.owner) && !h.declaredByModOrPeer(f.owner, f.name, f.desc)) {
+                    for (String ancestor : h.minecraftAncestors(f.owner)) {
+                        if (ancestor.equals(f.owner)) continue;
+                        String renamed = t.renamedMember(ancestor, f.name, ":" + f.desc);
+                        if (!renamed.equals(f.name)) {
+                            f.name = renamed;
+                            c.fields++;
+                            break;
+                        }
+                    }
+                }
                 // an instance field Minecraft dropped: mc-calls.tsv rows named $get$field / $set$field (descriptors "()T" / "(T)V") with a helper taking the receiver
                 boolean get = f.getOpcode() == Opcodes.GETFIELD;
                 String cd = get ? "()" + f.desc : "(" + f.desc + ")V";

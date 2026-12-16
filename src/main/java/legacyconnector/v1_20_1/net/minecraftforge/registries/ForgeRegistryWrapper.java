@@ -283,6 +283,13 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
             return values().findAny().isEmpty();
         }
 
+        /** Forge's tag was bound once the loaded tags named it: the registry knows the tag (empty or not). */
+        @Override
+        public boolean isBound() {
+            Registry<V> r = registryOrNull();
+            return r != null && r.getTag(tag).isPresent();
+        }
+
         @Override
         public int size() {
             return (int) values().count();

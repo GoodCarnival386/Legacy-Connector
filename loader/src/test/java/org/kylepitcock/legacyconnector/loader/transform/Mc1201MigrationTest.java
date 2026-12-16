@@ -2463,6 +2463,45 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(m, MIGRATE + "FixedBuffersView", "of"));
     }
 
+    /**
+     * Member audit 2026-12-15: an entity's 1.20.1 {@code onChangedBlock(pos)} override is bridged from 1.21.1's {@code onChangedBlock(level, pos)}, and its
+     * {@code super.onChangedBlock(pos)} stays a super call, now of the 1.21.1 method with the entity's server level in front.
+     */
+    @Test
+    void onChangedBlockOverrideIsBridgedAndItsSuperCallGetsTheLevel() {
+        String living = "net/minecraft/world/entity/LivingEntity";
+        String pos = "Lnet/minecraft/core/BlockPos;";
+        String newDesc = "(Lnet/minecraft/server/level/ServerLevel;" + pos + ")V";
+        ClassNode c = cls("test/MyEnderman", "net/minecraft/world/entity/monster/EnderMan");
+        MethodNode m = method(c, ACC_PUBLIC, "onChangedBlock", "(" + pos + ")V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, "net/minecraft/world/entity/monster/EnderMan", "onChangedBlock", "(" + pos + ")V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertNotNull(findDeclared(c, "onChangedBlock", newDesc), "bridge from the 1.21.1 method");
+        MethodInsnNode superCall = null;
+        for (var in : m.instructions) {
+            if (in instanceof MethodInsnNode call && call.getOpcode() == INVOKESPECIAL) superCall = call;
+        }
+        assertNotNull(superCall);
+        assertEquals(newDesc, superCall.desc);
+        assertNotNull(find(m, MIGRATE + "Round12Compat", "serverLevel"));
+    }
+
+    /** Member audit 2026-12-15: the 1.20.1 lootTable field of a chest minecart read through a mod subclass goes to the helper (1.21.1 keeps a key). */
+    @Test
+    void minecartLootTableFieldReadThroughASubclassGoesToTheHelper() {
+        ClassNode cart = cls("test/MyCart", "net/minecraft/world/entity/vehicle/AbstractMinecartContainer");
+        ClassNode user = cls("test/CartUser", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC, "run", "(Ltest/MyCart;)Ljava/lang/Object;");
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new FieldInsnNode(GETFIELD, "test/MyCart", "lootTable", "Lnet/minecraft/resources/ResourceLocation;"));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(cart, user);
+        assertNotNull(find(m, MIGRATE + "Members1201Compat", "containerLootTable"));
+    }
+
     @Test
     void migratedClassesStillVerify() {
         ClassNode c = cls("test/MyBE", BE);
