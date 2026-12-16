@@ -33,6 +33,17 @@ public final class SuperCalls {
         PENDING.set(null);
     }
 
+    /**
+     * For a helper that dispatches a redirected super call itself (no bridge in between): the class that made the super call {@code super.<key>} on
+     * {@code self}, which ends the marking, or null when no such call is pending.
+     */
+    public static String consume(Object self, String key) {
+        Pending p = PENDING.get();
+        if (p == null || p.self != self || !p.key.equals(key)) return null;
+        PENDING.set(null);
+        return p.caller;
+    }
+
     /** At the start of a bridge of class {@code bridge}: true when the bridge must hand the call to its superclass instead of running the old method. */
     public static boolean forward(Object self, String key, String bridge) {
         Pending p = PENDING.get();

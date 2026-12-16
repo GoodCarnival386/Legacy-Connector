@@ -66,10 +66,63 @@ public final class Geometries1192 {
     @SuppressWarnings("rawtypes")
     public static Collection<Material> callGetMaterials(IUnbakedGeometry geometry, IGeometryBakingContext context,
             Function<ResourceLocation, UnbakedModel> modelGetter, Set<Pair<String, String>> missingTextureErrors) {
+        // a mod geometry's super.getMaterials(...), redirected here: the super class's method, never the mod's own again (it would recurse)
+        String caller = org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.consume(geometry, MATERIALS_KEY);
+        if (caller != null) return superGetMaterials(geometry, caller, context, modelGetter, missingTextureErrors);
         if (geometry instanceof Materials legacy) return legacy.getMaterials(context, modelGetter, missingTextureErrors);
         geometry.resolveParents(modelGetter, context);
         return List.of();
     }
+
+    // --- ATM8 client gaps
+    private static final String MATERIALS_KEY = "getMaterials(Lnet/neoforged/neoforge/client/model/geometry/IGeometryBakingContext;Ljava/util/function/Function;"
+            + "Ljava/util/Set;)Ljava/util/Collection;";
+
+    /**
+     * {@code super.getMaterials(...)} of the mod class {@code caller}: the super class's own {@code getMaterials} when it has one (a mod or Forge 43 class),
+     * else the 1.21.1 behaviour of a native super class (NeoForge's {@code ElementsModel}): its own {@code resolveParents}, no materials (the atlases
+     * hold every texture). A mod geometry that extends ElementsModel and add their textures to the super result overflowed the stack.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Collection<Material> superGetMaterials(IUnbakedGeometry geometry, String caller, IGeometryBakingContext context,
+            Function<ResourceLocation, UnbakedModel> modelGetter, Set<Pair<String, String>> missingTextureErrors) {
+        Class<?> callerClass = geometry.getClass();
+        String name = caller.replace('/', '.');
+        while (callerClass != null && !callerClass.getName().equals(name)) callerClass = callerClass.getSuperclass();
+        if (callerClass == null || callerClass.getSuperclass() == null) return List.of();
+        Class<?> sup = callerClass.getSuperclass();
+        java.lang.invoke.MethodHandles.Lookup lookup;
+        try {
+            Geometries1192.class.getModule().addReads(callerClass.getModule());
+            lookup = java.lang.invoke.MethodHandles.privateLookupIn(callerClass, java.lang.invoke.MethodHandles.lookup());
+        } catch (IllegalAccessException | RuntimeException e) {
+            return List.of();
+        }
+        try {
+            java.lang.invoke.MethodHandle h = lookup.findSpecial(sup, "getMaterials", java.lang.invoke.MethodType.methodType(Collection.class,
+                    IGeometryBakingContext.class, Function.class, Set.class), callerClass);
+            return (Collection<Material>) h.invoke(geometry, context, modelGetter, missingTextureErrors);
+        } catch (NoSuchMethodException | IllegalAccessException e) {
+            // a native super class: no getMaterials since 1.20
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+        try {
+            java.lang.invoke.MethodHandle h = lookup.findSpecial(sup, "resolveParents", java.lang.invoke.MethodType.methodType(void.class, Function.class,
+                    IGeometryBakingContext.class), callerClass);
+            h.invoke(geometry, modelGetter, context);
+        } catch (NoSuchMethodException | IllegalAccessException e) {
+            // nothing to resolve
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+        return List.of();
+    }
+    // --- END ATM8 client gaps
 
     private static ResourceLocation location(IGeometryBakingContext context) {
         ResourceLocation id = ResourceLocation.tryParse(context.getModelName());
