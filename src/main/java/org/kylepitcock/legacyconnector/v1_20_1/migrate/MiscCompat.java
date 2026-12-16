@@ -579,6 +579,13 @@ public final class MiscCompat {
     }
 
     public static void ingredientToNetwork(Ingredient ingredient, FriendlyByteBuf buf) {
+        // a 1.20.1 ingredient with its own serializer goes in that serializer's form, as Forge's toNetwork wrote it (read back by ingredientFromNetwork)
+        if (legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.writeLegacy(buf, ingredient)) return;
+        ingredientItemsToNetwork(ingredient, buf);
+    }
+
+    /** The plain form: the matching items. */
+    public static void ingredientItemsToNetwork(Ingredient ingredient, FriendlyByteBuf buf) {
         ItemStack[] items = ingredient.getItems();
         buf.writeVarInt(items.length);
         for (ItemStack s : items) writeItem(buf, s);

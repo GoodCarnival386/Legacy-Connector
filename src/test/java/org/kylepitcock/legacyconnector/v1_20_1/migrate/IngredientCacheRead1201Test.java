@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -13,6 +14,16 @@ import org.junit.jupiter.api.Test;
  * {@link ApiCompat#ingredientStacks}. Such a read must see the field, as on 1.20.1, and not call getItems() again (that recursed until the stack overflowed).
  */
 class IngredientCacheRead1201Test {
+    @BeforeAll
+    static void boot() throws ReflectiveOperationException {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
     /** "if (itemStacks == null) itemStacks = compute(); return itemStacks;" (an item ingredient with a count). */
     static final class FillInGetItems extends Ingredient {
         int computed, calls;

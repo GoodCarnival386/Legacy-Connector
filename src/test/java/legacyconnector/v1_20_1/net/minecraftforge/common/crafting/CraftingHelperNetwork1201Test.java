@@ -20,12 +20,18 @@ import org.junit.jupiter.api.Test;
  */
 class CraftingHelperNetwork1201Test {
     private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("lctest", "counted");
-    private static final Ingredient READ = new Ingredient(new AbstractIngredient.Bridge(Ingredient.EMPTY, null));
+    /** What the serializer parses; made after the bootstrap (Ingredient needs the registries). */
+    private static Ingredient READ;
 
     @BeforeAll
-    static void boot() {
+    static void boot() throws ReflectiveOperationException {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        READ = new Ingredient(new AbstractIngredient.Bridge(Ingredient.EMPTY, null));
         CraftingHelper.register(ID, SERIALIZER);
     }
 
@@ -75,6 +81,29 @@ class CraftingHelperNetwork1201Test {
         assertSame(READ, CraftingHelper.getIngredient(buf.readResourceLocation(), buf));
         assertEquals(42, SERIALIZER.lastRead);
         // Ingredient.fromNetwork's stand-in takes the whole form
+        SERIALIZER.lastRead = -1;
+        assertSame(READ, MiscCompat.ingredientFromNetwork(buf));
+        assertEquals(42, SERIALIZER.lastRead);
+        assertEquals(0, buf.readableBytes());
+    }
+
+    /** Extends Ingredient directly and names its serializer the 1.20.1 way (PneumaticCraft's FluidIngredient), never adopted by the layer. */
+    static final class OwnSerializer extends Ingredient {
+        OwnSerializer() {
+            super(java.util.stream.Stream.empty());
+        }
+
+        public IIngredientSerializer<?> getSerializer() {
+            return SERIALIZER;
+        }
+    }
+
+    @Test
+    void toNetworkOfAnIngredientWithItsOwnSerializerUsesThatSerializer() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        MiscCompat.ingredientToNetwork(new OwnSerializer(), buf);
+
+        // Forge 1.20.1's Ingredient.toNetwork of a non-vanilla ingredient: marker, key, the serializer's data; read back as the serializer parses it
         SERIALIZER.lastRead = -1;
         assertSame(READ, MiscCompat.ingredientFromNetwork(buf));
         assertEquals(42, SERIALIZER.lastRead);
