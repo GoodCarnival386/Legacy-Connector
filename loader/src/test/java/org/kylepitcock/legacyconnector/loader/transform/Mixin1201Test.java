@@ -1080,4 +1080,22 @@ class Mixin1201Test implements Opcodes {
         a.values = new ArrayList<>(List.of("value", field));
         return a;
     }
+
+    /** ATM9: an accessor of FoodProperties.effects (a mutable list of Forge's Pair form in 1.20.1, same descriptor in 1.21.1) goes to the list view. */
+    @Test
+    void anAccessorOfTheFoodEffectsListGoesToTheView() {
+        ClassNode n = mixin("m/FoodAccessor", "net/minecraft/world/food/FoodProperties");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getEffectSupplierList", "()Ljava/util/List;", null, null);
+        AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        acc.values = new ArrayList<>(List.of("value", "effects"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(acc));
+        n.methods.add(get);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+
+        String helper = st.instanceStandIns.get("m/FoodAccessor.getEffectSupplierList()Ljava/util/List;");
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFoodFields|effects|(Lnet/minecraft/world/food/FoodProperties;)Ljava/util/List;", helper);
+    }
 }

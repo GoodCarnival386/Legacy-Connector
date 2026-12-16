@@ -1767,3 +1767,13 @@ net/minecraft/server/level/WorldGenRegion	getBiomeManager	()Lnet/minecraft/world
 net/minecraft/server/level/WorldGenRegion	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;	RegionBiomes1201	biome	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;
 # WorldGenRegion's own StructureManager field (1.18.2: structureFeatureManager) is gone in 1.21.1: the level's manager seen from the region
 net/minecraft/server/level/WorldGenRegion	$get$structureManager	()Lnet/minecraft/world/level/StructureManager;	RegionStructures1201	structureManager	-
+
+# --- 2026-12-15 (atm9 runtime errors) ---
+# LootPool.Builder entries/conditions/functions were plain lists in 1.20.1 (ImmutableList.Builder in 1.21.1); a library's pool builder subclass adds to them
+# directly (Placebo's PoolBuilder, used by Hostile Neural Networks): a list view whose add goes to the builder (LootBuilders1192, shared with stage C)
+net/minecraft/world/level/storage/loot/LootPool$Builder	$get$entries	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	entries	-
+net/minecraft/world/level/storage/loot/LootPool$Builder	$get$conditions	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	conditions	-
+net/minecraft/world/level/storage/loot/LootPool$Builder	$get$functions	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	functions	-
+# FoodProperties.effects was Forge 1.20.1's mutable List<Pair<Supplier<MobEffectInstance>, Float>> (the builder's own list); a mod's accessor added an effect
+# to a food of another mod at common setup (Twilight Delight); 1.21.1's is an immutable List<PossibleEffect>: a view whose changes write a changed copy of the food
+net/minecraft/world/food/FoodProperties	$get$effects	()Ljava/util/List;	LegacyFoodFields	effects	-
