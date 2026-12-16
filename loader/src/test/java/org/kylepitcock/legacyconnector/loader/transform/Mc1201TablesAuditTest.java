@@ -419,6 +419,39 @@ class Mc1201TablesAuditTest {
         assertTrue(bad.isEmpty(), "self: bridge rows whose helper lacks the descriptor the generated method calls:\n" + String.join("\n", bad));
     }
 
+    /**
+     * The helper tokens of {@code =args} rows ({@code Class.method@...}, also the {@code ;post} hook) name a class of the layer: a bare class name is the
+     * 1.20.1 helper package at run time (Mc1201Migration.rewriteArgs), whatever stage the row is in; a stage helper needs its full name.
+     */
+    @Test
+    void argsRowHelpersNameExistingClasses() throws IOException {
+        if (!Files.isDirectory(CLASSES)) return;
+        List<String> bad = new ArrayList<>();
+        for (ForwardStage stage : ForwardStage.ALL) {
+            for (String file : new String[] {"mc-calls.tsv", "lib-calls.tsv", "forge-call-rewrites.tsv"}) {
+                try (InputStream in = stage.open(file)) {
+                    if (in == null) continue;
+                    for (String l : lines(in)) {
+                        String[] r = l.split("\t", -1);
+                        if (r.length < 5 || !r[3].startsWith("=args")) continue;
+                        for (String tok : r[4].split("[,;]")) {
+                            int at = tok.indexOf('@');
+                            if (at < 0) continue;
+                            String helper = tok.substring(0, at).strip();
+                            int dot = helper.lastIndexOf('.');
+                            if (dot < 0) continue;
+                            String cls = helper.substring(0, dot);
+                            cls = cls.contains("/") ? cls : "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + cls;
+                            if (!cls.startsWith("org/kylepitcock/") && !cls.startsWith("legacyconnector/")) continue;
+                            if (!Files.exists(CLASSES.resolve(cls + ".class"))) bad.add(stage.dir() + "/" + file + ": " + r[0] + "." + r[1] + " -> " + cls);
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), "=args helper tokens naming no class of the layer:\n" + String.join("\n", bad));
+    }
+
     private static Set<String> staticMethods(String cls) {
         Path f = CLASSES.resolve(cls + ".class");
         if (!Files.exists(f)) return null;

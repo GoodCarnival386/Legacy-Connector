@@ -371,7 +371,7 @@ net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepit
 # the private Properties(material, color function) constructor (opened by access transformers: script-defined block builders) is Properties.of(material, function)
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Ljava/util/function/Function;)V	Materials1192	of
 # ... and as the super constructor of a mod subclass of Properties: the private no-argument constructor (opened by the layer), then the material
-net/minecraft/world/level/block/state/BlockBehaviour$Properties	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Ljava/util/function/Function;)V@special	=args	;Materials1192.superOf@0+1	()V
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Ljava/util/function/Function;)V@special	=args	;org/kylepitcock/legacyconnector/v1_19_2/migrate/Materials1192.superOf@0+1	()V
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	color	(Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	=	mapColor
 net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getMaterial	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	getMaterial
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	propertiesMaterial
