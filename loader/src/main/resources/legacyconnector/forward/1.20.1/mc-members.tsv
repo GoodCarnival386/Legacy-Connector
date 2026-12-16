@@ -136,3 +136,4 @@ net/minecraft/world/entity/vehicle/AbstractMinecart	ly	:*	lerpY
 net/minecraft/world/entity/vehicle/AbstractMinecart	lz	:*	lerpZ
 net/minecraft/world/entity/vehicle/AbstractMinecart	lyr	:*	lerpYRot
 net/minecraft/world/entity/vehicle/AbstractMinecart	lxr	:*	lerpXRot
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	spawnParticlesOnBreak	:Z	spawnTerrainParticles

@@ -1956,3 +1956,18 @@ net/minecraft/advancements/critereon/MobEffectsPredicate	serializeToJson	()Lcom/
 net/minecraft/advancements/critereon/NbtPredicate	serializeToJson	()Lcom/google/gson/JsonElement;	RemovedCalls1201	serializeToJson
 net/minecraft/advancements/critereon/EntityFlagsPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/EntityFlagsPredicate;	RemovedCalls1201	entityFlagsFromJson
 net/minecraft/advancements/critereon/MobEffectsPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/MobEffectsPredicate;	RemovedCalls1201	mobEffectsFromJson
+# batch 4: Minecraft members mod classes inherit (crossbow statics, furnace progress, renderer rotations) and mixin accessor fields 1.21.1 reshaped
+net/minecraft/client/renderer/entity/LivingEntityRenderer	setupRotations	(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V@virtual	=args	0,1,2,3,4,RoundCompat.defaultScale@4	(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V
+net/minecraft/world/item/CrossbowItem	getChargedProjectiles	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;	RemovedCalls1201	getChargedProjectiles
+net/minecraft/world/item/CrossbowItem	getShootingPower	(Lnet/minecraft/world/item/ItemStack;)F	RemovedCalls1201	getShootingPower
+net/minecraft/world/item/CrossbowItem	onCrossbowShot	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	onCrossbowShot
+net/minecraft/world/inventory/AbstractFurnaceMenu	getBurnProgress	()I	RemovedCalls1201	getBurnProgress
+net/minecraft/world/inventory/AbstractFurnaceMenu	getLitProgress	()I	RemovedCalls1201	getLitProgress
+net/minecraft/server/level/WorldGenRegion	$get$firstPos	()Lnet/minecraft/world/level/ChunkPos;	RemovedCalls1201	worldGenFirstPos
+net/minecraft/server/level/WorldGenRegion	$get$size	()I	RemovedCalls1201	worldGenSize
+net/minecraft/world/entity/animal/MushroomCow	$get$effect	()Lnet/minecraft/world/effect/MobEffect;	RemovedCalls1201	mushroomEffect
+net/minecraft/world/entity/animal/MushroomCow	$get$effectDuration	()I	RemovedCalls1201	mushroomEffectDuration
+net/minecraft/world/entity/animal/MushroomCow	$set$effect	(Lnet/minecraft/world/effect/MobEffect;)V	RemovedCalls1201	setMushroomEffect
+net/minecraft/world/entity/animal/MushroomCow	$set$effectDuration	(I)V	RemovedCalls1201	setMushroomEffectDuration
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$offsetFunction	()Ljava/util/Optional;	RemovedCalls1201	offsetFunction
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$offsetFunction	(Ljava/util/Optional;)V	RemovedCalls1201	setOffsetFunction
