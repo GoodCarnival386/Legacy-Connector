@@ -452,6 +452,38 @@ class Mc1201TablesAuditTest {
         assertTrue(bad.isEmpty(), "=args helper tokens naming no class of the layer:\n" + String.join("\n", bad));
     }
 
+    /**
+     * A helper token of an {@code =args} row ({@code Class.method@a+b}) is called with the old arguments' exact types and must answer the new
+     * parameter's type (Mc1201Migration.rewriteArgs): a helper declared with Object parameters is a missing method at run time.
+     */
+    @Test
+    void argsRowHelpersHaveTheCalledDescriptor() throws IOException {
+        if (!Files.isDirectory(CLASSES)) return;
+        Map<String, String> cm = classMap();
+        List<String> bad = new ArrayList<>();
+        for (String[] r : rows("mc-calls.tsv")) {
+            if (r.length < 6 || !r[3].equals("=args") || !r[5].startsWith("(")) continue;
+            org.objectweb.asm.Type[] old = org.objectweb.asm.Type.getArgumentTypes(mapDesc(r[2].replace("@special", "").replace("@virtual", "").replace("@static", ""), cm));
+            org.objectweb.asm.Type[] now = org.objectweb.asm.Type.getArgumentTypes(r[5]);
+            String[] toks = r[4].split(";", 2)[0].split(",");
+            for (int j = 0; j < toks.length && j < now.length; j++) {
+                String tok = toks[j].strip();
+                int at = tok.indexOf('@');
+                if (at < 0 || tok.substring(at + 1).startsWith("this")) continue;
+                String helper = tok.substring(0, at);
+                int dot = helper.lastIndexOf('.');
+                String cls = helper.substring(0, dot);
+                cls = cls.contains("/") ? cls : "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + cls;
+                StringBuilder desc = new StringBuilder("(");
+                if (!tok.substring(at + 1).isEmpty()) for (String a : tok.substring(at + 1).split("\\+")) desc.append(old[Integer.parseInt(a)].getDescriptor());
+                desc.append(')').append(now[j].getDescriptor());
+                Set<String> declared = staticMethods(cls);
+                if (declared != null && !declared.contains(helper.substring(dot + 1) + desc)) bad.add(r[0] + "." + r[1] + r[2] + " -> " + cls + "." + helper.substring(dot + 1) + desc);
+            }
+        }
+        assertTrue(bad.isEmpty(), "=args helper tokens without a helper of the descriptor the rewrite calls:\n" + String.join("\n", bad));
+    }
+
     private static Set<String> staticMethods(String cls) {
         Path f = CLASSES.resolve(cls + ".class");
         if (!Files.exists(f)) return null;

@@ -566,8 +566,17 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     // (otherwise it is translated as the fallback its callers link against, as in the game); -Pgap.keepNativeLibs=true keeps every library
     if (project.findProperty('gap.nativeMods')) systemProperty 'gap.nativeMods', project.findProperty('gap.nativeMods').toString()
     if (project.findProperty('gap.keepNativeLibs')) systemProperty 'gap.keepNativeLibs', project.findProperty('gap.keepNativeLibs').toString()
+    // -Pgap.threads=N: threads translating the jars (default half the cores: other games and builds on the machine keep the rest)
+    if (project.findProperty('gap.threads')) systemProperty 'gap.threads', project.findProperty('gap.threads').toString()
     if (project.findProperty('gap.translated.dir')) systemProperty 'gap.translated.dir', project.findProperty('gap.translated.dir').toString()
-    maxHeapSize = '3g'
+    // the game's runtime libraries (FML, mergetool's Dist, NeoForge's libraries) count as present: written as a list file (too long for a command line)
+    def runtimeList = new File(layout.buildDirectory.get().asFile, "${taskName}-runtime-classpath.txt")
+    systemProperty 'gap.runtimeClasspath', runtimeList.absolutePath
+    doFirst {
+        runtimeList.parentFile.mkdirs()
+        runtimeList.text = sourceSets.main.runtimeClasspath.files.findAll { it.name.endsWith('.jar') }.collect { it.absolutePath }.sort().join(System.lineSeparator())
+    }
+    maxHeapSize = (project.findProperty('gap.heap') ?: '3g').toString()
     argumentProviders.add({
         def renames = fileTree(dir: 'loader/src/main/resources/legacyconnector/forward/1.20.1', include: ['forge-*.tsv', 'mc-classes.tsv']).files.join(',')
         if (project.findProperty('gap.extraRenames')) renames = project.findProperty('gap.extraRenames').toString() + ',' + renames // the jar's own class names first (1.16.5: MCP -> Mojang), then the 1.20.1 -> 1.21.1 rows
@@ -1060,6 +1069,9 @@ dependencies {
     loaderTools project(':loader')
     loaderTools "com.google.code.gson:gson:2.10.1"
     loaderTools "org.slf4j:slf4j-api:2.0.9"
+    // ModsToml reads mods.toml with night-config (on the game's class path, compileOnly in the loader): the offline tools read nested jars' mods.toml too
+    loaderTools "com.electronwill.night-config:toml:3.8.3"
+    loaderTools "com.electronwill.night-config:core:3.8.3"
 }
 
 // The process runner build steps use (Gradle 9 removed Project.exec / Project.javaexec).
