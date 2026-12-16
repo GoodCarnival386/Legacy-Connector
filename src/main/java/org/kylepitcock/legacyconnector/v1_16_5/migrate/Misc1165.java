@@ -111,6 +111,13 @@ public final class Misc1165 {
         return self == other;
     }
 
+    /** 1.16 {@code BlockGetter.traverseBlocks(ClipContext, BiFunction, Function)}: 1.17+ takes explicit {@code (from, to, context, ...)}. */
+    public static <T> T traverseBlocks(net.minecraft.world.level.ClipContext ctx,
+            java.util.function.BiFunction<net.minecraft.world.level.ClipContext, BlockPos, T> blockTester,
+            java.util.function.Function<net.minecraft.world.level.ClipContext, T> onMiss) {
+        return net.minecraft.world.level.BlockGetter.traverseBlocks(ctx.getFrom(), ctx.getTo(), ctx, blockTester, onMiss);
+    }
+
     // ------------------------------------------------------------------ menus
 
     /** 1.16 {@code clicked} answered the clicked slot's stack as it was before the click; 1.17's is void. */
