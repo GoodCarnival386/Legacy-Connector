@@ -38,4 +38,10 @@ public final class ReloadFailure1201 {
                     + "NeoForge then loads every mod again, so errors of mods that run their setup twice after this are consequences of this one.", mod, t.toString());
         return mod;
     }
+
+    /** The player's resource packs are kept in options.txt after a reload failure in {@code owner}'s code (MinecraftReloadFailureMixin). */
+    public static void keptPacks(String owner, java.util.List<String> packs) {
+        LOG.error("The resource reload failed in the code of '{}', not in a resource pack: this session reloads without resource packs, but your "
+                + "choice of packs {} is kept and comes back on the next start.", owner, packs);
+    }
 }
