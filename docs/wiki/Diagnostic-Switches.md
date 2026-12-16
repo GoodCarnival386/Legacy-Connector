@@ -191,7 +191,7 @@ How they behave:
 | `gap.keepNativeLibs` | flag | `false` | loader | 1.20.1 gap analyzer: also analyzes nested jars that are native library builds. |
 | `gap.limit` | int | `400` | loader | 1.20.1 gap analyzer: rows per list in the report. |
 | `gap.mc` | string | `1.20.1` | loader | 1.20.1 gap analyzer: Forge version named in the report heading. |
-| `gap.nativeMods` | string | `unset` | loader | 1.20.1 gap analyzer: comma list of native 1.21.1 jars or folders installed beside the set; a 1.20.1 library is taken as replaced only when its native build is among them, otherwise it is translated as the fallback its callers link against. |
+| `gap.nativeMods` | string | `unset` | loader | 1.20.1 gap analyzer: comma list of native 1.21.1 jars or folders installed beside the set, instead of the automatic detection (native mod jars among the targets, the parent of a version folder such as mods/1.20.1/, native jars among the surveyed ones). A 1.20.1 library is taken as replaced only when its native build is among them, otherwise it is translated as the fallback its callers link against. |
 | `gap.shimIndex` | path | `unset` | loader | 1.20.1 gap analyzer: the real shim index, so facade classes get their in-game names. |
 | `gap.softlist` | flag | `false` | loader | 1.20.1 gap analyzer: lists the soft-linked references per jar. |
 | `gap.source` | string | `1.20.1` | loader | Gap analyzer/transformer: source version of the jars (1.20.1; 1.19.2 runs stage C then D, offline only). |

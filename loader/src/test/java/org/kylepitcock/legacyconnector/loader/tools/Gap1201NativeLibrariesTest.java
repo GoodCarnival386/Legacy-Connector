@@ -26,6 +26,8 @@ class Gap1201NativeLibrariesTest {
     void clear() {
         System.clearProperty("gap.nativeMods");
         System.clearProperty("gap.keepNativeLibs");
+        Gap1201.targetNativeMods = java.util.List.of();
+        Gap1201.surveyedMods = java.util.List.of();
     }
 
     private Path jar(String name, String toml, String modId) throws IOException {
@@ -63,5 +65,27 @@ class Gap1201NativeLibrariesTest {
     @Test
     void aJarThatIsNoLibraryOfTheTableIsNeverReplaced() throws IOException {
         assertFalse(Gap1201.nativeReplaced(jar("somemod-1.20.1.jar", "mods.toml", "somecontentmod")));
+    }
+
+    @Test
+    void inAPackLayoutTheNativesOfTheParentFolderAreFoundByThemselves() throws IOException {
+        Path mods = Files.createDirectories(dir.resolve("mods"));
+        Path legacyDir = Files.createDirectories(mods.resolve("1.20.1"));
+        Path legacy = Files.move(jar("architectury-1.20.1.jar", "mods.toml", "architectury"), legacyDir.resolve("architectury-1.20.1.jar"));
+        Path other = Files.move(jar("geckolib-1.20.1.jar", "mods.toml", "geckolib"), legacyDir.resolve("geckolib-1.20.1.jar"));
+        Files.move(jar("architectury-neoforge.jar", "neoforge.mods.toml", "architectury"), mods.resolve("architectury-neoforge.jar"));
+        Gap1201.surveyedMods = java.util.List.of(legacy, other);
+        assertTrue(Gap1201.nativeReplaced(legacy), "its native build sits in mods/");
+        assertFalse(Gap1201.nativeReplaced(other), "no native build: translated as the fallback");
+    }
+
+    @Test
+    void nativeModJarsAmongTheTargetsCount() throws IOException {
+        Path legacy = jar("geckolib-1.20.1.jar", "mods.toml", "geckolib");
+        Path legacy2 = jar("architectury-1.20.1.jar", "mods.toml", "architectury");
+        Gap1201.targetNativeMods = java.util.List.of(jar("geckolib-neoforge.jar", "neoforge.mods.toml", "geckolib"));
+        Gap1201.surveyedMods = java.util.List.of(legacy, legacy2);
+        assertTrue(Gap1201.nativeReplaced(legacy));
+        assertFalse(Gap1201.nativeReplaced(legacy2));
     }
 }
