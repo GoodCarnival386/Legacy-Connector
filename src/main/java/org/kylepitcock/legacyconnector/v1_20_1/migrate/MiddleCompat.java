@@ -52,6 +52,19 @@ public final class MiddleCompat {
 
     /** {@code new ItemStack(ItemLike, int, CompoundTag capabilities)}: the capability tag has no meaning any more. */
     public static ItemStack newStack(net.minecraft.world.level.ItemLike item, int count, CompoundTag capNbt) {
+        return newStack(item, count);
+    }
+
+    /**
+     * {@code new ItemStack(ItemLike)} and {@code (ItemLike, int)}: 1.20.1 took a null item (a registry field not filled yet, an optional compat item)
+     * and made an empty stack ({@code isEmpty()} was true for a null item); 1.21.1 throws. The empty stack keeps the mod going as it did.
+     */
+    public static ItemStack newStack(net.minecraft.world.level.ItemLike item) {
+        return newStack(item, 1);
+    }
+
+    public static ItemStack newStack(net.minecraft.world.level.ItemLike item, int count) {
+        if (item == null || item.asItem() == null) return ItemStack.EMPTY;
         return new ItemStack(item, count);
     }
 

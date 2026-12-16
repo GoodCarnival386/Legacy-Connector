@@ -141,9 +141,27 @@ public final class ApiCompat {
         return stack.copyWithAmount(amount);
     }
 
+    private static boolean warnedNullFluid;
+
+    /**
+     * {@code new FluidStack(Fluid, int)}: Forge took a null fluid, logged "Null fluid supplied to fluidstack" and made an empty stack; NeoForge throws.
+     * Same here (logged once).
+     */
+    public static FluidStack newFluidStack(Fluid fluid, int amount) {
+        if (fluid == null) {
+            if (!warnedNullFluid) {
+                warnedNullFluid = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").error("Null fluid supplied to fluidstack (a 1.20.1 mod's unregistered fluid); an empty stack is used",
+                        new IllegalStateException("null fluid"));
+            }
+            return FluidStack.EMPTY;
+        }
+        return new FluidStack(fluid, amount);
+    }
+
     /** {@code new FluidStack(Fluid, int, CompoundTag)}: the tag becomes the custom data component. */
     public static FluidStack fluidWithTag(Fluid fluid, int amount, CompoundTag tag) {
-        FluidStack stack = new FluidStack(fluid, amount);
+        FluidStack stack = newFluidStack(fluid, amount);
         if (tag != null && !stack.isEmpty()) stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag.copy()));
         return stack;
     }

@@ -1467,4 +1467,31 @@ public final class MiscCompat {
     public static net.minecraft.core.Holder<net.minecraft.world.item.Item> itemHolder(net.minecraft.world.item.Item item) {
         return item.builtInRegistryHolder();
     }
+
+    // ---- translatable arguments
+
+    /**
+     * {@code Component.translatable(key, args...)}: 1.20.1 took any object as an argument and sent it as its string (the JSON serializer wrote
+     * {@code String.valueOf(arg)}); 1.21.1 encodes only components, numbers, booleans and strings, and a {@code BlockPos}, an enum or a null in a
+     * message makes the packet fail to encode (the client is disconnected). Other arguments become their string here, as 1.20.1 sent them.
+     */
+    public static net.minecraft.network.chat.MutableComponent translatable(String key, Object... args) {
+        return net.minecraft.network.chat.Component.translatable(key, sendableArgs(args));
+    }
+
+    public static net.minecraft.network.chat.MutableComponent translatableWithFallback(String key, String fallback, Object... args) {
+        return net.minecraft.network.chat.Component.translatableWithFallback(key, fallback, sendableArgs(args));
+    }
+
+    static Object[] sendableArgs(Object[] args) {
+        if (args == null) return new Object[0];
+        Object[] out = null;
+        for (int i = 0; i < args.length; i++) {
+            Object a = args[i];
+            if (a instanceof net.minecraft.network.chat.Component || a instanceof Number || a instanceof Boolean || a instanceof String) continue;
+            if (out == null) out = args.clone();
+            out[i] = String.valueOf(a);
+        }
+        return out == null ? args : out;
+    }
 }

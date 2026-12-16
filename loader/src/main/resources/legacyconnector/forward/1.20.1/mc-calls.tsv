@@ -260,6 +260,7 @@ net/minecraft/network/FriendlyByteBuf	writeItemStack	(Lnet/minecraft/world/item/
 net/minecraft/network/FriendlyByteBuf	writeFluidStack	(Lnet/neoforged/neoforge/fluids/FluidStack;)V	ApiCompat	writeFluidStack	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/neoforged/neoforge/fluids/FluidStack;)V
 net/minecraft/network/FriendlyByteBuf	readFluidStack	()Lnet/neoforged/neoforge/fluids/FluidStack;	ApiCompat	readFluidStack	-
 net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/neoforged/neoforge/fluids/FluidStack;I)V	ApiCompat	fluidCopy	-
+net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/material/Fluid;I)V	ApiCompat	newFluidStack	-
 net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/material/Fluid;ILnet/minecraft/nbt/CompoundTag;)V	ApiCompat	fluidWithTag	-
 net/minecraft/world/level/block/Block	getLootTable	()Lnet/minecraft/resources/ResourceLocation;	ApiCompat	blockLootTable	-
 net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	create	(Lnet/minecraft/world/level/block/entity/BlockEntity;Ljava/util/function/Function;)Lnet/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket;	ApiCompat	blockEntityPacket	-
@@ -357,6 +358,8 @@ net/minecraft/world/item/ItemStack	getBaseRepairCost	()I	MiddleCompat	getBaseRep
 net/minecraft/world/item/ItemStack	setRepairCost	(I)V	MiddleCompat	setRepairCost
 net/minecraft/world/item/ItemStack	hurtEnemy	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/player/Player;)V	MiddleCompat	hurtEnemy
 net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	newStack
+net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;)V	MiddleCompat	newStack
+net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;I)V	MiddleCompat	newStack
 net/minecraft/world/item/ItemStack	getAllEnchantments	()Ljava/util/Map;	MiddleCompat	getAllEnchantments
 net/minecraft/world/item/ItemStack	onBlockStartBreak	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z	MiddleCompat	onBlockStartBreak
 net/minecraft/world/item/ItemStack	getShareTag	()Lnet/minecraft/nbt/CompoundTag;	MiddleCompat	stackShareTag
@@ -1840,3 +1843,5 @@ com/google/gson/GsonBuilder	create	()Lcom/google/gson/Gson;	LegacyGson	create	-
 com/google/gson/Gson	<init>	()V	LegacyGson	newGson	()Lcom/google/gson/Gson;
 # ForgeConfigSpec.childConfig (Forge 1.20.1, private: read by accessor mixins): the NeoForge-loaded config as a CommentedFileConfig
 net/neoforged/neoforge/common/ModConfigSpec	$get$childConfig	()Lcom/electronwill/nightconfig/core/Config;	ForgeConfigInternals1201	childConfig	-
+net/minecraft/network/chat/Component	translatable	(Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;	MiscCompat	translatable	-
+net/minecraft/network/chat/Component	translatableWithFallback	(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;	MiscCompat	translatableWithFallback	-
