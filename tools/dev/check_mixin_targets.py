@@ -3,7 +3,7 @@ target (INVOKE/FIELD/NEW) is referenced in at least one of the injector's method
 
 Coremod hook mixins use require = 0, so a target that does not exist is skipped silently at boot and the hook never fires; javac and
 check_mixin_wrap_types.py cannot see that. Needs the dev jar (`./gradlew compileJava` makes it) and a JDK 21 javap.
-Run: py -3 tools/dev/check_mixin_targets.py [--jar <neoforge-<version>.jar or -merged.jar>] [name-fragment ...]   (exit 1 on a problem)
+Run: py -3 tools/dev/check_mixin_targets.py [--jar <neoforge-<version>.jar or -merged.jar>] [--any] [name-fragment ...]   (exit 1 on a problem)
 """
 import glob, os, re, shutil, subprocess, sys, collections
 
@@ -12,6 +12,9 @@ args = sys.argv[1:]
 jar = None
 if args[:1] == ["--jar"]:
     jar, args = args[1], args[2:]
+# --any: also feature mixins (no @CoremodHook), for checking named ones (a feature mixin that does not apply is otherwise only a warning at boot)
+any_mixin = "--any" in args
+args = [x for x in args if x != "--any"]
 if jar is None:
     # the merged jar exists only after a run task; compileJava always makes neoforge-<version>.jar, which has the same classes
     # (a clean checkout, CI: the merged one is missing)
@@ -62,7 +65,7 @@ for fn in sorted(os.listdir(MDIR)):
     if not fn.endswith("Mixin.java") or not any(s in fn for s in subs):
         continue
     src = open(os.path.join(MDIR, fn), encoding="utf-8").read()
-    if "@CoremodHook" not in src:
+    if "@CoremodHook" not in src and not any_mixin:
         continue
     src = re.sub(r'"\s*\+\s*"', "", src)
     imports = re.findall(r"^import\s+([\w.]+);", src, re.M)
