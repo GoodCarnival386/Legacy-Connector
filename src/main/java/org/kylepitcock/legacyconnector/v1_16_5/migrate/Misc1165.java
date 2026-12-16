@@ -106,6 +106,11 @@ public final class Misc1165 {
         return entity.hasPassenger(cls::isInstance);
     }
 
+    /** 1.16 {@code Block.is(Block)}: removed in 1.17+ (blocks are singletons, so identity check). */
+    public static boolean isBlock(Block self, Block other) {
+        return self == other;
+    }
+
     // ------------------------------------------------------------------ menus
 
     /** 1.16 {@code clicked} answered the clicked slot's stack as it was before the click; 1.17's is void. */
