@@ -1002,6 +1002,8 @@ net/minecraft/client/gui/screens/ConnectScreen	startConnecting	(Lnet/minecraft/c
 # pack repositories: Forge 1.19.2 addPackFinder and the PackType constructor take sources of the old shape (Packs1192)
 net/minecraft/server/packs/repository/PackRepository	addPackFinder	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192	addPackFinder	(Lnet/minecraft/server/packs/repository/PackRepository;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V
 net/minecraft/server/packs/repository/PackRepository	<init>	(Lnet/minecraft/server/packs/PackType;[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192	newRepository	-
+# DynamicFluidContainerModel's constructor: public in Forge 1.19.2, private in NeoForge 21.1 (same parameters)
+net/neoforged/neoforge/client/model/DynamicFluidContainerModel	<init>	(Lnet/minecraft/world/level/material/Fluid;ZZZ)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	newDynamicFluidContainerModel	-
 # --- END ATM8 client gaps
 
 

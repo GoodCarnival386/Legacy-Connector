@@ -11,6 +11,43 @@ import net.minecraft.client.resources.language.LanguageManager;
 public final class ClientMisc1192 {
     private ClientMisc1192() {}
 
+    // --- ATM8 client gaps
+    /** The private constructor, looked up on first use (the holder keeps the client model class out of this class's initialisation). */
+    private static final class FluidContainerModelCtor {
+        static final java.lang.invoke.MethodHandle HANDLE;
+        static {
+            java.lang.invoke.MethodHandle h = null;
+            try {
+                var c = net.neoforged.neoforge.client.model.DynamicFluidContainerModel.class.getDeclaredConstructor(
+                        net.minecraft.world.level.material.Fluid.class, boolean.class, boolean.class, boolean.class);
+                c.setAccessible(true);
+                h = java.lang.invoke.MethodHandles.lookup().unreflectConstructor(c);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.19.2").warn("DynamicFluidContainerModel constructor not reachable: {}", e.toString());
+            }
+            HANDLE = h;
+        }
+    }
+
+    /**
+     * {@code new DynamicFluidContainerModel(fluid, flipGas, coverIsMask, applyFluidLuminosity)}: public in Forge 1.19.2 (a mod's own geometry loader
+     * builds one), private in NeoForge 21.1 with the same parameters. The model's own loader builds it from JSON only, so the constructor is called
+     * reflectively; an IllegalAccessError here failed the whole first resource reload.
+     */
+    public static net.neoforged.neoforge.client.model.DynamicFluidContainerModel newDynamicFluidContainerModel(net.minecraft.world.level.material.Fluid fluid,
+            boolean flipGas, boolean coverIsMask, boolean applyFluidLuminosity) {
+        java.lang.invoke.MethodHandle ctor = FluidContainerModelCtor.HANDLE;
+        if (ctor == null) throw new IllegalStateException("DynamicFluidContainerModel constructor not reachable");
+        try {
+            return (net.neoforged.neoforge.client.model.DynamicFluidContainerModel) ctor.invoke(fluid, flipGas, coverIsMask, applyFluidLuminosity);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+    // --- END ATM8 client gaps
+
     /** {@code KeyboardHandler.setSendRepeatsToGui(boolean)}: removed in 1.19.4, key repeats always reach screens now. */
     public static void setSendRepeatsToGui(KeyboardHandler handler, boolean repeat) {}
 
