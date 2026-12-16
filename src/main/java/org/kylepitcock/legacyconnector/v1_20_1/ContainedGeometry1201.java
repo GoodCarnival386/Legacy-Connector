@@ -26,7 +26,8 @@ import org.slf4j.LoggerFactory;
  * failure escape that and fail the reload (Minecraft then drops the resource packs and reloads, and on the first reload NeoForge runs every mod's setup a
  * second time, where setup that cannot run twice breaks): a JVM linkage error (a 1.20.1 constructor that is private in 1.21.1: {@code IllegalAccessError}),
  * and anything a geometry throws while parent models are resolved ({@code resolveParents} runs for every model at once, outside any per-model guard; a
- * geometry casting a parent model to a class it no longer has: {@code ClassCastException}). Such a failure is recorded as a missing model of the mod and
+ * geometry casting a parent model to a class it no longer has: {@code ClassCastException}), and a mod's model code that recurses without end
+ * ({@code StackOverflowError}: an error, not an exception, so no handler of Minecraft catches it). Such a failure is recorded as a missing model of the mod and
  * becomes the per-model failure Minecraft already handles: that model is the missing model and the reload completes.
  * <p>
  * The call sites are guarded ({@code GeometryLoaderContainMixin}, {@code GeometryParentsContainMixin}, {@code GeometryBakeContainMixin}), so a mod keeps its
@@ -48,7 +49,7 @@ public final class ContainedGeometry1201 {
             return loader.read(json, context);
         } catch (JsonParseException e) {
             throw e; // Minecraft's own per-file handling reports and skips it
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
             lost(mod, loader, "reading a model", e);
             throw new JsonParseException("model loader " + loader.getClass().getName() + " of " + mod + " failed: " + e, e);
         }
@@ -63,7 +64,7 @@ public final class ContainedGeometry1201 {
         }
         try {
             geometry.resolveParents(modelGetter, context);
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
             // its parents stay unresolved; if baking it fails in turn, Minecraft bakes the missing model for it
             lost(mod, geometry, "resolving parent models", e);
         }
@@ -79,7 +80,7 @@ public final class ContainedGeometry1201 {
         } catch (RuntimeException e) {
             lost(mod, geometry, "baking", e);
             throw e; // Minecraft bakes the missing model for this one
-        } catch (LinkageError e) {
+        } catch (LinkageError | StackOverflowError e) {
             lost(mod, geometry, "baking", e);
             throw new IllegalStateException(geometry.getClass().getName() + " of " + mod + " failed to bake: " + e, e);
         }
