@@ -75,6 +75,26 @@ public final class Geometries1192 {
     }
 
     // --- ATM8 client gaps
+    /** A mod's {@code SimpleUnbakedGeometry} with the Forge 43 {@code addQuads} (a ModelBakery and the model location). */
+    public interface AddQuads {
+        void addQuads(IGeometryBakingContext context, net.neoforged.neoforge.client.model.IModelBuilder<?> builder, ModelBakery bakery,
+                Function<Material, TextureAtlasSprite> spriteGetter, ModelState state, ResourceLocation location);
+    }
+
+    /**
+     * The 1.21.1 {@code addQuads} of a mod's SimpleUnbakedGeometry: its own Forge 43 {@code addQuads}, with this baker as the one its bakery calls reach.
+     * NeoForge's {@code SimpleUnbakedGeometry.bake} calls only the new shape; without the bridge the bake failed with AbstractMethodError. The
+     * NeoForge-typed parameters are Object (see {@link #bake}).
+     */
+    public static void addQuads(Object self, Object context, Object builder, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
+            ModelState state) {
+        IGeometryBakingContext ctx = (IGeometryBakingContext) context;
+        Bakery1192.with(baker, () -> {
+            ((AddQuads) self).addQuads(ctx, (net.neoforged.neoforge.client.model.IModelBuilder<?>) builder, null, spriteGetter, state, location(ctx));
+            return null;
+        });
+    }
+
     private static final String MATERIALS_KEY = "getMaterials(Lnet/neoforged/neoforge/client/model/geometry/IGeometryBakingContext;Ljava/util/function/Function;"
             + "Ljava/util/Set;)Ljava/util/Collection;";
 
