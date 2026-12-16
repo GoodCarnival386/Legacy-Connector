@@ -197,8 +197,8 @@ public final class GapCompat {
 
     /**
      * {@code BaseContainerBlockEntity.setCustomName(Component)}: the name is only readable in 1.21.1 ({@code getCustomName}); it is written to the (private)
-     * field. Applying a {@code custom_name} component instead also applied the absent lock and container components: the lock was reset and every item of the
-     * container was cleared (copyInto of the empty contents). Without the field the name goes in as a component, with the container's own items alongside.
+     * field. Applying only a {@code custom_name} component also applied the absent lock and container components: the lock was reset and every item of the
+     * container was cleared. Without the field, {@link #setCustomNameViaComponents} renames through the container's whole component state.
      */
     public static void setCustomName(net.minecraft.world.level.block.entity.BaseContainerBlockEntity container, net.minecraft.network.chat.Component name) {
         if (CONTAINER_NAME != null) {
@@ -209,11 +209,18 @@ public final class GapCompat {
                 // falls through
             }
         }
-        java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>(container.getContainerSize());
-        for (int i = 0; i < container.getContainerSize(); i++) items.add(container.getItem(i));
-        var map = net.minecraft.core.component.DataComponentMap.builder().set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name)
-                .set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(items)).build();
-        container.applyComponents(map, net.minecraft.core.component.DataComponentPatch.EMPTY);
+        setCustomNameViaComponents(container, name);
+    }
+
+    /**
+     * The rename without the field: every component the block entity has now ({@code collectComponents}: its name, lock, contents and the components it
+     * keeps) goes back in with the new name, as the patch, so the lock, the items and the kept components stay as they were.
+     */
+    static void setCustomNameViaComponents(net.minecraft.world.level.block.entity.BaseContainerBlockEntity container, net.minecraft.network.chat.Component name) {
+        var all = new net.minecraft.core.component.PatchedDataComponentMap(net.minecraft.core.component.DataComponentMap.EMPTY);
+        all.setAll(container.collectComponents());
+        all.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name);
+        container.applyComponents(net.minecraft.core.component.DataComponentMap.EMPTY, all.asPatch());
     }
 
     /**
