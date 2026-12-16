@@ -41,7 +41,9 @@ public final class ForgeIds1201 {
             "forge:swim_speed", "neoforge:swim_speed",
             "forge:block_reach", "minecraft:player.block_interaction_range",
             "forge:entity_reach", "minecraft:player.entity_interaction_range",
-            "forge:nametag_distance", "neoforge:nametag_distance");
+            "forge:nametag_distance", "neoforge:nametag_distance",
+            // 1.20.1's horse-only jump attribute is the generic one in 1.21.1
+            "minecraft:horse.jump_strength", "minecraft:generic.jump_strength");
 
     static final Map<String, String> LOOT_CONDITIONS = Map.of("forge:loot_table_id", "neoforge:loot_table_id",
             "forge:can_tool_perform_action", "neoforge:can_item_perform_ability");

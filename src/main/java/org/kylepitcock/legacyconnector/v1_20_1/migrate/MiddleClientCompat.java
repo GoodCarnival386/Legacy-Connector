@@ -394,4 +394,15 @@ public final class MiddleClientCompat {
     public static RenderType armorGlint() {
         return RenderType.armorEntityGlint();
     }
+
+    /**
+     * The model location 1.20.1 passed to {@code IUnbakedGeometry.bake}/{@code addQuads} (1.21.1 dropped the parameter): the baking context's model
+     * name, the model being baked. Loaders read models relative to it and compare it, so it is never null (a context without a name gives a
+     * placeholder location of the layer's).
+     */
+    public static net.minecraft.resources.ResourceLocation modelLocation(net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext context) {
+        String name = context == null ? null : context.getModelName();
+        net.minecraft.resources.ResourceLocation id = name == null ? null : net.minecraft.resources.ResourceLocation.tryParse(name.replace('#', '_'));
+        return id != null ? id : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unnamed_geometry");
+    }
 }

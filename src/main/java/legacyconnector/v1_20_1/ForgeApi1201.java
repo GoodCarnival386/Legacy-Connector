@@ -1959,4 +1959,36 @@ public final class ForgeApi1201 {
     public static java.util.List<net.neoforged.fml.ModLoadingIssue> loadingErrors(net.neoforged.fml.loading.LoadingModList list) {
         return list.getModLoadingIssues().stream().filter(i -> i.severity() == net.neoforged.fml.ModLoadingIssue.Severity.ERROR).toList();
     }
+
+    /**
+     * Forge 1.20.1's static {@code ICondition.shouldRegisterEntry(JsonElement)}: a data entry a mod loads itself (upgrades, configs) is skipped when its
+     * {@code forge:conditions} fail. NeoForge reads {@code neoforge:conditions} with its own type names; Forge's are renamed for the test.
+     */
+    public static boolean conditionsShouldRegisterEntry(com.google.gson.JsonElement json) {
+        if (!(json instanceof com.google.gson.JsonObject o)) return true;
+        com.google.gson.JsonElement conditions = o.has("forge:conditions") ? o.get("forge:conditions") : o.get("neoforge:conditions");
+        if (conditions == null) return true;
+        com.google.gson.JsonObject probe = new com.google.gson.JsonObject();
+        probe.add("neoforge:conditions", modernConditionTypes(conditions.deepCopy()));
+        try {
+            com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops =
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.provider().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+            return net.neoforged.neoforge.common.conditions.ICondition.conditionsMatched(ops, probe);
+        } catch (RuntimeException e) {
+            return net.neoforged.neoforge.common.conditions.ICondition.conditionsMatched(com.mojang.serialization.JsonOps.INSTANCE, probe);
+        }
+    }
+
+    private static com.google.gson.JsonElement modernConditionTypes(com.google.gson.JsonElement e) {
+        if (e instanceof com.google.gson.JsonArray a) {
+            for (int i = 0; i < a.size(); i++) a.set(i, modernConditionTypes(a.get(i)));
+        } else if (e instanceof com.google.gson.JsonObject o) {
+            for (String k : new java.util.ArrayList<>(o.keySet())) {
+                com.google.gson.JsonElement v = o.get(k);
+                if (k.equals("type") && v.isJsonPrimitive() && v.getAsString().startsWith("forge:")) o.addProperty("type", "neoforge:" + v.getAsString().substring(6));
+                else o.add(k, modernConditionTypes(v));
+            }
+        }
+        return e;
+    }
 }

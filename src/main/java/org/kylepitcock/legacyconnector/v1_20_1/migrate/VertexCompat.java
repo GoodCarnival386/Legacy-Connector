@@ -115,9 +115,41 @@ public final class VertexCompat {
                 } catch (Throwable t) {
                     throw new IllegalStateException(t);
                 }
+            } else {
+                // Forge 1.20.1's VertexConsumerWrapper.endVertex() passed the call to its parent (a mod's transforming pipeline over a quad baker):
+                // NeoForge's has no endVertex, so the baker below never finished a vertex. By name: this class also links on a dedicated server.
+                java.lang.reflect.Field parentField = WRAPPER_PARENT.get(c.getClass()).orElse(null);
+                if (parentField != null) {
+                    try {
+                        Object parent = parentField.get(c);
+                        if (parent instanceof VertexConsumer p && p != c) endVertex(p);
+                    } catch (IllegalAccessException ignored) {
+                        // not readable: nothing to pass on
+                    }
+                }
             }
         }
     }
+
+    private static final String NEOFORGE_WRAPPER = "net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper";
+
+    /** NeoForge's {@code VertexConsumerWrapper.parent} for a class extending it, per class. */
+    private static final ClassValue<java.util.Optional<java.lang.reflect.Field>> WRAPPER_PARENT = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.reflect.Field> computeValue(Class<?> type) {
+            for (Class<?> k = type; k != null; k = k.getSuperclass()) {
+                if (!k.getName().equals(NEOFORGE_WRAPPER)) continue;
+                try {
+                    java.lang.reflect.Field f = k.getDeclaredField("parent");
+                    f.setAccessible(true);
+                    return java.util.Optional.of(f);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return java.util.Optional.empty();
+                }
+            }
+            return java.util.Optional.empty();
+        }
+    };
 
     /** The public {@code endVertex()} a class outside the game declares (1.21.1's VertexConsumer has none), per class. */
     private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> MOD_END_VERTEX = new ClassValue<>() {

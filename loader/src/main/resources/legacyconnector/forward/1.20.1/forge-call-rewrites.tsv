@@ -266,3 +266,5 @@ net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/util/List;)Ljava/lang/O
 net/neoforged/fml/config/IConfigSpec.get(Ljava/util/List;)Ljava/lang/Object;	configSpecGet
 net/neoforged/neoforge/common/ModConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;)I	specCorrect
 net/neoforged/fml/config/ModConfig.acceptSyncedConfig([B)V	modConfigAcceptSynced
+java/lang/Class.forName(Ljava/lang/String;)Ljava/lang/Class;	Early.classForName
+net/neoforged/neoforge/common/conditions/ICondition.shouldRegisterEntry(Lcom/google/gson/JsonElement;)Z	conditionsShouldRegisterEntry

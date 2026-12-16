@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.annotation.ElementType;
@@ -145,5 +146,23 @@ class ScanGaps1201Test {
         assertEquals("minecraft:stick", result.get("item").getAsString());
         assertEquals("minecraft:stick", result.get("id").getAsString());
         assertEquals(1, result.getAsJsonObject("nbt").get("a").getAsInt());
+    }
+
+    @Test
+    void vanillaEnchantmentIdsAnswerBeforeAWorldExists() {
+        var registry = HolderCompat.enchantmentRegistry();
+        var unbreaking = net.minecraft.resources.ResourceLocation.withDefaultNamespace("unbreaking");
+        Object found = registry.get(unbreaking);
+        assertNotNull(found, "1.20.1 had vanilla enchantments from the start");
+        assertEquals(unbreaking, ((LegacyEnchantment) found).wrappedId());
+        assertTrue(registry.containsKey(unbreaking));
+        assertNull(registry.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("no_such_enchantment")));
+    }
+
+    @Test
+    void theLegacyDataFixerIsStillADataFixerUpper() {
+        var fixer = LegacyDataVersion.dataFixer();
+        assertTrue(fixer instanceof com.mojang.datafixers.DataFixerUpper, "mods tell the vanilla fixer by its type");
+        assertNotNull(fixer.getSchema(com.mojang.datafixers.DataFixUtils.makeKey(3465)));
     }
 }

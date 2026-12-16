@@ -243,6 +243,35 @@ public final class Early1201 {
             "net.minecraft.client.resources.model.ModelBakery$ModelBakerImpl(net.minecraft.client.resources.model.ModelBakery,java.util.function.BiFunction,net.minecraft.resources.ResourceLocation)",
             "org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModelBakerImpl");
 
+    /**
+     * {@code Class.forName(name)}: a name the translation never saw (a script's string, a config value) is the 1.20.1 binary name. The loader maps class
+     * names in the mods' own code; one that fails here is retried as the layer's facade of that Forge class (the class a reference in code links to).
+     */
+    public static Class<?> classForName(String name) throws ClassNotFoundException {
+        ClassLoader loader = Early1201.class.getClassLoader();
+        try {
+            return Class.forName(name, true, loader);
+        } catch (ClassNotFoundException missing) {
+            // the caller's own loader is the game layer's, as this class's is; a thread's context loader is asked too, as a backstop
+            ClassLoader context = Thread.currentThread().getContextClassLoader();
+            if (context != null && context != loader) {
+                try {
+                    return Class.forName(name, true, context);
+                } catch (ClassNotFoundException | LinkageError ignored) {
+                    // not there either
+                }
+            }
+            if (name != null && name.startsWith("net.minecraftforge.")) {
+                try {
+                    return Class.forName("legacyconnector.v1_20_1." + name, true, loader);
+                } catch (ClassNotFoundException | LinkageError ignored) {
+                    // the mod gets the failure for what it asked
+                }
+            }
+            throw missing;
+        }
+    }
+
     /** {@code Class.getDeclaredConstructor(types)}: a constructor 1.21.1 changed answers a stand-in subclass's (Balm builds the model baker so). */
     public static java.lang.reflect.Constructor<?> classGetDeclaredConstructor(Class<?> owner, Class<?>... types) throws NoSuchMethodException {
         try {

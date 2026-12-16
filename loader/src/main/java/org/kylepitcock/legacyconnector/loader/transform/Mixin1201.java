@@ -472,7 +472,10 @@ final class Mixin1201 {
         return false;
     }
 
-    /** For each new parameter the old one the row gives it, or null when a row token is anything but a position or "null", or a new parameter gets none. */
+    /**
+     * For each new parameter the old one the row gives it, or null when a row token is anything but a position, "null" or a helper computing the old
+     * parameter from new ones ({@code Helper.method@N}), or a new parameter gets none.
+     */
     static int[] positionalMap(Mc1201Tables.Bridge b, Type[] oldArgs, Type[] newArgs) {
         List<String> tokens = b.args();
         if (tokens.isEmpty()) {
@@ -485,7 +488,8 @@ final class Mixin1201 {
         java.util.Arrays.fill(from, -1);
         for (int i = 0; i < tokens.size(); i++) {
             String tok = tokens.get(i);
-            if (tok.equals("null")) continue;
+            // an old parameter the bridge computes from the new ones (Helper.method@N) is not passed to the new method either: dropped like "null"
+            if (tok.equals("null") || tok.matches("[\\w$.]+@\\d+")) continue;
             if (!tok.matches("\\d+")) return null;
             int j = Integer.parseInt(tok);
             if (j >= newArgs.length || from[j] >= 0 || !oldArgs[i].equals(newArgs[j])) return null;

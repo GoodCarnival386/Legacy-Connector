@@ -297,6 +297,22 @@ public final class HolderCompat {
 
     private static volatile net.minecraft.core.Registry<Enchantment> lazyView;
 
+    /** The ids of vanilla's enchantments (its static keys, readable without a registry). */
+    static final java.util.Set<ResourceLocation> VANILLA_ENCHANTMENTS = vanillaEnchantmentIds();
+
+    private static java.util.Set<ResourceLocation> vanillaEnchantmentIds() {
+        java.util.Set<ResourceLocation> ids = new java.util.HashSet<>();
+        for (java.lang.reflect.Field f : net.minecraft.world.item.enchantment.Enchantments.class.getFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != net.minecraft.resources.ResourceKey.class) continue;
+            try {
+                ids.add(((net.minecraft.resources.ResourceKey<?>) f.get(null)).location());
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // not a key
+            }
+        }
+        return java.util.Set.copyOf(ids);
+    }
+
     private static ResourceLocation idOf(Object arg) {
         if (arg instanceof ResourceLocation l) return l;
         if (arg instanceof net.minecraft.resources.ResourceKey<?> k) return k.location();
@@ -332,7 +348,14 @@ public final class HolderCompat {
                             // mods' own enchantments (LegacyEnchantments.REGISTRY) exist; the vanilla ones join once the world's registries load
                             if (args != null && args.length == 1 && idOf(args[0]) != null && (name.equals("get") || name.equals("getOptional"))) {
                                 LegacyEnchantment own = LegacyEnchantments.REGISTRY.get(idOf(args[0]));
+                                // 1.20.1's vanilla enchantments were static registry entries, there from the start: a mod's config listing them by id
+                                // (read at load) found them. A wrapper by id stands in until the world's registry binds it (equal by id to the later one)
+                                if (own == null && VANILLA_ENCHANTMENTS.contains(idOf(args[0]))) own = LegacyEnchantment.ofId(idOf(args[0]));
                                 return name.equals("get") ? own : java.util.Optional.ofNullable(own);
+                            }
+                            if (args != null && args.length == 1 && idOf(args[0]) != null && name.equals("containsKey")
+                                    && VANILLA_ENCHANTMENTS.contains(idOf(args[0]))) {
+                                return true;
                             }
                             if (args != null && args.length == 1 && name.equals("getKey") && args[0] instanceof LegacyEnchantment e)
                                 return e.wrappedId() != null ? e.wrappedId() : LegacyEnchantments.idOf(e);

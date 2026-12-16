@@ -64,7 +64,32 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         install();
+        String simple = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
+        for (String[] r : UNLESS_DECLARED) {
+            if (r[0].equals(simple) && targetDeclares(targetClassName, r[1], r[2])) {
+                System.err.println("[LegacyConnector] mixin " + simple + " not applied: " + targetClassName + " declares " + r[1] + r[2] + " itself (the older API it restores is installed)");
+                return false;
+            }
+        }
         return true;
+    }
+
+    /**
+     * {mixin simple name, method name, descriptor prefix}: a mixin restoring an old method on a newer build of an API applies only when the target lacks
+     * it. When the pack ships the older build itself (translated), the class declares the method, and an added overload would shadow it and fail.
+     */
+    static final String[][] UNLESS_DECLARED = {
+        {"KubeJSItemBuilderLegacyGlowMixin", "glow", "(Z)"},
+    };
+
+    static boolean targetDeclares(String className, String method, String descPrefix) {
+        try {
+            org.objectweb.asm.tree.ClassNode node = org.spongepowered.asm.service.MixinService.getService().getBytecodeProvider().getClassNode(className.replace('.', '/'));
+            for (org.objectweb.asm.tree.MethodNode m : node.methods) if (m.name.equals(method) && m.desc.startsWith(descPrefix)) return true;
+            return false;
+        } catch (Throwable t) {
+            return false; // unreadable: keep the mixin's own behaviour
+        }
     }
 
     @Override
