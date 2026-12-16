@@ -172,6 +172,66 @@ public final class RemovedCalls1201 {
         return other.getComponentsPatch();
     }
 
+    // ---- batch 2 --------------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code ItemStack.sameItem(a, b)} (1.19): renamed {@code isSameItem}. */
+    public static boolean sameItem(ItemStack a, ItemStack b) {
+        return ItemStack.isSameItem(a, b);
+    }
+
+    /** {@code CompassItem.getLodestoneDimension(CompoundTag)}: the dimension a 1.20.1 lodestone compass tag names ("LodestoneDimension"). */
+    public static java.util.Optional<net.minecraft.resources.ResourceKey<Level>> getLodestoneDimension(CompoundTag tag) {
+        if (tag == null || !tag.contains("LodestoneDimension")) return java.util.Optional.empty();
+        return Level.RESOURCE_KEY_CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("LodestoneDimension")).result();
+    }
+
+    /** {@code new BeaconBeamSection(float[] rgb)}: the colour is one ARGB int now (opaque, as the beam was). */
+    public static int beamColor(float[] rgb) {
+        return Round13Compat.rgbToInt(rgb); // the same colour the plain-new factory builds
+    }
+
+    /** {@code DecoratedPotPatterns.getResourceKey(Item)}: renamed {@code getPatternFromItem}. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.block.entity.DecoratedPotPattern> potPattern(Item item) {
+        return net.minecraft.world.level.block.entity.DecoratedPotPatterns.getPatternFromItem(item);
+    }
+
+    /** {@code IForgeEntity.canUpdate()Z}: Forge's per-entity tick switch is gone; every entity ticks (its default answer). */
+    public static boolean canUpdate(Entity entity) {
+        return true;
+    }
+
+    /** {@code PlayerList.getPlayerForLogin(GameProfile)}: the client options were added; a new player has the defaults. */
+    public static ServerPlayer getPlayerForLogin(net.minecraft.server.players.PlayerList list, com.mojang.authlib.GameProfile profile) {
+        return list.getPlayerForLogin(profile, net.minecraft.server.level.ClientInformation.createDefault());
+    }
+
+    /** {@code new RecipeManager(ICondition.IContext)} (also a subclass's super call): 1.21.1 builds it with the registries, which conditions are evaluated with. */
+    public static net.minecraft.core.HolderLookup.Provider recipeProvider(net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
+        return MigrateContext.registries(); // as the plain-new factory
+    }
+
+    /** {@code CopyNameFunction.NameSource.getByName(String)}: the source with that serialized name. */
+    public static net.minecraft.world.level.storage.loot.functions.CopyNameFunction.NameSource nameSourceByName(String name) {
+        for (var s : net.minecraft.world.level.storage.loot.functions.CopyNameFunction.NameSource.values()) if (s.getSerializedName().equals(name)) return s;
+        throw new IllegalArgumentException("Invalid name source " + name);
+    }
+
+    /** {@code CraftingMenu.slotChangedCraftingGrid(...)} gained the last recipe as a hint: none, so the grid is looked up as before. */
+    public static net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> noRecipeHint(Object any) {
+        return null;
+    }
+
+    /** An optional of a value 1.21.1 takes as optional (an advancement predicate). */
+    public static <T> java.util.Optional<T> optional(T value) {
+        return java.util.Optional.ofNullable(value);
+    }
+
+    /** {@code LocationPredicate.inStructure(ResourceKey)}: a predicate on the structure registered under the key. */
+    public static net.minecraft.advancements.critereon.LocationPredicate inStructure(net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure> key) {
+        var structure = MigrateContext.provider().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(key);
+        return net.minecraft.advancements.critereon.LocationPredicate.Builder.inStructure(structure).build();
+    }
+
     // ---- events ----------------------------------------------------------------------------------------------------------------------------------
 
     /** {@code new LeftClickBlock(Player, BlockPos, Direction)}: the 1.20.1 event was the start of a click. */
