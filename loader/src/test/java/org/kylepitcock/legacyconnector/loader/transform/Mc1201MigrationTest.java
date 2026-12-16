@@ -296,6 +296,67 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESPECIAL, find(bridge, block, "getCloneItemStack").getOpcode());
     }
 
+    /**
+     * A mod block's old {@code getBeaconColorMultiplier} (floats) gets the 1.21.1 method (an ARGB Integer) that calls it; its super call answers the
+     * default (no tint) without going through the bridge again; another class's call of the old method reaches the block through the new one.
+     */
+    @Test
+    void beaconColorOverrideIsBridgedAndItsSuperCallAnswersTheDefault() {
+        String block = "net/minecraft/world/level/block/Block";
+        String old = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)[F";
+        ClassNode node = cls("test/GlassBlock", block);
+        MethodNode color = method(node, ACC_PUBLIC, "getBeaconColorMultiplier", old);
+        color.instructions.add(new VarInsnNode(ALOAD, 0));
+        color.instructions.add(new VarInsnNode(ALOAD, 1));
+        color.instructions.add(new VarInsnNode(ALOAD, 2));
+        color.instructions.add(new VarInsnNode(ALOAD, 3));
+        color.instructions.add(new VarInsnNode(ALOAD, 4));
+        color.instructions.add(new MethodInsnNode(INVOKESPECIAL, block, "getBeaconColorMultiplier", old, false));
+        color.instructions.add(new InsnNode(ARETURN));
+        ClassNode user = cls("test/Beam", "java/lang/Object");
+        MethodNode ask = method(user, ACC_PUBLIC | ACC_STATIC, "ask", "(L" + block + ";)[F");
+        ask.instructions.add(new VarInsnNode(ALOAD, 0));
+        ask.instructions.add(new InsnNode(ACONST_NULL));
+        ask.instructions.add(new InsnNode(ACONST_NULL));
+        ask.instructions.add(new InsnNode(ACONST_NULL));
+        ask.instructions.add(new InsnNode(ACONST_NULL));
+        ask.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, block, "getBeaconColorMultiplier", old, false));
+        ask.instructions.add(new InsnNode(ARETURN));
+
+        apply(node);
+        apply(user);
+
+        MethodNode bridge = findDeclared(node, "getBeaconColorMultiplier", old.substring(0, old.length() - 2) + "Ljava/lang/Integer;");
+        assertEquals(INVOKESTATIC, find(bridge, MIGRATE + "RemovedCalls1201", "beaconColorInt").getOpcode());
+        assertNull(find(color, block, "getBeaconColorMultiplier"), "the super call does not reach the bridge");
+        assertEquals(INVOKESTATIC, find(color, MIGRATE + "RemovedCalls1201", "superBeaconColorMultiplier").getOpcode());
+        assertEquals(INVOKESTATIC, find(ask, MIGRATE + "RemovedCalls1201", "getBeaconColorMultiplier").getOpcode());
+    }
+
+    /** A renderer's own (virtual) call of the old {@code setupRotations} keeps the call with 1.21.1's added scale (1, as 1.20.1 had no entity scale). */
+    @Test
+    void virtualSetupRotationsCallGetsTheScaleArgument() {
+        String renderer = "net/minecraft/client/renderer/entity/LivingEntityRenderer";
+        String old = "(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V";
+        ClassNode node = cls("test/BossRenderer", renderer);
+        MethodNode draw = method(node, ACC_PUBLIC, "draw", "(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;)V");
+        draw.instructions.add(new VarInsnNode(ALOAD, 0));
+        draw.instructions.add(new VarInsnNode(ALOAD, 1));
+        draw.instructions.add(new VarInsnNode(ALOAD, 2));
+        draw.instructions.add(new InsnNode(FCONST_0));
+        draw.instructions.add(new InsnNode(FCONST_0));
+        draw.instructions.add(new InsnNode(FCONST_1));
+        draw.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "test/BossRenderer", "setupRotations", old, false));
+        draw.instructions.add(new InsnNode(RETURN));
+
+        apply(node);
+
+        MethodInsnNode call = find(draw, "test/BossRenderer", "setupRotations");
+        assertEquals(INVOKEVIRTUAL, call.getOpcode());
+        assertEquals("(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V", call.desc);
+        assertEquals(INVOKESTATIC, find(draw, MIGRATE + "RoundCompat", "defaultScale").getOpcode());
+    }
+
     @Test
     void adaptsLegacyHolderSetFactoryLambdaWithoutReplacingItsCallback() {
         String owner = "test/Registry";
@@ -729,8 +790,12 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(source, modern.superName);
     }
 
+    /**
+     * {@code new AABB(BlockPos, BlockPos)} keeps its constructor call with the six coordinates 1.20.1 took from the corners ({@code =args}), so a subclass's
+     * super call (Titanium's {@code IndexedAxisAlignedBB}) is rewritten the same way as a plain {@code new}.
+     */
     @Test
-    void legacyAabbBlockPosConstructorBecomesCompatFactoryCall() {
+    void legacyAabbBlockPosConstructorTakesTheCornersCoordinatesAlsoInASuperCall() {
         String pos = "net/minecraft/core/BlockPos";
         String aabb = "net/minecraft/world/phys/AABB";
         String constructor = "(L" + pos + ";L" + pos + ";)V";
@@ -744,17 +809,22 @@ class Mc1201MigrationTest implements Opcodes {
         m.instructions.add(new MethodInsnNode(INVOKESPECIAL, aabb, "<init>", constructor, false));
         m.instructions.add(new InsnNode(ARETURN));
 
-        assertEquals(1, apply(c).constructors);
+        ClassNode sub = cls("test/IndexedBox", aabb);
+        MethodNode init = method(sub, ACC_PUBLIC, "<init>", constructor);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new VarInsnNode(ALOAD, 2));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, aabb, "<init>", constructor, false));
+        init.instructions.add(new InsnNode(RETURN));
 
-        MethodInsnNode factory = find(m, MIGRATE + "MiscCompat", "newAabb");
-        assertNotNull(factory);
-        assertEquals(INVOKESTATIC, factory.getOpcode());
-        assertEquals("(L" + pos + ";L" + pos + ";)L" + aabb + ";", factory.desc);
-        assertNull(find(m, aabb, "<init>"), "the removed target constructor must not remain");
-        for (AbstractInsnNode in : m.instructions) {
-            if (in instanceof TypeInsnNode type && type.getOpcode() == NEW) {
-                assertFalse(type.desc.equals(aabb), "the AABB allocation is replaced by the factory call");
-            }
+        apply(c);
+        apply(sub);
+        for (MethodNode x : List.of(m, init)) {
+            MethodInsnNode ctor = find(x, aabb, "<init>");
+            assertNotNull(ctor);
+            assertEquals("(DDDDDD)V", ctor.desc);
+            assertNotNull(find(x, MIGRATE + "RemovedCalls1201", "blockX"));
+            assertNotNull(find(x, MIGRATE + "RemovedCalls1201", "blockZ"));
         }
         verify(c);
     }

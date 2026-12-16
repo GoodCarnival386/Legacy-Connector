@@ -131,6 +131,8 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | ClientLevelSkyColorMixin | ClientLevel | Inject getSkyColor@RETURN req1(default); Inject getStarBrightness@RETURN req1(default) | d | BadOptimizations tick.MixinClientWorld injects getSkyColor HEAD/RETURN; Sodium ClientLevelMixin redirects the CubicSampler call inside it: our RETURN inject runs after both | unchanged |
 | ClientPickBlockHookMixin | Minecraft | Inject pickBlock@TAIL req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | CollisionGetterHookMixin | CollisionGetter | Inject getBlockCollisions@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
+| CompressionDecoderLimitMixin | CompressionDecoder | ModifyConstant decode@CONSTANT req0 | c | none found | listed: require=0 |
+| CompressionEncoderLimitMixin | CompressionEncoder | ModifyConstant encode@CONSTANT req0 | c | none found | listed: require=0 |
 | ConfigValueUnloadedMixin | ModConfigSpec$ConfigValue | Inject get@HEAD req0 / shadows: spec, defaultSupplier | c | none found | listed: require=0 |
 | CreativeTabDuplicateMixin | BuildCreativeModeTabContentsEvent | Inject assertNewEntryDoesNotAlreadyExists@HEAD req0 | c | none found | listed: require=0 |
 | CrossCollisionHookMixin | CrossCollisionBlock | Inject getCollisionShape@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |

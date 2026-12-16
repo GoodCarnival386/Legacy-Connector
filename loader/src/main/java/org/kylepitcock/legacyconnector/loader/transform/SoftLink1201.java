@@ -59,6 +59,11 @@ public final class SoftLink1201 implements Opcodes {
         final Set<String> missingFields = new TreeSet<>();
         /** Calls and field accesses reconnected to the member that took their place ({@link CallAdapter1201}): symbol, new descriptor, what changed. */
         final Set<String> adapted = new TreeSet<>();
+        /**
+         * Call sites whose reconnection cannot give the old answer: a boolean method that became void answers false there ({@code
+         * CallAdapter1201.Conv.FALSE_RESULT}); a mod branching on it may take another branch than in 1.20.1. One line per site (caller and callee).
+         */
+        final Set<String> losses = new TreeSet<>();
         int sites;
         /** The subset of the symbols above that a mixin class's handler bodies refer to (kind and symbol as in {@link #symbolList()}). */
         final Set<String> mixinSymbols = new TreeSet<>();
@@ -74,6 +79,7 @@ public final class SoftLink1201 implements Opcodes {
             for (String m : missingMethods) out.add("Soft link: method " + m.replace('/', '.') + " does not exist in 1.21.1; stand-in returns the receiver (fluent), does nothing (void), answers an empty/zero default (pure query) or throws a named SoftLinkException when called (see Soft link policy)");
             for (String f : missingFields) out.add("Soft link: field " + f.replace('/', '.') + " does not exist in 1.21.1; reads give the default value");
             for (String a : adapted) out.add("Reconnected: " + a.replace('/', '.'));
+            for (String l : losses) out.add("Loss: " + l.replace('/', '.'));
             return out;
         }
 
@@ -250,9 +256,29 @@ public final class SoftLink1201 implements Opcodes {
         for (String s : hierarchy.supers(owner)) {
             Res r = resolve(s, key, method, seen);
             if (r == Res.FOUND) return Res.FOUND;
-            if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+            if (r == Res.UNKNOWN && !(belowTheGame(s) && namesGameType(key))) result = Res.UNKNOWN;
         }
         return result;
+    }
+
+    /** Libraries Minecraft is built on (netty, DataFixerUpper, Brigadier, JOML, Guava, fastutil...): none of their classes is indexed here. */
+    private static final List<String> GAME_LIBRARIES = List.of("io/netty/", "com/mojang/serialization/", "com/mojang/datafixers/", "com/mojang/brigadier/",
+            "com/mojang/authlib/", "com/mojang/logging/", "org/joml/", "com/google/", "it/unimi/", "org/apache/", "org/lwjgl/", "org/slf4j/");
+
+    /**
+     * A supertype from a library the game is built on. Such a class cannot declare a member whose signature names a Minecraft or NeoForge type, so it
+     * does not make such a member's answer unknown ({@code FriendlyByteBuf extends ByteBuf}: its 1.20.1 {@code readNbt(NbtAccounter)CompoundTag} is
+     * missing, not perhaps netty's).
+     */
+    static boolean belowTheGame(String owner) {
+        for (String p : GAME_LIBRARIES) if (owner.startsWith(p)) return true;
+        return false;
+    }
+
+    static boolean namesGameType(String key) {
+        int i = key.indexOf('(');
+        String desc = i >= 0 ? key.substring(i) : key.substring(key.indexOf(':') + 1);
+        return desc.contains("Lnet/minecraft/") || desc.contains("Lnet/neoforged/") || desc.contains("Lcom/mojang/blaze3d/");
     }
 
     /**
@@ -775,6 +801,10 @@ public final class SoftLink1201 implements Opcodes {
                         // the method that took its place: arguments and result converted where it stands (CallAdapter1201)
                         CallAdapter1201.apply(m, mi, plan);
                         stats.adapted.add("method " + sym + " -> " + mi.name + plan.desc() + " (" + plan.change() + ")");
+                        if (plan.ret() == CallAdapter1201.Conv.FALSE_RESULT) {
+                            stats.losses.add(current.name + "." + m.name + m.desc + " calls " + sym + ", which 1.21.1 answers with nothing: the call answers false"
+                                    + " (a branch on that answer may differ from 1.20.1)");
+                        }
                         stats.sites++;
                         changes++;
                     } else {

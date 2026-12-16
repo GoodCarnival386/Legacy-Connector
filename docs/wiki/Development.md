@@ -160,7 +160,8 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   - Settings: `BLOCKS`/`ITEMS` per mod, `MODS` (only these mod ids), `SKIP` (`shotSkip`), `TOUR`, `RD`, `WORLD`, `SEED`, `SCENARIO`, `WIDTH`/`HEIGHT`, `HEAP`
     (default 10G; the run does not start unless the heap plus 2 GB is free), `NOPERF=1`, `JVM_EXTRA` (for example a JFR recording), `PACE=fixed`.
     The client runs below normal priority and without a sound device (`ALSOFT_DRIVERS=null`; the test also sets every volume to zero for the session);
-    it is stopped (by its logged process id only) on a failure marker, after `STALL` seconds without log output or after `MAXRUN` seconds.
+    it is stopped (by its logged process id only) on a failure marker, after `STALL` seconds (600) without a new log line, or after `MAXRUN` seconds. The layer's timed memory and census lines do not count as
+    progress, so a game that sits on the mod-loading error screen is stopped too; NeoForge's "Crash report saved to" is a failure marker.
   - **Tick-driven waits** (`legacyconnector.shotPace=ready`, the default for every screenshot test): a step waits until the client has every chunk within
     the render distance around the camera and every visible section is compiled (three ticks in a row), a showcase until the client has the placed
     blocks and the camera arrived, an item page until the inventory holds exactly the given items; each with a cap that is logged
@@ -816,6 +817,29 @@ What it cannot see (so a clean run is not "the game works"):
 - Stack-map frames (recomputed by the analyzer, not read), access checks (private/package access across classes), and types the verifier cannot
   resolve (unknown types count as assignable; an unresolved class in a control-flow merge skips that method).
 - Methods the analyzer skips because of its limits are counted in `methods skipped`; none were skipped in the sets above.
+
+## Link audit (whole pack against the real class path)
+
+`tools/dev/LinkAudit.java` checks a folder of translated jars (the survey's `-Pgap.translated.dir`) against the class path the game runs on, without the game:
+abstract methods left unimplemented (A), members that resolve to nothing (B), lambdas passed where their interface does not fit (C), mixin classes named from outside
+(D), classes found nowhere (E). Run it from the repository root: `java -cp <asm, asm-tree, asm-analysis> tools/dev/LinkAudit.java <platform list> <jar folder> <out folder>`.
+
+- The platform list has one jar or folder per line, and must include `build/classes/java/widened` (the layer's own classes). Without it, the layer's classes show as
+  missing (E) and classes built on them are never checked (A drops).
+- `./gradlew linkAuditPlatform` writes that list to `build/link-audit-platform.txt` (widened classes, the NeoForge merged jar, the run class path's
+  libraries); `-PauditExtra=a.jar,dir` appends native mods installed beside the set or a kept synthesized API.
+- Jars the loader never loads (every mod id is an engine mod of `engine-mods.tsv` for the jar's Minecraft version, as the loader matches them) are left out and
+  listed with their reason in `<out>/not-loaded.tsv`. The version is `-Daudit.mc=<version,...>` for the whole set, else the `mcversion` of each jar's
+  `mcmod.info`; when neither is known the id alone decides (the 1.7.10 Botania addon `alfheim` is a content mod, the 1.12.2 lighting engine of the same id is
+  not). `-Daudit.engineMods=<tsv>` names another list; `-Daudit.engineMods=none` audits every jar.
+- Shim-hosted versions (1.7.10, 1.12.2 and the versions hosted on them): translate the set with `./gradlew checkLegacyMod -PlegacyJar=@<list>
+  -PkeepDir=<dir>`. Besides the translated jars it writes the synthesized API the game would generate for the set to `<dir>/synth/synth-<version>.jar`;
+  put that jar on the platform list (`-PauditExtra`), or every synthesized class and helper shows as missing (E) and every stubbed member as B.
+  `checkLegacyMod` translates the jars in parallel as the game does (`TranslationPool`: one thread per 768 MB of heap, the cores but two, at most 10);
+  `-PcheckHeap=6g` allows more threads for a large set, `-PtranslationThreads=N` sets them (1 = one at a time); the checks and the report keep the jars' order.
+- A package shipped by several mod jars (shaded copies of an API) resolves as the game resolves it: the jar whose copy of the package declares
+  the most fields and methods wins (`SplitPackageResolver`), not the first jar read. The run prints how many classes were taken from a richer copy;
+  an old API copy inside a library no longer shadows the API's own jar (about 1,600 false B rows in one 280-jar 1.7.10 pack).
 
 ## Resource check (rendering smoke test without the game)
 

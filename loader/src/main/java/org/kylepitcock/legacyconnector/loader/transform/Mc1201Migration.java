@@ -1442,16 +1442,25 @@ public final class Mc1201Migration {
     /** Forge 1.18.2's ForgeIngameGui as forward stage B renames it (the instance overlays receive). */
     private static final String FORGE_INGAME_GUI_1182 = "org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182";
 
-    /** {@link #redirect}, with a super call of a bridged method marked around the helper call (see {@code SuperCalls}). */
+    /**
+     * {@link #redirect}, with a super call marked around the helper call (see {@code SuperCalls}): a super call of a bridged method, and a super call of
+     * the very method that makes it ({@code getMaterials} calling {@code super.getMaterials}). A helper may answer such a call by calling the method on the
+     * object again (virtually, or through the legacy interface the class implements), which lands in the mod's own override, which makes the super call
+     * again, without end; so that method gets a guard at its start ({@link #superReentryGuard}) that answers the second entry as the super class does.
+     */
     private static boolean redirectMarked(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t, ClassNode caller) {
-        boolean mark = caller != null && call.getOpcode() == Opcodes.INVOKESPECIAL && !call.itf && (m.access & Opcodes.ACC_STATIC) == 0
-                && t.superCallNeedsMark(call.owner, call.name, call.desc, h) && h.declaredIn(call.owner, call.name, call.desc) != Origin.MOD;
+        boolean superCall = caller != null && call.getOpcode() == Opcodes.INVOKESPECIAL && !call.itf && (m.access & Opcodes.ACC_STATIC) == 0
+                && h.declaredIn(call.owner, call.name, call.desc) != Origin.MOD;
+        boolean selfSuper = superCall && !call.name.equals("<init>") && m.name.equals(call.name) && m.desc.equals(call.desc)
+                && (caller.access & Opcodes.ACC_INTERFACE) == 0;
+        boolean mark = superCall && (selfSuper || t.superCallNeedsMark(call.owner, call.name, call.desc, h));
         String key = call.name + call.desc;
         AbstractInsnNode before = call.getPrevious();
         if (!redirect(m, call, h, t)) return false;
         if (!mark) return true;
         AbstractInsnNode now = before == null ? m.instructions.getFirst() : before.getNext();
         if (!(now instanceof MethodInsnNode helper) || helper.getOpcode() != Opcodes.INVOKESTATIC) return true;
+        if (selfSuper) superReentryGuard(m, key, caller);
         InsnList enter = new InsnList();
         enter.add(new VarInsnNode(Opcodes.ALOAD, 0));
         enter.add(new org.objectweb.asm.tree.LdcInsnNode(key));
@@ -1461,6 +1470,83 @@ public final class Mc1201Migration {
         m.instructions.insert(helper, new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "exit", "()V", false));
         m.maxStack += 3;
         return true;
+    }
+
+    /**
+     * At the start of the mod method {@code m} whose redirected super call has its own name and descriptor: when it is entered again on the same object while
+     * that super call is pending ({@code SuperCalls.reentered}), the helper has dispatched back to the override; the method then answers as its super class
+     * does ({@code SuperCalls.invokeSuper}: an invokespecial of the super class's method, found when it runs), instead of running the override again.
+     * Added once per method. The class and method type are constants, so later stages' renames reach them.
+     */
+    static void superReentryGuard(MethodNode m, String key, ClassNode caller) {
+        for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof MethodInsnNode mi && mi.owner.equals(SUPER_CALLS) && mi.name.equals("reentered")) return;
+        }
+        Type[] args = Type.getArgumentTypes(m.desc);
+        Type ret = Type.getReturnType(m.desc);
+        InsnList g = new InsnList();
+        LabelNode run = new LabelNode();
+        g.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        g.add(new org.objectweb.asm.tree.LdcInsnNode(key));
+        g.add(new org.objectweb.asm.tree.LdcInsnNode(caller.name));
+        g.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "reentered", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z", false));
+        g.add(new JumpInsnNode(Opcodes.IFEQ, run));
+        g.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        g.add(new org.objectweb.asm.tree.LdcInsnNode(Type.getObjectType(caller.name)));
+        g.add(new org.objectweb.asm.tree.LdcInsnNode(m.name));
+        g.add(new org.objectweb.asm.tree.LdcInsnNode(Type.getMethodType(m.desc)));
+        g.add(new org.objectweb.asm.tree.LdcInsnNode(args.length));
+        g.add(new TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
+        int slot = 1;
+        for (int i = 0; i < args.length; i++) {
+            g.add(new InsnNode(Opcodes.DUP));
+            g.add(new org.objectweb.asm.tree.LdcInsnNode(i));
+            g.add(new VarInsnNode(args[i].getOpcode(Opcodes.ILOAD), slot));
+            box(g, args[i]);
+            g.add(new InsnNode(Opcodes.AASTORE));
+            slot += args[i].getSize();
+        }
+        g.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "invokeSuper",
+                "(Ljava/lang/Object;Ljava/lang/Class;Ljava/lang/String;Ljava/lang/invoke/MethodType;[Ljava/lang/Object;)Ljava/lang/Object;", false));
+        if (ret.getSort() == Type.VOID) {
+            g.add(new InsnNode(Opcodes.POP));
+            g.add(new InsnNode(Opcodes.RETURN));
+        } else {
+            unbox(g, ret);
+            g.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        }
+        g.add(run);
+        m.instructions.insert(g);
+        m.maxStack += 8;
+    }
+
+    private static void box(InsnList g, Type t) {
+        String w = wrapper(t);
+        if (w != null) g.add(new MethodInsnNode(Opcodes.INVOKESTATIC, w, "valueOf", "(" + t.getDescriptor() + ")L" + w + ";", false));
+    }
+
+    private static void unbox(InsnList g, Type t) {
+        String w = wrapper(t);
+        if (w == null) {
+            g.add(new TypeInsnNode(Opcodes.CHECKCAST, t.getSort() == Type.ARRAY ? t.getDescriptor() : t.getInternalName()));
+            return;
+        }
+        g.add(new TypeInsnNode(Opcodes.CHECKCAST, w));
+        g.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, w, t.getClassName() + "Value", "()" + t.getDescriptor(), false));
+    }
+
+    private static String wrapper(Type t) {
+        return switch (t.getSort()) {
+            case Type.BOOLEAN -> "java/lang/Boolean";
+            case Type.BYTE -> "java/lang/Byte";
+            case Type.CHAR -> "java/lang/Character";
+            case Type.SHORT -> "java/lang/Short";
+            case Type.INT -> "java/lang/Integer";
+            case Type.FLOAT -> "java/lang/Float";
+            case Type.LONG -> "java/lang/Long";
+            case Type.DOUBLE -> "java/lang/Double";
+            default -> null;
+        };
     }
 
     /** The first rule found at the receiver type or one of its Minecraft ancestors, if no mod class declares the method. */
@@ -2012,6 +2098,7 @@ public final class Mc1201Migration {
     private static void viaInterface(ClassNode node, MethodNode old, Bridge b) {
         String[] parts = b.ret().split(":");
         String itf = helperClass(parts[parts.length - 1]);
+        Mc1201Hierarchy.layerMarker(itf);
         if (!node.interfaces.contains(itf)) node.interfaces.add(itf);
         old.access = old.access & ~(Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
         if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return;   // the helper asks for every interface of the class

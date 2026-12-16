@@ -490,7 +490,7 @@ def checkMixinTargets = tasks.register('checkMixinTargets', Exec) {
     def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
     doFirst {
         environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath
-        commandLine (isWin ? 'python' : 'python3'), 'tools/dev/check_mixin_targets.py', '--jar', mixinTargetJar.get().asFile.absolutePath
+        commandLine (isWin ? 'python' : 'python3'), 'tools/dev/check_mixin_targets.py', '--jar', mixinTargetJar.get().asFile.absolutePath, '--any'
     }
 }
 tasks.named('check') { dependsOn checkMixinTargets }
@@ -566,8 +566,17 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     // (otherwise it is translated as the fallback its callers link against, as in the game); -Pgap.keepNativeLibs=true keeps every library
     if (project.findProperty('gap.nativeMods')) systemProperty 'gap.nativeMods', project.findProperty('gap.nativeMods').toString()
     if (project.findProperty('gap.keepNativeLibs')) systemProperty 'gap.keepNativeLibs', project.findProperty('gap.keepNativeLibs').toString()
+    // -Pgap.threads=N: threads translating the jars (default half the cores: other games and builds on the machine keep the rest)
+    if (project.findProperty('gap.threads')) systemProperty 'gap.threads', project.findProperty('gap.threads').toString()
     if (project.findProperty('gap.translated.dir')) systemProperty 'gap.translated.dir', project.findProperty('gap.translated.dir').toString()
-    maxHeapSize = '3g'
+    // the game's runtime libraries (FML, mergetool's Dist, NeoForge's libraries) count as present: written as a list file (too long for a command line)
+    def runtimeList = new File(layout.buildDirectory.get().asFile, "${taskName}-runtime-classpath.txt")
+    systemProperty 'gap.runtimeClasspath', runtimeList.absolutePath
+    doFirst {
+        runtimeList.parentFile.mkdirs()
+        runtimeList.text = sourceSets.main.runtimeClasspath.files.findAll { it.name.endsWith('.jar') }.collect { it.absolutePath }.sort().join(System.lineSeparator())
+    }
+    maxHeapSize = (project.findProperty('gap.heap') ?: '3g').toString()
     argumentProviders.add({
         def renames = fileTree(dir: 'loader/src/main/resources/legacyconnector/forward/1.20.1', include: ['forge-*.tsv', 'mc-classes.tsv']).files.join(',')
         if (project.findProperty('gap.extraRenames')) renames = project.findProperty('gap.extraRenames').toString() + ',' + renames // the jar's own class names first (1.16.5: MCP -> Mojang), then the 1.20.1 -> 1.21.1 rows
@@ -772,7 +781,10 @@ tasks.register('checkLegacyMod', JavaExec) {
     // -Pverify=false: skip the offline bytecode verification (BytecodeCheck, on by default); -PverifyFail=true: exit code 1 when it finds anything
     if (project.findProperty('verify')) systemProperty 'legacyconnector.check.verify', project.findProperty('verify').toString()
     if (project.findProperty('verifyFail')) systemProperty 'legacyconnector.check.verify.fail', project.findProperty('verifyFail').toString()
-    maxHeapSize = '3g'
+    // the jars translate in parallel as in the game (one thread per 768 MB of heap, the cores but two, at most 10): -PtranslationThreads=N
+    // sets the threads (1 = one at a time), -PcheckHeap=6g gives a large set more of them
+    if (project.findProperty('translationThreads')) systemProperty 'legacyconnector.translationThreads', project.findProperty('translationThreads').toString()
+    maxHeapSize = (project.findProperty('checkHeap') ?: '3g').toString()
     // -Pbridges=false: check Waila/NEI/Baubles... jars as ordinary mods instead of relocating their API into the shim
     if (project.findProperty('bridges')) systemProperty 'legacyconnector.check.bridges', project.findProperty('bridges').toString()
     // -PapiLibraries=<mods folder>: the jars of its 1.12.2/api folder are API libraries, as with their native mods installed
@@ -785,6 +797,27 @@ tasks.register('checkLegacyMod', JavaExec) {
         // -Pmc125Unresolved=<file>: append the game members of 1.2.5 jars the join table could not name (diagnostics)
     if (project.findProperty('mc125Unresolved')) systemProperty 'legacyconnector.mc125.unresolved', project.findProperty('mc125Unresolved').toString()
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + (project.findProperty('legacyJar') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
+}
+
+// Platform list of tools/dev/LinkAudit.java (docs/wiki/Development.md, "Link audit"): ./gradlew linkAuditPlatform [-PauditExtra=a.jar,dir]
+// writes build/link-audit-platform.txt, one entry per line: the layer's widened classes, the game (NeoForge merged jar) and the run class path's
+// libraries, then the -PauditExtra entries (native mods installed beside the set, a synthesized API kept by checkLegacyMod -PkeepDir=<dir>: <dir>/synth/*.jar).
+tasks.register('linkAuditPlatform') {
+    dependsOn tasks.named('classes')
+    def out = layout.buildDirectory.file('link-audit-platform.txt')
+    outputs.file out
+    outputs.upToDateWhen { false }
+    doLast {
+        def entries = new LinkedHashSet<String>()
+        sourceSets.main.output.classesDirs.files.each { entries << it.absolutePath }
+        fileTree(dir: layout.buildDirectory.dir('moddev/artifacts'), include: 'neoforge-*.jar', exclude: ['*-sources.jar', '*-client-extra-*.jar']).files.sort().each { entries << it.absolutePath }
+        sourceSets.main.runtimeClasspath.files.findAll { it.name.endsWith('.jar') }.sort().each { entries << it.absolutePath }
+        (project.findProperty('auditExtra') ?: '').toString().split(',').findAll { it }.each { entries << file(it).absolutePath }
+        def f = out.get().asFile
+        f.parentFile.mkdirs()
+        f.text = entries.join(System.lineSeparator()) + System.lineSeparator()
+        println "LinkAudit platform: ${entries.size()} entries in ${f}"
+    }
 }
 
 // Bytecode verification of class directories or jars (default: the layer's own classes): ./gradlew verifyClasses [-PverifyPath=dir,a.jar]
@@ -1060,6 +1093,9 @@ dependencies {
     loaderTools project(':loader')
     loaderTools "com.google.code.gson:gson:2.10.1"
     loaderTools "org.slf4j:slf4j-api:2.0.9"
+    // ModsToml reads mods.toml with night-config (on the game's class path, compileOnly in the loader): the offline tools read nested jars' mods.toml too
+    loaderTools "com.electronwill.night-config:toml:3.8.3"
+    loaderTools "com.electronwill.night-config:core:3.8.3"
 }
 
 // The process runner build steps use (Gradle 9 removed Project.exec / Project.javaexec).
