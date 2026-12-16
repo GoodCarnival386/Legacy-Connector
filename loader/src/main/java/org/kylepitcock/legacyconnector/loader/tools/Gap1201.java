@@ -82,6 +82,7 @@ public final class Gap1201 {
                 nativeMods.add(Path.of(j.trim()));
             }
             org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeMods);
+            targetNativeMods = List.copyOf(nativeMods);
         }
         List<Path> mods = new ArrayList<>();
         for (int i = 4; i < args.length; i++) {
@@ -89,6 +90,7 @@ public final class Gap1201 {
                 for (String l : Files.readAllLines(Path.of(args[i].substring(1)))) if (!l.isBlank()) mods.add(Path.of(l.trim()));
             } else mods.add(Path.of(args[i]));
         }
+        surveyedMods = List.copyOf(mods);
         gap.run(mods, Path.of(args[3]));
     }
 
@@ -345,32 +347,64 @@ public final class Gap1201 {
         return false;
     }
 
-    /** Mod ids of the native 1.21.1 jars named by {@code -Dgap.nativeMods} (jars, or folders of jars); null when the flag is unset. */
+    /** The native mod jars among the targets (what the game has installed beside the legacy set), and the surveyed jars: set by {@link #main}. */
+    static List<Path> targetNativeMods = List.of();
+    static List<Path> surveyedMods = List.of();
+
     private static Set<String> nativeModIds;
     private static String nativeModsSpec;
 
+    private static final java.util.regex.Pattern VERSION_FOLDER = java.util.regex.Pattern.compile("b?\\d+\\.\\d+(\\.\\d+)?");
+
+    /**
+     * Mod ids of the native 1.21.1 mods installed beside the set, or null when nothing says (every library of the table is then assumed replaced, the
+     * old default). {@code -Dgap.nativeMods} (jars or folders) names them; without it they are found as the game finds them: the native mod jars among
+     * the targets, the jars of the parent folder when the surveyed jars sit in a version folder ({@code mods/1.20.1/}: natives are in {@code mods/}),
+     * and native jars ({@code neoforge.mods.toml}) among the surveyed jars.
+     */
     static Set<String> nativeModIds() {
         String spec = LoaderFlags.GAP_NATIVE_MODS.get();
-        if (spec == null) return null;
-        if (nativeModIds != null && spec.equals(nativeModsSpec)) return nativeModIds;
-        Set<String> ids = new TreeSet<>();
-        for (String part : spec.split(",")) {
-            if (part.isBlank()) continue;
-            Path p = Path.of(part.trim());
-            List<Path> jars = new ArrayList<>();
-            if (Files.isDirectory(p)) {
-                try (var s = Files.list(p)) {
-                    s.filter(f -> f.getFileName().toString().endsWith(".jar")).forEach(jars::add);
-                } catch (IOException e) {
-                    System.out.println("cannot list " + p + ": " + e);
-                }
-            } else jars.add(p);
-            for (Path j : jars) ids.addAll(tomlModIds(j));
+        String key = spec != null ? spec : "auto:" + targetNativeMods + surveyedMods.size();
+        if (nativeModIds != null && key.equals(nativeModsSpec)) return nativeModIds.isEmpty() && spec == null ? null : nativeModIds;
+        List<Path> jars = new ArrayList<>();
+        if (spec != null) {
+            for (String part : spec.split(",")) if (!part.isBlank()) addJars(Path.of(part.trim()), jars);
+        } else {
+            jars.addAll(targetNativeMods);
+            Set<Path> parents = new java.util.LinkedHashSet<>();
+            for (Path m : surveyedMods) {
+                Path dir = m.toAbsolutePath().getParent();
+                if (dir != null && dir.getFileName() != null && VERSION_FOLDER.matcher(dir.getFileName().toString()).matches() && dir.getParent() != null) parents.add(dir.getParent());
+                if (isNeoForgeJar(m)) jars.add(m);
+            }
+            for (Path p : parents) addJars(p, jars);
         }
+        Set<String> ids = new TreeSet<>();
+        for (Path j : jars) if (isNeoForgeJar(j)) ids.addAll(tomlModIds(j));
+        ids.removeAll(Set.of("forge", "minecraft", "neoforge"));
         nativeModIds = Set.copyOf(ids);
-        nativeModsSpec = spec;
-        System.out.println("native 1.21.1 mods beside the set: " + ids.size());
-        return nativeModIds;
+        nativeModsSpec = key;
+        System.out.println("native 1.21.1 mods beside the set: " + ids.size() + (spec != null ? " (gap.nativeMods)" : ids.isEmpty() ? " (none found: every library of the table is assumed replaced)" : " (found beside the set)"));
+        return ids.isEmpty() && spec == null ? null : nativeModIds;
+    }
+
+    private static void addJars(Path p, List<Path> jars) {
+        if (Files.isDirectory(p)) {
+            try (var s = Files.list(p)) {
+                s.filter(f -> f.getFileName().toString().endsWith(".jar")).sorted().forEach(jars::add);
+            } catch (IOException e) {
+                System.out.println("cannot list " + p + ": " + e);
+            }
+        } else jars.add(p);
+    }
+
+    /** A native NeoForge mod jar ({@code META-INF/neoforge.mods.toml}). */
+    static boolean isNeoForgeJar(Path jar) {
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            return zip.getEntry("META-INF/neoforge.mods.toml") != null;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     /** The mod ids a jar's {@code neoforge.mods.toml} (or {@code mods.toml}) declares, lower case. */
@@ -391,8 +425,8 @@ public final class Gap1201 {
     }
 
     /**
-     * Whether a 1.20.1 library jar of the set is replaced by its native 1.21.1 build at run time (and so left out). With {@code -Dgap.nativeMods} only when
-     * that build is among the named jars, as the game decides; without it every library of the table is assumed replaced (the old default);
+     * Whether a 1.20.1 library jar of the set is replaced by its native 1.21.1 build at run time (and so left out): only when that build is among the native
+     * mods beside the set ({@link #nativeModIds}), as the game decides; when none are known every library of the table is assumed replaced (the old default);
      * {@code -Dgap.keepNativeLibs} keeps them all.
      */
     static boolean nativeReplaced(Path m) {
