@@ -171,7 +171,7 @@ public final class Features1171 {
         }
         if (inner.value() == null || inner.value().feature() == null) throw new IllegalStateException("a decorated feature without a feature (its class did not load)");
         if (biomeCheck) modifiers.add(BiomeFilter.biome());
-        return Holder.direct(new PlacedFeature(inner, List.copyOf(modifiers)));
+        return Holder.direct(org.kylepitcock.legacyconnector.v1_16_5.world.TwinOres1165.adaptPlacedFeature(inner, modifiers));
     }
 
     /**

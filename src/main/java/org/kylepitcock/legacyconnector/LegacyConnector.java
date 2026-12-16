@@ -203,6 +203,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation.init();
         FEATURES.register(modBus);
         org.kylepitcock.legacyconnector.v1_17_1.world.Features1171.register(modBus);
+        org.kylepitcock.legacyconnector.v1_16_5.world.TwinOres1165.register(modBus);
         org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.install();   // 1.17 structure sets from code (forward stage A2)   // 1.17 decorated features and patches (forward stage A2)
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
