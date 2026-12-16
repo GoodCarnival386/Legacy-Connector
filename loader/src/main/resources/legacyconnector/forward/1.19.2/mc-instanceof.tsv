@@ -1,0 +1,6 @@
+# 1.19.2 -> 1.20.1 (forward stage C): instanceof tests of a class 1.20 folded into a wider one (TypeChecks). Columns: class after the class renames TAB helper class TAB static method (Object)Z.
+# A row only for a class the source version did not have, so every test of it in a 1.19.2 jar came from the renamed class.
+# --- ATM8 client gaps
+# PackMetadataSectionSerializer -> MetadataSectionType (mc-classes.tsv; MetadataSectionType is 1.19.3): the old question is "is this the pack section serializer"
+net/minecraft/server/packs/metadata/MetadataSectionType	org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192	isPackMetadataSerializer
+# --- END ATM8 client gaps

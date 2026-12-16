@@ -11,6 +11,13 @@ import org.slf4j.LoggerFactory;
 
 /** Pack calls of 1.18.2 / 1.19.2 jars whose shape 1.19.3 changed (forward stage C). */
 public final class Packs1192 {
+    // --- ATM8 client gaps
+    /** 1.19.2 {@code serializer instanceof PackMetadataSectionSerializer}: since 1.20 the pack section's serializer is {@code PackMetadataSection.TYPE} (mc-instanceof.tsv). */
+    public static boolean isPackMetadataSerializer(Object serializer) {
+        return serializer == PackMetadataSection.TYPE;
+    }
+    // --- END ATM8 client gaps
+
     private Packs1192() {}
 
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.19.2");

@@ -1097,6 +1097,29 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * ATM8 client run 11: a 1.19.2 pack answers getMetadataSection with its pack info when the serializer is a PackMetadataSectionSerializer. Renamed to
+     * MetadataSectionType, that test held for every section (the resource manager's filter section) and the cast failed; the test asks for the pack
+     * section's serializer instead.
+     */
+    @Test
+    void instanceofOfTheFoldedPackSerializerAsksForThePackSection() {
+        ClassNode c = cls("test/Pack", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "isPack", "(Ljava/lang/Object;)Z");
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new TypeInsnNode(INSTANCEOF, "net/minecraft/server/packs/metadata/MetadataSectionType"));
+        m.instructions.add(new InsnNode(IRETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+
+        assertEquals(1, TypeChecks.apply(c, "1.19.2"));
+        MethodInsnNode call = find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192", "isPackMetadataSerializer");
+        assertEquals(INVOKESTATIC, call.getOpcode());
+        assertEquals("(Ljava/lang/Object;)Z", call.desc);
+        assertTrue(TypeChecks.of("1.20.1").isEmpty(), "a 1.20.1 jar's test of MetadataSectionType keeps its meaning");
+        verify(c);
+    }
+
+    /**
      * ATM8 run 91: CyclopsCore's item extends Forge's ItemFluidContainer (the layer's facade) and reads 1.19.2's {@code this.category}. The hierarchy walks
      * through the facade (shim index) to Item, so the read goes to the $get$category row instead of the plain field access.
      */
