@@ -20,6 +20,22 @@ public final class Packs1192 {
         event.addRepositorySource(consumer -> source.loadPacks(consumer, PackConstructor1192.DEFAULT));
     }
 
+    /** Forge 1.19.2's {@code PackRepository.addPackFinder(source)} with a source of the old shape (NeoForge keeps the method for the new shape). */
+    public static void addPackFinder(net.minecraft.server.packs.repository.PackRepository repository, RepositorySource1192 source) {
+        repository.addPackFinder(consumer -> source.loadPacks(consumer, PackConstructor1192.DEFAULT));
+    }
+
+    /** 1.19.2's {@code new PackRepository(type, sources...)}: 1.19.3 dropped the pack type, the sources get the default pack constructor. */
+    public static net.minecraft.server.packs.repository.PackRepository newRepository(net.minecraft.server.packs.PackType type,
+            RepositorySource1192[] sources) {
+        net.minecraft.server.packs.repository.RepositorySource[] modern = new net.minecraft.server.packs.repository.RepositorySource[sources.length];
+        for (int i = 0; i < sources.length; i++) {
+            RepositorySource1192 source = sources[i];
+            modern[i] = consumer -> source.loadPacks(consumer, PackConstructor1192.DEFAULT);
+        }
+        return new net.minecraft.server.packs.repository.PackRepository(modern);
+    }
+
     /**
      * {@code Pack.create(id, required, resources, constructor, position, source)}: reads the pack's {@code pack.mcmeta} and makes the pack with the
      * constructor, or answers null when the resources have no pack metadata (as 1.19.2 did).

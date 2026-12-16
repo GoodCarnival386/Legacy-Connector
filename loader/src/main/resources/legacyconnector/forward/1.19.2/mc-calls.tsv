@@ -997,6 +997,9 @@ net/neoforged/neoforge/client/gui/ScreenUtils	drawTexturedModalRect	(Lcom/mojang
 net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	commandSigned	(Lnet/minecraft/client/player/LocalPlayer;Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	commandUnsigned	(Lnet/minecraft/client/player/LocalPlayer;Ljava/lang/String;)Z
 net/minecraft/client/gui/screens/ConnectScreen	startConnecting	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/resolver/ServerAddress;Lnet/minecraft/client/multiplayer/ServerData;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	startConnecting	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/resolver/ServerAddress;Lnet/minecraft/client/multiplayer/ServerData;)V
+# pack repositories: Forge 1.19.2 addPackFinder and the PackType constructor take sources of the old shape (Packs1192)
+net/minecraft/server/packs/repository/PackRepository	addPackFinder	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192	addPackFinder	(Lnet/minecraft/server/packs/repository/PackRepository;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V
+net/minecraft/server/packs/repository/PackRepository	<init>	(Lnet/minecraft/server/packs/PackType;[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192	newRepository	-
 # --- END ATM8 client gaps
 
 
