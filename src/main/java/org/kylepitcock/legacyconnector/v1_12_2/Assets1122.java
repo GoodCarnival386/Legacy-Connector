@@ -1026,6 +1026,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             byMeta.computeIfAbsent(meta, m -> new ArrayList<>()).add(state);
         }
         if (byMeta.isEmpty()) byMeta.put(0, new ArrayList<>());
+        int[] alias = metaAliases(block, byMeta.keySet());
+        if (alias != null) META_ALIASES.put(id, alias);
+        else META_ALIASES.remove(id);
         Map<IBlockState, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation> mapped = null;
         var mapper = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stateMapper(block);
         if (mapper != null) {
@@ -1099,7 +1102,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             JsonArray mp = new JsonArray();
             Res first = results.values().iterator().next();
             for (int meta = 0; meta < 16; meta++) {
-                Res r = results.getOrDefault(meta, first);
+                Res r = results.get(alias == null ? meta : alias[meta]);
+                if (r == null) r = first;
                 List<JsonElement> all = new ArrayList<>();
                 if (r.model != null) all.add(r.model);
                 all.addAll(r.parts);
@@ -1119,7 +1123,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             JsonObject variants = new JsonObject();
             Res first = results.containsKey(0) ? results.get(0) : results.values().iterator().next();
             for (int meta = 0; meta < 16; meta++) {
-                Res r = results.getOrDefault(meta, first);
+                Res r = results.get(alias == null ? meta : alias[meta]);
+                if (r == null) r = first;
                 variants.add("meta=" + meta, r.model);
                 String m = modelOf(r.model);
                 if (m != null) itemModels.put(meta, m);
@@ -1143,6 +1148,39 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         // Custom mappers can redirect states to another file; do not suppress this source in that case.
         return original != null && original.has("forge_marker") && reasons.isEmpty() && mapped == null;
+    }
+
+    /**
+     * Per block: the metadata values no state is saved as, mapped to the value of the state {@code getStateFromMeta} reads them as (a
+     * horizontal block reads 0 and 1 as north, saved as 2). 1.12 drew a stored value through that state, so it gets that value's model;
+     * the modern block keeps all 16 values (its default state is 0), and anything that places the default (a structure, a command, another
+     * mod) would otherwise draw a model the block never had. Null for a block whose values all have states of their own.
+     */
+    private static final Map<ResourceLocation, int[]> META_ALIASES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The value each metadata value is drawn as (see {@link #META_ALIASES}), or null when every value is drawn as itself. */
+    public static int[] metaAliases(ResourceLocation id) {
+        return META_ALIASES.get(id);
+    }
+
+    static int[] metaAliases(Block block, Set<Integer> held) {
+        int[] alias = new int[16];
+        boolean any = false;
+        for (int m = 0; m < 16; m++) {
+            alias[m] = m;
+            if (held.contains(m)) continue;
+            try {
+                IBlockState state = block.getStateFromMeta(m);
+                int to = state == null ? m : block.getMetaFromState(state) & 15;
+                if (to != m && held.contains(to)) {
+                    alias[m] = to;
+                    any = true;
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // a value the block cannot read keeps the block's first model
+            }
+        }
+        return any ? alias : null;
     }
 
     /** A block that could not be translated at all: every meta draws a cube. */
