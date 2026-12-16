@@ -126,4 +126,42 @@ public final class JeiCompat {
     public static net.minecraft.resources.ResourceLocation recipeGuiVanilla() {
         return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "textures/jei/gui_vanilla.png");
     }
+
+    /**
+     * A 1.20.1 subtype interpreter, asked by JEI 19 also about stacks JEI 15 never showed it (the plain members of a tag in the tag-information pages,
+     * with no data): a throw or null there is "no subtype", as for any stack the interpreter does not tell apart.
+     */
+    static <I> mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter<I> tolerant(mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter<I> f) {
+        return (ingredient, context) -> {
+            try {
+                String s = f.apply(ingredient, context);
+                return s == null ? mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE : s;
+            } catch (RuntimeException e) {
+                return mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE;
+            }
+        };
+    }
+
+    public static <B, I> void registerSubtypeInterpreter(mezz.jei.api.registration.ISubtypeRegistration r,
+            mezz.jei.api.ingredients.IIngredientTypeWithSubtypes<B, I> type, B base, mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter<I> f) {
+        r.registerSubtypeInterpreter(type, base, tolerant(f));
+    }
+
+    public static void registerSubtypeInterpreter(mezz.jei.api.registration.ISubtypeRegistration r, net.minecraft.world.item.Item item,
+            mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter<net.minecraft.world.item.ItemStack> f) {
+        r.registerSubtypeInterpreter(item, tolerant(f));
+    }
+
+    /**
+     * {@code createFocusLink(acceptors...)}: JEI 19 drops empty ingredients from an acceptor (an entity without a spawn egg shown as air), which JEI 15
+     * kept as placeholders, so the linked slots can differ in size and the link throws. The link only couples the slots' cycling: without it the
+     * recipe still shows.
+     */
+    public static void createFocusLink(mezz.jei.api.gui.builder.IRecipeLayoutBuilder builder, mezz.jei.api.gui.builder.IIngredientAcceptor<?>... acceptors) {
+        try {
+            builder.createFocusLink(acceptors);
+        } catch (IllegalArgumentException e) {
+            // unequal slots: shown unlinked
+        }
+    }
 }

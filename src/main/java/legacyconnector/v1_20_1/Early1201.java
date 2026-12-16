@@ -235,6 +235,37 @@ public final class Early1201 {
         }
     }
 
+    /**
+     * Constructors whose 1.20.1 parameter list 1.21.1 changed, looked up reflectively by mods: owner and the old parameter types -> a layer subclass with
+     * that constructor (its instances are the owner's type). Names only, so this class loads no game class.
+     */
+    private static final java.util.Map<String, String> CONSTRUCTOR_STAND_INS = java.util.Map.of(
+            "net.minecraft.client.resources.model.ModelBakery$ModelBakerImpl(net.minecraft.client.resources.model.ModelBakery,java.util.function.BiFunction,net.minecraft.resources.ResourceLocation)",
+            "org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModelBakerImpl");
+
+    /** {@code Class.getDeclaredConstructor(types)}: a constructor 1.21.1 changed answers a stand-in subclass's (Balm builds the model baker so). */
+    public static java.lang.reflect.Constructor<?> classGetDeclaredConstructor(Class<?> owner, Class<?>... types) throws NoSuchMethodException {
+        try {
+            return owner.getDeclaredConstructor(types);
+        } catch (NoSuchMethodException e) {
+            String standIn = owner.getName().startsWith("net.minecraft.") ? CONSTRUCTOR_STAND_INS.get(constructorKey(owner, types)) : null;
+            if (standIn != null) {
+                try {
+                    return Class.forName(standIn, true, Early1201.class.getClassLoader()).getDeclaredConstructor(types);
+                } catch (ClassNotFoundException | NoSuchMethodException | LinkageError ignored) {
+                    // fall through: the mod gets the failure for what it asked
+                }
+            }
+            throw e;
+        }
+    }
+
+    static String constructorKey(Class<?> owner, Class<?>... types) {
+        StringBuilder b = new StringBuilder(owner.getName()).append('(');
+        if (types != null) for (int i = 0; i < types.length; i++) b.append(i == 0 ? "" : ",").append(types[i] == null ? "null" : types[i].getName());
+        return b.append(')').toString();
+    }
+
     /** {@code LoadingModList.getModFileById}: Forge's own id is NeoForge's. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo loadingFileById(net.neoforged.fml.loading.LoadingModList list, String modId) {
         return list.getModFileById("forge".equals(modId) ? "neoforge" : modId);

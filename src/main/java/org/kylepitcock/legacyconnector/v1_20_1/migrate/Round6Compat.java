@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.advancements.CriterionTriggerInstance;
+import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.resources.ResourceLocation;
@@ -107,6 +108,47 @@ public final class Round6Compat {
     public static net.minecraft.advancements.critereon.ConsumeItemTrigger.TriggerInstance usedItem(ItemPredicate item) {
         var condition = new net.minecraft.advancements.critereon.ConsumeItemTrigger.TriggerInstance(Optional.empty(), Optional.ofNullable(item));
         MADE_BY.put(condition, net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM);
+        return condition;
+    }
+
+    /**
+     * {@code LocationPredicate.inBiome(key)}: 1.21.1 builds it from a biome holder; the key is kept in a set resolved against the live registries when
+     * tested (mods build advancement conditions before a world exists).
+     */
+    public static net.minecraft.advancements.critereon.LocationPredicate locationInBiome(
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
+        return net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
+                .setBiomes(new LiveKeyHolderSet<>(net.minecraft.core.registries.Registries.BIOME, java.util.List.of(biome))).build();
+    }
+
+    /** {@code PlayerTrigger.TriggerInstance.located(LocationPredicate)} (the location trigger): any player standing where the predicate matches. */
+    public static net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance locatedAt(net.minecraft.advancements.critereon.LocationPredicate location) {
+        Optional<net.minecraft.advancements.critereon.ContextAwarePredicate> player = Optional.empty();
+        if (location != null) {
+            EntityPredicate entity = new EntityPredicate(Optional.empty(), Optional.empty(), Optional.empty(),
+                    new EntityPredicate.LocationWrapper(Optional.of(location), Optional.empty(), Optional.empty()), Optional.empty(), Optional.empty(),
+                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                    Optional.empty(), Optional.empty());
+            player = Optional.of(EntityPredicate.wrap(entity));
+        }
+        var condition = new net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance(player);
+        MADE_BY.put(condition, net.minecraft.advancements.CriteriaTriggers.LOCATION);
+        return condition;
+    }
+
+    /** {@code FilledBucketTrigger.TriggerInstance.filledBucket(ItemPredicate)}. */
+    public static net.minecraft.advancements.critereon.FilledBucketTrigger.TriggerInstance filledBucket(ItemPredicate item) {
+        var condition = new net.minecraft.advancements.critereon.FilledBucketTrigger.TriggerInstance(Optional.empty(), Optional.ofNullable(item));
+        MADE_BY.put(condition, net.minecraft.advancements.CriteriaTriggers.FILLED_BUCKET);
+        return condition;
+    }
+
+    /** {@code FishingRodHookedTrigger.TriggerInstance.fishedItem(rod, entity, item)}. */
+    public static net.minecraft.advancements.critereon.FishingRodHookedTrigger.TriggerInstance fishedItem(ItemPredicate rod, EntityPredicate entity,
+            ItemPredicate item) {
+        var condition = new net.minecraft.advancements.critereon.FishingRodHookedTrigger.TriggerInstance(Optional.empty(), Optional.ofNullable(rod),
+                Optional.ofNullable(entity).map(EntityPredicate::wrap), Optional.ofNullable(item));
+        MADE_BY.put(condition, net.minecraft.advancements.CriteriaTriggers.FISHING_ROD_HOOKED);
         return condition;
     }
 

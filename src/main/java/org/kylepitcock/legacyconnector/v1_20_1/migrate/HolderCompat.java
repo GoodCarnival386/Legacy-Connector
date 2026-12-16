@@ -319,8 +319,11 @@ public final class HolderCompat {
                     // a wrapper knows its own id: answered without the registry, which does not exist before the first datapack load (Quark's
                     // AncientTomesModule lists the enchantments' ids in its static initializer, during mod construction)
                     if (args != null && args.length == 1 && args[0] instanceof LegacyEnchantment e) {
-                        if (name.equals("getKey")) return e.wrappedId();
-                        if (name.equals("getResourceKey")) return java.util.Optional.of(net.minecraft.resources.ResourceKey.create(Registries.ENCHANTMENT, e.wrappedId()));
+                        // a mod's own enchantment wraps nothing: its id is the one it registered under
+                        ResourceLocation id = e.wrappedId() != null ? e.wrappedId() : LegacyEnchantments.idOf(e);
+                        if (name.equals("getKey")) return id;
+                        if (name.equals("getResourceKey")) return id == null ? java.util.Optional.empty()
+                                : java.util.Optional.of(net.minecraft.resources.ResourceKey.create(Registries.ENCHANTMENT, id));
                     }
                     try {
                         java.util.Optional<net.minecraft.core.Registry<Enchantment>> found = MigrateContext.registries().registry(Registries.ENCHANTMENT);
@@ -331,7 +334,8 @@ public final class HolderCompat {
                                 LegacyEnchantment own = LegacyEnchantments.REGISTRY.get(idOf(args[0]));
                                 return name.equals("get") ? own : java.util.Optional.ofNullable(own);
                             }
-                            if (args != null && args.length == 1 && name.equals("getKey") && args[0] instanceof LegacyEnchantment e) return e.wrappedId();
+                            if (args != null && args.length == 1 && name.equals("getKey") && args[0] instanceof LegacyEnchantment e)
+                                return e.wrappedId() != null ? e.wrappedId() : LegacyEnchantments.idOf(e);
                             return method.invoke(LegacyEnchantments.REGISTRY, args);
                         }
                         net.minecraft.core.Registry<Enchantment> real = found.get();

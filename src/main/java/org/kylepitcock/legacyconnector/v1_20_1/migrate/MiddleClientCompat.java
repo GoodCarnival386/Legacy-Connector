@@ -228,6 +228,16 @@ public final class MiddleClientCompat {
         return new net.minecraft.client.renderer.texture.SpriteContents(name, size, image, metadata);
     }
 
+    /**
+     * Forge's {@code SpriteContents(name, size, image, animation, ForgeTextureMetadata)}: the last argument named a custom texture loader, a Forge
+     * feature NeoForge 1.21.1 dropped; mods pass null (the plain contents), which is what this builds. LOSS: a non-null loader is not consulted.
+     */
+    public static net.minecraft.client.renderer.texture.SpriteContents newSpriteContents(ResourceLocation name,
+            net.minecraft.client.resources.metadata.animation.FrameSize size, com.mojang.blaze3d.platform.NativeImage image,
+            net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animation, Object forgeMetadata) {
+        return newSpriteContents(name, size, image, animation);
+    }
+
     /** {@code consumer.putBulkData(pose, quad, r, g, b, light, overlay)}: fully opaque. */
     public static void putBulkData(com.mojang.blaze3d.vertex.VertexConsumer consumer, com.mojang.blaze3d.vertex.PoseStack.Pose pose,
             net.minecraft.client.renderer.block.model.BakedQuad quad, float r, float g, float b, int light, int overlay) {

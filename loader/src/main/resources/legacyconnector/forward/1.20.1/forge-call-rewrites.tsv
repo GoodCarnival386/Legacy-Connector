@@ -175,6 +175,7 @@ java/lang/reflect/Field.setInt(Ljava/lang/Object;I)V	Early.fieldSetInt
 java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;	Early.methodInvoke
 # reflection-only mods: a Minecraft constructor 1.21.1 made private; proxies of library interfaces (undeclared failures, attribute map keys)
 java/lang/Class.getConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	Early.classGetConstructor
+java/lang/Class.getDeclaredConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	Early.classGetDeclaredConstructor
 java/lang/Class.getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;	Early.classGetDeclaredField
 # a mod's @Mod annotation, which the translator moved to the generated <Main>_LcModEntry, read from the main class (LibX's ModX)
 java/lang/Class.getAnnotation(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	Early.classGetAnnotation

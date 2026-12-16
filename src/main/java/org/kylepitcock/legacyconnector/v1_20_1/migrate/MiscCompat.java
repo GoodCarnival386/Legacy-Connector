@@ -1534,4 +1534,16 @@ public final class MiscCompat {
         }
         return out == null ? args : out;
     }
+
+    /**
+     * {@code Item.Properties.durability(max)} as 1.20.1 meant it: the maximum damage, and a stack of one. 0 meant "not damageable" (some mods pass it to
+     * get the stack size of one); 1.21.1 stores 0 as a max_damage component, which no codec accepts (encoding the item failed: "Value must be
+     * positive: 0") and which makes the item count as damageable.
+     */
+    public static net.minecraft.world.item.Item.Properties durability(net.minecraft.world.item.Item.Properties properties, int max) {
+        if (max > 0) return properties.durability(max);
+        properties.component(net.minecraft.core.component.DataComponents.MAX_DAMAGE, null);
+        properties.component(net.minecraft.core.component.DataComponents.DAMAGE, null);
+        return properties.stacksTo(1);
+    }
 }
