@@ -424,4 +424,12 @@ public final class Render1165 {
     public static com.mojang.blaze3d.pipeline.RenderTarget newRenderTarget(int width, int height, boolean useDepth, boolean clearError) {
         return new com.mojang.blaze3d.pipeline.TextureTarget(width, height, useDepth, clearError);
     }
+
+    /** 1.16 {@code ActiveRenderInfo.getFluidInCamera()}: returned {@code FluidState} (1.17+ returns {@code FogType}). */
+    public static net.minecraft.world.level.material.FluidState getFluidInCamera(net.minecraft.client.Camera camera) {
+        if (camera != null && camera.getEntity() != null && camera.getEntity().level() != null) {
+            return camera.getEntity().level().getFluidState(camera.getBlockPosition());
+        }
+        return net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
+    }
 }
