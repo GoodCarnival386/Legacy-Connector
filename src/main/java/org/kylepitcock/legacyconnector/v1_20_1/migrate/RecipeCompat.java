@@ -173,10 +173,10 @@ public final class RecipeCompat {
             IN_OWN_ID.set(true);
             try {
                 net.minecraft.resources.ResourceLocation declared = ownId(recipe);
-                if (declared != null) return declared;
+                if (declared != null && !isPlaceholder(declared)) return declared;
                 // a recipe a legacy mod built in code with an id (the 1.21.1 constructor took none)
                 net.minecraft.resources.ResourceLocation built = LegacyRecipeIds.of(recipe);
-                if (built != null) return built;
+                if (built != null && !isPlaceholder(built)) return built;
             } finally {
                 IN_OWN_ID.set(false);
             }
@@ -191,6 +191,18 @@ public final class RecipeCompat {
         // a recipe that asks for its own id while its serializer still builds it (Mana and Artifice's pattern registers itself under it): the one being parsed
         net.minecraft.resources.ResourceLocation parsing = PARSING_ID.get();
         if (parsing != null) return parsing;
+        // nothing better is known: the placeholder the recipe was built with, as before
+        if (!IN_OWN_ID.get()) {
+            IN_OWN_ID.set(true);
+            try {
+                net.minecraft.resources.ResourceLocation declared = ownId(recipe);
+                if (declared != null) return declared;
+                net.minecraft.resources.ResourceLocation built = LegacyRecipeIds.of(recipe);
+                if (built != null) return built;
+            } finally {
+                IN_OWN_ID.set(false);
+            }
+        }
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) { net.minecraft.resources.ResourceLocation id = ClientIds.find(recipe); return id != null ? id : UNKNOWN_ID; }
         return null;
     }
@@ -229,6 +241,14 @@ public final class RecipeCompat {
     }
 
     static final net.minecraft.resources.ResourceLocation UNKNOWN_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
+
+    /**
+     * The ids the layer hands a recipe when it builds one without knowing the real id (a codec decoding a legacy recipe class whose constructor wants one):
+     * {@link #getId} looks further for the real one before answering with such an id.
+     */
+    static boolean isPlaceholder(net.minecraft.resources.ResourceLocation id) {
+        return UNKNOWN_ID.equals(id) || RoundCompat.UNKNOWN_RECIPE.equals(id) || Round16Compat.UNKNOWN_RECIPE_ID.equals(id);
+    }
 
     private static java.lang.reflect.Method legacy(Object serializer, String name, Class<?>... params) {
         try {
@@ -278,6 +298,16 @@ public final class RecipeCompat {
      * failed on each one ("Error parsing recipe", over 100,000 log lines in ATM9 client run 84) and fell back to its vanilla path.
      */
     public static Recipe fromJson(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json,
+            net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
+        if (id == null) return fromJsonUnder(serializer, null, json, context);
+        // a 1.20.1 recipe decoded from JSON carried the id it was read under: a mod that rebuilds the recipe map from them (KubeJS keys its recipes by
+        // getId(), keeping one per id) needs that id back, not a placeholder (ATM9 run: 46,000 recipes collapsed onto two placeholder ids)
+        Recipe recipe = parsingRecipe(id, () -> fromJsonUnder(serializer, id, json, context));
+        rememberId(recipe, id);
+        return recipe;
+    }
+
+    private static Recipe fromJsonUnder(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json,
             net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
         if (reentered(serializer, json, true)) return superFromJson(serializer, json);
         var withContext = legacyWithContext(serializer);
