@@ -3426,4 +3426,32 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(call, "the field read goes to the list view");
         assertEquals("(L" + builder + ";)Ljava/util/List;", call.desc);
     }
+
+    @Test
+    void theGsonInstancesLegacyCodeBuildsGetTheLayerFactory() {
+        ClassNode config = cls("test/ShaderConfig", "java/lang/Object");
+        MethodNode m = method(config, ACC_PUBLIC | ACC_STATIC, "gsons", "()V");
+        m.instructions.add(new TypeInsnNode(NEW, "com/google/gson/GsonBuilder"));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, "com/google/gson/GsonBuilder", "<init>", "()V", false));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "com/google/gson/GsonBuilder", "create", "()Lcom/google/gson/Gson;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new TypeInsnNode(NEW, "com/google/gson/Gson"));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, "com/google/gson/Gson", "<init>", "()V", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 0;
+        Mc1201Hierarchy h = hierarchy(config);
+
+        Mc1201Migration.apply(config, h, Mc1201Tables.get());
+
+        String helper = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyGson";
+        MethodInsnNode create = find(m, helper, "create");
+        assertNotNull(create, "builder.create() goes to the layer");
+        assertEquals("(Lcom/google/gson/GsonBuilder;)Lcom/google/gson/Gson;", create.desc);
+        assertNotNull(find(m, helper, "newGson"), "new Gson() goes to the layer");
+        assertNotNull(find(m, "com/google/gson/GsonBuilder", "<init>"), "the builder itself is the mod's");
+    }
 }
