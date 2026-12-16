@@ -110,6 +110,8 @@
     "ThrownPotionHook1122Mixin",
     "LootPoolProvenanceMixin",
     "MobRestrictionAccess",
+    "CompressionDecoderLimitMixin",
+    "CompressionEncoderLimitMixin",
     "Varint21FrameDecoderMixin",
     "Varint21LengthFieldPrependerMixin",
     "EntityGravityMixin",
