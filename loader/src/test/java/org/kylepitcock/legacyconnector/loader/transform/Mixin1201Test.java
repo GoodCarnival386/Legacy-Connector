@@ -1098,4 +1098,22 @@ class Mixin1201Test implements Opcodes {
         String helper = st.instanceStandIns.get("m/FoodAccessor.getEffectSupplierList()Ljava/util/List;");
         assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFoodFields|effects|(Lnet/minecraft/world/food/FoodProperties;)Ljava/util/List;", helper);
     }
+
+    @Test
+    void anAccessorOfTheConfigSpecChildConfigGoesToTheLoadedFile() {
+        ClassNode n = mixin("m/SpecAccessor", "net/neoforged/neoforge/common/ModConfigSpec");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getChildConfig", "()Lcom/electronwill/nightconfig/core/Config;", null, null);
+        AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        acc.values = new ArrayList<>(List.of("value", "childConfig"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(acc));
+        n.methods.add(get);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201|childConfig|"
+                + "(Lnet/neoforged/neoforge/common/ModConfigSpec;)Lcom/electronwill/nightconfig/core/Config;",
+                st.instanceStandIns.get("m/SpecAccessor.getChildConfig()Lcom/electronwill/nightconfig/core/Config;"));
+    }
 }

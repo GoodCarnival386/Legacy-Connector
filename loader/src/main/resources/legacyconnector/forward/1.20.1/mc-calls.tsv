@@ -1781,3 +1781,5 @@ net/minecraft/world/food/FoodProperties	$get$effects	()Ljava/util/List;	LegacyFo
 # written as {"f_135804_": ..., "f_135805_": ...} in a shipped config) are read under the Mojang field names
 com/google/gson/GsonBuilder	create	()Lcom/google/gson/Gson;	LegacyGson	create	-
 com/google/gson/Gson	<init>	()V	LegacyGson	newGson	()Lcom/google/gson/Gson;
+# ForgeConfigSpec.childConfig (Forge 1.20.1, private: read by accessor mixins): the NeoForge-loaded config as a CommentedFileConfig
+net/neoforged/neoforge/common/ModConfigSpec	$get$childConfig	()Lcom/electronwill/nightconfig/core/Config;	ForgeConfigInternals1201	childConfig	-
