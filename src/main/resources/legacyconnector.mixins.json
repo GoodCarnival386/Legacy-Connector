@@ -335,6 +335,7 @@
     "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
     "AbstractTextureLegacyFilterMixin",
