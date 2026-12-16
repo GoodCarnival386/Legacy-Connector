@@ -659,7 +659,11 @@ public final class ForgeApiTail1201 {
             com.mojang.serialization.Codec<T> networkCodec) {
         if (networkCodec != null) org.kylepitcock.legacyconnector.v1_20_1.migrate.FullySyncedRegistries1201.add(key);
         event.dataPackRegistry(key, codec, networkCodec);
+        DATA_PACK_REGISTRY_LOG.info("Data-pack registry {} added by a legacy 1.20.1 mod (codec {}, synced {})", key.location(),
+                codec == null ? "missing" : "set", networkCodec != null);
     }
+
+    private static final org.slf4j.Logger DATA_PACK_REGISTRY_LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registries");
 
     /**
      * {@code ForgeHooks.loadLootTable(gson, name, data, custom)}: a loot table read from JSON a mod loads itself (loot injections, its own data folders), with

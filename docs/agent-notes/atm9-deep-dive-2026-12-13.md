@@ -556,3 +556,65 @@ Still open, seen in run 89 (other lanes or later):
 - Twilight Forest `biome_layer_stack` entries and the remaining TF/Aether entries if the two fixes above do not cover all of them: needs a pack run.
 - `Caps1201$1 cannot be cast to LivingEntity` (2,691 times; Shrink's size event through `Caps1201.attach` while an entity constructs).
 - Shrink event and Tombstone `TamableType.init` errors on world load; `moonlight:map_markers` registry not found.
+
+## 9. 2026-12-16: survey runs 28-33, one batch per launch
+
+Evidence: full survey runs of the updated ATM9 test pack (395 translated 1.20.1 jars, performance mods on, 12 blocks + 12 items per mod, armor stands),
+each log triaged offline and every fix found in it batched into one commit before the next launch. Nothing below was tested by playing in a game
+client; the runs are scripted shot surveys, and the fixes have unit tests.
+
+| run | ERROR groups | shots | end |
+|---|---|---|---|
+| 28 | 763 | | |
+| 29 | 168 | 198 | crash: Tinkers' enchantment level StackOverflowError |
+| 30 | 158 | 282 | crash: stand-in banner block entity state check |
+| 31 | 141 | 441 | crash: GregTech tool `IGTTool.getAllEnchantments` NoSuchMethodError |
+| 32 | 141 | 447 | crash: Botania armor model `renderToBuffer` StackOverflowError |
+| 33 | 139 | 534 | completed (status 0), no crash |
+
+Fixed (commits e50b6b1ea..3f055dbea; generic rules, no mod ids):
+- **Enchantments**: stored levels read straight from the stack's component (the 1.20.1 hook path looped); enchantment tags hand out holders whose
+  value is the legacy enchantment; enchantment instances made before a world exists resolve lazily; `minecraft:sweeping` names `sweeping_edge`;
+  `getAllEnchantments` / `getEnchantmentLevel` called through a mod interface that extends Forge's item extension reach the mod's own method
+  (NeoForge's `IItemExtension` has neither).
+- **Bridges**: a bridge generated in a mixin class calls the mixin's own old method (`INVOKESPECIAL`). A mod subclass of the game class whose super call
+  became the 1.21.1 form looped back into its own override before. A mod class's bridge stays virtual.
+- **Data generation pass**: a method that builds and returns the jar's own run-time object (an advancement builder's `build()`) is kept; it had become
+  `return null`, which left a mod's advancement triggers unregistered (9 advancements failed to parse, gone in run 31).
+- **Block entities**: a translated mod's block entity built with another block's state skips 1.21.1's `validateBlockState` (1.20.1 never checked).
+- **Jade**: a tool handler with no tools in this game answers nothing instead of failing the plugin's class init.
+- **Data-driven registries**: entries a mod registers through a DeferredRegister for a data-pack registry become generated data files.
+- **Mixins**: a single-`@At` injector (`@ModifyArg`, `@Redirect`, `@ModifyVariable`) gets the ordinal pin and repair the array form had.
+- **Functions**: an item argument's NBT (`give @p id{...}`) becomes item components.
+- **Networking**: Forge's login payload event classes exist (never posted), so subscribers of them link.
+- Earlier in the stretch: bundled library classes, geometry locations, wrapped vertex pipelines, data fixer type, script class names, loot registry
+  access, HUD overlays, recipe result keys, zero-use tiers, strict ingredients, JEI callbacks, tab maps, brewing, a damageable stack's tag.
+
+Link audit (`tools/dev/LinkAudit.java`; cache of run 32, translated at faf89062b; platform list with the pack's native Scala runtime first, since the
+pack's two Scala mods otherwise show 1008 false `scala/*` rows):
+
+| check | base (run-89 cache, edc4954fd) | now |
+|---|---|---|
+| A abstract methods | 1221 | 827 |
+| B missing members | 2497 | 2457 |
+| C lambda interfaces | 51 | 21 |
+| D mixin-package references | 15 | 25 |
+| E missing classes (informational) | 702 | 738 |
+| F class shape | 8 | 0 |
+
+The mod sets differ (407 jars then, 395 now; the pack was updated), so the counts compare sets, not only fixes. D's 10 new rows are mods' own code
+casting to their own (or a dependency's) mixin accessor interfaces (a dispenser minecart, two stove block entities); none failed in runs 31-32, but
+the survey probably does not reach those code paths. Most of B is still data generation code that never runs in game.
+
+Still open (seen in runs 31-32):
+- `moonlight:map_markers` data-pack registry missing when a command registers. The listener class is registered on the mod bus the same way as
+  `moonlight:soft_fluids`, which works; no contained failure is logged. The layer now logs every data-pack registry a legacy mod adds
+  (`LegacyConnector/Registries`); the next run shows whether the listener ran.
+- Apotheosis-style socketing recipe `assemble` IndexOutOfBounds in JEI; late enchantment info warnings (cosmetic).
+- A recycling recipe generator's duplicate key (the cached recipe list merges recipe-manager recipes with generated ones by id; check whether the
+  layer hands generated recipes out twice); a fuel query with no world (returns empty, same on 1.20.1 when no world is loaded).
+- A Jade 11 callback class (`JadeBeforeRenderCallback$ColorSetting`) and the wider Jade 11 -> 15 gap; a sprite loader mixin needing a cross-class
+  retarget; item display context names built in a helper (enum extender).
+- Judged not layer gaps: survey `/setblock` / `/fill` before a block entity exists, a native shader mod targeting a newer signature of another mod,
+  multipart blockstates naming a property the block does not have (in every run).
+
