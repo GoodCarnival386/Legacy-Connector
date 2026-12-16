@@ -265,10 +265,21 @@ public class LinkAudit {
     /** Whether `sub` is `sup` or a subtype; null when unknown. */
     static final Map<String, Set<String>> supers = new ConcurrentHashMap<>();
     static final Set<String> HOLE = Set.of("?hole");
+    /** The classes whose supertypes the current thread is collecting: the tool merges mixin interfaces into their targets, which can close a loop. */
+    static final ThreadLocal<Set<String>> IN_PROGRESS = ThreadLocal.withInitial(HashSet::new);
     /** All supertypes of a class (itself included); contains "?hole" when part of the hierarchy is unknown. */
     static Set<String> supertypes(String n) {
         Set<String> r = supers.get(n);
         if (r != null) return r;
+        // a mixin interface that extends its own target (SelfX extends X, merged into X) loops: the class itself is all there is to add on the way back
+        if (!IN_PROGRESS.get().add(n)) return Set.of(n);
+        try {
+            return collectSupertypes(n);
+        } finally {
+            IN_PROGRESS.get().remove(n);
+        }
+    }
+    static Set<String> collectSupertypes(String n) {
         Set<String> out = new HashSet<>(); out.add(n);
         C c = classes.get(n);
         if (c == null) out.add("?hole");
