@@ -1481,6 +1481,19 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     int eq = part.indexOf('=');
                     if (eq > 0) viaProps.put(part.substring(0, eq), part.substring(eq + 1));
                 }
+                if (mappedFile.has("multipart") && mappedFile.get("multipart").isJsonArray() && !mappedFile.has("variants")) {
+                    // the mapper's file is multipart (Immersive Engineering's fences: wooden_decoration_fence.json): Forge evaluated its parts with the
+                    // mapper's properties. Looked up as variants, nothing matched, so the connection states got no models of their own and drew
+                    // the bare post while the collision boxes reached the neighbours.
+                    boolean before = FORGE_MARKER.get();
+                    FORGE_MARKER.set(mappedFile.has("forge_marker"));
+                    try {
+                        Res parts = resolveMultipart(mappedFile, id, viaProps, key, out);
+                        if (!parts.empty) return parts;
+                    } finally {
+                        FORGE_MARKER.set(before);
+                    }
+                }
                 Acc viaMapper = merge(mappedFile, viaProps, List.of(mapped.getVariant(), exact));
                 if (usable(viaMapper) || acc == null) {
                     acc = viaMapper;
@@ -2029,7 +2042,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     private static Res resolveMultipart(JsonObject original, ResourceLocation id, IBlockState state, String key, Map<String, Supplier<byte[]>> out) {
-        TreeMap<String, String> props = propsOf(state);
+        return resolveMultipart(original, id, propsOf(state), key, out);
+    }
+
+    private static Res resolveMultipart(JsonObject original, ResourceLocation id, Map<String, String> props, String key, Map<String, Supplier<byte[]>> out) {
         Res r = new Res();
         int n = 0;
         for (JsonElement e : original.getAsJsonArray("multipart")) {
