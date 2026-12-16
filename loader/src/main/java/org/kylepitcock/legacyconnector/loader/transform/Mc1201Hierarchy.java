@@ -421,7 +421,10 @@ public final class Mc1201Hierarchy {
         if (name == null || !seen.add(name)) return 0;
         if (name.equals(ancestor)) return 1;
         if (name.equals("java/lang/Object")) return 0;
-        if (!mod.containsKey(name) && !mc().containsKey(name) && !peers.containsKey(name) && !STAND_IN_SUPERS.containsKey(name)) {
+        // the layer's own classes (shim index) are known: a recipe implementing the layer's IShapedRecipe reaches Recipe through it, and was taken for a class
+        // of an absent library, so it got none of the defaults its 1.21.1 interfaces need (CraftingRecipe.category)
+        if (!mod.containsKey(name) && !mc().containsKey(name) && !peers.containsKey(name) && !STAND_IN_SUPERS.containsKey(name)
+                && (shim == null || !shim.contains(name))) {
             if (name.startsWith("java/")) return 0;
             if (NativeClasses1201.info(name) == null) return 2;
         }
@@ -534,6 +537,10 @@ public final class Mc1201Hierarchy {
             if (members != null && members.methods().contains(key)) return true;
         } else if (name.startsWith("java/")) {
             return false;
+        } else if (shim != null && shim.contains(name) && !STAND_IN_SUPERS.containsKey(name)) {
+            // a class of the layer (IShapedRecipe): the index says what it implements; its supertypes are walked below
+            Integer access = shim.get(name).methods.get(key);
+            if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;
         } else {
             var library = NativeClasses1201.info(name);
             if (library == null) return !STAND_IN_SUPERS.containsKey(name);
