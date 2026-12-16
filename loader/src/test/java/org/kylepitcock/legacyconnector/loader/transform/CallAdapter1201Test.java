@@ -308,4 +308,29 @@ class CallAdapter1201Test implements Opcodes {
         assertTrue(p.change().contains("answers false"));
         assertNull(CallAdapter1201.plan(call(INVOKESTATIC, "net/neoforged/Hooks", "count", "(Lnet/minecraft/world/level/Level;)I"), l));
     }
+
+    /** A getter of a class that became a record is called under the record's accessor name; a getter whose name is still there is never renamed. */
+    @Test
+    void aGetterOfARecordIsCalledUnderItsAccessorName() {
+        String pkt = "net/minecraft/network/MapPacket";
+        var l = lookup(Map.of(pkt + ".scale", List.of("()B"), pkt + ".locked", List.of("()Z"), pkt + ".count", List.of("()J")), Set.of());
+        MethodInsnNode get = call(INVOKEVIRTUAL, pkt, "getScale", "()B");
+        var p = CallAdapter1201.plan(get, l);
+        assertNotNull(p);
+        assertEquals("scale", p.name());
+        assertEquals("locked", CallAdapter1201.plan(call(INVOKEVIRTUAL, pkt, "isLocked", "()Z"), l).name());
+        assertNull(CallAdapter1201.plan(call(INVOKEVIRTUAL, pkt, "getCount", "()I"), l), "a long result is never narrowed to the int the call expects");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "(L" + pkt + ";)B", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(get);
+        m.instructions.add(new InsnNode(IRETURN));
+        CallAdapter1201.apply(m, get, p);
+        assertEquals("scale", get.name);
+        assertEquals("()B", get.desc);
+        assertNull(CallAdapter1201.accessorName("get"));
+        assertNull(CallAdapter1201.accessorName("getter"));
+        assertNull(CallAdapter1201.accessorName("isolate"));
+        assertEquals("mapId", CallAdapter1201.accessorName("getMapId"));
+        assertNull(CallAdapter1201.plan(call(INVOKEVIRTUAL, pkt, "getScale", "(I)B"), l), "only a getter without arguments");
+    }
 }

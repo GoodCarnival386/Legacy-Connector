@@ -72,20 +72,44 @@ final class CallAdapter1201 implements Opcodes {
     }
 
     /** A way to call {@code desc} for a call written against {@code oldDesc}. */
-    record Plan(String desc, List<Arg> args, Conv ret, int cost, String change) {
+    record Plan(String desc, List<Arg> args, Conv ret, int cost, String change, String name) {
+        Plan(String desc, List<Arg> args, Conv ret, int cost, String change) {
+            this(desc, args, ret, cost, change, null);
+        }
     }
 
-    /** The cheapest unique plan for the call, or null (none, or two equally cheap ones with different targets). */
+    /**
+     * The cheapest unique plan for the call, or null (none, or two equally cheap ones with different targets). A getter that has no method of its name
+     * left is also tried under its record accessor name, the way Minecraft turned classes into records ({@code getScale()} -> {@code scale()},
+     * {@code isLocked()} -> {@code locked()}, authlib's {@code getId()} -> {@code id()}).
+     */
     static Plan plan(MethodInsnNode call, Lookup lookup) {
+        Plan p = plan(call, call.name, false, lookup);
+        if (p != null) return p;
+        String accessor = accessorName(call.name);
+        if (accessor == null || Type.getArgumentTypes(call.desc).length != 0 || call.getOpcode() == INVOKESTATIC) return null;
+        p = plan(call, accessor, true, lookup);
+        if (p == null) return null;
+        return new Plan(p.desc, p.args, p.ret, p.cost + 1, "renamed to the record accessor " + accessor + "()" + (p.change.equals("types converted") ? "" : "; " + p.change), accessor);
+    }
+
+    /** {@code getFoo} / {@code isFoo} -> {@code foo}; null for any other name. */
+    static String accessorName(String name) {
+        int cut = name.startsWith("get") ? 3 : name.startsWith("is") ? 2 : -1;
+        if (cut < 0 || name.length() <= cut || !Character.isUpperCase(name.charAt(cut))) return null;
+        return Character.toLowerCase(name.charAt(cut)) + name.substring(cut + 1);
+    }
+
+    private static Plan plan(MethodInsnNode call, String name, boolean sameDescAllowed, Lookup lookup) {
         boolean wantStatic = call.getOpcode() == INVOKESTATIC;
-        boolean ctor = call.name.equals("<init>");
+        boolean ctor = name.equals("<init>");
         Plan best = null;
         boolean tie = false;
-        for (String cand : lookup.candidates(call.owner, call.name)) {
+        for (String cand : lookup.candidates(call.owner, name)) {
             boolean isStatic = cand.startsWith("!");
             String d = isStatic ? cand.substring(1) : cand;
-            if (isStatic != wantStatic || d.equals(call.desc)) continue;
-            Plan p = plan(call.desc, d, ctor, !wantStatic && !ctor, call.owner, lookup);
+            if (isStatic != wantStatic || (!sameDescAllowed && d.equals(call.desc))) continue;
+            Plan p = d.equals(call.desc) ? new Plan(d, List.of(), Conv.SAME, 0, "types converted") : plan(call.desc, d, ctor, !wantStatic && !ctor, call.owner, lookup);
             if (p == null) continue;
             if (best == null || p.cost < best.cost) {
                 best = p;
@@ -269,6 +293,7 @@ final class CallAdapter1201 implements Opcodes {
         m.instructions.insertBefore(call, before);
         m.instructions.insert(call, after);
         call.desc = plan.desc;
+        if (plan.name != null) call.name = plan.name;
         m.maxLocals = next;
         int width = 2;
         for (Type t : n) width += t.getSize();
