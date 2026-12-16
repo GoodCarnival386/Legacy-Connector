@@ -62,7 +62,7 @@ Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, 
 
    `mods/1.7.10/`, `mods/1.12.2/`, `mods/1.6.4/`, `mods/1.5.2/`, `mods/1.4.7/`, `mods/1.20.1/`, `mods/b1.7.3/`, `mods/1.2.5/`, `mods/1.7.2/`
 
-   Legacy jars you drop into `mods` itself load from there too (`legacy.autoSortMods=true` moves them into these folders on launch).
+   Legacy jars you drop into `mods` itself are moved there for you on launch (`legacy.autoSortMods=false` turns that off).
 5. **Start the game.** The first launch translates each legacy jar, with a progress bar on the loading screen. The result is cached, so later launches are fast.
 6. **Check `logs/legacyconnector-report.txt`** to see what was translated and anything that couldn't be linked. If a legacy mod needs a library that isn't installed, NeoForge's "Warnings while loading mods" screen names the mod, the dependency and the folder to put it in. The mod is still loaded.
 
