@@ -1595,7 +1595,7 @@ public final class Forge1201Transformer {
                 result.notes.add("Loss: data generation class " + e.getKey().replace('/', '.') + " is built at run time but does not link in 1.21.1 ("
                         + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
                         + "); it is a shell whose constructors throw, so the run-time data generation that builds it fails");
-                result.softSymbols.add(e.getKey() + ".<init>");
+                result.softSymbols.add("method " + e.getKey() + ".<init>"); // the kind prefix of SoftLink1201.Stats.symbolList
             }
             result.softLinked += keptFallen.size();
         }
@@ -1603,7 +1603,7 @@ public final class Forge1201Transformer {
             result.notes.add("Loss: " + e.getKey().replace('/', '.') + " (data generation code kept for run-time use) does not link in 1.21.1 ("
                     + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
                     + "); it answers the default value");
-            result.softSymbols.add(e.getKey());
+            result.softSymbols.add("method " + e.getKey());
         }
         result.softLinked += keptMethodsEmptied.size();
         if (!datagen.kept.isEmpty()) {

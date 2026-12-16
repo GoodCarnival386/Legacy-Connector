@@ -48,6 +48,11 @@ net/neoforged/neoforge/event/entity/living/LivingSpawnEvent$AllowDespawn	net/neo
 # stage 2 (stand-ins): com.mojang.math -> JOML, block Material -> a stand-in, MaterialColor -> MapColor, the 1.19.2 creative tab and entity damage sources -> stand-ins
 com/mojang/math/Vector3f	org/joml/Vector3f	hand
 com/mojang/math/Vector4f	org/joml/Vector4f	hand
+# the com.mojang.bridge.game interfaces (removed in 1.19.3) and the client Game that handed them out: see v1_19_2/migrate/Bridge1192
+com/mojang/bridge/game/Language	net/minecraft/client/resources/language/LanguageInfo	hand
+com/mojang/bridge/game/GameVersion	net/minecraft/WorldVersion	hand
+com/mojang/bridge/game/PackType	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType	hand
+net/minecraft/client/Game	org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	hand
 com/mojang/math/Quaternion	org/joml/Quaternionf	hand
 com/mojang/math/Matrix4f	org/joml/Matrix4f	hand
 com/mojang/math/Matrix3f	org/joml/Matrix3f	hand
