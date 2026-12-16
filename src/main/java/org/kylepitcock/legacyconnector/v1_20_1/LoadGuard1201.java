@@ -251,6 +251,7 @@ public final class LoadGuard1201 {
             if (failed.contains(container.getModId())) return;
             context.setActiveContainer(container);
             try {
+                org.kylepitcock.legacyconnector.core.SafeLog.repairAfter("before registry callback " + container.getModId());
                 container.acceptEvent(phase, (Event & IModBusEvent) event);
             } catch (RuntimeException | LinkageError t) {
                 String mod = container.getModId();

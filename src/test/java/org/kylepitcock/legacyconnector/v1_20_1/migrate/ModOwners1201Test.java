@@ -39,4 +39,11 @@ class ModOwners1201Test {
         assertNull(ModOwners1201.ofMixinMethod("wrapOperation$fgd000$hbm$impactDecoration", id -> false));
         assertEquals("create", ModOwners1201.ofMixinMethod("handler$zza00f$create$onTick", "create"::equals));
     }
+
+    @Test
+    void stackFrameFallbackRecognizesTranslatedMixin() {
+        var frame = new StackTraceElement("TRANSFORMER", "minecraft", "1.0", "net.minecraft.client.Minecraft",
+                "wrapOperation$bcd012$somemod$reload", "Minecraft.java", 1);
+        assertEquals("somemod", ModOwners1201.ofMixinMethod(frame.getMethodName(), "somemod"::equals));
+    }
 }

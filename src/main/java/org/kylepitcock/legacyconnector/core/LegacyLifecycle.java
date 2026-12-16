@@ -300,11 +300,13 @@ public final class LegacyLifecycle {
         List<LegacyModRecord> mods = new ArrayList<>(DEFERRED);
         DEFERRED.clear();
         deferredRunning = true;
+        org.kylepitcock.legacyconnector.core.SafeLog.repairAfter("registry handlers before legacy mod loading");
         try {
             phase(mods, "postInit", m -> LegacyMods.platform(m.version).postInit(m));
             phase(mods, "loadComplete", m -> LegacyMods.platform(m.version).loadComplete(m));
         } finally {
             deferredRunning = false;
+            org.kylepitcock.legacyconnector.core.SafeLog.repairAfter("registry handlers before leaving registration");
         }
         LOG.info("Ran the postInit and loadComplete of {} after the native mods' common setup", mods);
     }
