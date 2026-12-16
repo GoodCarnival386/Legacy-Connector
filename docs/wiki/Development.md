@@ -826,8 +826,20 @@ abstract methods left unimplemented (A), members that resolve to nothing (B), la
 
 - The platform list has one jar or folder per line, and must include `build/classes/java/widened` (the layer's own classes). Without it, the layer's classes show as
   missing (E) and classes built on them are never checked (A drops).
-- Jars the loader never loads (every mod id is an engine mod of `engine-mods.tsv`, matched by id alone as the loader does) are left out and listed with their reason
-  in `<out>/not-loaded.tsv`. `-Daudit.engineMods=<tsv>` names another list; `-Daudit.engineMods=none` audits every jar.
+- `./gradlew linkAuditPlatform` writes that list to `build/link-audit-platform.txt` (widened classes, the NeoForge merged jar, the run class path's
+  libraries); `-PauditExtra=a.jar,dir` appends native mods installed beside the set or a kept synthesized API.
+- Jars the loader never loads (every mod id is an engine mod of `engine-mods.tsv` for the jar's Minecraft version, as the loader matches them) are left out and
+  listed with their reason in `<out>/not-loaded.tsv`. The version is `-Daudit.mc=<version,...>` for the whole set, else the `mcversion` of each jar's
+  `mcmod.info`; when neither is known the id alone decides (the 1.7.10 Botania addon `alfheim` is a content mod, the 1.12.2 lighting engine of the same id is
+  not). `-Daudit.engineMods=<tsv>` names another list; `-Daudit.engineMods=none` audits every jar.
+- Shim-hosted versions (1.7.10, 1.12.2 and the versions hosted on them): translate the set with `./gradlew checkLegacyMod -PlegacyJar=@<list>
+  -PkeepDir=<dir>`. Besides the translated jars it writes the synthesized API the game would generate for the set to `<dir>/synth/synth-<version>.jar`;
+  put that jar on the platform list (`-PauditExtra`), or every synthesized class and helper shows as missing (E) and every stubbed member as B.
+  `checkLegacyMod` translates the jars in parallel as the game does (`TranslationPool`: one thread per 768 MB of heap, the cores but two, at most 10);
+  `-PcheckHeap=6g` allows more threads for a large set, `-PtranslationThreads=N` sets them (1 = one at a time); the checks and the report keep the jars' order.
+- A package shipped by several mod jars (shaded copies of an API) resolves as the game resolves it: the jar whose copy of the package declares
+  the most fields and methods wins (`SplitPackageResolver`), not the first jar read. The run prints how many classes were taken from a richer copy;
+  an old API copy inside a library no longer shadows the API's own jar (about 1,600 false B rows in one 280-jar 1.7.10 pack).
 
 ## Resource check (rendering smoke test without the game)
 
