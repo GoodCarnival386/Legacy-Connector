@@ -27,6 +27,17 @@ public final class EnumBind {
         // from the wrapper's caller, under MODID_name (EnumExtensions1201.fieldName); the namespaced name the helper is handed here maps onto it
         String namespaced = namespacedField(field);
         if (namespaced != null) for (E e : type.getEnumConstants()) if (e.name().equals(namespaced)) return e;
+        // a wrapper that changes the case on the way ("MODID_" + name.toUpperCase()): the loader declared MODID_name from the caller's constant
+        if (field != null) {
+            E found = null;
+            for (E e : type.getEnumConstants()) {
+                // only a declared MODID_name (it keeps the caller's lower case); a game constant (all upper case) is never picked this way
+                if (!e.name().equalsIgnoreCase(field) || e.name().equals(e.name().toUpperCase(java.util.Locale.ROOT))) continue;
+                if (found != null) return null; // two constants differ only by case: no guess
+                found = e;
+            }
+            return found;
+        }
         return null;
     }
 
