@@ -116,6 +116,43 @@ class CommonGaps1192Test implements Opcodes {
     }
 
     @Test
+    void aSummonOfAnotherJarWithALayerInterfaceAnswersTheOwnableLevel() {
+        // ars-like summon: a dolphin owned through another jar's interface, carrying the layer's INBTSerializable (renamed before the migration)
+        String nbt = "legacyconnector/v1_20_1/net/minecraftforge/common/util/INBTSerializable";
+        var shim = new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(java.util.Map.of(nbt, new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(
+                nbt, "java/lang/Object", java.util.List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT)));
+        var peers = java.util.Map.of("test/ISummon", new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(
+                "test/ISummon", "java/lang/Object", java.util.List.of("net/minecraft/world/entity/OwnableEntity"), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
+        ClassNode n = cls("test/SummonDolphin", "net/minecraft/world/entity/animal/Dolphin", "net/minecraft/world/entity/PlayerRideableJumping",
+                "test/ISummon", nbt);
+        n.methods.add(method("getPassengersRidingOffset", "()D"));   // its bridge row marks the class with a layer interface before the defaults run
+        Mc1201Hierarchy h = new Mc1201Hierarchy().peers(peers).shim(shim).add(n);
+        assertFalse(h.reachesUnknown(n.name));
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource("1.19.2"));
+        assertTrue(n.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPassengerOffsetSource"));
+        assertNotNull(find(n, "level", "()Lnet/minecraft/world/level/EntityGetter;"));
+    }
+
+    @Test
+    void aModsOwnConfigSpecAnswersNeoForgesSpec() {
+        String cc = "Lcom/electronwill/nightconfig/core/CommentedConfig;";
+        ClassNode n = cls("test/OwnSpec", "java/lang/Object", "net/neoforged/fml/config/IConfigSpec");
+        n.methods.add(method("acceptConfig", "(" + cc + ")V"));
+        n.methods.add(method("isCorrect", "(" + cc + ")Z"));
+        n.methods.add(method("correct", "(" + cc + ")I"));
+        n.methods.add(method("isEmpty", "()Z"));
+        migrate(n);
+        MethodNode accept = find(n, "acceptConfig", "(Lnet/neoforged/fml/config/IConfigSpec$ILoadedConfig;)V");
+        assertNotNull(accept);
+        boolean unwrapped = false;
+        for (AbstractInsnNode i : accept.instructions) if (i instanceof MethodInsnNode c && c.name.equals("loadedConfig")) unwrapped = true;
+        assertTrue(unwrapped);
+        assertNotNull(find(n, "isCorrect", "(Lcom/electronwill/nightconfig/core/UnmodifiableCommentedConfig;)Z"));
+        assertNotNull(find(n, "correct", "(" + cc + ")V"));
+        assertNotNull(find(n, "validateSpec", "(Lnet/neoforged/fml/config/ModConfig;)V"));
+    }
+
+    @Test
     void aFluidsOldCanConvertToSourceAnswersTheLevelForm() {
         ClassNode n = cls("test/Concrete", "net/minecraft/world/level/material/FlowingFluid");
         n.methods.add(method("canConvertToSource", "()Z"));

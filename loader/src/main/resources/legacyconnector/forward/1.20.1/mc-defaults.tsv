@@ -32,3 +32,5 @@ net/neoforged/neoforge/client/extensions/IModelBakerExtension	getTopLevelModel	(
 net/neoforged/neoforge/client/extensions/IModelBakerExtension	bake	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/ModelState;Ljava/util/function/Function;)Lnet/minecraft/client/resources/model/BakedModel;	ModelBakerDefaults1201.bake	-
 net/neoforged/neoforge/client/extensions/IModelBakerExtension	bakeUncached	(Lnet/minecraft/client/resources/model/UnbakedModel;Lnet/minecraft/client/resources/model/ModelState;Ljava/util/function/Function;)Lnet/minecraft/client/resources/model/BakedModel;	ModelBakerDefaults1201.bakeUncached	-
 net/neoforged/neoforge/client/extensions/IModelBakerExtension	getModelTextureGetter	()Ljava/util/function/Function;	ModelBakerDefaults1201.getModelTextureGetter	-
+# --- a mod's own config spec: validateSpec is new in NeoForge (Forge 1.20.1 never asked a spec to validate itself)
+net/neoforged/fml/config/IConfigSpec	validateSpec	(Lnet/neoforged/fml/config/ModConfig;)V	ConfigSpecs1201.validateSpec	-
