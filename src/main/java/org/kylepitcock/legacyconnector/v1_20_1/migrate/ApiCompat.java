@@ -122,13 +122,18 @@ public final class ApiCompat {
         return MiscCompat.writeItem(buf, stack);
     }
 
+    /**
+     * {@code FriendlyByteBuf.writeFluidStack(stack)}: the one wire form of the layer, NeoForge's optional fluid stack stream codec ({@link Round4Compat}).
+     * The same call reached through {@code IFriendlyByteBufExtension} (a method reference {@code buf::writeFluidStack}) goes there too; a mod that wrote one
+     * way and read the other (Create's fluid tag ingredients) read an NBT tag out of codec bytes and the client could not decode the recipe list.
+     */
     public static void writeFluidStack(FriendlyByteBuf buf, FluidStack stack) {
-        buf.writeNbt((Tag) stack.saveOptional(MigrateContext.provider()));
+        Round4Compat.writeFluidStack(buf, stack);
     }
 
+    /** {@code FriendlyByteBuf.readFluidStack()}: see {@link #writeFluidStack}. */
     public static FluidStack readFluidStack(FriendlyByteBuf buf) {
-        CompoundTag tag = buf.readNbt();
-        return tag == null ? FluidStack.EMPTY : FluidStack.parseOptional(MigrateContext.provider(), tag);
+        return Round4Compat.readFluidStack(buf);
     }
 
     /** {@code new FluidStack(FluidStack, int)}. */
