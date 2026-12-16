@@ -21,7 +21,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   <li>a result or field became a holder of the value ({@code DeferredHolder}, any {@code Supplier}): its {@code get()} is read;</li>
  *   <li>a primitive widened ({@code int} to {@code long}, {@code float} to {@code double}, ...);</li>
  *   <li>the registry provider was added as a parameter (1.20.5: saving, loading, codecs);</li>
- *   <li>one parameter was dropped (1.20.2: a recipe's id), or the result became {@code void} where the old one answered the receiver (fluent builders).</li>
+ *   <li>one parameter was dropped (1.20.2: a recipe's id), or the result became {@code void} where the old one answered the receiver (fluent builders);</li>
+ *   <li>a registry value became its {@code Holder} or the reverse (1.20.5: effects, attributes, enchantments), a plain buffer became the registry-aware
+ *       one (stream codecs), or a boolean result became {@code void} (the call answers false, reported like every reconnection).</li>
  * </ul>
  * Unlike a stand-in, the call keeps working. It is written where it stands: the arguments go to fresh locals and are loaded back converted, so the call keeps
  * the access the mod's own code had (protected methods, {@code super} calls) and no stack map frame changes (the inserted code has no branches). The
@@ -38,6 +40,10 @@ final class CallAdapter1201 implements Opcodes {
     static final String PROVIDER = "net/minecraft/core/HolderLookup$Provider";
     static final String SUPPLIER = "java/util/function/Supplier";
     static final String CONTEXT = Mc1201Tables.HELPER_PACKAGE + "MigrateContext";
+    static final String HOLDER = "net/minecraft/core/Holder";
+    static final String HOLDERS = Mc1201Tables.HELPER_PACKAGE + "HolderCompat";
+    static final String BUF = "net/minecraft/network/FriendlyByteBuf";
+    static final String REGISTRY_BUF = "net/minecraft/network/RegistryFriendlyByteBuf";
 
     /** What the adapter needs to know about the 1.21.1 side. */
     interface Lookup {
@@ -55,7 +61,8 @@ final class CallAdapter1201 implements Opcodes {
     /** A conversion between two types and its cost (0: none needed). */
     enum Conv {
         SAME(0), CAST(2), WRAP_OPTIONAL(1), UNWRAP_OPTIONAL(2), WRAP_LAZY(1), UNWRAP_LAZY(2), LAZY_FROM_OPTIONAL(2), OPTIONAL_FROM_LAZY(2),
-        I2L(1), I2F(1), I2D(1), L2F(1), L2D(1), F2D(1), DISCARD(1), FLUENT(2), PROVIDER(1), NARROW(3), UNWRAP_SUPPLIER(2);
+        I2L(1), I2F(1), I2D(1), L2F(1), L2D(1), F2D(1), DISCARD(1), FLUENT(2), PROVIDER(1), NARROW(3), UNWRAP_SUPPLIER(2),
+        TO_HOLDER(2), UNWRAP_HOLDER(2), REGISTRY_BUF(1), FALSE_RESULT(4);
 
         final int cost;
 
@@ -114,7 +121,10 @@ final class CallAdapter1201 implements Opcodes {
         }
         if (best == null) return null;
         int cost = best.cost + ret.cost;
-        return new Plan(newDesc, best.args, ret, cost, best.change);
+        String change = best.change;
+        if (ret == Conv.FALSE_RESULT) change += "; the method no longer answers: the call answers false";
+        else if (ret == Conv.UNWRAP_HOLDER || ret == Conv.TO_HOLDER) change += "; result " + (ret == Conv.UNWRAP_HOLDER ? "unwrapped from" : "wrapped in") + " its Holder";
+        return new Plan(newDesc, best.args, ret, cost, change);
     }
 
     /** Pairs old and new arguments in order, with the provider inserted at {@code provider} or old argument {@code drop} left out. */
@@ -152,6 +162,11 @@ final class CallAdapter1201 implements Opcodes {
         if (t.equals(LAZY)) return Conv.WRAP_LAZY;
         if (f.equals(OPTIONAL)) return Conv.UNWRAP_OPTIONAL;
         if (f.equals(LAZY)) return Conv.UNWRAP_LAZY;
+        // the buffer became registry-aware (1.20.5 stream codecs): the same bytes, seen with the registries
+        if (t.equals(REGISTRY_BUF) && f.equals(BUF)) return Conv.REGISTRY_BUF;
+        // a registry value became its Holder (effects, attributes, enchantments, potions: 1.20.5), or the reverse
+        if (t.equals(HOLDER) && registryValue(f) && !lookup.assignable(f, HOLDER)) return Conv.TO_HOLDER;
+        if (f.equals(HOLDER) && !standIn(t)) return Conv.UNWRAP_HOLDER;
         if (f.equals("java/lang/Object") || lookup.assignable(t, f)) return Conv.NARROW; // the new parameter is a subtype of what the mod passes
         return null;
     }
@@ -162,7 +177,9 @@ final class CallAdapter1201 implements Opcodes {
         if (to.getSort() == Type.VOID) return from.getSort() == Type.VOID ? Conv.SAME : Conv.DISCARD;
         if (from.getSort() == Type.VOID) {
             // a fluent method that no longer answers its receiver: the receiver is the result
-            return instance && ref(to) && (name(to).equals(owner) || lookup.assignable(owner, name(to))) ? Conv.FLUENT : null;
+            if (instance && ref(to) && (name(to).equals(owner) || lookup.assignable(owner, name(to)))) return Conv.FLUENT;
+            // a hook whose answer was dropped (1.20.1 EventHooks.onPistonMovePost answered "cancelled" for an event nobody can cancel): false
+            return to.getSort() == Type.BOOLEAN ? Conv.FALSE_RESULT : null;
         }
         Conv p = primitive(from, to);
         if (p != null) return p;
@@ -176,6 +193,8 @@ final class CallAdapter1201 implements Opcodes {
         if (f.equals(OPTIONAL)) return Conv.UNWRAP_OPTIONAL;
         if (f.equals(LAZY)) return Conv.UNWRAP_LAZY;
         if (lookup.assignable(t, f)) return Conv.CAST; // the new method answers a supertype: the old call's type is cast back
+        if (f.equals(HOLDER) && !standIn(t)) return Conv.UNWRAP_HOLDER;
+        if (t.equals(HOLDER) && registryValue(f)) return Conv.TO_HOLDER;
         // the value became a holder of it (a registry entry is a DeferredHolder in 1.21.1): the holder's get() is the old value
         if (!f.equals(SUPPLIER) && lookup.assignable(f, SUPPLIER)) return Conv.UNWRAP_SUPPLIER;
         return null;
@@ -193,6 +212,21 @@ final class CallAdapter1201 implements Opcodes {
         if (f == Type.LONG && t == Type.DOUBLE) return Conv.L2D;
         if (f == Type.FLOAT && t == Type.DOUBLE) return Conv.F2D;
         return null;
+    }
+
+    /** A layer stand-in type ({@code LegacyEnchantment}...): a holder's value is the 1.21.1 object, which no cast turns into the stand-in. */
+    private static boolean standIn(String internalName) {
+        return internalName.startsWith("org/kylepitcock/") || internalName.startsWith("legacyconnector/");
+    }
+
+    /**
+     * A type whose values a registry may hold (a Minecraft class outside the id and tag types, or the legacy enchantment stand-in): only such a value is
+     * wrapped into a Holder, never a name or a key that merely looks up one.
+     */
+    private static boolean registryValue(String internalName) {
+        if (internalName.equals(Mc1201Tables.HELPER_PACKAGE + "LegacyEnchantment")) return true;
+        return internalName.startsWith("net/minecraft/") && !internalName.startsWith("net/minecraft/resources/") && !internalName.startsWith("net/minecraft/tags/")
+                && !internalName.equals(HOLDER) && !internalName.startsWith("net/minecraft/core/Holder");
     }
 
     private static boolean ref(Type t) {
@@ -274,6 +308,13 @@ final class CallAdapter1201 implements Opcodes {
             case L2F -> out.add(new InsnNode(Opcodes.L2F));
             case L2D -> out.add(new InsnNode(Opcodes.L2D));
             case F2D -> out.add(new InsnNode(Opcodes.F2D));
+            case TO_HOLDER -> out.add(new MethodInsnNode(INVOKESTATIC, HOLDERS, "holderOf", "(Ljava/lang/Object;)L" + HOLDER + ";", false));
+            case UNWRAP_HOLDER -> {
+                out.add(new MethodInsnNode(INVOKESTATIC, HOLDERS, "valueOf", "(L" + HOLDER + ";)Ljava/lang/Object;", false));
+                out.add(new TypeInsnNode(CHECKCAST, target.getSort() == Type.ARRAY ? target.getDescriptor() : target.getInternalName()));
+            }
+            case REGISTRY_BUF -> out.add(new MethodInsnNode(INVOKESTATIC, CONTEXT, "registryBuf", "(L" + BUF + ";)L" + REGISTRY_BUF + ";", false));
+            case FALSE_RESULT -> out.add(new InsnNode(ICONST_0));
             case DISCARD -> throw new IllegalStateException("a discarded result is handled by apply");
         }
     }
@@ -284,7 +325,7 @@ final class CallAdapter1201 implements Opcodes {
      */
     static Conv fieldConv(Type oldType, Type newType, boolean read, Lookup lookup) {
         Conv c = read ? retConv(newType, oldType, false, null, lookup) : argConv(oldType, newType, lookup);
-        return c == null || c == Conv.DISCARD || c == Conv.FLUENT || c == Conv.PROVIDER ? null : c;
+        return c == null || c == Conv.DISCARD || c == Conv.FLUENT || c == Conv.PROVIDER || c == Conv.FALSE_RESULT ? null : c;
     }
 
     /** Rewrites a field instruction to the field's new type; the value is converted right after a read or right before a write. */

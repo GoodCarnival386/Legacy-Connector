@@ -97,6 +97,15 @@ public final class MigrateContext {
         return registries();
     }
 
+    /**
+     * A registry-aware view of a plain buffer, for a call the loader reconnected automatically where 1.21.1 takes a {@code RegistryFriendlyByteBuf}
+     * ({@code CallAdapter1201}): the same bytes (indices shared), with the current registries; one that already is registry-aware passes through.
+     */
+    public static net.minecraft.network.RegistryFriendlyByteBuf registryBuf(net.minecraft.network.FriendlyByteBuf buf) {
+        if (buf == null || buf instanceof net.minecraft.network.RegistryFriendlyByteBuf) return (net.minecraft.network.RegistryFriendlyByteBuf) buf;
+        return new net.minecraft.network.RegistryFriendlyByteBuf(buf, registries());
+    }
+
     public static RegistryAccess registries() {
         HolderLookup.Provider p = current();
         if (p instanceof RegistryAccess ra && !worldless(ra)) return ra;

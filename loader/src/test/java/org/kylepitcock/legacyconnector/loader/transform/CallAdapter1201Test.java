@@ -261,4 +261,51 @@ class CallAdapter1201Test implements Opcodes {
         assertTrue(s.stats.missingMethods.stream().anyMatch(x -> x.contains("addOldConfig")), String.valueOf(s.stats.missingMethods));
         assertTrue(s.stats.missingMethods.stream().noneMatch(x -> x.contains("compareTo")), String.valueOf(s.stats.missingMethods));
     }
+
+    private static final String EFFECT = "Lnet/minecraft/world/effect/MobEffect;";
+    private static final String HOLDER = "Lnet/minecraft/core/Holder;";
+
+    @Test
+    void aRegistryValueThatBecameItsHolderIsWrapped() {
+        var l = lookup(Map.of("net/neoforged/Event.<init>", List.of("(Lnet/minecraft/world/entity/LivingEntity;" + HOLDER + ")V")), Set.of());
+        var p = CallAdapter1201.plan(call(INVOKESPECIAL, "net/neoforged/Event", "<init>", "(Lnet/minecraft/world/entity/LivingEntity;" + EFFECT + ")V"), l);
+        assertNotNull(p);
+        assertEquals(CallAdapter1201.Conv.TO_HOLDER, p.args().get(1).conv());
+    }
+
+    @Test
+    void aFieldThatBecameAHolderIsUnwrappedOnReadAndWrappedOnWrite() {
+        var l = lookup(Map.of(), Set.of());
+        var old = org.objectweb.asm.Type.getType(EFFECT);
+        var now = org.objectweb.asm.Type.getType(HOLDER);
+        assertEquals(CallAdapter1201.Conv.UNWRAP_HOLDER, CallAdapter1201.fieldConv(old, now, true, l));
+        assertEquals(CallAdapter1201.Conv.TO_HOLDER, CallAdapter1201.fieldConv(old, now, false, l));
+    }
+
+    @Test
+    void aNameOrKeyIsNeverWrappedIntoAHolder() {
+        var l = lookup(Map.of("net/minecraft/Foo.m", List.of("(" + HOLDER + ")V")), Set.of());
+        assertNull(CallAdapter1201.plan(call(INVOKEVIRTUAL, "net/minecraft/Foo", "m", "(Lnet/minecraft/resources/ResourceLocation;)V"), l));
+        assertNull(CallAdapter1201.plan(call(INVOKEVIRTUAL, "net/minecraft/Foo", "m", "(Ljava/lang/String;)V"), l));
+    }
+
+    @Test
+    void aPlainBufferIsSeenAsTheRegistryAwareOne() {
+        var l = lookup(Map.of("net/neoforged/Factory.create", List.of("(ILnet/minecraft/network/RegistryFriendlyByteBuf;)Ljava/lang/Object;")),
+                Set.of("net/minecraft/network/RegistryFriendlyByteBuf>net/minecraft/network/FriendlyByteBuf"));
+        var p = CallAdapter1201.plan(call(INVOKEINTERFACE, "net/neoforged/Factory", "create", "(ILnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;"), l);
+        assertNotNull(p);
+        assertEquals(CallAdapter1201.Conv.REGISTRY_BUF, p.args().get(1).conv(), "wrapped, not cast: a plain buffer would fail the cast");
+    }
+
+    @Test
+    void aBooleanHookThatBecameVoidAnswersFalseButANumberDoesNot() {
+        var l = lookup(Map.of("net/neoforged/Hooks.post", List.of("!(Lnet/minecraft/world/level/Level;Z)V"),
+                "net/neoforged/Hooks.count", List.of("!(Lnet/minecraft/world/level/Level;)V")), Set.of());
+        var p = CallAdapter1201.plan(call(INVOKESTATIC, "net/neoforged/Hooks", "post", "(Lnet/minecraft/world/level/Level;Z)Z"), l);
+        assertNotNull(p);
+        assertEquals(CallAdapter1201.Conv.FALSE_RESULT, p.ret());
+        assertTrue(p.change().contains("answers false"));
+        assertNull(CallAdapter1201.plan(call(INVOKESTATIC, "net/neoforged/Hooks", "count", "(Lnet/minecraft/world/level/Level;)I"), l));
+    }
 }
