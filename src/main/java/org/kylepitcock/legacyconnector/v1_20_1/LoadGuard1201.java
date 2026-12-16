@@ -88,7 +88,11 @@ public final class LoadGuard1201 {
             // Forge 1.20.1's ForgeGui ran each overlay (its Pre event, render, Post event) in a try/catch ("Error rendering overlay"): a handler that
             // threw skipped that overlay for the frame and the game went on. NeoForge's GuiLayerManager lets it crash the client (a HUD handler
             // reading a capability before the server's join sync arrived crashed every join).
-            "net.neoforged.neoforge.client.event.RenderGuiLayerEvent");
+            "net.neoforged.neoforge.client.event.RenderGuiLayerEvent",
+            // ScreenEvent (Opening, Init, Render, Closing...) fires on every screen transition — including Minecraft.onGameLoadFinished opening
+            // TitleScreen at the end of resource reload. A legacy mod throwing there (e.g. a broken main-menu mixin accessor) aborted the initial
+            // reload and triggered a fallback reload without resource packs, or crashed every time a screen opened.
+            "net.neoforged.neoforge.client.event.ScreenEvent");
 
     /**
      * Wraps a game-bus listener of a translated mod's {@code @EventBusSubscriber} ({@link AutoSubscribers1201}); the original for any other mod. A failure
