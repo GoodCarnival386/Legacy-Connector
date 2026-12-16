@@ -16,8 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * A block, item or entity type a mod built and never registered (a 1.20.1 mod's static field outside its deferred register, an entry of a skipped
  * register) is named here first, with its class, so the report says which mod it is. Objects of a side-by-side library copy's relocated classes are
  * dropped (see the inject), and so are those of a hosted mod whose loading failed and was contained (its register handler stopped before it registered
- * what it had built; the mod is quarantined), and so are those of jars written for 1.16 or 1.17: those versions had no intrusive holders, so a mod could
- * build blocks it never registered (ones its config turned off); a translated 1.20.1 mod's other objects are put on that
+ * what it had built; the mod is quarantined), and so are those of jars written before 1.18.2 (1.7.10, 1.12.2, 1.16.5...): those versions had no
+ * intrusive holders, so a mod could build blocks it never registered (ones its config turned off, a 1.7.10 mod's block made for a recipe at world start,
+ * which made the freeze on leaving a world fail); a translated 1.20.1 mod's other objects are put on that
  * mod ({@code LoadGuard1201.containUnregistered}); everything else keeps vanilla's failure.
  */
 @Mixin(MappedRegistry.class)
@@ -56,7 +57,7 @@ public abstract class MappedRegistryUnregisteredReportMixin {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Registry {}: its unregistered-holder map counted {} but held {} on thread {}; rebuilt",
                     key.location(), first.reportedSize(), first.entries(), Thread.currentThread().getName());
         if (!dropped.isEmpty())
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").warn("Registry {}: {} object(s) a side-by-side library copy, a failed mod or a 1.16/1.17 mod built and never registered are dropped: {}",
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").warn("Registry {}: {} object(s) a side-by-side library copy, a failed mod or a mod written before 1.18.2 built and never registered are dropped: {}",
                     key.location(), dropped.size(), dropped);
         // objects a failed supplier was building when a plain stand-in took its id (ForgeApi1201.standIn): the failure is already reported
         // and objects of mods that failed and were contained: their later registration never ran
@@ -85,7 +86,6 @@ public abstract class MappedRegistryUnregisteredReportMixin {
     }
 
     private static boolean preHolderVersion(Object value) {
-        String v = org.kylepitcock.legacyconnector.util.LegacyCallers.builtBy(value);
-        return v.startsWith("1.16") || v.startsWith("1.17");
+        return org.kylepitcock.legacyconnector.util.LegacyCallers.beforeIntrusiveHolders(org.kylepitcock.legacyconnector.util.LegacyCallers.builtBy(value));
     }
 }
