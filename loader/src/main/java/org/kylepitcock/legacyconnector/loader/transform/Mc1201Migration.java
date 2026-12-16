@@ -129,6 +129,10 @@ public final class Mc1201Migration {
         c.current = null;
         addBridges(node, h, t, c);
         addDefaults(node, h, t, c);
+        // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
+        // the 1.21.1 behaviour, so the members that give a legacy subclass that behaviour must not be added there (the background gate of a mixin
+        // extending Screen was merged into AbstractContainerScreen: no container screen drew its panel, vanilla's creative inventory included)
+        if (isMixinClass(node)) return c;
         if ((node.access & Opcodes.ACC_INTERFACE) == 0) {
             addPackLocation(node, h, c);
             addScreenBackgroundGate(node, c);
@@ -142,6 +146,14 @@ public final class Mc1201Migration {
             addRecipeSerializerInterfaceCodecs(node, c);
         }
         return c;
+    }
+
+    static boolean isMixinClass(ClassNode node) {
+        for (var list : java.util.Arrays.asList(node.invisibleAnnotations, node.visibleAnnotations)) {
+            if (list == null) continue;
+            for (var a : list) if ("Lorg/spongepowered/asm/mixin/Mixin;".equals(a.desc)) return true;
+        }
+        return false;
     }
 
     /**
