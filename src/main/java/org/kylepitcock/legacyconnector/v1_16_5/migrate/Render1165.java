@@ -414,4 +414,9 @@ public final class Render1165 {
     public static net.minecraft.client.particle.TerrainParticle particleAt(net.minecraft.client.particle.TerrainParticle particle, net.minecraft.core.BlockPos pos) {
         return particle;
     }
+
+    /** 1.16 {@code new VertexBuffer(VertexFormat)}: 1.17+ takes {@code VertexBuffer.Usage} instead of the format. */
+    public static com.mojang.blaze3d.vertex.VertexBuffer newVertexBuffer(com.mojang.blaze3d.vertex.VertexFormat format) {
+        return new com.mojang.blaze3d.vertex.VertexBuffer(com.mojang.blaze3d.vertex.VertexBuffer.Usage.STATIC);
+    }
 }
