@@ -125,7 +125,7 @@ More detail:
      1.7.10/   1.12.2/   1.6.4/   1.5.2/   1.4.7/   1.20.1/   1.19.2/   1.18.2/   1.17.1/   1.16.5/   b1.7.3/   1.2.5/   1.7.2/   1.11.2/
    ```
 
-   Jars you drop into `mods/` itself load from there too (`legacy.autoSortMods=true` moves them into these folders on launch).
+   Jars you drop into `mods/` itself are moved there on launch (`legacy.autoSortMods=false` turns that off).
 3. **Start the game.** The first launch translates each legacy jar, with a progress bar on the loading screen. The result is cached, so later launches are fast.
 4. **Check `logs/legacyconnector-report.txt`.** For every jar it lists what was detected, which references could not be linked and which APIs were synthesized.
 

@@ -2812,6 +2812,66 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(generated, plugin.name, "onCollected"));
     }
 
+    /**
+     * Jade 11's before-render callback took the tooltip, a Rect2i and a colour setting; Jade 15's takes the box element and a tooltip rectangle. A 1.20.1
+     * lambda (SecurityCraft's camera check) is handed the box's tooltip, the rectangle's Rect2i and a fresh colour setting, so the plugin loads.
+     */
+    @Test
+    void jadeBeforeRenderLambdaGetsTheOldArguments() {
+        String sam = "snownee/jade/api/callback/JadeBeforeRenderCallback";
+        String oldDesc = "(Lsnownee/jade/api/ITooltip;Lnet/minecraft/client/renderer/Rect2i;Lnet/minecraft/client/gui/GuiGraphics;Lsnownee/jade/api/Accessor;"
+                + "Lsnownee/jade/api/callback/JadeBeforeRenderCallback$ColorSetting;)Z";
+        String newDesc = "(Lsnownee/jade/api/ui/IBoxElement;Lsnownee/jade/api/ui/TooltipRect;Lnet/minecraft/client/gui/GuiGraphics;Lsnownee/jade/api/Accessor;)Z";
+        ClassNode plugin = cls("test/JadeRenderPlugin", "java/lang/Object");
+        MethodNode impl = method(plugin, ACC_PRIVATE | ACC_STATIC, "beforeRender", oldDesc);
+        impl.instructions.add(new InsnNode(ICONST_0));
+        impl.instructions.add(new InsnNode(IRETURN));
+        MethodNode init = method(plugin, ACC_PUBLIC | ACC_STATIC, "init", "()L" + sam + ";");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("beforeRender", "()L" + sam + ";", bootstrap, Type.getMethodType(oldDesc),
+                new Handle(H_INVOKESTATIC, plugin.name, "beforeRender", oldDesc, false), Type.getMethodType(oldDesc));
+        init.instructions.add(indy);
+        init.instructions.add(new InsnNode(ARETURN));
+
+        apply(plugin);
+
+        assertEquals(Type.getMethodType(newDesc), indy.bsmArgs[0]);
+        Handle adapter = (Handle) indy.bsmArgs[1];
+        MethodNode generated = findDeclared(plugin, adapter.getName(), adapter.getDesc());
+        assertNotNull(generated);
+        assertNotNull(find(generated, MIGRATE + "JadeCompat", "boxTooltip"));
+        assertNotNull(find(generated, MIGRATE + "JadeCompat", "tooltipRect"));
+        assertNotNull(find(generated, MIGRATE + "JadeCompat", "colorSetting"), "a fresh colour setting, not null");
+        assertNotNull(find(generated, plugin.name, "beforeRender"));
+    }
+
+    /** Forge 1.20.1's shared tags were forge:x; a tag key a mod builds in code goes through ConventionTags1201 to the c:x tag the data moved to. */
+    @Test
+    void tagKeysBuiltInCodeReachTheConventionTagHelper() {
+        ClassNode c = cls("test/Tags", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "run", "(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceLocation;)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/tags/TagKey", "create",
+                "(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/tags/ItemTags", "create",
+                "(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/tags/TagKey", "codec",
+                "(Lnet/minecraft/resources/ResourceKey;)Lcom/mojang/serialization/Codec;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        Mc1201Migration.Counts counts = apply(c);
+        assertEquals(3, counts.calls);
+        assertNotNull(find(m, MIGRATE + "ConventionTags1201", "create"));
+        assertNotNull(find(m, MIGRATE + "ConventionTags1201", "itemTag"));
+        assertNotNull(find(m, MIGRATE + "ConventionTags1201", "codec"));
+    }
+
     @Test
     void abstractOnlyInStaysWhenTheSignatureNamesAClientClass() {
         ClassNode node = new ClassNode();
