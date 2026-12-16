@@ -622,6 +622,36 @@ public final class RecipeCompat {
         };
     }
 
+    /** The server recipe collection {@link #SYNC_IDS} was built from (a reload replaces it). */
+    private static volatile Object syncSource;
+    private static volatile int syncSize = -1;
+    private static volatile java.util.Map<Object, net.minecraft.resources.ResourceLocation> SYNC_IDS;
+
+    /**
+     * The id a recipe is sent under, for its legacy {@code fromNetwork} on the other side: an id the layer remembered, else the server recipe manager's (an
+     * identity map built once per recipe set: the recipe packet sends every recipe), else {@link #getId}, else the placeholder.
+     */
+    static net.minecraft.resources.ResourceLocation networkId(Recipe<?> recipe) {
+        net.minecraft.resources.ResourceLocation known = KNOWN_IDS.get(recipe);
+        if (known != null && !isPlaceholder(known)) return known;
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            java.util.Collection<net.minecraft.world.item.crafting.RecipeHolder<?>> all = server.getRecipeManager().getRecipes();
+            java.util.Map<Object, net.minecraft.resources.ResourceLocation> ids = SYNC_IDS;
+            if (ids == null || syncSource != all || syncSize != all.size()) {
+                ids = new java.util.IdentityHashMap<>();
+                for (net.minecraft.world.item.crafting.RecipeHolder<?> h : all) ids.put(h.value(), h.id());
+                SYNC_IDS = ids;
+                syncSource = all;
+                syncSize = all.size();
+            }
+            net.minecraft.resources.ResourceLocation id = ids.get(recipe);
+            if (id != null) return id;
+        }
+        net.minecraft.resources.ResourceLocation id = getId(recipe);
+        return id != null ? id : UNKNOWN_ID;
+    }
+
     /** {@code streamCodec()}: the legacy {@code toNetwork} / {@code fromNetwork} pair over the registry-aware buffer. */
     public static net.minecraft.network.codec.StreamCodec streamCodec(Object serializer) {
         var to = legacy(serializer, "toNetwork", net.minecraft.network.FriendlyByteBuf.class, Recipe.class);
@@ -629,8 +659,10 @@ public final class RecipeCompat {
         // a subclass of a vanilla serializer (SimpleCookingSerializer...) inherits its 1.20.1 toNetwork/fromNetwork, which 1.21.1's vanilla class no longer has:
         // the stream codec the vanilla superclass holds in a field does that job
         net.minecraft.network.codec.StreamCodec inherited = to == null || from == null ? inheritedField(serializer, net.minecraft.network.codec.StreamCodec.class) : null;
-        // Each recipe goes as its length and its legacy bytes: a legacy reader that reads less (or more) than its writer wrote stays within its own
+        // Each recipe goes as its length, its id and its legacy bytes: a legacy reader that reads less (or more) than its writer wrote stays within its own
         // recipe, so one serializer cannot corrupt the whole recipe packet (the client would be disconnected from the world, even its own singleplayer one).
+        // The id is what Forge 1.20.1 handed fromNetwork (1.21.1's recipe codec carries none): a reader that looks its recipe up by id (Immersive
+        // Engineering's generated recipe lists) failed on the placeholder and the client could not decode the recipe list (ATM9 pack run).
         return new net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, Recipe>() {
             @Override
             public Recipe decode(net.minecraft.network.RegistryFriendlyByteBuf buf) {
@@ -638,8 +670,10 @@ public final class RecipeCompat {
                 io.netty.buffer.ByteBuf bytes = buf.readRetainedSlice(length);
                 try {
                     var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
-                    Recipe recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, UNKNOWN_ID, own);
+                    net.minecraft.resources.ResourceLocation id = own.readResourceLocation();
+                    Recipe recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, id, own);
                     if (own.isReadable()) unevenStream(serializer, own.readableBytes());
+                    if (!isPlaceholder(id)) rememberId(recipe, id);
                     return recipe;
                 } finally {
                     bytes.release();
@@ -651,6 +685,7 @@ public final class RecipeCompat {
                 io.netty.buffer.ByteBuf bytes = io.netty.buffer.Unpooled.buffer();
                 try {
                     var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
+                    own.writeResourceLocation(networkId(recipe));
                     if (to != null) invoke(to, serializer, own, recipe);
                     else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking);
                     else requireInherited(inherited, serializer).encode(own, recipe);
