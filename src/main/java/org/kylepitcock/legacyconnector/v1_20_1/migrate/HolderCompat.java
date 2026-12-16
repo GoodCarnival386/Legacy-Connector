@@ -320,6 +320,22 @@ public final class HolderCompat {
         return java.util.Set.copyOf(ids);
     }
 
+    /** Enchantment ids 1.21 renamed (1.20.1 name to 1.21.1 name). */
+    private static final java.util.Map<ResourceLocation, ResourceLocation> RENAMED_ENCHANTMENTS = java.util.Map.of(
+            ResourceLocation.withDefaultNamespace("sweeping"), ResourceLocation.withDefaultNamespace("sweeping_edge"));
+
+    static Object renamedEnchantmentId(Object arg) {
+        if (arg instanceof ResourceLocation l) {
+            ResourceLocation to = RENAMED_ENCHANTMENTS.get(l);
+            return to != null ? to : l;
+        }
+        if (arg instanceof net.minecraft.resources.ResourceKey<?> k && k.registry().equals(Registries.ENCHANTMENT.location())) {
+            ResourceLocation to = RENAMED_ENCHANTMENTS.get(k.location());
+            return to != null ? net.minecraft.resources.ResourceKey.create(Registries.ENCHANTMENT, to) : k;
+        }
+        return arg;
+    }
+
     private static ResourceLocation idOf(Object arg) {
         if (arg instanceof ResourceLocation l) return l;
         if (arg instanceof net.minecraft.resources.ResourceKey<?> k) return k.location();
@@ -332,6 +348,8 @@ public final class HolderCompat {
                 new Class<?>[] {net.minecraft.core.Registry.class}, (proxy, method, args) -> {
                     String name = method.getName();
                     if (name.equals("key") && method.getParameterCount() == 0) return Registries.ENCHANTMENT;
+                    // an id 1.21 renamed, read from a mod's config or code: the 1.20.1 registry knew it under that name
+                    if (args != null && args.length == 1) args[0] = renamedEnchantmentId(args[0]);
                     if (method.getDeclaringClass() == Object.class) {
                         return switch (name) {
                             case "hashCode" -> System.identityHashCode(proxy);

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.annotation.ElementType;
@@ -181,5 +182,14 @@ class ScanGaps1201Test {
         assertEquals("paintmod:sunset", json.get("asset_id").getAsString());
         assertEquals(2, json.get("width").getAsInt());
         assertTrue(out.keySet().stream().noneMatch(k -> k.contains("/item/")), "a built-in registry's entries are not data");
+    }
+
+    /** 1.20.1's minecraft:sweeping is minecraft:sweeping_edge in 1.21.1: an id from a mod's config still finds it. */
+    @Test
+    void theOldSweepingIdNamesSweepingEdge() {
+        assertEquals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("sweeping_edge"),
+                HolderCompat.renamedEnchantmentId(net.minecraft.resources.ResourceLocation.withDefaultNamespace("sweeping")));
+        var other = net.minecraft.resources.ResourceLocation.withDefaultNamespace("sharpness");
+        assertSame(other, HolderCompat.renamedEnchantmentId(other));
     }
 }

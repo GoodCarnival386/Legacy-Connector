@@ -733,7 +733,7 @@ final class Datagen1201 {
         for (Type t : Type.getArgumentTypes(m.desc)) {
             if (t.getSort() == Type.OBJECT && t.getInternalName().equals("net/neoforged/neoforge/data/event/GatherDataEvent")) datagen = true;
         }
-        if (!datagen) datagen = usesDatagenOnly(m, jar, datagenClasses);
+        if (!datagen) datagen = usesDatagenOnly(m, jar, datagenClasses) && !buildsRunTimeObject(m, jar, datagenClasses);
         if (!datagen) return false;
         m.signature = null;
         m.instructions.clear();
@@ -769,6 +769,22 @@ final class Datagen1201 {
         }
         m.maxStack = 2;
         return true;
+    }
+
+    /**
+     * A method that makes and returns an object of a run-time class of the jar (a factory, a builder's {@code build()}) is run-time code, even when it
+     * also fills in data generation details on the way: Create Enchantment Industry's advancement builder sets the vanilla advancement builder's display
+     * and returns the mod's own advancement holder, which its block entities read at run time (emptied, every holder was null and placing a block failed).
+     */
+    static boolean buildsRunTimeObject(MethodNode m, Set<String> jar, Set<String> datagenClasses) {
+        Type ret = Type.getReturnType(m.desc);
+        if (ret.getSort() != Type.OBJECT) return false;
+        String type = ret.getInternalName();
+        if (!jar.contains(type) || datagenClasses.contains(type)) return false;
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW && t.desc.equals(type)) return true;
+        }
+        return false;
     }
 
     /** Whether the class or one of its superclasses inside the jar is {@code type} (a builder step returning {@code this}). */

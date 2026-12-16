@@ -529,4 +529,36 @@ class Datagen1201Test implements Opcodes {
         assertEquals(INVOKESTATIC, supplier.instructions.get(1).getOpcode(), "the run-time supplier keeps its code");
         assertTrue(stats.emptied.contains("m/Registrate.lambda$gen$1(Ljava/lang/Object;)V"));
     }
+
+    /** A builder's build() that also fills a vanilla advancement builder but makes and returns the jar's own run-time object keeps its code. */
+    @Test
+    void aBuildMethodReturningTheJarsRunTimeObjectIsKept() {
+        ClassNode holder = cls("m/adv/Holder", "java/lang/Object");
+        method(holder, ACC_PUBLIC, "<init>", "()V", null, null);
+        ClassNode builder = cls("m/adv/Holder$Builder", "java/lang/Object");
+        MethodNode build = new MethodNode(ACC_PUBLIC, "build", "()Lm/adv/Holder;", null, null);
+        build.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "m/adv/Holder"));
+        build.instructions.add(new InsnNode(DUP));
+        build.instructions.add(new MethodInsnNode(INVOKESPECIAL, "m/adv/Holder", "<init>", "()V", false));
+        build.instructions.add(new InsnNode(ACONST_NULL));
+        build.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "net/minecraft/advancements/Advancement$Builder"));
+        build.instructions.add(new InsnNode(POP));
+        build.instructions.add(new InsnNode(ARETURN));
+        build.maxStack = 3;
+        build.maxLocals = 1;
+        builder.methods.add(build);
+        ClassNode gen = cls("m/adv/Gen", "java/lang/Object");
+        MethodNode save = new MethodNode(ACC_PUBLIC, "save", "()Ljava/lang/Object;", null, null);
+        save.instructions.add(new InsnNode(ACONST_NULL));
+        save.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "net/minecraft/advancements/Advancement$Builder"));
+        save.instructions.add(new InsnNode(ARETURN));
+        save.maxStack = 1;
+        save.maxLocals = 1;
+        gen.methods.add(save);
+
+        Datagen1201.apply(List.of(holder, builder, gen));
+
+        assertTrue(build.instructions.size() > 2, "build() keeps its code");
+        assertEquals(2, save.instructions.size(), "a method that only touches the advancement builder is still emptied");
+    }
 }

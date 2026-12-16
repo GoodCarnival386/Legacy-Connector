@@ -231,6 +231,35 @@ public final class JadeCompat {
             net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> blocks, net.minecraft.world.item.Item... tools) {
         net.minecraft.resources.ResourceLocation uid = name.indexOf(':') >= 0 ? net.minecraft.resources.ResourceLocation.parse(name)
                 : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace(), name);
+        if (tools.length == 0) {
+            // a tool kind none of whose items exist in this game: Jade 15 refuses an empty handler, and the throw in a plugin's static initializer
+            // took the whole plugin down; a handler that names no tool keeps the plugin's other providers
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Jade").warn("Jade tool handler {} has no tools in this game; it names no tool", uid);
+            return new NoTools(uid);
+        }
         return snownee.jade.addon.harvest.SimpleToolHandler.create(uid, java.util.List.of(tools));
+    }
+
+    /** A Jade tool handler with no tools: matches no block, shows no tool. */
+    static final class NoTools extends snownee.jade.addon.harvest.SimpleToolHandler {
+        NoTools(net.minecraft.resources.ResourceLocation uid) {
+            super(uid, java.util.List.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)), true);
+        }
+
+        @Override
+        public net.minecraft.world.item.ItemStack test(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                net.minecraft.core.BlockPos pos) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack test(net.minecraft.world.level.block.state.BlockState state) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+
+        @Override
+        public java.util.List<net.minecraft.world.item.ItemStack> getTools() {
+            return java.util.List.of();
+        }
     }
 }
