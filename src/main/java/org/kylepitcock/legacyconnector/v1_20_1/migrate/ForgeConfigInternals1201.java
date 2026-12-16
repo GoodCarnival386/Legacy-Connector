@@ -91,6 +91,35 @@ public final class ForgeConfigInternals1201 {
         }
     }
 
+    /** Loaded configs whose {@code save()} is running on this thread (the Reloading event it dispatches included). */
+    private static final ThreadLocal<java.util.Set<Object>> SAVING = ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * A legacy {@code config.save()}. Forge 1.19.2 / 1.20.1 wrote the file and told the mod nothing; NeoForge's {@code save()} also dispatches
+     * {@code ModConfigEvent.Reloading} at once, and a mod that saves from its own Reloading handler (to write back corrected values) looped until the stack
+     * ran out. A save of the same config inside that dispatch writes the file only.
+     */
+    public static void save(IConfigSpec.ILoadedConfig loaded) {
+        if (loaded == null) return;
+        java.util.Set<Object> saving = SAVING.get();
+        if (!saving.add(loaded)) {
+            Path path = pathOf(loaded);
+            if (path != null) {
+                try {
+                    TomlFormat.instance().createWriter().write(loaded.config(), path, com.electronwill.nightconfig.core.io.WritingMode.REPLACE);
+                } catch (RuntimeException e) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Config").warn("Legacy Connector: config {} could not be written: {}", path, e.toString());
+                }
+            }
+            return;
+        }
+        try {
+            loaded.save();
+        } finally {
+            saving.remove(loaded);
+        }
+    }
+
     /** The path of a loaded config ({@code LoadedConfig} is a package-private record of FML: read through its accessor). */
     static Path pathOf(IConfigSpec.ILoadedConfig loaded) {
         try {
@@ -127,7 +156,7 @@ public final class ForgeConfigInternals1201 {
 
         @Override
         public void save() {
-            loaded.save();
+            ForgeConfigInternals1201.save(loaded);
         }
 
         @Override

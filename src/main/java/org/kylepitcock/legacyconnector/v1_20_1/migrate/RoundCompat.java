@@ -1033,8 +1033,7 @@ public final class RoundCompat {
 
     /** {@code config.save()} (receiver: see {@link #getConfigData}). */
     public static void saveConfig(Object config) {
-        var loaded = loadedConfigOf(config);
-        if (loaded != null) loaded.save();
+        ForgeConfigInternals1201.save(loadedConfigOf(config));
     }
 
     private static net.neoforged.fml.config.IConfigSpec.ILoadedConfig loadedConfigOf(Object config) {
