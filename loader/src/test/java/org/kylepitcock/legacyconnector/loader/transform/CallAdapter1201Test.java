@@ -333,4 +333,41 @@ class CallAdapter1201Test implements Opcodes {
         assertEquals("mapId", CallAdapter1201.accessorName("getMapId"));
         assertNull(CallAdapter1201.plan(call(INVOKEVIRTUAL, pkt, "getScale", "(I)B"), l), "only a getter without arguments");
     }
+
+    /**
+     * A boolean call reconnected to the void method that took its place answers false: each calling method is reported once as a loss
+     * ("Loss: caller calls callee ..."), so a mod that may branch differently than in 1.20.1 shows in its report.
+     */
+    @Test
+    void aBooleanCallThatBecameVoidIsReportedAsALossOfItsCaller(@TempDir Path dir) throws Exception {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
+        cw.visit(V17, ACC_PUBLIC, "lib/Api", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(ACC_PUBLIC | ACC_STATIC, "post", "()V", null, null);
+        mv.visitCode();
+        mv.visitInsn(RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        NativeClasses1201.setJars(List.of(nativeJar(dir, cw.toByteArray())));
+        ClassNode c = new ClassNode();
+        c.version = V17;
+        c.access = ACC_PUBLIC;
+        c.name = "addon/Piston";
+        c.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "push", "()Z", null, null);
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "lib/Api", "post", "()Z", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "lib/Api", "post", "()Z", false));
+        m.instructions.add(new InsnNode(IRETURN));
+        m.maxStack = 2;
+        c.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        SoftLink1201 s = new SoftLink1201(List.of(c), h);
+        s.apply(c);
+        assertTrue(s.stats.missingMethods.isEmpty(), String.valueOf(s.stats.missingMethods));
+        assertEquals(1, s.stats.losses.size(), String.valueOf(s.stats.losses));
+        assertTrue(s.stats.losses.iterator().next().startsWith("addon/Piston.push()Z calls lib/Api.post()Z"), String.valueOf(s.stats.losses));
+        assertTrue(s.stats.lines().stream().anyMatch(l -> l.startsWith("Loss: addon.Piston.push")), String.valueOf(s.stats.lines()));
+    }
 }
