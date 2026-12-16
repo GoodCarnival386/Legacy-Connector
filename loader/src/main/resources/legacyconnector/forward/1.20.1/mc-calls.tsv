@@ -1790,3 +1790,7 @@ net/minecraft/world/item/crafting/SmithingTrimRecipe$Serializer	fromJson	(Lnet/m
 net/minecraft/world/item/crafting/SmithingTrimRecipe$Serializer	fromNetwork	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/SmithingTrimRecipe;@special	RecipeSerializerCompat	smithingTrimFromNetwork
 net/minecraft/world/item/crafting/SmithingTrimRecipe$Serializer	toNetwork	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/item/crafting/SmithingTrimRecipe;)V@special	RecipeSerializerCompat	smithingTrimToNetwork
 net/minecraft/world/item/crafting/RecipeSerializer	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Lnet/minecraft/world/item/crafting/Recipe;@special	RecipeCompat	superFromJsonWithContext
+# 2026-12-15 (recipes): Ingredient.values read by a mod (an access-transformed field). Forge's NBT ingredients passed their stacks to the vanilla
+# constructor as item values; on 1.21.1 they are custom (data component) ingredients whose values array is empty, and a mod reading values[0]
+# failed (Index 0 out of bounds). A custom ingredient answers one item value per stack it matches (RecipeCompat.legacyValues)
+net/minecraft/world/item/crafting/Ingredient	$get$values	()[Lnet/minecraft/world/item/crafting/Ingredient$Value;	RecipeCompat	legacyValues	-

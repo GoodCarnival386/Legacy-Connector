@@ -709,6 +709,20 @@ public final class RecipeCompat {
         });
     }
 
+    /**
+     * {@code ingredient.values} as a translated mod reads it ({@code mc-calls.tsv}). Forge 1.20.1's NBT ingredients ({@code forge:nbt},
+     * {@code forge:partial_nbt}) handed their stacks to the vanilla constructor as item values, so a mod could read {@code values[0]}; on 1.21.1 such an
+     * ingredient is a custom one (data components) whose values array is empty. A custom ingredient answers one item value per stack it matches; any
+     * other ingredient its own values.
+     */
+    public static net.minecraft.world.item.crafting.Ingredient.Value[] legacyValues(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        if (!ingredient.isCustom()) return ingredient.getValues();
+        net.minecraft.world.item.ItemStack[] stacks = ingredient.getItems();
+        net.minecraft.world.item.crafting.Ingredient.Value[] out = new net.minecraft.world.item.crafting.Ingredient.Value[stacks.length];
+        for (int i = 0; i < stacks.length; i++) out[i] = new net.minecraft.world.item.crafting.Ingredient.ItemValue(stacks[i]);
+        return out;
+    }
+
     private static final org.slf4j.Logger INGREDIENT_LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes");
     private static final java.util.Set<Class<?>> BROKEN_INGREDIENTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 

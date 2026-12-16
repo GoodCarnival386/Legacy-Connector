@@ -487,3 +487,42 @@ Still failing, with the reason:
 
 ATM 8 (Minecraft 1.19.2) deep dive after this one. The jars are already copied to `_compat_jars/atm8-1.19.2/` (379). The README lists 1.19.2 as "Planned"
 (plan: `docs/wiki/Legacy-1.16-1.19-Plan.md`), so the 1.19.2 pipeline comes first, built as renames and diffs over the 1.20.1 pipeline.
+
+## 7. Recipes (2026-12-15)
+
+Source: run 89 of the pack (headless, original jars), `logs/kubejs/server.log`. Only the "Error parsing recipe" lines are real failures; KubeJS's own
+"Failed to parse recipe ... Falling back to vanilla" pre-parse warnings (35,929) and "Duplicate original recipe for id legacyconnector:unknown" (44,377)
+are noise (see Open below). Nothing here was tested in a game client; the counts after the fixes are expected from the unit tests and the cause of each
+group, not from a new run.
+
+**Serializer super calls (brief item 3).** Run 41 had 417 StackOverflowErrors (corail_woodcutter 407, dankstorage 6, laserio 4): a mod serializer's
+`super.fromJson` resolved to its own override. Already fixed for shaped, shapeless and single-item recipes before run 89 (none there). Now covered for every
+vanilla serializer a mod extends: `@special` rows for cooking, crafting-special and both smithing serializers (fromJson, fromNetwork, toNetwork) parse with
+the codec of the nearest game superclass (`RecipeSerializerCompat`), the Forge three-argument `fromJson` default goes to the two-argument one, and
+`RecipeCompat` refuses a re-entry with the same serializer and data (a readable JsonParseException instead of a StackOverflowError).
+
+**Recipe data (brief item 4).** 1,321 "Error parsing recipe" lines in run 89, by cause:
+
+| Cause | Lines | Fix |
+|---|---:|---|
+| static `ShapedRecipe.itemStackFromJson` called through a mod subclass (StrictShapedRecipe 763, ShapedEnergyTransferRecipe 336, enderchests/endertanks 4) | 1,103 | Forge rewrite rules walk the ancestors of static calls too |
+| reflective lookup of the `ShapedRecipe` statics (keyFromJson, patternFromJson, shrink, ...) (travelersbackpack) | 44 | `ReflectiveAdapters1201` stand-ins |
+| `Ingredient.values[0]` of a custom ingredient (`forge:nbt`, alchemistry with productivebees inputs) | 55 | `$get$values` row: one ItemValue per matching stack |
+| Forge `FluidStack.CODEC` (`FluidName`/`Amount`/`Tag`) (advanced_ae 21, theurgy 2) | 23 | `LegacyFluidStackCodec`, reads both forms |
+| `RandomSpreadStructurePlacement.CODEC` read as `Codec`; 1.21.1 has a `MapCodec`, so the JVM binds the parent's dispatch codec (createoreexcavation) | 13 | GETSTATIC of a `Codec` field that is a `MapCodec` now reads the map codec and calls `.codec()` |
+| **expected fixed** | **1,238** | |
+
+Left (83), each with its cause:
+- data names content that does not exist in the pack: thermal 23 (allthecompressed `*_block_Nx`, tconstruct items), supplementaries 9, FD/twilightdelight 7,
+  cataclysm 1, thermal tree_extractor 3 (BOP block), tconstruct 6 (fluid `allthemodium:molten_*`), stored_enchantments 4 (enchantment, item-5 lane);
+- forbidden_arcanus 11 (`fabric_value`/`forge_value` files lack the `type` key its own writer emits: fails on 1.20.1 too);
+- apotheosis salvaging 11: custom ingredient `apotheosis:affix_item`; the legacy parse error is swallowed in `MiscCompat.legacyTypedIngredient`
+  (probably a rarity registry load order), not fixed;
+- one-offs: immersiveengineering cloche 2 (null), gateways 1, modularrouters 1, mob_grinding_utils 1, pneumaticcraft 1 (empty key), 2 other single lines.
+
+Loot (for the record, not changed here): no `set_nbt` errors left. Left: `minecraft:alternative(s)` conditions in nethersdelight GLMs (renamed `any_of`
+in 1.20), `mmlib:add_loot_table` 2, paraglider GLM with only `forge:false` conditions 1, apotheosis entry types 3, minecolonies 18 (own parser),
+mythicbotany "Can't access registry enchantment" 1, missing enchantments.
+
+Open: `RecipeCompat.idForSerializer` gives `legacyconnector:unknown` when KubeJS parses outside the recipe manager (44,377 duplicate warnings, harmless
+but noisy); surface the swallowed legacy exception in `MiscCompat.legacyTypedIngredient`.
