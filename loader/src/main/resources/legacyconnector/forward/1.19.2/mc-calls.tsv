@@ -166,7 +166,7 @@ net/minecraft/core/Holder	hackyErase	(Lnet/minecraft/core/Holder;)Lnet/minecraft
 net/neoforged/fml/loading/FMLPaths	getOrCreateGameRelativePath	(Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;	=pop	getOrCreateGameRelativePath	(Ljava/nio/file/Path;)Ljava/nio/file/Path;
 # advancements: the statics of 1.19.2 EntityPredicate.Composite (now ContextAwarePredicate, mc-classes.tsv) live on EntityPredicate since 1.20
 net/minecraft/advancements/critereon/ContextAwarePredicate	wrap	(Lnet/minecraft/advancements/critereon/EntityPredicate;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;	net/minecraft/advancements/critereon/EntityPredicate	wrap	-
-net/minecraft/advancements/critereon/ContextAwarePredicate	fromJson	(Lcom/google/gson/JsonObject;Ljava/lang/String;Lnet/minecraft/advancements/critereon/DeserializationContext;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;	net/minecraft/advancements/critereon/EntityPredicate	fromJson	-
+net/minecraft/advancements/critereon/ContextAwarePredicate	fromJson	(Lcom/google/gson/JsonObject;Ljava/lang/String;Lnet/minecraft/advancements/critereon/DeserializationContext;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;	org/kylepitcock/legacyconnector/v1_20_1/migrate/CritCompat	entityFromJson	(Lcom/google/gson/JsonObject;Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;
 # Forge 1.19.2 LivingSpawnEvent members (classes in mc-classes.tsv): getSpawnReason is getSpawnType, the level is a ServerLevelAccessor
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getSpawnReason	()Lnet/minecraft/world/entity/MobSpawnType;	=	getSpawnType	-
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getLevel	()Lnet/minecraft/world/level/LevelAccessor;	=	-	()Lnet/minecraft/world/level/ServerLevelAccessor;
@@ -368,6 +368,8 @@ net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepit
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	Materials1192	of
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Lnet/minecraft/world/item/DyeColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	Materials1192	of
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Ljava/util/function/Function;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	Materials1192	of
+# the private Properties(material, color function) constructor (opened by access transformers: script-defined block builders) is Properties.of(material, function)
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Ljava/util/function/Function;)V	Materials1192	of
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	color	(Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	=	mapColor
 net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getMaterial	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	getMaterial
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	propertiesMaterial
@@ -953,6 +955,14 @@ net/minecraft/client/model/BoatModel	createBodyModel	(Z)Lnet/minecraft/client/mo
 net/minecraft/client/KeyboardHandler	setSendRepeatsToGui	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	setSendRepeatsToGui	(Lnet/minecraft/client/KeyboardHandler;Z)V
 net/minecraft/client/resources/language/LanguageManager	getSelected	()Lnet/minecraft/client/resources/language/LanguageInfo;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	getSelected	(Lnet/minecraft/client/resources/language/LanguageManager;)Lnet/minecraft/client/resources/language/LanguageInfo;
 net/minecraft/client/resources/language/LanguageInfo	getCode	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	getCode	(Lnet/minecraft/client/resources/language/LanguageInfo;)Ljava/lang/String;
+# 1.19.2 LanguageInfo getters (also com.mojang.bridge.game.Language, mapped to LanguageInfo): the record accessors
+net/minecraft/client/resources/language/LanguageInfo	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	languageName	-
+net/minecraft/client/resources/language/LanguageInfo	getRegion	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	languageRegion	-
+# com.mojang.bridge.game: PackType.bridgeType, GameVersion (now WorldVersion) members 1.21.1 lacks, Minecraft.getGame()
+net/minecraft/server/packs/PackType	$get$bridgeType	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	bridgeType	-
+net/minecraft/WorldVersion	getPackVersion	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	packVersion	-
+net/minecraft/WorldVersion	getReleaseTarget	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	releaseTarget	-
+net/minecraft/client/Minecraft	getGame	()Lorg/kylepitcock/legacyconnector/v1_19_2/client/Game1192;	org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	of	-
 # --- END stage 3 hand rows
 # --- ATM8 client gaps (1.19.2 calls the ATM 8 survey found unlinked after stage C; helpers v1_19_2/migrate/ClientGaps1192)
 # the level-less renderStatic, drawInBatch with a see-through flag and RegisterShadersEvent.getResourceManager: 1.18.2's rows (stage B), which 1.19.2 jars never pass

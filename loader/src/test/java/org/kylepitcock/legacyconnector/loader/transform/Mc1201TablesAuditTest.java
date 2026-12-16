@@ -383,6 +383,60 @@ class Mc1201TablesAuditTest {
         assertTrue(bad.isEmpty(), "mc-calls.tsv helper rows without a helper method of the descriptor the rewrite calls:\n" + String.join("\n", bad));
     }
 
+    /**
+     * A {@code self:Helper.method:Interface} bridge row of any stage: the generated 1.21.1 method calls the static helper with the receiver as Object,
+     * then every new parameter, where a parameter type outside net/minecraft, com/mojang and java is passed as Object (Mc1201Migration.viaInterface).
+     * The helper must declare exactly that descriptor; a helper typed with a NeoForge class (Forge 43 model geometries) was never reached.
+     */
+    @Test
+    void selfBridgeRowsPointAtHelperMethodsWithTheCalledDescriptor() throws IOException {
+        if (!Files.isDirectory(CLASSES)) return;
+        List<String> bad = new ArrayList<>();
+        for (ForwardStage stage : ForwardStage.ALL) {
+            try (InputStream in = stage.open("mc-bridges.tsv")) {
+                if (in == null) continue;
+                for (String l : lines(in)) {
+                    String[] r = l.split("\t", -1);
+                    if (r.length < 7 || !r[6].startsWith("self:")) continue;
+                    String[] parts = r[6].split(":");
+                    int dot = parts[1].lastIndexOf('.');
+                    String cls = parts[1].substring(0, dot);
+                    cls = cls.contains("/") ? cls : "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + cls;
+                    StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
+                    for (org.objectweb.asm.Type a : org.objectweb.asm.Type.getArgumentTypes(r[4])) {
+                        String n = a.getSort() == org.objectweb.asm.Type.OBJECT ? a.getInternalName() : "";
+                        boolean known = a.getSort() != org.objectweb.asm.Type.OBJECT || n.startsWith("net/minecraft/") || n.startsWith("com/mojang/") || n.startsWith("java/");
+                        desc.append(known ? a.getDescriptor() : "Ljava/lang/Object;");
+                    }
+                    desc.append(')').append(org.objectweb.asm.Type.getReturnType(r[4]).getDescriptor());
+                    Set<String> declared = staticMethods(cls);
+                    if (declared != null && !declared.contains(parts[1].substring(dot + 1) + desc)) {
+                        bad.add(stage.dir() + ": " + r[0] + "." + r[3] + r[4] + " -> " + cls + "." + parts[1].substring(dot + 1) + desc);
+                    }
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), "self: bridge rows whose helper lacks the descriptor the generated method calls:\n" + String.join("\n", bad));
+    }
+
+    private static Set<String> staticMethods(String cls) {
+        Path f = CLASSES.resolve(cls + ".class");
+        if (!Files.exists(f)) return null;
+        Set<String> out = new HashSet<>();
+        try {
+            new org.objectweb.asm.ClassReader(Files.readAllBytes(f)).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                    if ((access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) out.add(name + desc);
+                    return null;
+                }
+            }, org.objectweb.asm.ClassReader.SKIP_CODE);
+        } catch (IOException e) {
+            return null;
+        }
+        return out;
+    }
+
     /** The loader's list of the layer's abstract facade events (Subscribers1201) is every facade event class declared abstract. */
     @Test
     void theLayersAbstractEventsAreAllListed() throws java.io.IOException {
