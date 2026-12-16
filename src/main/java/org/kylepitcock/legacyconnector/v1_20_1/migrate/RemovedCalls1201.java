@@ -216,13 +216,13 @@ public final class RemovedCalls1201 {
         throw new IllegalArgumentException("Invalid name source " + name);
     }
 
-    /** {@code CraftingMenu.slotChangedCraftingGrid(...)} gained the last recipe as a hint: none, so the grid is looked up as before. */
-    public static net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> noRecipeHint(Object any) {
+    /** {@code CraftingMenu.slotChangedCraftingGrid(...)} gained the last recipe as a hint: none, so the grid is looked up as before ({@code =args} token without arguments). */
+    public static net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> noRecipeHint() {
         return null;
     }
 
-    /** An optional of a value 1.21.1 takes as optional (an advancement predicate). */
-    public static <T> java.util.Optional<T> optional(T value) {
+    /** An advancement predicate 1.21.1 takes as optional (absent for null, which 1.20.1 read as "any"). */
+    public static java.util.Optional<net.minecraft.advancements.critereon.ContextAwarePredicate> optionalPredicate(net.minecraft.advancements.critereon.ContextAwarePredicate value) {
         return java.util.Optional.ofNullable(value);
     }
 
@@ -230,6 +230,178 @@ public final class RemovedCalls1201 {
     public static net.minecraft.advancements.critereon.LocationPredicate inStructure(net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure> key) {
         var structure = MigrateContext.provider().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(key);
         return net.minecraft.advancements.critereon.LocationPredicate.Builder.inStructure(structure).build();
+    }
+
+    // ---- batch 3 --------------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code SignBlockEntity.getTextFacingPlayer(player)}: the side the player looks at. */
+    public static net.minecraft.world.level.block.entity.SignText getTextFacingPlayer(net.minecraft.world.level.block.entity.SignBlockEntity sign, Player player) {
+        return sign.getText(sign.isFacingFrontText(player));
+    }
+
+    /** {@code PlayerMap.getPlayers(long)}: 1.20.1 ignored the chunk position and answered every player of the map. */
+    public static java.util.Set<ServerPlayer> getPlayers(net.minecraft.server.level.PlayerMap map, long chunkPos) {
+        return map.getAllPlayers();
+    }
+
+    /** {@code ItemStack.hasAdventureModeBreakTagForBlock(registry, block)}: the can-break component decides now. */
+    public static boolean hasAdventureModeBreakTagForBlock(ItemStack stack, net.minecraft.core.Registry<?> registry, net.minecraft.world.level.block.state.pattern.BlockInWorld block) {
+        return stack.canBreakBlockInAdventureMode(block);
+    }
+
+    /** {@code Level.createFireworks(x, y, z, dx, dy, dz, tag)}: the explosions of the 1.20.1 firework tag ("Explosions": Type, Colors, FadeColors, Flicker, Trail). */
+    public static void createFireworks(Level level, double x, double y, double z, double dx, double dy, double dz, CompoundTag tag) {
+        java.util.List<net.minecraft.world.item.component.FireworkExplosion> explosions = new java.util.ArrayList<>();
+        if (tag != null) {
+            net.minecraft.nbt.ListTag list = tag.getList("Explosions", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag e = list.getCompound(i);
+                explosions.add(new net.minecraft.world.item.component.FireworkExplosion(net.minecraft.world.item.component.FireworkExplosion.Shape.byId(e.getByte("Type")),
+                        new it.unimi.dsi.fastutil.ints.IntArrayList(e.getIntArray("Colors")), new it.unimi.dsi.fastutil.ints.IntArrayList(e.getIntArray("FadeColors")),
+                        e.getBoolean("Trail"), e.getBoolean("Flicker")));
+            }
+        }
+        level.createFireworks(x, y, z, dx, dy, dz, explosions);
+    }
+
+    /** {@code Block.getBeaconColorMultiplier(...)} answered red, green, blue as 0-1 floats (null: the block does not tint the beam); an ARGB Integer now. */
+    public static float[] getBeaconColorMultiplier(net.minecraft.world.level.block.Block block, BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos,
+            BlockPos beaconPos) {
+        Integer c = block.getBeaconColorMultiplier(state, level, pos, beaconPos);
+        if (c == null) return null;
+        return new float[] {(c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F};
+    }
+
+    /** A super call of the old {@code getBeaconColorMultiplier}: the default of 1.20.1 Forge and of 1.21.1 NeoForge alike, no tint. */
+    public static float[] superBeaconColorMultiplier(net.minecraft.world.level.block.Block block, BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos,
+            BlockPos beaconPos) {
+        return null;
+    }
+
+    /** A mod block's old {@code getBeaconColorMultiplier} answer (0-1 floats, null for none) as the opaque ARGB colour 1.21.1 asks for. */
+    public static Integer beaconColorInt(float[] rgb) {
+        return rgb == null ? null : Round13Compat.rgbToInt(rgb);
+    }
+
+    /** The spawner of a 1.20.1 {@code FinalizeSpawn} event: 1.21.1 names its owner (block entity or entity); the spawn NBT is not part of the event any more. */
+    public static com.mojang.datafixers.util.Either<net.minecraft.world.level.block.entity.BlockEntity, Entity> spawnerOwner(net.minecraft.world.level.BaseSpawner spawner) {
+        return spawner == null ? null : spawner.getOwner();
+    }
+
+    /** {@code new RegionFile(path, dir, sync)}: 1.21.1 also takes what the region stores, used only for logging and profiling. */
+    public static net.minecraft.world.level.chunk.storage.RegionStorageInfo regionInfo(java.nio.file.Path path) {
+        return new net.minecraft.world.level.chunk.storage.RegionStorageInfo("legacy", Level.OVERWORLD, "chunk");
+    }
+
+    /** {@code new ClientboundBlockEntityDataPacket(buf)}: read with the packet's codec. */
+    public static net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket blockEntityDataPacket(net.minecraft.network.FriendlyByteBuf buf) {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.STREAM_CODEC.decode(MigrateContext.registryBuf(buf));
+    }
+
+    /** {@code ClientboundBlockEntityDataPacket.write(buf)}: written with the packet's codec. */
+    public static void write(net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet, net.minecraft.network.FriendlyByteBuf buf) {
+        net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.STREAM_CODEC.encode(MigrateContext.registryBuf(buf), packet);
+    }
+
+    /** {@code new ClientboundMapItemDataPacket(buf)}: read with the packet's codec. */
+    public static net.minecraft.network.protocol.game.ClientboundMapItemDataPacket mapItemDataPacket(net.minecraft.network.FriendlyByteBuf buf) {
+        return net.minecraft.network.protocol.game.ClientboundMapItemDataPacket.STREAM_CODEC.decode(MigrateContext.registryBuf(buf));
+    }
+
+    /** {@code ClientboundMapItemDataPacket.write(buf)}: written with the packet's codec. */
+    public static void write(net.minecraft.network.protocol.game.ClientboundMapItemDataPacket packet, net.minecraft.network.FriendlyByteBuf buf) {
+        net.minecraft.network.protocol.game.ClientboundMapItemDataPacket.STREAM_CODEC.encode(MigrateContext.registryBuf(buf), packet);
+    }
+
+    /** {@code new ClientboundRespawnPacket(dimensionType, dimension, seed, mode, previousMode, debug, flat, keep, deathPos, portalCooldown)}: the spawn info is one record. */
+    public static net.minecraft.network.protocol.game.ClientboundRespawnPacket respawnPacket(net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.DimensionType> type,
+            net.minecraft.resources.ResourceKey<Level> dimension, long seed, net.minecraft.world.level.GameType mode, net.minecraft.world.level.GameType previous, boolean debug,
+            boolean flat, byte keep, java.util.Optional<net.minecraft.core.GlobalPos> deathPos, int portalCooldown) {
+        var holder = MigrateContext.registries().registryOrThrow(net.minecraft.core.registries.Registries.DIMENSION_TYPE).getHolderOrThrow(type);
+        return new net.minecraft.network.protocol.game.ClientboundRespawnPacket(
+                new net.minecraft.network.protocol.game.CommonPlayerSpawnInfo(holder, dimension, seed, mode, previous, debug, flat, deathPos, portalCooldown), keep);
+    }
+
+    /** The conditions of a 1.20.1 loot function or entry (an array) as the list 1.21.1 takes. */
+    public static java.util.List<net.minecraft.world.level.storage.loot.predicates.LootItemCondition> conditionList(
+            net.minecraft.world.level.storage.loot.predicates.LootItemCondition[] conditions) {
+        return conditions == null ? java.util.List.of() : java.util.List.of(conditions);
+    }
+
+    /** {@code SetLoreFunction}'s 1.20.1 "replace" flag: replace the lore, else append to it. */
+    public static net.minecraft.world.level.storage.loot.functions.ListOperation loreOperation(boolean replace) {
+        return replace ? net.minecraft.world.level.storage.loot.functions.ListOperation.ReplaceAll.INSTANCE
+                : net.minecraft.world.level.storage.loot.functions.ListOperation.Append.INSTANCE;
+    }
+
+    /** A loot entity target 1.21.1 takes as optional (absent for null). */
+    public static java.util.Optional<net.minecraft.world.level.storage.loot.LootContext.EntityTarget> entityTarget(net.minecraft.world.level.storage.loot.LootContext.EntityTarget target) {
+        return java.util.Optional.ofNullable(target);
+    }
+
+    /** {@code FluidStack.getChildTag(key)}: a compound of the stack's NBT (its custom data); null when the stack has none. */
+    public static CompoundTag getChildTag(net.neoforged.neoforge.fluids.FluidStack stack, String key) {
+        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return data == null ? null : data.copyTag().getCompound(key);
+    }
+
+    /** {@code ItemPredicate.Builder.hasNbt(tag)}: the item's custom data must contain the tag. */
+    public static net.minecraft.advancements.critereon.ItemPredicate.Builder hasNbt(net.minecraft.advancements.critereon.ItemPredicate.Builder builder, CompoundTag tag) {
+        return builder.withSubPredicate(net.minecraft.advancements.critereon.ItemSubPredicates.CUSTOM_DATA, net.minecraft.advancements.critereon.ItemCustomDataPredicate.customData(new net.minecraft.advancements.critereon.NbtPredicate(tag)));
+    }
+
+    /** {@code EntityPredicate.Builder.flags(predicate)}: 1.21.1 takes a builder, filled with the predicate's flags. */
+    public static net.minecraft.advancements.critereon.EntityPredicate.Builder flags(net.minecraft.advancements.critereon.EntityPredicate.Builder builder, net.minecraft.advancements.critereon.EntityFlagsPredicate flags) {
+        var b = net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags();
+        flags.isOnGround().ifPresent(b::setOnGround);
+        flags.isOnFire().ifPresent(b::setOnFire);
+        flags.isCrouching().ifPresent(b::setCrouching);
+        flags.isSprinting().ifPresent(b::setSprinting);
+        flags.isSwimming().ifPresent(b::setSwimming);
+        flags.isFlying().ifPresent(b::setIsFlying);
+        flags.isBaby().ifPresent(b::setIsBaby);
+        return builder.flags(b);
+    }
+
+    /** {@code AdvancementRequirements.Strategy.createRequirements(criteria)}: the requirement groups as arrays. */
+    public static String[][] createRequirements(net.minecraft.advancements.AdvancementRequirements.Strategy strategy, java.util.Collection<String> criteria) {
+        return strategy.create(criteria).requirements().stream().map(l -> l.toArray(new String[0])).toArray(String[][]::new);
+    }
+
+    private static <T> com.google.gson.JsonElement toJson(com.mojang.serialization.Codec<T> codec, T value) {
+        return codec.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, value).getOrThrow();
+    }
+
+    /** {@code DamageSourcePredicate.serializeToJson()}: written with the predicate's codec. */
+    public static com.google.gson.JsonElement serializeToJson(net.minecraft.advancements.critereon.DamageSourcePredicate p) {
+        return toJson(net.minecraft.advancements.critereon.DamageSourcePredicate.CODEC, p);
+    }
+
+    /** {@code EntityFlagsPredicate.serializeToJson()}: written with the predicate's codec. */
+    public static com.google.gson.JsonElement serializeToJson(net.minecraft.advancements.critereon.EntityFlagsPredicate p) {
+        return toJson(net.minecraft.advancements.critereon.EntityFlagsPredicate.CODEC, p);
+    }
+
+    /** {@code MobEffectsPredicate.serializeToJson()}: written with the predicate's codec. */
+    public static com.google.gson.JsonElement serializeToJson(net.minecraft.advancements.critereon.MobEffectsPredicate p) {
+        return toJson(net.minecraft.advancements.critereon.MobEffectsPredicate.CODEC, p);
+    }
+
+    /** {@code NbtPredicate.serializeToJson()}: written with the predicate's codec. */
+    public static com.google.gson.JsonElement serializeToJson(net.minecraft.advancements.critereon.NbtPredicate p) {
+        return toJson(net.minecraft.advancements.critereon.NbtPredicate.CODEC, p);
+    }
+
+    /** {@code EntityFlagsPredicate.fromJson(json)}: read with the codec; absent (1.20.1's ANY) is the predicate without flags. */
+    public static net.minecraft.advancements.critereon.EntityFlagsPredicate entityFlagsFromJson(com.google.gson.JsonElement json) {
+        if (json == null || json.isJsonNull()) return net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().build();
+        return net.minecraft.advancements.critereon.EntityFlagsPredicate.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+    }
+
+    /** {@code MobEffectsPredicate.fromJson(json)}: read with the codec; absent (1.20.1's ANY) is the predicate without effects. */
+    public static net.minecraft.advancements.critereon.MobEffectsPredicate mobEffectsFromJson(com.google.gson.JsonElement json) {
+        if (json == null || json.isJsonNull()) return new net.minecraft.advancements.critereon.MobEffectsPredicate(java.util.Map.of());
+        return net.minecraft.advancements.critereon.MobEffectsPredicate.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
     }
 
     // ---- events ----------------------------------------------------------------------------------------------------------------------------------
