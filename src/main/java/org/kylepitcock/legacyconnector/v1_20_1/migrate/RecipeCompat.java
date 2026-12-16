@@ -747,6 +747,12 @@ public final class RecipeCompat {
      */
     public static net.minecraft.world.item.crafting.Ingredient.Value[] legacyValues(net.minecraft.world.item.crafting.Ingredient ingredient) {
         if (!ingredient.isCustom()) return ingredient.getValues();
+        // a 1.20.1 subclass made custom by the layer keeps the values it was built with: those are what its field read answered. Its own getItems() may
+        // read them (Draconic Evolution's IngredientStack), so answering with getItems() recursed until the stack overflowed (ATM9 pack run, recipe sync)
+        net.minecraft.world.item.crafting.Ingredient.Value[] own =
+                legacyconnector.v1_20_1.net.minecraftforge.common.crafting.AbstractIngredient.Bridge.legacyValuesOf(ingredient);
+        if (own != null) return own;
+        // Forge's NBT ingredients: one item value per stack they match
         net.minecraft.world.item.ItemStack[] stacks = ingredient.getItems();
         net.minecraft.world.item.crafting.Ingredient.Value[] out = new net.minecraft.world.item.crafting.Ingredient.Value[stacks.length];
         for (int i = 0; i < stacks.length; i++) out[i] = new net.minecraft.world.item.crafting.Ingredient.ItemValue(stacks[i]);

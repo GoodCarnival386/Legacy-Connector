@@ -189,10 +189,13 @@ public final class ApiCompat {
         // code that reads the field after calling getItems() (a counted ingredient wrapper) would get null
         if (ingredient == null) return null;
         if (ingredient.getClass() != net.minecraft.world.item.crafting.Ingredient.class) {
-            // the subclass's own getItems() reading its cache field (Draconic Evolution's IngredientStack fills itemStacks lazily): answering that read with
-            // getItems() again recursed until the stack overflowed (recipe sync of the ATM9 pack run); inside its own getItems() the read is the field itself
+            // a filled field is what 1.20.1 read
+            ItemStack[] own = ingredient.itemStacks;
+            if (own != null) return own;
+            // an empty field read by the ingredient's own getItems() ("if null, fill it, return the field": Draconic Evolution's IngredientStack, KubeJS's
+            // ingredients) is the field too: answering it with getItems() again recursed until the stack overflowed (recipe sync of the ATM9 pack run)
             java.util.Set<Object> busy = IN_GET_ITEMS.get();
-            if (busy.contains(ingredient)) return ingredient.itemStacks;
+            if (busy.contains(ingredient)) return null;
             busy.add(ingredient);
             try {
                 return ingredient.getItems();
