@@ -454,6 +454,36 @@ public final class Mc1201Hierarchy {
     }
 
     /**
+     * {@link #implementedBelow} for an owner that is a CLASS: only the superclass chain between {@code name} and {@code owner} can implement {@code key}, because
+     * the JVM selects a superclass's (abstract) declaration before any interface default, so the interfaces of the class, known or not, never answer it
+     * (Create's BlueprintEntity implements Forge and API interfaces; counting them as possible implementations left it without the method 1.21.1 made
+     * abstract: AbstractMethodError on the first tick). Null when the superclass chain is not fully known.
+     */
+    public Boolean implementedBelowInClasses(String name, String owner, String key) {
+        List<String> chain = chain(name);
+        if (chain == null) return null;
+        for (int k = 1; k < chain.size(); k++) {
+            String c = chain.get(k);
+            if (c.equals(owner) || c.equals("java/lang/Object")) return false;
+            ClassNode n = mod.get(c);
+            if (n != null) {
+                for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) == 0) return true;
+            } else if (peers.containsKey(c) && !mc().containsKey(c)) {
+                Integer access = peers.get(c).methods.get(key);
+                if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;
+            } else if (mc().containsKey(c)) {
+                if (!isSubclassOf(c, owner)) return false;
+                McMembers1201.Members members = McMembers1201.get(c);
+                if (members != null && members.methods().contains(key)) return true;
+            } else {
+                var library = NativeClasses1201.info(c);
+                if (library != null && library.methods().contains(key)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Whether a supertype of {@code name} (not {@code name} itself) may already implement {@code key} ({@code name+desc}) below the Minecraft type
      * {@code owner} that declares it abstract: a class of a mod jar (any concrete declaration, bridges the migration added included), of another jar of
      * the set, of a native library, or a Minecraft/NeoForge class between the two (one that declares the method at all). Unknown types answer true: the

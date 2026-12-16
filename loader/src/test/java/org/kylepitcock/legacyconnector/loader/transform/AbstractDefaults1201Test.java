@@ -137,6 +137,21 @@ class AbstractDefaults1201Test implements Opcodes {
         assertNull(find(without, "getTheItem", "()Lnet/minecraft/world/item/ItemStack;"), "the helper would call getItem(0) back into getTheItem");
     }
 
+    /** Create's BlueprintEntity: a hanging entity with Forge and API interfaces (known or not) still gets the method 1.21.1 made abstract. */
+    @Test
+    void aHangingEntityWithInterfacesStillGetsTheEntityData() {
+        String[] itfs = {"legacyconnector/v1_20_1/net/minecraftforge/entity/IEntityAdditionalSpawnData", "test/missing/Itf"};
+        for (String itf : itfs) {
+            ClassNode c = cls("test/Blueprint" + itf.length(), "net/minecraft/world/entity/decoration/HangingEntity", 0, itf);
+            migrate(c);
+            assertNotNull(find(c, "defineSynchedData", "(Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V"), itf);
+        }
+        ClassNode unknownParent = cls("test/UnknownParent", "test/missing/Base", 0);
+        migrate(unknownParent);
+        assertNull(find(unknownParent, "defineSynchedData", "(Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V"),
+                "a class whose superclass chain is not known gets nothing");
+    }
+
     /** A furnace-like block entity's 1.20.1 recipe methods answer the holder forms. */
     @Test
     void recipeCraftingHolderMethodsAreBridged() {

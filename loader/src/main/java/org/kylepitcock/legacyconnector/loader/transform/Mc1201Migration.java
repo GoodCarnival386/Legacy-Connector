@@ -1947,8 +1947,12 @@ public final class Mc1201Migration {
         if ((node.access & (Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT)) != 0 || t.defaults.isEmpty()) return;
         for (Mc1201Tables.Default d : t.defaults) {
             if (declared(node, d.name(), d.desc()) != null) continue;
-            if (!h.isSubclassOf(node.name, d.owner()) || h.reachesUnknown(node.name)) continue;
-            if (h.implementedBelow(node.name, d.owner(), d.name() + d.desc())) continue;
+            if (!h.isSubclassOf(node.name, d.owner())) continue;
+            if (Boolean.FALSE.equals(h.isInterface(d.owner()))) {
+                // a class owner: only the superclass chain can implement it (an interface default never answers a superclass's abstract method)
+                Boolean below = h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc());
+                if (below == null || below) continue;
+            } else if (h.reachesUnknown(node.name) || h.implementedBelow(node.name, d.owner(), d.name() + d.desc())) continue;
             if (d.requires() != null && !declaresConcrete(node, d.requires()) && !h.implementedBelow(node.name, d.owner(), d.requires())) continue;
             node.methods.add(defaultMethod(d));
             c.bridges++;
