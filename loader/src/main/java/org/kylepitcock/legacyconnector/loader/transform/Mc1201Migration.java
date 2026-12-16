@@ -2157,9 +2157,14 @@ public final class Mc1201Migration {
                 tok = tok.substring(at + 1);
             }
             if (helper != null && tok.contains("+")) {
-                // a helper taking several new parameters (in the order listed) and answering the old parameter
+                // a helper taking several new parameters (in the order listed) and answering the old parameter; "this" passes the receiver as Object
                 StringBuilder hd = new StringBuilder("(");
                 for (String a : tok.split("\\+")) {
+                    if (a.equals("this")) {
+                        il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                        hd.append("Ljava/lang/Object;");
+                        continue;
+                    }
                     int k = Integer.parseInt(a);
                     il.add(new VarInsnNode(newArgs[k].getOpcode(Opcodes.ILOAD), slots[k]));
                     hd.append(newArgs[k].getDescriptor());
