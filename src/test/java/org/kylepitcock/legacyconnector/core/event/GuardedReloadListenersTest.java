@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.core.event;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -46,6 +47,15 @@ class GuardedReloadListenersTest {
     }
 
     @Test
+    void blamesTranslatedMixinHandlersMergedIntoMinecraft() {
+        Throwable t = thrownAt("mixin", frame("minecraft", "net.minecraft.client.Minecraft"));
+        t.setStackTrace(new StackTraceElement[] {new StackTraceElement("TRANSFORMER", "minecraft", "1.0", "net.minecraft.client.Minecraft",
+                "wrapOperation$bcd012$somemod$reload", "Minecraft.java", 1)});
+        assertEquals("somemod", GuardedReloadListeners.blame(t, module -> module.equals("minecraft") ? null : OWNERS.get(module),
+                method -> org.kylepitcock.legacyconnector.v1_20_1.migrate.ModOwners1201.ofMixinMethod(method, OWNERS::containsKey)));
+    }
+
+    @Test
     void aFailureOutsideModCodeIsNotBlamed() {
         Throwable t = thrownAt("bad pack", frame("minecraft", "net.minecraft.client.renderer.texture.SpriteLoader"), frame(null, "java.lang.Thread"));
         assertNull(GuardedReloadListeners.blame(t, OWNERS::get));
@@ -67,6 +77,15 @@ class GuardedReloadListenersTest {
             return barrier.wait(null).thenRun(() -> {
                 throw new IllegalStateException("fails in apply");
             });
+        }
+    }
+
+    private static final class FailsSynchronouslyAfterBarrier implements PreparableReloadListener {
+        @Override
+        public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resources, ProfilerFiller preparationsProfiler,
+                ProfilerFiller reloadProfiler, Executor backgroundExecutor, Executor gameExecutor) {
+            barrier.wait(null);
+            throw new AssertionError("fails after barrier");
         }
     }
 
@@ -173,6 +192,38 @@ class GuardedReloadListenersTest {
         } finally {
             GuardedReloadListeners.translatedOwner = saved;
         }
+    }
+
+    @Test
+    void synchronousErrorsAreContained() throws Exception {
+        AtomicInteger waits = new AtomicInteger();
+        run(GuardedReloadListeners.guardFor(new FailsSynchronouslyAfterBarrier(), "somemod"), waits).get(5, TimeUnit.SECONDS);
+        assertEquals(1, waits.get());
+    }
+
+    @Test
+    void aFailedListenerWaitsForItsPendingBarrierBeforeCompleting() throws Exception {
+        CompletableFuture<Object> pending = new CompletableFuture<>();
+        PreparableReloadListener.PreparationBarrier barrier = new PreparableReloadListener.PreparationBarrier() {
+            @SuppressWarnings("unchecked")
+            @Override
+            public <T> CompletableFuture<T> wait(T value) {
+                return (CompletableFuture<T>) (CompletableFuture<?>) pending;
+            }
+        };
+        PreparableReloadListener listener = new PreparableReloadListener() {
+            @Override
+            public CompletableFuture<Void> reload(PreparationBarrier received, ResourceManager resources, ProfilerFiller preparationsProfiler,
+                    ProfilerFiller reloadProfiler, Executor backgroundExecutor, Executor gameExecutor) {
+                received.wait(null);
+                throw new IllegalStateException("fails while barrier is pending");
+            }
+        };
+        CompletableFuture<Void> guarded = GuardedReloadListeners.guardFor(listener, "somemod").reload(barrier, ResourceManager.Empty.INSTANCE,
+                InactiveProfiler.INSTANCE, InactiveProfiler.INSTANCE, Runnable::run, Runnable::run);
+        assertFalse(guarded.isDone());
+        pending.complete(null);
+        guarded.get(5, TimeUnit.SECONDS);
     }
 
     @Test

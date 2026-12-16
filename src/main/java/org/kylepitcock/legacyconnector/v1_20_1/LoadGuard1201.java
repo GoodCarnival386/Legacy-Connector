@@ -70,6 +70,8 @@ public final class LoadGuard1201 {
      * handlers of several mods, a RegisterCommandsEvent handler). A translated mod's failure in one of these is contained and put on the mod.
      */
     static final java.util.Set<String> CONTAINED_GAME_EVENTS = java.util.Set.of(
+            "net.neoforged.neoforge.event.level.LevelEvent$Load",
+            "net.neoforged.neoforge.event.level.LevelEvent$Unload",
             "net.neoforged.neoforge.event.LootTableLoadEvent",
             "net.neoforged.neoforge.event.RegisterCommandsEvent",
             "net.neoforged.neoforge.event.AddReloadListenerEvent",
@@ -86,7 +88,14 @@ public final class LoadGuard1201 {
             // Forge 1.20.1's ForgeGui ran each overlay (its Pre event, render, Post event) in a try/catch ("Error rendering overlay"): a handler that
             // threw skipped that overlay for the frame and the game went on. NeoForge's GuiLayerManager lets it crash the client (a HUD handler
             // reading a capability before the server's join sync arrived crashed every join).
-            "net.neoforged.neoforge.client.event.RenderGuiLayerEvent");
+            "net.neoforged.neoforge.client.event.RenderGuiLayerEvent",
+            // ScreenEvent (Opening, Init, Render, Closing...) fires on every screen transition — including Minecraft.onGameLoadFinished opening
+            // TitleScreen at the end of resource reload. A legacy mod throwing there (e.g. a broken main-menu mixin accessor) aborted the initial
+            // reload and triggered a fallback reload without resource packs, or crashed every time a screen opened.
+            "net.neoforged.neoforge.client.event.ScreenEvent",
+            // ViewportEvent (ComputeCameraAngles, ComputeFov, ComputeFogColor, RenderFog) fires on every rendered frame; a failing legacy handler
+            // should be logged once and skipped rather than crashing the client on every frame.
+            "net.neoforged.neoforge.client.event.ViewportEvent");
 
     /**
      * Wraps a game-bus listener of a translated mod's {@code @EventBusSubscriber} ({@link AutoSubscribers1201}); the original for any other mod. A failure
@@ -98,8 +107,20 @@ public final class LoadGuard1201 {
         return gameListener(modId, listener, enabled(), () -> loadingDone);
     }
 
+    /**
+     * NeoForge 1.21.1 fires {@code ViewportEvent.ComputeCameraAngles} from inside {@code Camera.setup}, whereas Forge 1.16.5–1.20.1 fired it from
+     * {@code GameRenderer.renderLevel} after {@code Camera.setup}. A translated listener that constructs a helper {@code Camera} and calls
+     * {@code setup()} would otherwise recurse infinitely into itself and overflow the stack.
+     */
+    private static final ThreadLocal<Boolean> IN_COMPUTE_CAMERA_ANGLES = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     static <T extends Event> Consumer<T> gameListener(String modId, Consumer<T> listener, boolean contain, java.util.function.BooleanSupplier loaded) {
         return event -> {
+            boolean cameraAngles = event.getClass().getName().equals("net.neoforged.neoforge.client.event.ViewportEvent$ComputeCameraAngles");
+            if (cameraAngles) {
+                if (IN_COMPUTE_CAMERA_ANGLES.get()) return;
+                IN_COMPUTE_CAMERA_ANGLES.set(Boolean.TRUE);
+            }
             try {
                 listener.accept(event);
             } catch (VirtualMachineError e) {
@@ -109,6 +130,8 @@ public final class LoadGuard1201 {
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
+            } finally {
+                if (cameraAngles) IN_COMPUTE_CAMERA_ANGLES.set(Boolean.FALSE);
             }
         };
     }
@@ -276,6 +299,7 @@ public final class LoadGuard1201 {
             if (failed.contains(container.getModId())) return;
             context.setActiveContainer(container);
             try {
+                org.kylepitcock.legacyconnector.core.SafeLog.repairAfter("before registry callback " + container.getModId());
                 container.acceptEvent(phase, (Event & IModBusEvent) event);
             } catch (RuntimeException | LinkageError t) {
                 String mod = container.getModId();

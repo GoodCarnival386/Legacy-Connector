@@ -369,6 +369,15 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void forgeMembersChainIntoDescriptorQualifiedRenames() {
+        // 1.17.1 renames EntityViewRenderEvent$CameraSetup.getRenderPartialTicks -> getPartialTicks (no descriptor),
+        // then 1.18.2 renames getPartialTicks()D -> getPartialTick (descriptor-qualified): 1.16.5/1.17.1 must compose to getPartialTick
+        Map<String, String> chain1165 = Forge1201Transformer.forgeMembers("1.16.5");
+        assertEquals("getPartialTick", chain1165.get("net/minecraftforge/client/event/EntityViewRenderEvent$CameraSetup.getRenderPartialTicks()D"));
+        assertEquals("getPartialTick", chain1165.get("net/minecraftforge/client/event/GuiScreenEvent$DrawScreenEvent$Pre.getRenderPartialTicks()F"));
+    }
+
+    @Test
     void aSubclassOfTheOldNbtIngredientBuildsOnACustomIngredient() {
         // ATM7 run 79: Placebo's NBTIngredient extends Forge 40's NBTIngredient and calls super(stack); Ingredient has no (ItemStack) constructor
         Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");

@@ -47,6 +47,7 @@ public final class LegacyCallers {
             try (java.io.InputStream in = m.getResourceAsStream("META-INF/legacyconnector/provenance.json")) {
                 if (in == null) return "";
                 var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                if (o.has("sourceVersionDetail")) return o.get("sourceVersionDetail").getAsString();
                 return o.has("sourceVersion") ? o.get("sourceVersion").getAsString() : "";
             } catch (java.io.IOException | RuntimeException e) {
                 return "";
@@ -104,7 +105,8 @@ public final class LegacyCallers {
         try {
             int major = Integer.parseInt(parts[0]);
             int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
-            return major == 1 && minor < 18;
+            int patch = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
+            return major == 1 && (minor < 18 || minor == 18 && patch < 2);
         } catch (NumberFormatException e) {
             return false;
         }

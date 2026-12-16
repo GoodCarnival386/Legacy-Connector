@@ -41,34 +41,44 @@ public final class LegacyEntitySize1122 {
     public static void setSize(Entity entity, float width, float height) {
         if (entity == null || width <= 0.0f || height <= 0.0f) return;
         ensureInstalled();
+        boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
         ov.width = width;
         ov.height = height;
-        applyOrClear(entity, ov);
+        applyOrClear(entity, ov, had);
     }
 
     public static void setWidth(Entity entity, float width) {
         if (entity == null || width <= 0.0f) return;
         ensureInstalled();
+        boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
         ov.width = width;
-        applyOrClear(entity, ov);
+        applyOrClear(entity, ov, had);
     }
 
     public static void setHeight(Entity entity, float height) {
         if (entity == null || height <= 0.0f) return;
         ensureInstalled();
+        boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
         ov.height = height;
-        applyOrClear(entity, ov);
+        applyOrClear(entity, ov, had);
     }
 
     public static void setEyeHeight(Entity entity, float eyeHeight) {
         if (entity == null || eyeHeight <= 0.0f) return;
         ensureInstalled();
+        boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
         ov.eyeHeight = eyeHeight;
-        applyOrClear(entity, ov);
+        applyOrClear(entity, ov, had);
+    }
+
+    private static boolean hasOverride(Entity entity) {
+        synchronized (OVERRIDES) {
+            return OVERRIDES.containsKey(entity);
+        }
     }
 
     private static Override getOrCreate(Entity entity) {
@@ -77,21 +87,20 @@ public final class LegacyEntitySize1122 {
         }
     }
 
-    private static void applyOrClear(Entity entity, Override ov) {
+    private static void applyOrClear(Entity entity, Override ov, boolean had) {
         EntityDimensions base = entity.getType().getDimensions();
         float w = ov.width > 0.0f ? ov.width : base.width();
         float h = ov.height > 0.0f ? ov.height : base.height();
         boolean widthDefault = Math.abs(w - base.width()) < RESET_EPS;
         boolean heightDefault = Math.abs(h - base.height()) < RESET_EPS;
-        boolean eyeDefault = ov.eyeHeight <= 0.0f || Math.abs(ov.eyeHeight - base.eyeHeight()) < RESET_EPS;
+        boolean eyeDefault = ov.eyeHeight <= 0.0f
+                || Math.abs(ov.eyeHeight - base.eyeHeight()) < RESET_EPS
+                || (entity instanceof net.minecraft.world.entity.player.Player && Math.abs(ov.eyeHeight - 1.62f) < RESET_EPS);
         if (widthDefault && heightDefault && eyeDefault) {
-            boolean removed;
             synchronized (OVERRIDES) {
-                removed = OVERRIDES.remove(entity) != null;
+                OVERRIDES.remove(entity);
             }
-            if (removed && (Math.abs(entity.getBbWidth() - base.width()) > EPS || Math.abs(entity.getBbHeight() - base.height()) > EPS)) {
-                refresh(entity);
-            }
+            if (had) refresh(entity);
             return;
         }
         boolean changed = Math.abs(entity.getBbWidth() - w) > EPS
@@ -117,6 +126,15 @@ public final class LegacyEntitySize1122 {
         }
         if (ov == null) return;
         EntityDimensions current = event.getNewSize();
+        EntityDimensions base = event.getEntity().getType().getDimensions();
+        if (event.getPose() != net.minecraft.world.entity.Pose.STANDING && base.width() > EPS && base.height() > EPS) {
+            float scaleW = ov.width > 0.0f ? ov.width / base.width() : 1.0f;
+            float scaleH = ov.height > 0.0f ? ov.height / base.height()
+                    : (ov.eyeHeight > 0.0f && base.eyeHeight() > EPS ? ov.eyeHeight / base.eyeHeight() : 1.0f);
+            event.setNewSize(EntityDimensions.scalable(current.width() * scaleW, current.height() * scaleH)
+                    .withEyeHeight(current.eyeHeight() * scaleH));
+            return;
+        }
         float w = ov.width > 0.0f ? ov.width : current.width();
         float h = ov.height > 0.0f ? ov.height : current.height();
         float eye = ov.eyeHeight > 0.0f

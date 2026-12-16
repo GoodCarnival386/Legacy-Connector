@@ -19,11 +19,8 @@ public abstract class GameDataRegisterGuardMixin {
     @WrapOperation(method = "postRegisterEvents", at = @At(value = "INVOKE",
             target = "Lnet/neoforged/fml/ModLoader;postEventWrapContainerInModOrder(Lnet/neoforged/bus/api/Event;)V"), require = 0)
     private static void legacyconnector$containRegister(Event event, Operation<Void> original) {
-        if (LoadGuard1201.containsRegisterEvents()) {
-            LoadGuard1201.postInModOrder(event);
-        } else {
-            original.call(event);
-        }
+        // Logging repair is needed for native callbacks too, independently of failure containment.
+        LoadGuard1201.postInModOrder(event);
     }
 
     /** After the last registry event, registries still open: Forge 40's last legacy event (RegistryEvent.Register<ForgeWorldPreset>, 1.18.2 jars). */

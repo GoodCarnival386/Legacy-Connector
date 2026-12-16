@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class LegacyCallersTest {
     @Test
     void versionsBeforeIntrusiveHolders() {
-        for (String v : new String[] {"b1.7.3", "1.2.5", "1.4.7", "1.6.4", "1.7.2", "1.7.10", "1.11.2", "1.12.2", "1.16.5", "1.17.1"}) {
+        for (String v : new String[] {"b1.7.3", "1.2.5", "1.4.7", "1.6.4", "1.7.2", "1.7.10", "1.11.2", "1.12.2", "1.16.5", "1.17.1", "1.18", "1.18.1"}) {
             assertTrue(LegacyCallers.beforeIntrusiveHolders(v), v);
         }
     }

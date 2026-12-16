@@ -1388,6 +1388,7 @@ net/minecraft/client/particle/DustParticleBase	<init>	(Lnet/minecraft/client/mul
 net/minecraft/world/entity/Entity	setOnGroundWithKnownMovement	(ZLnet/minecraft/world/phys/Vec3;)V	=	setOnGroundWithMovement
 net/minecraft/world/level/chunk/status/ChunkStatus	getRange	()I	GapCompat	chunkStatusRange
 net/minecraft/client/Camera	rotation	()Lorg/joml/Quaternionf;	Round10ClientCompat	cameraRotation
+net/minecraft/client/Camera	setAnglesInternal	(FF)V	Round10ClientCompat	cameraSetAnglesInternal
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	cameraOrientation	()Lorg/joml/Quaternionf;	Round10ClientCompat	cameraOrientation
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	overrideCameraOrientation	(Lorg/joml/Quaternionf;)V	Round10ClientCompat	overrideCameraOrientation
 # Create/Destroy gap round: record accessor renamed
