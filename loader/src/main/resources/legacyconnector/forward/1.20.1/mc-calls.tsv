@@ -1830,3 +1830,10 @@ net/minecraft/world/item/CrossbowItem	performShooting	(Lnet/minecraft/world/leve
 net/minecraft/world/entity/Mob	maybeDisableShield	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V	Members1201Compat	maybeDisableShield	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/world/entity/projectile/ThrowableProjectile	getGravity	()F@virtual	Members1201Compat	throwableGravity	(Lnet/minecraft/world/entity/projectile/ThrowableProjectile;)F
 net/minecraft/world/entity/LivingEntity	onChangedBlock	(Lnet/minecraft/core/BlockPos;)V	=args	Round12Compat.serverLevel@this:net/minecraft/world/entity/LivingEntity,0	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
+
+# Gson instances legacy code builds get LegacyGson.FACTORY: game objects its reflective adapter read from 1.20.1 SRG-named JSON (a ResourceLocation
+# written as {"f_135804_": ..., "f_135805_": ...} in a shipped config) are read under the Mojang field names
+com/google/gson/GsonBuilder	create	()Lcom/google/gson/Gson;	LegacyGson	create	-
+com/google/gson/Gson	<init>	()V	LegacyGson	newGson	()Lcom/google/gson/Gson;
+# ForgeConfigSpec.childConfig (Forge 1.20.1, private: read by accessor mixins): the NeoForge-loaded config as a CommentedFileConfig
+net/neoforged/neoforge/common/ModConfigSpec	$get$childConfig	()Lcom/electronwill/nightconfig/core/Config;	ForgeConfigInternals1201	childConfig	-
