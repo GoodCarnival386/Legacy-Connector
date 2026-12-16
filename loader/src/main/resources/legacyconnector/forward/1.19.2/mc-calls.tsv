@@ -189,6 +189,14 @@ net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Lnet
 net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
 
 # ====================================================================================================
+# 1.19.2 LanguageInfo getters (also com.mojang.bridge.game.Language, mapped to LanguageInfo): the record accessors
+net/minecraft/client/resources/language/LanguageInfo	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	languageName	-
+net/minecraft/client/resources/language/LanguageInfo	getRegion	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	languageRegion	-
+# com.mojang.bridge.game: PackType.bridgeType, GameVersion (now WorldVersion) members 1.21.1 lacks, Minecraft.getGame()
+net/minecraft/server/packs/PackType	$get$bridgeType	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	bridgeType	-
+net/minecraft/WorldVersion	getPackVersion	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	packVersion	-
+net/minecraft/WorldVersion	getReleaseTarget	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	releaseTarget	-
+net/minecraft/client/Minecraft	getGame	()Lorg/kylepitcock/legacyconnector/v1_19_2/client/Game1192;	org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	of	-
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
 # ====================================================================================================
@@ -957,14 +965,6 @@ net/minecraft/client/model/BoatModel	createBodyModel	(Z)Lnet/minecraft/client/mo
 net/minecraft/client/KeyboardHandler	setSendRepeatsToGui	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	setSendRepeatsToGui	(Lnet/minecraft/client/KeyboardHandler;Z)V
 net/minecraft/client/resources/language/LanguageManager	getSelected	()Lnet/minecraft/client/resources/language/LanguageInfo;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	getSelected	(Lnet/minecraft/client/resources/language/LanguageManager;)Lnet/minecraft/client/resources/language/LanguageInfo;
 net/minecraft/client/resources/language/LanguageInfo	getCode	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	getCode	(Lnet/minecraft/client/resources/language/LanguageInfo;)Ljava/lang/String;
-# 1.19.2 LanguageInfo getters (also com.mojang.bridge.game.Language, mapped to LanguageInfo): the record accessors
-net/minecraft/client/resources/language/LanguageInfo	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	languageName	(Lnet/minecraft/client/resources/language/LanguageInfo;)Ljava/lang/String;
-net/minecraft/client/resources/language/LanguageInfo	getRegion	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	languageRegion	(Lnet/minecraft/client/resources/language/LanguageInfo;)Ljava/lang/String;
-# com.mojang.bridge.game: PackType.bridgeType, GameVersion (now WorldVersion) members 1.21.1 lacks, Minecraft.getGame()
-net/minecraft/server/packs/PackType	$get$bridgeType	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	bridgeType	(Lnet/minecraft/server/packs/PackType;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;
-net/minecraft/WorldVersion	getPackVersion	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	packVersion	(Lnet/minecraft/WorldVersion;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;)I
-net/minecraft/WorldVersion	getReleaseTarget	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	releaseTarget	(Lnet/minecraft/WorldVersion;)Ljava/lang/String;
-net/minecraft/client/Minecraft	getGame	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Game1192;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Game1192	of	(Lnet/minecraft/client/Minecraft;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Game1192;
 # --- END stage 3 hand rows
 
 
