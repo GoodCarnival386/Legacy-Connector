@@ -490,7 +490,7 @@ def checkMixinTargets = tasks.register('checkMixinTargets', Exec) {
     def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
     doFirst {
         environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath
-        commandLine (isWin ? 'python' : 'python3'), 'tools/dev/check_mixin_targets.py', '--jar', mixinTargetJar.get().asFile.absolutePath
+        commandLine (isWin ? 'python' : 'python3'), 'tools/dev/check_mixin_targets.py', '--jar', mixinTargetJar.get().asFile.absolutePath, '--any'
     }
 }
 tasks.named('check') { dependsOn checkMixinTargets }
