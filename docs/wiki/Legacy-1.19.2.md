@@ -143,4 +143,9 @@ classes), `BonemealableBlock.isValidBonemealTarget(LevelReader...)` (79), `Flowi
   registry lacks registered none; `com.mojang.bridge.game.Language` (removed in 1.19.3) stopped a mod's deferred setup, and its triggers and addons
   went with it; custom advancement triggers that read `EntityPredicate.Composite.fromJson` threw. Recipes that name a missing mod's items are the run
   leaving a library out after its dependents failed, not a translation defect.
+- After those fixes and three more (a mod subclass of block `Properties` calling the 1.19.2 constructor as its super constructor, features
+  registered in code given as direct holders so the biomes built from them could not be written as data, legacy painting sizes in pixels), the
+  fourth run (2026-12-16) starts all 293 measured mods in one launch: 289 load, none fails, 4 skipped (language loader); no recipe, advancement,
+  tag or biome errors are left. What remains in the log: the pack's scripts asking for a registry 1.21.1 no longer has as a static one
+  (enchantments), and a mod reading vanilla enchantments by id at config time.
 - Nothing has been played in a game client.
