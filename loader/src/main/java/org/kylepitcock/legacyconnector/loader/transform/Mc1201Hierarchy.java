@@ -494,6 +494,25 @@ public final class Mc1201Hierarchy {
      * the set, of a native library, or a Minecraft/NeoForge class between the two (one that declares the method at all). Unknown types answer true: the
      * caller must not add the method then. The owner's own (abstract) declaration and everything above it do not count.
      */
+    /** True when a supertype of {@code name} that is a class of the jar or of the set (not Minecraft's, not a library's) declares {@code key} abstract. */
+    public boolean modSuperDeclaresAbstract(String name, String key) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(supers(name));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String s = todo.pop();
+            if (s == null || !seen.add(s) || s.startsWith("java/") || mc().containsKey(s)) continue;
+            ClassNode n = mod.get(s);
+            if (n != null) {
+                for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) != 0) return true;
+            } else if (peers.containsKey(s)) {
+                Integer access = peers.get(s).methods.get(key);
+                if (access != null && (access & Opcodes.ACC_ABSTRACT) != 0) return true;
+            } else continue;
+            todo.addAll(supers(s));
+        }
+        return false;
+    }
+
     public boolean implementedBelow(String name, String owner, String key) {
         Set<String> seen = new HashSet<>();
         for (String s : supers(name)) if (implementedBelow(s, owner, key, seen)) return true;
