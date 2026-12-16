@@ -681,6 +681,12 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return blockstateItemModel(mrl, out, null, false);
     }
 
+    /** The item model of {@code variant} of the blockstate file {@code file} (for tests). */
+    static JsonObject itemModelOfVariant(JsonObject file, String location, String variant) {
+        return blockstateItemModel(new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation(location, variant),
+                new java.util.HashMap<>(), file, true);
+    }
+
     private static JsonObject blockstateItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
             Map<String, Supplier<byte[]>> out, JsonObject source, boolean ignoreItemFile) {
         String ns = Ids.namespace(mrl.getNamespace());
@@ -700,8 +706,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         Acc acc = merge(file, props, keys);
         // the file's "inventory" variant is the item's own: its textures and model on top of the defaults (a block's variants skip it, see merge)
         // (the controller of a smeltery names its front texture only there)
-        if ("inventory".equals(variant) && file.has("variants") && file.get("variants").isJsonObject() && file.getAsJsonObject("variants").has("inventory")) {
-            apply(acc, file.getAsJsonObject("variants").get("inventory"));
+        // a fully named inventory variant ("inventory,type=blast_furnace") is the item's own as well: Forge drew the item from it (its model, textures
+        // and transform: Immersive Engineering's machine items scale a block of three cubes down to one); the property variants under it stay
+        boolean inventoryKey = variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+        if (inventoryKey && file.has("variants") && file.get("variants").isJsonObject() && file.getAsJsonObject("variants").has(variant)) {
+            apply(acc, file.getAsJsonObject("variants").get(variant));
         }
         if (acc.alts.isEmpty()) return null;
         JsonObject alt = acc.alts.get(0);
@@ -831,7 +840,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /** Applies a Forge blockstate item transform to the generated modern model. */
     private static void applyItemTransform(JsonObject model, JsonObject alt, Map<String, Supplier<byte[]>> out) {
-        if (!alt.has("transform") && alt.has(ITEM_TRANSFORM)) {
+        // a variant's transform replaces the defaults' one (kept in the copied defaults as "transform"; a variant's is stored under ITEM_TRANSFORM)
+        if (alt.has(ITEM_TRANSFORM)) {
             alt = alt.deepCopy();
             alt.add("transform", alt.get(ITEM_TRANSFORM));
         }

@@ -72,4 +72,20 @@ class ForgeItemTransform1122Test {
         // a view the model does not have gets the base alone
         for (int i = 0; i < 3; i++) near(0.33, d.getAsJsonObject("ground").getAsJsonArray("scale"), i);
     }
+
+    @Test
+    void aFullyNamedInventoryVariantDrawsTheItem() {
+        // a machine block of three cubes whose defaults name a block preset and whose inventory variant scales it to one block (as Forge drew it)
+        JsonObject file = JsonParser.parseString("{\"forge_marker\":1,\"defaults\":{\"transform\":\"forge:default-block\",\"model\":\"test:three_cubed\","
+                + "\"textures\":{\"side\":\"test:blocks/oven\"}},\"variants\":{\"type\":{\"oven\":{},\"furnace\":{\"textures\":{\"side\":\"test:blocks/furnace\"}}},"
+                + "\"inventory,type=furnace\":[{\"textures\":{\"front\":\"test:blocks/furnace_front\"},\"transform\":{\"scale\":0.33}}]}}").getAsJsonObject();
+        JsonObject model = Assets1122.itemModelOfVariant(file, "test:device", "inventory,type=furnace");
+        JsonObject textures = model.getAsJsonObject("textures");
+        assertEquals("test:blocks/furnace", textures.get("side").getAsString());
+        assertEquals("test:blocks/furnace_front", textures.get("front").getAsString());
+        for (int i = 0; i < 3; i++) near(0.33, model.getAsJsonObject("display").getAsJsonObject("ground").getAsJsonArray("scale"), i);
+        // a block state of the same file never takes the inventory variant
+        JsonObject oven = Assets1122.itemModelOfVariant(file, "test:device", "type=furnace");
+        assertFalse(oven.getAsJsonObject("textures").has("front"));
+    }
 }
