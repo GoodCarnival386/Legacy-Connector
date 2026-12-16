@@ -97,4 +97,31 @@ class Gap1201DuplicatesTest {
         Path content = jar("content.jar", "somecontentmod", "1.0");
         assertEquals(List.of(content), Gap1201.dropEngineMods(List.of(engine, content)));
     }
+
+    /** A member a set class inherits from a mod that is not in the set counts with that mod (Flux Networks' widgets extend Modern UI's View). */
+    @Test
+    void aMemberInheritedFromAnAbsentModCountsWithThatMod() {
+        java.util.Map<String, List<String>> supers = java.util.Map.of(
+                "flux/client/ColorButton", List.of("flux/client/Widget"),
+                "flux/client/Widget", List.of("ui/lib/View"),
+                "flux/client/Plain", List.of("net/minecraft/client/gui/Screen"),
+                "net/minecraft/client/gui/Screen", List.of("java/lang/Object"));
+        java.util.Set<String> provided = java.util.Set.of("flux/client/", "net/minecraft/");
+        assertEquals("ui/lib/", Gap1201.absentSuperRoot("flux/client/ColorButton", supers::get, provided));
+        assertEquals(null, Gap1201.absentSuperRoot("flux/client/Plain", supers::get, provided), "a gap of something present stays a gap");
+        assertEquals("flux/client/ColorButton", Gap1201.ownerOf("flux/client/ColorButton.dp(F)I"));
+        assertEquals("flux/client/ColorButton", Gap1201.ownerOf("flux/client/ColorButton.width:I"));
+    }
+
+    /** References made from a data generator (or a class nested in one) never run in a pack and are listed apart. */
+    @Test
+    void dataGeneratorsAreRecognisedThroughTheirSupertypes() {
+        java.util.Map<String, List<String>> supers = java.util.Map.of(
+                "tc/data/TagProvider", List.of("lib/data/GenericDataProvider"),
+                "lib/data/GenericDataProvider", List.of("java/lang/Object", "net/minecraft/data/DataProvider"),
+                "tc/block/Anvil", List.of("net/minecraft/world/level/block/Block"));
+        assertTrue(Gap1201.dataProvider("tc/data/TagProvider", supers::get));
+        assertTrue(Gap1201.dataProvider("tc/data/TagProvider$Builder", supers::get), "nested in a data generator");
+        assertFalse(Gap1201.dataProvider("tc/block/Anvil", supers::get));
+    }
 }

@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -75,16 +77,18 @@ public final class Gap1201 {
         surveyedMods = List.copyOf(mods);
         // what the game has besides the targets, found by itself: its runtime libraries (FML, mergetool's Dist, NeoForge's libraries: -Dgap.runtimeClasspath,
         // a list file the build writes) and the native mods installed beside the set (JEI, Jade...: their API is what the mods call)
+        // the jars beside the set come first: of a library both provide, the pack's copy is the one the game loads (the bundled legacy libraries, such
+        // as Forge 1.7.10's Scala 2.11, are handed to FML only when nothing in the pack provides the library: ScalableCatsForce's Scala 2.13 wins)
         List<String> present = new ArrayList<>();
+        for (Path n : nativeJarsBesideTheSet()) present.add(n.toString());
+        int nativeJars = present.size();
         String runtime = LoaderFlags.GAP_RUNTIME_CLASSPATH.get();
         if (runtime != null && Files.isRegularFile(Path.of(runtime))) {
             for (String l : Files.readAllLines(Path.of(runtime))) if (!l.isBlank() && l.trim().endsWith(".jar")) present.add(l.trim());
         }
-        int runtimeJars = present.size();
-        for (Path n : nativeJarsBesideTheSet()) present.add(n.toString());
         if (!present.isEmpty()) {
             targets = targets + "," + String.join(",", present);
-            System.out.println("indexed as present: " + runtimeJars + " runtime librar(ies), " + (present.size() - runtimeJars) + " native mod jar(s) beside the set");
+            System.out.println("indexed as present: " + (present.size() - nativeJars) + " runtime librar(ies), " + nativeJars + " native mod jar(s) beside the set");
         }
         nestedMode = 1;
         for (String j : targets.split(",")) if (!j.isBlank()) gap.index(Path.of(j.trim()), gap.target);
@@ -381,6 +385,8 @@ public final class Gap1201 {
 
     private final Map<String, Set<String>> missingClasses = new TreeMap<>();
     private final Map<String, Set<String>> missingMethods = new TreeMap<>();
+    /** Unresolved references made from data generators ("kind symbol" -> jars): code that never runs in a pack, listed apart. */
+    private final Map<String, Set<String>> datagenOnly = new TreeMap<>();
     private final Map<String, Set<String>> missingFields = new TreeMap<>();
 
     private static final java.util.regex.Pattern MOD_ID = java.util.regex.Pattern.compile("modId\\s*=\\s*\"([^\"]+)\"");
@@ -786,6 +792,7 @@ public final class Gap1201 {
                 throw new IOException(e.getCause());
             }
             Set<String> mc = checked.mc(), mm = checked.mm(), mf = checked.mf(), mixinSyms = checked.mixinSyms();
+            for (String x : checked.datagen()) datagenOnly.computeIfAbsent(x, k -> new TreeSet<>()).add(checked.jar());
             int refs = checked.refs();
             String jar = checked.jar();
             for (String x : SOFT.getOrDefault(jar, Set.of())) {
@@ -801,6 +808,7 @@ public final class Gap1201 {
             for (Set<String> set : List.of(mc, mm, mf)) {
                 set.removeIf(sym -> {
                     String r = absentRoot(sym, provided);
+                    if (r == null && set != mc) r = absentSuperRoot(ownerOf(sym), own, provided);
                     if (r == null) return false;
                     absent.computeIfAbsent(r, k -> new TreeSet<>()).add(absentJar);
                     return true;
@@ -834,6 +842,9 @@ public final class Gap1201 {
         System.out.println("TOTAL mixin-body unresolved: " + mixinTotal);
         out.printf("%nNot counted: references into %d package root(s) of mods or libraries that are not in this set (the code runs only when they are installed)%n", absent.size());
         ranked(out, "Optional, not in this set (package root, by number of jars)", absent);
+        out.printf("%nNot counted: %d unresolved reference(s) made from data generators (DataProvider subclasses): they run only in a mod's own data generation, never in a pack%n", datagenOnly.size());
+        ranked(out, "Data generation only", datagenOnly);
+        System.out.println("not counted (data generators, never run in a pack): " + datagenOnly.size() + " symbol(s); listed in the report");
         System.out.println("not counted (mods or libraries not in this set): " + absent.size() + " package root(s), "
                 + absent.values().stream().mapToInt(Set::size).sum() + " jar x root reference(s); listed in the report");
         ranked(out, "Missing classes (by number of jars)", missingClasses);
@@ -1022,6 +1033,51 @@ public final class Gap1201 {
         return null;
     }
 
+    /** The owner class of {@code owner.name(desc)} or {@code owner.name:desc}. */
+    static String ownerOf(String sym) {
+        int paren = sym.indexOf('('), colon = sym.indexOf(':');
+        int cut = paren >= 0 ? paren : colon;
+        String head = cut < 0 ? sym : sym.substring(0, cut);
+        int dot = head.lastIndexOf('.');
+        return dot < 0 ? head : head.substring(0, dot);
+    }
+
+    /**
+     * The root of a mod or library not in this set that a set class's supertype chain reaches (FluxNetworks' widgets extend Modern UI's {@code View}): a
+     * member the owner would inherit from there is that mod's, and counts with it, not as a gap. Null when every supertype is present or is a gap of
+     * something present.
+     */
+    String absentSuperRoot(String owner, Map<String, Cls> own, Set<String> provided) {
+        return absentSuperRoot(owner, c -> {
+            Cls k = own.get(c);
+            if (k == null) k = target.get(c);
+            if (k == null) return null;
+            List<String> sup = new ArrayList<>();
+            if (k.superName != null) sup.add(k.superName);
+            if (k.interfaces != null) sup.addAll(List.of(k.interfaces));
+            return sup;
+        }, provided);
+    }
+
+    /** As above; {@code supersOf} answers a known class's direct supertypes, null for a class nothing in the survey holds. */
+    static String absentSuperRoot(String owner, java.util.function.Function<String, List<String>> supersOf, Set<String> provided) {
+        Deque<String> todo = new ArrayDeque<>(List.of(owner));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty() && seen.size() < 64) {
+            String c = todo.poll();
+            if (c == null || !seen.add(c) || c.startsWith("java/")) continue;
+            List<String> sup = supersOf.apply(c);
+            if (sup == null) {
+                if (c.equals(owner)) return null;
+                String r = absentRoot(c, provided);
+                if (r != null) return r;
+                continue;
+            }
+            todo.addAll(sup);
+        }
+        return null;
+    }
+
     private static void ranked(PrintStream out, String title, Map<String, Set<String>> map) {
         out.println("\n== " + title + ": " + map.size() + " distinct ==");
         map.entrySet().stream().sorted(Comparator.comparingInt((Map.Entry<String, Set<String>> e) -> -e.getValue().size()).thenComparing(Map.Entry::getKey))
@@ -1029,10 +1085,10 @@ public final class Gap1201 {
     }
 
     /** One jar's references that do not link: its missing classes, methods and fields, those inside mixin bodies, and its reference count. */
-    private record Checked(String jar, int refs, Set<String> mc, Set<String> mm, Set<String> mf, Set<String> mixinSyms) {}
+    private record Checked(String jar, int refs, Set<String> mc, Set<String> mm, Set<String> mf, Set<String> mixinSyms, Set<String> datagen) {}
 
     private Checked checkJar(Path mod, Map<String, Cls> own) throws IOException {
-        Set<String> mc = new TreeSet<>(), mm = new TreeSet<>(), mf = new TreeSet<>(), mixinSyms = new TreeSet<>();
+        Set<String> mc = new TreeSet<>(), mm = new TreeSet<>(), mf = new TreeSet<>(), mixinSyms = new TreeSet<>(), datagen = new TreeSet<>();
         int refs = 0;
         try (ZipFile zip = new ZipFile(mod.toFile())) {
             for (var en = zip.entries(); en.hasMoreElements(); ) {
@@ -1045,6 +1101,15 @@ public final class Gap1201 {
                     continue;
                 }
                 boolean mixin = isMixin(n);
+                if (!mixin && dataProvider(n.name, own)) {
+                    // a data generator runs only in the mod's own data generation run, never in a pack: its references are listed apart, not counted
+                    Set<String> dc = new TreeSet<>(), dm = new TreeSet<>(), df = new TreeSet<>();
+                    refs += check(n, own, dc, dm, df);
+                    dc.forEach(x -> datagen.add("class " + x));
+                    dm.forEach(x -> datagen.add("method " + x));
+                    df.forEach(x -> datagen.add("field " + x));
+                    continue;
+                }
                 Set<String> c2 = mixin ? new TreeSet<>() : mc, m2 = mixin ? new TreeSet<>() : mm, f2 = mixin ? new TreeSet<>() : mf;
                 refs += check(n, own, c2, m2, f2);
                 if (mixin) {
@@ -1063,7 +1128,37 @@ public final class Gap1201 {
                 String src = new java.util.jar.Manifest(zip.getInputStream(manifestEntry)).getMainAttributes().getValue("LegacyConnector-Source");
                 if (src != null) jar = src; // a translated jar is named after the original
             }
-            return new Checked(jar, refs, mc, mm, mf, mixinSyms);
+            return new Checked(jar, refs, mc, mm, mf, mixinSyms, datagen);
+        }
+    }
+
+    /** A data generator: a class whose supertypes reach {@code net/minecraft/data/DataProvider}, or one nested in such a class. */
+    private boolean dataProvider(String name, Map<String, Cls> own) {
+        return dataProvider(name, c -> {
+            Cls k = own.get(c);
+            if (k == null) k = target.get(c);
+            if (k == null) return null;
+            List<String> sup = new ArrayList<>();
+            if (k.superName != null) sup.add(k.superName);
+            if (k.interfaces != null) sup.addAll(List.of(k.interfaces));
+            return sup;
+        });
+    }
+
+    static boolean dataProvider(String name, java.util.function.Function<String, List<String>> supersOf) {
+        for (String outer = name; ; ) {
+            Deque<String> todo = new ArrayDeque<>(List.of(outer));
+            Set<String> seen = new HashSet<>();
+            while (!todo.isEmpty() && seen.size() < 64) {
+                String c = todo.poll();
+                if (c == null || !seen.add(c)) continue;
+                if (c.equals("net/minecraft/data/DataProvider")) return true;
+                List<String> sup = supersOf.apply(c);
+                if (sup != null) todo.addAll(sup);
+            }
+            int d = outer.lastIndexOf('$');
+            if (d < 0) return false;
+            outer = outer.substring(0, d);
         }
     }
 
