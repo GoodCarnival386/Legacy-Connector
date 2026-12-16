@@ -1,4 +1,4 @@
-package org.kylepitcock.legacyconnector.v1_19_2.client;
+package org.kylepitcock.legacyconnector.v1_19_2.migrate;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.WorldVersion;
