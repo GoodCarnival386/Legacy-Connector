@@ -11,7 +11,7 @@ class LegacyConfigEntriesTest {
         var entries = LegacyConfig.entries();
         var autoSort = entries.stream().filter(e -> e.key().equals("legacy.autoSortMods")).findFirst().orElseThrow();
         assertTrue(autoSort.isBoolean());
-        assertEquals("true", autoSort.defaultValue());
+        assertEquals("false", autoSort.defaultValue());
         assertTrue(autoSort.description().contains("mods/"));
         assertTrue(entries.stream().anyMatch(e -> e.key().equals("experimental.forge1201.softlink")));
         assertTrue(entries.stream().anyMatch(e -> e.key().equals("energy.fePerEu") && !e.isBoolean()));

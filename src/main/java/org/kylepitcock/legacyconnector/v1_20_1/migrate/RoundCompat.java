@@ -184,7 +184,13 @@ public final class RoundCompat {
 
     /** {@code StrictNBTIngredient.of(ItemStack)}: the item and all of its data (the NBT of 1.20.1 is the custom data component here). */
     public static net.minecraft.world.item.crafting.Ingredient strictIngredient(ItemStack stack) {
-        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, stack);
+        // the stack's own components (what Forge's tag was), not the item's defaults: the ingredient rebuilds its stack from the item plus these, so it
+        // matches the same stacks, and an item default no codec writes (max_damage 0) stays out of the recipe JSON
+        net.minecraft.core.component.DataComponentMap.Builder own = net.minecraft.core.component.DataComponentMap.builder();
+        for (var e : stack.getComponentsPatch().entrySet()) {
+            if (e.getValue().isPresent()) own.set((net.minecraft.core.component.DataComponentType<Object>) e.getKey(), e.getValue().get());
+        }
+        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, own.build(), stack.getItem());
     }
 
     /** Argument producer for {@code super(stack)} in a subclass of the strict NBT ingredient: the custom part of {@link #strictIngredient}. */
@@ -516,6 +522,14 @@ public final class RoundCompat {
     /** {@code new EnchantmentPredicate(enchantment, levels)}: a set of enchantments in 1.21.1. */
     public static net.minecraft.advancements.critereon.EnchantmentPredicate newEnchantmentPredicate(LegacyEnchantment enchantment,
             net.minecraft.advancements.critereon.MinMaxBounds.Ints levels) {
+        // by key, resolved where the predicate is used: a predicate built while no world exists (a static of the mod) held a holder of no live registry
+        net.minecraft.resources.ResourceLocation id = enchantment == null ? null : enchantment.wrappedId();
+        if (id == null && enchantment != null) id = LegacyEnchantments.idOf(enchantment);
+        if (id != null) {
+            return new net.minecraft.advancements.critereon.EnchantmentPredicate(java.util.Optional.of(new LiveKeyHolderSet<>(
+                    net.minecraft.core.registries.Registries.ENCHANTMENT,
+                    java.util.List.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, id)))), levels);
+        }
         return new net.minecraft.advancements.critereon.EnchantmentPredicate(
                 java.util.Optional.of(net.minecraft.core.HolderSet.direct(HolderCompat.holder(enchantment))), levels);
     }
@@ -723,6 +737,8 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "name", id.toString());
             EnumBind.set(declared, "fallback", (java.util.function.Supplier<net.minecraft.world.item.ItemDisplayContext>) () -> parent);
+            // Forge 1.20.1 listed a created context under its id (model transforms and data name it): the legacy registry lists it too
+            legacyconnector.v1_20_1.net.minecraftforge.registries.DisplayContextRegistry1201.created(declared);
             return declared;
         }
         return EnumBind.undeclared(net.minecraft.world.item.ItemDisplayContext.class, name, parent != null ? parent : net.minecraft.world.item.ItemDisplayContext.NONE);
@@ -1084,9 +1100,14 @@ public final class RoundCompat {
         return EnchantmentHelper.getItemEnchantmentLevel(ench(Enchantments.VANISHING_CURSE), stack) > 0;
     }
 
-    /** {@code EnchantmentHelper.getTagEnchantmentLevel(Enchantment, ItemStack)}: the level stored on the stack. */
+    /**
+     * {@code EnchantmentHelper.getTagEnchantmentLevel(Enchantment, ItemStack)}: the level stored on the stack, read from the stack itself as 1.20.1 read its
+     * NBT. Not through {@code ItemStack.getEnchantmentLevel}, which asks the item: an item whose own {@code getEnchantmentLevel} adds the stored level
+     * through this method (Forge's documented pattern) called itself without end.
+     */
     public static int getTagEnchantmentLevel(LegacyEnchantment e, ItemStack stack) {
-        return HolderCompat.stackEnchantmentLevel(stack, e);
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> h = HolderCompat.holderOrNullOf(e);
+        return h == null ? 0 : EnchantmentHelper.getTagEnchantmentLevel(h, stack);
     }
 
     /** {@code EnchantmentInstance.enchantment} (a holder in 1.21.1). */
