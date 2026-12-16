@@ -331,7 +331,18 @@ public final class ForgeApiTail1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.neoforged.neoforge.registries.DeferredHolder holderCreateWithNamespace(net.minecraft.resources.ResourceLocation name,
             net.minecraft.resources.ResourceKey registry, String modid) {
-        return net.neoforged.neoforge.registries.DeferredHolder.create(registry, name);
+        return net.neoforged.neoforge.registries.DeferredHolder.create(registrationKey(registry), name);
+    }
+
+    /**
+     * The registry a 1.20.1 registration under {@code key} goes to. Enchantments were a static registry in 1.20.1 ({@code Registries.ENCHANTMENT}, the same
+     * key as {@code ForgeRegistries.Keys.ENCHANTMENTS}); 1.21.1 made them data driven, and the mods' enchantment objects live in the layer's registry of
+     * legacy enchantments ({@code LegacyEnchantments}). A holder made under the vanilla key would look for a registry that is not there and throw on its
+     * first read ("Registry not present").
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.resources.ResourceKey registrationKey(net.minecraft.resources.ResourceKey key) {
+        return net.minecraft.core.registries.Registries.ENCHANTMENT.equals(key) ? org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY : key;
     }
 
     /**

@@ -1366,13 +1366,22 @@ public final class ForgeApi1201 {
     /** {@code DeferredRegister.createOptional(registryKey, modid)}: a register for a registry that may not exist; FML never fires its event when it does not. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister createDeferredOptional(net.minecraft.resources.ResourceKey key, String modid) {
-        return DeferredRegister.create(key, modid);
+        return createDeferredKey(key, modid);
     }
 
     /** {@code DeferredRegister.createOptional(registryName, modid)}: the registry named by its id. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister createDeferredOptional(ResourceLocation registryName, String modid) {
-        return DeferredRegister.create(net.minecraft.resources.ResourceKey.createRegistryKey(registryName), modid);
+        return createDeferredKey(net.minecraft.resources.ResourceKey.createRegistryKey(registryName), modid);
+    }
+
+    /**
+     * {@code DeferredRegister.create(registryKey, modid)}: the registry the entries go to in the layer ({@link ForgeApiTail1201#registrationKey}): a register
+     * under {@code Registries.ENCHANTMENT} waited for an event 1.21.1 never fires, and its holders threw on their first read.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static DeferredRegister createDeferredKey(net.minecraft.resources.ResourceKey key, String modid) {
+        return DeferredRegister.create(ForgeApiTail1201.registrationKey(key), modid);
     }
 
     /** {@code RegistryObject.create(name, registry)}. */

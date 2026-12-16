@@ -40,6 +40,45 @@ public final class LegacyEnchantments {
         event.register(REGISTRY);
     }
 
+    private static volatile java.lang.reflect.Constructor<net.neoforged.neoforge.registries.RegisterEvent> registerEventConstructor;
+
+    /**
+     * Mod bus listener of the runtime, for the registration of this registry: Forge 1.20.1 fired it under {@code Registries.ENCHANTMENT}, so a mod (or a
+     * library such as a registration helper) that compares the event's key with that one registers nothing in the event NeoForge fires under the layer's
+     * key. The legacy mods' buses get the same registration once more under the vanilla key; what they register lands in this registry
+     * ({@code RegisterEvent.register} writes into the event's registry). A listener that compared with the layer's key registered in the first event.
+     */
+    public static void onRegister(net.neoforged.neoforge.registries.RegisterEvent event, java.util.Collection<String> legacyModIds) {
+        if (!KEY.equals(event.getRegistryKey())) return;
+        net.neoforged.neoforge.registries.RegisterEvent underVanillaKey = vanillaKeyEvent();
+        if (underVanillaKey == null) return;
+        for (String id : legacyModIds) {
+            net.neoforged.fml.ModList.get().getModContainerById(id).ifPresent(c -> {
+                if (c.getEventBus() == null) return;
+                try {
+                    c.getEventBus().post(underVanillaKey);
+                } catch (RuntimeException ex) {
+                    LOG.warn("{} failed while registering enchantments: {}", id, ex.toString());
+                }
+            });
+        }
+    }
+
+    static net.neoforged.neoforge.registries.RegisterEvent vanillaKeyEvent() {
+        try {
+            java.lang.reflect.Constructor<net.neoforged.neoforge.registries.RegisterEvent> c = registerEventConstructor;
+            if (c == null) {
+                c = net.neoforged.neoforge.registries.RegisterEvent.class.getDeclaredConstructor(ResourceKey.class, Registry.class);
+                c.setAccessible(true);
+                registerEventConstructor = c;
+            }
+            return c.newInstance(net.minecraft.core.registries.Registries.ENCHANTMENT, REGISTRY);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.warn("Could not repeat the enchantment registration under the vanilla key; enchantments registered under it are missing", e);
+            return null;
+        }
+    }
+
     public static ResourceLocation idOf(LegacyEnchantment e) {
         return REGISTRY.getKey(e);
     }
