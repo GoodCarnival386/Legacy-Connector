@@ -38,6 +38,7 @@ net/minecraft/server/packs/resources/ResourceManager	hasResource	(Lnet/minecraft
 # drawing: 1.18.2's bufferBuilder.end() closed the buffer and BufferUploader.end(bufferBuilder) drew it (Render1182)
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	end	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V
 com/mojang/blaze3d/vertex/BufferUploader	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	upload	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V
+com/mojang/blaze3d/vertex/VertexBuffer	upload	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	uploadVertexBuffer
 
 # model data (ModelData1182): the old map was mutable and had public constructors
 net/neoforged/neoforge/client/model/data/ModelData	<init>	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ModelData1182	newMap	()Lnet/neoforged/neoforge/client/model/data/ModelData;
