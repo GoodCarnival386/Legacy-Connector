@@ -91,3 +91,7 @@ K	net/minecraft/world/level/levelgen/Beardifier	<init>	(Lnet/minecraft/world/lev
 M	net/minecraft/client/resources/model/ModelBakery	bakeModels	(Ljava/util/function/BiFunction;)V	(Lnet/minecraft/client/resources/model/ModelBakery$TextureGetter;)V	MixinTargetCompat.spriteFunction@0
 # NeoForge copies a second (component) map in ClientLanguage.loadFrom; entries a 1.20.1 mixin added to the string map went into both
 O	net/minecraft/client/resources/language/ClientLanguage	loadFrom	Lcom/google/common/collect/ImmutableMap;copyOf(Ljava/util/Map;)Lcom/google/common/collect/ImmutableMap;	0
+# ModelBakery.loadModel(location) loaded every block-state and inventory model in 1.20.1; 1.21.1 hands each to registerModel(location, model). A library
+# that gives its own renderer's model to the blocks and items it renders (ldlib, for GTCEu's pipes and cables) hooked loadModel at HEAD
+M	net/minecraft/client/resources/model/ModelBakery	loadModel	(Lnet/minecraft/resources/ResourceLocation;)V	(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelLocationCompat.legacy@0
+R	net/minecraft/client/resources/model/ModelBakery	loadModel	registerModel

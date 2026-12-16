@@ -11,6 +11,7 @@ net/minecraft/world/item/TooltipFlag	isCreative	()Z	org/kylepitcock/legacyconnec
 net/minecraft/nbt/Tag	sizeInBytes	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.tagSize	-
 net/minecraft/world/level/lighting/LightEventListener	propagateLightSources	(Lnet/minecraft/world/level/ChunkPos;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.propagateLightSources	-
 net/minecraft/world/inventory/ItemCombinerMenu	createInputSlotDefinitions	()Lnet/minecraft/world/inventory/ItemCombinerMenuSlotDefinition;	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.combinerSlots	-
+net/minecraft/world/entity/OwnableEntity	level	()Lnet/minecraft/world/level/EntityGetter;	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.ownerLevel	-
 
 # --- ATM8 client gaps
 # 1.19.4 made GuiEventListener's focus abstract; a 1.19.2 class implementing the interface itself had none (focus remembered per object)

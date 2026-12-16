@@ -160,7 +160,8 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   - Settings: `BLOCKS`/`ITEMS` per mod, `MODS` (only these mod ids), `SKIP` (`shotSkip`), `TOUR`, `RD`, `WORLD`, `SEED`, `SCENARIO`, `WIDTH`/`HEIGHT`, `HEAP`
     (default 10G; the run does not start unless the heap plus 2 GB is free), `NOPERF=1`, `JVM_EXTRA` (for example a JFR recording), `PACE=fixed`.
     The client runs below normal priority and without a sound device (`ALSOFT_DRIVERS=null`; the test also sets every volume to zero for the session);
-    it is stopped (by its logged process id only) on a failure marker, after `STALL` seconds without log output or after `MAXRUN` seconds.
+    it is stopped (by its logged process id only) on a failure marker, after `STALL` seconds (600) without a new log line, or after `MAXRUN` seconds. The layer's timed memory and census lines do not count as
+    progress, so a game that sits on the mod-loading error screen is stopped too; NeoForge's "Crash report saved to" is a failure marker.
   - **Tick-driven waits** (`legacyconnector.shotPace=ready`, the default for every screenshot test): a step waits until the client has every chunk within
     the render distance around the camera and every visible section is compiled (three ticks in a row), a showcase until the client has the placed
     blocks and the camera arrived, an item page until the inventory holds exactly the given items; each with a cap that is logged
@@ -816,6 +817,17 @@ What it cannot see (so a clean run is not "the game works"):
 - Stack-map frames (recomputed by the analyzer, not read), access checks (private/package access across classes), and types the verifier cannot
   resolve (unknown types count as assignable; an unresolved class in a control-flow merge skips that method).
 - Methods the analyzer skips because of its limits are counted in `methods skipped`; none were skipped in the sets above.
+
+## Link audit (whole pack against the real class path)
+
+`tools/dev/LinkAudit.java` checks a folder of translated jars (the survey's `-Pgap.translated.dir`) against the class path the game runs on, without the game:
+abstract methods left unimplemented (A), members that resolve to nothing (B), lambdas passed where their interface does not fit (C), mixin classes named from outside
+(D), classes found nowhere (E). Run it from the repository root: `java -cp <asm, asm-tree, asm-analysis> tools/dev/LinkAudit.java <platform list> <jar folder> <out folder>`.
+
+- The platform list has one jar or folder per line, and must include `build/classes/java/widened` (the layer's own classes). Without it, the layer's classes show as
+  missing (E) and classes built on them are never checked (A drops).
+- Jars the loader never loads (every mod id is an engine mod of `engine-mods.tsv`, matched by id alone as the loader does) are left out and listed with their reason
+  in `<out>/not-loaded.tsv`. `-Daudit.engineMods=<tsv>` names another list; `-Daudit.engineMods=none` audits every jar.
 
 ## Resource check (rendering smoke test without the game)
 

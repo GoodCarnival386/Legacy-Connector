@@ -13,6 +13,8 @@ import org.objectweb.asm.tree.analysis.*;
 /**
  * Offline linkage audit of a translated mod set against the real class path it runs on.
  * args: <platform list file: jars/dirs, one per line> <mod jar dir> <out dir>
+ * Jars the loader never loads (every mod id of the jar is an engine mod of loader/.../engine-mods.tsv, matched by id alone as the loader does) are
+ * left out and listed in <out>/not-loaded.tsv; -Daudit.engineMods=<tsv> names another list, -Daudit.engineMods=none keeps every jar.
  * Checks every class of the mod jars (and their nested jars):
  *  A  a concrete class leaves an abstract method unimplemented          (AbstractMethodError)
  *  B  a method/field reference resolves to nothing                       (NoSuchMethodError / NoSuchFieldError)
@@ -53,8 +55,20 @@ public class LinkAudit {
                 if (old == null || Files.getLastModifiedTime(p).compareTo(Files.getLastModifiedTime(old)) > 0) newest.put(base, p);
             }
         }
+        Map<String, String> engine = engineMods();
+        List<String> notLoaded = new ArrayList<>();
+        for (Iterator<Path> it = newest.values().iterator(); it.hasNext(); ) {
+            Path p = it.next();
+            Set<String> ids = modIds(p);
+            if (ids.isEmpty() || !engine.keySet().containsAll(ids)) continue;
+            List<String> reasons = new ArrayList<>();
+            for (String id : ids) reasons.add(id + ": " + engine.get(id));
+            notLoaded.add(p.getFileName() + "\t" + String.join(",", ids) + "\t" + String.join("; ", reasons));
+            it.remove();
+        }
+        Files.write(out.resolve("not-loaded.tsv"), notLoaded);
         for (Path p : newest.values()) load(p, true);
-        System.err.println("classes: " + classes.size() + ", mod jars: " + newest.size());
+        System.err.println("classes: " + classes.size() + ", mod jars: " + newest.size() + ", left out (engine mods, never loaded): " + notLoaded.size());
         applyMixins();
         applyAts();
         List<String> rowsA = Collections.synchronizedList(new ArrayList<>()), rowsB = Collections.synchronizedList(new ArrayList<>()),
@@ -92,6 +106,57 @@ public class LinkAudit {
         } else if (Files.exists(p) && p.toString().endsWith(".jar")) {
             loadJar(Files.readAllBytes(p), p.getFileName().toString(), mod);
         }
+    }
+
+    /** id -> reason of every engine mod (engine-mods.tsv: id TAB versions TAB names TAB replacement TAB reason); empty with -Daudit.engineMods=none. */
+    static Map<String, String> engineMods() throws IOException {
+        String spec = System.getProperty("audit.engineMods", "loader/src/main/resources/legacyconnector/engine-mods.tsv");
+        Map<String, String> out = new HashMap<>();
+        if (spec.equals("none")) return out;
+        Path f = Path.of(spec);
+        if (!Files.exists(f)) {
+            System.err.println("engine mod list " + f + " not found (run from the repository root or pass -Daudit.engineMods): every jar is audited");
+            return out;
+        }
+        for (String line : Files.readAllLines(f)) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            String[] c = line.split("\t", -1);
+            if (c.length >= 5) out.put(c[0].trim().toLowerCase(Locale.ROOT), c[4].trim());
+        }
+        return out;
+    }
+
+    static final Pattern MODS_HEADER = Pattern.compile("^\\s*\\[\\[\\s*mods\\s*]]");
+    static final Pattern TABLE_HEADER = Pattern.compile("^\\s*\\[");
+    static final Pattern MOD_ID = Pattern.compile("^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");
+    static final Pattern MCMOD_ID = Pattern.compile("\"modid\"\\s*:\\s*\"([^\"]+)\"");
+
+    /** The jar's own mod ids: modId of the [[mods]] blocks of (neoforge.)mods.toml (the dependency blocks name other mods), else mcmod.info. */
+    static Set<String> modIds(Path jar) {
+        Set<String> ids = new TreeSet<>();
+        try (ZipFile z = new ZipFile(jar.toFile())) {
+            for (String name : List.of("META-INF/neoforge.mods.toml", "META-INF/mods.toml")) {
+                ZipEntry e = z.getEntry(name);
+                if (e == null) continue;
+                boolean inMods = false;
+                for (String line : new String(z.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                    if (TABLE_HEADER.matcher(line).find()) inMods = MODS_HEADER.matcher(line).find();
+                    else if (inMods) {
+                        Matcher m = MOD_ID.matcher(line);
+                        if (m.find()) ids.add(m.group(1).toLowerCase(Locale.ROOT));
+                    }
+                }
+                if (!ids.isEmpty()) return ids;
+            }
+            ZipEntry info = z.getEntry("mcmod.info");
+            if (info != null) {
+                Matcher m = MCMOD_ID.matcher(new String(z.getInputStream(info).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                while (m.find()) ids.add(m.group(1).toLowerCase(Locale.ROOT));
+            }
+        } catch (IOException ex) {
+            System.err.println("cannot read mod ids of " + jar.getFileName() + ": " + ex);
+        }
+        return ids;
     }
 
     static void loadJar(byte[] jar, String label, boolean mod) throws IOException {
