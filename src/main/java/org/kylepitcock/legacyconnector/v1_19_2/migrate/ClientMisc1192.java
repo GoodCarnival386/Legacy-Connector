@@ -58,6 +58,26 @@ public final class ClientMisc1192 {
         return info != null ? info : new LanguageInfo("US", code, false);
     }
 
+    /**
+     * The language list a 1.19.2 mixin of {@code ClientLanguage.loadFrom} captured: the {@code LanguageInfo}s of the codes 1.19.3+ passes (HandlerArgs,
+     * mixin-handler-args.tsv). An element that is no code is kept.
+     */
+    public static java.util.List<?> languageInfos(java.util.List<?> codes) {
+        if (codes == null) return null;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        LanguageManager manager = mc == null ? null : mc.getLanguageManager();
+        java.util.List<Object> out = new java.util.ArrayList<>(codes.size());
+        for (Object o : codes) {
+            if (o instanceof String code) {
+                LanguageInfo info = manager == null ? null : manager.getLanguage(code);
+                out.add(info != null ? info : new LanguageInfo("US", code, false));
+            } else {
+                out.add(o);
+            }
+        }
+        return out;
+    }
+
     /** {@code LanguageInfo.getCode()}: the info no longer carries its code; it is the key it is listed under. */
     public static String getCode(LanguageInfo info) {
         var mc = net.minecraft.client.Minecraft.getInstance();
