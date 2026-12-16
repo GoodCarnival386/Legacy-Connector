@@ -85,3 +85,6 @@ C	net/minecraft/server/WorldStem	load	net/minecraft/server/WorldLoader	Lnet/mine
 C	net/minecraft/data/BuiltinRegistries	bootstrap	net/minecraft/core/registries/BuiltInRegistries	-	createContents
 # K TAB owner TAB <init> TAB old descriptor TAB method: a constructor 1.21.1 no longer has; the layer's mixin puts back a method with the same descriptor and receiver, called where 1.21.1 makes the object (TargetRemap). 1.18.2 Beardifier(StructureManager, ChunkAccess) is Beardifier.forStructuresInChunk(StructureManager, ChunkPos) since 1.19: LegacyBeardifierConstructedMixin, called from NoiseBasedChunkGenerator.createNoiseChunk (LegacyBeardifierCallMixin)
 K	net/minecraft/world/level/levelgen/Beardifier	<init>	(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)V	lc$constructed
+# --- 2026-12-15 (atm9 runtime errors) ---
+# ModelBakery.bakeModels took the sprite function in 1.20.1, a TextureGetter in 1.21.1 (Balm bakes its mods' deferred models at its return)
+M	net/minecraft/client/resources/model/ModelBakery	bakeModels	(Ljava/util/function/BiFunction;)V	(Lnet/minecraft/client/resources/model/ModelBakery$TextureGetter;)V	MixinTargetCompat.spriteFunction@0
