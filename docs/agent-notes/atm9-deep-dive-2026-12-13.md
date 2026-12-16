@@ -526,3 +526,33 @@ mythicbotany "Can't access registry enchantment" 1, missing enchantments.
 
 Open: `RecipeCompat.idForSerializer` gives `legacyconnector:unknown` when KubeJS parses outside the recipe manager (44,377 duplicate warnings, harmless
 but noisy); surface the swallowed legacy exception in `MiscCompat.legacyTypedIngredient`.
+
+## 8. 2026-12-15: dungeon mobs, coremod anchors, worldgen codecs, enum wrappers, registry context
+
+Evidence: the run-89 client log (whole ATM9 pack, translated 1.20.1 jars) and the run-41 / r7 logs of 2026-12-14. Nothing below was tested in a game
+client or server; unit tests and offline checks only.
+
+- **Dungeon mobs** (EvilCraft's dungeon feature): `DungeonHooks.getRandomDungeonMob` already reached NeoForge's `MonsterRoomHooks` through the
+  forge-call-rewrites row, which throws while the `neoforge:monster_room_mobs` list is empty. `DungeonMobs1201.randomMob` falls back to Forge
+  1.20.1's list (skeleton 100, zombie 200, spider 100, plus `addDungeonMob` weights); a mod generator never throws from it.
+- **Coremod patch with a lost anchor** (`entityalpha.js`, NPE in `insertBefore`): 1.21.1's `EntityModel.renderToBuffer` takes one int colour
+  where 1.20.1 took four floats, so the patch's anchor search finds nothing. The JS guard now skips such a patch (the real method untouched) with one
+  warning. Loss: the patch's effect (entity transparency) is not applied; a stack-shape adapter for the changed colour arguments would be needed.
+- **Codec fields that became MapCodec**: `getstatic X.CODEC:Codec` silently resolves to the superclass's dispatch codec when 1.21.1 made `X.CODEC`
+  a `MapCodec` (UniformInt -> IntProvider.CODEC, WeightedStateProvider -> BlockStateProvider.CODEC, HeightRangePlacement, RandomSpreadStructurePlacement).
+  The migration now reads the MapCodec and calls `codec()`. In run 89 this left out Aether's `quicksoil_shelf` (then four Aether biomes and the Aether
+  dimension) and Twilight Forest's lantern/firefly trees; 7 reads in 4 jars of the cache.
+- **Enum `create` through a mod's own wrapper** (Twilight Forest's grass colour modifiers): constants named only at the wrapper's callers are declared
+  now (`EnumExtensions1201` wrapper pass, `EnumBind.declared` namespaced lookup). In run 89 the undeclared modifiers failed five Twilight Forest biomes,
+  then its noise settings and dimension.
+- **Mod enchantment "no registry yet" inside a world** (a client recipe-sync handler, Tombstone's soulbound in run 41): a world-less registry access
+  (built-in registries only) remembered on the render thread outranked the client's registries. It is no longer remembered.
+- **Already gone in run 89** (no change): Chipped `ModRecipeTypes` fields (run 41 had the native 1.21.1 Chipped next to translated Sophisticated
+  Storage/Backpacks, a mixed set; run 89 runs Chipped translated and the fields link), `thermal:frost_melon_stem` unbound, `ars_elemental:natural_flashing_tree`,
+  `Missing registry: minecraft:enchantment` (Tinkers' ModifierManager).
+
+Still open, seen in run 89 (other lanes or later):
+- KubeJS "result can't be empty" for 1.20.1 recipe JSON (`{"item": ...}` results; KubeJS then falls back to vanilla): the recipe JSON lane.
+- Twilight Forest `biome_layer_stack` entries and the remaining TF/Aether entries if the two fixes above do not cover all of them: needs a pack run.
+- `Caps1201$1 cannot be cast to LivingEntity` (2,691 times; Shrink's size event through `Caps1201.attach` while an entity constructs).
+- Shrink event and Tombstone `TamableType.init` errors on world load; `moonlight:map_markers` registry not found.

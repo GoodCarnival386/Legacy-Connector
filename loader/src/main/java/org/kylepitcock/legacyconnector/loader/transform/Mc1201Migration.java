@@ -1095,6 +1095,13 @@ public final class Mc1201Migration {
         return false;
     }
 
+    /** A read of a Minecraft class's static {@code Codec} field that the 1.21.1 class itself declares, under the same name, as a {@code MapCodec}. */
+    static boolean codecBecameMapCodec(FieldInsnNode f) {
+        if (!CODEC_DESC.equals(f.desc) || !(f.owner.startsWith("net/minecraft/") || f.owner.startsWith("net/neoforged/"))) return false;
+        McMembers1201.Members members = McMembers1201.get(f.owner);
+        return members != null && members.fields().contains(f.name + ":L" + MAP_CODEC + ";") && !members.fields().contains(f.name + ":" + CODEC_DESC);
+    }
+
     /** Library interfaces of 1.20.1 that are classes now under the renamed name (GeckoLib's {@code CoreGeoBone} became {@code GeoBone}): their calls are virtual. */
     /** Classes of 1.20.1 that are interfaces in 1.21.1 (DataResult: Datafixer Upper 6 to 8): static calls need an interface method reference. */
     static final java.util.Set<String> CLASSES_THAT_BECAME_INTERFACES = java.util.Set.of("com/mojang/serialization/DataResult", "net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader");
