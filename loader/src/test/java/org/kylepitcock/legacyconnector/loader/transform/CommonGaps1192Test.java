@@ -153,6 +153,15 @@ class CommonGaps1192Test implements Opcodes {
     }
 
     @Test
+    void aContainerAnsweringItsNameSetterWithTheOldMethodGetsItBack() {
+        // a mod's furnace block entity implementing its own name-setter interface through 1.19.2's BaseContainerBlockEntity.setCustomName
+        ClassNode n = cls("test/KeypadFurnace", "net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity", "test/INameSetter");
+        MethodNode set = find(migrate(n), "setCustomName", "(Lnet/minecraft/network/chat/Component;)V");
+        assertNotNull(set);
+        assertEquals("containerSetCustomName", lastCall(set).name);
+    }
+
+    @Test
     void aFluidsOldCanConvertToSourceAnswersTheLevelForm() {
         ClassNode n = cls("test/Concrete", "net/minecraft/world/level/material/FlowingFluid");
         n.methods.add(method("canConvertToSource", "()Z"));
