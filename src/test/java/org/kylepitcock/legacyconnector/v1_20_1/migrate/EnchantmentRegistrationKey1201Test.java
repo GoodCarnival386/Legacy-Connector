@@ -56,4 +56,32 @@ class EnchantmentRegistrationKey1201Test {
         assertEquals(Registries.ENCHANTMENT, event.getRegistryKey());
         assertSame(LegacyEnchantments.REGISTRY, event.getRegistry());
     }
+
+    private static net.neoforged.neoforge.registries.RegisterEvent firstEvent() throws ReflectiveOperationException {
+        var c = net.neoforged.neoforge.registries.RegisterEvent.class.getDeclaredConstructor(net.minecraft.resources.ResourceKey.class, net.minecraft.core.Registry.class);
+        c.setAccessible(true);
+        return c.newInstance(LegacyEnchantments.KEY, LegacyEnchantments.REGISTRY);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aListenerThatRegisteredInTheFirstEventSitsOutTheRepeat() throws ReflectiveOperationException {
+        int[] registering = {0};
+        int[] idle = {0};
+        java.util.function.Consumer<net.neoforged.bus.api.Event> registers = org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201.ordered(e -> {
+            registering[0]++;
+            // a library re-posting Forge's registry event resolves either key to the same registry: it would add the entries again
+            var reg = ((net.neoforged.neoforge.registries.RegisterEvent) e).getRegistry();
+            net.minecraft.core.Registry.register((net.minecraft.core.Registry) reg, ResourceLocation.fromNamespaceAndPath("lctest", "repeat_" + registering[0]), new Object());
+        });
+        java.util.function.Consumer<net.neoforged.bus.api.Event> comparesVanillaKey = org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201.ordered(e -> idle[0]++);
+        var first = firstEvent();
+        registers.accept(first);
+        comparesVanillaKey.accept(first);
+        var repeat = LegacyEnchantments.vanillaKeyEvent();
+        registers.accept(repeat);
+        comparesVanillaKey.accept(repeat);
+        assertEquals(1, registering[0], "registered in the first event: not handed the repeat");
+        assertEquals(2, idle[0], "registered nothing in the first event: handed the repeat");
+    }
 }

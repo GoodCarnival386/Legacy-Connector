@@ -42,6 +42,27 @@ public final class LegacyEnchantments {
 
     private static volatile java.lang.reflect.Constructor<net.neoforged.neoforge.registries.RegisterEvent> registerEventConstructor;
 
+    /** Legacy listeners that added enchantments in the registration under the layer's key: the repeat under the vanilla key passes them by. */
+    private static final java.util.Set<Object> REGISTERED_FIRST = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /** The registry's size before a legacy listener has the registration under the layer's key, else -1. */
+    public static int sizeIfFirst(net.neoforged.neoforge.registries.RegisterEvent event) {
+        return KEY.equals(event.getRegistryKey()) ? REGISTRY.size() : -1;
+    }
+
+    /** After a legacy listener had the registration under the layer's key: one that added entries does not get the repeat. */
+    public static void afterFirst(Object listener, net.neoforged.neoforge.registries.RegisterEvent event, int sizeBefore) {
+        if (sizeBefore >= 0 && KEY.equals(event.getRegistryKey()) && REGISTRY.size() > sizeBefore) REGISTERED_FIRST.add(listener);
+    }
+
+    /**
+     * Whether a legacy listener sits out the repeated registration: it registered in the first one (a listener that resolves either key to the same Forge
+     * registry, such as a library re-posting Forge's registry event, would register every entry twice: "Adding duplicate key").
+     */
+    public static boolean skipRepeat(Object listener, net.neoforged.neoforge.registries.RegisterEvent event) {
+        return event.getRegistry() == REGISTRY && Registries.ENCHANTMENT.equals(event.getRegistryKey()) && REGISTERED_FIRST.contains(listener);
+    }
+
     /**
      * Mod bus listener of the runtime, for the registration of this registry: Forge 1.20.1 fired it under {@code Registries.ENCHANTMENT}, so a mod (or a
      * library such as a registration helper) that compares the event's key with that one registers nothing in the event NeoForge fires under the layer's
