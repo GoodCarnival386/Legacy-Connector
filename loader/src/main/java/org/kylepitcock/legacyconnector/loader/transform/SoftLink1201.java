@@ -250,9 +250,29 @@ public final class SoftLink1201 implements Opcodes {
         for (String s : hierarchy.supers(owner)) {
             Res r = resolve(s, key, method, seen);
             if (r == Res.FOUND) return Res.FOUND;
-            if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+            if (r == Res.UNKNOWN && !(belowTheGame(s) && namesGameType(key))) result = Res.UNKNOWN;
         }
         return result;
+    }
+
+    /** Libraries Minecraft is built on (netty, DataFixerUpper, Brigadier, JOML, Guava, fastutil...): none of their classes is indexed here. */
+    private static final List<String> GAME_LIBRARIES = List.of("io/netty/", "com/mojang/serialization/", "com/mojang/datafixers/", "com/mojang/brigadier/",
+            "com/mojang/authlib/", "com/mojang/logging/", "org/joml/", "com/google/", "it/unimi/", "org/apache/", "org/lwjgl/", "org/slf4j/");
+
+    /**
+     * A supertype from a library the game is built on. Such a class cannot declare a member whose signature names a Minecraft or NeoForge type, so it
+     * does not make such a member's answer unknown ({@code FriendlyByteBuf extends ByteBuf}: its 1.20.1 {@code readNbt(NbtAccounter)CompoundTag} is
+     * missing, not perhaps netty's).
+     */
+    static boolean belowTheGame(String owner) {
+        for (String p : GAME_LIBRARIES) if (owner.startsWith(p)) return true;
+        return false;
+    }
+
+    static boolean namesGameType(String key) {
+        int i = key.indexOf('(');
+        String desc = i >= 0 ? key.substring(i) : key.substring(key.indexOf(':') + 1);
+        return desc.contains("Lnet/minecraft/") || desc.contains("Lnet/neoforged/") || desc.contains("Lcom/mojang/blaze3d/");
     }
 
     /**
