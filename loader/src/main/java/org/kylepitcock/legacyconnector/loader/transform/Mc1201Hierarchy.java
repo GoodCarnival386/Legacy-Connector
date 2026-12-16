@@ -41,6 +41,19 @@ public final class Mc1201Hierarchy {
     private org.kylepitcock.legacyconnector.loader.shim.ShimIndex shim;
 
     /**
+     * Marker interfaces of the layer that the migration itself adds to a class (bridge rows {@code mark:I} and {@code self:H.m:I}, see
+     * {@code Mc1201Migration.viaInterface}). They are known leaf interfaces: no supertypes, no game methods. The bridges are added before the defaults, so a
+     * rideable mod entity that got {@code LegacyPassengerOffsetSource} was taken for a class of an absent library and lost its interface defaults
+     * ({@code OwnableEntity.level()} of an owned dolphin).
+     */
+    private static final Set<String> LAYER_MARKERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Records an interface the migration adds to a class as a known leaf (see {@link #LAYER_MARKERS}). */
+    public static void layerMarker(String name) {
+        LAYER_MARKERS.add(name);
+    }
+
+    /**
      * The layer's own classes (the Forge 1.20.1 facades a mod extends, {@code legacyconnector/v1_20_1/net/minecraftforge/...}): their supertypes lead on to
      * the Minecraft classes the rules are keyed by. Without it a mod item extending Forge's {@code ItemFluidContainer} never reached {@code Item}, and
      * its read of 1.19.2's {@code Item.category} kept the plain field access.
@@ -420,12 +433,14 @@ public final class Mc1201Hierarchy {
     private int walk(String name, String ancestor, Set<String> seen) {
         if (name == null || !seen.add(name)) return 0;
         if (name.equals(ancestor)) return 1;
-        if (name.equals("java/lang/Object")) return 0;
+        if (name.equals("java/lang/Object") || LAYER_MARKERS.contains(name)) return 0;
         // the layer's own classes (shim index) are known: a recipe implementing the layer's IShapedRecipe reaches Recipe through it, and was taken for a class
         // of an absent library, so it got none of the defaults its 1.21.1 interfaces need (CraftingRecipe.category)
         if (!mod.containsKey(name) && !mc().containsKey(name) && !peers.containsKey(name) && !STAND_IN_SUPERS.containsKey(name)
                 && (shim == null || !shim.contains(name))) {
-            if (name.startsWith("java/")) return 0;
+            // the mod loader (FancyModLoader) does not depend on Minecraft: none of its types leads to a game class. A mod's own config spec (Forge's
+            // IConfigSpec, NeoForge's now) was taken for a class of an absent library and got no validateSpec
+            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/")) return 0;
             if (NativeClasses1201.info(name) == null) return 2;
         }
         int unknown = 0;
@@ -523,7 +538,7 @@ public final class Mc1201Hierarchy {
     }
 
     private boolean implementedBelow(String name, String owner, String key, Set<String> seen) {
-        if (name == null || !seen.add(name) || name.equals(owner) || name.equals("java/lang/Object")) return false;
+        if (name == null || !seen.add(name) || name.equals(owner) || name.equals("java/lang/Object") || LAYER_MARKERS.contains(name)) return false;
         ClassNode n = mod.get(name);
         if (n != null) {
             for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) == 0) return true;
