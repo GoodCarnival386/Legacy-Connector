@@ -71,6 +71,7 @@ public final class LoadGuard1201 {
      */
     static final java.util.Set<String> CONTAINED_GAME_EVENTS = java.util.Set.of(
             "net.neoforged.neoforge.event.level.LevelEvent$Load",
+            "net.neoforged.neoforge.event.level.LevelEvent$Unload",
             "net.neoforged.neoforge.event.LootTableLoadEvent",
             "net.neoforged.neoforge.event.RegisterCommandsEvent",
             "net.neoforged.neoforge.event.AddReloadListenerEvent",
