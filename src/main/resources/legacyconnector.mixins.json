@@ -139,6 +139,7 @@
     "TieredItemZeroUsesMixin",
     "ReloadableResourcesContextMixin",
     "ReloadableResourceManagerConcurrentMixin",
+    "ReloadListenerGuardMixin",
     "FireCatchHook1122Mixin",
     "TreeGrowerLegacyMixin",
     "BetaAnimalAiStepMixin",

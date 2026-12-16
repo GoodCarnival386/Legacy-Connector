@@ -1094,6 +1094,8 @@ public final class Forge1201Transformer {
             palladiumAddonPackChanges += palladiumAddonPackChange;
             viaCalls += ForgeApiRewrites1201.apply(node, ForgeApiRewrites1201.table(source), modEvents, baseIsMinecraft, hierarchy);
             if (modEvents.test(node.name) && ForgeApiRewrites1201.markCancelable(node)) viaCalls++;
+            // a mod event whose own interface asks for Forge's isCanceled/setCanceled (NeoForge's Event has neither)
+            if (modEvents.test(node.name)) viaCalls += ForgeApiRewrites1201.addEventContract(node, hierarchy);
             viaCalls += AttachGuards1201.apply(node, jarClasses);
             viaCalls += GenericEventGuards1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
@@ -1595,7 +1597,7 @@ public final class Forge1201Transformer {
                 result.notes.add("Loss: data generation class " + e.getKey().replace('/', '.') + " is built at run time but does not link in 1.21.1 ("
                         + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
                         + "); it is a shell whose constructors throw, so the run-time data generation that builds it fails");
-                result.softSymbols.add(e.getKey() + ".<init>");
+                result.softSymbols.add("method " + e.getKey() + ".<init>");
             }
             result.softLinked += keptFallen.size();
         }
@@ -1603,7 +1605,7 @@ public final class Forge1201Transformer {
             result.notes.add("Loss: " + e.getKey().replace('/', '.') + " (data generation code kept for run-time use) does not link in 1.21.1 ("
                     + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
                     + "); it answers the default value");
-            result.softSymbols.add(e.getKey());
+            result.softSymbols.add("method " + e.getKey());
         }
         result.softLinked += keptMethodsEmptied.size();
         if (!datagen.kept.isEmpty()) {

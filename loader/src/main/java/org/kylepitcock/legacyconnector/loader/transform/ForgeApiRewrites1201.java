@@ -333,6 +333,40 @@ public final class ForgeApiRewrites1201 {
         return true;
     }
 
+    /** Forge Event methods a mod interface can ask its event classes for: name, descriptor, helper of ForgeApi1201 (receiver as Object). */
+    private static final String[][] EVENT_CONTRACT = {
+            {"isCanceled", "()Z", "legacyEventIsCanceled"},
+            {"setCanceled", "(Z)V", "legacyEventSetCanceled"},
+            {"isCancelable", "()Z", "legacyEventIsCancelable"}};
+
+    /**
+     * A mod event class whose own interface declares Forge's {@code isCanceled()}, {@code setCanceled(boolean)} or {@code isCancelable()} (an event contract
+     * a library shares between its loaders) relied on Forge's Event to implement them; NeoForge's Event has none, so calls through the interface hit
+     * AbstractMethodError. The class gets them, answered by ForgeApi1201 with Forge's semantics. Not when the class or an ancestor below the Event already
+     * implements one (its own method, or ICancellableEvent's default on a class marked {@code @Cancelable}).
+     */
+    static int addEventContract(ClassNode node, Mc1201Hierarchy h) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
+        int added = 0;
+        for (String[] c : EVENT_CONTRACT) {
+            String key = c[0] + c[1];
+            boolean declared = false;
+            for (MethodNode m : node.methods) if (m.name.equals(c[0]) && m.desc.equals(c[1])) declared = true;
+            if (declared || !h.modSuperDeclaresAbstract(node.name, key) || h.implementedBelow(node.name, "net/neoforged/bus/api/Event", key)) continue;
+            MethodNode out = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, c[0], c[1], null, null);
+            out.visitVarInsn(Opcodes.ALOAD, 0);
+            boolean setter = c[1].startsWith("(Z");
+            if (setter) out.visitVarInsn(Opcodes.ILOAD, 1);
+            out.visitMethodInsn(Opcodes.INVOKESTATIC, HELPERS, c[2], "(Ljava/lang/Object;" + c[1].substring(1), false);
+            out.visitInsn(setter ? Opcodes.RETURN : Opcodes.IRETURN);
+            out.maxStack = 2;
+            out.maxLocals = setter ? 2 : 1;
+            node.methods.add(out);
+            added++;
+        }
+        return added;
+    }
+
     /** Capability helpers live in their own class. */
     private static String helperClass(String helper) {
         if (helper.indexOf('/') >= 0) return helper.substring(0, helper.lastIndexOf('.'));

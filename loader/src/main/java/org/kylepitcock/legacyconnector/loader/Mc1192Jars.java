@@ -54,7 +54,8 @@ public final class Mc1192Jars {
      */
     static String evidence(ZipFile zip, Path path, String mc, int forgeMajor) throws IOException {
         if (!enabled()) return null;
-        boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*");
+        // an unfilled build-template placeholder ("${minecraft_version_range}", Iron Furnaces 1.19.2) states no range either
+        boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*") || mc.contains("${");
         if (!wide) {
             boolean has1192 = LegacyJarInspector.rangeContains(mc, new int[] {1, 19, 2}) || mc.strip().matches("1\\.19(\\.[0-2])?");
             if (!has1192) return null;
