@@ -92,7 +92,10 @@ public final class LoadGuard1201 {
             // ScreenEvent (Opening, Init, Render, Closing...) fires on every screen transition — including Minecraft.onGameLoadFinished opening
             // TitleScreen at the end of resource reload. A legacy mod throwing there (e.g. a broken main-menu mixin accessor) aborted the initial
             // reload and triggered a fallback reload without resource packs, or crashed every time a screen opened.
-            "net.neoforged.neoforge.client.event.ScreenEvent");
+            "net.neoforged.neoforge.client.event.ScreenEvent",
+            // ViewportEvent (ComputeCameraAngles, ComputeFov, ComputeFogColor, RenderFog) fires on every rendered frame; a failing legacy handler
+            // should be logged once and skipped rather than crashing the client on every frame.
+            "net.neoforged.neoforge.client.event.ViewportEvent");
 
     /**
      * Wraps a game-bus listener of a translated mod's {@code @EventBusSubscriber} ({@link AutoSubscribers1201}); the original for any other mod. A failure
@@ -104,8 +107,20 @@ public final class LoadGuard1201 {
         return gameListener(modId, listener, enabled(), () -> loadingDone);
     }
 
+    /**
+     * NeoForge 1.21.1 fires {@code ViewportEvent.ComputeCameraAngles} from inside {@code Camera.setup}, whereas Forge 1.16.5–1.20.1 fired it from
+     * {@code GameRenderer.renderLevel} after {@code Camera.setup}. A translated listener that constructs a helper {@code Camera} and calls
+     * {@code setup()} would otherwise recurse infinitely into itself and overflow the stack.
+     */
+    private static final ThreadLocal<Boolean> IN_COMPUTE_CAMERA_ANGLES = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     static <T extends Event> Consumer<T> gameListener(String modId, Consumer<T> listener, boolean contain, java.util.function.BooleanSupplier loaded) {
         return event -> {
+            boolean cameraAngles = event.getClass().getName().equals("net.neoforged.neoforge.client.event.ViewportEvent$ComputeCameraAngles");
+            if (cameraAngles) {
+                if (IN_COMPUTE_CAMERA_ANGLES.get()) return;
+                IN_COMPUTE_CAMERA_ANGLES.set(Boolean.TRUE);
+            }
             try {
                 listener.accept(event);
             } catch (VirtualMachineError e) {
@@ -115,6 +130,8 @@ public final class LoadGuard1201 {
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
+            } finally {
+                if (cameraAngles) IN_COMPUTE_CAMERA_ANGLES.set(Boolean.FALSE);
             }
         };
     }
