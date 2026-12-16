@@ -2763,6 +2763,36 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(generated, events.name, "onLoot"));
     }
 
+    /**
+     * Jade 11's tooltip-collected callback got the tooltip, Jade 15's gets the box element holding it: a 1.20.1 lambda is handed the box's tooltip.
+     * Before, the lambda kept the old method and Jade's client tick threw AbstractMethodError (a pack run crashed on the first looked-at block).
+     */
+    @Test
+    void jadeTooltipCollectedLambdaGetsTheBoxTooltip() {
+        String sam = "snownee/jade/api/callback/JadeTooltipCollectedCallback";
+        String oldDesc = "(Lsnownee/jade/api/ITooltip;Lsnownee/jade/api/Accessor;)V";
+        String newDesc = "(Lsnownee/jade/api/ui/IBoxElement;Lsnownee/jade/api/Accessor;)V";
+        ClassNode plugin = cls("test/JadePlugin", "java/lang/Object");
+        method(plugin, ACC_PRIVATE | ACC_STATIC, "onCollected", oldDesc).instructions.add(new InsnNode(RETURN));
+        MethodNode init = method(plugin, ACC_PUBLIC | ACC_STATIC, "init", "()L" + sam + ";");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("onTooltipCollected", "()L" + sam + ";", bootstrap, Type.getMethodType(oldDesc),
+                new Handle(H_INVOKESTATIC, plugin.name, "onCollected", oldDesc, false), Type.getMethodType(oldDesc));
+        init.instructions.add(indy);
+        init.instructions.add(new InsnNode(ARETURN));
+
+        apply(plugin);
+
+        assertEquals(Type.getMethodType(newDesc), indy.bsmArgs[0]);
+        Handle adapter = (Handle) indy.bsmArgs[1];
+        MethodNode generated = findDeclared(plugin, adapter.getName(), adapter.getDesc());
+        assertNotNull(generated);
+        assertEquals(newDesc, generated.desc);
+        assertNotNull(find(generated, MIGRATE + "JadeCompat", "boxTooltip"), "the box becomes the tooltip Jade 11 passed");
+        assertNotNull(find(generated, plugin.name, "onCollected"));
+    }
+
     @Test
     void abstractOnlyInStaysWhenTheSignatureNamesAClientClass() {
         ClassNode node = new ClassNode();

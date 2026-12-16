@@ -212,4 +212,13 @@ public final class JadeCompat {
             return List.of();
         }
     }
+
+    /**
+     * Jade 11 (1.20.1) handed {@code JadeTooltipCollectedCallback.onTooltipCollected} the collected tooltip; Jade 15 (1.21.1) hands the box element that
+     * holds it. A 1.20.1 callback (a lambda: lib-lambdas.tsv; an implementing class: lib-bridges.tsv) gets the box's tooltip, the one Jade 11 passed.
+     * Without it Jade's client tick threw AbstractMethodError on the first looked-at block and the game crashed.
+     */
+    public static ITooltip boxTooltip(snownee.jade.api.ui.IBoxElement box) {
+        return box == null ? null : box.getTooltip();
+    }
 }
