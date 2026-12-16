@@ -292,15 +292,17 @@ public class SimpleChannel {
         if (h == null) throw new IllegalStateException("Unknown message index " + index + " on channel " + name);
         // Forge decoded on the network thread with the buffer retained and released it after the handler: a decoder may keep the buffer and retain() it
         // later (SpectreLib's config sync does). NeoForge releases the buffer when this decode returns, so it is held until the handler is done.
-        boolean held = PacketBufferLifetime.hold(buf);
+        FriendlyByteBuf view = PacketBufferLifetime.payloadView(buf);
+        boolean held = PacketBufferLifetime.hold(view);
         Payload payload;
         try {
-            payload = new Payload(h, h.decode(buf));
+            payload = new Payload(h, h.decode(view));
         } catch (RuntimeException | Error e) {
-            PacketBufferLifetime.release(buf, held);
+            PacketBufferLifetime.release(view, held);
             throw e;
         }
-        payload.heldBuffer = held ? buf : null;
+        PacketBufferLifetime.reportLeftover(view, String.valueOf(name), payload.message);
+        payload.heldBuffer = held ? view : null;
         return payload;
     }
 
