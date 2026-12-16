@@ -585,12 +585,15 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
     }
 
+    /** Items whose model translation threw (itemModels): their models fall back, the other items keep theirs. */
+    static int itemModelFailures;
+
     /** Item models registered in code (ModelLoader): each subtype's modern item points at the model file the mod named. */
     private static void itemModels(Map<String, Supplier<byte[]>> out) {
         meshIds = meshItemIds();
         findCollidingItemModels();
         Set<String> shadowed = shadowCollidingModels(out);
-        for (legacyconnector.v1_12_2.net.minecraft.item.Item item : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
+        for (legacyconnector.v1_12_2.net.minecraft.item.Item item : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) { try {
             if (item.getRegistryName() == null) continue;
             // an ItemBlock draws its block's model of the same metadata unless the mod registered models for it (blockItemModels): torches, lamps and
             // repeaters of Colored Redstone have the colour as the stack's damage, which is not the block's metadata (a facing)
@@ -669,7 +672,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 out.put("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json", () -> bytes);
                 if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.client.SharedItemModels.note(id, json);
             }
-        }
+        } catch (RuntimeException | LinkageError e) {
+            // one item's broken model registration costs only that item's models, not the whole 1.12.2 asset pack
+            itemModelFailures++;
+            LOG.warn("1.12.2 item models of {} were not translated: {}", item.getRegistryName(), e.toString());
+        } }
     }
 
     /**
