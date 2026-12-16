@@ -672,18 +672,62 @@ public final class SoftLink1201 implements Opcodes {
      * on every use of the handler, and in a handler of the client's packet listener that closes the game. Those bodies get the same stand-ins as the mod's
      * other classes, and the symbols are kept apart for the report note ("Mixin warning").
      */
+    private static final Set<String> MIXIN_INJECTORS = Set.of(
+            "Lorg/spongepowered/asm/mixin/injection/Inject;",
+            "Lorg/spongepowered/asm/mixin/injection/Redirect;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;",
+            "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;",
+            "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;",
+            "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;",
+            "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;",
+            "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;");
+
+    private static boolean isMixinInjector(MethodNode m) {
+        if (m.visibleAnnotations != null) {
+            for (AnnotationNode a : m.visibleAnnotations) if (MIXIN_INJECTORS.contains(a.desc)) return true;
+        }
+        if (m.invisibleAnnotations != null) {
+            for (AnnotationNode a : m.invisibleAnnotations) if (MIXIN_INJECTORS.contains(a.desc)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasThrowingStandIn(MethodNode m) {
+        if (m.instructions == null) return false;
+        for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof MethodInsnNode mi && mi.owner.equals(RUNTIME)
+                    && (mi.name.equals("fail") || mi.name.equals("unresolved"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int mixinBodies(ClassNode node) {
         Set<String> classes = new TreeSet<>(stats.missingClasses), methods = new TreeSet<>(stats.missingMethods), fields = new TreeSet<>(stats.missingFields);
         stats.missingClasses.clear();
         stats.missingMethods.clear();
         stats.missingFields.clear();
         int changes = 0;
+        List<MethodNode> brokenInjectors = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             int c = method(m);
-            if (c > 0) m.maxStack += 3;
+            if (c > 0) {
+                m.maxStack += 3;
+                if (isMixinInjector(m) && hasThrowingStandIn(m)) {
+                    // A mixin injector whose body now throws SoftLinkException would crash or disconnect the host every time
+                    // the target vanilla method runs (e.g. ChunkMap$TrackedEntity.updatePlayer on player join). Drop the
+                    // broken injector while keeping the missing symbols in mixinSymbols for the report.
+                    brokenInjectors.add(m);
+                }
+            }
             changes += c;
         }
+        if (!brokenInjectors.isEmpty()) node.methods.removeAll(brokenInjectors);
         for (String c : stats.missingClasses) stats.mixinSymbols.add("class " + c);
         for (String x : stats.missingMethods) stats.mixinSymbols.add("method " + x);
         for (String f : stats.missingFields) stats.mixinSymbols.add("field " + f);

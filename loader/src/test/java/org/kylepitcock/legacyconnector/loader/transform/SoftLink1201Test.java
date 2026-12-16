@@ -474,4 +474,20 @@ class SoftLink1201Test implements Opcodes {
         assertTrue(s.stats.missingMethods.contains(SUB + ".gone()I"));
         assertTrue(s.stats.mixinSymbols.contains("method " + SUB + ".gone()I"), "kept apart for the report");
     }
+
+    @Test
+    void mixinInjectorWithThrowingStandInIsDropped() {
+        ClassNode c = cls("mod/mixin/BrokenInjectorMixin", "java/lang/Object");
+        c.visitAnnotation("Lorg/spongepowered/asm/mixin/Mixin;", false);
+        MethodNode m = method(c);
+        m.visitAnnotation("Lorg/spongepowered/asm/mixin/injection/Inject;", false);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKEVIRTUAL, SUB, "gone", "()I", false);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        SoftLink1201 s = link(c);
+        assertEquals(1, s.apply(c));
+        assertFalse(c.methods.contains(m), "injector with throwing SoftLink stand-in should be dropped");
+        assertTrue(s.stats.mixinSymbols.contains("method " + SUB + ".gone()I"), "missing symbol still reported");
+    }
 }
