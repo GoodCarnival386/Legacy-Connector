@@ -2,13 +2,16 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.LockCode;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -43,5 +46,27 @@ class ContainerCustomName1201Test {
         GapCompat.containerSetCustomName(chest, Component.literal("Vault 2"));
         assertEquals("Vault 2", chest.getCustomName().getString());
         assertEquals(5, chest.getItem(3).getCount());
+    }
+
+    @Test
+    void theComponentFallbackKeepsLockItemsAndKeptComponents() {
+        ChestBlockEntity chest = new ChestBlockEntity(BlockPos.ZERO, Blocks.CHEST.defaultBlockState());
+        // a locked chest that also keeps a component of its own (lore: not one the container reads itself)
+        var lore = new net.minecraft.world.item.component.ItemLore(List.of(Component.literal("old")));
+        chest.applyComponents(net.minecraft.core.component.DataComponentMap.EMPTY, net.minecraft.core.component.DataComponentPatch.builder()
+                .set(DataComponents.LOCK, new LockCode("key")).set(DataComponents.LORE, lore).build());
+        chest.setItem(3, new ItemStack(Items.DIAMOND, 5));
+        chest.setItem(7, new ItemStack(Items.STICK, 2));
+
+        GapCompat.setCustomNameViaComponents(chest, Component.literal("Vault"));
+
+        var after = chest.collectComponents();
+        assertEquals("Vault", chest.getCustomName().getString());
+        assertEquals(new LockCode("key"), after.get(DataComponents.LOCK), "the lock stays");
+        assertEquals(lore, after.get(DataComponents.LORE), "a kept component stays");
+        assertEquals(Items.DIAMOND, chest.getItem(3).getItem());
+        assertEquals(5, chest.getItem(3).getCount());
+        assertEquals(2, chest.getItem(7).getCount());
+        assertTrue(chest.getItem(0).isEmpty());
     }
 }
