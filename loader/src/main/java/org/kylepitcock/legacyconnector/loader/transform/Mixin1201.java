@@ -183,6 +183,12 @@ final class Mixin1201 {
         }
         for (MethodNode m : node.methods) defineSynchedDataHandler(m);
         for (MethodNode m : node.methods) nameImpliedAccessor(m, st.refmapNames.get(node.name), ctx);
+        // an interface the mixin adds whose default methods 1.21.1 also gives the target through a NeoForge extension interface: explicit methods
+        if (targets.size() == 1) {
+            int resolved = resolveDefaultConflicts(node, targets.get(0), h);
+            if (resolved > 0) st.repair.notes.add("Mixin " + node.name + ": " + resolved + " default method(s) of an added interface that a 1.21.1 interface of "
+                    + targets.get(0) + " also declares: the mod's default is called explicitly");
+        }
         // chat injections whose 1.21.1 target dropped or added parameters keep their original handler behind an adapter (ChatMixin1201)
         if (targets.size() == 1) st.stringsMoved += ChatMixin1201.apply(node, targets.get(0));
         if (targets.size() == 1) {
@@ -1057,6 +1063,69 @@ final class Mixin1201 {
      */
     static final java.util.Set<String> REKEYED_FIELDS = java.util.Set.of("net/minecraft/client/color/block/BlockColors.blockColors",
             "net/minecraft/client/color/item/ItemColors.itemColors");
+
+    /**
+     * A mixin that adds a mod interface to a Minecraft class, where 1.21.1 gives that class an interface (NeoForge's extension interfaces) with a default
+     * method of the same name and descriptor: the class then inherits two defaults and every call of the method throws IncompatibleClassChangeError
+     * ("Conflicting default methods"; NeoForge 21 adopted a 1.20.1 library's attribute tooltip API as IAttributeExtension, and the library's own
+     * interface still adds its copies). The mixin gets an explicit public method that calls the mod interface's default ({@code Interface.super.m(...)}):
+     * in 1.20.1 that default was the only one, so the mod and everything calling the method behave as they did. Nothing is added when the target class or
+     * one of its super classes declares the method (a class method wins over defaults) or the mixin declares it itself. Returns the methods added.
+     */
+    static int resolveDefaultConflicts(ClassNode node, String target, Mc1201Hierarchy h) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.interfaces == null || node.interfaces.isEmpty()) return 0;
+        if (!h.isMinecraft(target)) return 0;
+        java.util.Set<String> own = new java.util.HashSet<>();
+        for (MethodNode m : node.methods) own.add(m.name + m.desc);
+        int added = 0;
+        for (String iface : node.interfaces) {
+            ClassNode lib = h.modClass(iface);
+            if (lib == null || (lib.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) continue;
+            for (MethodNode d : lib.methods) {
+                if ((d.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_PRIVATE)) != 0) continue;
+                if (d.name.startsWith("<") || !own.add(d.name + d.desc)) continue;
+                if (!inheritsInterfaceMethod(target, d.name + d.desc, h)) continue;
+                MethodNode bridge = new MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC, d.name, d.desc, d.signature, null);
+                bridge.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+                int slot = 1;
+                for (Type a : Type.getArgumentTypes(d.desc)) {
+                    bridge.visitVarInsn(a.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot);
+                    slot += a.getSize();
+                }
+                bridge.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, iface, d.name, d.desc, true);
+                bridge.visitInsn(Type.getReturnType(d.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN));
+                bridge.visitMaxs(0, 0);
+                node.methods.add(bridge);
+                added++;
+            }
+        }
+        return added;
+    }
+
+    /** Whether the Minecraft class {@code target} gets the method {@code nameDesc} only from an interface of its 1.21.1 tree (no class declares it). */
+    static boolean inheritsInterfaceMethod(String target, String nameDesc, Mc1201Hierarchy h) {
+        List<String> interfaces = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String c = target; c != null && seen.add(c); ) {
+            McMembers1201.Members m = McMembers1201.get(c);
+            if (m != null && m.methods().contains(nameDesc)) return false;
+            List<String> sup = h.supers(c);
+            String next = null;
+            for (int i = 0; i < sup.size(); i++) {
+                if (i == 0 && !Boolean.TRUE.equals(h.isInterface(sup.get(0)))) next = sup.get(0);
+                else interfaces.add(sup.get(i));
+            }
+            c = next;
+        }
+        for (int i = 0; i < interfaces.size(); i++) {
+            String in = interfaces.get(i);
+            if (!seen.add(in)) continue;
+            McMembers1201.Members m = McMembers1201.get(in);
+            if (m != null && m.methods().contains(nameDesc)) return true;
+            interfaces.addAll(h.supers(in));
+        }
+        return false;
+    }
 
     static int standInRetypedAccessors(ClassNode node, String target, Mc1201Hierarchy h, Mc1201Tables t, Stats st) {
         if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;

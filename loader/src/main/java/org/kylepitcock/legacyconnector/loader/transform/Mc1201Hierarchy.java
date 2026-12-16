@@ -212,6 +212,11 @@ public final class Mc1201Hierarchy {
         return false;
     }
 
+    /** A class of the jar being translated (or of the jars added with it), or null. */
+    ClassNode modClass(String name) {
+        return mod.get(name);
+    }
+
     /** Direct supertypes (super class first). */
     public List<String> supers(String name) {
         List<String> out = new ArrayList<>(3);
