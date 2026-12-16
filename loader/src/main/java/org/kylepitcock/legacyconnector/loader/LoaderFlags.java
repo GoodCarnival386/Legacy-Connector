@@ -109,6 +109,8 @@ public enum LoaderFlags {
     GAP_ASSUME_NATIVE("gap.assumeNative", Type.STRING, "unset", Category.TOOL, "1.20.1 gap analyzer: comma list of API package prefixes of libraries assumed to exist natively on 1.21.1."),
     /** 1.20.1 gap analyzer: also analyzes nested jars that are native library builds. */
     GAP_KEEP_NATIVE_LIBS("gap.keepNativeLibs", Type.FLAG, "false", Category.TOOL, "1.20.1 gap analyzer: also analyzes nested jars that are native library builds."),
+    /** 1.20.1 gap analyzer: native 1.21.1 jars (or folders of them) installed beside the set; a library is replaced only when its native build is among them. */
+    GAP_NATIVE_MODS("gap.nativeMods", Type.STRING, "unset", Category.TOOL, "1.20.1 gap analyzer: comma list of native 1.21.1 jars or folders installed beside the set; a 1.20.1 library is taken as replaced only when its native build is among them, otherwise it is translated as the fallback its callers link against."),
     /** 1.20.1 gap analyzer: rows per list in the report. */
     GAP_LIMIT("gap.limit", Type.INT, "400", Category.TOOL, "1.20.1 gap analyzer: rows per list in the report."),
     /** 1.20.1 gap analyzer: Forge version named in the report heading. */
