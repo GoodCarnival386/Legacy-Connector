@@ -52,6 +52,20 @@ class Datagen1201Test implements Opcodes {
         assertTrue(!Datagen1201.runtimeClassOfBuilder("net/minecraft/data/recipes/ShapedRecipeBuilder$Params"));
     }
 
+    /** A run-time method taking PropertyDispatch's QuadFunction (a block's sound type computed through one) keeps its body: it is not data generation. */
+    @Test
+    void aMethodTakingAPropertyDispatchFunctionIsKept() {
+        ClassNode block = cls("m/block/TexturedBlock", "java/lang/Object");
+        MethodNode m = method(block, ACC_PUBLIC, "soundType", "(Lnet/minecraft/data/models/blockstates/PropertyDispatch$QuadFunction;)Ljava/lang/Object;",
+                "m/block/Util", "work");
+        Datagen1201.apply(List.of(block));
+        boolean callKept = false;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals("m/block/Util")) callKept = true;
+        assertTrue(callKept);
+        assertTrue(Datagen1201.plainFunctionType("net/minecraft/data/models/blockstates/PropertyDispatch$TriFunction"));
+        assertTrue(!Datagen1201.plainFunctionType("net/minecraft/data/models/blockstates/PropertyDispatch"));
+    }
+
     @Test
     void providerClassBecomesShellKeepingStaticConstants() {
         ClassNode provider = cls("m/data/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");

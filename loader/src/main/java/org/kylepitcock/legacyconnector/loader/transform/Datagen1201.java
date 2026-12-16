@@ -82,8 +82,18 @@ final class Datagen1201 {
 
     /** A class of a vanilla or NeoForge data generation package ({@link #DATAGEN_PREFIXES}). */
     static boolean datagenPrefix(String owner) {
+        if (plainFunctionType(owner)) return false;
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
         return false;
+    }
+
+    /**
+     * {@code PropertyDispatch}'s {@code TriFunction}/{@code QuadFunction}/{@code PentaFunction} live in a model generation package but are plain functional
+     * interfaces that mods reuse in run-time code (a block's sound type computed through a {@code QuadFunction} of its state, level, position and entity):
+     * a method taking one is not data generation, and emptying it made the block answer a null sound type (a crash when the block broke).
+     */
+    static boolean plainFunctionType(String owner) {
+        return owner.startsWith("net/minecraft/data/models/blockstates/PropertyDispatch$") && owner.endsWith("Function");
     }
 
     private static boolean datagenName(String owner) {
@@ -120,6 +130,7 @@ final class Datagen1201 {
         // the world generation "BlockStateProvider" (stateproviders) shares its name with the model data provider
         if (owner.startsWith("net/minecraft/world/level/levelgen/")) return false;
         if (DATAGEN_CLASSES.contains(owner)) return true;
+        if (plainFunctionType(owner)) return false;
         if (runtimeClassOfBuilder(owner)) return false;
         if (nameMatches(owner)) return !runtimeTypeOfABuilder(owner);
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
