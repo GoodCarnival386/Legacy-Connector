@@ -31,16 +31,19 @@ class SoftLink1201Test implements Opcodes {
     private static final String SUB = "net/minecraft/world/Sub";
     private static final String GONE = "net/minecraft/world/Removed";
     private static final String OTHER = "othermod/api/Thing";
+    private static final String BUF = "net/minecraft/network/Buf";
 
     @BeforeAll
     static void index() {
         Mc1201Hierarchy.setMinecraftForTests(Map.of(
                 BASE, new String[] {"java/lang/Object"},
                 SUB, new String[] {BASE},
-                "net/minecraft/world/Wide", new String[] {"java/lang/Object"}));
+                "net/minecraft/world/Wide", new String[] {"java/lang/Object"},
+                BUF, new String[] {"io/netty/buffer/ByteBuf"}));
         McMembers1201.setForTests(Map.of(
                 BASE, new McMembers1201.Members(Set.of("<init>()V", "present()I", "tick()V"), Set.of("count:I")),
-                SUB, new McMembers1201.Members(Set.of("<init>()V", "take(L" + BASE + ";)V"), Set.of())));
+                SUB, new McMembers1201.Members(Set.of("<init>()V", "take(L" + BASE + ";)V"), Set.of()),
+                BUF, new McMembers1201.Members(Set.of("<init>()V"), Set.of())));
     }
 
     @AfterAll
@@ -473,5 +476,28 @@ class SoftLink1201Test implements Opcodes {
         assertFalse(has(m, INVOKEVIRTUAL, "gone"), "the call became a stand-in");
         assertTrue(s.stats.missingMethods.contains(SUB + ".gone()I"));
         assertTrue(s.stats.mixinSymbols.contains("method " + SUB + ".gone()I"), "kept apart for the report");
+    }
+
+    /**
+     * A game class extending a library class the index does not hold ({@code FriendlyByteBuf extends ByteBuf}): a member whose signature names a game
+     * type cannot be the library's, so it is judged missing; one that names none may be the library's and is left alone.
+     */
+    @Test
+    void gameTypedMemberPastALibrarySuperIsMissing() {
+        ClassNode c = cls("mod/N", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "(L" + BUF + ";)V", null, null);
+        c.methods.add(m);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitInsn(ACONST_NULL);
+        m.visitMethodInsn(INVOKEVIRTUAL, BUF, "readOld", "(L" + BASE + ";)V", false);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKEVIRTUAL, BUF, "readInt", "()I", false);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        SoftLink1201 s = link(c);
+        s.apply(c);
+        assertTrue(s.stats.missingMethods.stream().anyMatch(x -> x.contains("readOld")), String.valueOf(s.stats.missingMethods));
+        assertTrue(s.stats.missingMethods.stream().noneMatch(x -> x.contains("readInt")), String.valueOf(s.stats.missingMethods));
+        assertTrue(has(m, INVOKEVIRTUAL, "readInt"));
     }
 }

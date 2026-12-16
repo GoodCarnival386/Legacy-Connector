@@ -267,7 +267,7 @@ final class Mixin1201 {
         }
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
-        wrapShadowMapViews(node, targets, h);
+        wrapShadowMapViews(node, targets, h, st.repair.notes);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
         st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes, t);
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
@@ -1675,33 +1675,88 @@ final class Mixin1201 {
     }
 
     /**
-     * A mixin's {@code @Shadow} of a Minecraft map field whose key type 1.21.1 changed: reads go through a view keyed the 1.20.1 way that writes through.
-     * Per row: the class the target must be (or extend), the field, the view's static {@code of(Map)} helper.
-     * <ul>
-     *   <li>{@code LivingEntity.activeEffects}: keyed by {@code Holder<MobEffect>} now; the mixin's loops over the keys died with a ClassCastException
-     *       (Roundabout's tickEffects hook).</li>
-     *   <li>{@code ModelBakery.topLevelModels}: keyed by the {@code ModelResourceLocation} record now, no longer a ResourceLocation; a mixin that put a model
-     *       under its legacy location left a key of the wrong class and baking failed (the first resource reload rolled back).</li>
-     * </ul>
+     * A mixin's {@code @Shadow} of a Minecraft map field whose key type 1.21.1 changed reads through a view keyed the 1.20.1 way that writes through. Found
+     * by comparing the shadow's own generic signature (the 1.20.1 key type) with the 1.21.1 field's ({@code mc-map-keys.tsv.gz}, tools/dev/gen_mc_map_keys.py),
+     * on the target or the superclass that declares it; the view is chosen by the pair of key types ({@link #KEY_VIEWS}), so every field with that change is
+     * covered (LivingEntity.activeEffects: MobEffect to Holder; ModelBakery.topLevelModels: ResourceLocation to the ModelResourceLocation record, where a
+     * mixin's put left a key of the wrong class and baking failed). A change without a converter is noted as a loss.
      */
-    static final String[][] SHADOW_MAP_VIEWS = {
-            {"net/minecraft/world/entity/LivingEntity", "activeEffects", "org/kylepitcock/legacyconnector/v1_20_1/migrate/EffectMapView1201"},
-            {"net/minecraft/client/resources/model/ModelBakery", "topLevelModels", "org/kylepitcock/legacyconnector/v1_20_1/migrate/ModelMapView1201"},
-    };
+    static final java.util.Map<String, String> KEY_VIEWS = java.util.Map.of(
+            "Lnet/minecraft/world/effect/MobEffect; Lnet/minecraft/core/Holder<Lnet/minecraft/world/effect/MobEffect;>;",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/EffectMapView1201",
+            "Lnet/minecraft/resources/ResourceLocation; Lnet/minecraft/client/resources/model/ModelResourceLocation;",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/ModelMapView1201",
+            // a 1.20.1 ModelResourceLocation is the layer's legacy subclass of ResourceLocation in translated code
+            "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation; Lnet/minecraft/client/resources/model/ModelResourceLocation;",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/ModelMapView1201");
 
-    static void wrapShadowMapViews(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+    private static volatile java.util.Map<String, String> mapKeys;
+
+    /** owner.field to the 1.21.1 key type signature of every Map field of Minecraft and NeoForge. */
+    static java.util.Map<String, String> mapKeys() {
+        java.util.Map<String, String> m = mapKeys;
+        if (m != null) return m;
+        java.util.Map<String, String> map = new java.util.HashMap<>();
+        try (java.io.InputStream raw = ForwardStage.D_1201.open("mc-map-keys.tsv.gz")) {
+            if (raw != null) {
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.util.zip.GZIPInputStream(raw), java.nio.charset.StandardCharsets.UTF_8));
+                for (String l = r.readLine(); l != null; l = r.readLine()) {
+                    String[] t = l.split("\t");
+                    if (t.length == 3) map.put(t[0] + "." + t[1], t[2]);
+                }
+            }
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Corrupt mc-map-keys.tsv.gz", e);
+        }
+        return mapKeys = java.util.Map.copyOf(map);
+    }
+
+    /** The first type argument of a generic signature ({@code Ljava/util/Map<TK;TV;>;}), or null. */
+    static String firstTypeArgument(String sig) {
+        if (sig == null) return null;
+        int lt = sig.indexOf('<');
+        if (lt < 0) return null;
+        int depth = 0;
+        for (int k = lt + 1; k < sig.length(); k++) {
+            char c = sig.charAt(k);
+            if (c == '<') depth++;
+            else if (c == '>') {
+                if (depth == 0) return null;
+                depth--;
+            } else if (c == ';' && depth == 0) return sig.substring(lt + 1, k + 1);
+        }
+        return null;
+    }
+
+    static void wrapShadowMapViews(ClassNode node, List<String> targets, Mc1201Hierarchy h, List<String> notes) {
         if (targets.size() != 1) return;
         String target = targets.get(0);
-        for (String[] row : SHADOW_MAP_VIEWS) {
-            if (!target.equals(row[0]) && !h.isSubclassOf(target, row[0])) continue;
-            boolean has = false;
-            for (FieldNode f : node.fields) has |= f.name.equals(row[1]) && f.desc.equals("Ljava/util/Map;") && (hasShadow(f.invisibleAnnotations) || hasShadow(f.visibleAnnotations));
-            if (!has) continue;
+        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/")) return;
+        java.util.Map<String, String> index = mapKeys();
+        List<String> owners = new ArrayList<>();
+        owners.add(target);
+        owners.addAll(h.supers(target));
+        for (FieldNode f : node.fields) {
+            if (!f.desc.equals("Ljava/util/Map;") || !(hasShadow(f.invisibleAnnotations) || hasShadow(f.visibleAnnotations))) continue;
+            String oldKey = firstTypeArgument(f.signature);
+            if (oldKey == null || oldKey.charAt(0) != 'L') continue;   // no signature, or a type variable: nothing to compare
+            String newKey = null;
+            for (String o : owners) {
+                newKey = index.get(o + "." + f.name);
+                if (newKey != null) break;
+            }
+            if (newKey == null || newKey.equals(oldKey)) continue;
+            String view = KEY_VIEWS.get(oldKey + " " + newKey);
+            if (view == null) {
+                if (notes != null) notes.add("Mixin " + node.name + ": @Shadow " + f.name + " is keyed by " + oldKey + " but 1.21.1 keys it by " + newKey
+                        + "; no key converter, reads see the 1.21.1 keys (loss)");
+                continue;
+            }
             for (MethodNode m : node.methods) {
                 for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                     if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == org.objectweb.asm.Opcodes.GETFIELD && fi.owner.equals(node.name)
-                            && fi.name.equals(row[1]) && fi.desc.equals("Ljava/util/Map;")) {
-                        m.instructions.insert(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, row[2], "of", "(Ljava/util/Map;)Ljava/util/Map;", false));
+                            && fi.name.equals(f.name) && fi.desc.equals("Ljava/util/Map;")) {
+                        m.instructions.insert(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, view, "of", "(Ljava/util/Map;)Ljava/util/Map;", false));
                     }
                 }
             }

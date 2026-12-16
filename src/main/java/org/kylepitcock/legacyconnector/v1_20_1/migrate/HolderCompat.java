@@ -64,6 +64,41 @@ public final class HolderCompat {
         return e.holder();
     }
 
+    /**
+     * The registered holder of any registry value, for a call the loader reconnected automatically where 1.21.1 takes a {@code Holder} and the mod passes
+     * the value ({@code CallAdapter1201}): the built-in registry that holds it (looked up once per value class), a legacy enchantment's live holder, a
+     * holder passed through as it is, else a direct holder (an unregistered value still reaches the method). Null stays null.
+     */
+    public static Holder<?> holderOf(Object value) {
+        if (value == null || value instanceof Holder<?>) return (Holder<?>) value;
+        if (value instanceof LegacyEnchantment e) return holderOrNull(e);
+        net.minecraft.core.Registry<Object> registry = REGISTRY_OF.get(value.getClass());
+        if (registry == null) {
+            registry = registryHolding(value);
+            if (registry != null) REGISTRY_OF.put(value.getClass(), registry);   // values of one class live in one registry
+        }
+        if (registry != null) {
+            var key = registry.getResourceKey(value);
+            if (key.isPresent()) return registry.getHolderOrThrow(key.get());
+        }
+        return Holder.direct(value);
+    }
+
+    private static final java.util.Map<Class<?>, net.minecraft.core.Registry<Object>> REGISTRY_OF = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.core.Registry<Object> registryHolding(Object value) {
+        for (net.minecraft.core.Registry<?> r : BuiltInRegistries.REGISTRY) {
+            if (((net.minecraft.core.Registry<Object>) r).getResourceKey(value).isPresent()) return (net.minecraft.core.Registry<Object>) r;
+        }
+        return null;
+    }
+
+    /** The value of a holder where the mod's code expects the value ({@code CallAdapter1201}); null stays null. */
+    public static Object valueOf(Holder<?> holder) {
+        return holder == null ? null : holder.value();
+    }
+
     // ------------------------------------------------------------------ mob effects
 
     public static MobEffectInstance newEffect(MobEffect e, int duration) {
