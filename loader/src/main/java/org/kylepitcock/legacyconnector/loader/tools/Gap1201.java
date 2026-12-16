@@ -345,12 +345,87 @@ public final class Gap1201 {
         return false;
     }
 
+    /** Mod ids of the native 1.21.1 jars named by {@code -Dgap.nativeMods} (jars, or folders of jars); null when the flag is unset. */
+    private static Set<String> nativeModIds;
+    private static String nativeModsSpec;
+
+    static Set<String> nativeModIds() {
+        String spec = LoaderFlags.GAP_NATIVE_MODS.get();
+        if (spec == null) return null;
+        if (nativeModIds != null && spec.equals(nativeModsSpec)) return nativeModIds;
+        Set<String> ids = new TreeSet<>();
+        for (String part : spec.split(",")) {
+            if (part.isBlank()) continue;
+            Path p = Path.of(part.trim());
+            List<Path> jars = new ArrayList<>();
+            if (Files.isDirectory(p)) {
+                try (var s = Files.list(p)) {
+                    s.filter(f -> f.getFileName().toString().endsWith(".jar")).forEach(jars::add);
+                } catch (IOException e) {
+                    System.out.println("cannot list " + p + ": " + e);
+                }
+            } else jars.add(p);
+            for (Path j : jars) ids.addAll(tomlModIds(j));
+        }
+        nativeModIds = Set.copyOf(ids);
+        nativeModsSpec = spec;
+        System.out.println("native 1.21.1 mods beside the set: " + ids.size());
+        return nativeModIds;
+    }
+
+    /** The mod ids a jar's {@code neoforge.mods.toml} (or {@code mods.toml}) declares, lower case. */
+    static Set<String> tomlModIds(Path jar) {
+        Set<String> ids = new TreeSet<>();
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            for (String name : new String[] {"META-INF/neoforge.mods.toml", "META-INF/mods.toml"}) {
+                ZipEntry e = zip.getEntry(name);
+                if (e == null) continue;
+                java.util.regex.Matcher m = MOD_ID.matcher(new String(zip.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                while (m.find()) ids.add(m.group(1).toLowerCase(java.util.Locale.ROOT));
+                break;
+            }
+        } catch (IOException | RuntimeException e) {
+            // unreadable: declares nothing
+        }
+        return ids;
+    }
+
+    /**
+     * Whether a 1.20.1 library jar of the set is replaced by its native 1.21.1 build at run time (and so left out). With {@code -Dgap.nativeMods} only when
+     * that build is among the named jars, as the game decides; without it every library of the table is assumed replaced (the old default);
+     * {@code -Dgap.keepNativeLibs} keeps them all.
+     */
+    static boolean nativeReplaced(Path m) {
+        if (LoaderFlags.GAP_KEEP_NATIVE_LIBS.on() || !isNativeLibrary(m)) return false;
+        Set<String> installed = nativeModIds();
+        if (installed == null) return true;
+        Set<String> ids = tomlModIds(m);
+        ids.removeAll(Set.of("forge", "minecraft", "neoforge"));
+        return !ids.isEmpty() && installed.containsAll(ids);
+    }
+
+    /** Package roots of the library jars the survey translates as the fallback ({@link org.kylepitcock.legacyconnector.loader.NativeLibraries1201#fallbackRoots}). */
+    static Set<String> fallbackRoots(List<Path> mods) {
+        List<org.kylepitcock.legacyconnector.loader.LegacyJar> kept = new ArrayList<>();
+        for (Path m : mods) {
+            if (nativeReplaced(m)) continue;
+            try {
+                var j = org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspect(m);
+                if (j != null) kept.add(j);
+            } catch (IOException | RuntimeException e) {
+                // not a legacy jar: no roots
+            }
+        }
+        Set<String> installed = nativeModIds();
+        return org.kylepitcock.legacyconnector.loader.NativeLibraries1201.fallbackRoots(kept, installed == null ? Set.of() : installed);
+    }
+
     private void run(List<Path> mods, Path report) throws IOException {
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
         Map<String, Cls> own = new HashMap<>();
         for (Path m : mods) {
             // a library with a native 1.21.1 build (libraries.tsv) is replaced by that build at run time: its 1.20.1 classes must not shadow the 1.21.1 ones
-            if (!LoaderFlags.GAP_KEEP_NATIVE_LIBS.on() && isNativeLibrary(m)) continue;
+            if (nativeReplaced(m)) continue;
             index(m, own);
         }
         // the mods' own members must be renamed like the references to them (descriptors with moved classes, SRG names of overrides)
@@ -502,7 +577,7 @@ public final class Gap1201 {
         // the classes of all the jars: a mod class that extends a library class of another jar is judged with that class's supertypes and methods
         var peerSet = new org.kylepitcock.legacyconnector.loader.transform.PeerClasses();
         for (Path m : mods) {
-            if (!LoaderFlags.GAP_KEEP_NATIVE_LIBS.on() && isNativeLibrary(m)) continue;   // replaced by the native build at run time: nobody extends its 1.20.1 classes
+            if (nativeReplaced(m)) continue;   // replaced by the native build at run time: nobody extends its 1.20.1 classes
             try {
                 var lj = new org.kylepitcock.legacyconnector.loader.LegacyJar(m);
                 lj.version = org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1;
@@ -513,6 +588,11 @@ public final class Gap1201 {
             }
         }
         var peers = peerSet.classes();
+        // as the game decides (LegacyModLocator, CheckJar): a 1.20.1 library jar translated with the set is the fallback its callers link against, so the
+        // library tables must not rewrite those calls to the native build's shapes
+        Set<String> roots = fallbackRoots(mods);
+        org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.setFallbackRoots(roots);
+        if (!roots.isEmpty()) System.out.println("fallback libraries (callers link their own API): " + roots);
         long older = SOURCES.values().stream().filter(java.util.Objects::nonNull).count();
         if (older > 0) System.out.println("source versions: " + older + " of " + mods.size() + " jar(s) run an older stage chain (" + new TreeSet<>(SOURCES.values().stream()
                 .filter(java.util.Objects::nonNull).map(Object::toString).toList()) + ")");

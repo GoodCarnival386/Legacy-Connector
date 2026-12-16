@@ -1896,3 +1896,5 @@ net/minecraft/tags/BlockTags	create	(Lnet/minecraft/resources/ResourceLocation;)
 net/minecraft/tags/FluidTags	create	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;	ConventionTags1201	fluidTag	-
 net/minecraft/tags/TagKey	codec	(Lnet/minecraft/resources/ResourceKey;)Lcom/mojang/serialization/Codec;	ConventionTags1201	codec	-
 net/minecraft/tags/TagKey	hashedCodec	(Lnet/minecraft/resources/ResourceKey;)Lcom/mojang/serialization/Codec;	ConventionTags1201	hashedCodec	-
+# 1.20.1's cacheAndQueueDependencies: a model location becomes a top-level model (ldlib's renderer model at the old loadModel hook)
+net/minecraft/client/resources/model/ModelBakery	cacheAndQueueDependencies	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelBakeryCompat	cacheAndQueueDependencies	-
