@@ -118,6 +118,15 @@ public final class Misc1165 {
         return net.minecraft.world.level.BlockGetter.traverseBlocks(ctx.getFrom(), ctx.getTo(), ctx, blockTester, onMiss);
     }
 
+    /** 1.16 {@code Entity.inChunk} field read: 1.17+ tracks chunk membership via {@code isAddedToLevel()} (1.21.1: {@code isAddedToLevel}). */
+    public static boolean isInChunk(Entity entity) {
+        return entity != null && entity.isAddedToLevel();
+    }
+
+    /** 1.16 {@code Entity.inChunk} field write: managed internally by chunk section tracking in 1.17+. */
+    public static void setInChunk(Entity entity, boolean inChunk) {
+    }
+
     // ------------------------------------------------------------------ menus
 
     /** 1.16 {@code clicked} answered the clicked slot's stack as it was before the click; 1.17's is void. */
