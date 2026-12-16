@@ -785,6 +785,18 @@ public final class ForgeApi1201 {
         }
     }
 
+    /**
+     * Event types Forge 1.20.1 posted on the mod bus only, also when the mod's handler sat on an object registered to the Forge bus: Forge's game bus accepted
+     * such a listener and never called it. {@link #registerSplit} leaves them out instead of moving them to the mod bus. The overlay registration (a mod that
+     * also registers the object on the mod bus would get its overlays twice) and the config events ({@code ModConfigEvent} was an {@code IModBusEvent}, fired
+     * by the mod container: Toast Control's game bus {@code Loading} handler casts the toast component the mod installs in client setup, which runs after the
+     * first load, and threw when the handler was moved to the mod bus).
+     */
+    static boolean forgeModBusOnly(Class<?> eventType) {
+        return eventType.getName().equals("legacyconnector.v1_20_1.net.minecraftforge.client.event.RegisterGuiOverlaysEvent")
+                || net.neoforged.fml.event.config.ModConfigEvent.class.isAssignableFrom(eventType);
+    }
+
     private static synchronized void registerSplit(net.neoforged.bus.api.IEventBus bus, Object target) {
         net.neoforged.bus.api.IEventBus modBus = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus();
         boolean isClass = target instanceof Class<?>;
@@ -799,7 +811,7 @@ public final class ForgeApi1201 {
             Class<? extends net.neoforged.bus.api.Event> eventType = (Class<? extends net.neoforged.bus.api.Event>) method.getParameterTypes()[0];
             // Forge posted the overlay registration on the mod bus only, so a handler of it on a game bus object never ran; mods that also
             // register the same object on the mod bus would get their overlays twice (Paojiao134, paojiao-connector).
-            if (eventType.getName().equals("legacyconnector.v1_20_1.net.minecraftforge.client.event.RegisterGuiOverlaysEvent")) continue;
+            if (forgeModBusOnly(eventType)) continue;
             method.setAccessible(true);
             boolean modEvent = net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(eventType) && modBus != null;
             // the object is on the mod bus already (Forge ran the handler there, once): the game bus copy never ran
@@ -883,6 +895,7 @@ public final class ForgeApi1201 {
             return deferredValue(register.getRegistryKey(), value);
         });
         DeferredHolder holder = register.register(name, entry);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(register.getRegistryKey(), id, entry);
         return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
     }
 
@@ -1326,8 +1339,15 @@ public final class ForgeApi1201 {
 
     /** {@code ModContainer.getMod()}. */
     public static Object modContainerGetMod(net.neoforged.fml.ModContainer container) {
-        return MOD_INSTANCES.get(container.getModId());
+        String id = container.getModId();
+        Object o = MOD_INSTANCES.get(id);
+        // a legacy mod not constructed yet answers null, as on Forge; Forge's own containers (minecraft, forge) and every other mod answered an object,
+        // so a mod reading getMod().getClass() for "minecraft" (an entity type's namespace) does not meet an empty Optional
+        if (o != null || org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(id)) return o;
+        return FOREIGN_MOD_OBJECTS.computeIfAbsent(id, k -> new Object());
     }
+
+    private static final java.util.Map<String, Object> FOREIGN_MOD_OBJECTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** {@code RegistryObject.lazyMap(f)}: a supplier that applies {@code f} to the entry on first use and keeps the result. */
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -1354,13 +1374,22 @@ public final class ForgeApi1201 {
     /** {@code DeferredRegister.createOptional(registryKey, modid)}: a register for a registry that may not exist; FML never fires its event when it does not. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister createDeferredOptional(net.minecraft.resources.ResourceKey key, String modid) {
-        return DeferredRegister.create(key, modid);
+        return createDeferredKey(key, modid);
     }
 
     /** {@code DeferredRegister.createOptional(registryName, modid)}: the registry named by its id. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister createDeferredOptional(ResourceLocation registryName, String modid) {
-        return DeferredRegister.create(net.minecraft.resources.ResourceKey.createRegistryKey(registryName), modid);
+        return createDeferredKey(net.minecraft.resources.ResourceKey.createRegistryKey(registryName), modid);
+    }
+
+    /**
+     * {@code DeferredRegister.create(registryKey, modid)}: the registry the entries go to in the layer ({@link ForgeApiTail1201#registrationKey}): a register
+     * under {@code Registries.ENCHANTMENT} waited for an event 1.21.1 never fires, and its holders threw on their first read.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static DeferredRegister createDeferredKey(net.minecraft.resources.ResourceKey key, String modid) {
+        return DeferredRegister.create(ForgeApiTail1201.registrationKey(key), modid);
     }
 
     /** {@code RegistryObject.create(name, registry)}. */
@@ -1504,6 +1533,13 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void writeRegistryIdUnsafe(net.minecraft.network.FriendlyByteBuf buf, IForgeRegistry registry, Object value) {
         buf.writeVarInt(registry.mcc$registry().getId(value));
+    }
+
+    /** {@code writeRegistryIdUnsafe(registry, key)}: the numeric id of the entry with that name (Forge's overload taking the entry's key). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void writeRegistryIdUnsafeKey(net.minecraft.network.FriendlyByteBuf buf, IForgeRegistry registry, net.minecraft.resources.ResourceLocation key) {
+        net.minecraft.core.Registry r = registry.mcc$registry();
+        buf.writeVarInt(r.getId(r.get(key)));
     }
 
     /** The "safe" forms carry the registry's name before the id, so the receiver can find the registry itself ({@link #readRegistryIdAny}). */
@@ -1822,6 +1858,30 @@ public final class ForgeApi1201 {
      * {@code spec.setConfig(config)}: a mod loading its own config file by hand; NeoForge hands the spec a loaded config instead. {@code LoadedConfig} is a
      * package-private record of FML (the interface is sealed), built reflectively with a detached ModConfig and no path, so saving through it is not supported.
      */
+    /** Forge 1.20.1 {@code ForgeConfigSpec.getRaw(path)}: the spec was a config wrapper over its value specs, so this is the spec entry at the path. */
+    public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, String path) {
+        return spec.getSpec().getRaw(path);
+    }
+
+    public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, java.util.List<String> path) {
+        return spec.getSpec().getRaw(path);
+    }
+
+    /** Forge 1.20.1 {@code IConfigSpec.get(path)} (the spec was an UnmodifiableConfig): the spec entry of a NeoForge config spec, null otherwise. */
+    public static Object configSpecGet(net.neoforged.fml.config.IConfigSpec spec, java.util.List<String> path) {
+        return spec instanceof net.neoforged.neoforge.common.ModConfigSpec m ? m.getSpec().get(path) : null;
+    }
+
+    /** Forge 1.20.1 {@code ForgeConfigSpec.correct(config)}: the number of corrected entries. */
+    public static int specCorrect(net.neoforged.neoforge.common.ModConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
+        return spec.correct(config, (action, path, incorrect, corrected) -> { });
+    }
+
+    /** Forge 1.20.1 {@code ModConfig.acceptSyncedConfig(bytes)}: the server's copy of a config, applied as NeoForge's own config sync does. */
+    public static void modConfigAcceptSynced(net.neoforged.fml.config.ModConfig config, byte[] bytes) {
+        net.neoforged.fml.config.ConfigTracker.acceptSyncedConfig(config, bytes);
+    }
+
     public static void specSetConfig(net.neoforged.neoforge.common.ModConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
         try {
             Class<?> type = Class.forName("net.neoforged.fml.config.LoadedConfig", true, net.neoforged.fml.config.IConfigSpec.class.getClassLoader());
@@ -1886,9 +1946,9 @@ public final class ForgeApi1201 {
         }
     }
 
-    /** {@code DungeonHooks.getRandomDungeonMob(random)}: a monster room's spawner mob, drawn by weight from the {@code neoforge:monster_room_mobs} data map. */
+    /** {@code DungeonHooks.getRandomDungeonMob(random)}: a monster room's spawner mob, drawn by weight from the {@code neoforge:monster_room_mobs} data map; never throws (see {@code DungeonMobs1201.randomMob}). */
     public static net.minecraft.world.entity.EntityType<?> getRandomDungeonMob(net.minecraft.util.RandomSource random) {
-        return net.neoforged.neoforge.common.MonsterRoomHooks.getRandomMonsterRoomMob(random);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201.randomMob(random);
     }
 
     /** {@code DungeonHooks.addDungeonMob(type, rate)}. */
@@ -1899,5 +1959,37 @@ public final class ForgeApi1201 {
     /** {@code LoadingModList.getErrors()}: the loading issues of severity error (FML 4 keeps issues, not exceptions). */
     public static java.util.List<net.neoforged.fml.ModLoadingIssue> loadingErrors(net.neoforged.fml.loading.LoadingModList list) {
         return list.getModLoadingIssues().stream().filter(i -> i.severity() == net.neoforged.fml.ModLoadingIssue.Severity.ERROR).toList();
+    }
+
+    /**
+     * Forge 1.20.1's static {@code ICondition.shouldRegisterEntry(JsonElement)}: a data entry a mod loads itself (upgrades, configs) is skipped when its
+     * {@code forge:conditions} fail. NeoForge reads {@code neoforge:conditions} with its own type names; Forge's are renamed for the test.
+     */
+    public static boolean conditionsShouldRegisterEntry(com.google.gson.JsonElement json) {
+        if (!(json instanceof com.google.gson.JsonObject o)) return true;
+        com.google.gson.JsonElement conditions = o.has("forge:conditions") ? o.get("forge:conditions") : o.get("neoforge:conditions");
+        if (conditions == null) return true;
+        com.google.gson.JsonObject probe = new com.google.gson.JsonObject();
+        probe.add("neoforge:conditions", modernConditionTypes(conditions.deepCopy()));
+        try {
+            com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops =
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.provider().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+            return net.neoforged.neoforge.common.conditions.ICondition.conditionsMatched(ops, probe);
+        } catch (RuntimeException e) {
+            return net.neoforged.neoforge.common.conditions.ICondition.conditionsMatched(com.mojang.serialization.JsonOps.INSTANCE, probe);
+        }
+    }
+
+    private static com.google.gson.JsonElement modernConditionTypes(com.google.gson.JsonElement e) {
+        if (e instanceof com.google.gson.JsonArray a) {
+            for (int i = 0; i < a.size(); i++) a.set(i, modernConditionTypes(a.get(i)));
+        } else if (e instanceof com.google.gson.JsonObject o) {
+            for (String k : new java.util.ArrayList<>(o.keySet())) {
+                com.google.gson.JsonElement v = o.get(k);
+                if (k.equals("type") && v.isJsonPrimitive() && v.getAsString().startsWith("forge:")) o.addProperty("type", "neoforge:" + v.getAsString().substring(6));
+                else o.add(k, modernConditionTypes(v));
+            }
+        }
+        return e;
     }
 }

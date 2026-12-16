@@ -339,4 +339,17 @@ class Mixin1201TargetRemapTest implements Opcodes {
         }
         assertTrue(rows >= 15, "rows read: " + rows);
     }
+
+    /** ATM9: Balm bakes its mods' models at the return of ModelBakery.bakeModels, whose sprite function became a TextureGetter. */
+    @Test
+    void spriteFunctionFromTheTextureGetter_modelBakeryBakeModels() {
+        ClassNode n = mixin("m/ModelBakeryMixin", "net/minecraft/client/resources/model/ModelBakery");
+        handler(n, "onBake", "(Ljava/util/function/BiFunction;" + CI + ")V", "bakeModels(Ljava/util/function/BiFunction;)V");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onBake$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/client/resources/model/ModelBakery$TextureGetter;" + CI + ")V", w.desc);
+        assertEquals(1, calls(w, "spriteFunction"));
+        assertEquals(0, st.repair.dropped);
+    }
 }

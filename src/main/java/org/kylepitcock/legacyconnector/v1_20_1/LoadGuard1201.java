@@ -75,7 +75,18 @@ public final class LoadGuard1201 {
             "net.neoforged.neoforge.event.AddReloadListenerEvent",
             "net.neoforged.neoforge.event.TagsUpdatedEvent",
             "net.neoforged.neoforge.event.server.ServerAboutToStartEvent",
-            "net.neoforged.neoforge.event.server.ServerStartingEvent");
+            "net.neoforged.neoforge.event.server.ServerStartingEvent",
+            // notification events posted from a packet handler that many listeners wait for (JEI starts on RecipesUpdatedEvent): NeoForge stops a
+            // dispatch at the first listener that throws, so one legacy listener failing on something the translation could not supply kept every
+            // later listener, JEI's included, from seeing the event (JEI never started; mods keeping the client recipe manager from it had none)
+            "net.neoforged.neoforge.client.event.RecipesUpdatedEvent",
+            "net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent$LoggingIn",
+            "net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent$LoggingOut",
+            "net.neoforged.neoforge.event.OnDatapackSyncEvent",
+            // Forge 1.20.1's ForgeGui ran each overlay (its Pre event, render, Post event) in a try/catch ("Error rendering overlay"): a handler that
+            // threw skipped that overlay for the frame and the game went on. NeoForge's GuiLayerManager lets it crash the client (a HUD handler
+            // reading a capability before the server's join sync arrived crashed every join).
+            "net.neoforged.neoforge.client.event.RenderGuiLayerEvent");
 
     /**
      * Wraps a game-bus listener of a translated mod's {@code @EventBusSubscriber} ({@link AutoSubscribers1201}); the original for any other mod. A failure
@@ -97,8 +108,17 @@ public final class LoadGuard1201 {
                 boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()));
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);
+                skipAsForgeDid(event);
             }
         };
+    }
+
+    /**
+     * A contained failure in an overlay's Pre event: Forge's catch around the overlay skipped its rendering and the later Pre listeners for that frame;
+     * cancelling does the same here (listeners that do not receive cancelled events are skipped, the layer is not drawn).
+     */
+    static void skipAsForgeDid(Event event) {
+        if (event instanceof net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre pre) pre.setCanceled(true);
     }
 
     static boolean containedGameEvent(Class<?> type) {
@@ -177,6 +197,11 @@ public final class LoadGuard1201 {
             } catch (Throwable t) {
                 if (event instanceof ContainedLegacyEvent) {
                     containedOnce(modId, event.getClass().getSimpleName(), t);
+                    return;
+                }
+                if (!(event instanceof IModBusEvent) && containedGameEvent(event.getClass())) {
+                    failGame(modId, event.getClass().getSimpleName(), t, true);
+                    skipAsForgeDid(event);
                     return;
                 }
                 if (!containLoadFailures || !(event instanceof IModBusEvent)) sneaky(t);

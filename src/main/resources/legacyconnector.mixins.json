@@ -134,6 +134,8 @@
     "ItemStackOversizedResultMixin",
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
+    "RecipeJsonAliasMixin",
+    "TieredItemZeroUsesMixin",
     "ReloadableResourcesContextMixin",
     "ReloadableResourceManagerConcurrentMixin",
     "ReloadListenerGuardMixin",

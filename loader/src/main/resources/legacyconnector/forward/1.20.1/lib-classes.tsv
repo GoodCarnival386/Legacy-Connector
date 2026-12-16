@@ -911,3 +911,8 @@ com/eliotlash/mclib/math/Constant	software/bernie/geckolib/loading/math/value/Co
 # Kotlin for Forge 4 (1.20.1) to 5 (NeoForge 1.21.1): the forge helpers moved to the neoforge package; KDeferredRegister's registerObject delegate is gone (KotlinForForgeCompat)
 thedarkcolour/kotlinforforge/forge/ForgeKt	thedarkcolour/kotlinforforge/neoforge/forge/ForgeKt
 thedarkcolour/kotlinforforge/forge/ObjectHolderDelegate	org/kylepitcock/legacyconnector/v1_20_1/migrate/KotlinForForgeCompat$ObjectHolderDelegate
+# Sodium 0.5 (1.20.1) client chunk tracker, as mods that keep its chunk map in step call it: the native Sodium build (0.6 and later, 1.21.1) has the
+# same classes and members (ChunkTrackerHolder.get(ClientLevel), ChunkTracker.onChunkStatusAdded/Removed(int, int, int)) under net/caffeinemc
+me/jellysquid/mods/sodium/client/render/chunk/map/ChunkTrackerHolder	net/caffeinemc/mods/sodium/client/render/chunk/map/ChunkTrackerHolder
+me/jellysquid/mods/sodium/client/render/chunk/map/ChunkTracker	net/caffeinemc/mods/sodium/client/render/chunk/map/ChunkTracker
+me/jellysquid/mods/sodium/client/render/chunk/map/ChunkStatus	net/caffeinemc/mods/sodium/client/render/chunk/map/ChunkStatus

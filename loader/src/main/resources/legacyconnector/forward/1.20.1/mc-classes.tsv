@@ -206,3 +206,8 @@ net/neoforged/neoforge/event/entity/ProjectileImpactEvent$ImpactResult	org/kylep
 net/minecraft/world/effect/HealthBoostMobEffect	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect
 # 1.20.2 dropped LootDataManager.CompositePredicate (a predicate file holding a list); a list of conditions decodes to AllOfCondition since
 net/minecraft/world/level/storage/loot/LootDataManager$CompositePredicate	net/minecraft/world/level/storage/loot/predicates/AllOfCondition
+# --- 2026-12-15 (atm9 runtime errors) ---
+# 1.20.6 merged the enchanting table and nautilus particles into FlyTowardsPositionParticle (same constructors; the providers kept their SpriteSet constructor)
+net/minecraft/client/particle/EnchantmentTableParticle	net/minecraft/client/particle/FlyTowardsPositionParticle
+net/minecraft/client/particle/EnchantmentTableParticle$Provider	net/minecraft/client/particle/FlyTowardsPositionParticle$EnchantProvider
+net/minecraft/client/particle/EnchantmentTableParticle$NautilusProvider	net/minecraft/client/particle/FlyTowardsPositionParticle$NautilusProvider

@@ -43,14 +43,14 @@ public final class LootCompat {
             @Override
             public void write(com.google.gson.stream.JsonWriter out, Object value) throws java.io.IOException {
                 if (value == null) { out.nullValue(); return; }
-                JsonElement tree = (JsonElement) codec.get().encodeStart(JsonOps.INSTANCE, value).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+                JsonElement tree = (JsonElement) codec.get().encodeStart(jsonOps(), value).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
                 com.google.gson.internal.Streams.write(tree, out);
             }
 
             @Override
             public Object read(com.google.gson.stream.JsonReader in) throws java.io.IOException {
                 JsonElement tree = com.google.gson.internal.Streams.parse(in);
-                return codec.get().parse(JsonOps.INSTANCE, tree).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+                return codec.get().parse(jsonOps(), tree).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
             }
         };
     }
@@ -115,20 +115,28 @@ public final class LootCompat {
                 JsonObject json = new JsonObject();
                 input.entries().forEach(entry -> ops.getStringValue(entry.getFirst()).result()
                         .ifPresent(key -> json.add(key, ops.convertTo(JsonOps.INSTANCE, entry.getSecond()))));
+                DynamicOps<JsonElement> outer = JSON_OPS.get();
+                JSON_OPS.set(jsonOpsLike(ops));
                 try {
                     return DataResult.success(serializer.deserialize(json, READ));
                 } catch (RuntimeException e) {
                     return DataResult.error(() -> "Could not read " + serializer.getClass().getName() + ": " + e);
+                } finally {
+                    JSON_OPS.set(outer);
                 }
             }
 
             @Override
             public <T> RecordBuilder<T> encode(Object value, DynamicOps<T> ops, RecordBuilder<T> prefix) {
                 JsonObject json = new JsonObject();
+                DynamicOps<JsonElement> outer = JSON_OPS.get();
+                JSON_OPS.set(jsonOpsLike(ops));
                 try {
                     serializer.serialize(json, value, WRITE);
                 } catch (RuntimeException e) {
                     return prefix.withErrorsFrom(DataResult.error(() -> "Could not write " + serializer.getClass().getName() + ": " + e));
+                } finally {
+                    JSON_OPS.set(outer);
                 }
                 for (var e : json.entrySet()) prefix.add(e.getKey(), JsonOps.INSTANCE.convertTo(ops, e.getValue()));
                 return prefix;
@@ -147,17 +155,38 @@ public final class LootCompat {
             @Override
             public void serializeCustom(JsonObject json, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer value,
                     com.google.gson.JsonSerializationContext context) {
-                JsonElement tree = (JsonElement) codec.codec().encodeStart(JsonOps.INSTANCE, value).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+                JsonElement tree = (JsonElement) codec.codec().encodeStart(jsonOps(), value).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
                 for (var e : tree.getAsJsonObject().entrySet()) if (!e.getKey().equals("conditions")) json.add(e.getKey(), e.getValue());
             }
 
             @Override
             public net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer deserializeCustom(JsonObject json,
                     JsonDeserializationContext context, LootItemCondition[] conditions) {
-                return (net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer) codec.codec().parse(JsonOps.INSTANCE, json)
+                return (net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer) codec.codec().parse(jsonOps(), json)
                         .resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
             }
         };
+    }
+
+    /** The JSON ops of the codec call a legacy serializer runs inside (registry access included), for the nested codecs it reaches. */
+    private static final ThreadLocal<DynamicOps<JsonElement>> JSON_OPS = new ThreadLocal<>();
+
+    /**
+     * 1.20.1's loot JSON was read with the registries at hand (an enchantment bonus inside a mod's serializer named its enchantment); 1.21.1 codecs need
+     * RegistryOps for that. The ops of the enclosing codec call, else the running world's, else plain JSON.
+     */
+    static DynamicOps<JsonElement> jsonOps() {
+        DynamicOps<JsonElement> ops = JSON_OPS.get();
+        if (ops != null) return ops;
+        try {
+            return MigrateContext.provider().createSerializationContext(JsonOps.INSTANCE);
+        } catch (RuntimeException e) {
+            return JsonOps.INSTANCE;
+        }
+    }
+
+    private static DynamicOps<JsonElement> jsonOpsLike(DynamicOps<?> ops) {
+        return ops instanceof net.minecraft.resources.RegistryOps<?> registryOps ? registryOps.withParent(JsonOps.INSTANCE) : null;
     }
 
     /** The {@code conditions} array of a loot function JSON, parsed. */
@@ -165,7 +194,7 @@ public final class LootCompat {
         List<LootItemCondition> out = new ArrayList<>();
         if (json.has("conditions") && json.get("conditions").isJsonArray()) {
             for (JsonElement el : json.getAsJsonArray("conditions")) {
-                LootItemCondition.DIRECT_CODEC.parse(JsonOps.INSTANCE, el).result().ifPresent(out::add);
+                LootItemCondition.DIRECT_CODEC.parse(jsonOps(), el).result().ifPresent(out::add);
             }
         }
         return out.toArray(new LootItemCondition[0]);

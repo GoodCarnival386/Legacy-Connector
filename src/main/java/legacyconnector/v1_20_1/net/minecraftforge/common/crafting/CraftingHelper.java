@@ -149,21 +149,54 @@ public final class CraftingHelper {
      * net.minecraft.network.FriendlyByteBuf)}. A plain ingredient goes under {@code minecraft:item} as its matching items (the layer's
      * {@code Ingredient.toNetwork} form).
      */
-    @SuppressWarnings({"rawtypes", "unchecked"})
     public static void write(net.minecraft.network.FriendlyByteBuf buffer, net.minecraft.world.item.crafting.Ingredient ingredient) {
+        if (writeLegacy(buffer, ingredient)) return;
         buffer.writeVarInt(-1);
+        buffer.writeResourceLocation(VANILLA);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.ingredientItemsToNetwork(ingredient, buffer);
+    }
+
+    /**
+     * Forge 1.20.1's {@code Ingredient.toNetwork} for an ingredient that is not vanilla ({@code isVanilla()}: its serializer is not the vanilla one): writes
+     * {@code -1}, the serializer's key and the serializer's own form, and answers true; false (nothing written) for any other ingredient. A mod's
+     * {@code fromNetwork} casts what {@code Ingredient.fromNetwork} reads back to its own class (PneumaticCraft's {@code FluidIngredient}): sent as its
+     * matching items it came back a plain ingredient and the recipe list failed to decode (ATM9 pack run).
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static boolean writeLegacy(net.minecraft.network.FriendlyByteBuf buffer, net.minecraft.world.item.crafting.Ingredient ingredient) {
+        if (ingredient == null) return false;
         AbstractIngredient.Bridge bridge = ingredient.getCustomIngredient() instanceof AbstractIngredient.Bridge b ? b : null;
-        IIngredientSerializer serializer = bridge == null ? null
-                : bridge.serializer != null ? bridge.serializer
-                : bridge.owner() instanceof AbstractIngredient a ? a.getSerializer() : null;
-        ResourceLocation key = serializer == null ? null : getID(serializer);
-        if (key == null || serializer instanceof VanillaIngredientSerializer) {
-            buffer.writeResourceLocation(VANILLA);
-            org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.ingredientToNetwork(ingredient, buffer);
-            return;
-        }
+        net.minecraft.world.item.crafting.Ingredient owner = bridge != null && bridge.owner() != null ? bridge.owner() : ingredient;
+        IIngredientSerializer serializer = bridge != null && bridge.serializer != null ? bridge.serializer : serializerOf(owner);
+        if (serializer == null || serializer instanceof VanillaIngredientSerializer) return false;
+        ResourceLocation key = getID(serializer);
+        if (key == null) return false;
+        buffer.writeVarInt(-1);
         buffer.writeResourceLocation(key);
-        serializer.write(buffer, bridge.owner() != null ? bridge.owner() : ingredient);
+        serializer.write(buffer, owner);
+        return true;
+    }
+
+    private static final Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> SERIALIZER_GETTERS = new ConcurrentHashMap<>();
+
+    /** The 1.20.1 {@code getSerializer()} of an ingredient class (declared on {@code Ingredient} in 1.20.1, so subclasses that extend it directly have it). */
+    static IIngredientSerializer<?> serializerOf(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        if (ingredient instanceof AbstractIngredient a) return a.getSerializer();
+        if (ingredient.getClass() == net.minecraft.world.item.crafting.Ingredient.class) return null;
+        java.lang.reflect.Method m = SERIALIZER_GETTERS.computeIfAbsent(ingredient.getClass(), c -> {
+            try {
+                java.lang.reflect.Method g = c.getMethod("getSerializer");
+                return IIngredientSerializer.class.isAssignableFrom(g.getReturnType()) ? java.util.Optional.of(g) : java.util.Optional.empty();
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return java.util.Optional.empty();
+            }
+        }).orElse(null);
+        if (m == null) return null;
+        try {
+            return (IIngredientSerializer<?>) m.invoke(ingredient);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     /**

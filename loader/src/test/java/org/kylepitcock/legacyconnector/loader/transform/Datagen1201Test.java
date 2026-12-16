@@ -52,6 +52,20 @@ class Datagen1201Test implements Opcodes {
         assertTrue(!Datagen1201.runtimeClassOfBuilder("net/minecraft/data/recipes/ShapedRecipeBuilder$Params"));
     }
 
+    /** A run-time method taking PropertyDispatch's QuadFunction (a block's sound type computed through one) keeps its body: it is not data generation. */
+    @Test
+    void aMethodTakingAPropertyDispatchFunctionIsKept() {
+        ClassNode block = cls("m/block/TexturedBlock", "java/lang/Object");
+        MethodNode m = method(block, ACC_PUBLIC, "soundType", "(Lnet/minecraft/data/models/blockstates/PropertyDispatch$QuadFunction;)Ljava/lang/Object;",
+                "m/block/Util", "work");
+        Datagen1201.apply(List.of(block));
+        boolean callKept = false;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals("m/block/Util")) callKept = true;
+        assertTrue(callKept);
+        assertTrue(Datagen1201.plainFunctionType("net/minecraft/data/models/blockstates/PropertyDispatch$TriFunction"));
+        assertTrue(!Datagen1201.plainFunctionType("net/minecraft/data/models/blockstates/PropertyDispatch"));
+    }
+
     @Test
     void providerClassBecomesShellKeepingStaticConstants() {
         ClassNode provider = cls("m/data/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
@@ -479,5 +493,72 @@ class Datagen1201Test implements Opcodes {
         // without the hierarchy the name decides, as before
         ClassNode again = cls("m/util/SupplierBlockStateProviderX", "o/world/AbstractSupplierBlockStateProvider");
         assertEquals(1, Datagen1201.apply(List.of(again)).classes);
+    }
+
+    /** ATM9: Registrate's creative tab supplier names the tab through its lang provider's static string helper; the supplier is run-time code. */
+    @Test
+    void aStaticStringHelperOfAProviderShellDoesNotMakeItsCallerDatagen() {
+        ClassNode lang = cls("m/providers/ModLangProvider", "net/neoforged/neoforge/common/data/LanguageProvider");
+        MethodNode helper = new MethodNode(ACC_PUBLIC | ACC_STATIC, "toEnglishName", "(Ljava/lang/String;)Ljava/lang/String;", null, null);
+        helper.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        helper.instructions.add(new InsnNode(ARETURN));
+        helper.maxStack = 1;
+        helper.maxLocals = 1;
+        lang.methods.add(helper);
+        ClassNode registrate = cls("m/Registrate", "java/lang/Object");
+        MethodNode supplier = new MethodNode(ACC_PRIVATE, "lambda$tab$0", "(Ljava/lang/String;)Ljava/lang/Object;", null, null);
+        supplier.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        supplier.instructions.add(new MethodInsnNode(INVOKESTATIC, lang.name, "toEnglishName", "(Ljava/lang/String;)Ljava/lang/String;", false));
+        supplier.instructions.add(new InsnNode(ARETURN));
+        supplier.maxStack = 1;
+        supplier.maxLocals = 2;
+        registrate.methods.add(supplier);
+        // a method that hands the provider itself around is still data generation
+        MethodNode gen = new MethodNode(ACC_PRIVATE, "lambda$gen$1", "(Ljava/lang/Object;)V", null, null);
+        gen.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        gen.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, lang.name));
+        gen.instructions.add(new InsnNode(POP));
+        gen.instructions.add(new InsnNode(RETURN));
+        gen.maxStack = 1;
+        gen.maxLocals = 2;
+        registrate.methods.add(gen);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(lang, registrate));
+
+        assertTrue(stats.shells.contains(lang.name));
+        assertEquals(INVOKESTATIC, supplier.instructions.get(1).getOpcode(), "the run-time supplier keeps its code");
+        assertTrue(stats.emptied.contains("m/Registrate.lambda$gen$1(Ljava/lang/Object;)V"));
+    }
+
+    /** A builder's build() that also fills a vanilla advancement builder but makes and returns the jar's own run-time object keeps its code. */
+    @Test
+    void aBuildMethodReturningTheJarsRunTimeObjectIsKept() {
+        ClassNode holder = cls("m/adv/Holder", "java/lang/Object");
+        method(holder, ACC_PUBLIC, "<init>", "()V", null, null);
+        ClassNode builder = cls("m/adv/Holder$Builder", "java/lang/Object");
+        MethodNode build = new MethodNode(ACC_PUBLIC, "build", "()Lm/adv/Holder;", null, null);
+        build.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "m/adv/Holder"));
+        build.instructions.add(new InsnNode(DUP));
+        build.instructions.add(new MethodInsnNode(INVOKESPECIAL, "m/adv/Holder", "<init>", "()V", false));
+        build.instructions.add(new InsnNode(ACONST_NULL));
+        build.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "net/minecraft/advancements/Advancement$Builder"));
+        build.instructions.add(new InsnNode(POP));
+        build.instructions.add(new InsnNode(ARETURN));
+        build.maxStack = 3;
+        build.maxLocals = 1;
+        builder.methods.add(build);
+        ClassNode gen = cls("m/adv/Gen", "java/lang/Object");
+        MethodNode save = new MethodNode(ACC_PUBLIC, "save", "()Ljava/lang/Object;", null, null);
+        save.instructions.add(new InsnNode(ACONST_NULL));
+        save.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "net/minecraft/advancements/Advancement$Builder"));
+        save.instructions.add(new InsnNode(ARETURN));
+        save.maxStack = 1;
+        save.maxLocals = 1;
+        gen.methods.add(save);
+
+        Datagen1201.apply(List.of(holder, builder, gen));
+
+        assertTrue(build.instructions.size() > 2, "build() keeps its code");
+        assertEquals(2, save.instructions.size(), "a method that only touches the advancement builder is still emptied");
     }
 }

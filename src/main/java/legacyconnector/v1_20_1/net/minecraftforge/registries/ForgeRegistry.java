@@ -53,7 +53,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     public boolean containsKey(ResourceLocation k) {
         if (mcc$view() != null) return getValue(k) != null;
         Registry<V> r = mcc$registryOrNull();
-        return r != null && r.containsKey(k);
+        // an alias (a Forge id NeoForge renamed, registered by ForgeIds1201) answers like the id it stands for, as Forge's registry did
+        return r != null && k != null && (r.containsKey(k) || r.get(k) != null);
     }
 
     public boolean containsValue(V value) {
