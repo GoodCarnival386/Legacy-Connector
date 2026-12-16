@@ -38,4 +38,20 @@ public final class ReloadFailure1201 {
                     + "NeoForge then loads every mod again, so errors of mods that run their setup twice after this are consequences of this one.", mod, t.toString());
         return mod;
     }
+
+    /** Keeps a diagnostic backup without re-enabling potentially broken packs. Reports success only after writing it. */
+    public static void backupPacks(java.nio.file.Path path, String owner, java.util.List<String> packs, java.util.List<String> incompatible) {
+        try {
+            com.google.gson.JsonObject backup = new com.google.gson.JsonObject();
+            var gson = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
+            backup.addProperty("failureOwner", owner);
+            backup.add("resourcePacks", gson.toJsonTree(packs));
+            backup.add("incompatibleResourcePacks", gson.toJsonTree(incompatible));
+            java.nio.file.Files.createDirectories(path.toAbsolutePath().getParent());
+            java.nio.file.Files.writeString(path, gson.toJson(backup), java.nio.charset.StandardCharsets.UTF_8);
+            LOG.error("Resource pack selection {} backed up to {} (reload failure attribution: {}). Packs remain disabled; review them before enabling manually.", packs, path, owner);
+        } catch (java.io.IOException | RuntimeException e) {
+            LOG.warn("Could not back up the resource pack selection to {}", path, e);
+        }
+    }
 }

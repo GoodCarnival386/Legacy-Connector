@@ -17,10 +17,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Server data loaders (reload listeners) of translated mods cannot abort the data reload. One that throws (a mod's data file in a format its
- * library no longer reads: Tetranomicon's {@code "type": "static"} models under Tetra 6) failed the whole reload, so creating or joining a
- * world crashed. Its failure is logged with the mod and the error, its data stays as it was, and every other loader runs.
- * Loaders of modern mods are not wrapped: their failures stay theirs.
+ * Reload listeners of translated mods and of the layer itself cannot abort a reload. On the server one that throws (a mod's data file in a format its
+ * library no longer reads: Tetranomicon's {@code "type": "static"} models under Tetra 6) failed the whole data reload, so creating or joining a
+ * world crashed. On the client a failed resource reload makes Minecraft drop every resource pack the player selected and write that to
+ * options.txt ({@code Minecraft.clearResourcePacksOnError}). The failure is logged with the mod and the error, that listener's data stays as it
+ * was, and every other listener runs. Server listeners come through {@code AddReloadListenerEventGuardMixin}, client ones through
+ * {@code ReloadListenerGuardMixin}. Listeners of modern mods are not wrapped: their failures stay theirs.
  */
 public final class GuardedReloadListeners {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/DataReload");
@@ -40,18 +42,70 @@ public final class GuardedReloadListeners {
         return reloadContext;
     }
 
-    /** Called by AddReloadListenerEventGuardMixin for every listener a mod adds. */
+    /** Called by AddReloadListenerEventGuardMixin and ReloadListenerGuardMixin for every listener a mod adds. */
     public static PreparableReloadListener guard(PreparableReloadListener listener) {
         if (listener == null || listener instanceof Guarded) return listener;
         String owner = owner(listener.getClass());
         return owner == null ? listener : new Guarded(listener, owner);
     }
 
+    /** {@code listener} guarded for {@code owner} whatever its module (tests). */
+    static PreparableReloadListener guardFor(PreparableReloadListener listener, String owner) {
+        return listener instanceof Guarded ? listener : new Guarded(listener, owner);
+    }
+
     private static String owner(Class<?> type) {
         Module module = type.getModule();
         if (module == null || !module.isNamed()) return null;
-        String found = OWNERS.computeIfAbsent(module.getName(), GuardedReloadListeners::translatedMod);
+        return ownerOfModule(module.getName());
+    }
+
+    /** The translated mod (or the layer, {@code legacyconnector}) a named module belongs to, else null. */
+    private static String ownerOfModule(String moduleName) {
+        if (moduleName == null) return null;
+        Module own = GuardedReloadListeners.class.getModule();
+        if (own != null && own.isNamed() && moduleName.equals(own.getName())) return org.kylepitcock.legacyconnector.LegacyConnector.MOD_ID;
+        String found = OWNERS.computeIfAbsent(moduleName, GuardedReloadListeners::translatedMod);
         return found.isEmpty() ? null : found;
+    }
+
+    /**
+     * The translated mod (or the layer) whose code is on the stack of {@code t} or of one of its causes and suppressed exceptions, innermost cause
+     * first; null when none is. Attribution alone does not establish whether a selected resource pack caused the failure.
+     */
+    public static String blame(Throwable t) {
+        return blame(t, module -> {
+            String owner = ownerOfModule(module);
+            return owner != null ? owner : org.kylepitcock.legacyconnector.v1_20_1.migrate.ModOwners1201.moduleOwner(module);
+        });
+    }
+
+    /** {@link #blame(Throwable)} with the module owner lookup given (tests). */
+    static String blame(Throwable t, java.util.function.Function<String, String> ownerOfModule) {
+        return blame(t, ownerOfModule, org.kylepitcock.legacyconnector.v1_20_1.migrate.ModOwners1201::ofMixinMethod);
+    }
+
+    static String blame(Throwable t, java.util.function.Function<String, String> ownerOfModule,
+            java.util.function.Function<String, String> ownerOfMixinMethod) {
+        java.util.List<Throwable> chain = new java.util.ArrayList<>();
+        java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.ArrayDeque<Throwable> todo = new java.util.ArrayDeque<>();
+        if (t != null) todo.add(t);
+        while (!todo.isEmpty() && chain.size() < 32) {
+            Throwable c = todo.poll();
+            if (!seen.add(c)) continue;
+            chain.add(c);
+            if (c.getCause() != null) todo.add(c.getCause());
+            for (Throwable s : c.getSuppressed()) todo.add(s);
+        }
+        for (int i = chain.size() - 1; i >= 0; i--) {
+            for (StackTraceElement f : chain.get(i).getStackTrace()) {
+                String owner = f.getModuleName() == null ? null : ownerOfModule.apply(f.getModuleName());
+                if (owner == null) owner = ownerOfMixinMethod.apply(f.getMethodName());
+                if (owner != null) return owner;
+            }
+        }
+        return null;
     }
 
     private static String translatedMod(String moduleName) {
@@ -71,7 +125,7 @@ public final class GuardedReloadListeners {
         Throwable cause = error instanceof java.util.concurrent.CompletionException && error.getCause() != null ? error.getCause() : error;
         String key = owner + "|" + listener.getName() + "|" + cause;
         if (REPORTED.add(key)) {
-            LOG.error("Data loader {} of translated mod {} failed; its data was not (re)loaded, the rest of the reload goes on: {}",
+            LOG.error("Reload listener {} of {} failed; its data was not (re)loaded, the rest of the reload goes on: {}",
                     listener.getName(), owner, cause.toString(), cause);
         }
         return null;
@@ -97,33 +151,45 @@ public final class GuardedReloadListeners {
         public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resources, ProfilerFiller preparationsProfiler,
                 ProfilerFiller reloadProfiler, Executor backgroundExecutor, Executor gameExecutor) {
             // a loader that throws before or after the barrier: the barrier still has to be passed once, or the whole reload waits forever
-            boolean[] waited = {false};
+            java.util.concurrent.atomic.AtomicReference<CompletableFuture<?>> waited = new java.util.concurrent.atomic.AtomicReference<>();
             PreparationBarrier counting = new PreparationBarrier() {
                 @Override
                 public <T> CompletableFuture<T> wait(T value) {
-                    waited[0] = true;
-                    return barrier.wait(value);
+                    CompletableFuture<T> future = barrier.wait(value);
+                    waited.compareAndSet(null, future);
+                    return future;
                 }
             };
             CompletableFuture<Void> future;
             try {
                 future = wrapped.reload(counting, resources, preparationsProfiler, reloadProfiler, backgroundExecutor, gameExecutor);
-            } catch (RuntimeException | LinkageError e) {
-                failed(owner, wrapped, e);
-                return waited[0] ? CompletableFuture.completedFuture(null) : barrier.wait(null);
+            } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {
+                return passBarrier(e, waited.get(), barrier);
             }
-            return future.handle((v, error) -> error == null ? CompletableFuture.<Void>completedFuture(null) : passBarrier(error, waited[0], barrier))
+            return future.handle((v, error) -> error == null ? CompletableFuture.<Void>completedFuture(null) : passBarrier(error, waited.get(), barrier))
                     .thenCompose(f -> f);
         }
 
-        private CompletableFuture<Void> passBarrier(Throwable error, boolean waited, PreparationBarrier barrier) {
+        private CompletableFuture<Void> passBarrier(Throwable error, CompletableFuture<?> waited, PreparationBarrier barrier) {
             failed(owner, wrapped, error);
-            return waited ? CompletableFuture.completedFuture(null) : barrier.wait(null);
+            if (waited != null) return waited.thenApply(value -> null);
+            return barrier.wait(null);
         }
 
         @Override
         public String getName() {
             return wrapped.getName();
+        }
+
+        /** The same listener guarded twice is one listener ({@code registerReloadListenerIfNotPresent} compares them). */
+        @Override
+        public boolean equals(Object o) {
+            return o == this || o instanceof Guarded g && g.wrapped == wrapped;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(wrapped);
         }
     }
 }

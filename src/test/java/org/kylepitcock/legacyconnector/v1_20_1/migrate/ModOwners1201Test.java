@@ -33,4 +33,17 @@ class ModOwners1201Test {
         // no mod list in a unit test: the checked form answers null rather than a guess
         assertNull(ModOwners1201.ofMixinMethod("mde6cfe6$hexcasting$lambda$onLoadResources$0$2"));
     }
+
+    @Test void aNativeModsMixinIsNotATranslatedMod() {
+        // HBM's NeoForge mixin merged into ChunkGenerator while a 1.12.2 world generator failed: not a translated mod's code
+        assertNull(ModOwners1201.ofMixinMethod("wrapOperation$fgd000$hbm$impactDecoration", id -> false));
+        assertEquals("create", ModOwners1201.ofMixinMethod("handler$zza00f$create$onTick", "create"::equals));
+    }
+
+    @Test
+    void stackFrameFallbackRecognizesTranslatedMixin() {
+        var frame = new StackTraceElement("TRANSFORMER", "minecraft", "1.0", "net.minecraft.client.Minecraft",
+                "wrapOperation$bcd012$somemod$reload", "Minecraft.java", 1);
+        assertEquals("somemod", ModOwners1201.ofMixinMethod(frame.getMethodName(), "somemod"::equals));
+    }
 }

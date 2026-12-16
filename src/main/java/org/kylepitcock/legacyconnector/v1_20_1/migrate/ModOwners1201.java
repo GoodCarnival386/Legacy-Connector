@@ -22,14 +22,20 @@ public final class ModOwners1201 {
     private static final java.util.regex.Pattern MIXIN_MERGED = java.util.regex.Pattern.compile("^(?:md[0-9a-f]+|[a-zA-Z]+\\$[a-z]{3}[0-9a-f]{3})\\$([a-z][a-z0-9_]{1,63})\\$.+");
 
     /**
-     * The mod whose mixin put {@code method} into a host class (a merged handler or lambda, see {@link #MIXIN_MERGED}), or null. Only a loaded mod
-     * id counts, so an ordinary method whose name happens to look the same answers null.
+     * The translated mod whose mixin put {@code method} into a host class (a merged handler or lambda, see {@link #MIXIN_MERGED}), or null. Like
+     * every answer here it is a mod the loader translated: a native NeoForge mod's mixin (its handler merged into a vanilla method the failing
+     * legacy code ran through) is not the mod at fault, and was reported as a "legacy 1.20.1 mod". An ordinary method whose name happens to look
+     * the same answers null too.
      */
     public static String ofMixinMethod(String method) {
+        return ofMixinMethod(method, id -> org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(id));
+    }
+
+    public static String ofMixinMethod(String method, java.util.function.Predicate<String> translated) {
         String id = mixinModCandidate(method);
         if (id == null) return null;
         try {
-            return net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(id) ? id : null;
+            return translated.test(id) ? id : null;
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
@@ -107,6 +113,12 @@ public final class ModOwners1201 {
         }
         MODULE_TO_MOD.put(module, id);
         return id;
+    }
+
+    /** The translated mod associated with a module name, or null when it is a host/native module. */
+    public static String moduleOwner(String module) {
+        String id = moduleMod(module);
+        return id != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(id) ? id : null;
     }
 
     private static boolean isHost(String module) {
