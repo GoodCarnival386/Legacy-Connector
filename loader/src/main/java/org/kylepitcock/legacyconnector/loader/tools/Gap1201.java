@@ -129,7 +129,9 @@ public final class Gap1201 {
     }
 
     /** The target jars are indexed twice: first without, then only their jar-in-jar libraries. */
-    private static int nestedMode;   // 0 everything (mods), 1 without jar-in-jar, 2 only jar-in-jar
+    private static int nestedMode;   // 0 everything, 1 without jar-in-jar, 2 only jar-in-jar
+    /** Indexing the surveyed set (not the targets): a nested library its installed native build replaces is left out, as the game does. */
+    private static boolean indexingSet;
 
     private static void index(Path jar, Map<String, Cls> into) throws IOException {
         if (Files.isDirectory(jar)) {
@@ -138,9 +140,9 @@ public final class Gap1201 {
             try (Stream<Path> files = Files.walk(jar)) {
                 for (Path f : files.filter(x -> x.toString().endsWith(".class")).toList()) {
                     String rel = jar.relativize(f).toString().replace((char) 92, '/');
-                    // the facades, and the layer classes the translated jars call (org/kylepitcock/legacyconnector/v1_20_1, and the version package of
-                    // every forward stage's helpers, v1_19_2 of stage C down to the oldest: they exist at run time)
-                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/") && !inStagePackage(rel)) continue;
+                    // the facades, and every layer class the translated jars may call: all of org/kylepitcock/legacyconnector ships in the runtime
+                    // (v1_20_1, every forward stage's version package, and the version-independent helpers such as compat/jdk/JdkCompat)
+                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/") && !inStagePackage(rel)) continue;
                     ClassNode n = new ClassNode();
                     new ClassReader(Files.readAllBytes(f)).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     Cls c = new Cls();
@@ -150,6 +152,7 @@ public final class Gap1201 {
                     n.methods.forEach(m -> c.methods.add(m.name + m.desc));
                     n.fields.forEach(fl -> c.fields.add(fl.name + ":" + fl.desc));
                     into.putIfAbsent(n.name, c);
+                    recordMixin(n);
                 }
             }
             return;
@@ -165,7 +168,7 @@ public final class Gap1201 {
                     byte[] nestedBytes = zip.getInputStream(e).readAllBytes();
                     // a library with a native 1.21.1 build that a mod carries as jar-in-jar (Ars Nouveau's GeckoLib 4.4.4): the game takes the native, newer one
                     // (the 1.21.1 target jars keep theirs: Create 6 carries Ponder and Catnip, which is the native build)
-                    if (nestedMode == 0 && !LoaderFlags.GAP_KEEP_NATIVE_LIBS.on() && nestedIsNativeLibrary(nestedBytes)) continue;
+                    if (indexingSet && !LoaderFlags.GAP_KEEP_NATIVE_LIBS.on() && nestedIsNativeLibrary(nestedBytes)) continue;
                     try (java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(nestedBytes))) {
                         for (ZipEntry ne; (ne = nested.getNextEntry()) != null; ) {
                             if (!ne.getName().endsWith(".class") || ne.getName().startsWith("META-INF/versions/")) continue;
@@ -179,6 +182,7 @@ public final class Gap1201 {
                                 n.methods.forEach(m -> c.methods.add(m.name + m.desc));
                                 n.fields.forEach(f -> c.fields.add(f.name + ":" + f.desc));
                                 into.putIfAbsent(n.name, c);
+                                recordMixin(n);
                             } catch (RuntimeException ignored) {
                                 // unreadable entry
                             }
@@ -199,6 +203,7 @@ public final class Gap1201 {
                     n.methods.forEach(m -> c.methods.add(m.name + m.desc));
                     n.fields.forEach(f -> c.fields.add(f.name + ":" + f.desc));
                     into.putIfAbsent(n.name, c);
+                    recordMixin(n);
                 } catch (RuntimeException | IOException ignored) {
                     // unreadable entry
                 }
@@ -305,6 +310,66 @@ public final class Gap1201 {
     private static final Map<String, Set<String>> SOFT = java.util.Collections.synchronizedMap(new TreeMap<>());
     /** The part of {@link #SOFT} inside mixin handler bodies (soft-linked since issue 302) and the references still unresolved inside mixin classes, per original jar. */
     private static final Map<String, Set<String>> SOFT_MIXIN = java.util.Collections.synchronizedMap(new TreeMap<>());
+    /** A mixin class's targets and the members it adds to them: its methods and fields that are not {@code @Shadow}, and its interfaces. */
+    record MixinAdds(List<String> targets, List<String> methods, List<String> fields, List<String> interfaces) {}
+
+    /** Mixins of every indexed jar (the set, the natives): what they merge into their targets at run time. */
+    static final Map<String, MixinAdds> MIXIN_ADDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static void recordMixin(ClassNode n) {
+        List<String> targets = mixinTargets(n);
+        if (targets.isEmpty()) return;
+        List<String> methods = new ArrayList<>(), fields = new ArrayList<>();
+        for (var m : n.methods) if (!m.name.startsWith("<") && !annotated(m.visibleAnnotations, m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Shadow;")) methods.add(m.name + m.desc);
+        for (var f : n.fields) if (!annotated(f.visibleAnnotations, f.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Shadow;")) fields.add(f.name + ":" + f.desc);
+        MIXIN_ADDS.putIfAbsent(n.name, new MixinAdds(targets, methods, fields, List.copyOf(n.interfaces)));
+    }
+
+    /** The classes a mixin targets: {@code @Mixin(value = X.class)} and {@code @Mixin(targets = "x.Y")}; empty for a class that is no mixin. */
+    static List<String> mixinTargets(ClassNode n) {
+        List<String> out = new ArrayList<>();
+        for (var list : java.util.Arrays.asList(n.invisibleAnnotations, n.visibleAnnotations)) {
+            if (list == null) continue;
+            for (var a : list) {
+                if (!"Lorg/spongepowered/asm/mixin/Mixin;".equals(a.desc) || a.values == null) continue;
+                for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                    Object v = a.values.get(i + 1);
+                    if (!(v instanceof List<?> l)) continue;
+                    for (Object o : l) {
+                        if (o instanceof Type t) out.add(t.getInternalName());
+                        else if (o instanceof String str && "targets".equals(a.values.get(i))) out.add(str.replace('.', '/'));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean annotated(List<org.objectweb.asm.tree.AnnotationNode> a, List<org.objectweb.asm.tree.AnnotationNode> b, String desc) {
+        for (var list : java.util.Arrays.asList(a, b)) if (list != null) for (var x : list) if (desc.equals(x.desc)) return true;
+        return false;
+    }
+
+    /** Merges what the indexed mixins add into their targets, as the game does when it applies them (KubeJS's kjs$ methods on Block...). */
+    private void applyMixinAdds(Map<String, Cls> own) {
+        int merged = 0;
+        for (MixinAdds m : MIXIN_ADDS.values()) {
+            for (String t : m.targets()) {
+                Cls c = find(cls(t), own);
+                if (c == null || c.name == null) continue;
+                for (String x : m.methods()) c.methods.add(x);
+                for (String x : m.fields()) c.fields.add(x);
+                if (!m.interfaces().isEmpty()) {
+                    Set<String> all = new java.util.LinkedHashSet<>(c.interfaces == null ? List.of() : List.of(c.interfaces));
+                    for (String i : m.interfaces()) all.add(cls(i));
+                    c.interfaces = all.toArray(new String[0]);
+                }
+                merged++;
+            }
+        }
+        System.out.println("mixin members merged into " + merged + " target class(es)");
+    }
+
     private static boolean isMixin(ClassNode n) {
         for (var list : java.util.List.of(n.invisibleAnnotations == null ? java.util.List.<org.objectweb.asm.tree.AnnotationNode>of() : n.invisibleAnnotations,
                 n.visibleAnnotations == null ? java.util.List.<org.objectweb.asm.tree.AnnotationNode>of() : n.visibleAnnotations))
@@ -318,17 +383,21 @@ public final class Gap1201 {
 
     private static final java.util.regex.Pattern MOD_ID = java.util.regex.Pattern.compile("modId\\s*=\\s*\"([^\"]+)\"");
 
-    private static boolean nestedIsNativeLibrary(byte[] jar) {
+    static boolean nestedIsNativeLibrary(byte[] jar) {
         try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(jar))) {
             for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
                 if (!e.getName().equals("META-INF/mods.toml") && !e.getName().equals("META-INF/neoforge.mods.toml")) continue;
                 java.util.regex.Matcher m = MOD_ID.matcher(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                // replaced only when the game would replace it: a library of the table whose native build is installed beside the set (as nativeReplaced);
+                // a nested Ponder or Flywheel with no native beside it is loaded from the jar, so its classes are present
+                Set<String> installed = nativeModIds();
                 boolean any = false;
                 while (m.find()) {
-                    String id = m.group(1);
+                    String id = m.group(1).toLowerCase(java.util.Locale.ROOT);
                     if (id.equals("forge") || id.equals("minecraft") || id.equals("neoforge")) continue;
                     any = true;
-                    if (!org.kylepitcock.legacyconnector.loader.NativeLibraries1201.table().containsKey(id.toLowerCase(java.util.Locale.ROOT))) return false;
+                    if (!org.kylepitcock.legacyconnector.loader.NativeLibraries1201.table().containsKey(id)) return false;
+                    if (installed != null && !installed.contains(id)) return false;
                 }
                 return any;
             }
@@ -498,11 +567,19 @@ public final class Gap1201 {
     private void run(List<Path> mods, Path report) throws IOException {
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
         Map<String, Cls> own = new HashMap<>();
-        for (Path m : mods) {
-            // a library with a native 1.21.1 build (libraries.tsv) is replaced by that build at run time: its 1.20.1 classes must not shadow the 1.21.1 ones
-            if (nativeReplaced(m)) continue;
-            index(m, own);
+        // the set's own jars first, their jar-in-jar copies after: a nested older copy of a library must not shadow the library jar of the set
+        // (the game loads the top-level jar, or the newest nested copy, never an older nested one over it)
+        indexingSet = true;
+        for (int mode : new int[] {1, 2}) {
+            nestedMode = mode;
+            for (Path m : mods) {
+                // a library with a native 1.21.1 build (libraries.tsv) is replaced by that build at run time: its 1.20.1 classes must not shadow the 1.21.1 ones
+                if (nativeReplaced(m)) continue;
+                index(m, own);
+            }
         }
+        nestedMode = 0;
+        indexingSet = false;
         // the mods' own members must be renamed like the references to them (descriptors with moved classes, SRG names of overrides)
         for (Cls c : own.values()) {
             Set<String> ms = new HashSet<>(), fs = new HashSet<>();
@@ -531,45 +608,36 @@ public final class Gap1201 {
         for (String c : target.keySet()) provided.add(root(c));
         for (String c : own.keySet()) provided.add(root(c));
         Map<String, Set<String>> absent = new TreeMap<>();
+        applyMixinAdds(own);
         PrintStream out = new PrintStream(Files.newOutputStream(report));
         // per jar detail (jar TAB kind TAB symbol), input of tools/compat/gap1201_rank.py
         PrintStream detail = new PrintStream(Files.newOutputStream(report.resolveSibling(report.getFileName() + ".detail.tsv")));
         out.println("Gap report: Forge " + LoaderFlags.GAP_MC.get("1.20.1") + " jars against Minecraft 1.21.1 + NeoForge (SRG renamed, Forge packages renamed)\n");
-        for (Path mod : mods) {
-            Set<String> mc = new TreeSet<>(), mm = new TreeSet<>(), mf = new TreeSet<>(), mixinSyms = new TreeSet<>();
-            int refs = 0;
-            try (ZipFile zip = new ZipFile(mod.toFile())) {
-                for (var en = zip.entries(); en.hasMoreElements(); ) {
-                    ZipEntry e = en.nextElement();
-                    if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
-                    ClassNode n = new ClassNode();
-                    try {
-                        new ClassReader(zip.getInputStream(e).readAllBytes()).accept(n, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                    } catch (RuntimeException ex) {
-                        continue;
-                    }
-                    boolean mixin = isMixin(n);
-                    Set<String> c2 = mixin ? new TreeSet<>() : mc, m2 = mixin ? new TreeSet<>() : mm, f2 = mixin ? new TreeSet<>() : mf;
-                    refs += check(n, own, c2, m2, f2);
-                    if (mixin) {
-                        // a mixin body is merged into a vanilla class: a reference that does not link there throws on every use of the handler (CoFH Core getXa()I, issue 302)
-                        mc.addAll(c2);
-                        mm.addAll(m2);
-                        mf.addAll(f2);
-                        c2.forEach(x -> mixinSyms.add("class " + x + "  <- " + n.name));
-                        m2.forEach(x -> mixinSyms.add("method " + x + "  <- " + n.name));
-                        f2.forEach(x -> mixinSyms.add("field " + x + "  <- " + n.name));
-                    }
-                }
+        // the jars are checked in parallel (the index is only read from here on); the results are reported in the jars' order
+        int threads = Math.max(1, LoaderFlags.GAP_THREADS.getInt() != null && LoaderFlags.GAP_THREADS.getInt() > 0 ? LoaderFlags.GAP_THREADS.getInt()
+                : Runtime.getRuntime().availableProcessors() / 2);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+            Thread th = new Thread(r, "gap-check");
+            th.setDaemon(true);
+            return th;
+        });
+        List<java.util.concurrent.Future<Checked>> checks = new ArrayList<>();
+        for (Path mod : mods) checks.add(pool.submit(() -> checkJar(mod, own)));
+        pool.shutdown();
+        for (var future : checks) {
+            Checked checked;
+            try {
+                checked = future.get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted", e);
+            } catch (java.util.concurrent.ExecutionException e) {
+                if (e.getCause() instanceof IOException io) throw io;
+                throw new IOException(e.getCause());
             }
-            String jar = mod.getFileName().toString();
-            try (ZipFile z = new ZipFile(mod.toFile())) {
-                var manifestEntry = z.getEntry("META-INF/MANIFEST.MF");
-                if (manifestEntry != null) {
-                    String src = new java.util.jar.Manifest(z.getInputStream(manifestEntry)).getMainAttributes().getValue("LegacyConnector-Source");
-                    if (src != null) jar = src; // a translated jar is named after the original
-                }
-            }
+            Set<String> mc = checked.mc(), mm = checked.mm(), mf = checked.mf(), mixinSyms = checked.mixinSyms();
+            int refs = checked.refs();
+            String jar = checked.jar();
             for (String x : SOFT.getOrDefault(jar, Set.of())) {
                 int sp = x.indexOf(' ');
                 String sym = x.substring(sp + 1);
@@ -808,6 +876,45 @@ public final class Gap1201 {
         out.println("\n== " + title + ": " + map.size() + " distinct ==");
         map.entrySet().stream().sorted(Comparator.comparingInt((Map.Entry<String, Set<String>> e) -> -e.getValue().size()).thenComparing(Map.Entry::getKey))
                 .limit(LoaderFlags.GAP_LIMIT.getInt(400)).forEach(e -> out.println(String.format("%3d  %s", e.getValue().size(), e.getKey())));
+    }
+
+    /** One jar's references that do not link: its missing classes, methods and fields, those inside mixin bodies, and its reference count. */
+    private record Checked(String jar, int refs, Set<String> mc, Set<String> mm, Set<String> mf, Set<String> mixinSyms) {}
+
+    private Checked checkJar(Path mod, Map<String, Cls> own) throws IOException {
+        Set<String> mc = new TreeSet<>(), mm = new TreeSet<>(), mf = new TreeSet<>(), mixinSyms = new TreeSet<>();
+        int refs = 0;
+        try (ZipFile zip = new ZipFile(mod.toFile())) {
+            for (var en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+                ClassNode n = new ClassNode();
+                try {
+                    new ClassReader(zip.getInputStream(e).readAllBytes()).accept(n, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                } catch (RuntimeException ex) {
+                    continue;
+                }
+                boolean mixin = isMixin(n);
+                Set<String> c2 = mixin ? new TreeSet<>() : mc, m2 = mixin ? new TreeSet<>() : mm, f2 = mixin ? new TreeSet<>() : mf;
+                refs += check(n, own, c2, m2, f2);
+                if (mixin) {
+                    // a mixin body is merged into a vanilla class: a reference that does not link there throws on every use of the handler (CoFH Core getXa()I, issue 302)
+                    mc.addAll(c2);
+                    mm.addAll(m2);
+                    mf.addAll(f2);
+                    c2.forEach(x -> mixinSyms.add("class " + x + "  <- " + n.name));
+                    m2.forEach(x -> mixinSyms.add("method " + x + "  <- " + n.name));
+                    f2.forEach(x -> mixinSyms.add("field " + x + "  <- " + n.name));
+                }
+            }
+            String jar = mod.getFileName().toString();
+            var manifestEntry = zip.getEntry("META-INF/MANIFEST.MF");
+            if (manifestEntry != null) {
+                String src = new java.util.jar.Manifest(zip.getInputStream(manifestEntry)).getMainAttributes().getValue("LegacyConnector-Source");
+                if (src != null) jar = src; // a translated jar is named after the original
+            }
+            return new Checked(jar, refs, mc, mm, mf, mixinSyms);
+        }
     }
 
     private int check(ClassNode n, Map<String, Cls> own, Set<String> mc, Set<String> mm, Set<String> mf) {

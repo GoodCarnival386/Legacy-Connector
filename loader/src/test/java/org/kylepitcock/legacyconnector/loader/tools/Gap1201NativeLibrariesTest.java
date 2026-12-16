@@ -99,4 +99,18 @@ class Gap1201NativeLibrariesTest {
         assertTrue(Gap1201.nativeFolderOf(Files.createDirectories(dir.resolve("plain"))) == null);
         assertTrue(dir.resolve("mods").equals(Gap1201.nativeFolderOf(Files.createDirectories(dir.resolve("mods").resolve("1.20.1")))));
     }
+
+    @Test
+    void aNestedLibraryIsLeftOutOnlyWhenItsNativeBuildIsInstalled() throws IOException {
+        byte[] nested = Files.readAllBytes(jar("architectury-nested.jar", "mods.toml", "architectury"));
+        Path empty = Files.createDirectories(dir.resolve("none"));
+        System.setProperty("gap.nativeMods", empty.toString());
+        assertFalse(Gap1201.nestedIsNativeLibrary(nested), "no native build: the game loads the nested copy, so its classes are present");
+
+        Path natives = Files.createDirectories(dir.resolve("natives"));
+        Files.move(jar("architectury-neoforge-1.21.1.jar", "neoforge.mods.toml", "architectury"), natives.resolve("architectury-neoforge-1.21.1.jar"));
+        System.setProperty("gap.nativeMods", natives.toString());
+        assertTrue(Gap1201.nestedIsNativeLibrary(nested), "native build installed: the nested copy is replaced");
+        assertFalse(Gap1201.nestedIsNativeLibrary(Files.readAllBytes(jar("content-nested.jar", "mods.toml", "somecontentmod"))));
+    }
 }
