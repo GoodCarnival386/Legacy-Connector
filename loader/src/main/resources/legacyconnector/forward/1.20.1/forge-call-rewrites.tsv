@@ -248,3 +248,12 @@ net/neoforged/neoforge/registries/DataPackRegistryEvent$NewRegistry.dataPackRegi
 net/neoforged/neoforge/common/CommonHooks.loadLootTable(Lcom/google/gson/Gson;Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;Z)Lnet/minecraft/world/level/storage/loot/LootTable;	Tail.loadLootTable
 # --- 2026-12-15 member audit: Forge's writeRegistryIdUnsafe overload taking the entry's key
 net/minecraft/network/FriendlyByteBuf.writeRegistryIdUnsafe(Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;Lnet/minecraft/resources/ResourceLocation;)V	writeRegistryIdUnsafeKey
+
+# member audit, part 2: cancellation results of the interact events that lost them, LivingBreatheEvent.canRefillAir
+net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty.setCancellationResult(Lnet/minecraft/world/InteractionResult;)V	Tail.interactSetCancellationResult
+net/neoforged/neoforge/event/entity/player/PlayerInteractEvent.getCancellationResult()Lnet/minecraft/world/InteractionResult;	Tail.interactGetCancellationResult
+net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty.getCancellationResult()Lnet/minecraft/world/InteractionResult;	Tail.interactGetCancellationResult
+net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickEmpty.getCancellationResult()Lnet/minecraft/world/InteractionResult;	Tail.interactGetCancellationResult
+net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.getCancellationResult()Lnet/minecraft/world/InteractionResult;	Tail.interactGetCancellationResult
+net/neoforged/neoforge/event/entity/living/LivingBreatheEvent.setCanRefillAir(Z)V	Tail.breatheSetCanRefillAir
+net/neoforged/neoforge/event/entity/living/LivingBreatheEvent.canRefillAir()Z	Tail.breatheCanRefillAir

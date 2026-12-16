@@ -201,7 +201,8 @@ public final class ForgeApiRewrites1201 {
                 // a call through a class of the jar that inherits the method (ItemStackHandlerNA.serializeNBT() where ItemStackHandlerNA extends ItemStackHandler): the
                 // rule of the declaring Minecraft/NeoForge class applies when no class of the mod declares the method on the way up; the helper takes that ancestor
                 String ruleOwner = null;
-                if (helper == null && hierarchy != null && (call.getOpcode() == Opcodes.INVOKEVIRTUAL || call.getOpcode() == Opcodes.INVOKEINTERFACE)
+                if (helper == null && hierarchy != null && (call.getOpcode() == Opcodes.INVOKEVIRTUAL || call.getOpcode() == Opcodes.INVOKEINTERFACE
+                        || call.getOpcode() == Opcodes.INVOKESPECIAL && !call.name.equals("<init>"))
                         && !call.owner.startsWith("[") && !hierarchy.isMinecraft(call.owner) && hierarchy.knows(call.owner)
                         && hierarchy.declaredIn(call.owner, call.name, call.desc) == Mc1201Hierarchy.Origin.MINECRAFT) {
                     for (String ancestor : hierarchy.minecraftAncestors(call.owner)) {
@@ -231,7 +232,9 @@ public final class ForgeApiRewrites1201 {
                 if (call.getOpcode() == Opcodes.INVOKESPECIAL) {
                     // super.getCapability(...) of a legacy class whose parent is a Minecraft class has no method to call any more: the base behaviour is the helper's
                     boolean minecraftOwner = call.owner.startsWith("net/minecraft/") || call.owner.startsWith("net/neoforged/");
-                    if (call.name.equals("<init>") || !(minecraftOwner || baseIsMinecraft != null && baseIsMinecraft.test(call.owner, call.desc))) continue;
+                    // a super call naming a class of the jar that inherits the method from the rule's class (no class of the mod declares it on the way up, see
+                    // above: Titanium's SidedFluidTankComponent calling super.readFromNBT(tag) of its FluidTankComponent) is that class's base behaviour too
+                    if (call.name.equals("<init>") || !(minecraftOwner || ruleOwner != null || baseIsMinecraft != null && baseIsMinecraft.test(call.owner, call.desc))) continue;
                     helper = "super" + Character.toUpperCase(helper.charAt(0)) + helper.substring(1);
                 }
                 String desc = call.desc;

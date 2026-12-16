@@ -142,12 +142,47 @@ public final class ForgeApiTail1201 {
         e.setUseItem(toTri(r));
     }
 
-    /** Forge's base event carried the cancellation result; only the right-click events do now (for the others the result is the vanilla default). */
+    /**
+     * Forge's base event carried the cancellation result; only the right-click events do now. For the others (the empty clicks, the left click on a block)
+     * the result is kept beside the event, so a listener that sets it and a later one that reads it agree as in 1.20.1; nothing in 1.21.1 acts on it, as
+     * Forge's own hooks ignored it for those events.
+     */
     public static void interactSetCancellationResult(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent e, net.minecraft.world.InteractionResult result) {
         if (e instanceof net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock b) b.setCancellationResult(result);
         else if (e instanceof net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem i) i.setCancellationResult(result);
         else if (e instanceof net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract x) x.setCancellationResult(result);
+        else synchronized (CANCELLATION_RESULTS) {
+            CANCELLATION_RESULTS.put(e, result);
+        }
     }
+
+    /** 1.20.1 {@code PlayerInteractEvent.getCancellationResult()}: PASS until a listener set one, as Forge's field. */
+    public static net.minecraft.world.InteractionResult interactGetCancellationResult(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent e) {
+        if (e instanceof net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock b) return b.getCancellationResult();
+        if (e instanceof net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem i) return i.getCancellationResult();
+        if (e instanceof net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract x) return x.getCancellationResult();
+        synchronized (CANCELLATION_RESULTS) {
+            return CANCELLATION_RESULTS.getOrDefault(e, net.minecraft.world.InteractionResult.PASS);
+        }
+    }
+
+    public static void interactSetCancellationResult(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty e, net.minecraft.world.InteractionResult result) {
+        interactSetCancellationResult((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent) e, result);
+    }
+
+    public static net.minecraft.world.InteractionResult interactGetCancellationResult(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty e) {
+        return interactGetCancellationResult((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent) e);
+    }
+
+    public static net.minecraft.world.InteractionResult interactGetCancellationResult(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickEmpty e) {
+        return interactGetCancellationResult((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent) e);
+    }
+
+    public static net.minecraft.world.InteractionResult interactGetCancellationResult(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) {
+        return interactGetCancellationResult((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent) e);
+    }
+
+    private static final java.util.Map<net.neoforged.neoforge.event.entity.player.PlayerInteractEvent, net.minecraft.world.InteractionResult> CANCELLATION_RESULTS = new java.util.WeakHashMap<>();
 
     // ---- attributes
 
@@ -175,10 +210,12 @@ public final class ForgeApiTail1201 {
 
     public static void interactSetCancellationResult(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e,
             net.minecraft.world.InteractionResult result) {
+        interactSetCancellationResult((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent) e, result);
     }
 
     public static void interactSetCancellationResult(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickEmpty e,
             net.minecraft.world.InteractionResult result) {
+        interactSetCancellationResult((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent) e, result);
     }
 
     // ---- fml event bus subscriber: Bus.bus() was a supplier of the bus
@@ -623,5 +660,16 @@ public final class ForgeApiTail1201 {
                 .create().fromJson(data, net.minecraft.world.level.storage.loot.LootTable.class);
         if (table != null && name != null && table.getLootTableId() == null) table.setLootTableId(name);
         return table;
+    }
+    // ---- LivingBreatheEvent: Forge 1.20.1 had canRefillAir beside the refill amount; NeoForge refills by the amount whenever the entity can breathe
+
+    /** {@code setCanRefillAir(false)}: no refill this tick; {@code true}: Forge's default refill of 4 when nothing refills. */
+    public static void breatheSetCanRefillAir(net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e, boolean canRefill) {
+        if (!canRefill) e.setRefillAirAmount(0);
+        else if (e.getRefillAirAmount() <= 0) e.setRefillAirAmount(4);
+    }
+
+    public static boolean breatheCanRefillAir(net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) {
+        return e.getRefillAirAmount() > 0;
     }
 }

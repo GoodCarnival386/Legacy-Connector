@@ -417,6 +417,34 @@ class Forge1201ApiTest {
         assertEquals("lib/ResultEvent", firstCall(result).owner);
     }
 
+    private static final String TANK = "net/neoforged/neoforge/fluids/capability/templates/FluidTank";
+    private static final String TANK_READ = "(Lnet/minecraft/nbt/CompoundTag;)L" + TANK + ";";
+
+    /**
+     * A mod tank that inherits FluidTank's 1.20.1 {@code readFromNBT(tag)} and calls it on itself, and a subclass of that tank whose override calls
+     * {@code super.readFromNBT(tag)}: both reach the FluidTank rule, the super call its non-virtual base helper (the override must not be re-entered).
+     */
+    @Test
+    void anInheritedTankReadThroughModClassesReachesTheRule() {
+        ClassNode comp = new ClassNode();
+        comp.name = "my/TankComponent";
+        comp.superName = TANK;
+        ClassNode sided = new ClassNode();
+        sided.name = "my/SidedTank";
+        sided.superName = "my/TankComponent";
+        sided.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, "readFromNBT", TANK_READ, null, null));
+        Mc1201Hierarchy h = new Mc1201Hierarchy().add(comp).add(sided);
+
+        ClassNode virtual = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "my/TankComponent", "readFromNBT", TANK_READ, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(virtual, java.util.Set.<String>of()::contains, (o, d) -> false, h.add(virtual)));
+        assertEquals("tankRead", firstCall(virtual).name);
+
+        ClassNode superCall = with(new MethodInsnNode(Opcodes.INVOKESPECIAL, "my/TankComponent", "readFromNBT", TANK_READ, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(superCall, java.util.Set.<String>of()::contains, (o, d) -> o.equals("my/TankComponent"), h.add(superCall)));
+        assertEquals("superTankRead", firstCall(superCall).name);
+        assertEquals(Opcodes.INVOKESTATIC, firstCall(superCall).getOpcode());
+    }
+
     /** JourneyMap compares {@code event.getPhase()} with HIGHEST in a listener subscribed at HIGHEST: there the phase is the annotation's priority. */
     @Test
     void getPhaseInASubscribedMethodIsItsOwnPriority() {
