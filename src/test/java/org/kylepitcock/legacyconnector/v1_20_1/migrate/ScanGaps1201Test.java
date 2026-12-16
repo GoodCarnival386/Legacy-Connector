@@ -192,4 +192,18 @@ class ScanGaps1201Test {
         var other = net.minecraft.resources.ResourceLocation.withDefaultNamespace("sharpness");
         assertSame(other, HolderCompat.renamedEnchantmentId(other));
     }
+
+    /** A mod's own 1.20.1-signature getAllEnchantments override answers a call made through its interface (IItemExtension has no such method). */
+    public static final class OwnEnchantments {
+        static final java.util.Map<LegacyEnchantment, Integer> MAP = new java.util.HashMap<>();
+
+        public java.util.Map<LegacyEnchantment, Integer> getAllEnchantments(net.minecraft.world.item.ItemStack stack) {
+            return MAP;
+        }
+    }
+
+    @Test
+    void anInterfaceCallReachesTheModsOwnGetAllEnchantments() {
+        assertSame(OwnEnchantments.MAP, Round17Compat.extensionAllEnchantments(new OwnEnchantments(), null));
+    }
 }
