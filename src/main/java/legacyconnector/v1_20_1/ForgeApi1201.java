@@ -785,6 +785,18 @@ public final class ForgeApi1201 {
         }
     }
 
+    /**
+     * Event types Forge 1.20.1 posted on the mod bus only, also when the mod's handler sat on an object registered to the Forge bus: Forge's game bus accepted
+     * such a listener and never called it. {@link #registerSplit} leaves them out instead of moving them to the mod bus. The overlay registration (a mod that
+     * also registers the object on the mod bus would get its overlays twice) and the config events ({@code ModConfigEvent} was an {@code IModBusEvent}, fired
+     * by the mod container: Toast Control's game bus {@code Loading} handler casts the toast component the mod installs in client setup, which runs after the
+     * first load, and threw when the handler was moved to the mod bus).
+     */
+    static boolean forgeModBusOnly(Class<?> eventType) {
+        return eventType.getName().equals("legacyconnector.v1_20_1.net.minecraftforge.client.event.RegisterGuiOverlaysEvent")
+                || net.neoforged.fml.event.config.ModConfigEvent.class.isAssignableFrom(eventType);
+    }
+
     private static synchronized void registerSplit(net.neoforged.bus.api.IEventBus bus, Object target) {
         net.neoforged.bus.api.IEventBus modBus = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus();
         boolean isClass = target instanceof Class<?>;
@@ -799,7 +811,7 @@ public final class ForgeApi1201 {
             Class<? extends net.neoforged.bus.api.Event> eventType = (Class<? extends net.neoforged.bus.api.Event>) method.getParameterTypes()[0];
             // Forge posted the overlay registration on the mod bus only, so a handler of it on a game bus object never ran; mods that also
             // register the same object on the mod bus would get their overlays twice (Paojiao134, paojiao-connector).
-            if (eventType.getName().equals("legacyconnector.v1_20_1.net.minecraftforge.client.event.RegisterGuiOverlaysEvent")) continue;
+            if (forgeModBusOnly(eventType)) continue;
             method.setAccessible(true);
             boolean modEvent = net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(eventType) && modBus != null;
             // the object is on the mod bus already (Forge ran the handler there, once): the game bus copy never ran

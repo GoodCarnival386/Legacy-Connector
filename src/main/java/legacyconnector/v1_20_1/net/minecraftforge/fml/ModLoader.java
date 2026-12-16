@@ -96,7 +96,27 @@ public final class ModLoader {
      * name answers false, as Forge's did.
      */
     public boolean hasCompletedState(String state) {
+        return completedState(state, completed, registriesLoaded());
+    }
+
+    /**
+     * Forge 1.20.1 loaded the registries before the CLIENT and COMMON configs (states LOAD_REGISTRIES, then CONFIG_LOAD); NeoForge 1.21.1 too
+     * ({@code CommonModLoader.begin}: registry initialization, then config loading), but it fires no lifecycle event in between. Once NeoForge says the
+     * registries are in, every state up to LOAD_REGISTRIES has completed: Moonlight's config {@code Loading} handler asks for it while NeoForge loads the
+     * COMMON configs and refused to go on ("Some OTHER mod has forcefully loaded ALL other mods configs") when the answer was still false.
+     */
+    static boolean completedState(String state, int completedStates, boolean registriesLoaded) {
         int i = STATES.indexOf(state);
-        return i >= 0 && i < completed;
+        if (i < 0) return false;
+        int done = registriesLoaded ? Math.max(completedStates, STATES.indexOf("LOAD_REGISTRIES") + 1) : completedStates;
+        return i < done;
+    }
+
+    private static boolean registriesLoaded() {
+        try {
+            return net.neoforged.neoforge.internal.CommonModLoader.areRegistriesLoaded();
+        } catch (LinkageError e) {
+            return false;
+        }
     }
 }

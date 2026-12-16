@@ -3432,4 +3432,24 @@ class Mc1201MigrationTest implements Opcodes {
                 "net/minecraft/world/level/levelgen/feature/stateproviders/WeightedStateProvider", "CODEC", codec)));
         assertFalse(Mc1201Migration.codecBecameMapCodec(new FieldInsnNode(GETSTATIC, "mod/Own", "CODEC", codec)));
     }
+
+    /** ATM9: a 1.20.1 pool builder subclass adds to LootPool.Builder's entries list (an ImmutableList.Builder in 1.21.1); the read becomes a list view. */
+    @Test
+    void aLootPoolBuilderSubclassReadsTheEntriesThroughTheListView() {
+        String builder = "net/minecraft/world/level/storage/loot/LootPool$Builder";
+        ClassNode pool = cls("test/PoolBuilder", builder);
+        MethodNode m = method(pool, ACC_PUBLIC, "entries", "()Ljava/util/List;");
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, pool.name, "entries", "Ljava/util/List;"));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        Mc1201Hierarchy h = hierarchy(pool);
+
+        Mc1201Migration.apply(pool, h, Mc1201Tables.get());
+
+        MethodInsnNode call = find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192", "entries");
+        assertNotNull(call, "the field read goes to the list view");
+        assertEquals("(L" + builder + ";)Ljava/util/List;", call.desc);
+    }
 }

@@ -480,4 +480,39 @@ class Datagen1201Test implements Opcodes {
         ClassNode again = cls("m/util/SupplierBlockStateProviderX", "o/world/AbstractSupplierBlockStateProvider");
         assertEquals(1, Datagen1201.apply(List.of(again)).classes);
     }
+
+    /** ATM9: Registrate's creative tab supplier names the tab through its lang provider's static string helper; the supplier is run-time code. */
+    @Test
+    void aStaticStringHelperOfAProviderShellDoesNotMakeItsCallerDatagen() {
+        ClassNode lang = cls("m/providers/ModLangProvider", "net/neoforged/neoforge/common/data/LanguageProvider");
+        MethodNode helper = new MethodNode(ACC_PUBLIC | ACC_STATIC, "toEnglishName", "(Ljava/lang/String;)Ljava/lang/String;", null, null);
+        helper.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        helper.instructions.add(new InsnNode(ARETURN));
+        helper.maxStack = 1;
+        helper.maxLocals = 1;
+        lang.methods.add(helper);
+        ClassNode registrate = cls("m/Registrate", "java/lang/Object");
+        MethodNode supplier = new MethodNode(ACC_PRIVATE, "lambda$tab$0", "(Ljava/lang/String;)Ljava/lang/Object;", null, null);
+        supplier.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        supplier.instructions.add(new MethodInsnNode(INVOKESTATIC, lang.name, "toEnglishName", "(Ljava/lang/String;)Ljava/lang/String;", false));
+        supplier.instructions.add(new InsnNode(ARETURN));
+        supplier.maxStack = 1;
+        supplier.maxLocals = 2;
+        registrate.methods.add(supplier);
+        // a method that hands the provider itself around is still data generation
+        MethodNode gen = new MethodNode(ACC_PRIVATE, "lambda$gen$1", "(Ljava/lang/Object;)V", null, null);
+        gen.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        gen.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, lang.name));
+        gen.instructions.add(new InsnNode(POP));
+        gen.instructions.add(new InsnNode(RETURN));
+        gen.maxStack = 1;
+        gen.maxLocals = 2;
+        registrate.methods.add(gen);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(lang, registrate));
+
+        assertTrue(stats.shells.contains(lang.name));
+        assertEquals(INVOKESTATIC, supplier.instructions.get(1).getOpcode(), "the run-time supplier keeps its code");
+        assertTrue(stats.emptied.contains("m/Registrate.lambda$gen$1(Ljava/lang/Object;)V"));
+    }
 }
