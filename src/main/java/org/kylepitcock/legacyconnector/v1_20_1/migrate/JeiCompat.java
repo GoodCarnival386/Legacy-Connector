@@ -117,4 +117,13 @@ public final class JeiCompat {
     public static void unhideRecipes(mezz.jei.api.recipe.IRecipeManager manager, mezz.jei.api.recipe.RecipeType type, java.util.Collection recipes) {
         manager.unhideRecipes(type, holders(type, recipes));
     }
+
+    /**
+     * JEI 15's {@code Constants.RECIPE_GUI_VANILLA}, the recipe background sheet JEI 19 no longer has (its art moved to sprites; the field is gone, so
+     * a category read null and JEI refused it, and the categories registered after it never were). LOSS: the sheet held copies of vanilla GUI art,
+     * which the layer does not ship; this is a plain panel of the same size, so the category's background regions draw as that panel.
+     */
+    public static net.minecraft.resources.ResourceLocation recipeGuiVanilla() {
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "textures/jei/gui_vanilla.png");
+    }
 }

@@ -55,6 +55,11 @@ public final class HolderCompat {
         }
     }
 
+    /** The live holder of a legacy enchantment, or null (none registered, or no registry yet). */
+    public static Holder<Enchantment> holderOrNullOf(LegacyEnchantment e) {
+        return holderOrNull(e);
+    }
+
     public static Holder<Enchantment> holder(LegacyEnchantment e) {
         return e.holder();
     }

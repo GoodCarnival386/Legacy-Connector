@@ -2364,7 +2364,7 @@ public final class Forge1201Transformer {
                 nested.version = LegacyVersion.V1_20_1;
                 nested.versionEvidence = "library nested in a Forge 1.20.1 jar; its classes name Forge or Minecraft classes";
             }
-            if (nested == null || nested.version != LegacyVersion.V1_20_1) return data;
+            if (nested == null || nested.version != LegacyVersion.V1_20_1) return gameLibrary(data, path, result);
             // a library nested in a 1.19.2 or 1.18.2 jar that names no version of its own was built with the mod around it
             if (nested.sourceVersion == null && olderSource() && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
                 for (LegacyVersion v : LegacyVersion.values()) if (v.forward() == LegacyVersion.V1_20_1 && v.id().equals(source)) nested.sourceVersion = v;
@@ -2383,6 +2383,55 @@ public final class Forge1201Transformer {
             Files.deleteIfExists(in);
             Files.deleteIfExists(out);
         }
+    }
+
+    /**
+     * A plain library nested in a Forge 1.20.1 jar (no mod metadata, no {@code FMLModType}) entered the game module layer there: Forge's jar-in-jar
+     * locator took such a jar for a {@code GAMELIBRARY}. NeoForge takes it for a {@code LIBRARY}, a module of the layer below the game's, whose
+     * packages a mod sees only where its {@code module-info} exports them: a mod using a library's internal package (a markdown extension's delimiter
+     * processor) failed with NoClassDefFoundError. The jar keeps its classes; its manifest names the type Forge gave it, and its signature files go
+     * (they sign the old manifest). A jar that names a type of its own keeps it.
+     */
+    static byte[] gameLibrary(byte[] data, String path, LegacyJarTransformer.Result result) throws IOException {
+        java.util.jar.Manifest manifest = null;
+        java.util.LinkedHashMap<String, byte[]> entries = new java.util.LinkedHashMap<>();
+        try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
+            for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
+                String n = e.getName();
+                if (n.equals("META-INF/mods.toml") || n.equals("META-INF/neoforge.mods.toml") || n.equals("fabric.mod.json") || n.equals("quilt.mod.json")
+                        || n.equals("mcmod.info")) return data;
+                if (e.isDirectory()) {
+                    entries.put(n, null);
+                    continue;
+                }
+                byte[] bytes = zin.readAllBytes();
+                if (n.equalsIgnoreCase("META-INF/MANIFEST.MF")) manifest = new java.util.jar.Manifest(new ByteArrayInputStream(bytes));
+                else entries.put(n, bytes);
+            }
+        } catch (IOException | RuntimeException unreadable) {
+            return data;
+        }
+        if (entries.keySet().stream().noneMatch(n -> n.endsWith(".class"))) return data;
+        if (manifest == null) manifest = new java.util.jar.Manifest();
+        java.util.jar.Attributes main = manifest.getMainAttributes();
+        if (main.getValue("FMLModType") != null) return data;
+        if (main.getValue(java.util.jar.Attributes.Name.MANIFEST_VERSION) == null) main.put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+        main.putValue("FMLModType", "GAMELIBRARY");
+        manifest.getEntries().clear();   // per-entry digests belong to the dropped signature
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(data.length + 64);
+        try (java.util.jar.JarOutputStream jos = new java.util.jar.JarOutputStream(out, manifest)) {
+            for (var en : entries.entrySet()) {
+                String n = en.getKey();
+                if (LegacyJarTransformer.isSignatureFile(n)) continue;
+                ZipEntry z = new ZipEntry(n);
+                z.setTime(0);
+                jos.putNextEntry(z);
+                if (en.getValue() != null) jos.write(en.getValue());
+                jos.closeEntry();
+            }
+        }
+        result.notes.add("Nested " + path.substring(path.lastIndexOf('/') + 1) + " enters the game layer as a game library, as Forge 1.20.1 loaded it");
+        return out.toByteArray();
     }
 
     /** Every mod id of a nested 1.20.1 mod is one an installed native mod declares (top level or its own jar-in-jar); recorded for the per-jar cache key. */

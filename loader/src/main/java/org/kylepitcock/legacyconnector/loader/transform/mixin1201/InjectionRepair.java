@@ -564,6 +564,11 @@ public final class InjectionRepair {
                     changed = true;
                     continue;
                 }
+                if (pinOrdinal(injector, at, hosts)) {
+                    counts.atRepaired++;
+                    counts.notes.add("Mixin " + id + ": @At " + string(at, "target") + " pinned to the call 1.20.1 had (1.21.1 added more of it)");
+                    changed = true;
+                }
                 Outcome o = atOutcome(injector.desc, handler, at, idx);
                 switch (o.kind) {
                     case EXACT -> counts.atExact++;
@@ -606,6 +611,33 @@ public final class InjectionRepair {
             }
         }
         if (!shifted) at.visitEnum("shift", "Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER");
+        return true;
+    }
+
+    /** O rows of mixin-targets.tsv: an {@code @At} without an ordinal, in a method where 1.21.1 added calls of its target, gets the 1.20.1 call's ordinal. */
+    static boolean pinOrdinal(AnnotationNode injector, AnnotationNode at, List<String> hosts) {
+        if (has(at, "ordinal") || hosts == null || hosts.isEmpty()) return false;
+        String target = string(at, "target");
+        if (target == null) return false;
+        List<Object> methods = stringList(injector, "method");
+        if (methods == null) return false;
+        Integer pinned = null;
+        for (Object m : methods) {
+            if (!(m instanceof String sel)) continue;
+            String name = sel;
+            int semi = name.indexOf(';');
+            if (name.startsWith("L") && semi > 0) name = name.substring(semi + 1);   // Lowner;name(desc)
+            int paren = name.indexOf('(');
+            if (paren >= 0) name = name.substring(0, paren);
+            for (String host : hosts) {
+                Integer o = TargetRemap.pinnedOrdinal(host, name, target);
+                if (o == null) continue;
+                if (pinned != null && !pinned.equals(o)) return false;   // two methods, two answers: leave it
+                pinned = o;
+            }
+        }
+        if (pinned == null) return false;
+        at.visit("ordinal", pinned);
         return true;
     }
 

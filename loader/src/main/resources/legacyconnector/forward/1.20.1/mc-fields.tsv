@@ -513,3 +513,5 @@ net/neoforged/fml/loading/FMLEnvironment	production	Z	-	none	legacyconnector/v1_
 net/neoforged/neoforge/fluids/FluidStack	CODEC	Lcom/mojang/serialization/Codec;	-	none	LegacyFluidStackCodec.legacyCodec
 # FML: FMLEnvironment.naming ("srg" in a release game, as Forge answered there; Registrate's dev check reads it)
 net/neoforged/fml/loading/FMLEnvironment	naming	Ljava/lang/String;	-	none	legacyconnector/v1_20_1/Early1201.naming
+# public in Forge 1.20.1, private in NeoForge 1.21.1
+net/neoforged/neoforge/client/model/data/MultipartModelData	PROPERTY	Lnet/neoforged/neoforge/client/model/data/ModelProperty;	-	none	LegacyMultipartBuilder.multipartProperty

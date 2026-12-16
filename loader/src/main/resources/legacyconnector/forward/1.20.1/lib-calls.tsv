@@ -760,8 +760,13 @@ com/github/alexthe666/citadel/server/message/PacketBufferUtils	writeItemStack	(L
 # Kotlin for Forge 4 registerObject / ObjectHolderDelegate (KFF 5 has neither; the layer does not compile against Kotlin, so Function0/KProperty become Object)
 thedarkcolour/kotlinforforge/forge/KDeferredRegisterKt	registerObject	(Lnet/neoforged/neoforge/registries/DeferredRegister;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/KotlinForForgeCompat$ObjectHolderDelegate;	KotlinForForgeCompat	registerObject	(Lnet/neoforged/neoforge/registries/DeferredRegister;Ljava/lang/String;Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/KotlinForForgeCompat$ObjectHolderDelegate;
 org/kylepitcock/legacyconnector/v1_20_1/migrate/KotlinForForgeCompat$ObjectHolderDelegate	getValue	(Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;	KotlinForForgeCompat	getValue	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/KotlinForForgeCompat$ObjectHolderDelegate;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-# JEI 19: the vanilla recipe types hold RecipeHolders; a 1.20.1 plugin's plain recipes become holders of their ids (JeiCompat.holders)
-mezz/jei/api/registration/IRecipeRegistration	addRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/List;)V	JeiCompat	addRecipes	-
-mezz/jei/api/recipe/IRecipeManager	addRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/List;)V	JeiCompat	addRecipes	-
-mezz/jei/api/recipe/IRecipeManager	hideRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V	JeiCompat	hideRecipes	-
-mezz/jei/api/recipe/IRecipeManager	unhideRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V	JeiCompat	unhideRecipes	-
+# JEI 19: the vanilla recipe types hold RecipeHolders; a 1.20.1 plugin's plain recipes become holders of their ids (JeiCompat.holders).
+# @native: the methods still exist in JEI 19 (same signature), so the rows must apply to calls into the native library
+mezz/jei/api/registration/IRecipeRegistration	addRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/List;)V@native	JeiCompat	addRecipes	(Lmezz/jei/api/registration/IRecipeRegistration;Lmezz/jei/api/recipe/RecipeType;Ljava/util/List;)V
+mezz/jei/api/recipe/IRecipeManager	addRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/List;)V@native	JeiCompat	addRecipes	(Lmezz/jei/api/recipe/IRecipeManager;Lmezz/jei/api/recipe/RecipeType;Ljava/util/List;)V
+mezz/jei/api/recipe/IRecipeManager	hideRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V@native	JeiCompat	hideRecipes	(Lmezz/jei/api/recipe/IRecipeManager;Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V
+mezz/jei/api/recipe/IRecipeManager	unhideRecipes	(Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V@native	JeiCompat	unhideRecipes	(Lmezz/jei/api/recipe/IRecipeManager;Lmezz/jei/api/recipe/RecipeType;Ljava/util/Collection;)V
+# JEI 19: the crafting category takes one extension that gets the recipe holder (addExtension) and is no longer an IExtendableRecipeCategory; a
+# 1.20.1 plugin's per-recipe factory is adapted (JeiCraftingExtensions). @native: the old interface and method still exist in JEI 19
+mezz/jei/api/recipe/category/extensions/IExtendableRecipeCategory	addCategoryExtension	(Ljava/lang/Class;Ljava/util/function/Function;)V@native	JeiCraftingExtensions	addCategoryExtension	(Ljava/lang/Object;Ljava/lang/Class;Ljava/util/function/Function;)V
+mezz/jei/api/recipe/category/extensions/IExtendableRecipeCategory	addCategoryExtension	(Ljava/lang/Class;Ljava/util/function/Predicate;Ljava/util/function/Function;)V@native	JeiCraftingExtensions	addCategoryExtension	(Ljava/lang/Object;Ljava/lang/Class;Ljava/util/function/Predicate;Ljava/util/function/Function;)V

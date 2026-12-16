@@ -172,6 +172,10 @@ public final class TargetRemap {
                     MOVED.put(f[1], new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
                     continue;
                 }
+                if (f[0].equals("O") && f.length >= 5) {
+                    PINNED.put(f[1] + "." + f[2] + "|" + f[3].trim(), Integer.valueOf(f[4].trim()));
+                    continue;
+                }
                 if (f[0].equals("K") && f.length >= 5) {
                     CONSTRUCTORS.put(f[1] + "." + f[2] + f[3], f[4].trim());
                     continue;
@@ -191,6 +195,17 @@ public final class TargetRemap {
     }
 
     private static final Map<String, String[]> MOVED = new HashMap<>();
+    private static final Map<String, Integer> PINNED = new HashMap<>();
+
+    /**
+     * An O row: the ordinal of the call {@code atTarget} inside {@code owner.method} that 1.20.1 had alone, where 1.21.1 (NeoForge) added more calls
+     * of the same target to that method; null when there is no row. An injector without an ordinal matched only the 1.20.1 call; on 1.21.1 it
+     * would match the added ones too.
+     */
+    public static synchronized Integer pinnedOrdinal(String owner, String method, String atTarget) {
+        load();
+        return PINNED.isEmpty() ? null : PINNED.get(owner + "." + method + "|" + atTarget);
+    }
     private static final Map<String, String> CONSTRUCTORS = new HashMap<>();
 
     /** A K row: the method that stands for the constructor {@code owner.<init>oldDesc} (same descriptor), or null. */

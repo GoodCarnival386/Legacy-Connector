@@ -1041,6 +1041,10 @@ net/minecraft/world/effect/MobEffect	createFactorData	()Ljava/util/Optional;	Rou
 net/minecraft/server/packs/repository/Pack$Metadata	<init>	(Lnet/minecraft/network/chat/Component;ILnet/minecraft/world/flag/FeatureFlagSet;)V	Round9Compat	newPackInfo
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	canBrew	(Lnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;[I)Z	LegacyBrewing	canBrew
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	brewPotions	(Lnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;[I)V	LegacyBrewing	brewPotions
+net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	isValidIngredient	(Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	isValidIngredient	(Lnet/minecraft/world/item/ItemStack;)Z
+net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	isValidInput	(Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	isValidInput	(Lnet/minecraft/world/item/ItemStack;)Z
+net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	getOutput	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	LegacyBrewing	getOutput	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;
+net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	hasOutput	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	hasOutput	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
 net/neoforged/neoforge/common/CommonHooks	hasNoElements	(Lnet/minecraft/world/item/crafting/Ingredient;)Z	Round9Compat	hasNoElements
 net/neoforged/fml/config/ModConfig	getHandler	()Llegacyconnector/v1_20_1/net/minecraftforge/fml/config/ConfigFileTypeHandler;	Round9Compat	configHandler	(Ljava/lang/Object;)Llegacyconnector/v1_20_1/net/minecraftforge/fml/config/ConfigFileTypeHandler;
 net/minecraft/network/syncher/EntityDataSerializer	write	(Lnet/minecraft/network/FriendlyByteBuf;Ljava/lang/Object;)V	MiscCompat	serializerWrite	-
@@ -1388,6 +1392,7 @@ net/minecraft/advancements/critereon/EnchantmentPredicate	fromJsonArray	(Lcom/go
 net/minecraft/advancements/critereon/NbtPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/NbtPredicate;	Round17Compat	nbtPredicateFromJson
 net/minecraft/commands/CommandSourceStack	<init>	(Lnet/minecraft/commands/CommandSource;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec2;Lnet/minecraft/server/level/ServerLevel;ILjava/lang/String;Lnet/minecraft/network/chat/Component;Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/world/entity/Entity;ZLcom/mojang/brigadier/ResultConsumer;Lnet/minecraft/commands/arguments/EntityAnchorArgument$Anchor;Lnet/minecraft/commands/CommandSigningContext;Lnet/minecraft/util/TaskChainer;Ljava/util/function/IntConsumer;)V	Round17Compat	newCommandSourceStack
 net/minecraft/world/item/Item	getEnchantmentLevel	(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I	Round17Compat	itemEnchantmentLevel
+net/minecraft/world/item/Item	getAllEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;	Round17Compat	itemAllEnchantments	-
 net/minecraft/world/item/ItemStack	appendEnchantmentNames	(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V	Round17Compat	appendEnchantmentNames
 net/minecraft/world/item/ItemStack	getHideFlags	()I	Round17Compat	hideFlags
 net/minecraft/world/item/ItemStack	shouldShowInTooltip	(ILorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTooltipPart;)Z	Round17Compat	shouldShowInTooltip
