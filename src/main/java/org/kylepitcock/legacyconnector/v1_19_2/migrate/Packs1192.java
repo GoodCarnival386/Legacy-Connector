@@ -17,12 +17,22 @@ public final class Packs1192 {
 
     /** {@code AddPackFindersEvent.addRepositorySource(source)} with a source of the old shape. */
     public static void addRepositorySource(net.neoforged.neoforge.event.AddPackFindersEvent event, RepositorySource1192 source) {
-        event.addRepositorySource(consumer -> source.loadPacks(consumer, PackConstructor1192.DEFAULT));
+        event.addRepositorySource(consumer -> source.loadPacks(skipNull(consumer), PackConstructor1192.DEFAULT));
+    }
+
+    /**
+     * The pack consumer a 1.19.2 source is handed: a pack {@link #create} left out (no readable metadata, already logged) is skipped, where the 1.21.1
+     * repository would fail on the null and stop the game.
+     */
+    static java.util.function.Consumer<Pack> skipNull(java.util.function.Consumer<Pack> consumer) {
+        return pack -> {
+            if (pack != null) consumer.accept(pack);
+        };
     }
 
     /** Forge 1.19.2's {@code PackRepository.addPackFinder(source)} with a source of the old shape (NeoForge keeps the method for the new shape). */
     public static void addPackFinder(net.minecraft.server.packs.repository.PackRepository repository, RepositorySource1192 source) {
-        repository.addPackFinder(consumer -> source.loadPacks(consumer, PackConstructor1192.DEFAULT));
+        repository.addPackFinder(consumer -> source.loadPacks(skipNull(consumer), PackConstructor1192.DEFAULT));
     }
 
     /** 1.19.2's {@code new PackRepository(type, sources...)}: 1.19.3 dropped the pack type, the sources get the default pack constructor. */
@@ -31,7 +41,7 @@ public final class Packs1192 {
         net.minecraft.server.packs.repository.RepositorySource[] modern = new net.minecraft.server.packs.repository.RepositorySource[sources.length];
         for (int i = 0; i < sources.length; i++) {
             RepositorySource1192 source = sources[i];
-            modern[i] = consumer -> source.loadPacks(consumer, PackConstructor1192.DEFAULT);
+            modern[i] = consumer -> source.loadPacks(skipNull(consumer), PackConstructor1192.DEFAULT);
         }
         return new net.minecraft.server.packs.repository.PackRepository(modern);
     }
