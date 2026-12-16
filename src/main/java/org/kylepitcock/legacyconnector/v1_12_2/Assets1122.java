@@ -715,7 +715,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (resolved == null || !resolved.has("model")) return null;
             JsonObject item = new JsonObject();
             item.addProperty("parent", resolved.get("model").getAsString());
-            applyItemTransform(item, alt);
+            applyItemTransform(item, alt, out);
             return item;
         }
         if (m.equals("forge:forgebucket") || m.equals("forge:bucket")) {
@@ -728,7 +728,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             textures.addProperty("layer0", t.has("base") && t.get("base").isJsonPrimitive() ? lowerRef(t.get("base").getAsString()) : "minecraft:item/bucket");
             if (t.has("cover") && t.get("cover").isJsonPrimitive()) textures.addProperty("layer1", lowerRef(t.get("cover").getAsString()));
             model.add("textures", textures);
-            applyItemTransform(model, alt);
+            applyItemTransform(model, alt, out);
             return model;
         }
         if (!(alt.has("textures") && alt.get("textures").isJsonObject() && alt.getAsJsonObject("textures").size() > 0)) return null;
@@ -759,7 +759,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (t.getValue().isJsonPrimitive()) textures.addProperty(t.getKey().startsWith("#") ? t.getKey().substring(1) : t.getKey(), lowerRef(t.getValue().getAsString()));
         }
         model.add("textures", textures);
-        applyItemTransform(model, alt);
+        applyItemTransform(model, alt, out);
         return model;
     }
 
@@ -825,18 +825,22 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String objModel = ObjAssets1122.model(mNs, found, textures, ObjAssets1122.custom(alt), "item_" + itemPath, out);
         JsonObject model = new JsonObject();
         model.addProperty("parent", objModel);
-        applyItemTransform(model, alt);
+        applyItemTransform(model, alt, out);
         return model;
     }
 
     /** Applies a Forge blockstate item transform to the generated modern model. */
-    private static void applyItemTransform(JsonObject model, JsonObject alt) {
+    private static void applyItemTransform(JsonObject model, JsonObject alt, Map<String, Supplier<byte[]>> out) {
         if (!alt.has("transform") && alt.has(ITEM_TRANSFORM)) {
             alt = alt.deepCopy();
             alt.add("transform", alt.get(ITEM_TRANSFORM));
         }
         if (alt.has("transform") && alt.get("transform").isJsonObject()) {
-            JsonObject display = forgeTransformDisplay(alt.getAsJsonObject("transform"));
+            // Forge baked the transform's base into the model and kept the model's own views for the views the transform leaves out (Immersive
+            // Engineering's coke oven item: base scale 0.33 on a cube model whose gui view turns it 30/225; with the base alone it showed face on)
+            Map<String, org.joml.Matrix4f> own = model.has("parent") && model.get("parent").isJsonPrimitive()
+                    ? displayViews(model.get("parent").getAsString(), out) : Map.of();
+            JsonObject display = forgeTransformDisplay(alt.getAsJsonObject("transform"), own);
             if (display.size() > 0) model.add("display", display);
         } else if (alt.has("transform") && alt.get("transform").isJsonPrimitive()) {
             // a Forge transform preset by name (Techguns' charging station: "forge:default-block"), the display of the vanilla model it copies
@@ -856,6 +860,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      * machine model: base scale 0.125, gui scale 1.5). A scale is a number or an array. Each section is the composed matrix, decomposed again.
      */
     static JsonObject forgeTransformDisplay(JsonObject transform) {
+        return forgeTransformDisplay(transform, Map.of());
+    }
+
+    /** As {@link #forgeTransformDisplay(JsonObject)}, a view the transform leaves out taking the model's own view ({@code own}) on top of the base. */
+    static JsonObject forgeTransformDisplay(JsonObject transform, Map<String, org.joml.Matrix4f> own) {
         java.util.Map<String, org.joml.Matrix4f> views = new java.util.LinkedHashMap<>();
         JsonObject base = new JsonObject();
         for (var e : transform.entrySet()) {
@@ -879,6 +888,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         JsonObject display = new JsonObject();
         for (String v : PERSPECTIVES) {
             org.joml.Matrix4f m = views.get(v);
+            if (m == null && hasBase) m = own.get(v);
             if (m == null && !hasBase) continue;
             org.joml.Matrix4f all = new org.joml.Matrix4f(m == null ? new org.joml.Matrix4f() : m).mul(b);
             display.add(v, displaySection(all));
@@ -891,8 +901,47 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return display;
     }
 
-    /** A Forge TRSR object as a matrix: translation, then rotation, scale and post-rotation (all about the block centre). */
-    private static org.joml.Matrix4f trsr(JsonObject t) {
+    /**
+     * The display views of a model and its parents (the nearest file that names a view wins), as matrices; empty when none is found. A section
+     * is vanilla's ItemTransform: translation in 1/16 block, rotation in XYZ degrees, scale.
+     */
+    private static Map<String, org.joml.Matrix4f> displayViews(String modelId, Map<String, Supplier<byte[]>> out) {
+        Map<String, org.joml.Matrix4f> views = new java.util.HashMap<>();
+        String id = modelId;
+        for (int depth = 0; id != null && depth < 16; depth++) {
+            JsonObject json = modelJson(id, out);
+            if (json == null) break;
+            if (json.has("display") && json.get("display").isJsonObject()) {
+                for (var e : json.getAsJsonObject("display").entrySet()) {
+                    if (!views.containsKey(e.getKey()) && e.getValue().isJsonObject()) views.put(e.getKey(), displayMatrix(e.getValue().getAsJsonObject()));
+                }
+            }
+            id = json.has("parent") && json.get("parent").isJsonPrimitive() ? json.get("parent").getAsString() : null;
+            if (id != null && id.indexOf(':') < 0) id = "minecraft:" + id;
+        }
+        return views;
+    }
+
+    static org.joml.Matrix4f displayMatrix(JsonObject section) {
+        float[] t = vec(section, "translation", 0), r = vec(section, "rotation", 0), sc = vec(section, "scale", 1);
+        return new org.joml.Matrix4f().translate(t[0] / 16, t[1] / 16, t[2] / 16)
+                .rotate(new org.joml.Quaternionf().rotationXYZ((float) Math.toRadians(r[0]), (float) Math.toRadians(r[1]), (float) Math.toRadians(r[2])))
+                .scale(sc[0], sc[1], sc[2]);
+    }
+
+    private static float[] vec(JsonObject o, String key, float fallback) {
+        float[] v = {fallback, fallback, fallback};
+        if (o.has(key) && o.get(key).isJsonArray() && o.getAsJsonArray(key).size() == 3) {
+            for (int i = 0; i < 3; i++) v[i] = o.getAsJsonArray(key).get(i).getAsFloat();
+        }
+        return v;
+    }
+
+    /**
+     * A Forge TRSR object as a matrix: translation, then rotation, scale and post-rotation (all about the block centre). Also the base of the model
+     * state a loader model of a blockstate variant is baked with (CustomModels1122).
+     */
+    public static org.joml.Matrix4f trsr(JsonObject t) {
         org.joml.Matrix4f m = new org.joml.Matrix4f();
         if (t.has("translation") && t.get("translation").isJsonArray() && t.getAsJsonArray("translation").size() == 3) {
             var a = t.getAsJsonArray("translation");

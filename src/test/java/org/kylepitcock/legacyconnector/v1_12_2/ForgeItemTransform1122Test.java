@@ -55,4 +55,21 @@ class ForgeItemTransform1122Test {
         near(-4, d.getAsJsonObject("thirdperson_lefthand").getAsJsonArray("translation"), 0);
         assertFalse(d.has("thirdperson"));
     }
+
+    @Test
+    void aBaseOnlyTransformKeepsTheModelsOwnViews() {
+        // a cube item model whose gui view turns it 30/225 at 0.625, under a variant transform of base scale 0.33 alone (a coke oven item):
+        // Forge drew the model's own view of the scaled model, not the model face on
+        var own = java.util.Map.of("gui", Assets1122.displayMatrix(JsonParser.parseString(
+                "{\"rotation\":[30,225,0],\"scale\":[0.625,0.625,0.625]}").getAsJsonObject()));
+        JsonObject d = Assets1122.forgeTransformDisplay(JsonParser.parseString("{\"scale\":0.33}").getAsJsonObject(), own);
+        for (int i = 0; i < 3; i++) near(0.625 * 0.33, d.getAsJsonObject("gui").getAsJsonArray("scale"), i);
+        JsonArray rot = d.getAsJsonObject("gui").getAsJsonArray("rotation");
+        org.joml.Quaternionf q = new org.joml.Quaternionf().rotationXYZ((float) Math.toRadians(rot.get(0).getAsDouble()),
+                (float) Math.toRadians(rot.get(1).getAsDouble()), (float) Math.toRadians(rot.get(2).getAsDouble()));
+        org.joml.Quaternionf want = new org.joml.Quaternionf().rotationXYZ((float) Math.toRadians(30), (float) Math.toRadians(225), 0);
+        assertTrue(Math.abs(Math.abs(q.dot(want)) - 1) < 1e-4, rot.toString());
+        // a view the model does not have gets the base alone
+        for (int i = 0; i < 3; i++) near(0.33, d.getAsJsonObject("ground").getAsJsonArray("scale"), i);
+    }
 }
