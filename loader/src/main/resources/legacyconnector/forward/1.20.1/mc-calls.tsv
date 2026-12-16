@@ -377,6 +377,9 @@ net/minecraft/world/item/Item	isCorrectToolForDrops	(Lnet/minecraft/world/level/
 net/minecraft/world/item/Item	canEquip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/Entity;)Z	MiddleCompat	canEquip
 net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap;	MiddleCompat	getAttributeModifiers
 net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap;@special	MiddleCompat	superAttributeModifiers
+# Forge 1.20.1 keyed the colour handler maps by registry delegate (Holder.Reference), 1.21.1 by the block/item: a holder-keyed view (field reads and accessors, Mixin1201.REKEYED_FIELDS)
+net/minecraft/client/color/block/BlockColors	$get$blockColors	()Ljava/util/Map;	ClientCompat	blockColorsByHolder	-
+net/minecraft/client/color/item/ItemColors	$get$itemColors	()Ljava/util/Map;	ClientCompat	itemColorsByHolder	-
 net/minecraft/client/color/item/ItemColors	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	MiddleCompat	hasAquaAffinity

@@ -1050,6 +1050,14 @@ final class Mixin1201 {
      * {@code mc-calls.tsv} has the field's {@code $get$name} / {@code $set$name} rows (the helpers any other 1.20.1 class's reads and writes of it use), the
      * accessor leaves the interface and its call sites go to those helpers ({@link #redirectRetypedAccessors}). Returns the accessors replaced.
      */
+    /**
+     * Fields whose erased type 1.21.1 kept while the type arguments changed: Forge 1.20.1 patched the colour handler maps to be keyed by registry delegates
+     * ({@code Map<Holder.Reference<Block>, BlockColor>}), NeoForge 1.21.1 keys them by the block or item. Their accessors go to the {@code $get$} row like a
+     * retyped field's (a holder-keyed view).
+     */
+    static final java.util.Set<String> REKEYED_FIELDS = java.util.Set.of("net/minecraft/client/color/block/BlockColors.blockColors",
+            "net/minecraft/client/color/item/ItemColors.itemColors");
+
     static int standInRetypedAccessors(ClassNode node, String target, Mc1201Hierarchy h, Mc1201Tables t, Stats st) {
         if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
         List<MethodNode> gone = new ArrayList<>();
@@ -1070,9 +1078,11 @@ final class Mixin1201 {
             boolean setter = args.length == 1 && Type.getReturnType(m.desc).getSort() == Type.VOID;
             String desc = setter ? args[0].getDescriptor() : args.length == 0 ? Type.getReturnType(m.desc).getDescriptor() : null;
             if (desc == null || desc.equals("J") || desc.equals("D")) continue;
-            // only a field 1.21.1 still has under this name with another type (a field it lacks entirely is not a retyping)
-            if (!Boolean.FALSE.equals(hasMember(target, field + ":" + desc, false, h, new java.util.HashSet<>()))
-                    || !Boolean.TRUE.equals(hasFieldNamed(target, field, h, new java.util.HashSet<>()))) continue;
+            // only a field 1.21.1 still has under this name with another type (a field it lacks entirely is not a retyping), or one whose type is the same
+            // class with other type arguments that Forge had patched (REKEYED_FIELDS)
+            boolean rekeyed = REKEYED_FIELDS.contains(target + "." + field);
+            if (!rekeyed && (!Boolean.FALSE.equals(hasMember(target, field + ":" + desc, false, h, new java.util.HashSet<>()))
+                    || !Boolean.TRUE.equals(hasFieldNamed(target, field, h, new java.util.HashSet<>())))) continue;
             Mc1201Tables.Call row = t.calls.get(target + (setter ? ".$set$" + field + "(" + desc + ")V" : ".$get$" + field + "()" + desc));
             if (row == null || row.helper().startsWith("=")) continue;
             String hdesc = row.helperDesc() != null ? row.helperDesc() : setter ? "(L" + target + ";" + desc + ")V" : "(L" + target + ";)" + desc;
