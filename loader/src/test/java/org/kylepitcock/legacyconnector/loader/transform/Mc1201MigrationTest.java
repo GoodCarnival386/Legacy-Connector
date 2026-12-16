@@ -229,6 +229,29 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(descriptor, helper.desc);
     }
 
+    /** BdLib (Scala): a recipe's getIngredients() is a trait forwarder, a super call of Recipe's default; the guard row must not make it loop. */
+    @Test
+    void interfaceSuperCallOfRecipeGetIngredientsStaysASuperCall() {
+        String recipe = "net/minecraft/world/item/crafting/Recipe";
+        String desc = "()Lnet/minecraft/core/NonNullList;";
+        ClassNode node = cls("test/ScalaRecipe", "java/lang/Object");
+        node.interfaces = new java.util.ArrayList<>(List.of(recipe));
+        MethodNode get = method(node, ACC_PUBLIC, "getIngredients", desc);
+        get.instructions.add(new VarInsnNode(ALOAD, 0));
+        get.instructions.add(new MethodInsnNode(INVOKESPECIAL, recipe, "getIngredients", desc, true));
+        get.instructions.add(new InsnNode(ARETURN));
+        ClassNode user = cls("test/RecipeScan", "java/lang/Object");
+        MethodNode scan = method(user, ACC_PUBLIC | ACC_STATIC, "scan", "(L" + recipe + ";)" + desc.substring(2));
+        scan.instructions.add(new VarInsnNode(ALOAD, 0));
+        scan.instructions.add(new MethodInsnNode(INVOKEINTERFACE, recipe, "getIngredients", desc, true));
+        scan.instructions.add(new InsnNode(ARETURN));
+
+        apply(node, user);
+
+        assertEquals(INVOKESPECIAL, find(get, recipe, "getIngredients").getOpcode(), "the super call is left alone");
+        assertEquals(INVOKESTATIC, find(scan, MIGRATE + "RecipeCompat", "ingredients").getOpcode(), "a virtual call is still guarded");
+    }
+
     @Test
     void superCallOfABridgedMethodIsMarkedSoItDoesNotLoopThroughTheBridge() {
         String block = "net/minecraft/world/level/block/Block";
