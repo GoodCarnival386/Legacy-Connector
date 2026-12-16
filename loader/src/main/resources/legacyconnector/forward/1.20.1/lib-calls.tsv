@@ -160,10 +160,13 @@ com/github/alexthe666/citadel/client/model/basic/BasicModelPart	render	(Lcom/moj
 com/illusivesoulworks/caelus/api/CaelusApi	getFlightAttribute	()Lnet/minecraft/world/entity/ai/attributes/Attribute;	CaelusCompat	flightAttribute	(Ljava/lang/Object;)Lnet/minecraft/world/entity/ai/attributes/Attribute;
 # BEGIN library bridges from the 1.21.1 API diff (Jade 15, JEI 19, Architectury 13; helpers JadeCompat/JeiCompat/ArchitecturyCompat)
 # Jade 15: providers are IComponentProvider<Accessor>; the block/entity provider interfaces are sub-interfaces of it
-snownee/jade/api/IWailaClientRegistration	registerBlockComponent	(Lsnownee/jade/api/IBlockComponentProvider;Ljava/lang/Class;)V	=	-	(Lsnownee/jade/api/IComponentProvider;Ljava/lang/Class;)V
-snownee/jade/api/IWailaClientRegistration	registerBlockIcon	(Lsnownee/jade/api/IBlockComponentProvider;Ljava/lang/Class;)V	=	-	(Lsnownee/jade/api/IComponentProvider;Ljava/lang/Class;)V
-snownee/jade/api/IWailaClientRegistration	registerEntityComponent	(Lsnownee/jade/api/IEntityComponentProvider;Ljava/lang/Class;)V	=	-	(Lsnownee/jade/api/IComponentProvider;Ljava/lang/Class;)V
-snownee/jade/api/IWailaClientRegistration	registerEntityIcon	(Lsnownee/jade/api/IEntityComponentProvider;Ljava/lang/Class;)V	=	-	(Lsnownee/jade/api/IComponentProvider;Ljava/lang/Class;)V
+# Jade 11 ran every provider registered under one uid for a class; Jade 15 refuses duplicates: JadeCompat merges them
+snownee/jade/api/IWailaClientRegistration	registerBlockComponent	(Lsnownee/jade/api/IBlockComponentProvider;Ljava/lang/Class;)V	JadeCompat	registerBlockComponent	-
+snownee/jade/api/IWailaClientRegistration	registerBlockIcon	(Lsnownee/jade/api/IBlockComponentProvider;Ljava/lang/Class;)V	JadeCompat	registerBlockIcon	-
+snownee/jade/api/IWailaClientRegistration	registerEntityComponent	(Lsnownee/jade/api/IEntityComponentProvider;Ljava/lang/Class;)V	JadeCompat	registerEntityComponent	-
+snownee/jade/api/IWailaClientRegistration	registerEntityIcon	(Lsnownee/jade/api/IEntityComponentProvider;Ljava/lang/Class;)V	JadeCompat	registerEntityIcon	-
+snownee/jade/api/IWailaCommonRegistration	registerBlockDataProvider	(Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V	JadeCompat	registerBlockDataProvider	-
+snownee/jade/api/IWailaCommonRegistration	registerEntityDataProvider	(Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V	JadeCompat	registerEntityDataProvider	-
 snownee/jade/api/ITooltip	getElementHelper	()Lsnownee/jade/api/ui/IElementHelper;	JadeCompat	elementHelper	-
 snownee/jade/api/ITooltip	remove	(Lnet/minecraft/resources/ResourceLocation;)V	JadeCompat	remove	-
 snownee/jade/api/ui/IElementHelper	text	(Lnet/minecraft/network/chat/Component;)Lsnownee/jade/api/ui/IElement;	=	-	(Lnet/minecraft/network/chat/Component;)Lsnownee/jade/api/ui/ITextElement;
