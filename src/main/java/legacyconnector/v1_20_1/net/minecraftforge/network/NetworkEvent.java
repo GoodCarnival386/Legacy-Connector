@@ -91,7 +91,13 @@ public class NetworkEvent extends Event {
         }
 
         public CompletableFuture<Void> enqueueWork(Runnable runnable) {
-            return delegate.enqueueWork(runnable);
+            if (!legacyconnector.v1_20_1.net.minecraftforge.network.simple.SimpleChannel.netTraceOn()) return delegate.enqueueWork(runnable);
+            String queuedOn = Thread.currentThread().getName();
+            return delegate.enqueueWork(() -> {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/NetTrace").info("work queued on {} runs on {}: {}", queuedOn, Thread.currentThread().getName(),
+                        runnable.getClass().getName());
+                runnable.run();
+            });
         }
 
         public <T> CompletableFuture<T> enqueueWork(Supplier<T> supplier) {
