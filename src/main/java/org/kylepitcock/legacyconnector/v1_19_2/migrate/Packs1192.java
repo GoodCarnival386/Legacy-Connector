@@ -16,6 +16,27 @@ public final class Packs1192 {
     public static boolean isPackMetadataSerializer(Object serializer) {
         return serializer == PackMetadataSection.TYPE;
     }
+    /**
+     * {@code manager.listResources(path, filter)}: 1.19.2 took a directory with a trailing slash ({@code "shaders/"}); 1.19.3 rejects it
+     * (MultiPackResourceManager.checkTrailingDirectoryPath), which failed a mod's reload listener and with it the whole resource reload.
+     */
+    public static java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.server.packs.resources.Resource> listResources(
+            net.minecraft.server.packs.resources.ResourceManager manager, String path, java.util.function.Predicate<net.minecraft.resources.ResourceLocation> filter) {
+        return manager.listResources(directory(path), filter);
+    }
+
+    /** {@code manager.listResourceStacks(path, filter)}, the same. */
+    public static java.util.Map<net.minecraft.resources.ResourceLocation, java.util.List<net.minecraft.server.packs.resources.Resource>> listResourceStacks(
+            net.minecraft.server.packs.resources.ResourceManager manager, String path, java.util.function.Predicate<net.minecraft.resources.ResourceLocation> filter) {
+        return manager.listResourceStacks(directory(path), filter);
+    }
+
+    /** A resource directory as 1.19.3+ takes it: without trailing slashes. */
+    public static String directory(String path) {
+        int end = path.length();
+        while (end > 0 && path.charAt(end - 1) == '/') end--;
+        return end == path.length() ? path : path.substring(0, end);
+    }
     // --- END ATM8 client gaps
 
     private Packs1192() {}

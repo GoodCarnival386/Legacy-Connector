@@ -1004,6 +1004,9 @@ net/minecraft/server/packs/repository/PackRepository	addPackFinder	(Lorg/kylepit
 net/minecraft/server/packs/repository/PackRepository	<init>	(Lnet/minecraft/server/packs/PackType;[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192	newRepository	-
 # DynamicFluidContainerModel's constructor: public in Forge 1.19.2, private in NeoForge 21.1 (same parameters)
 net/neoforged/neoforge/client/model/DynamicFluidContainerModel	<init>	(Lnet/minecraft/world/level/material/Fluid;ZZZ)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	newDynamicFluidContainerModel	-
+# listResources/listResourceStacks: 1.19.3 rejects a directory with a trailing slash, which 1.19.2 took
+net/minecraft/server/packs/resources/ResourceManager	listResources	(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192	listResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;
+net/minecraft/server/packs/resources/ResourceManager	listResourceStacks	(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192	listResourceStacks	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;
 # --- END ATM8 client gaps
 
 
