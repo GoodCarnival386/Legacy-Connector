@@ -166,7 +166,7 @@ net/minecraft/core/Holder	hackyErase	(Lnet/minecraft/core/Holder;)Lnet/minecraft
 net/neoforged/fml/loading/FMLPaths	getOrCreateGameRelativePath	(Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;	=pop	getOrCreateGameRelativePath	(Ljava/nio/file/Path;)Ljava/nio/file/Path;
 # advancements: the statics of 1.19.2 EntityPredicate.Composite (now ContextAwarePredicate, mc-classes.tsv) live on EntityPredicate since 1.20
 net/minecraft/advancements/critereon/ContextAwarePredicate	wrap	(Lnet/minecraft/advancements/critereon/EntityPredicate;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;	net/minecraft/advancements/critereon/EntityPredicate	wrap	-
-net/minecraft/advancements/critereon/ContextAwarePredicate	fromJson	(Lcom/google/gson/JsonObject;Ljava/lang/String;Lnet/minecraft/advancements/critereon/DeserializationContext;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;	net/minecraft/advancements/critereon/EntityPredicate	fromJson	-
+net/minecraft/advancements/critereon/ContextAwarePredicate	fromJson	(Lcom/google/gson/JsonObject;Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;	org/kylepitcock/legacyconnector/v1_20_1/migrate/CritCompat	entityFromJson	-
 # Forge 1.19.2 LivingSpawnEvent members (classes in mc-classes.tsv): getSpawnReason is getSpawnType, the level is a ServerLevelAccessor
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getSpawnReason	()Lnet/minecraft/world/entity/MobSpawnType;	=	getSpawnType	-
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getLevel	()Lnet/minecraft/world/level/LevelAccessor;	=	-	()Lnet/minecraft/world/level/ServerLevelAccessor;
@@ -189,6 +189,14 @@ net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Lnet
 net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
 
 # ====================================================================================================
+# 1.19.2 LanguageInfo getters (also com.mojang.bridge.game.Language, mapped to LanguageInfo): the record accessors
+net/minecraft/client/resources/language/LanguageInfo	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	languageName	-
+net/minecraft/client/resources/language/LanguageInfo	getRegion	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	languageRegion	-
+# com.mojang.bridge.game: PackType.bridgeType, GameVersion (now WorldVersion) members 1.21.1 lacks, Minecraft.getGame()
+net/minecraft/server/packs/PackType	$get$bridgeType	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	bridgeType	-
+net/minecraft/WorldVersion	getPackVersion	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	packVersion	-
+net/minecraft/WorldVersion	getReleaseTarget	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	releaseTarget	-
+net/minecraft/client/Minecraft	getGame	()Lorg/kylepitcock/legacyconnector/v1_19_2/client/Game1192;	org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	of	-
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
 # ====================================================================================================
@@ -368,6 +376,10 @@ net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepit
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	Materials1192	of
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Lnet/minecraft/world/item/DyeColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	Materials1192	of
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	of	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Ljava/util/function/Function;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	Materials1192	of
+# the private Properties(material, color function) constructor (opened by access transformers: script-defined block builders) is Properties.of(material, function)
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Ljava/util/function/Function;)V	Materials1192	of
+# ... and as the super constructor of a mod subclass of Properties: the private no-argument constructor (opened by the layer), then the material
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;Ljava/util/function/Function;)V@special	=args	;org/kylepitcock/legacyconnector/v1_19_2/migrate/Materials1192.superOf@0+1	()V
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	color	(Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	=	mapColor
 net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getMaterial	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	getMaterial
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	propertiesMaterial
@@ -1186,3 +1198,15 @@ net/minecraft/client/OptionInstance	<init>	(Ljava/lang/String;Ljava/util/functio
 net/minecraft/client/OptionInstance	createBoolean	(Ljava/lang/String;Ljava/util/function/Function;Z)Lnet/minecraft/client/OptionInstance;	org/kylepitcock/legacyconnector/v1_19_2/client/OptionTooltips1192	createBoolean	-
 net/minecraft/client/OptionInstance	createBoolean	(Ljava/lang/String;Ljava/util/function/Function;ZLjava/util/function/Consumer;)Lnet/minecraft/client/OptionInstance;	org/kylepitcock/legacyconnector/v1_19_2/client/OptionTooltips1192	createBoolean	-
 net/minecraft/client/OptionInstance	createBoolean	(Ljava/lang/String;Ljava/util/function/Function;Lnet/minecraft/client/OptionInstance$CaptionBasedToString;ZLjava/util/function/Consumer;)Lnet/minecraft/client/OptionInstance;	org/kylepitcock/legacyconnector/v1_19_2/client/OptionTooltips1192	createBoolean	-
+
+# --- ATM8 common gaps
+# 1.18.2 and 1.19.2: isValidBonemealTarget(BlockGetter, pos, state, isClient) (stage B jars pass this stage too)
+net/minecraft/world/level/block/BonemealableBlock	isValidBonemealTarget	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	isValidBonemealTarget	(Lnet/minecraft/world/level/block/BonemealableBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z
+# 1.19.2 callers of the entity getter with a plain consumer (it never stops)
+net/minecraft/world/level/entity/LevelEntityGetter	get	(Lnet/minecraft/world/level/entity/EntityTypeTest;Ljava/util/function/Consumer;)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.abortable@1	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/util/AbortableIterationConsumer;)V
+net/minecraft/world/level/entity/LevelEntityGetter	get	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Consumer;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.abortable@2	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)V
+# the entity-bound seeded sound takes a holder since 1.19.3 (the positional one still has a SoundEvent overload)
+net/minecraft/world/level/Level	playSeededSound	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FFJ)V	=args	0,1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.holder@2,3,4,5,6	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/Holder;Lnet/minecraft/sounds/SoundSource;FFJ)V
+# 1.20 light engine names
+net/minecraft/world/level/lighting/LightEventListener	enableLightSources	(Lnet/minecraft/world/level/ChunkPos;Z)V	=	setLightEnabled
+net/minecraft/world/level/chunk/LightChunkGetter	getChunkForLighting	(II)Lnet/minecraft/world/level/BlockGetter;	=	-	(II)Lnet/minecraft/world/level/chunk/LightChunk;

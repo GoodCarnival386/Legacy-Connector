@@ -1266,6 +1266,32 @@ public final class ForgeApi1201 {
         return event instanceof net.neoforged.bus.api.ICancellableEvent c && c.isCanceled();
     }
 
+    /** The cancel flag of a legacy event class that answers Forge's isCanceled/setCanceled itself (see {@link #legacyEventIsCanceled}). */
+    private static final java.util.Map<Object, Boolean> LEGACY_CANCELED = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * Forge's {@code Event.isCanceled()} for a mod event class whose own interface asks for it (an event contract shared by a library's loaders): the loader
+     * gives the class this method, because NeoForge's Event no longer has one. Its cancelable subclasses inherit it over ICancellableEvent's default, and the
+     * bus asks through that interface, so the flag is kept here (calling the interface back would come straight back to the class's method).
+     */
+    public static boolean legacyEventIsCanceled(Object event) {
+        return Boolean.TRUE.equals(LEGACY_CANCELED.get(event));
+    }
+
+    /** Forge's {@code Event.setCanceled(boolean)} for such a class: only a cancelable event takes it, as in Forge (which threw for any other). */
+    public static void legacyEventSetCanceled(Object event, boolean canceled) {
+        if (!(event instanceof net.neoforged.bus.api.ICancellableEvent)) {
+            throw new UnsupportedOperationException("Attempted to call Event#setCanceled() on a non-cancelable event of type: " + event.getClass().getCanonicalName());
+        }
+        if (canceled) LEGACY_CANCELED.put(event, Boolean.TRUE);
+        else LEGACY_CANCELED.remove(event);
+    }
+
+    /** Forge's {@code Event.isCancelable()} for such a class: an event annotated {@code @Cancelable} implements ICancellableEvent. */
+    public static boolean legacyEventIsCancelable(Object event) {
+        return event instanceof net.neoforged.bus.api.ICancellableEvent;
+    }
+
     private static final java.util.Map<Object, Object> RESULTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /**
