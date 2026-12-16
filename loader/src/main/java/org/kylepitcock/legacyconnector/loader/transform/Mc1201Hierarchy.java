@@ -565,6 +565,19 @@ public final class Mc1201Hierarchy {
         if (n == null) {
             if (mc().containsKey(owner) || owner.startsWith("java/")) return Origin.MINECRAFT;
             var library = NativeClasses1201.info(owner);
+            // a facade class of the layer (Forge's INBTSerializable that a mod's tank implements): the host side, like Minecraft's; only its supers can
+            // still name a mod class. Without this the answer was UNKNOWN and a call the mod's class inherits from a NeoForge class missed its rule
+            // (a tank component's writeToNBT(CompoundTag): NoSuchMethodError on the first save)
+            var layerClass = library == null && shim != null ? shim.get(owner) : null;
+            if (layerClass != null) {
+                Origin result = Origin.MINECRAFT;
+                for (String s : supers(owner)) {
+                    Origin o = declaredIn(s, name, desc, seen, libraries);
+                    if (o == Origin.MOD) return Origin.MOD;
+                    if (o == Origin.UNKNOWN) result = Origin.UNKNOWN;
+                }
+                return result;
+            }
             if (library == null) return Origin.UNKNOWN;
             // a native library class declares its 1.21.1 signatures: one it has is a real target, anything else is looked for further up
             if (libraries && library.methods().contains(name + desc)) return Origin.MOD;

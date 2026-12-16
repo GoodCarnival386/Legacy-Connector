@@ -473,6 +473,26 @@ class Forge1201ApiTest {
         assertEquals(Opcodes.INVOKESTATIC, firstCall(superCall).getOpcode());
     }
 
+    /**
+     * A tank component that also implements the layer's facade {@code INBTSerializable}: the facade class is the host side, so a call of Forge's
+     * {@code writeToNBT(CompoundTag)} through the component still reaches the tank rule (the facade left the answer UNKNOWN: NoSuchMethodError on save).
+     */
+    @Test
+    void anInheritedTankWriteThroughAClassWithAFacadeInterfaceReachesTheRule() {
+        String facade = "legacyconnector/v1_20_1/net/minecraftforge/common/util/INBTSerializable";
+        ClassNode comp = new ClassNode();
+        comp.name = "my/FacadeTank";
+        comp.superName = TANK;
+        comp.interfaces = new java.util.ArrayList<>(java.util.List.of(facade));
+        var shim = new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(new java.util.HashMap<>(java.util.Map.of(facade,
+                new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(facade, "java/lang/Object", java.util.List.of(), Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT))));
+        Mc1201Hierarchy h = new Mc1201Hierarchy().shim(shim).add(comp);
+        String write = "(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;";
+        ClassNode virtual = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "my/FacadeTank", "writeToNBT", write, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(virtual, java.util.Set.<String>of()::contains, (o, d) -> false, h.add(virtual)));
+        assertEquals("tankWrite", firstCall(virtual).name);
+    }
+
     /** JourneyMap compares {@code event.getPhase()} with HIGHEST in a listener subscribed at HIGHEST: there the phase is the annotation's priority. */
     @Test
     void getPhaseInASubscribedMethodIsItsOwnPriority() {
