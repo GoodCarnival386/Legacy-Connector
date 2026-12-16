@@ -66,6 +66,26 @@ public final class Gap1201 {
             String rest = comma < 0 ? "" : "," + targets.substring(comma + 1);
             targets = Files.readString(Path.of(targets.substring(1, comma < 0 ? targets.length() : comma))).replace("\r", "").replace('\n', ',') + rest;
         }
+        List<Path> mods = new ArrayList<>();
+        for (int i = 4; i < args.length; i++) {
+            if (args[i].startsWith("@")) { // "@file": one jar path per line (a pack of hundreds of jars does not fit the Windows command line)
+                for (String l : Files.readAllLines(Path.of(args[i].substring(1)))) if (!l.isBlank()) mods.add(Path.of(l.trim()));
+            } else mods.add(Path.of(args[i]));
+        }
+        surveyedMods = List.copyOf(mods);
+        // what the game has besides the targets, found by itself: its runtime libraries (FML, mergetool's Dist, NeoForge's libraries: -Dgap.runtimeClasspath,
+        // a list file the build writes) and the native mods installed beside the set (JEI, Jade...: their API is what the mods call)
+        List<String> present = new ArrayList<>();
+        String runtime = LoaderFlags.GAP_RUNTIME_CLASSPATH.get();
+        if (runtime != null && Files.isRegularFile(Path.of(runtime))) {
+            for (String l : Files.readAllLines(Path.of(runtime))) if (!l.isBlank() && l.trim().endsWith(".jar")) present.add(l.trim());
+        }
+        int runtimeJars = present.size();
+        for (Path n : nativeJarsBesideTheSet()) present.add(n.toString());
+        if (!present.isEmpty()) {
+            targets = targets + "," + String.join(",", present);
+            System.out.println("indexed as present: " + runtimeJars + " runtime librar(ies), " + (present.size() - runtimeJars) + " native mod jar(s) beside the set");
+        }
         nestedMode = 1;
         for (String j : targets.split(",")) if (!j.isBlank()) gap.index(Path.of(j.trim()), gap.target);
         // jar-in-jar libraries last: a mod carrying an old copy of a library must not shadow the library jar the pack installs
@@ -78,19 +98,12 @@ public final class Gap1201 {
         {
             List<Path> nativeMods = new ArrayList<>();
             for (String j : targets.split(",")) {
-                if (j.isBlank() || !j.trim().endsWith(".jar") || Path.of(j.trim()).getFileName().toString().startsWith("neoforge-")) continue;
+                if (j.isBlank() || !j.trim().endsWith(".jar") || Path.of(j.trim()).getFileName().toString().startsWith("neoforge-") || !isNeoForgeJar(Path.of(j.trim()))) continue;
                 nativeMods.add(Path.of(j.trim()));
             }
             org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeMods);
             targetNativeMods = List.copyOf(nativeMods);
         }
-        List<Path> mods = new ArrayList<>();
-        for (int i = 4; i < args.length; i++) {
-            if (args[i].startsWith("@")) { // "@file": one jar path per line (a pack of hundreds of jars does not fit the Windows command line)
-                for (String l : Files.readAllLines(Path.of(args[i].substring(1)))) if (!l.isBlank()) mods.add(Path.of(l.trim()));
-            } else mods.add(Path.of(args[i]));
-        }
-        surveyedMods = List.copyOf(mods);
         gap.run(mods, Path.of(args[3]));
     }
 
@@ -289,9 +302,9 @@ public final class Gap1201 {
     }
 
     /** Offline report of a translated run: the symbols the soft link replaced by stand-ins, per original jar (still unresolved references of the mod: kind "soft" in the detail file). */
-    private static final Map<String, Set<String>> SOFT = new TreeMap<>();
+    private static final Map<String, Set<String>> SOFT = java.util.Collections.synchronizedMap(new TreeMap<>());
     /** The part of {@link #SOFT} inside mixin handler bodies (soft-linked since issue 302) and the references still unresolved inside mixin classes, per original jar. */
-    private static final Map<String, Set<String>> SOFT_MIXIN = new TreeMap<>();
+    private static final Map<String, Set<String>> SOFT_MIXIN = java.util.Collections.synchronizedMap(new TreeMap<>());
     private static boolean isMixin(ClassNode n) {
         for (var list : java.util.List.of(n.invisibleAnnotations == null ? java.util.List.<org.objectweb.asm.tree.AnnotationNode>of() : n.invisibleAnnotations,
                 n.visibleAnnotations == null ? java.util.List.<org.objectweb.asm.tree.AnnotationNode>of() : n.visibleAnnotations))
@@ -366,19 +379,8 @@ public final class Gap1201 {
         String spec = LoaderFlags.GAP_NATIVE_MODS.get();
         String key = spec != null ? spec : "auto:" + targetNativeMods + surveyedMods.size();
         if (nativeModIds != null && key.equals(nativeModsSpec)) return nativeModIds.isEmpty() && spec == null ? null : nativeModIds;
-        List<Path> jars = new ArrayList<>();
-        if (spec != null) {
-            for (String part : spec.split(",")) if (!part.isBlank()) addJars(Path.of(part.trim()), jars);
-        } else {
-            jars.addAll(targetNativeMods);
-            Set<Path> parents = new java.util.LinkedHashSet<>();
-            for (Path m : surveyedMods) {
-                Path dir = m.toAbsolutePath().getParent();
-                if (dir != null && dir.getFileName() != null && VERSION_FOLDER.matcher(dir.getFileName().toString()).matches() && dir.getParent() != null) parents.add(dir.getParent());
-                if (isNeoForgeJar(m)) jars.add(m);
-            }
-            for (Path p : parents) addJars(p, jars);
-        }
+        List<Path> jars = new ArrayList<>(targetNativeMods);
+        jars.addAll(nativeJarsBesideTheSet());
         Set<String> ids = new TreeSet<>();
         for (Path j : jars) if (isNeoForgeJar(j)) ids.addAll(tomlModIds(j));
         ids.removeAll(Set.of("forge", "minecraft", "neoforge"));
@@ -386,6 +388,45 @@ public final class Gap1201 {
         nativeModsSpec = key;
         System.out.println("native 1.21.1 mods beside the set: " + ids.size() + (spec != null ? " (gap.nativeMods)" : ids.isEmpty() ? " (none found: every library of the table is assumed replaced)" : " (found beside the set)"));
         return ids.isEmpty() && spec == null ? null : nativeModIds;
+    }
+
+    /**
+     * The folder the natives sit in for a folder of legacy jars laid out like a game's mods folder: {@code mods/1.20.1/} -> {@code mods/};
+     * {@code X/mods-1.19.2/} -> {@code X/mods/} when it exists, else {@code X/}. Null for any other folder.
+     */
+    static Path nativeFolderOf(Path dir) {
+        if (dir == null || dir.getFileName() == null || dir.getParent() == null) return null;
+        String name = dir.getFileName().toString();
+        if (VERSION_FOLDER.matcher(name).matches()) return dir.getParent();
+        if (name.startsWith("mods-") && VERSION_FOLDER.matcher(name.substring(5)).matches()) {
+            Path mods = dir.getParent().resolve("mods");
+            return Files.isDirectory(mods) ? mods : dir.getParent();
+        }
+        return null;
+    }
+
+    /**
+     * The native 1.21.1 mod jars beside the surveyed set: {@code -Dgap.nativeMods} when given, otherwise the jars of the parent folder when the surveyed jars
+     * sit in a version folder ({@code mods/1.20.1/}, or {@code mods-1.19.2/} beside {@code mods/}: {@link #nativeFolderOf}) and native jars among the surveyed
+     * ones. Only jars with {@code neoforge.mods.toml}.
+     */
+    static List<Path> nativeJarsBesideTheSet() {
+        List<Path> jars = new ArrayList<>();
+        String spec = LoaderFlags.GAP_NATIVE_MODS.get();
+        if (spec != null) {
+            for (String part : spec.split(",")) if (!part.isBlank()) addJars(Path.of(part.trim()), jars);
+        } else {
+            Set<Path> parents = new java.util.LinkedHashSet<>();
+            for (Path m : surveyedMods) {
+                Path dir = m.toAbsolutePath().getParent();
+                Path natives = nativeFolderOf(dir);
+                if (natives != null) parents.add(natives);
+                if (isNeoForgeJar(m)) jars.add(m);
+            }
+            for (Path p : parents) addJars(p, jars);
+        }
+        jars.removeIf(j -> !isNeoForgeJar(j));
+        return jars;
     }
 
     private static void addJars(Path p, List<Path> jars) {
@@ -484,6 +525,12 @@ public final class Gap1201 {
             if (c.superName != null) c.superName = cls(c.superName);
             if (c.interfaces != null) for (int i = 0; i < c.interfaces.length; i++) c.interfaces[i] = cls(c.interfaces[i]);
         }
+        // package roots something present provides (Minecraft and NeoForge, the runtime libraries, native mods, the layer, the set's own jars): a reference
+        // into a root nothing provides calls a mod or library that is not in this set; in the game that code runs only when the mod is installed
+        Set<String> provided = new HashSet<>();
+        for (String c : target.keySet()) provided.add(root(c));
+        for (String c : own.keySet()) provided.add(root(c));
+        Map<String, Set<String>> absent = new TreeMap<>();
         PrintStream out = new PrintStream(Files.newOutputStream(report));
         // per jar detail (jar TAB kind TAB symbol), input of tools/compat/gap1201_rank.py
         PrintStream detail = new PrintStream(Files.newOutputStream(report.resolveSibling(report.getFileName() + ".detail.tsv")));
@@ -532,6 +579,20 @@ public final class Gap1201 {
                     default -> mf.add(sym);
                 }
             }
+            final String absentJar = jar;
+            for (Set<String> set : List.of(mc, mm, mf)) {
+                set.removeIf(sym -> {
+                    String r = absentRoot(sym, provided);
+                    if (r == null) return false;
+                    absent.computeIfAbsent(r, k -> new TreeSet<>()).add(absentJar);
+                    return true;
+                });
+            }
+            mixinSyms.removeIf(x -> {
+                String sym = x.substring(x.indexOf(' ') + 1);
+                int end = sym.indexOf("  ");   // "  <- mixin" or "  (stood in by the soft link)"
+                return absentRoot(end < 0 ? sym : sym.substring(0, end), provided) != null;
+            });
             long forgeApi = java.util.stream.Stream.of(mc, mm, mf).flatMap(Set::stream).filter(Gap1201::forgeSymbol).count();
             out.printf("%s: %d references, %d missing classes, %d missing methods, %d missing fields, %d unresolved Forge-API symbols%n", jar, refs, mc.size(), mm.size(), mf.size(), forgeApi);
             totalForge += forgeApi;
@@ -553,6 +614,10 @@ public final class Gap1201 {
         }
         out.printf("%nTOTAL unresolved Forge-API symbols: %d%nTOTAL unresolved symbols inside mixin classes: %d%n", totalForge, mixinTotal);
         System.out.println("TOTAL mixin-body unresolved: " + mixinTotal);
+        out.printf("%nNot counted: references into %d package root(s) of mods or libraries that are not in this set (the code runs only when they are installed)%n", absent.size());
+        ranked(out, "Optional, not in this set (package root, by number of jars)", absent);
+        System.out.println("not counted (mods or libraries not in this set): " + absent.size() + " package root(s), "
+                + absent.values().stream().mapToInt(Set::size).sum() + " jar x root reference(s); listed in the report");
         ranked(out, "Missing classes (by number of jars)", missingClasses);
         ranked(out, "Missing methods", missingMethods);
         ranked(out, "Missing fields", missingFields);
@@ -585,7 +650,7 @@ public final class Gap1201 {
      * -Dgap.translate=true: the jars go through the real Forge1201Transformer first (names, Minecraft migration), so the report shows what is left
      * after the layer. The facade classes of the Forge API (legacyconnector/v1_20_1) are not indexed here and count as present.
      */
-    private static final Map<Path, org.kylepitcock.legacyconnector.loader.LegacyVersion> SOURCES = new java.util.HashMap<>();
+    private static final Map<Path, org.kylepitcock.legacyconnector.loader.LegacyVersion> SOURCES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * The source version the game would give the jar (the inspector's {@code sourceVersion}: 1.19.2 for a Forge 43 jar), so a mixed set is translated as in
@@ -630,7 +695,35 @@ public final class Gap1201 {
         long older = SOURCES.values().stream().filter(java.util.Objects::nonNull).count();
         if (older > 0) System.out.println("source versions: " + older + " of " + mods.size() + " jar(s) run an older stage chain (" + new TreeSet<>(SOURCES.values().stream()
                 .filter(java.util.Objects::nonNull).map(Object::toString).toList()) + ")");
-        for (Path m : mods) {
+        // the jars translate in parallel, as in the game (the transformer is shared by its translation threads); results keep the jars' order
+        Integer asked = LoaderFlags.GAP_THREADS.getInt();
+        int threads = Math.max(1, asked != null && asked > 0 ? asked : Runtime.getRuntime().availableProcessors() / 2);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+            Thread th = new Thread(r, "gap-translate");
+            th.setDaemon(true);
+            return th;
+        });
+        List<java.util.concurrent.Future<Path>> pending = new ArrayList<>();
+        for (Path m : mods) pending.add(pool.submit(() -> translateOne(transformer, m, dir, peers)));
+        pool.shutdown();
+        for (var f : pending) {
+            try {
+                Path t = f.get();
+                if (t != null) out.add(t);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted", e);
+            } catch (java.util.concurrent.ExecutionException e) {
+                System.out.println("translation failed: " + e.getCause());
+            }
+        }
+        System.out.println("translated " + out.size() + " jar(s) on " + threads + " thread(s)");
+        return out;
+    }
+
+    /** One jar through the transformer and the translation audit: the translated jar, or null when it failed. */
+    private static Path translateOne(org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer transformer, Path m, Path dir,
+            java.util.Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) {
             Path t = dir.resolve(m.getFileName());
             try {
                 var lj = new org.kylepitcock.legacyconnector.loader.LegacyJar(m);
@@ -641,7 +734,6 @@ public final class Gap1201 {
                 if (!res.softMixinSymbols.isEmpty()) SOFT_MIXIN.computeIfAbsent(m.getFileName().toString(), k -> new TreeSet<>()).addAll(res.softMixinSymbols);
                 if (res.softLinked > 0) System.out.println("soft-linked " + res.softLinked + " symbol(s) in " + m.getFileName());
                 if (res.softLinked > 0 && LoaderFlags.GAP_SOFTLIST.on()) res.notes.stream().filter(n -> n.startsWith("Soft link: ") && n.length() > 40).forEach(n -> System.out.println("  " + m.getFileName() + " " + n));
-                out.add(t);
                 try {   // the translation audit (docs/wiki/Diagnostics.md): next to the translated jar, read by tools/compat/probe.py
                     var r = org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(m, t, auditLiveness(), AUDIT_ALLOWLIST, org.kylepitcock.legacyconnector.loader.transform.Audit1201.sourceOf(lj));
                     Files.writeString(dir.resolve(m.getFileName() + ".audit.json"), r.json().toString(), java.nio.charset.StandardCharsets.UTF_8);
@@ -650,15 +742,15 @@ public final class Gap1201 {
                 }
             } catch (RuntimeException | IOException e) {
                 System.out.println("translation failed for " + m.getFileName() + ": " + e);
+                return null;
             }
-        }
-        return out;
+        return t;
     }
 
     private static final org.kylepitcock.legacyconnector.loader.audit.AuditAllowlist AUDIT_ALLOWLIST = org.kylepitcock.legacyconnector.loader.audit.AuditAllowlist.load();
     private static org.kylepitcock.legacyconnector.loader.shim.ShimLiveness auditLive;
 
-    private static org.kylepitcock.legacyconnector.loader.shim.ShimLiveness auditLiveness() throws IOException {
+    private static synchronized org.kylepitcock.legacyconnector.loader.shim.ShimLiveness auditLiveness() throws IOException {
         if (auditLive == null) auditLive = org.kylepitcock.legacyconnector.loader.audit.LivenessSource.load(null, LoaderFlags.GAP_SHIM_INDEX.get()).get();
         return auditLive;
     }
@@ -676,6 +768,40 @@ public final class Gap1201 {
             sb.append(' ').append(e.getKey()).append(' ').append(d).append('/').append(o);
         }
         return sb.toString();
+    }
+
+    /** The package root of a class: its first three segments ({@code me/shedaniel/rei/}), or two for a shorter name. */
+    static String root(String cls) {
+        String[] p = cls.split("/");
+        if (p.length >= 4) return p[0] + "/" + p[1] + "/" + p[2] + "/";
+        if (p.length >= 2) return p[0] + "/" + p[1] + "/";
+        return cls;
+    }
+
+    /**
+     * The root of a mod or library that is not in this set when a missing symbol (a class, {@code owner.name(desc)} or {@code owner.name:desc}) names one,
+     * as its owner or in its descriptor; null when the symbol is a gap of something present. Java, Minecraft, NeoForge, the layer and the libraries the game
+     * always has are never absent.
+     */
+    static String absentRoot(String sym, Set<String> provided) {
+        java.util.List<String> classes = new ArrayList<>();
+        int paren = sym.indexOf('('), colon = sym.indexOf(':');
+        int cut = paren >= 0 ? paren : colon;
+        if (cut < 0) classes.add(sym);
+        else {
+            String head = sym.substring(0, cut);
+            int dot = head.lastIndexOf('.');
+            classes.add(dot < 0 ? head : head.substring(0, dot));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("L([^;<]+);").matcher(sym.substring(cut));
+            while (m.find()) classes.add(m.group(1));
+        }
+        for (String c : classes) {
+            if (c.startsWith("java/") || c.startsWith("jdk/") || c.startsWith("sun/") || c.startsWith("net/minecraft/") || c.startsWith("net/neoforged/")
+                    || c.startsWith("com/mojang/") || c.startsWith("org/kylepitcock/") || c.startsWith("legacyconnector/") || isLibrary(c)) continue;
+            String r = root(c);
+            if (!provided.contains(r)) return r;
+        }
+        return null;
     }
 
     private static void ranked(PrintStream out, String title, Map<String, Set<String>> map) {

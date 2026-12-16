@@ -88,4 +88,15 @@ class Gap1201NativeLibrariesTest {
         assertTrue(Gap1201.nativeReplaced(legacy));
         assertFalse(Gap1201.nativeReplaced(legacy2));
     }
+
+    @Test
+    void aModsDashVersionFolderTakesTheNativesOfItsSiblingModsFolder() throws IOException {
+        Path legacyDir = Files.createDirectories(dir.resolve("mods-1.19.2"));
+        Path mods = Files.createDirectories(dir.resolve("mods"));
+        assertTrue(mods.equals(Gap1201.nativeFolderOf(legacyDir)));
+        Path lone = Files.createDirectories(dir.resolve("x").resolve("mods-1.18.2"));
+        assertTrue(dir.resolve("x").equals(Gap1201.nativeFolderOf(lone)), "no sibling mods/: the parent folder");
+        assertTrue(Gap1201.nativeFolderOf(Files.createDirectories(dir.resolve("plain"))) == null);
+        assertTrue(dir.resolve("mods").equals(Gap1201.nativeFolderOf(Files.createDirectories(dir.resolve("mods").resolve("1.20.1")))));
+    }
 }
