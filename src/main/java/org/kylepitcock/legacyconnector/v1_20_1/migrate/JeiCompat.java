@@ -47,4 +47,74 @@ public final class JeiCompat {
             });
         }
     }
+
+    /**
+     * JEI 19's vanilla recipe types (crafting, smelting, stonecutting, smithing...) hold {@code RecipeHolder}s; a 1.20.1 plugin passes the recipes
+     * themselves, as JEI 15 took them, and JEI rejects the list ("RecipeType ... recipeClass ..."). Each recipe that is not a holder already becomes the
+     * holder of its id: the one the recipe manager knows it by (one identity map per call, not a scan per recipe), else the id the layer knows, else a
+     * stable id of its own (JEI uses the holder id as the recipe's uid; holders compare by id).
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static java.util.List<Object> holders(mezz.jei.api.recipe.RecipeType<?> type, java.util.Collection<?> recipes) {
+        java.util.List<Object> out = new java.util.ArrayList<>(recipes.size());
+        if (type.getRecipeClass() != net.minecraft.world.item.crafting.RecipeHolder.class) {
+            out.addAll(recipes);
+            return out;
+        }
+        java.util.Map<Object, net.minecraft.resources.ResourceLocation> known = null;
+        int n = 0;
+        for (Object o : recipes) {
+            if (o instanceof net.minecraft.world.item.crafting.RecipeHolder<?> || !(o instanceof net.minecraft.world.item.crafting.Recipe<?> r)) {
+                out.add(o);
+                continue;
+            }
+            if (known == null) known = managerIds();
+            net.minecraft.resources.ResourceLocation id = known.get(r);
+            if (id == null) id = RecipeCompat.getId(r);
+            if (id == null || RecipeCompat.isPlaceholder(id)) {
+                id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector",
+                        "jei/" + type.getUid().getNamespace() + "/" + type.getUid().getPath() + "/" + n++);
+            }
+            out.add(new net.minecraft.world.item.crafting.RecipeHolder(id, r));
+        }
+        return out;
+    }
+
+    private static java.util.Map<Object, net.minecraft.resources.ResourceLocation> managerIds() {
+        java.util.Map<Object, net.minecraft.resources.ResourceLocation> ids = new java.util.IdentityHashMap<>();
+        net.minecraft.world.item.crafting.RecipeManager manager = null;
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) manager = server.getRecipeManager();
+        else if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) manager = ClientRecipes.manager();
+        if (manager != null) for (var h : manager.getRecipes()) ids.put(h.value(), h.id());
+        return ids;
+    }
+
+    /** Client side only: the connection's recipe manager. */
+    private static final class ClientRecipes {
+        static net.minecraft.world.item.crafting.RecipeManager manager() {
+            var conn = net.minecraft.client.Minecraft.getInstance().getConnection();
+            return conn == null ? null : conn.getRecipeManager();
+        }
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void addRecipes(mezz.jei.api.registration.IRecipeRegistration registration, mezz.jei.api.recipe.RecipeType type, java.util.List recipes) {
+        registration.addRecipes(type, holders(type, recipes));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void addRecipes(mezz.jei.api.recipe.IRecipeManager manager, mezz.jei.api.recipe.RecipeType type, java.util.List recipes) {
+        manager.addRecipes(type, holders(type, recipes));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void hideRecipes(mezz.jei.api.recipe.IRecipeManager manager, mezz.jei.api.recipe.RecipeType type, java.util.Collection recipes) {
+        manager.hideRecipes(type, holders(type, recipes));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void unhideRecipes(mezz.jei.api.recipe.IRecipeManager manager, mezz.jei.api.recipe.RecipeType type, java.util.Collection recipes) {
+        manager.unhideRecipes(type, holders(type, recipes));
+    }
 }

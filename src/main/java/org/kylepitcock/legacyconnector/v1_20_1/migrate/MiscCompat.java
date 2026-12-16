@@ -399,12 +399,52 @@ public final class MiscCompat {
 
     public static MutableComponent fromJson(String json) {
         if (json == null || "null".equals(json.trim())) return null;
-        return Component.Serializer.fromJson(json, MigrateContext.provider());
+        JsonElement parsed;
+        try {
+            parsed = com.google.gson.JsonParser.parseString(json);
+        } catch (RuntimeException e) {
+            return Component.Serializer.fromJson(json, MigrateContext.provider());
+        }
+        return fromJson(parsed);
     }
 
     public static MutableComponent fromJson(JsonElement json) {
         if (json == null || json.isJsonNull()) return null;
-        return Component.Serializer.fromJson(json, MigrateContext.provider());
+        return Component.Serializer.fromJson(legacyText(json), MigrateContext.provider());
+    }
+
+    /**
+     * 1.20.1's {@code Component.Serializer} read any JSON primitive as literal text (a number or boolean at the top, in an array, as "text", in "extra");
+     * 1.21.1's codec takes strings only ("Not a string: 1"), so a book page or tooltip written with a bare number failed to load. Primitives become
+     * their string form there.
+     */
+    static JsonElement legacyText(JsonElement j) {
+        if (j.isJsonPrimitive() && !j.getAsJsonPrimitive().isString()) return new com.google.gson.JsonPrimitive(j.getAsString());
+        if (j.isJsonArray()) {
+            com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+            for (JsonElement e : j.getAsJsonArray()) out.add(legacyText(e));
+            return out;
+        }
+        if (j.isJsonObject()) {
+            com.google.gson.JsonObject in = j.getAsJsonObject();
+            if (!needsLegacyText(in)) return j;
+            com.google.gson.JsonObject o = in.deepCopy();
+            if (o.has("text")) o.add("text", legacyText(o.get("text")));
+            if (o.has("separator")) o.add("separator", legacyText(o.get("separator")));
+            if (o.has("extra") && o.get("extra").isJsonArray()) o.add("extra", legacyText(o.get("extra")));
+            return o;
+        }
+        return j;
+    }
+
+    private static boolean needsLegacyText(com.google.gson.JsonObject o) {
+        for (String k : new String[]{"text", "separator", "extra"}) {
+            JsonElement e = o.get(k);
+            if (e == null) continue;
+            if (e.isJsonPrimitive() && !e.getAsJsonPrimitive().isString()) return true;
+            if (e.isJsonArray() || e.isJsonObject()) return true;
+        }
+        return false;
     }
 
     /** The 1.20.1 wire form of a stack: present flag, item registry id, count, NBT. Independent of the registry access, so it works on any buffer. */

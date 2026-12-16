@@ -516,6 +516,14 @@ public final class RoundCompat {
     /** {@code new EnchantmentPredicate(enchantment, levels)}: a set of enchantments in 1.21.1. */
     public static net.minecraft.advancements.critereon.EnchantmentPredicate newEnchantmentPredicate(LegacyEnchantment enchantment,
             net.minecraft.advancements.critereon.MinMaxBounds.Ints levels) {
+        // by key, resolved where the predicate is used: a predicate built while no world exists (a static of the mod) held a holder of no live registry
+        net.minecraft.resources.ResourceLocation id = enchantment == null ? null : enchantment.wrappedId();
+        if (id == null && enchantment != null) id = LegacyEnchantments.idOf(enchantment);
+        if (id != null) {
+            return new net.minecraft.advancements.critereon.EnchantmentPredicate(java.util.Optional.of(new LiveKeyHolderSet<>(
+                    net.minecraft.core.registries.Registries.ENCHANTMENT,
+                    java.util.List.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, id)))), levels);
+        }
         return new net.minecraft.advancements.critereon.EnchantmentPredicate(
                 java.util.Optional.of(net.minecraft.core.HolderSet.direct(HolderCompat.holder(enchantment))), levels);
     }

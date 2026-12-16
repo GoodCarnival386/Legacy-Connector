@@ -75,7 +75,14 @@ public final class LoadGuard1201 {
             "net.neoforged.neoforge.event.AddReloadListenerEvent",
             "net.neoforged.neoforge.event.TagsUpdatedEvent",
             "net.neoforged.neoforge.event.server.ServerAboutToStartEvent",
-            "net.neoforged.neoforge.event.server.ServerStartingEvent");
+            "net.neoforged.neoforge.event.server.ServerStartingEvent",
+            // notification events posted from a packet handler that many listeners wait for (JEI starts on RecipesUpdatedEvent): NeoForge stops a
+            // dispatch at the first listener that throws, so one legacy listener failing on something the translation could not supply kept every
+            // later listener, JEI's included, from seeing the event (JEI never started; mods keeping the client recipe manager from it had none)
+            "net.neoforged.neoforge.client.event.RecipesUpdatedEvent",
+            "net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent$LoggingIn",
+            "net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent$LoggingOut",
+            "net.neoforged.neoforge.event.OnDatapackSyncEvent");
 
     /**
      * Wraps a game-bus listener of a translated mod's {@code @EventBusSubscriber} ({@link AutoSubscribers1201}); the original for any other mod. A failure
@@ -177,6 +184,10 @@ public final class LoadGuard1201 {
             } catch (Throwable t) {
                 if (event instanceof ContainedLegacyEvent) {
                     containedOnce(modId, event.getClass().getSimpleName(), t);
+                    return;
+                }
+                if (!(event instanceof IModBusEvent) && containedGameEvent(event.getClass())) {
+                    failGame(modId, event.getClass().getSimpleName(), t, true);
                     return;
                 }
                 if (!containLoadFailures || !(event instanceof IModBusEvent)) sneaky(t);

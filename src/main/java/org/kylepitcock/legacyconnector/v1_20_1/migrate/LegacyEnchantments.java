@@ -47,12 +47,14 @@ public final class LegacyEnchantments {
 
     /** The registry's size before a legacy listener has the registration under the layer's key, else -1. */
     public static int sizeIfFirst(net.neoforged.neoforge.registries.RegisterEvent event) {
-        return KEY.equals(event.getRegistryKey()) ? REGISTRY.size() : -1;
+        // either key: the two posts of this registry reach a listener in priority phases, so the vanilla-key one can come first (a NORMAL listener gets it
+        // before the layer-key event's NORMAL phase); whichever a listener registers in first is its registration, the other its repeat
+        return event.getRegistry() == REGISTRY ? REGISTRY.size() : -1;
     }
 
     /** After a legacy listener had the registration under the layer's key: one that added entries does not get the repeat. */
     public static void afterFirst(Object listener, net.neoforged.neoforge.registries.RegisterEvent event, int sizeBefore) {
-        if (sizeBefore >= 0 && KEY.equals(event.getRegistryKey()) && REGISTRY.size() > sizeBefore) REGISTERED_FIRST.add(listener);
+        if (sizeBefore >= 0 && event.getRegistry() == REGISTRY && REGISTRY.size() > sizeBefore) REGISTERED_FIRST.add(listener);
     }
 
     /**
@@ -60,7 +62,7 @@ public final class LegacyEnchantments {
      * registry, such as a library re-posting Forge's registry event, would register every entry twice: "Adding duplicate key").
      */
     public static boolean skipRepeat(Object listener, net.neoforged.neoforge.registries.RegisterEvent event) {
-        return event.getRegistry() == REGISTRY && Registries.ENCHANTMENT.equals(event.getRegistryKey()) && REGISTERED_FIRST.contains(listener);
+        return event.getRegistry() == REGISTRY && REGISTERED_FIRST.contains(listener);
     }
 
     /**

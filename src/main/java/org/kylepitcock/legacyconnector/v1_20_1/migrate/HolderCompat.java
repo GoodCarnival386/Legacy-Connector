@@ -335,12 +335,21 @@ public final class HolderCompat {
                             if (id != null && name.equals("get")) return LegacyEnchantments.lookupLegacy(id);
                             if (id != null && name.equals("getOptional")) return java.util.Optional.ofNullable(LegacyEnchantments.lookupLegacy(id));
                         }
-                        if (args == null && (name.equals("iterator") || name.equals("stream"))) {
+                        // Iterable's own forEach and spliterator also iterate: a default method reaches the handler and would hand out vanilla
+                        // Enchantments (a ClassCastException where the mod expects its legacy type)
+                        boolean iterate = args == null && (name.equals("iterator") || name.equals("stream") || name.equals("spliterator"))
+                                || args != null && args.length == 1 && name.equals("forEach") && args[0] instanceof java.util.function.Consumer;
+                        if (iterate) {
                             java.util.List<Object> all = new java.util.ArrayList<>();
                             for (ResourceLocation id : real.keySet()) {
                                 LegacyEnchantment e = LegacyEnchantments.lookupLegacy(id);
                                 if (e != null) all.add(e);
                             }
+                            if (name.equals("forEach")) {
+                                all.forEach((java.util.function.Consumer<Object>) args[0]);
+                                return null;
+                            }
+                            if (name.equals("spliterator")) return all.spliterator();
                             return name.equals("iterator") ? all.iterator() : all.stream();
                         }
                         if (args == null && name.equals("entrySet")) {
