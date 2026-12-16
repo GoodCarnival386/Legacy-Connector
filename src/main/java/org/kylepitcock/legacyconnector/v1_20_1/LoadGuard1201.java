@@ -70,6 +70,7 @@ public final class LoadGuard1201 {
      * handlers of several mods, a RegisterCommandsEvent handler). A translated mod's failure in one of these is contained and put on the mod.
      */
     static final java.util.Set<String> CONTAINED_GAME_EVENTS = java.util.Set.of(
+            "net.neoforged.neoforge.event.level.LevelEvent$Load",
             "net.neoforged.neoforge.event.LootTableLoadEvent",
             "net.neoforged.neoforge.event.RegisterCommandsEvent",
             "net.neoforged.neoforge.event.AddReloadListenerEvent",
