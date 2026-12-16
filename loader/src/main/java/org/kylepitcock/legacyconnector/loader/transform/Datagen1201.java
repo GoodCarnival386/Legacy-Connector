@@ -82,7 +82,7 @@ final class Datagen1201 {
 
     /** A class of a vanilla or NeoForge data generation package ({@link #DATAGEN_PREFIXES}). */
     static boolean datagenPrefix(String owner) {
-        if (plainFunctionType(owner)) return false;
+        if (plainFunctionType(owner) || runtimeJsonBuilder(owner)) return false;
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
         return false;
     }
@@ -94,6 +94,24 @@ final class Datagen1201 {
      */
     static boolean plainFunctionType(String owner) {
         return owner.startsWith("net/minecraft/data/models/blockstates/PropertyDispatch$") && owner.endsWith("Function");
+    }
+
+    /**
+     * Vanilla's model and block-state JSON builders ({@code net.minecraft.data.models.model}: {@code DelegatedModel}, {@code ModelTemplate(s)},
+     * {@code TextureMapping}, {@code ModelLocationUtils}; {@code net.minecraft.data.models.blockstates}: {@code MultiVariantGenerator}, {@code Variant},
+     * {@code PropertyDispatch}, {@code MultiPartGenerator}) are values that only build JSON; 1.21.1 still has them with the same members. Mods use them at
+     * run time to fill a resource pack they generate in memory: GTCEu builds every material block's and item's model and block state with them when the
+     * models reload (emptied as data generation, its pack stayed empty and thousands of blocks and items had no model). Using them is not data
+     * generation; a provider that builds JSON with them is still one by its own class.
+     */
+    static boolean runtimeJsonBuilder(String owner) {
+        return owner.startsWith("net/minecraft/data/models/model/") || owner.startsWith("net/minecraft/data/models/blockstates/");
+    }
+
+    /** The static JSON helpers of vanilla's model generators ({@code BlockModelGenerators.createSimpleBlock}): run-time usable like the builders above. */
+    private static boolean runtimeJsonHelper(MethodInsnNode call) {
+        return call.getOpcode() == Opcodes.INVOKESTATIC
+                && (call.owner.equals("net/minecraft/data/models/BlockModelGenerators") || call.owner.equals("net/minecraft/data/models/ItemModelGenerators"));
     }
 
     private static boolean datagenName(String owner) {
@@ -130,7 +148,7 @@ final class Datagen1201 {
         // the world generation "BlockStateProvider" (stateproviders) shares its name with the model data provider
         if (owner.startsWith("net/minecraft/world/level/levelgen/")) return false;
         if (DATAGEN_CLASSES.contains(owner)) return true;
-        if (plainFunctionType(owner)) return false;
+        if (plainFunctionType(owner) || runtimeJsonBuilder(owner)) return false;
         if (runtimeClassOfBuilder(owner)) return false;
         if (nameMatches(owner)) return !runtimeTypeOfABuilder(owner);
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
@@ -820,6 +838,7 @@ final class Datagen1201 {
             // Runtime initialization may query this mode before doing optional datagen bookkeeping.
             if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESTATIC
                     && DATAGEN_LOADER.equals(call.owner) && "isRunningDataGen".equals(call.name) && "()Z".equals(call.desc)) continue;
+            if (in instanceof MethodInsnNode helper && runtimeJsonHelper(helper)) continue;
             String owner = null;
             if (in instanceof MethodInsnNode mi) owner = mi.owner;
             else if (in instanceof FieldInsnNode fi) owner = fi.owner;

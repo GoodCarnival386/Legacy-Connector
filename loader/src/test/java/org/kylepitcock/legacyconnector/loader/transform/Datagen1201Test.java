@@ -66,6 +66,32 @@ class Datagen1201Test implements Opcodes {
         assertTrue(!Datagen1201.plainFunctionType("net/minecraft/data/models/blockstates/PropertyDispatch"));
     }
 
+    /**
+     * A run-time method that fills a generated resource pack with vanilla's JSON model builders (GTCEu's renderer {@code reinitModels}: a
+     * {@code DelegatedModel} per item, {@code BlockModelGenerators.createSimpleBlock} per block) keeps its body; a recipe builder still empties a method.
+     */
+    @Test
+    void aMethodBuildingModelJsonAtRunTimeIsKept() {
+        ClassNode renderer = cls("m/client/ItemRenderer", "java/lang/Object");
+        MethodNode reinit = new MethodNode(ACC_PUBLIC | ACC_STATIC, "reinitModels", "()V", null, null);
+        reinit.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "net/minecraft/data/models/model/DelegatedModel"));
+        reinit.instructions.add(new InsnNode(POP));
+        reinit.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/data/models/BlockModelGenerators", "createSimpleBlock",
+                "(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/data/models/blockstates/MultiVariantGenerator;", false));
+        reinit.instructions.add(new InsnNode(POP));
+        reinit.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/pack/DynamicPack", "addItemModel", "()V", false));
+        reinit.instructions.add(new InsnNode(RETURN));
+        renderer.methods.add(reinit);
+        MethodNode recipes = method(renderer, ACC_PUBLIC | ACC_STATIC, "recipes", "()V", "net/minecraft/data/recipes/ShapedRecipeBuilder", "shaped");
+
+        Datagen1201.apply(List.of(renderer));
+
+        assertEquals(6, reinit.instructions.size(), "kept");
+        assertEquals(1, recipes.instructions.size(), "a recipe builder is still data generation");
+        assertTrue(Datagen1201.runtimeJsonBuilder("net/minecraft/data/models/blockstates/Variant"));
+        assertTrue(!Datagen1201.runtimeJsonBuilder("net/minecraft/data/models/BlockModelGenerators"));
+    }
+
     @Test
     void providerClassBecomesShellKeepingStaticConstants() {
         ClassNode provider = cls("m/data/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
