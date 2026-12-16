@@ -291,7 +291,7 @@ public final class Forge1201Runtime {
             BlockCapability neo, Capability forge) {
         event.registerBlockEntity(neo, type, (be, side) -> {
             if (!(be instanceof ICapabilityProvider p)) return null;
-            return p.getCapability(forge, (net.minecraft.core.Direction) side).resolve().orElse(null);
+            return Caps1201.bridged(be, () -> p.getCapability(forge, (net.minecraft.core.Direction) side).resolve().orElse(null));
         });
     }
 
@@ -300,7 +300,7 @@ public final class Forge1201Runtime {
             net.neoforged.neoforge.capabilities.ItemCapability neo, Capability forge) {
         event.registerItem(neo, (stack, ctx) -> {
             ICapabilityProvider p = Caps1201.itemProvider((net.minecraft.world.item.ItemStack) stack);
-            return p == null ? null : p.getCapability(forge, null).resolve().orElse(null);
+            return p == null ? null : Caps1201.bridged(stack, () -> p.getCapability(forge, null).resolve().orElse(null));
         }, item);
     }
 
@@ -309,7 +309,7 @@ public final class Forge1201Runtime {
             EntityCapability neo, Capability forge) {
         event.registerEntity(neo, type, (entity, ctx) -> {
             if (!(entity instanceof ICapabilityProvider p)) return null;
-            return p.getCapability(forge, ctx instanceof net.minecraft.core.Direction d ? d : null).resolve().orElse(null);
+            return Caps1201.bridged(entity, () -> p.getCapability(forge, ctx instanceof net.minecraft.core.Direction d ? d : null).resolve().orElse(null));
         });
     }
 }

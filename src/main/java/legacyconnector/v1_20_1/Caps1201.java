@@ -107,6 +107,25 @@ public final class Caps1201 {
         return superGetCapability(recv, cap, null);
     }
 
+    /** Objects whose legacy capabilities a NeoForge provider of the layer is asking on this thread (see {@link #bridged}). */
+    private static final ThreadLocal<java.util.Set<Object>> BRIDGING = ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * The NeoForge capability providers the layer registers for legacy block entities, entities and items ask the object's Forge {@code getCapability}.
+     * An object whose class does not override it answers with {@link #objectGetCapability}, which ends by asking NeoForge, which asks the same provider
+     * again: the server overflowed its stack ticking such an entity (a mob of a pack mod looked up an item handler). While a provider asks an object, the
+     * object's own body does not ask NeoForge again (its attached providers still answer), and a nested ask for the same object answers nothing.
+     */
+    public static <T> T bridged(Object object, java.util.function.Supplier<T> ask) {
+        java.util.Set<Object> busy = BRIDGING.get();
+        if (!busy.add(object)) return null;
+        try {
+            return ask.get();
+        } finally {
+            busy.remove(object);
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T> LazyOptional<T> nativeGet(Object recv, Capability<T> cap, Direction side, boolean askNeoForge) {
         List<ICapabilityProvider> attached = attached(recv);
@@ -118,7 +137,7 @@ public final class Caps1201 {
                 if (lo.isPresent()) return lo;
             }
         }
-        if (!askNeoForge) return LazyOptional.empty();
+        if (!askNeoForge || BRIDGING.get().contains(recv)) return LazyOptional.empty();
         Object instance = null;
         if (recv instanceof BlockEntity be && cap.mcc$block != null && be.getLevel() != null) {
             BlockCapability c = cap.mcc$block;
