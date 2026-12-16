@@ -196,12 +196,44 @@ public final class GapCompat {
     }
 
     /**
-     * {@code BaseContainerBlockEntity.setCustomName(Component)}: the name is only readable in 1.21.1 ({@code getCustomName}); it is set the way an item stack's
-     * components are applied to the block entity (the {@code custom_name} component).
+     * {@code BaseContainerBlockEntity.setCustomName(Component)}: the name is only readable in 1.21.1 ({@code getCustomName}); it is written to the (private)
+     * field. Applying a {@code custom_name} component instead also applied the absent lock and container components: the lock was reset and every item of the
+     * container was cleared (copyInto of the empty contents). Without the field the name goes in as a component, with the container's own items alongside.
      */
     public static void setCustomName(net.minecraft.world.level.block.entity.BaseContainerBlockEntity container, net.minecraft.network.chat.Component name) {
-        var map = net.minecraft.core.component.DataComponentMap.builder().set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name).build();
+        if (CONTAINER_NAME != null) {
+            try {
+                CONTAINER_NAME.set(container, name);
+                return;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // falls through
+            }
+        }
+        java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>(container.getContainerSize());
+        for (int i = 0; i < container.getContainerSize(); i++) items.add(container.getItem(i));
+        var map = net.minecraft.core.component.DataComponentMap.builder().set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name)
+                .set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(items)).build();
         container.applyComponents(map, net.minecraft.core.component.DataComponentPatch.EMPTY);
+    }
+
+    /**
+     * The 1.19.2 {@code setCustomName(Component)} of a mod container that answers its own interface with it (a name-setter API of the mod implemented by
+     * Minecraft's method in 1.19.2): mc-defaults.tsv adds it to concrete subclasses that do not declare it.
+     */
+    public static void containerSetCustomName(Object container, net.minecraft.network.chat.Component name) {
+        setCustomName((net.minecraft.world.level.block.entity.BaseContainerBlockEntity) container, name);
+    }
+
+    private static final java.lang.reflect.Field CONTAINER_NAME = containerNameField();
+
+    private static java.lang.reflect.Field containerNameField() {
+        try {
+            java.lang.reflect.Field f = net.minecraft.world.level.block.entity.BaseContainerBlockEntity.class.getDeclaredField("name");
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     /** {@code AreaEffectCloud.setPotion(Potion)}: the cloud holds potion contents now. */
