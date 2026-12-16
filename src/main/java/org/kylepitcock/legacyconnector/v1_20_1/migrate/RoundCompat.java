@@ -184,7 +184,13 @@ public final class RoundCompat {
 
     /** {@code StrictNBTIngredient.of(ItemStack)}: the item and all of its data (the NBT of 1.20.1 is the custom data component here). */
     public static net.minecraft.world.item.crafting.Ingredient strictIngredient(ItemStack stack) {
-        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, stack);
+        // the stack's own components (what Forge's tag was), not the item's defaults: the ingredient rebuilds its stack from the item plus these, so it
+        // matches the same stacks, and an item default no codec writes (max_damage 0) stays out of the recipe JSON
+        net.minecraft.core.component.DataComponentMap.Builder own = net.minecraft.core.component.DataComponentMap.builder();
+        for (var e : stack.getComponentsPatch().entrySet()) {
+            if (e.getValue().isPresent()) own.set((net.minecraft.core.component.DataComponentType<Object>) e.getKey(), e.getValue().get());
+        }
+        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, own.build(), stack.getItem());
     }
 
     /** Argument producer for {@code super(stack)} in a subclass of the strict NBT ingredient: the custom part of {@link #strictIngredient}. */

@@ -1546,4 +1546,30 @@ public final class MiscCompat {
         properties.component(net.minecraft.core.component.DataComponents.DAMAGE, null);
         return properties.stacksTo(1);
     }
+
+    /** {@code Item.Properties.defaultDurability(max)}: only when the properties have no durability yet ({@link #durability} for 0). */
+    public static net.minecraft.world.item.Item.Properties defaultDurability(net.minecraft.world.item.Item.Properties properties, int max) {
+        if (hasDurability(properties)) return properties;
+        return durability(properties, max);
+    }
+
+    private static java.lang.reflect.Field propertiesComponents;
+
+    /** The properties already carry a maximum damage (Forge's {@code maxDamage != 0}); read from their private component builder. */
+    static boolean hasDurability(net.minecraft.world.item.Item.Properties properties) {
+        try {
+            java.lang.reflect.Field f = propertiesComponents;
+            if (f == null) {
+                f = net.minecraft.world.item.Item.Properties.class.getDeclaredField("components");
+                f.setAccessible(true);
+                propertiesComponents = f;
+            }
+            Object builder = f.get(properties);
+            if (builder == null) return false;
+            Integer max = ((net.minecraft.core.component.DataComponentMap.Builder) builder).build().get(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+            return max != null && max > 0;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
 }

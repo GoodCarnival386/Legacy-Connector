@@ -105,4 +105,45 @@ class ScanGaps1201Test {
                 net.minecraft.client.resources.model.ModelBakery.class, java.util.function.BiFunction.class, net.minecraft.resources.ResourceLocation.class);
         assertEquals(LegacyModelBakerImpl.class, c.getDeclaringClass());
     }
+
+    @Test
+    void wrappedVanillaEnchantmentsHaveTheir1201Category() {
+        assertEquals(LegacyEnchantmentCategory.DIGGER, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("efficiency")));
+        assertEquals(LegacyEnchantmentCategory.ARMOR_FEET, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("feather_falling")));
+        assertEquals(LegacyEnchantmentCategory.BREAKABLE, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("mending")));
+        assertEquals(LegacyEnchantmentCategory.BREAKABLE, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("density")));
+        assertNotNull(LegacyEnchantment.ofId(net.minecraft.resources.ResourceLocation.withDefaultNamespace("sharpness")).category);
+    }
+
+    @Test
+    void defaultDurabilityKeepsADurabilityAlreadySet() throws Exception {
+        assertEquals(500, components(MiscCompat.defaultDurability(new Item.Properties().durability(500), 30)).get(DataComponents.MAX_DAMAGE));
+        assertEquals(30, components(MiscCompat.defaultDurability(new Item.Properties(), 30)).get(DataComponents.MAX_DAMAGE));
+        assertFalse(components(MiscCompat.defaultDurability(new Item.Properties(), 0)).has(DataComponents.MAX_DAMAGE));
+    }
+
+    @Test
+    void aStrictIngredientCarriesOnlyTheStacksOwnComponents() {
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("x"));
+        var ingredient = RoundCompat.strictIngredient(sword);
+        assertTrue(ingredient.test(sword.copy()));
+        assertFalse(ingredient.test(new ItemStack(Items.DIAMOND_SWORD)));
+        var custom = (net.neoforged.neoforge.common.crafting.DataComponentIngredient) ingredient.getCustomIngredient();
+        assertTrue(custom.components().asPatch().get(DataComponents.MAX_DAMAGE) == null);
+    }
+
+    @Test
+    void recipeResultsAlsoAnswerThe1201Keys() {
+        var recipe = com.google.gson.JsonParser.parseString(
+                "{\"type\":\"minecraft:crafting_shaped\",\"result\":{\"id\":\"minecraft:stick\",\"count\":2,"
+                        + "\"components\":{\"minecraft:custom_data\":{\"a\":1}}}}").getAsJsonObject();
+        var files = new java.util.HashMap<net.minecraft.resources.ResourceLocation, com.google.gson.JsonElement>();
+        files.put(net.minecraft.resources.ResourceLocation.withDefaultNamespace("r"), recipe);
+        RecipeCompat.addLegacyResultKeys(files);
+        var result = recipe.getAsJsonObject("result");
+        assertEquals("minecraft:stick", result.get("item").getAsString());
+        assertEquals("minecraft:stick", result.get("id").getAsString());
+        assertEquals(1, result.getAsJsonObject("nbt").get("a").getAsInt());
+    }
 }

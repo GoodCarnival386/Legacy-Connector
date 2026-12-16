@@ -348,7 +348,7 @@ public class SimpleChannel {
     }
 
     /** {@code -Dlegacyconnector.netTrace=ns1,ns2} (or {@code *}): logs each send, receipt and handling of these channels' messages with the thread. */
-    static final java.util.Set<String> NET_TRACE = java.util.Set.of(System.getProperty("legacyconnector.netTrace", "").split(",")).stream()
+    static final java.util.Set<String> NET_TRACE = java.util.Set.of(java.util.Objects.requireNonNullElse(org.kylepitcock.legacyconnector.core.flags.Flags.NET_TRACE.get(), "").split(",")).stream()
             .filter(x -> !x.isBlank()).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     // ---- Forge's API --------------------------------------------------------------------------------------------------------

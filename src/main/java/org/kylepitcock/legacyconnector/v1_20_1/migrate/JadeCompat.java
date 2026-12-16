@@ -221,4 +221,16 @@ public final class JadeCompat {
     public static ITooltip boxTooltip(snownee.jade.api.ui.IBoxElement box) {
         return box == null ? null : box.getTooltip();
     }
+
+    /**
+     * Jade 11's {@code new SimpleToolHandler(name, blockTag, tools...)}: Jade 15 builds it with {@code create(uid, tools)} and tells the effective
+     * tool from the tools themselves ({@code isCorrectToolForDrops}). The uid is the name in the registering mod's namespace (a name with a namespace
+     * keeps it). LOSS: the block tag, which Jade 11 tested first, is not consulted.
+     */
+    public static snownee.jade.addon.harvest.SimpleToolHandler newSimpleToolHandler(String name,
+            net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> blocks, net.minecraft.world.item.Item... tools) {
+        net.minecraft.resources.ResourceLocation uid = name.indexOf(':') >= 0 ? net.minecraft.resources.ResourceLocation.parse(name)
+                : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace(), name);
+        return snownee.jade.addon.harvest.SimpleToolHandler.create(uid, java.util.List.of(tools));
+    }
 }

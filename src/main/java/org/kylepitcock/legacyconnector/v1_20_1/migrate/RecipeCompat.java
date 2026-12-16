@@ -544,6 +544,32 @@ public final class RecipeCompat {
         return out;
     }
 
+    /** Hosted 1.20.1 mods are present (only they read recipe files in 1.20.1's shape). */
+    public static boolean legacyReadersPresent() {
+        return !org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty();
+    }
+
+    /**
+     * Every recipe file's object result {@code {id, count, components}} also gets 1.20.1's keys: {@code item} (the id) and {@code nbt} (the custom data),
+     * for 1.20.1 readers of the file (a recipe framework that loads recipes itself, pack tools reading outputs). The 1.21.1 keys stay; its codecs ignore
+     * the added ones. Lists of results ({@code results: [...]}) get the same.
+     */
+    public static void addLegacyResultKeys(java.util.Map<net.minecraft.resources.ResourceLocation, com.google.gson.JsonElement> files) {
+        if (files == null) return;
+        for (com.google.gson.JsonElement file : files.values()) {
+            if (!(file instanceof com.google.gson.JsonObject recipe)) continue;
+            aliasResult(recipe.get("result"));
+            if (recipe.get("results") instanceof com.google.gson.JsonArray results) for (com.google.gson.JsonElement r : results) aliasResult(r);
+        }
+    }
+
+    static void aliasResult(com.google.gson.JsonElement result) {
+        if (!(result instanceof com.google.gson.JsonObject stack) || stack.has("item") || !(stack.get("id") instanceof com.google.gson.JsonPrimitive id)) return;
+        stack.add("item", id);
+        if (!stack.has("nbt") && stack.get("components") instanceof com.google.gson.JsonObject c && c.get("minecraft:custom_data") != null)
+            stack.add("nbt", c.get("minecraft:custom_data"));
+    }
+
     private static com.google.gson.JsonObject legacyStack(com.google.gson.JsonObject stack) {
         if (!stack.has("id") || stack.has("item")) return stack;
         com.google.gson.JsonObject out = new com.google.gson.JsonObject();
