@@ -57,6 +57,9 @@ public class Template {
         if (endPos.getX() < 1 || endPos.getY() < 1 || endPos.getZ() < 1) return;
         BlockPos end = startPos.add(endPos).add(-1, -1, -1);
         blocks.clear();
+        // vanilla's order, which placement follows: full blocks, then blocks with tile entities, then the rest (torches, plants: what needs support)
+        List<BlockInfo> withTiles = new ArrayList<>();
+        List<BlockInfo> partial = new ArrayList<>();
         for (BlockPos.MutableBlockPos p : BlockPos.getAllInBoxMutable(startPos, end)) {
             BlockPos rel = p.subtract(startPos);
             IBlockState state = worldIn.getBlockState(p);
@@ -72,8 +75,12 @@ public class Template {
             var modern = worldIn.mcc$access() == null ? null : worldIn.mcc$access().getBlockState(new net.minecraft.core.BlockPos(p.getX(), p.getY(), p.getZ()));
             BlockInfo info = new BlockInfo(rel, state, tag);
             info.mcc$modern = modern;
-            blocks.add(info);
+            if (tag != null) withTiles.add(info);
+            else if (!state.isFullBlock() && !state.isFullCube()) partial.add(info);
+            else blocks.add(info);
         }
+        blocks.addAll(withTiles);
+        blocks.addAll(partial);
         size = endPos;
         entities.clear();
         if (takeEntities) takeEntitiesFromWorld(worldIn, startPos, end.add(1, 1, 1));

@@ -537,8 +537,82 @@ public abstract class EntityLivingBase extends Entity {
         if (h != null) h.mcc$superAiStep();
     }
 
-    /** EntityLiving runs the AI here; the base does nothing (players). */
+    /**
+     * The AI step (a mob's tasks, navigation and controls; a player's arm swing and head turn), as 1.12's onLivingUpdate ran it where the
+     * entity's movement is decided here. A mod whose onLivingUpdate leaves out the super call runs it itself. The modern serverAiStep.
+     */
     protected void updateEntityActionState() {
+        LivingEntity l = mcc$living();
+        if (l != null && l.isEffectiveAi()) mcc$modernStep("serverAiStep");
+    }
+
+    /** Phantom: the block position frost walking last ran at (the modern lastPos; mods running their own walking enchantments use it). */
+    @Deprecated
+    private legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos prevBlockpos;
+
+    private static java.lang.reflect.Field lastPosField;
+
+    private static java.lang.reflect.Field lastPos() {
+        if (lastPosField == null) {
+            try {
+                var f = LivingEntity.class.getDeclaredField("lastPos");
+                f.setAccessible(true);
+                lastPosField = f;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
+        return lastPosField;
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos mcc$get$prevBlockpos(EntityLivingBase e) {
+        LivingEntity l = e.mcc$living();
+        var f = lastPos();
+        try {
+            var p = l == null || f == null ? null : (net.minecraft.core.BlockPos) f.get(l);
+            return p == null ? null : new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(p.getX(), p.getY(), p.getZ());
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            return null;
+        }
+    }
+
+    public static void mcc$set$prevBlockpos(EntityLivingBase e, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos value) {
+        LivingEntity l = e.mcc$living();
+        var f = lastPos();
+        try {
+            if (l != null && f != null) f.set(l, value == null ? null : new net.minecraft.core.BlockPos(value.getX(), value.getY(), value.getZ()));
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            // the modern position stays
+        }
+    }
+
+    private static final java.util.Map<String, java.util.Optional<java.lang.reflect.Method>> MODERN_STEPS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Runs one of the modern living entity's own protected update steps (its override included: a mob's, a player's). Nothing without a
+     * modern entity. Unchecked failures of the step are passed on, as the legacy call would have thrown them.
+     */
+    private void mcc$modernStep(String name) {
+        LivingEntity l = mcc$living();
+        if (l == null) return;
+        var method = MODERN_STEPS.computeIfAbsent(name, n -> {
+            try {
+                var found = LivingEntity.class.getDeclaredMethod(n);
+                found.setAccessible(true);
+                return java.util.Optional.of(found);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return java.util.Optional.empty();
+            }
+        }).orElse(null);
+        if (method == null) return;
+        try {
+            method.invoke(l);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+        } catch (IllegalAccessException e) {
+            // not reachable after setAccessible
+        }
     }
 
     public boolean attackEntityFrom(DamageSource source, float amount) {
@@ -754,7 +828,9 @@ public abstract class EntityLivingBase extends Entity {
         collideWithEntity(other);
     }
 
+    /** Pushes and is pushed by the entities it overlaps (the modern pushEntities: same cramming rule, same push). */
     protected void collideWithNearbyEntities() {
+        mcc$modernStep("pushEntities");
     }
 
     @Override
@@ -1034,7 +1110,9 @@ public abstract class EntityLivingBase extends Entity {
         if (l != null) l.swing(mcc$hand(hand), true);
     }
 
+    /** Advances the arm swing animation (the modern updateSwingTime: swing time, swinging flag, attack anim). */
     protected void updateArmSwingProgress() {
+        mcc$modernStep("updateSwingTime");
     }
 
     public void renderBrokenItemStack(ItemStack stack) {

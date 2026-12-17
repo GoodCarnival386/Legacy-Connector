@@ -1371,7 +1371,36 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return level == null ? 0 : level.getSkyDarken();
     }
 
+    /**
+     * Sets how much the sky is darkened. As in 1.12.2 the level works it out again every tick from the time and weather, so a mod's value lasts
+     * until then (mods set it each tick or each frame, e.g. for a darkness effect).
+     */
     public void setSkylightSubtracted(int value) {
+        Level live = mcc$liveLevel();
+        var f = skyDarkenField();
+        if (live == null || f == null) return;
+        try {
+            f.setInt(live, value);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // the level's own value stays
+        }
+    }
+
+    private static volatile java.util.Optional<java.lang.reflect.Field> skyDarken;
+
+    private static java.lang.reflect.Field skyDarkenField() {
+        var known = skyDarken;
+        if (known == null) {
+            try {
+                var f = Level.class.getDeclaredField("skyDarken");
+                f.setAccessible(true);
+                known = java.util.Optional.of(f);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                known = java.util.Optional.empty();
+            }
+            skyDarken = known;
+        }
+        return known.orElse(null);
     }
 
     public int calculateSkylightSubtracted(float partialTicks) {
@@ -1805,12 +1834,41 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Whether any mod added a world listener (until then joining entities are not reported). */
     public static volatile boolean mcc$anyListener;
 
-    /** Modern entities tick themselves; legacy code asking for an update gets nothing extra. */
     public void updateEntity(Entity entity) {
+        updateEntityWithOptionalForce(entity, true);
     }
 
+    /**
+     * One tick of an entity, as vanilla 1.12.2 ran it: old position kept, tick counted, then {@code updateRidden} or {@code onUpdate}. Only for
+     * entities the level does not tick itself (a mod's preview or display entity, one it never spawned): an entity of the level is ticked by
+     * the level, and a second tick here would run it twice. Not from a generator thread.
+     */
     public void updateEntityWithOptionalForce(Entity entity, boolean forceUpdate) {
+        if (entity == null) return;
+        var modern = entity.mcc$entity;
+        Level live = mcc$liveLevel();
+        if (modern != null && live != null && live.getEntity(modern.getId()) == modern) return;
+        if (live instanceof ServerLevel s && !s.getServer().isSameThread()) return;
+        if (!forceUpdate && live != null) {
+            int x = net.minecraft.util.Mth.floor(Entity.mcc$get$posX(entity)), z = net.minecraft.util.Mth.floor(Entity.mcc$get$posZ(entity));
+            if (!live.hasChunksAt(x - 32, z - 32, x + 32, z + 32)) return;
+        }
+        Entity.mcc$set$lastTickPosX(entity, Entity.mcc$get$posX(entity));
+        Entity.mcc$set$lastTickPosY(entity, Entity.mcc$get$posY(entity));
+        Entity.mcc$set$lastTickPosZ(entity, Entity.mcc$get$posZ(entity));
+        Entity.mcc$set$prevRotationYaw(entity, Entity.mcc$get$rotationYaw(entity));
+        Entity.mcc$set$prevRotationPitch(entity, Entity.mcc$get$rotationPitch(entity));
+        Entity.mcc$set$ticksExisted(entity, Entity.mcc$get$ticksExisted(entity) + 1);
+        try {
+            if (entity.isRiding()) entity.updateRidden();
+            else entity.onUpdate();
+        } catch (RuntimeException | LinkageError e) {
+            if (UPDATE_FAILURES.add(entity.getClass().getName())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities")
+                    .warn("Forced update of {} failed: {}", entity.getClass().getName(), e.toString());
+        }
     }
+
+    private static final java.util.Set<String> UPDATE_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public void updateEntities() {
     }

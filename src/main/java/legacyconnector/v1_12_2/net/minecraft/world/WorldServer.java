@@ -134,7 +134,10 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
         return worldTeleporter;
     }
 
+    /** Keeps the dimension ticking its entities although no player is in it (vanilla 1.12.2: the empty-world countdown starts over). */
     public void resetUpdateEntityTick() {
+        ServerLevel s = server();
+        if (s != null && mcc$liveLevel() != null) s.resetEmptyTime();
     }
 
     public BlockPos getSpawnCoordinate() {
