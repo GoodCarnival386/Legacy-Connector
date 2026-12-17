@@ -97,7 +97,9 @@ class Client1192HelpersTest {
     private static void check(String helper, String desc, String[] row) throws Exception {
         int dot = helper.lastIndexOf('.');
         assertTrue(helper.startsWith(MIG), "full helper class name: " + helper);
-        Class<?> owner = Class.forName(helper.substring(0, dot).replace('/', '.'));
+        // loaded, not initialized: a helper class whose static fields need the game bootstrapped (the creative tab stand-in) would fail the
+        // registries of every later test in this JVM
+        Class<?> owner = Class.forName(helper.substring(0, dot).replace('/', '.'), false, Client1192HelpersTest.class.getClassLoader());
         String name = helper.substring(dot + 1);
         for (var m : owner.getDeclaredMethods()) {
             if (m.getName().equals(name) && Type.getMethodDescriptor(m).equals(desc)) {

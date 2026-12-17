@@ -902,7 +902,8 @@ public final class Gap1201 {
     private static List<Path> translated(List<Path> mods) throws IOException {
         String keep = LoaderFlags.GAP_TRANSLATED_DIR.get();
         Path dir = keep != null ? Files.createDirectories(Path.of(keep)) : Files.createTempDirectory("gap1201-");
-        var transformer = new org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer(shimIndex());
+        var shim = shimIndex();
+        var transformer = new org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer(shim);
         List<Path> out = new ArrayList<>();
         // the classes of all the jars: a mod class that extends a library class of another jar is judged with that class's supertypes and methods
         var peerSet = new org.kylepitcock.legacyconnector.loader.transform.PeerClasses();
@@ -945,7 +946,9 @@ public final class Gap1201 {
         long older = SOURCES.values().stream().filter(java.util.Objects::nonNull).count();
         if (older > 0) System.out.println("source versions: " + older + " of " + mods.size() + " jar(s) run an older stage chain (" + new TreeSet<>(SOURCES.values().stream()
                 .filter(java.util.Objects::nonNull).map(Object::toString).toList()) + ")");
-        // the jars translate in parallel, as in the game (the transformer is shared by its translation threads); results keep the jars' order
+        // the jars translate in parallel, as in the game, and like the game (LegacyJarTransformer) with a transformer of their own: a transformer holds the
+        // jar it translates (its stage chain and SRG table, its classes and mod ids), so one shared by the threads gave a 1.19.2 jar the tables of a 1.18.2
+        // or 1.20.1 jar translating beside it, left its SRG names unrenamed and made the report change from run to run; results keep the jars' order
         Integer asked = LoaderFlags.GAP_THREADS.getInt();
         int threads = Math.max(1, asked != null && asked > 0 ? asked : Runtime.getRuntime().availableProcessors() / 2);
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
@@ -954,7 +957,7 @@ public final class Gap1201 {
             return th;
         });
         List<java.util.concurrent.Future<Path>> pending = new ArrayList<>();
-        for (Path m : mods) pending.add(pool.submit(() -> translateOne(transformer, m, dir, peers)));
+        for (Path m : mods) pending.add(pool.submit(() -> translateOne(new org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer(shim), m, dir, peers)));
         pool.shutdown();
         for (var f : pending) {
             try {

@@ -164,6 +164,8 @@ public final class Forge1201Transformer {
         for (String s : hierarchy.supers(owner)) if (!noCapabilityAbove(hierarchy, shim, s, desc, seen)) return false;
         return true;
     }
+    // The fields below describe the jar being translated: an instance translates one jar at a time and is never shared by threads translating at once
+    // (LegacyJarTransformer makes one per jar; so does the gap survey).
     /** SRG to Mojang names of the jar being translated: the 1.20.1 table, under it the older table of a jar that starts earlier in the chain. */
     private Map<String, String> srg;
     private final Map<String, String> classRenames;
