@@ -164,6 +164,8 @@ public final class Forge1201Transformer {
         for (String s : hierarchy.supers(owner)) if (!noCapabilityAbove(hierarchy, shim, s, desc, seen)) return false;
         return true;
     }
+    // The fields below describe the jar being translated: an instance translates one jar at a time and is never shared by threads translating at once
+    // (LegacyJarTransformer makes one per jar; so does the gap survey).
     /** SRG to Mojang names of the jar being translated: the 1.20.1 table, under it the older table of a jar that starts earlier in the chain. */
     private Map<String, String> srg;
     private final Map<String, String> classRenames;
@@ -1124,6 +1126,8 @@ public final class Forge1201Transformer {
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
             viaCalls += PackPaths1201.apply(node);
             viaCalls += GuardedLookups1201.apply(node);
+            // "forge".equals(id.getNamespace()): Forge 1.20.1's ids and registries are NeoForge's under neoforge
+            viaCalls += ForgeNamespace1201.apply(node);
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
             // Replace the removed SkinTextureCallback API before the generic soft-link pass.

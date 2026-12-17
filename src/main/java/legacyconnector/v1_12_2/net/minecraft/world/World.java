@@ -1314,12 +1314,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int getLightFor(EnumSkyBlock type, BlockPos pos) {
-        if (level == null || acc() instanceof net.minecraft.server.level.WorldGenRegion) return type.defaultLightValue;
+        // a kind added through EnumHelper.addSkyBlock is not stored: 1.12.2's chunks answered its default level
+        if (level == null || acc() instanceof net.minecraft.server.level.WorldGenRegion || !type.mcc$stored()) return type.defaultLightValue;
         return level.getBrightness(type.mcc$modern(), modern(pos));
     }
 
     public int getLightFromNeighborsFor(EnumSkyBlock type, BlockPos pos) {
-        if (level == null || acc() instanceof net.minecraft.server.level.WorldGenRegion) return type.defaultLightValue;
+        if (level == null || acc() instanceof net.minecraft.server.level.WorldGenRegion || !type.mcc$stored()) return type.defaultLightValue;
         var p = modern(pos);
         int best = level.getBrightness(type.mcc$modern(), p);
         if (mcc$state(p).useShapeForLightOcclusion()) {
@@ -1336,11 +1337,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         for (IWorldEventListener l : mcc$listeners()) l.notifyLightSet(pos);
     }
 
+    /** Re-checks the light at a block (mods call it after a block or tile entity changes the light it gives): the modern light engine's check. */
     public boolean checkLight(BlockPos pos) {
-        return true;
+        return checkLightFor(EnumSkyBlock.BLOCK, pos);
     }
 
     public boolean checkLightFor(EnumSkyBlock type, BlockPos pos) {
+        if (pos == null || acc() == null) return false;
+        var p = modern(pos);
+        if (outsideRegion(p)) return false;
+        LevelAccessor a = acc();
+        // the modern engine checks both light kinds of a block at once
+        if (a instanceof Level live) org.kylepitcock.legacyconnector.core.network.LightRecheck.check(live, p);
+        else if (a.getLightEngine() != null) a.getLightEngine().checkBlock(p);
         return true;
     }
 
@@ -1370,7 +1379,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return level == null ? 0 : level.getSkyDarken();
     }
 
+    /** Until the level works it out again next tick, as 1.12's did. */
     public void setSkylightSubtracted(int value) {
+        org.kylepitcock.legacyconnector.core.SkyDarken.set(level, value);
     }
 
     public int calculateSkylightSubtracted(float partialTicks) {
@@ -1702,6 +1713,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      */
     public boolean spawnEntity(Entity entity) {
         if (entity == null || acc() == null) return false;
+        if (shifted()) {
+            // a shifted deep pass keeps ores only and does not shift entity positions: a structure generator run again there would add a second
+            // copy of each mob it places, 32 or 64 blocks above its building (as the 1.7.10 world does)
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
+            return false;
+        }
         var modern = modernOf(entity);
         if (modern == null) {
             modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.hostEntity(this, entity);
@@ -1798,11 +1815,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Whether any mod added a world listener (until then joining entities are not reported). */
     public static volatile boolean mcc$anyListener;
 
-    /** Modern entities tick themselves; legacy code asking for an update gets nothing extra. */
+    /** One tick of the entity now (vanilla: updateEntityWithOptionalForce(entity, true)); see {@link org.kylepitcock.legacyconnector.core.EntityUpdates}. */
     public void updateEntity(Entity entity) {
+        updateEntityWithOptionalForce(entity, true);
     }
 
     public void updateEntityWithOptionalForce(Entity entity, boolean forceUpdate) {
+        if (entity != null) org.kylepitcock.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, forceUpdate);
     }
 
     public void updateEntities() {

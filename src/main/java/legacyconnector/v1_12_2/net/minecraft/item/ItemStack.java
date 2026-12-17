@@ -551,9 +551,16 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 && areItemStackShareTagsEqual(a, b);
     }
 
-    /** Whether the capability data of two stacks match (Forge); stacks here carry none apart from their tag. */
+    /**
+     * Whether the capability data of two stacks match (Forge): equal when both stacks' serializable capabilities save the same data, or
+     * neither has any.
+     */
     public boolean areCapsCompatible(ItemStack other) {
-        return true;
+        var mine = mcc$capabilities() instanceof legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher d ? d : null;
+        var theirs = other != null && other.mcc$capabilities() instanceof legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher d
+                ? d : null;
+        if (mine == null) return theirs == null || theirs.areCompatible(null);
+        return mine.areCompatible(theirs);
     }
 
     /** The modern player behind a legacy entity, when it is one in creative mode. */
