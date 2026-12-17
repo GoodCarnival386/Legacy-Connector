@@ -59,6 +59,17 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return legacyconnector.v1_12_2.net.minecraft.client.resources.LanguageManager.mcc$INSTANCE;
     }
 
+    /** Phantom: the toast overlay, as {@link #getToastGui()} gives it. */
+    @Deprecated
+    private legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast toastGui;
+
+    public static legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast mcc$get$toastGui(Minecraft mc) {
+        return mc.getToastGui();
+    }
+
+    public static void mcc$set$toastGui(Minecraft mc, legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast value) {
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast getToastGui() {
         return legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast.mcc$INSTANCE;
     }

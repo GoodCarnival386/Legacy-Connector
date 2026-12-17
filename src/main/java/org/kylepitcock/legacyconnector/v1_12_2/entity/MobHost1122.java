@@ -1154,6 +1154,35 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return super.isInvulnerableTo(source) || HostForwards1122.invulnerable(legacy, source);
     }
 
+    @Override
+    public boolean isAttackable() {
+        Boolean answer = HostForwards1122.attackable(legacy);
+        return answer != null ? answer : super.isAttackable();
+    }
+
+    @Override
+    public boolean ignoreExplosion(net.minecraft.world.level.Explosion explosion) {
+        Boolean answer = HostForwards1122.immuneToExplosions(legacy);
+        return answer != null ? answer : super.ignoreExplosion(explosion);
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        Boolean answer = HostForwards1122.dropsLoot(legacy);
+        return answer != null ? answer : super.shouldDropLoot();
+    }
+
+    @Override
+    public boolean isAffectedByPotions() {
+        Boolean answer = HostForwards1122.hitByPotions(legacy);
+        return answer != null ? answer : super.isAffectedByPotions();
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!HostForwards1122.pushesEntities(legacy)) super.pushEntities();
+    }
+
     // ------------------------------------------------------------------ Entity hooks the modern movement code reaches
 
     /** 1.12 {@code canTriggerWalking}: false means no step sounds, trampling or step events. */

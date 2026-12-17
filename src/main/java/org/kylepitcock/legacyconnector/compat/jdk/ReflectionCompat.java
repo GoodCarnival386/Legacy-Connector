@@ -558,6 +558,7 @@ public final class ReflectionCompat {
             EnumFieldCompat.setInt(field, target, value);
             return;
         }
+        if (setVirtual(field, target, value)) return;
         try {
             field.setInt(target, value);
         } catch (IllegalAccessException e) {
@@ -600,6 +601,7 @@ public final class ReflectionCompat {
             org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
             return;
         }
+        if (setVirtual(field, target, value)) return;
         try {
             field.setBoolean(target, value);
         } catch (IllegalAccessException e) {
@@ -612,6 +614,7 @@ public final class ReflectionCompat {
             org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
             return;
         }
+        if (setVirtual(field, target, value)) return;
         try {
             field.setLong(target, value);
         } catch (IllegalAccessException e) {
@@ -625,6 +628,7 @@ public final class ReflectionCompat {
             org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
             return;
         }
+        if (setVirtual(field, target, value)) return;
         try {
             field.setFloat(target, value);
         } catch (IllegalAccessException e) {
@@ -638,6 +642,7 @@ public final class ReflectionCompat {
             org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
             return;
         }
+        if (setVirtual(field, target, value)) return;
         try {
             field.setDouble(target, value);
         } catch (IllegalAccessException e) {
@@ -755,6 +760,17 @@ public final class ReflectionCompat {
             return found;
         })[write ? 1 : 0];
         return m;
+    }
+
+    /**
+     * A primitive write to a field the shim only mimics (a {@code mcc$set$} accessor stands for it, as for {@link #set}): goes to the accessor,
+     * so {@code setInt} reaches the modern state the same way {@code set} does. False for a plain field.
+     */
+    private static boolean setVirtual(Field field, Object target, Object value) {
+        java.lang.reflect.Method setter = virtualAccessor(field, true);
+        if (setter == null) return false;
+        invokeVirtual(setter, field, target, value);
+        return true;
     }
 
     private static Object invokeVirtual(java.lang.reflect.Method accessor, Field field, Object target, Object... value) {

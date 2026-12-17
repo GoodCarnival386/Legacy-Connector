@@ -92,19 +92,23 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
     public boolean vehicleFloating;
     @Deprecated
     public int vehicleFloatingTickCount;
+    /** Phantom field: 1.12's chat spam counter (mods reset it so their own chat messages are not kicked). */
+    @Deprecated
+    public int chatSpamThresholdCount;
 
-    private static final java.util.Map<String, java.lang.reflect.Field> MODERN_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
+    // Optional, so a field this game version lacks is looked up once, not on every read
+    private static final java.util.Map<String, java.util.Optional<java.lang.reflect.Field>> MODERN_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static java.lang.reflect.Field modernField(String name) {
         return MODERN_FIELDS.computeIfAbsent(name, n -> {
             try {
                 java.lang.reflect.Field f = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField(n);
                 f.setAccessible(true);
-                return f;
+                return java.util.Optional.of(f);
             } catch (ReflectiveOperationException | RuntimeException e) {
-                return null;
+                return java.util.Optional.empty();
             }
-        });
+        }).orElse(null);
     }
 
     private Object modernGet(String name, Object fallback) {
@@ -149,6 +153,15 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
 
     public static void mcc$set$vehicleFloatingTickCount(NetHandlerPlayServer h, int value) {
         h.modernSet("aboveGroundVehicleTickCount", value);
+    }
+
+    /** The chat spam counter (kicked above 200; each message adds 20 and it drops by one a tick). */
+    public static int mcc$get$chatSpamThresholdCount(NetHandlerPlayServer h) {
+        return (Integer) h.modernGet("chatSpamTickCount", 0);
+    }
+
+    public static void mcc$set$chatSpamThresholdCount(NetHandlerPlayServer h, int value) {
+        h.modernSet("chatSpamTickCount", value);
     }
 
     /** The manager a mod passed in (fake players' handlers), else none. */

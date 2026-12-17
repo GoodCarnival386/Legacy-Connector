@@ -135,6 +135,11 @@ public final class Legacy1122BlockCore {
     private final boolean expDrop;
     private final boolean weakPower;
     private final boolean strongPower;
+    private final boolean landingEffects;
+    private final boolean runningEffects;
+    private final boolean neighborChange;
+    private final boolean weakChanges;
+    private final boolean beaconColor;
     private int failures;
     /** Set while legacy code computes a shape or breaking speed: the shim's defaults ask the modern block again, which must not recurse. */
     private static final ThreadLocal<boolean[]> IN_LEGACY_SHAPE = ThreadLocal.withInitial(() -> new boolean[1]);
@@ -209,6 +214,11 @@ public final class Legacy1122BlockCore {
         this.redstoneConnect = overrides(legacy, "canConnectRedstone", S, A, P, EnumFacing.class);
         this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
         this.customRotate = overrides(legacy, "rotateBlock", W, P, EnumFacing.class);
+        this.landingEffects = overrides(legacy, "addLandingEffects", S, legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class, P, S, EntityLivingBase.class, int.class);
+        this.runningEffects = overrides(legacy, "addRunningEffects", S, W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
+        this.neighborChange = overrides(legacy, "onNeighborChange", A, P, P);
+        this.weakChanges = overrides(legacy, "getWeakChanges", A, P);
+        this.beaconColor = overrides(legacy, "getBeaconColorMultiplier", S, W, P, P);
         this.rainFill = overrides(legacy, "fillWithRain", W, P);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", W, P);
         this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
@@ -253,6 +263,83 @@ public final class Legacy1122BlockCore {
     @HostOverride
     public String getDescriptionId() {
         return legacy.getUnlocalizedName() + ".name";
+    }
+
+    /** Forge's {@code addLandingEffects}: the block's own particles where an entity lands; true replaces the vanilla dust. */
+    @HostOverride
+    public boolean addLandingEffects(BlockState state, ServerLevel level, BlockPos pos, BlockState entityState, LivingEntity entity, int particles) {
+        if (landingEffects) {
+            try {
+                if (world(level) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer ws
+                        && legacy.addLandingEffects(state(state, level, pos), ws, pos(pos), state(entityState),
+                                entity(entity) instanceof EntityLivingBase l ? l : null, particles)) return true;
+            } catch (RuntimeException | LinkageError e) {
+                failure("addLandingEffects", e);
+            }
+        }
+        return host.mcc$super$addLandingEffects(state, level, pos, entityState, entity, particles);
+    }
+
+    /** Forge's {@code addRunningEffects}: the block's own particles under a running entity; true replaces the vanilla ones. */
+    @HostOverride
+    public boolean addRunningEffects(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (runningEffects) {
+            try {
+                if (legacy.addRunningEffects(state(state, level, pos), world(level), pos(pos), entity(entity))) return true;
+            } catch (RuntimeException | LinkageError e) {
+                failure("addRunningEffects", e);
+            }
+        }
+        return host.mcc$super$addRunningEffects(state, level, pos, entity);
+    }
+
+    /** Forge's {@code onNeighborChange}: a neighbour's tile entity changed (comparator output, inventories next to the block). */
+    @HostOverride
+    public void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
+        if (neighborChange) {
+            try {
+                legacy.onNeighborChange(WorldBridge1122.access(level), pos(pos), pos(neighbor));
+                return;
+            } catch (RuntimeException | LinkageError e) {
+                failure("onNeighborChange", e);
+            }
+        }
+        host.mcc$super$onNeighborChange(state, level, pos, neighbor);
+    }
+
+    /** Forge's {@code getWeakChanges}: whether the block hears {@link #onNeighborChange} through a solid block next to it. */
+    @HostOverride
+    public boolean getWeakChanges(BlockState state, LevelReader level, BlockPos pos) {
+        if (weakChanges) {
+            try {
+                return legacy.getWeakChanges(WorldBridge1122.access(level), pos(pos));
+            } catch (RuntimeException | LinkageError e) {
+                failure("getWeakChanges", e);
+            }
+        }
+        return host.mcc$super$getWeakChanges(state, level, pos);
+    }
+
+    /** Forge's {@code getBeaconColorMultiplier}: the colour a beacon beam takes through the block (1.12: RGB floats, 1.21: an ARGB int). */
+    @HostOverride
+    public Integer getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
+        if (beaconColor && level instanceof Level l) {
+            try {
+                float[] rgb = legacy.getBeaconColorMultiplier(state(state, l, pos), world(l), pos(pos), pos(beaconPos));
+                if (rgb != null && rgb.length >= 3) return mcc$argb(rgb);
+            } catch (RuntimeException | LinkageError e) {
+                failure("getBeaconColorMultiplier", e);
+            }
+        }
+        return host.mcc$super$getBeaconColorMultiplier(state, level, pos, beaconPos);
+    }
+
+    /** 1.12's beam colour (red, green, blue from 0 to 1) as the opaque ARGB colour 1.21 mixes. */
+    public static int mcc$argb(float[] rgb) {
+        int r = Math.round(Math.max(0F, Math.min(1F, rgb[0])) * 255F);
+        int g = Math.round(Math.max(0F, Math.min(1F, rgb[1])) * 255F);
+        int b = Math.round(Math.max(0F, Math.min(1F, rgb[2])) * 255F);
+        return 0xFF000000 | r << 16 | g << 8 | b;
     }
 
     // ------------------------------------------------------------------ helpers
