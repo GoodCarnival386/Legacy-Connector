@@ -2830,12 +2830,9 @@ public class World implements IBlockAccess {
         scheduleBlockUpdate(x, y, z, block, delay);
     }
 
-    /** Runs one tick of the entity now (the modern level's own entity tick, on the server thread). */
+    /** Runs one tick of the entity now (1.7.10: updateEntityWithOptionalForce(entity, true)). */
     public void updateEntity(Entity entity) {
-        if (entity == null || entity.mcc$entity == null || entity.mcc$entity.isRemoved()) return;
-        if (!(mcc$liveLevel() instanceof ServerLevel level) || entity.mcc$entity.level() != level || !level.getServer().isSameThread()) return;
-        if (entity.mcc$entity.isPassenger()) return; // ridden entities tick with their vehicle
-        level.guardEntityTick(level::tickNonPassenger, entity.mcc$entity);
+        updateEntityWithOptionalForce(entity, true);
     }
 
     /** Tile entities added in bulk (a chunk's, after a move): each joins the world at its position. */
@@ -3177,7 +3174,9 @@ public class World implements IBlockAccess {
         return level.addFreshEntity(bolt);
     }
 
+    /** One tick of the entity now; see {@link org.kylepitcock.legacyconnector.core.EntityUpdates}. */
     public void updateEntityWithOptionalForce(Entity entity, boolean force) {
+        if (entity != null) org.kylepitcock.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, force);
     }
 
     public void updateAllPlayersSleepingFlag() {
