@@ -970,7 +970,8 @@ public final class LegacyJarTransformer {
         if (LegacyMixinConfigs.handles(version) && jar.hasMods()) {
             jar.mixinConfigResources.clear();
             java.util.Set<String> droppedMixins = new java.util.HashSet<>();
-            result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map));
+            result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map,
+                    id -> presentMods.contains(id.toLowerCase(java.util.Locale.ROOT))));
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);
         }
