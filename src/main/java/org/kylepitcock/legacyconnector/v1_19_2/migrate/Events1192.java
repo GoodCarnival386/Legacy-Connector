@@ -16,6 +16,12 @@ public final class Events1192 {
     private Events1192() {
     }
 
+    /** {@code PlayLevelSoundEvent.getSound()}: the sound itself; 1.20.5 hands its holder (null stays null: a cancelled or emptied sound). */
+    public static net.minecraft.sounds.SoundEvent sound(net.neoforged.neoforge.event.PlayLevelSoundEvent event) {
+        var holder = event.getSound();
+        return holder == null ? null : holder.value();
+    }
+
     /** {@code CheckSpawn.isSpawner()}: the spawn comes from a spawner block or minecart. */
     public static boolean isSpawner(MobSpawnEvent.PositionCheck event) {
         return event.getSpawner() != null;

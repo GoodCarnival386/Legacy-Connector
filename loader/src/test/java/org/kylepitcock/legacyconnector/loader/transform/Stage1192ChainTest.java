@@ -52,6 +52,20 @@ class Stage1192ChainTest {
         }
     }
 
+    /** Third ATM8 batch: renames of 1.19.2 members and calls whose shape changed, as the 1.19.2 chain sees them. */
+    @Test
+    void thirdBatchRowsReachA1192Jar() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.19.2");
+        assertEquals("DAMAGE_OTHER", t.members.get("net/minecraft/world/level/pathfinder/BlockPathTypes.DAMAGE_CACTUS:Lnet/minecraft/world/level/pathfinder/BlockPathTypes;"));
+        assertEquals("DANGER_OTHER", t.members.get("net/minecraft/world/level/pathfinder/BlockPathTypes.DANGER_CACTUS:Lnet/minecraft/world/level/pathfinder/BlockPathTypes;"));
+        assertEquals("getTarget", t.members.get("net/minecraft/world/entity/item/ItemEntity.getOwner()Ljava/util/UUID;"), "the owner who may pick the item up");
+        for (String key : List.of("net/neoforged/neoforge/event/level/ChunkEvent$Load.<init>(Lnet/minecraft/world/level/chunk/ChunkAccess;)V",
+                "net/neoforged/neoforge/event/PlayLevelSoundEvent$AtEntity.getSound()Lnet/minecraft/sounds/SoundEvent;",
+                "net/neoforged/neoforge/client/event/ContainerScreenEvent$Render$Background.<init>(Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;Lcom/mojang/blaze3d/vertex/PoseStack;II)V")) {
+            assertNotNull(t.calls.get(key), "1.19.2 chain lacks " + key);
+        }
+    }
+
     private static Mc1201Tables tables(Map<String, String> classes, Map<String, String> members, Mc1201Tables.Call... calls) {
         Mc1201Tables t = new Mc1201Tables();
         t.classes.putAll(classes);
