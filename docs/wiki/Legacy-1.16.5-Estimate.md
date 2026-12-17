@@ -32,6 +32,13 @@ biome layer system), fixed-function rendering and code-built model parts, the Fo
 
 Update (same day, after the world generation work of steps 4 and 6, see [Legacy-1.16.5](Legacy-1.16.5.md)): ATM 6 **117 of 342 (34.2%)**, Modrinth top 400 **179 of 438 (40.9%)**. The 1.16 biome layer system stays unsupported (soft links, one report line per symbol).
 
+Update (all five fix branches of 2026-12-17 merged: wide rows, Forge client, world generation, rendering, survey tooling; strict counting of
+`link_rate_1192.py`, `-Pgap.heap=6g`): ATM 6 **128 of 342 (37.4%)**, Modrinth top 400 **201 of 439 (45.8%)**; with the counting of the table below
+133 and 208. `gap_survey_rank.py`: 1,265 / 2,267 distinct Minecraft, Forge and layer symbols left, blocking 214 / 238 jars (235 / 266 before);
+68 / 65 of those jars miss symbols of one owner class only. Largest areas left (jars, ATM 6 / Modrinth): other Minecraft 125 / 146, rendering and client
+106 / 132, level/chunk/server 105 / 126, Forge API 71 / 58, layer stand-ins 61 / 81, world generation 42 / 68. Top owner classes: `BlockState`
+(26 / 22 jars), `MissingMappings1182` (10 / 21), `Block` (12 / 18), `Item` (13 / 14), `ItemStack` (8 / 15). Still offline only: no client run.
+
 | Sample | Jars with code | Link fully | Link but for other mods/libraries | **Total** | Earlier figure |
 |---|---|---|---|---|---|
 | ATM 6 (`All the Mods 6`, 1.16.5, 350 jars, copied from a local pack) | 342 | 84 | 27 | **111 (32.5%)** | 101 of 349 (batch 11, [Legacy-1.16.5](Legacy-1.16.5.md)) |

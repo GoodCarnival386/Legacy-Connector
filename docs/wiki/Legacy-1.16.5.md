@@ -196,16 +196,18 @@ survey indexes FML when the FML loader jar is among the targets (it used to coun
 | Batch 9 (Forge 36 vertex pipeline, server resources, world generation seeds, spawner data, sounds, hand class rows) | 61 | 40 | **101 of 349 (28.9%)** |
 | Batch 10 (tools and tool modification, tooltip post events, `addButton` references, fixes from the first server runs; 2030 symbols left, 2045 before) | 61 | 40 | **101 of 349 (28.9%)** |
 | Batch 11 (server run fixes, registry named later, tag update events, world generation shortcuts and mods' own decorators; 2012 symbols left) | 61 | 40 | **101 of 349 (28.9%)** |
-| Batch 13 (Forge 36 client models, GUI, client and common events; stand-in supertypes in the loader's hierarchy), counted as the 2026-12-17 estimate counts (342 jars with code; 5015 symbols before, 4756 after) | 87 | 28 | **115 of 342 (33.6%)**, 111 before; Modrinth 180 of 434 (173 of 439 before) |
 | Re-measure of 2026-12-17 (all stages A1 to D after the later batches; 342 jars with code, the denominator of the gap list on [Legacy-1.16.5-Estimate](Legacy-1.16.5-Estimate.md)) | 84 | 27 | **111 of 342 (32.5%)** |
+| Batch 13 (Forge 36 client models, GUI, client and common events; stand-in supertypes in the loader's hierarchy), counted as the 2026-12-17 estimate counts (342 jars with code; 5015 symbols before, 4756 after) | 87 | 28 | **115 of 342 (33.6%)**, 111 before; Modrinth 180 of 434 (173 of 439 before) |
 | Wide rows (2026-12-17: options, levels, server players, mob AI, scheduled ticks, dimension type keys; Minecraft/Forge symbols left 1,462, 1,576 before) | 89 | 28 | **117 of 342 (34.2%)** |
+| Rendering leftovers (2026-12-17; re-measured against NeoForge 21.1.268 only, 342 jars with code: 111 before, 32.5%; 3217 distinct symbols left before, 2905 after; rendering symbols 528 -> 279. Modrinth's top 1.16.5 Forge mods: 173 of 437 -> 175 of 434, the jar count moves with the survey's heap failures) | 91 | 22 | **113 of 342 (33.0%)** |
+| World generation (2026-12-17: generators, biomes, structures, pieces, carvers, then the server run's fixes; jars blocked by world generation symbols 75 -> 46, by those alone 8 -> 2) | 88 | 29 | **117 of 342 (34.2%)** |
+| All five 2026-12-17 branches merged (wide rows, Forge client, world generation, rendering, survey tooling); strict counting: a missing member of a layer stand-in blocks the jar (the old counting gives 133), Fabric intermediary references of 2 jars left out; jars blocked by Minecraft/Forge/layer symbols 214, 1,265 distinct symbols left | 108 | 20 | **128 of 342 (37.4%)** |
 
 Modrinth top 400 content mods and their dependencies (`fetch_probe_mods.py 1.16.5 --limit 400 --content`, 443 jars, 439 with code), same survey: 173 (39.4%) before the wide rows (the figure of the estimate page), **190 (43.3%)** after (165 link fully, 25 but for other mods). The Modrinth sample needs `-Pgap.heap=6g`: with the default 3 GB some jars fail translation with `OutOfMemoryError` and drop out of the count.
-| Rendering leftovers (2026-12-17; re-measured against NeoForge 21.1.268 only, 342 jars with code: 111 before, 32.5%; 3217 distinct symbols left before, 2905 after; rendering symbols 528 -> 279. Modrinth's top 1.16.5 Forge mods: 173 of 437 -> 175 of 434, the jar count moves with the survey's heap failures) | 91 | 22 | **113 of 342 (33.0%)** |
-| 2026-12-17 re-measure on master (342 jars with code; the survey counts layer stand-in members) | 84 | 27 | **111 of 342 (32.5%)** |
-| World generation (2026-12-17: generators, biomes, structures, pieces, carvers, then the server run's fixes; jars blocked by world generation symbols 75 -> 46, by those alone 8 -> 2) | 88 | 29 | **117 of 342 (34.2%)** |
 
 Modrinth top 400 (`fetch_probe_mods.py 1.16.5 --limit 400 --content`, downloaded 2026-12-17): 172 of 430 before the world generation work, 179 of 438 after (the later count recognised 8 more jars with code); jars blocked by world generation symbols 96 -> 70.
+
+After all five branches were merged (same day, `-Pgap.heap=6g`, strict counting): ATM 6 **128 of 342 (37.4%)**; Modrinth top 400 **201 of 439 (45.8%)** (178 link fully, 23 but for other mods; 208 with the old counting; 538 Fabric intermediary symbols of 6 jars left out). Three jars still fail translation with `MethodTooLargeException` (Small Ships in ATM 6; Touhou Little Maid and Wither Storm in the Modrinth sample). The per-branch rows above were each measured on their own branch, so they do not add up.
 
 ## Server runs
 
