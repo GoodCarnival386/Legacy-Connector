@@ -30,7 +30,16 @@ ENVFILE=build/moddev/screenshotTestLaunchEnv.txt
 T0=$SECONDS
 
 # ---- build once
-if [ "${BUILD:-}" = 1 ] || [ ! -s "$LAUNCH" ] || grep -q "scala-library" "$LAUNCH"; then
+# The launch command names one loader jar; the loader (translation tables, transformers) changes only through a new jar. A launch whose jar is
+# gone, or older than a loader source or table, would translate with the old loader without saying so: write it again then.
+STALE_LOADER=
+if [ -s "$LAUNCH" ]; then
+  LOADER_JAR=$(grep -ho 'loader[\\/]build[\\/]libs[\\/]legacyconnector-loader-[^;" ]*\.jar' build/moddev/screenshotTest*.txt 2>/dev/null | head -1 | tr '\\' '/')
+  if [ -n "$LOADER_JAR" ] && { [ ! -f "$LOADER_JAR" ] || [ -n "$(find loader/src/main -newer "$LOADER_JAR" -type f -print -quit 2>/dev/null)" ]; }; then
+    STALE_LOADER=1; echo "the launch command's loader jar is older than the loader sources: writing it again"
+  fi
+fi
+if [ "${BUILD:-}" = 1 ] || [ -n "$STALE_LOADER" ] || [ ! -s "$LAUNCH" ] || grep -q "scala-library" "$LAUNCH"; then
   echo "writing the launch command (one Gradle run)"
   # -PembeddedLibs: the legacy-era libraries (Scala 2.11...) are read from build/legacy-libs like the release jar's, not put on the class path,
   # where they clash with a pack's own copies ("Modules kotori_scala and scala.library export package scala.runtime")
