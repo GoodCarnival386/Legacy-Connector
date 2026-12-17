@@ -185,3 +185,5 @@ net/minecraftforge/common/util/ReverseTagWrapper	org/kylepitcock/legacyconnector
 net/minecraftforge/common/BiomeManager	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165	hand
 net/minecraftforge/common/BiomeManager$BiomeType	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165$BiomeType	hand
 net/minecraftforge/common/BiomeManager$BiomeEntry	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165$BiomeEntry	hand
+# batch wide-rows: Forge 38 renamed BasicTrade (villager trades) to BasicItemListing (same constructors)
+net/minecraftforge/common/BasicTrade	net/minecraftforge/common/BasicItemListing	hand

@@ -48,3 +48,13 @@ net/minecraft/world/level/levelgen/surfacebuilders/SurfaceBuilder	org/kylepitcoc
 net/minecraft/world/level/levelgen/surfacebuilders/DefaultSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165	hand
 net/minecraft/world/level/levelgen/surfacebuilders/SurfaceBuilderBaseConfiguration	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfig1165	hand
 net/minecraft/world/level/levelgen/surfacebuilders/SurfaceBuilderConfiguration	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165	hand
+# batch wide-rows: 1.19 dropped the Option family (OptionInstance), the narrator listener (GameNarrator) and 1.16 WeightedList (1.17 ShufflingList, no getOne);
+# SimpleReloadableResourceManager is the class 1.18 made ReloadableResourceManager
+net/minecraft/client/Option	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	hand
+net/minecraft/client/ProgressOption	org/kylepitcock/legacyconnector/v1_16_5/client/ProgressOption1165	hand
+net/minecraft/client/BooleanOption	org/kylepitcock/legacyconnector/v1_16_5/client/BooleanOption1165	hand
+net/minecraft/client/CycleOption	org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165	hand
+net/minecraft/client/gui/chat/NarratorChatListener	org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	hand
+net/minecraft/world/entity/ai/behavior/WeightedList	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165	hand
+net/minecraft/world/entity/ai/behavior/WeightedList$WeightedEntry	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165$WeightedEntry	hand
+net/minecraft/server/packs/resources/SimpleReloadableResourceManager	net/minecraft/server/packs/resources/ReloadableResourceManager	hand

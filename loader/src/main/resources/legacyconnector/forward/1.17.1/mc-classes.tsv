@@ -66,3 +66,7 @@ net/minecraft/world/level/levelgen/placement/TopSolidHeightMapDecorator	org/kyle
 net/minecraft/resources/RegistryLookupCodec	org/kylepitcock/legacyconnector/v1_17_1/world/RegistryLookupCodec1171	hand
 # 1.16/1.17 WeightedConfiguredFeature (a random selector's weighted entry; 1.16 ConfiguredRandomFeatureList): 1.18's WeightedPlacedFeature (Features1171.weighted)
 net/minecraft/world/level/levelgen/feature/WeightedConfiguredFeature	net/minecraft/world/level/levelgen/feature/WeightedPlacedFeature	hand
+# batch wide-rows (scheduled ticks, ServerTickList1171): 1.16/1.17 ServerTickList, EmptyTickList and TickNextTickData; 1.18 LevelTicks and ScheduledTick
+net/minecraft/world/level/ServerTickList	org/kylepitcock/legacyconnector/v1_17_1/migrate/ServerTickList1171	hand
+net/minecraft/world/level/EmptyTickList	org/kylepitcock/legacyconnector/v1_17_1/migrate/EmptyTickList1171	hand
+net/minecraft/world/level/TickNextTickData	org/kylepitcock/legacyconnector/v1_17_1/migrate/TickNextTickData1171	hand

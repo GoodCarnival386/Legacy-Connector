@@ -45,3 +45,8 @@ net/minecraft/world/level/levelgen/feature/Feature	EMERALD_ORE	Lnet/minecraft/wo
 # 1.18 dropped the underwater carvers (the ordinary ones reach water now)
 net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
 net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
+# batch wide-rows: 1.17 renamed the entity selector and brain memories (VISIBLE_LIVING_ENTITIES now holds NearestVisibleLivingEntities, not a list)
+net/minecraft/world/entity/EntitySelector	ATTACK_ALLOWED	Ljava/util/function/Predicate;	NO_CREATIVE_OR_SPECTATOR	-	-
+net/minecraft/world/entity/ai/memory/MemoryModuleType	VISIBLE_LIVING_ENTITIES	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_VISIBLE_LIVING_ENTITIES	-	-
+net/minecraft/world/entity/ai/memory/MemoryModuleType	LIVING_ENTITIES	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_LIVING_ENTITIES	-	-
+net/minecraft/world/entity/ai/memory/MemoryModuleType	NEAREST_VISIBLE_TARGETABLE_PLAYER	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_VISIBLE_ATTACKABLE_PLAYER	-	-

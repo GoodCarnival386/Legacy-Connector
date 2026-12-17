@@ -44,3 +44,11 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165	java/lang/Obj
 org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfig1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/world/WorldCarver1165	net/minecraft/world/level/levelgen/carver/WorldCarver
+# batch wide-rows
+org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/ProgressOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
+org/kylepitcock/legacyconnector/v1_16_5/client/BooleanOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
+org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
+org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165$WeightedEntry	java/lang/Object
