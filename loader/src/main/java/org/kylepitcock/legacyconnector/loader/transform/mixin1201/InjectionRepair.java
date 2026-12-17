@@ -177,6 +177,22 @@ public final class InjectionRepair {
             // a handler that also serves a selector that stays as it is cannot take the new parameters
             for (Item it : items) for (Outcome o : it.outcomes) if (o.kind == Kind.EXACT || o.kind == Kind.KEEP || o.kind == Kind.REPAIR && o.inserts.isEmpty()) conflict = true;
         }
+        // a target that 1.21.1 made static (calculateState of the trip wire hook) needs a static handler: one that never reads the mixin instance
+        // (local 0) becomes static; one that does cannot be served without faking an instance, so that injection is dropped
+        boolean makeStatic = false;
+        if ((handler.access & Opcodes.ACC_STATIC) == 0) {
+            boolean usesThis = readsThis(handler);
+            for (Item it : items) {
+                for (int i = 0; i < it.outcomes.size(); i++) {
+                    Outcome o = it.outcomes.get(i);
+                    if (o.kind == Kind.DEAD || o.kind == Kind.REMAP) continue;
+                    String sel = o.kind == Kind.REPAIR ? o.selector : it.methods.get(i) instanceof String s ? s : null;
+                    if (sel == null || !staticTarget(sel, hosts, idx)) continue;
+                    if (usesThis) it.outcomes.set(i, Outcome.dead("target " + sel + " is static in 1.21.1 and the handler " + handler.name + " reads the mixin instance"));
+                    else makeStatic = true;
+                }
+            }
+        }
         boolean resign = handlerInserts != null && !conflict;
         if (resign && !HandlerResigner.canResign(handler, handlerInserts)) {
             resign = false;
@@ -235,6 +251,13 @@ public final class InjectionRepair {
             if (re != null && !dead.contains(it.a) && (it.methods.size() != 1 || !TargetRemap.wrap(node, handler, it.a, re))) dead.add(it.a);
         }
         if (resign && changed && HandlerResigner.resign(handler, handlerInserts)) counts.handlersChanged++;
+        if (makeStatic) {
+            makeStatic(handler);
+            counts.handlersChanged++;
+            counts.repaired++;
+            counts.notes.add("Mixin " + id + ": handler made static, as its target is static in 1.21.1 (the handler never reads the mixin instance)");
+            changed = true;
+        }
         for (AnnotationNode d : dead) {
             if (handler.invisibleAnnotations != null) handler.invisibleAnnotations.remove(d);
             if (handler.visibleAnnotations != null) handler.visibleAnnotations.remove(d);
@@ -242,6 +265,59 @@ public final class InjectionRepair {
         }
         if (!dead.isEmpty() && !hasMixinAnnotation(handler) && !referenced(node, handler)) node.methods.remove(handler);
         return changed;
+    }
+
+    // ---- handlers of targets that became static ------------------------------------------------------------------------------
+
+    /** Whether the selector names only methods that are static in 1.21.1 (false when it cannot be resolved). */
+    static boolean staticTarget(String selector, List<String> hosts, HostIndex idx) {
+        Matcher m = SELECTOR.matcher(selector);
+        if (!m.matches()) return false;
+        String ownerPart = m.group(1);
+        String name = m.group(2);
+        String desc = m.group(3);
+        if (desc != null && desc.indexOf(')') < 0) return false;
+        if ("<init>".equals(name) || "<clinit>".equals(name)) return false;
+        List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
+        boolean any = false;
+        for (String owner : owners) {
+            if (!idx.hasClass(owner)) return false;
+            String renamed = TargetRemap.renamed(owner, name, idx.allSupers(owner));
+            HostIndex.Lookup lk = idx.methods(owner, renamed);
+            if (lk == null) return false;
+            List<String> candidates = desc != null ? (lk.declared().contains(desc) ? List.of(desc) : List.of()) : lk.declared();
+            if (candidates.isEmpty()) return false;
+            for (String d : candidates) if (!Boolean.TRUE.equals(idx.isStatic(owner, renamed, d))) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /** Whether an instance method reads or writes its local 0 ({@code this}, so also any field or method of the mixin instance). */
+    static boolean readsThis(MethodNode handler) {
+        for (AbstractInsnNode insn : handler.instructions) {
+            if (insn instanceof org.objectweb.asm.tree.VarInsnNode v && v.var == 0) return true;
+            if (insn instanceof org.objectweb.asm.tree.IincInsnNode v && v.var == 0) return true;
+        }
+        return false;
+    }
+
+    /** Makes an instance method that never uses {@code this} static: every local moves down one slot (frames are recomputed for changed handlers). */
+    static void makeStatic(MethodNode handler) {
+        handler.access |= Opcodes.ACC_STATIC;
+        for (AbstractInsnNode insn : handler.instructions) {
+            if (insn instanceof org.objectweb.asm.tree.VarInsnNode v) v.var--;
+            else if (insn instanceof org.objectweb.asm.tree.IincInsnNode v) v.var--;
+        }
+        if (handler.localVariables != null) {
+            handler.localVariables.removeIf(lv -> lv.index == 0);
+            for (var lv : handler.localVariables) lv.index--;
+        }
+        for (var list : Arrays.asList(handler.visibleLocalVariableAnnotations, handler.invisibleLocalVariableAnnotations)) {
+            if (list == null) continue;
+            for (var a : list) a.index.replaceAll(i -> i - 1);
+        }
+        handler.maxLocals = Math.max(0, handler.maxLocals - 1);
     }
 
     // ---- method selectors ---------------------------------------------------------------------------------------------------
