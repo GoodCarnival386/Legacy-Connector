@@ -92,6 +92,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Saved data | `WorldSavedData(String)`: the name is kept beside the object (`set(data)` stores under it); `computeIfAbsent(Supplier, String)` and `get(Supplier, String)` call the mod's own `load(CompoundTag)` through 1.21.1's `SavedData.Factory` | `Saved1165` |
 | Menus and slots | `AbstractContainerMenu.clicked` and `Slot.onTake` returned a stack until 1.17: calls get it from a helper, a mod's override answers the new void method (bridge), and a `super` call keeps the call and pushes the old value after it (`=ret:` rows) | `Misc1165`, `mc-bridges.tsv` |
 | Model loader | Forge 37 renamed `ModelLoader` to `ForgeModelBakery` | `forge-classes.tsv` |
+| Rendering leftovers (2026-12-17) | `RenderSystem`/`GlStateManager` fog calls (`fogStart/End` set the shader fog; density, mode and NV fog distance are remembered, not drawn), `push/popAttributes` (a stack of shader colour, fog and the blend, depth and cull switches), `assertThread`, `isOnGameThread`, `blendColor`, `drawArrays`, the end portal and outline texture generation calls (nothing: shaders do it); `matrixMode(GL_PROJECTION)` and `ortho` work on a projection stack; Forge 36's `ModelBlockRenderer.renderModel/renderModelSmooth/renderModelFlat/tesselateBlock`, `BlockRenderDispatcher.renderModel/renderBatched/renderLiquid` with 1.16's `Random`, `TntMinecartRenderer.renderWhiteSolidBlock`, `ItemBlockRenderTypes.setRenderLayer(fluid, predicate)`; calls of `BakedModel.isAmbientOcclusion(state)`, `isLayered`, `doesHandlePerspectives`, `getLayerModels` (the model's own 1.16 method if it has one, else Forge 36's default); `new VertexFormat(list)` (the matching vanilla format, else a format of the layer), `setupBufferState(pointer)`, `VertexBuffer.draw(matrix, mode)`, `popNextBuffer`, `sortQuads`, `RenderType.end(builder, x, y, z)`, `MemoryTracker` (direct buffers the GC frees); constructors of `Font(Function)`, `ItemRenderer`, `BlockModel`, `SheetedDecalTextureGenerator`, `MinecartRenderer(dispatcher)`, `CustomHeadLayer`, the arrow, crossed-arms, wither armour and spin attack layers, `TippableArrowRenderer::new` and other renderer constructor references; `EntityRenderDispatcher.register`, `RenderType.endPortal(int)`, `BannerRenderer.makeFlag`, `TextureStateShard()` and `NO_TEXTURE`; `ClientLevel.removeEntity/getSkyColor/getBiomeName/addPlayer`, `getHorizonHeight`; `Screen.buttons`, `getNarrationMessage`, `renderWrappedToolTip`, `renderToolTip`, `itemRenderer` (stage C); a mod class extending `ModelRenderer` (its super call builds the part with mutable cubes and children, then registers it like a part built in code) | `GlState1165`, `FogMode1165`, `Projection1165`, `BlockRender1165`, `Vertex1165`, `MemoryTracker1165`, `Renderers1165`, `NoTexture1165`, `Parts1165`, `RendererContext1165Pass` |
 | Small API breaks | `Mth.sqrt(double)` (float), `Inventory.getCarried/setCarried` (moved to the menu), `isAir(getter, pos)`, `Slot.onTake` (returned the stack), `Entity.remove()/remove(boolean)/removed`, `Block.hasTileEntity` | `Misc1165` |
 
 ## Known limits
@@ -109,9 +110,17 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; if NeoForge has already built the renderers by then,
   they appear after the next resource reload (not checked in a client).
 - Render types: the shader is the core one for the format, not one matching the mod's exact state (no alpha cut-off on the position formats, no fog
-  for formats without it); `TextureStateShard()` (1.16's "no texture") and `MinecraftForgeClient.getRenderLayer()` are not adapted.
-- Model parts: a mod class extending 1.16's `ModelRenderer` cannot extend the final 1.21.1 class; vanilla models' constructors (`BipedModel(float)`
-  and the like, which 1.17 replaced with baked roots) are not adapted.
+  for formats without it); `MinecraftForgeClient.getRenderLayer()` is not adapted. `TextureStateShard()` is a shard that binds nothing.
+- Model parts: a mod class extending 1.16's `ModelRenderer` is a subclass of the 1.21.1 part (the loader opens the final class); its reads of the
+  1.16 `cubes`/`children` fields are not adapted. Vanilla models' constructors (`BipedModel(float)` and the like, which 1.17 replaced with baked
+  roots) are not adapted.
+- Fog: `fogDensity` and `fogMode` are remembered but not drawn (1.17's shaders have linear fog only); `pushAttributes` saves only the shader colour,
+  fog and the blend, depth and cull switches, not every GL attribute 1.16 saved.
+- `BakedModel` methods 1.17 removed (`isAmbientOcclusion(state)`, `isLayered`, `getLayerModels`): calls are adapted, a mod model's override of them
+  is not asked by the game.
+- Not adapted yet (offline survey of 2026-12-17): `ClientLevel` constructor and `blockEntityList`, `MapRenderer.render` in 1.16's shape,
+  `ModelBakery.getBakedModel`, `ObjectSelectionList.renderListItems`, `TextureAtlasHolder.prepare`, `GlStateManager.TexGen`, `MemoryTracker` in jars of
+  1.17 to 1.20.
 - A 1.16 music disc has a length of 20 minutes (1.16 had none): the jukebox's comparator signal lasts that long after the sound ends.
 - `Level.isInWorldBounds(pos)`/`isOutsideBuildHeight` as 1.16 static calls check the widest height a 1.21 level can have, not the level's own.
 - A 1.16 villager profession or point type made by subclassing (records since 1.19) is not adapted; one made with the constructor is.
@@ -159,6 +168,7 @@ survey indexes FML when the FML loader jar is among the targets (it used to coun
 | Batch 9 (Forge 36 vertex pipeline, server resources, world generation seeds, spawner data, sounds, hand class rows) | 61 | 40 | **101 of 349 (28.9%)** |
 | Batch 10 (tools and tool modification, tooltip post events, `addButton` references, fixes from the first server runs; 2030 symbols left, 2045 before) | 61 | 40 | **101 of 349 (28.9%)** |
 | Batch 11 (server run fixes, registry named later, tag update events, world generation shortcuts and mods' own decorators; 2012 symbols left) | 61 | 40 | **101 of 349 (28.9%)** |
+| Rendering leftovers (2026-12-17; re-measured against NeoForge 21.1.268 only, 342 jars with code: 111 before, 32.5%; 3217 distinct symbols left before, 2905 after; rendering symbols 528 -> 279. Modrinth's top 1.16.5 Forge mods: 173 of 437 -> 175 of 434, the jar count moves with the survey's heap failures) | 91 | 22 | **113 of 342 (33.0%)** |
 
 ## Server runs
 

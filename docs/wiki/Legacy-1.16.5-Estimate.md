@@ -75,6 +75,8 @@ history and is **inferred** unless the row cites a table or page. Example mods a
 | `NarratorChatListener` | 4 / 13 | Pixelmon, Roughly Enough Items, Armor Poser | Replaced by `GameNarrator` in 1.19 (inferred) |
 | `ClientLevel`, `Screen`, `EntityRenderDispatcher` members | 10 / 10, 7 / 11, 6 / 11 | | Long tail of small reshapes |
 
+Update (later on 2026-12-17): the rows above, from `RenderSystem` to the `ClientLevel`/`Screen`/`EntityRenderDispatcher` members, now have stage A1 rows and helpers (`NarratorChatListener` and `Options` do not); see "Rendering leftovers" on [Legacy-1.16.5](Legacy-1.16.5.md). Distinct rendering symbols left in ATM 6 went from 528 to 279 (the rest are mostly Forge client model classes, the GUI utilities, and a few fixed-function calls left in ProjectRed and one 1.16.2 jar); ATM 6 links 113 of 342 (33.0%).
+
 **Forge client model and GUI API (60 / 51 jars).** Forge 36 classes NeoForge no longer has, with no row or stand-in yet:
 `PerspectiveMapWrapper` (12 / 12), `SimpleModelTransform` (11 / 11), `ModelTransformComposition` (7 / 9), `ItemLayerModel.getQuadsForSprite` (7), `BakedItemModel` (5),
 `ItemMultiLayerBakedModel` (4), `OBJModel`/`OBJLoader` (3), `BlockModelConfiguration` (3), `ItemTextureQuadConverter` (3), `ISkyRenderHandler` (3: Astral Sorcery, RFTools Dimensions,

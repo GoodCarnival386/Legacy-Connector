@@ -45,3 +45,5 @@ net/minecraft/world/level/levelgen/feature/Feature	EMERALD_ORE	Lnet/minecraft/wo
 # 1.18 dropped the underwater carvers (the ordinary ones reach water now)
 net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
 net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
+# rendering leftovers (session mc1165-render): 1.16 NO_TEXTURE was a TextureState; 1.17's is an EmptyTextureStateShard (NoTexture1165)
+net/minecraft/client/renderer/RenderStateShard	NO_TEXTURE	Lnet/minecraft/client/renderer/RenderStateShard$TextureStateShard;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/NoTexture1165.noTexture
