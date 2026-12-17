@@ -193,3 +193,9 @@ ATM 6 jars that link and the 32 jars they require (133). Each run is a fresh fol
   the rewrite calls), `Mc1201TablesAuditTest` (stand-in super classes).
 - Jars in `mods/1.16.5/` (or anywhere in `mods/`, recognised by their `mods.toml`). Test jars are user-supplied and gitignored; never commit them.
 - Server runs: see [Server runs](#server-runs). Nothing has been played in a game client.
+- Regression suite: `tools/dev/verify.sh mc1165` (`tools/dev/verify/suites/mc1165.txt`: eight small ATM 6 jars that link fully and need no other mod; the picker reads
+  `test-mods-1165/`, so a pack copy in `test-mods-1165/atm6/` works). Baseline in `tools/dev/verify/baseline.json`.
+- Offline survey: `./gradlew gap1165 -Pgap.translate=true` (keep the translated jars with `-Pgap.translated.dir`), then `tools/compat/link_rate_1192.py` (layer gaps block
+  linking, Fabric intermediary of multi-loader jars is left out; `--legacy` gives the counting of the figures before 2026-12-17), `tools/compat/gap_survey_rank.py` (ranking by
+  owner class, symbol and area; owner classes that alone block jars) and `./gradlew mixinCheck` + `tools/compat/mixin_check_summary.py` (mixin targets of the translated jars).
+  All in [Development](Development.md#translated-gap-surveys-1165-to-1201-jars).
