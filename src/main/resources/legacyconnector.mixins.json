@@ -341,6 +341,7 @@
     "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "ButtonToolTip1192Mixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",

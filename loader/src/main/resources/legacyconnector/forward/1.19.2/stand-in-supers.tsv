@@ -23,3 +23,4 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMultiItemValue1192	java/la
 org/kylepitcock/legacyconnector/v1_19_2/migrate/ArchTextureStitchEvent1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192	java/lang/Record
+org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192	java/lang/Object
