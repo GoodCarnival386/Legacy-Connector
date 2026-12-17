@@ -607,6 +607,9 @@ public final class LegacyJarInspector {
             any = true;
             String lo = m.group(2), hi = m.group(3) == null ? lo : m.group(4);
             boolean loIncl = m.group(1).equals("["), hiIncl = m.group(5).equals("]");
+            // one version without a comma is that version (Maven writes it [v]; Extreme Sound Muffler 1.19.2 wrote "[1.19.2)", which Forge accepted): a
+            // bracket of the wrong kind made the range empty, and the jar was not seen as a 1.19.2 jar
+            if (m.group(3) == null && !lo.isEmpty()) loIncl = hiIncl = true;
             boolean ok = true;
             if (!lo.isEmpty()) {
                 int c = compareVersions(version, lo);
