@@ -48,12 +48,54 @@ Distinct unresolved Minecraft/Forge symbols after translation (jar x symbol coun
 | ... of which the missing symbols sit in **one** owner class | 50 | 55 |
 | ... in at most 3 owner classes | 114 | 115 |
 | ... in at most 10 owner classes | 166 | 181 |
-| Unresolved symbols inside mixin classes (does not cover injection targets, see tooling gaps) | 18 | 177 |
+| Unresolved symbols inside mixin classes (bodies; injection targets: see "Mixin targets" below) | 18 | 177 |
 
 Most of what is left is a long tail. About half the blocked jars miss symbols in no more than three classes.
 
-The survey (and `link_rate_1192.py`) counts a missing member of the layer's own stand-ins and facades (`legacyconnector/...`, `org/kylepitcock/...`) as "other mods". Counted strictly,
-4 ATM 6 jars and 5 Modrinth jars of the totals above do not link: **107 (31.3%) and 168 (38.3%)**.
+The table counts like the survey did on 2026-12-17: a missing member of the layer's own stand-ins and facades (`legacyconnector/...`, `org/kylepitcock/...`) as "other mods", Fabric
+intermediary references as missing Minecraft symbols (`link_rate_1192.py --legacy` reproduces it from the same detail files). Since then `link_rate_1192.py` counts layer gaps as
+blocking and leaves intermediary references out (multi-loader jars run their Forge code only). Re-run of the same jars and code on 2026-12-17:
+
+| Sample | Old counting (`--legacy`) | Layer gaps block | ... and intermediary left out (**current**) | Intermediary left out |
+|---|---|---|---|---|
+| ATM 6 | 111 (32.5%) | 107 (31.3%), 4 jars blocked only by a stand-in member | **107 (31.3%)** | 54 symbols in 2 jars, no jar changes |
+| Modrinth top 400 | 173 (39.6%) | 168 (38.4%), 5 jars | **171 (39.1%)** | 538 symbols in 6 jars; 3 jars link once they are left out |
+
+The Modrinth total is 437 jars with code in this re-run (439 above: two jars of the same download did not translate this time; the rates are within 0.3 points).
+
+### Mixin targets (2026-12-17)
+
+Offline, on the jars the translated survey kept (`-Pgap.translated.dir`): `./gradlew mixinCheck` reads every mixin config left after the transformer and checks each injection,
+accessor, invoker, shadow and `@At` target name against NeoForge 21.1.268 (merged jar) plus the layer's classes; it adds the transformer's own drops (`mixin-dropped.txt`: what the
+target proof of `Mixin1201` removed because the 1.21.1 target is gone or changed shape). Names only, no descriptors; nothing was run in a game.
+
+| | ATM 6 | Modrinth top 400 |
+|---|---|---|
+| Jars with mixin configs | 82 | 157 |
+| Mixin classes left after the transformer | 507 | 1,441 |
+| Names checked | 591 | 1,858 |
+| **Unresolved in 1.21.1** | **39** | **142** |
+| ... MCP class names the translation left in `@At` targets, which the 1.16.5 name step would resolve | 19 | 59 |
+| ... MCP class names left that stay unresolved after the name step | 4 | 22 |
+| ... the jar's refmap would resolve | 0 | 1 |
+| Jars with every remaining name resolved | 63 | 113 |
+| Jars with an unresolved name | 19 | 44 |
+| ... only MCP class names the name step would resolve | 10 | 15 |
+| Dropped by the transformer: injections / injection points / whole mixin classes | 173 / 46 / 45 | 413 / 136 / 168 |
+| Jars with drops | 66 | 117 |
+
+Findings:
+
+- **1.16 refmaps are read through the 1.16.5 table.** The name step renames the refmaps' SRG ids, and the annotations of mods written with MCP names resolve: only 1 unresolved
+  name in both samples is one the refmap would fix. Most translated jars keep their refmap file (77 of 84 ATM 6 jars with a mixin config), the config no longer names it.
+- **`@At` targets keep MCP class names.** `@At(target = "Lnet/minecraft/entity/LivingEntity;stopRiding()V")` (Cold Sweat) leaves the translation with the member renamed but
+  the class still MCP's: `Mcp1165Names` finds class tokens only when no letter precedes them, and a descriptor's `L` is a letter. 23 of the 39 ATM 6 and 81 of the 142 Modrinth
+  unresolved names are this; for 10 and 15 jars it is the only gap. The same applies to descriptors inside refmaps and other strings (`renameString`). A loader fix, not a table row
+  (**not fixed here**; this page's work was the tooling).
+- The rest are real 1.17 to 1.21 changes the target proof did not catch (KubeJS, Quark, Ars Nouveau, Abnormals Core, Supplementaries, Origins), and accessors of the layer's own
+  stand-ins (`RenderingRegistry1165.INSTANCE`, 2 Modrinth jars).
+- The transformer already drops far more than is left: 173 injections and 45 whole mixin classes in 66 of 82 ATM 6 jars. Those parts of the mods do nothing; whether that matters
+  is a run-time question (the degraded-behaviour summary lists them per mod).
 
 ### Gap list by area
 
@@ -169,12 +211,21 @@ recognised as 1.16.5 jars at all, was not checked).
 
 ### Tooling gaps
 
-- **No mixin target check for 1.16 jars.** `Gap1201` reports unresolved symbols in mixin bodies only. `mixinSurvey1201`/`Mixin1201Triage` exist for 1.20.1 jars, but were not run on 1.16
-  jars, and it is unknown whether they read SRG refmaps through the 1.16.5 table.
-- **Fabric intermediary in multi-loader jars is counted.** Minecraft Comes Alive (424 references), The Impossible Library (209), Rare Ice, Falling Tree: `net/minecraft/class_NNNN` references
-  land in the report as missing classes. They were filtered by hand here; the 2026-11-24 analysis dropped 1,133 such symbols.
-- **No regression suite and no client scenario.** `tools/dev/verify/suites/` and `scenarios/` have nothing for 1.16.5, and `docs/data/mods.json` has no 1.16.5 rows.
-  `tools/compat/probe.py --mc 1.16.5` exists (it maps to `gap1165`) but has not been run into the site data.
+Closed on 2026-12-17 (tools in [Development](Development.md#translated-gap-surveys-1165-to-1201-jars)):
+
+- **Mixin target check for 1.16 jars**: `./gradlew mixinCheck` over the translated jars, summary `tools/compat/mixin_check_summary.py`; numbers in "Mixin targets" above. It
+  showed that `Mixin1201Triage` (the 1.20.1 triage it extends) found almost nothing before: every class chain ends at `java/lang/Object`, which the index lacks, and the
+  triage took any name as present there. Fixed in the same change; 1.20.1 triage figures measured before 2026-12-17 are too low.
+- **Fabric intermediary in multi-loader jars**: `link_rate_1192.py` and `gap_survey_rank.py` leave `net/minecraft/class_NNNN`, `method_`/`field_`/`comp_NNNN` and
+  `net/fabricmc/` references out and report them on their own line (54 symbols in 2 ATM 6 jars, 538 in 6 Modrinth jars).
+- **Layer gaps counted as other mods**: `link_rate_1192.py` counts them as blocking (`--legacy` keeps the old counting).
+- **Ranking of the translated survey**: `tools/compat/gap_survey_rank.py` (owner class, symbol, area, jars blocked by one owner class; several samples side by side; no corpus index).
+- **Regression suite**: `tools/dev/verify.sh mc1165` (eight small ATM 6 jars that link fully and need no other mod), baseline in `tools/dev/verify/baseline.json`. No client scenario
+  yet: a 1.16.5 client has never been started, so there is no known-good state for one to check.
+
+Still open:
+
+- **No site rows.** `docs/data/mods.json` has no 1.16.5 rows; `tools/compat/probe.py --mc 1.16.5` (maps to `gap1165`) has not been run into the site data.
 - **No stage attribution for remaining symbols.** The 2026-11-24 classification (`gap_stage_analyze.py`) works on the raw run. Nothing tells, for the translated run, which stage
   should own a leftover symbol. The stage column above is inferred.
 - **Behaviour is only visible in a server or client run.** The run checklist of the status page (server runs 1 to 43) is the only behaviour evidence.
@@ -192,7 +243,7 @@ recognised as 1.16.5 jars at all, was not checked).
 | 5 | Rendering leftovers (fog/attribute `RenderSystem` calls, block model rendering, vertex buffers, renderer constructors, `ModelRenderer` subclasses) | 130 / 150 | 8 to 12, needs a client |
 | 6 | Biome API and the 1.16 biome layer system, custom generators and dimensions | 30 / 40 | 6 to 10 (the layer system may stay unsupported) |
 | 7 | Long tail (blocks, items, entities, packets, registries) | | 5 to 8 |
-| 8 | Tooling: mixin target check, intermediary filter, a `verify.sh` suite and a first client scenario | | 3 to 4 |
+| 8 | Tooling: mixin target check, intermediary filter, a `verify.sh` suite and a first client scenario | | 3 to 4; **done 2026-12-17** except the client scenario and site rows (see "Tooling gaps") |
 | 9 | Run time: server suites with the Modrinth sample, client sessions, mixin triage | | open; 10 to 14 to an Alpha |
 
 That is roughly 37 to 57 agent-days of link and tooling work, plus the run-time step. It sits in the 2026-11-24 range for stage A (35 to 50, plus 10 to 14 to an Alpha). A
@@ -205,12 +256,15 @@ decide whether the big content mods (Immersive Engineering, Botania, Mekanism, C
 cp "<ATM 6 instance>/minecraft/mods/"*.jar test-mods-1165/atm6/          # a read-only copy; test-mods-* is gitignored
 python -I tools/compat/fetch_probe_mods.py 1.16.5 test-mods-1165/modrinth --limit 400 --content
 ./gradlew compileJava generateShimIndex :loader:genSrgMojang1165
-./gradlew gap1165 -Pgap.translate=true -PgapJars=test-mods-1165/atm6 -PtargetJars=@<targets.txt> -PgapReport=<out>/atm6.txt   # targets: probe.py gap1201_targets(), one NeoForge version
-python -I tools/compat/link_rate_1192.py <out>/atm6.txt.detail.tsv
+./gradlew gap1165 -Pgap.translate=true -PgapJars=test-mods-1165/atm6 -PtargetJars=@<targets.txt> -PgapReport=<out>/atm6.txt -Pgap.translated.dir=<out>/translated-atm6   # targets: probe.py gap1201_targets(), one NeoForge version
+python -I tools/compat/link_rate_1192.py <out>/atm6.txt.detail.tsv            # --legacy: the counting of the tables above
+python -I tools/compat/gap_survey_rank.py ATM6=<out>/atm6.txt.detail.tsv Modrinth=<out>/modrinth.txt.detail.tsv
+./gradlew mixinCheck -PcheckJars=<out>/translated-atm6 -PcheckReport=<out>/atm6-mixins.txt
+python -I tools/compat/mixin_check_summary.py ATM6=<out>/atm6-mixins.txt Modrinth=<out>/modrinth-mixins.txt
 ```
 
-The ranking by owner class and by symbol was a throwaway script over `<report>.detail.tsv` (jar, kind, symbol), not committed. `tools/compat/gap1201_rank.py` does a similar ranking
-but expects a 1.20.1 corpus index.
+The ranking tables above were made with a throwaway script on 2026-12-17; `gap_survey_rank.py` replaces it (same counting of owner classes; its summary counts layer gaps as
+blocking, so its "jars blocked" is 235 / 266 where the table above, without them, says 231 / 265).
 
 ## Verdict (2026-11-24)
 
