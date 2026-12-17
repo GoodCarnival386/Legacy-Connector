@@ -69,8 +69,12 @@ final class Datagen1201 {
     private static final Set<String> DATAGEN_CLASSES = Set.of(
             "net/minecraft/data/DataProvider", "net/minecraft/data/DataGenerator", "net/minecraft/data/CachedOutput", "net/minecraft/data/HashCache",
             "net/minecraft/data/PackOutput", "net/minecraft/data/PackOutput$Target", "net/minecraft/data/BlockFamilies", "net/minecraft/data/BlockFamily",
-            "net/minecraft/data/BlockFamily$Variant", "net/minecraft/advancements/Advancement$Builder", "net/minecraft/advancements/AdvancementHolder$Builder", "net/minecraft/data/worldgen/BootstapContext",
+            "net/minecraft/data/BlockFamily$Variant", "net/minecraft/advancements/AdvancementHolder$Builder", "net/minecraft/data/worldgen/BootstapContext",
             "net/minecraft/data/worldgen/BootstrapContext", "net/minecraft/world/level/storage/loot/LootDataId");
+
+    // Advancement.Builder is not among them: it is run-time API as well (1.20.1 sent advancements as builders: Advancement.deconstruct() and
+    // Builder.serializeToNetwork/fromNetwork; a guide book syncing the advancements its entries need had its message emptied). Data generation code that
+    // uses it is still found through its providers, outputs and package.
 
     /** Other mods' data generation classes by name (library providers, a package called datagen, record builders). */
     private static final java.util.regex.Pattern DATAGEN_NAME = java.util.regex.Pattern.compile(

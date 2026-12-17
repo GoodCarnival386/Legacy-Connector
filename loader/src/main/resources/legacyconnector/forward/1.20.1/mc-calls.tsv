@@ -1977,3 +1977,10 @@ net/minecraft/world/entity/animal/MushroomCow	$set$effect	(Lnet/minecraft/world/
 net/minecraft/world/entity/animal/MushroomCow	$set$effectDuration	(I)V	RemovedCalls1201	setMushroomEffectDuration
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$offsetFunction	()Ljava/util/Optional;	RemovedCalls1201	offsetFunction
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$offsetFunction	(Ljava/util/Optional;)V	RemovedCalls1201	setOffsetFunction
+# Advancement.Builder members 1.21.1 dropped (deconstruct, criteria from a bare trigger instance, the network and JSON forms): AdvancementCompat
+net/minecraft/advancements/AdvancementHolder	deconstruct	()Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	deconstruct
+net/minecraft/advancements/Advancement$Builder	addCriterion	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	addCriterion
+net/minecraft/advancements/Advancement$Builder	serializeToNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)V	AdvancementCompat	builderToNetwork
+net/minecraft/advancements/Advancement$Builder	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderFromNetwork
+net/minecraft/advancements/Advancement$Builder	serializeToJson	()Lcom/google/gson/JsonObject;	AdvancementCompat	builderToJson
+net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderParent

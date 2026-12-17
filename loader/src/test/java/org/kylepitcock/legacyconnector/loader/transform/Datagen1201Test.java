@@ -585,6 +585,6 @@ class Datagen1201Test implements Opcodes {
         Datagen1201.apply(List.of(holder, builder, gen));
 
         assertTrue(build.instructions.size() > 2, "build() keeps its code");
-        assertEquals(2, save.instructions.size(), "a method that only touches the advancement builder is still emptied");
+        assertEquals(3, save.instructions.size(), "a method that only touches the advancement builder keeps its code: the builder is run-time API too (network form)");
     }
 }
