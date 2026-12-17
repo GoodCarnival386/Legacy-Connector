@@ -1702,6 +1702,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      */
     public boolean spawnEntity(Entity entity) {
         if (entity == null || acc() == null) return false;
+        if (shifted()) {
+            // a shifted deep pass keeps ores only and does not shift entity positions: a structure generator run again there would add a second
+            // copy of each mob it places, 32 or 64 blocks above its building (as the 1.7.10 world does)
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
+            return false;
+        }
         var modern = modernOf(entity);
         if (modern == null) {
             modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.hostEntity(this, entity);
