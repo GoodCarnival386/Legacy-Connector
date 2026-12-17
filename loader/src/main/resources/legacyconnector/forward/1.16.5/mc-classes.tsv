@@ -61,3 +61,10 @@ net/minecraft/server/packs/resources/SimpleReloadableResourceManager	net/minecra
 # rendering leftovers (session mc1165-render): 1.16 classes 1.21.1 has not (the fog equation enum, the direct buffer allocator)
 com/mojang/blaze3d/platform/GlStateManager$FogMode	org/kylepitcock/legacyconnector/v1_16_5/client/FogMode1165	hand
 com/mojang/blaze3d/platform/MemoryTracker	org/kylepitcock/legacyconnector/v1_16_5/migrate/MemoryTracker1165	hand
+# worldgen gaps of 2026-12-17: 1.16 template pieces (an int constructor, the 1.16 save and placement methods) and bearded starts
+net/minecraft/world/level/levelgen/structure/TemplateStructurePiece	org/kylepitcock/legacyconnector/v1_16_5/world/TemplateStructurePiece1165	hand
+net/minecraft/world/level/levelgen/structure/BeardedStructureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/NoiseAffectingStructureStart1171	hand
+# worldgen gaps of 2026-12-17, second pass: the registry holder of 1.16/1.17 (RegistryAccess.builtin()) is a registry access (stage A2's generated row would name 1.21's unrelated RegistryEntry record)
+net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAccess	hand
+# worldgen gaps of 2026-12-17, server run 2: the nether surface builder base mods extend
+net/minecraft/world/level/levelgen/surfacebuilders/NetherCappedSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/NetherCappedSurfaceBuilder1165	hand

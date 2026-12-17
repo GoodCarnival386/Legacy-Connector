@@ -30,6 +30,8 @@ biome layer system), fixed-function rendering and code-built model parts, the Fo
 
 ### Link numbers now
 
+Update (same day, after the world generation work of steps 4 and 6, see [Legacy-1.16.5](Legacy-1.16.5.md)): ATM 6 **117 of 342 (34.2%)**, Modrinth top 400 **179 of 438 (40.9%)**. The 1.16 biome layer system stays unsupported (soft links, one report line per symbol).
+
 | Sample | Jars with code | Link fully | Link but for other mods/libraries | **Total** | Earlier figure |
 |---|---|---|---|---|---|
 | ATM 6 (`All the Mods 6`, 1.16.5, 350 jars, copied from a local pack) | 342 | 84 | 27 | **111 (32.5%)** | 101 of 349 (batch 11, [Legacy-1.16.5](Legacy-1.16.5.md)) |
