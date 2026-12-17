@@ -926,7 +926,15 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return true;
     }
 
+    /**
+     * Forge: a tree or plant grew from {@code source} on top of this block; grass and farmland turn into dirt (flag 2, as Forge did), other
+     * blocks stay (a mod's soil overrides this).
+     */
     public void onPlantGrow(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos source) {
+        if (world != null && pos != null && (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS
+                || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.FARMLAND)) {
+            world.setBlockState(pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DIRT.getDefaultState(), 2);
+        }
     }
 
     public boolean getUseNeighborBrightness(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {

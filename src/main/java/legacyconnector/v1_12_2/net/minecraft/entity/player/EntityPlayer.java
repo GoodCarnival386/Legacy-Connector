@@ -322,6 +322,18 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return true;
     }
 
+    /** Ticks before a player can use a portal again (1.12.2: 10; other entities 300). */
+    @Override
+    public int getPortalCooldown() {
+        return 10;
+    }
+
+    /** Ticks a player stands in a portal before it takes them: 1 when damage is off (creative), else 80. */
+    @Override
+    public int getMaxInPortalTime() {
+        return PlayerCapabilities.mcc$get$disableDamage(mcc$get$capabilities(this)) ? 1 : 80;
+    }
+
     public boolean canAttackPlayer(EntityPlayer other) {
         return other != null && mcc$player().canHarmPlayer(other.mcc$player());
     }
