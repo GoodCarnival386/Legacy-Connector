@@ -69,3 +69,5 @@ org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165	org/kylepitcock/l
 org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165$WeightedEntry	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/FogMode1165	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/migrate/MemoryTracker1165	java/lang/Object

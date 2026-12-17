@@ -58,3 +58,6 @@ net/minecraft/client/gui/chat/NarratorChatListener	org/kylepitcock/legacyconnect
 net/minecraft/world/entity/ai/behavior/WeightedList	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165	hand
 net/minecraft/world/entity/ai/behavior/WeightedList$WeightedEntry	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165$WeightedEntry	hand
 net/minecraft/server/packs/resources/SimpleReloadableResourceManager	net/minecraft/server/packs/resources/ReloadableResourceManager	hand
+# rendering leftovers (session mc1165-render): 1.16 classes 1.21.1 has not (the fog equation enum, the direct buffer allocator)
+com/mojang/blaze3d/platform/GlStateManager$FogMode	org/kylepitcock/legacyconnector/v1_16_5/client/FogMode1165	hand
+com/mojang/blaze3d/platform/MemoryTracker	org/kylepitcock/legacyconnector/v1_16_5/migrate/MemoryTracker1165	hand
