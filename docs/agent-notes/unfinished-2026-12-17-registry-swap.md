@@ -1,4 +1,11 @@
-# Open: a mod block replaced by a subclass instance through the registry tables (1.7.10)
+# Resolved: a mod block replaced by a subclass instance through the registry tables (1.7.10)
+
+**Status (2026-12-17): done.** `ObjectIntIdentityMap` has live `field_148749_a` / `field_148748_b`, `RegistryNamespaced` a live `field_148758_b`; a write that
+puts a new object at an occupied id or name goes to `RegistryNamespaced.recordSwap`, then `VanillaReplacement.adopt`, which for two mod blocks calls
+`BlockBridge.adoptModBlock`. When the replacement is an unregistered instance of the original's class, every core running the original is rebound
+(`LegacyBlockCore.rebind`: `legacy` and the class flags, cached shapes dropped) and the bridge tables point at it. Any other swap stays a name/id alias
+and logs a warning. Server-tested: the original block's slot runs the replacement, and a placed block gets the replacement's tile entity. Not tested in a
+game client. Kept below: the analysis that led to it.
 
 Found 2026-12-17 on a server run with Thaumcraft 4, an add-on that extends its aura nodes, TC4 Tweaks and Thaumic Tinkerer (issues 654 and 655).
 
