@@ -48,7 +48,11 @@ class JadeStorageRows1201Test implements Opcodes {
         assertTrue(c.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/JadeServerExtension1201"), c.interfaces.toString());
         boolean callsHelper = false;
         for (AbstractInsnNode in : bridge.instructions) {
-            if (in instanceof MethodInsnNode call && call.owner.equals(COMPAT) && call.name.equals("serverGroups")) callsHelper = true;
+            if (in instanceof MethodInsnNode call && call.owner.equals(COMPAT) && call.name.equals("serverGroups")) {
+                // library types reach a self: helper as Object; JadeCompat.serverGroups(Object, Object) must have exactly this descriptor
+                assertEquals("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;", call.desc);
+                callsHelper = true;
+            }
         }
         assertTrue(callsHelper, "the bridge calls JadeCompat.serverGroups");
         assertTrue(c.methods.stream().anyMatch(m -> m.name.equals("getGroups") && m.desc.equals(OLD)), "the plugin's own method stays");
