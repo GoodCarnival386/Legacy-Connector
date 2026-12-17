@@ -392,8 +392,8 @@ class Mc1201TablesAuditTest {
     void selfBridgeRowsPointAtHelperMethodsWithTheCalledDescriptor() throws IOException {
         if (!Files.isDirectory(CLASSES)) return;
         List<String> bad = new ArrayList<>();
-        for (ForwardStage stage : ForwardStage.ALL) {
-            try (InputStream in = stage.open("mc-bridges.tsv")) {
+        for (ForwardStage stage : ForwardStage.ALL) for (String table : List.of("mc-bridges.tsv", "lib-bridges.tsv")) {
+            try (InputStream in = stage.open(table)) {
                 if (in == null) continue;
                 for (String l : lines(in)) {
                     String[] r = l.split("\t", -1);
@@ -411,7 +411,7 @@ class Mc1201TablesAuditTest {
                     desc.append(')').append(org.objectweb.asm.Type.getReturnType(r[4]).getDescriptor());
                     Set<String> declared = staticMethods(cls);
                     if (declared != null && !declared.contains(parts[1].substring(dot + 1) + desc)) {
-                        bad.add(stage.dir() + ": " + r[0] + "." + r[3] + r[4] + " -> " + cls + "." + parts[1].substring(dot + 1) + desc);
+                        bad.add(stage.dir() + "/" + table + ": " + r[0] + "." + r[3] + r[4] + " -> " + cls + "." + parts[1].substring(dot + 1) + desc);
                     }
                 }
             }

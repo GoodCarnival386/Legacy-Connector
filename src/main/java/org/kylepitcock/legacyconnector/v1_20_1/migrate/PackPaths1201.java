@@ -168,7 +168,70 @@ public final class PackPaths1201 {
 
     public static PackResources.ResourceOutput output(PackType type, PackResources.ResourceOutput out) {
         if (type != PackType.SERVER_DATA) return out;
-        return (ResourceLocation loc, IoSupplier<InputStream> in) ->
-                out.accept(ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toModern(loc.getPath())), in);
+        return (ResourceLocation loc, IoSupplier<InputStream> in) -> {
+            ResourceLocation modern = ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toModern(loc.getPath()));
+            out.accept(modern, content(in, type, modern));
+        };
+    }
+
+    // ---- the content a mod's own pack serves ---------------------------------------------------------------------------------------------------
+    // A pack the mod fills at run time (GTCEu's dynamic data pack: every generated recipe) holds the JSON the mod's 1.20.1 code wrote, which the
+    // loader's data converter never saw: recipes are converted here as the loader converts the recipe files of a jar (DataConverter1201).
+
+    private static volatile java.lang.invoke.MethodHandle convert;
+    private static volatile boolean convertLooked;
+
+    /**
+     * {@code PackResources.getResource(type, location)} of a mod's own pack (the bridge passes the 1.21.1 location asked for): a recipe is handed out
+     * in the 1.21.1 shape; anything else, and a recipe the converter cannot read, unchanged.
+     */
+    public static IoSupplier<InputStream> content(IoSupplier<InputStream> in, PackType type, ResourceLocation location) {
+        if (in == null || type != PackType.SERVER_DATA || location == null || !location.getPath().startsWith("recipe/")
+                || !location.getPath().endsWith(".json") || converter() == null) return in;
+        return () -> {
+            byte[] bytes;
+            try (InputStream raw = in.get()) {
+                bytes = raw.readAllBytes();
+            }
+            return new java.io.ByteArrayInputStream(convertRecipe(location, bytes));
+        };
+    }
+
+    /** A recipe file the mod wrote, in the shape the loader gives the recipe files of a jar; the bytes themselves when it cannot be converted. */
+    static byte[] convertRecipe(ResourceLocation location, byte[] bytes) {
+        java.lang.invoke.MethodHandle h = converter();
+        if (h == null) return bytes;
+        String modern = "data/" + location.getNamespace() + "/" + location.getPath();
+        try {
+            List<?> out = (List<?>) h.invoke("data/" + location.getNamespace() + "/" + toLegacy(location.getPath()), bytes);
+            for (Object o : out) {
+                java.lang.reflect.Method path = o.getClass().getMethod("path");
+                if (modern.equals(path.invoke(o))) return (byte[]) o.getClass().getMethod("data").invoke(o);
+            }
+        } catch (Throwable notConverted) {
+            // served as the mod wrote it
+        }
+        return bytes;
+    }
+
+    /** {@code DataConverter1201.convert(path, data, new Stats())} of the loader (not on this side at compile time), or null without the loader. */
+    private static java.lang.invoke.MethodHandle converter() {
+        if (convertLooked) return convert;
+        synchronized (PackPaths1201.class) {
+            if (!convertLooked) {
+                try {
+                    Class<?> c = Class.forName("org.kylepitcock.legacyconnector.loader.resource.DataConverter1201", true, PackPaths1201.class.getClassLoader());
+                    Class<?> stats = Class.forName("org.kylepitcock.legacyconnector.loader.resource.DataConverter1201$Stats", true, c.getClassLoader());
+                    java.lang.invoke.MethodHandles.Lookup l = java.lang.invoke.MethodHandles.publicLookup();
+                    java.lang.invoke.MethodHandle h = l.findStatic(c, "convert", java.lang.invoke.MethodType.methodType(List.class, String.class, byte[].class, stats));
+                    java.lang.invoke.MethodHandle newStats = l.findConstructor(stats, java.lang.invoke.MethodType.methodType(void.class));
+                    convert = java.lang.invoke.MethodHandles.collectArguments(h, 2, newStats);
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    convert = null;
+                }
+                convertLooked = true;
+            }
+        }
+        return convert;
     }
 }

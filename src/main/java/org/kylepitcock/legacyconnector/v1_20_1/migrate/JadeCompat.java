@@ -316,7 +316,8 @@ public final class JadeCompat {
      * showDetails)}, with the accessor remembered for the plugin's calls of Jade's default providers.
      */
     @SuppressWarnings("rawtypes")
-    public static List serverGroups(Object self, Accessor<?> accessor) {
+    public static List serverGroups(Object self, Object asked) {
+        Accessor<?> accessor = (Accessor<?>) asked;   // the bridge passes library types as Object (Mc1201Migration)
         Accessor<?> before = SERVER_ACCESSOR.get();
         SERVER_ACCESSOR.set(accessor);
         try {
