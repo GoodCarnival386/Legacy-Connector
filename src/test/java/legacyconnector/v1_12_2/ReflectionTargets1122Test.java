@@ -69,4 +69,50 @@ class ReflectionTargets1122Test {
         assertEquals(0xFFFF8000, org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.mcc$argb(new float[] {1F, 0.5F, 0F}));
         assertEquals(0xFFFFFFFF, org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.mcc$argb(new float[] {2F, 1F, 1.5F}));
     }
+
+    /** A legacy armor stand over a modern one, both allocated without a level (only the fields the accessors touch are used). */
+    private static legacyconnector.v1_12_2.net.minecraft.entity.item.EntityArmorStand stand() throws Exception {
+        var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) unsafeField.get(null);
+        var legacy = (legacyconnector.v1_12_2.net.minecraft.entity.item.EntityArmorStand) unsafe.allocateInstance(
+                legacyconnector.v1_12_2.net.minecraft.entity.item.EntityArmorStand.class);
+        legacy.mcc$entity = (net.minecraft.world.entity.decoration.ArmorStand) unsafe.allocateInstance(net.minecraft.world.entity.decoration.ArmorStand.class);
+        return legacy;
+    }
+
+    @Test
+    void collidedWritesTheModernFlags() throws Exception {
+        var e = stand();
+        var m = e.mcc$entity;
+        m.horizontalCollision = true;
+        m.verticalCollision = true;
+        legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$set$collided(e, false);
+        assertEquals(false, m.horizontalCollision || m.verticalCollision);
+        legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$set$collided(e, true);
+        assertEquals(true, legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$collided(e));
+    }
+
+    @Test
+    void maxHurtResistantTimeIsKeptAndApplied() throws Exception {
+        var e = stand();
+        var living = (net.minecraft.world.entity.LivingEntity) e.mcc$entity;
+        assertEquals(20, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$get$maxHurtResistantTime(e));
+        legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$set$maxHurtResistantTime(e, 0);
+        assertEquals(0, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$get$maxHurtResistantTime(e));
+        living.invulnerableTime = 20;
+        legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$applyHurtResistance(living);
+        assertEquals(0, living.invulnerableTime);
+        legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$set$maxHurtResistantTime(e, 20);
+        living.invulnerableTime = 20;
+        legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$applyHurtResistance(living);
+        assertEquals(20, living.invulnerableTime);
+    }
+
+    @Test
+    void sleepCounterIsReachable() throws Exception {
+        var f = type("entity.player.EntityPlayer").getDeclaredField("SLEEP_COUNTER");
+        f.setAccessible(true);
+        org.junit.jupiter.api.Assertions.assertNotNull(f.get(null));
+    }
 }

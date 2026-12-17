@@ -499,11 +499,29 @@ public abstract class EntityLivingBase extends Entity {
         if (l != null) org.kylepitcock.legacyconnector.v1_12_2.entity.ModernAccess1122.setLastHurtByPlayerTime(l, v);
     }
 
+    /** Per-entity values of 1.12's maxHurtResistantTime that differ from 20 (the modern hurt always starts a 20-tick window). */
+    private static final java.util.Map<LivingEntity, Integer> MAX_HURT_RESISTANT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     public static int mcc$get$maxHurtResistantTime(EntityLivingBase e) {
-        return 20;
+        LivingEntity l = e.mcc$living();
+        Integer v = l == null ? null : MAX_HURT_RESISTANT.get(l);
+        return v == null ? 20 : v;
     }
 
     public static void mcc$set$maxHurtResistantTime(EntityLivingBase e, int v) {
+        LivingEntity l = e.mcc$living();
+        if (l == null) return;
+        if (v == 20) MAX_HURT_RESISTANT.remove(l);
+        else MAX_HURT_RESISTANT.put(l, Math.max(0, v));
+    }
+
+    /**
+     * After a hit was dealt: an entity whose maxHurtResistantTime a mod changed gets that window instead of the modern 20 ticks (the modern
+     * check of a second hit inside the window stays at half of 20).
+     */
+    public static void mcc$applyHurtResistance(LivingEntity l) {
+        Integer v = MAX_HURT_RESISTANT.isEmpty() ? null : MAX_HURT_RESISTANT.get(l);
+        if (v != null) l.invulnerableTime = v;
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer mcc$get$attackingPlayer(EntityLivingBase e) {
