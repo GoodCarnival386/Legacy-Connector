@@ -93,6 +93,11 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Menus and slots | `AbstractContainerMenu.clicked` and `Slot.onTake` returned a stack until 1.17: calls get it from a helper, a mod's override answers the new void method (bridge), and a `super` call keeps the call and pushes the old value after it (`=ret:` rows) | `Misc1165`, `mc-bridges.tsv` |
 | Model loader | Forge 37 renamed `ModelLoader` to `ForgeModelBakery` | `forge-classes.tsv` |
 | Small API breaks | `Mth.sqrt(double)` (float), `Inventory.getCarried/setCarried` (moved to the menu), `isAir(getter, pos)`, `Slot.onTake` (returned the stack), `Entity.remove()/remove(boolean)/removed`, `Block.hasTileEntity` | `Misc1165` |
+| Forge 36 client models (batch 13) | `PerspectiveMapWrapper` (the per-context transforms are applied in `applyTransform`; quads, render types and model data come from the wrapped model), `SimpleModelTransform`, `ModelTransformComposition` (a `ModelState`; `getPartTransformation` answers the part's transform, identity on other states), `BakedItemModel` and its GUI model, `ItemMultiLayerBakedModel` and its builder (each layer is a render pass with its own render type), `ItemTextureQuadConverter`, `IVertexProducer`, `ItemLayerModel.getQuadsForSprite` (vanilla's item mesh of the sprite), `ModelDataManager.getModelData(level, pos)`, `ForgeHooksClient.drawItemLayered`; `ModelBakeEvent.getModelLoader()` and Forge 37 to 40's `ForgeModelBakery.instance()`, `getModel`, `getModelOrMissing`, `getBakedModel`, `bake`, `defaultModelGetter`, `getInventoryVariant` (models are baked with the baker of the bake in progress, else one of the finished bakery) | `client/model/*1165`, `Models1165`, the 1.20.1 facade `ForgeModelBakery` |
+| Forge 36 GUI (batch 13) | `fml.client.gui.widget.Slider` and `Slider.ISlider` (an `ExtendedButton` drawn with the vanilla slider sprites; fields, constructors and callbacks as Forge 36 had them), `GuiUtils.drawTexturedModalRect` (both forms), `drawContinuousTexturedBox` (four forms), `drawHoveringText` (the three Forge 36 forms: the vanilla tooltip at the caller's pose) | `client/gui/Slider1165`, `Gui1165` |
+| Forge 36 client events (batch 13) | `EntityViewRenderEvent.FogDensity` (a cancelable event posted from NeoForge's fog event; a cancelled one sets exponential-looking linear fog from its density), `InputUpdateEvent` and `GuiContainerEvent.DrawForeground/DrawBackground` (renamed members), `FOVUpdateEvent.getEntity`, `PlaySoundEvent.getSound/getResultSound/setResultSound`, `ClientChatReceivedEvent.getSenderUUID`, `ClientPlayerNetworkEvent.getNetworkManager`, `RenderTooltipEvent.Pre/Color` (built by mods with Forge 36's arguments; `getLines`, `getBackground`, `getMaxWidth`); `DimensionRenderInfo.setSkyRenderHandler`, `setCloudRenderHandler`, `setWeatherRenderHandler`, `setWeatherParticleRenderHandler` (a handler replaces the level renderer's sky, clouds, rain and rain particles for that dimension's effects; mixin `LevelRendererHandlers1165Mixin`) | `ClientEvents1165`, `FogDensity1165`, `Sky1165` |
+| Forge 36 common events (batch 13) | `ProjectileImpactEvent.Arrow/Fireball/Throwable` (posted after NeoForge's impact event for those projectiles; cancelling one cancels the impact), `PlaySoundAtEntityEvent` (from NeoForge's sound-at-entity event, changes written back), `EntityEvent.EnteringChunk` (on every section change, chunk coordinates of the sections), `AnvilRepairEvent.getItemResult/getItemInput/getIngredientInput`; `ForgeEventFactory.doSpecialSpawn`, `canEntitySpawn`, `canEntitySpawnSpawner`, `saplingGrowTree`, `getItemBurnTime`, `onItemTooltip`, `getPotentialSpawns`, `onEnderPearlLand`, `onHoeUse` with their 1.16 arguments; the login network leftovers (`GatherLoginPayloadsEvent.add`, `getLoginIndex`, `PacketDistributor.NMLIST`) | `Events1165`, `ProjectileImpact1165`, `PlaySoundAtEntity1165`, `EnteringChunk1165`, the 1.20.1 network facades |
+| Batch 13: loader | The loader's class hierarchy reads `stand-in-supers.tsv` for supertypes too (it used to read it only for stack frames): a mod class extending a stage stand-in (a Forge 36 `Slider` subclass) gets the rows of the Minecraft class above it (`render(PoseStack, ...)`, `blit`, `drawCenteredString`, overrides) | `Mc1201Hierarchy` |
 
 ## Known limits
 
@@ -128,6 +133,15 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   commands (not checked in a client).
 - Runtime lookups of a `forge:` tag by string (Resourceful Bees' bee data) find nothing: only data packs get the `forge:` to `c:` tag conversion.
 - Equal direct placed features that translated mods add to biomes are shared (one instance per value), as vanilla's feature index expects.
+- Batch 13 (Forge 36 client API) is checked offline only: none of the models, the slider, the fog density event, the sky handlers or the reshaped
+  events has been seen in a game client.
+- `FogDensity`: 1.17 dropped exponential fog; a cancelled event's density becomes linear fog from 0 to `2 / density` blocks.
+- `drawHoveringText` ignores the colours and maximum width a mod passes (the vanilla tooltip style); `RenderTooltipEvent.Pre.getMaxWidth()` answers
+  -1 (no limit) and `setMaxWidth` does nothing.
+- A sky, cloud or weather handler replaces vanilla's drawing and NeoForge's `DimensionSpecialEffects` override of the same part for every dimension
+  that shares those effects.
+- `ProjectileImpactEvent.Arrow/Fireball/Throwable` are posted after NeoForge's event, so a listener of the base event sees the impact first.
+- Login payloads a mod adds in `GatherLoginPayloadsEvent` are not sent (NeoForge's configuration phase replaced the login handshake).
 - Forge 36 to 37 class moves: `gen` rows of `forge-classes.tsv`/`forge-members.tsv`, from `tools/dev/forge_class_moves.py` over two
   `tools/compat/forge_api_index.py` indexes (Forge 36.2.39 universal with `--rename forward/1.16.5/mc-classes.tsv`; Forge 37.1.1 universal, fmlcore
   and javafmllanguage; the jars come from Forge's Maven at development time and are never committed). Forge 37's interim packages (`fmllegacy`,
@@ -159,6 +173,7 @@ survey indexes FML when the FML loader jar is among the targets (it used to coun
 | Batch 9 (Forge 36 vertex pipeline, server resources, world generation seeds, spawner data, sounds, hand class rows) | 61 | 40 | **101 of 349 (28.9%)** |
 | Batch 10 (tools and tool modification, tooltip post events, `addButton` references, fixes from the first server runs; 2030 symbols left, 2045 before) | 61 | 40 | **101 of 349 (28.9%)** |
 | Batch 11 (server run fixes, registry named later, tag update events, world generation shortcuts and mods' own decorators; 2012 symbols left) | 61 | 40 | **101 of 349 (28.9%)** |
+| Batch 13 (Forge 36 client models, GUI, client and common events; stand-in supertypes in the loader's hierarchy), counted as the 2026-12-17 estimate counts (342 jars with code; 5015 symbols before, 4756 after) | 87 | 28 | **115 of 342 (33.6%)**, 111 before; Modrinth 180 of 434 (173 of 439 before) |
 
 ## Server runs
 

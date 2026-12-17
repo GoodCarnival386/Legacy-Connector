@@ -28,6 +28,11 @@ public class NetworkEvent extends Event {
         return () -> context;
     }
 
+    /** Forge 36's login transaction index of a login payload: 1.21.1 has no login payloads, so every event is a play event (-1). */
+    public int getLoginIndex() {
+        return -1;
+    }
+
     /** Forge's event for a custom payload SENT BY THE CLIENT (it reaches the server; Forge names these events after the sender): posted to the listeners of an {@code EventNetworkChannel} with the raw bytes. */
     public static class ClientCustomPayloadEvent extends NetworkEvent {
         public ClientCustomPayloadEvent(Context context) {
@@ -70,6 +75,13 @@ public class NetworkEvent extends Event {
     public static class GatherLoginPayloadsEvent extends NetworkEvent {
         public GatherLoginPayloadsEvent(Context context) {
             super(context);
+        }
+
+        /**
+         * Forge 36's {@code add(payload, channel, context)}: a login payload to send to the connecting client. 1.21.1 has no login payloads (the
+         * configuration phase took their role) and the event is never posted, so nothing is sent.
+         */
+        public void add(net.minecraft.network.FriendlyByteBuf payload, net.minecraft.resources.ResourceLocation channel, String context) {
         }
     }
 

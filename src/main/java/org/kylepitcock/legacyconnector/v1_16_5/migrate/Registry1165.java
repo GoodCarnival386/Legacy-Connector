@@ -34,6 +34,7 @@ public final class Registry1165 {
         // Forge 36 events NeoForge has no counterpart for, posted from NeoForge's (a listener registration does not initialize the event class)
         UseHoeEvent1165.install();
         TagsUpdated1165.install();
+        Events1165.install();
         layerBus.addListener((NewRegistryEvent e) -> {
             current = e;
             try {

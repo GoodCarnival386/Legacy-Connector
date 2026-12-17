@@ -81,6 +81,11 @@ history and is **inferred** unless the row cites a table or page. Example mods a
 Twilight Forest), the GUI `Slider`/`Slider.ISlider` (9 / 11), `ScreenUtils.drawTexturedModalRect`/`drawHoveringText` (13 / 8), `ClientHooks.drawItemLayered` (3).
 Mods: CodeChicken Lib, Immersive Engineering, Mantle, Tinkers' Construct, Botania, Mekanism, Thermal (cofh_core), Create, JEI 1.16, Refined Storage.
 
+*Update (batch 13, [Legacy 1.16.5](Legacy-1.16.5.md)):* the model, GUI and event classes and members named here and in the event table below have stand-ins
+or rows now, except `OBJModel`/`OBJLoader` (Immersive Engineering subclasses Forge 36's OBJ model internals: a port of the whole loader),
+`BlockModelConfiguration`, `ItemLayerModel`'s constructor and `bake`, `QuadGatheringTransformer` and `NetworkRegistry.validateServerChannels`.
+ATM 6 115 of 342 (strict 110), Modrinth 180 of 434 (strict 174); offline only.
+
 **Forge events (78 / 87 jars).**
 
 | Gap | Jars | Example mods |
