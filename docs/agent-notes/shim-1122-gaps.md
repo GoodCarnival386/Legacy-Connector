@@ -116,6 +116,14 @@ placement check per block) stay unforwarded.
 Unit tests: `HostHookForwards1122Test` (with `testmod1122.HookEntity`, a mod entity outside the layer's packages), a beacon colour case in
 `ReflectionTargets1122Test`. The batch tool `tools/dev/make_batch_1201.py` gained a pre-1.13 mode (see the script) for the boot checks.
 
+Server boots (dedicated server self test, not a game client):
+- Small bundle for the fixes (`make_batch_1201.py` seeds Electroblob's Wizardry 4.3.19, Dimensional Doors, KleeSlabs, CTM; no further
+  required dependencies): 73 legacy entities spawned, 96 blocks placed, 82 of 82 item blocks placed, no error from the forwarded hooks.
+- Whole set (188 jars): Done in 22 s; 4294 blocks, 7567 items, 7699 recipes registered; 703 legacy entities spawned, 10308 blocks placed,
+  7870 of 7918 item blocks placed; no error from the forwarded hooks. 12 mods disabled, all for dependencies the set lacks (Ender IO and
+  its parts without EnderCore, an add-on without Farmer's Delight). The remaining errors are the placement self test's fake-player uses
+  (a chiseled block item without its data, a staff without NBT) and an add-on's network removal message.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla
