@@ -1379,7 +1379,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return level == null ? 0 : level.getSkyDarken();
     }
 
+    /** Until the level works it out again next tick, as 1.12's did. */
     public void setSkylightSubtracted(int value) {
+        org.kylepitcock.legacyconnector.core.SkyDarken.set(level, value);
     }
 
     public int calculateSkylightSubtracted(float partialTicks) {

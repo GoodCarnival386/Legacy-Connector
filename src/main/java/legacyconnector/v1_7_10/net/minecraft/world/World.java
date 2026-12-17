@@ -2635,7 +2635,6 @@ public class World implements IBlockAccess {
         return f;
     }
 
-    /** How many levels the sky light is darkened by the time of day and weather (0 at noon .. 11 at night). */
     /** Phantom: how much darker than full daylight the sky is (0 by day, 11 at night). */
     @Deprecated
     public int skylightSubtracted;
@@ -2644,8 +2643,9 @@ public class World implements IBlockAccess {
         return w.lvl().getSkyDarken();
     }
 
-    /** Not kept: the level works it out again every tick, as 1.7.10's did. */
+    /** Kept until the level works it out again next tick, as 1.7.10's did. */
     public static void mcc$set$skylightSubtracted(World w, int v) {
+        org.kylepitcock.legacyconnector.core.SkyDarken.set(w.mcc$liveLevel(), v);
     }
 
     public int calculateSkylightSubtracted(float partial) {
