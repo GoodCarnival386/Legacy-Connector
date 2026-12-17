@@ -359,7 +359,7 @@ public final class HolderCompat {
     private static final java.util.Map<ResourceLocation, ResourceLocation> RENAMED_ENCHANTMENTS = java.util.Map.of(
             ResourceLocation.withDefaultNamespace("sweeping"), ResourceLocation.withDefaultNamespace("sweeping_edge"));
 
-    static Object renamedEnchantmentId(Object arg) {
+    public static Object renamedEnchantmentId(Object arg) {
         if (arg instanceof ResourceLocation l) {
             ResourceLocation to = RENAMED_ENCHANTMENTS.get(l);
             return to != null ? to : l;

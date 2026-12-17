@@ -246,6 +246,101 @@ public final class LegacyEnchantments {
 
     // ------------------------------------------------------------------ conversions used by the migrated code
 
+    // ------------------------------------------------------------------ lookups before any world
+
+    /** One stand-in per id named while no world existed (a mod's list keeps it and compares it later). */
+    private static final Map<ResourceLocation, LegacyEnchantment> DEFERRED = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The mod that first named each deferred id (the owner of a loss when the id never resolves). */
+    private static final Map<ResourceLocation, String> DEFERRED_OWNER = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.atomic.AtomicLong DEFERRED_LOOKUPS = new java.util.concurrent.atomic.AtomicLong();
+    private static volatile java.util.Set<ResourceLocation> vanillaIds;
+
+    /** Whether the running game has a data-driven enchantment registry (a world on this side); none while mods load. */
+    public static boolean liveRegistry() {
+        try {
+            return MigrateContext.registries().registry(Registries.ENCHANTMENT).isPresent();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * {@code ForgeRegistries.ENCHANTMENTS.getValue(id)} of an id the legacy registry does not hold, while no world exists: a stand-in bound to the world's
+     * entry once there is one ({@link LegacyEnchantment.ById}). On 1.20.1 the lookup found the enchantment at once; 1.21.1 loads enchantments with a
+     * world. Null with a world (the id simply does not exist) and for an id that cannot name one: not vanilla's, and no loaded mod has its namespace.
+     */
+    public static LegacyEnchantment deferred(ResourceLocation id) {
+        if (id == null || liveRegistry() || !plausible(id)) return null;
+        DEFERRED_LOOKUPS.incrementAndGet();
+        DEFERRED_OWNER.computeIfAbsent(id, k -> caller());
+        return DEFERRED.computeIfAbsent(id, LegacyEnchantment::ofId);
+    }
+
+    static boolean plausible(ResourceLocation id) {
+        if (id.getNamespace().equals("minecraft")) return vanillaIds().contains(id);
+        try {
+            return net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(id.getNamespace());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Vanilla's enchantment ids, from the keys of {@code Enchantments} (no registry is built for them). */
+    static java.util.Set<ResourceLocation> vanillaIds() {
+        java.util.Set<ResourceLocation> ids = vanillaIds;
+        if (ids != null) return ids;
+        java.util.Set<ResourceLocation> found = new java.util.HashSet<>();
+        for (java.lang.reflect.Field f : net.minecraft.world.item.enchantment.Enchantments.class.getFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != ResourceKey.class) continue;
+            try {
+                if (f.get(null) instanceof ResourceKey<?> k) found.add(k.location());
+            } catch (IllegalAccessException e) {
+                // a public field: not reached
+            }
+        }
+        return vanillaIds = java.util.Set.copyOf(found);
+    }
+
+    private static String caller() {
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(s -> s
+                .map(StackWalker.StackFrame::getDeclaringClass)
+                .filter(c -> !c.getName().startsWith("org.kylepitcock.legacyconnector.") && !c.getName().startsWith("legacyconnector."))
+                .findFirst().map(org.kylepitcock.legacyconnector.core.degraded.DegradedOwners::of).orElse("(unknown)"));
+    }
+
+    /** Lookups answered by a stand-in so far, and the ids named. */
+    public static long deferredLookups() {
+        return DEFERRED_LOOKUPS.get();
+    }
+
+    /**
+     * When a world's registries exist (server started): the deferred ids that world has no enchantment for are losses, reported once per id and owner.
+     * Returns them.
+     */
+    public static List<ResourceLocation> reportUnresolved() {
+        List<ResourceLocation> missing = new ArrayList<>();
+        for (var e : DEFERRED.entrySet()) {
+            if (e.getValue() instanceof LegacyEnchantment.ById b && b.bound() == null) missing.add(e.getKey());
+        }
+        if (!DEFERRED.isEmpty()) {
+            LOG.info("{} enchantment lookup(s) while mods loaded answered by a stand-in for {} id(s), bound to this world's entries; {} not in this world",
+                    DEFERRED_LOOKUPS.get(), DEFERRED.size(), missing.size());
+        }
+        for (ResourceLocation id : missing) {
+            org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.MISS_NAME,
+                    DEFERRED_OWNER.getOrDefault(id, "(unknown)"), "enchantment " + id,
+                    "enchantment " + id + " was looked up while mods loaded and this world has no such enchantment: the mod's reference to it does nothing");
+        }
+        return missing;
+    }
+
+    /** Tests: forget the stand-ins. */
+    static void resetDeferred() {
+        DEFERRED.clear();
+        DEFERRED_OWNER.clear();
+        DEFERRED_LOOKUPS.set(0);
+    }
+
     /** The entry of the enchantment registry (vanilla or another mod's) with that id as the legacy type, or null; reads the registries of the running reload or server. */
     public static LegacyEnchantment lookupLegacy(ResourceLocation id) {
         try {

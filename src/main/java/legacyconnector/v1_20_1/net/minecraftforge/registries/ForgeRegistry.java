@@ -78,9 +78,13 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
         V v = r == null ? null : r.get(k);
         if (v != null && mcc$view() != null) return mcc$legacy(v);
         if (v == null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
-            // a vanilla or native enchantment: data-driven in 1.21.1, read from the registries of the running reload (recipes parse before any server exists)
+            // a vanilla or native enchantment: data-driven in 1.21.1, read from the registries of the running reload (recipes parse before any server exists);
+            // under its 1.21.1 name when 1.21 renamed it (sweeping)
+            k = (ResourceLocation) org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat.renamedEnchantmentId(k);
             @SuppressWarnings("unchecked")
             V found = (V) org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.lookupLegacy(k);
+            // no world yet (a mod's setup or config parse): a stand-in bound to the world's entry once one exists
+            if (found == null) found = (V) org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.deferred(k);
             return found;
         }
         return v;
