@@ -1984,3 +1984,5 @@ net/minecraft/advancements/Advancement$Builder	serializeToNetwork	(Lnet/minecraf
 net/minecraft/advancements/Advancement$Builder	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderFromNetwork
 net/minecraft/advancements/Advancement$Builder	serializeToJson	()Lcom/google/gson/JsonObject;	AdvancementCompat	builderToJson
 net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderParent
+# BookViewScreen.loadPages (1.20.1 static, removed with the book components): the page strings of a book tag
+net/minecraft/client/gui/screens/inventory/BookViewScreen	loadPages	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)V	Round11ClientCompat	loadBookPages
