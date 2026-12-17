@@ -3276,7 +3276,30 @@ public class World implements IBlockAccess {
         return inside;
     }
 
+    /**
+     * The view distance in chunks (1.7.10's func_152379_p, abstract there): the server's view distance on a server world, the client's
+     * render distance on a client world. Mods call it by reflection to size work done around players.
+     */
+    protected int getRenderDistanceChunks() {
+        if (mcc$liveLevel() instanceof ServerLevel s) return s.getServer().getPlayerList().getViewDistance();
+        if (isRemote) return legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$renderDistanceChunks(null);
+        return 8;
+    }
+
+    /**
+     * 1.7.10 put the tile entity on the world's ticking list. A mod that moves a block with its tile entity sets the block at the new place
+     * (which makes a fresh tile entity there), gives its own tile entity the new coordinates and adds it here, so the moved one, with its
+     * state, kept ticking. The layer ticks a tile entity through the block entity at its position: the moved one replaces an empty slot or
+     * a tile entity of its own class there (a fresh copy), and so is also the one saved. A tile entity of another class there is kept.
+     */
     public void addTileEntity(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
+        if (tile == null || tile.isInvalid()) return;
+        BlockPos p = pos(tile.xCoord, tile.yCoord, tile.zCoord);
+        if (outsideRegion(p) || lvl().isOutsideBuildHeight(p)) return;
+        if (tile.worldObj == null) tile.worldObj = this;
+        legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity there = TileEntityBridge.legacyAt(this, p);
+        if (there == tile) return;
+        if (there == null || there.getClass() == tile.getClass()) TileEntityBridge.setAt(this, p, tile);
     }
 
     public int getBlockLightOpacity(int x, int y, int z) {
