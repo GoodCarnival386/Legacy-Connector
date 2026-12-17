@@ -777,3 +777,9 @@ mezz/jei/api/registration/ISubtypeRegistration	registerSubtypeInterpreter	(Lnet/
 mezz/jei/api/gui/builder/IRecipeLayoutBuilder	createFocusLink	([Lmezz/jei/api/gui/builder/IIngredientAcceptor;)V@native	JeiCompat	createFocusLink	(Lmezz/jei/api/gui/builder/IRecipeLayoutBuilder;[Lmezz/jei/api/gui/builder/IIngredientAcceptor;)V
 # Jade 11 built a tool handler from a name, a block tag and tools (Jade 15: create(uid, tools))
 snownee/jade/addon/harvest/SimpleToolHandler	<init>	(Ljava/lang/String;Lnet/minecraft/tags/TagKey;[Lnet/minecraft/world/item/Item;)V	JadeCompat	newSimpleToolHandler	(Ljava/lang/String;Lnet/minecraft/tags/TagKey;[Lnet/minecraft/world/item/Item;)Lsnownee/jade/addon/harvest/SimpleToolHandler;
+# Jade 11 progress bars and box styles (JadeCompat, JadeBoxStyle1201). Keyed by the names after lib-classes.tsv: IProgressStyle is ProgressStyle,
+# BoxStyle/IBoxStyle the stand-in, ProgressArrowElement IElement (calls are matched after the class renames)
+snownee/jade/api/ui/IElementHelper	progress	(FLnet/minecraft/network/chat/Component;Lsnownee/jade/api/ui/ProgressStyle;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/JadeBoxStyle1201;Z)Lsnownee/jade/api/ui/IElement;	JadeCompat	progress	-
+snownee/jade/api/ui/IElementHelper	box	(Lsnownee/jade/api/ITooltip;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/JadeBoxStyle1201;)Lsnownee/jade/api/ui/IBoxElement;	JadeCompat	box	-
+snownee/jade/api/ui/ProgressStyle	vertical	(Z)Lsnownee/jade/api/ui/ProgressStyle;	JadeCompat	vertical	-
+snownee/jade/api/ui/IElement	<init>	(F)V	JadeCompat	newProgressArrow	(F)Lsnownee/jade/api/ui/IElement;

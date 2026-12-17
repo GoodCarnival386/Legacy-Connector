@@ -282,4 +282,27 @@ public final class JadeCompat {
             return java.util.List.of();
         }
     }
+
+    // ---- Jade 11 progress bars and box styles (lib-classes.tsv: IProgressStyle -> ProgressStyle, BoxStyle/IBoxStyle -> JadeBoxStyle1201)
+
+    /** {@code IElementHelper.progress(progress, text, style, boxStyle, align)} with a Jade 11 box style. */
+    public static IElement progress(IElementHelper helper, float progress, net.minecraft.network.chat.Component text, snownee.jade.api.ui.ProgressStyle style,
+            JadeBoxStyle1201 box, boolean align) {
+        return helper.progress(progress, text, style, JadeBoxStyle1201.toJade(box), align);
+    }
+
+    /** {@code IElementHelper.box(tooltip, boxStyle)} with a Jade 11 box style. */
+    public static snownee.jade.api.ui.IBoxElement box(IElementHelper helper, ITooltip tooltip, JadeBoxStyle1201 box) {
+        return helper.box(tooltip, JadeBoxStyle1201.toJade(box));
+    }
+
+    /** Jade 11's {@code IProgressStyle.vertical(true)} filled from the bottom up; Jade 15 names the direction. */
+    public static snownee.jade.api.ui.ProgressStyle vertical(snownee.jade.api.ui.ProgressStyle style, boolean vertical) {
+        return style.direction(vertical ? snownee.jade.api.ui.ScreenDirection.UP : snownee.jade.api.ui.ScreenDirection.RIGHT);
+    }
+
+    /** {@code new ProgressArrowElement(progress)}: Jade 11's furnace arrow is Jade 15's {@code IElementHelper.progress(progress)} (same 22x16 sprite). */
+    public static IElement newProgressArrow(float progress) {
+        return IElementHelper.get().progress(progress);
+    }
 }
