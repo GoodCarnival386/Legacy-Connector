@@ -168,6 +168,35 @@ block shots; use the control scenario for 1.12.2. Not exercised in the client: t
 read by reflection, beacon colours, landing particles of a mod that overrides `addLandingEffects`. The only error in the run is Earthworks'
 own malformed `block_mud.json` model.
 
+### Fifth round: setters that did nothing, a section-read cast (2026-12-17)
+
+| Member | Before | Now |
+|---|---|---|
+| `Entity.collided` (5 jars) | write dropped | false clears both modern collision flags, true sets the horizontal one; lasts until the next move, as in 1.12 |
+| `GameSettings.guiScale`, `mouseSensitivity`, `invertMouse`, `ambientOcclusion`, `renderDistanceChunks` | writes dropped | write the client options (guiScale applies at the next resize, as the 1.12 field did) |
+| `Minecraft.inGameHasFocus` (4) | write dropped | grabs or releases the mouse (grab only with no screen open) |
+| `EntityLivingBase.maxHurtResistantTime` (7 read, 1 write) | read 20, write dropped | kept per entity; after a hit (`LivingDamageEvent.Post`) the entity's invulnerability window is set to it. The modern check for a second hit inside the window stays at 10 ticks |
+| `EntityPlayer.sleepTimer` | write dropped | writes the modern `sleepCounter` |
+
+Left: `EntityXPOrb.delayBeforeCanPickup` (the modern orb has no pickup delay; the player's `takeXpDelay` governs), `invulnerableDimensionChange`
+(the teleport owns the modern flag), `cachedUniqueIdString`, `foodStats`, `inventoryContainer`, `toastGui`, `itemStackMainHand`, `caughtEntity`,
+`chunkCoordX/Y/Z` (one jar each).
+
+Loader fix found by the bundle boot: `ChunkSectionIndexRewriter` looked up the element type of every rewritten `getBlockStorageArray()[i]`
+read by the read's index in the already changed method, so from the second read of a method on the index pointed at the wrong frame and
+the cast back to `ExtendedBlockStorage` was dropped (VerifyError "Object is not assignable to ExtendedBlockStorage"). It hit Twilight
+Forest's chunk generator, so its dimension had no terrain. Now the types are taken from the unchanged method; the dimension generates
+(219216 blocks in the self test, 16162 of them the mod's). Applies to 1.7.10 jars as well.
+
+`World.updateEntityWithOptionalForce` callers in the 189 jars: 17 jars, nearly all teleport helpers that pass `force=false` (the chunk
+bookkeeping 1.12 did; the modern level moves entities between sections itself). A ticking caller is Twilight Forest's Naga (its body
+segments); its self-test spawn logged no error. No preview or ridden-entity caller was found in the set, so no client check was possible.
+
+Bundle boot (Thaumcraft, Blood Magic, Animus, Wizardry 4.2.11, Earthworks, KleeSlabs, Aether + Dynamic Trees add-on, Twilight Forest, and
+their required dependencies, 12 jars): 727 blocks, 1372 items; 230 legacy entities, 1716 blocks placed, 1005 of 1012 item blocks placed. A
+dedicated-server message "Attempted to load class net/minecraft/client/Options" also appears with this round's client setters reverted,
+so it does not come from them.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla
