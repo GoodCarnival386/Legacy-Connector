@@ -89,6 +89,33 @@ positions are not pooled), `EntityLivingBase.isPlayer` (`EntityPlayer` overrides
 
 Unit test: `ReflectionTargets1122Test` (the fields exist with their accessors; the dragon bar view shares the modern bar).
 
+### Fourth round (re-scan of all 188 jars, 2026-12-17)
+
+Scan: `checkLegacyMod` over the 188-jar 1.12.2 test set (rebuilt in the gitignored test-mod folder from the same sources as the first
+scan). 166 link; 9 are obsolete engine mods; 4 do not link because the set holds a different version of their library (an add-on built
+against another Electroblob's Wizardry or Mystical Lib, CreativeCore's own quad class), not shim gaps; 3 miss a dependency the set does
+not have (EnderCore for Ender IO, Farmer's Delight and MixinBooter for an add-on).
+
+| Member | Mods (jars) | What it does now |
+|---|---:|---|
+| `Block.addLandingEffects`, `addRunningEffects` | 7 / 1 | Forwarded from the host block (the modern `IBlockExtension` hooks): a mod's own landing and running particles replace the vanilla dust. |
+| `Block.onNeighborChange`, `getWeakChanges` | 4 | Forwarded: a neighbour's block entity changed (comparator output, inventories next to the block), also through a solid block when the mod asks. |
+| `Block.getBeaconColorMultiplier` | 3 | Forwarded: 1.12's RGB floats become the opaque ARGB colour the modern beam mixes. |
+| `World.captureBlockSnapshots`, `restoringBlockSnapshots` | 3 / 6 | Virtual fields over the live level's Forge snapshot flags (a world without a live level keeps its own value). |
+| `Entity.preventEntitySpawning` | 6 | Virtual field over the modern `blocksBuilding` (blocks cannot be placed into the entity's box). |
+| `Entity.canBeAttackedWithItem`, `isImmuneToExplosions` | 3 / 2 | The hosts (plain, projectile, mob) ask the mod's override for the modern `isAttackable` / `ignoreExplosion`. |
+| `EntityLivingBase.canDropLoot`, `canBeHitWithPotion`, `collideWithNearbyEntities` | 2 / 2 / 4 | The mob host asks the mod's override for `shouldDropLoot`, `isAffectedByPotions`, `pushEntities`. A mod method that calls its super method gets the modern answer once (re-entry guard), not a loop. |
+
+Audit findings that are not gaps: the JEI transfer, registry-plugin and ghost-ingredient calls (`Jei1122Transfer`, `Jei1122Bridge` implement
+them; the audit reads the interface's default bodies); `Item.getFontRenderer` null (1.12's default: the standard font); the constant
+answers fixed in the first round (portal cooldowns) still show as constants because that is what they are.
+
+No modern per-block hook: `Block.isBeaconBase` (5; beacon bases are a block tag in 1.21) and `Block.canCreatureSpawn` (6; would need a spawn
+placement check per block) stay unforwarded.
+
+Unit tests: `HostHookForwards1122Test` (with `testmod1122.HookEntity`, a mod entity outside the layer's packages), a beacon colour case in
+`ReflectionTargets1122Test`. The batch tool `tools/dev/make_batch_1201.py` gained a pre-1.13 mode (see the script) for the boot checks.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla

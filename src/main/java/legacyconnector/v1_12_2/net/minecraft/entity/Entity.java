@@ -201,8 +201,19 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean ignoreFrustumCheck;
     /** True until the first tick ran. */
     protected boolean firstUpdate = true;
-    /** Blocks are not placed into this entity's box (boats, carts, living entities). */
+    /** Phantom: blocks are not placed into this entity's box (boats, carts, living entities); the modern entity's {@code blocksBuilding}. */
+    @Deprecated
     public boolean preventEntitySpawning;
+    private boolean mcc$preventSpawning;
+
+    public static boolean mcc$get$preventEntitySpawning(Entity e) {
+        return e.mcc$entity != null ? e.mcc$entity.blocksBuilding : e.mcc$preventSpawning;
+    }
+
+    public static void mcc$set$preventEntitySpawning(Entity e, boolean value) {
+        e.mcc$preventSpawning = value;
+        if (e.mcc$entity != null) e.mcc$entity.blocksBuilding = value;
+    }
     /** Spawns even outside the players' loaded area. */
     public boolean forceSpawn;
     public float entityCollisionReduction;

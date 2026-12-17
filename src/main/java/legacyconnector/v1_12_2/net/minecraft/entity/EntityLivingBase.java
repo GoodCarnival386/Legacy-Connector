@@ -137,7 +137,7 @@ public abstract class EntityLivingBase extends Entity {
         }
         // the base value, not the overridable setHealth: mods mirror health into data keys they only add later in their constructor
         if (mcc$entity instanceof LivingEntity l && mcc$hosted()) l.setHealth(l.getMaxHealth());
-        this.preventEntitySpawning = true;
+        mcc$set$preventEntitySpawning(this, true);
     }
 
     protected EntityLivingBase(LivingEntity modern) {
@@ -713,6 +713,11 @@ public abstract class EntityLivingBase extends Entity {
         return !isChild();
     }
 
+    /** For the hosts (HostForwards1122): the mod's {@code canDropLoot}. */
+    public final boolean mcc$canDropLoot() {
+        return canDropLoot();
+    }
+
     protected int getExperiencePoints(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
         return 0;
     }
@@ -831,6 +836,11 @@ public abstract class EntityLivingBase extends Entity {
     /** Pushes and is pushed by the entities it overlaps (the modern pushEntities: same cramming rule, same push). */
     protected void collideWithNearbyEntities() {
         mcc$modernStep("pushEntities");
+    }
+
+    /** For the hosts (HostForwards1122): the mod's {@code collideWithNearbyEntities}. */
+    public final void mcc$collideWithNearbyEntities() {
+        collideWithNearbyEntities();
     }
 
     @Override
