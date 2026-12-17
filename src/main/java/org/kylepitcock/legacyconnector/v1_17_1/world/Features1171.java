@@ -44,6 +44,7 @@ public final class Features1171 {
         features.register(modBus);
         Placements1171.register(modBus);
         modBus.addListener((net.neoforged.neoforge.registries.NewRegistryEvent e) -> e.register(DECORATORS));
+        org.kylepitcock.legacyconnector.v1_16_5.world.Registries1165.register(modBus);
     }
 
     /**

@@ -44,3 +44,7 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165	java/lang/Obj
 org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfig1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/world/WorldCarver1165	net/minecraft/world/level/levelgen/carver/WorldCarver
+# worldgen gaps of 2026-12-17
+org/kylepitcock/legacyconnector/v1_16_5/world/TemplateStructurePiece1165	net/minecraft/world/level/levelgen/structure/StructurePiece
+# worldgen gaps of 2026-12-17, server run 2
+org/kylepitcock/legacyconnector/v1_16_5/migrate/NetherCappedSurfaceBuilder1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165

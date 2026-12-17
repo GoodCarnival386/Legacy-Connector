@@ -37,3 +37,7 @@ org/kylepitcock/legacyconnector/v1_17_1/world/SimpleFeatureDecorator1171	org/kyl
 org/kylepitcock/legacyconnector/v1_17_1/world/BaseHeightmapDecorator1171	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171
 org/kylepitcock/legacyconnector/v1_17_1/world/TopSolidHeightMapDecorator1171	org/kylepitcock/legacyconnector/v1_17_1/world/BaseHeightmapDecorator1171
 org/kylepitcock/legacyconnector/v1_17_1/world/RegistryLookupCodec1171	com/mojang/serialization/MapCodec
+# worldgen gaps of 2026-12-17
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdConfiguration1171	java/lang/Object
+# worldgen gaps of 2026-12-17, server run 2
+org/kylepitcock/legacyconnector/v1_17_1/world/CountDecorator1171	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171

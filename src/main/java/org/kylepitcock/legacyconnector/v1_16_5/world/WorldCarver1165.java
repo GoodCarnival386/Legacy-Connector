@@ -5,10 +5,13 @@ import java.util.BitSet;
 import java.util.Random;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.ConstantFloat;
 import net.minecraft.util.valueproviders.TrapezoidFloat;
@@ -16,6 +19,8 @@ import net.minecraft.util.valueproviders.UniformFloat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Aquifer;
@@ -30,6 +35,7 @@ import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.feature.configurations.ProbabilityFeatureConfiguration;
 import net.minecraft.world.level.levelgen.heightproviders.BiasedToBottomHeight;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
+import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182;
 import org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 
@@ -45,14 +51,18 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
     /** 1.16's sea level (the carve context does not carry the dimension's). */
     private static final int SEA_LEVEL = 63;
 
+    /** 1.16's {@code genHeight}: the top of what the carver carves (256 for the overworld carvers). */
+    protected final int genHeight;
+
     /** The 1.16 constructor's codec (of the mod's configuration) is not the configured carver's: 1.21's configuration is. */
     public WorldCarver1165(Codec<?> legacyCodec) {
-        super(CarverConfiguration.CODEC.codec());
+        this(legacyCodec, 256);
     }
 
-    /** 1.16's {@code WorldCarver(codec, range)}: 1.21 reaches eight chunks around every chunk (1.16 carvers named their own range). */
-    public WorldCarver1165(Codec<?> legacyCodec, int range) {
-        this(legacyCodec);
+    /** 1.16's {@code WorldCarver(codec, genHeight)}: 1.21 reaches eight chunks around every chunk. */
+    public WorldCarver1165(Codec<?> legacyCodec, int genHeight) {
+        super(CarverConfiguration.CODEC.codec());
+        this.genHeight = genHeight;
     }
 
     /** 1.16's {@code isStartChunk(Random, chunkX, chunkZ, config)}: the mod overrides it. */
@@ -90,6 +100,107 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
             if (y < minY || y >= maxY) continue;
             mask.set(i & 15, y, (i >> 4) & 15);
         }
+    }
+
+    // ---- 1.16's carving helpers (a mod's carver calls carveSphere and overrides skip, carveBlock, canReplaceBlock) ---------------------
+
+    /**
+     * 1.16's {@code carveSphere(chunk, biomes, seed, seaLevel, chunkX, chunkZ, x, y, z, horizontalRadius, verticalRadius, carvingMask)}: carves the
+     * ellipsoid's part inside the chunk, block by block through {@link #carveBlock}, skipping what {@link #skip} rejects and stopping at water.
+     */
+    protected boolean carveSphere(ChunkAccess chunk, Function<BlockPos, Biome> biomes, long seed, int seaLevel, int chunkX, int chunkZ, double x, double y,
+            double z, double horizontalRadius, double verticalRadius, BitSet carvingMask) {
+        Random random = new Random(seed + (long) chunkX + (long) chunkZ);
+        double centerX = chunkX * 16 + 8;
+        double centerZ = chunkZ * 16 + 8;
+        if (x < centerX - 16.0 - horizontalRadius * 2.0 || z < centerZ - 16.0 - horizontalRadius * 2.0 || x > centerX + 16.0 + horizontalRadius * 2.0
+                || z > centerZ + 16.0 + horizontalRadius * 2.0) return false;
+        int minX = Math.max(Mth.floor(x - horizontalRadius) - chunkX * 16 - 1, 0);
+        int maxX = Math.min(Mth.floor(x + horizontalRadius) - chunkX * 16 + 1, 16);
+        int minY = Math.max(Mth.floor(y - verticalRadius) - 1, Math.max(1, chunk.getMinBuildHeight() + 1));
+        int maxY = Math.min(Mth.floor(y + verticalRadius) + 1, Math.min(genHeight - 8, chunk.getMaxBuildHeight() - 1));
+        int minZ = Math.max(Mth.floor(z - horizontalRadius) - chunkZ * 16 - 1, 0);
+        int maxZ = Math.min(Mth.floor(z + horizontalRadius) - chunkZ * 16 + 1, 16);
+        if (hasWater(chunk, chunkX, chunkZ, minX, maxX, minY, maxY, minZ, maxZ)) return false;
+        boolean carved = false;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos();
+        for (int localX = minX; localX < maxX; localX++) {
+            int worldX = localX + chunkX * 16;
+            double dx = (worldX + 0.5 - x) / horizontalRadius;
+            for (int localZ = minZ; localZ < maxZ; localZ++) {
+                int worldZ = localZ + chunkZ * 16;
+                double dz = (worldZ + 0.5 - z) / horizontalRadius;
+                if (dx * dx + dz * dz >= 1.0) continue;
+                MutableBoolean surface = new MutableBoolean(false);
+                for (int worldY = maxY; worldY > minY; worldY--) {
+                    double dy = (worldY - 0.5 - y) / verticalRadius;
+                    if (!skip(dx, dy, dz, worldY)) {
+                        carved |= carveBlock(chunk, biomes, carvingMask, random, pos, above, below, seaLevel, chunkX, chunkZ, worldX, worldZ, localX, worldY,
+                                localZ, surface);
+                    }
+                }
+            }
+        }
+        return carved;
+    }
+
+    /** 1.16's {@code skip(dx, dy, dz, y)}: whether the point of the ellipsoid stays (the mod's carver decides; outside the unit sphere by default). */
+    protected boolean skip(double dx, double dy, double dz, int y) {
+        return dx * dx + dy * dy + dz * dz >= 1.0;
+    }
+
+    /**
+     * 1.16's {@code carveBlock(...)}: air (lava below y 11), grass back on the dirt below where the cave opened the surface. The carving mask is 1.16's
+     * ({@code x | z << 4 | y << 8}); heights below 0 are left alone (1.16 had none).
+     */
+    protected boolean carveBlock(ChunkAccess chunk, Function<BlockPos, Biome> biomes, BitSet carvingMask, Random random, BlockPos.MutableBlockPos pos,
+            BlockPos.MutableBlockPos above, BlockPos.MutableBlockPos below, int seaLevel, int chunkX, int chunkZ, int x, int z, int localX, int y, int localZ,
+            MutableBoolean reachedSurface) {
+        if (y < 0) return false;
+        int index = localX | localZ << 4 | y << 8;
+        if (carvingMask.get(index)) return false;
+        carvingMask.set(index);
+        pos.set(x, y, z);
+        BlockState state = chunk.getBlockState(pos);
+        BlockState stateAbove = chunk.getBlockState(above.setWithOffset(pos, Direction.UP));
+        if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MYCELIUM)) reachedSurface.setTrue();
+        if (!canReplaceBlock(state, stateAbove)) return false;
+        if (y < 11) {
+            chunk.setBlockState(pos, Blocks.LAVA.defaultBlockState(), false);
+        } else {
+            chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
+            if (reachedSurface.isTrue()) {
+                below.setWithOffset(pos, Direction.DOWN);
+                if (chunk.getBlockState(below).is(Blocks.DIRT)) chunk.setBlockState(below, Blocks.GRASS_BLOCK.defaultBlockState(), false);
+            }
+        }
+        return true;
+    }
+
+    /** 1.16's {@code canReplaceBlock(state)}: the overworld carver's replaceable blocks. */
+    protected boolean canReplaceBlock(BlockState state) {
+        return state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES);
+    }
+
+    /** 1.16's {@code canReplaceBlock(state, above)}: also sand and gravel with no water above. */
+    protected boolean canReplaceBlock(BlockState state, BlockState above) {
+        return canReplaceBlock(state) || (state.is(Blocks.SAND) || state.is(Blocks.GRAVEL)) && !above.getFluidState().is(FluidTags.WATER);
+    }
+
+    /** 1.16's {@code hasWater(...)}: whether water touches the box's walls, floor or ceiling (a cave stops there). */
+    protected boolean hasWater(ChunkAccess chunk, int chunkX, int chunkZ, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = minX; x < maxX; x++) {
+            for (int z = minZ; z < maxZ; z++) {
+                for (int y = minY - 1; y <= maxY + 1; y++) {
+                    if (chunk.getFluidState(pos.set(x + chunkX * 16, y, z + chunkZ * 16)).is(FluidTags.WATER)) return true;
+                    if (y != maxY + 1 && x != minX && x != maxX - 1 && z != minZ && z != maxZ - 1) y = maxY;
+                }
+            }
+        }
+        return false;
     }
 
     // ---- configured(config) of 1.16 code ---------------------------------------------------------------------------------------------
