@@ -535,6 +535,15 @@ public final class ForgeApi1201 {
         // constructor when one of its items was missing)
         String active = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
         Class<?> listenerType = target instanceof Class<?> c ? c : target.getClass();
+        if (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS && active != null
+                && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active)
+                && hasSubscriber(listenerType)) {
+            // Game-bus callbacks run while worlds and client levels are created, after mod loading. Keep failures in one translated
+            // mod's callback from aborting login or world loading for every other mod.
+            registerEachMethod(bus, target);
+            onModBus(bus, target);
+            return;
+        }
         if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active)
                 && (bus == legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() || hasRegisterEventSubscriber(listenerType))
                 && hasSubscriber(listenerType)) {
@@ -666,8 +675,6 @@ public final class ForgeApi1201 {
         for (java.lang.reflect.Method m : listenerCandidates(type, isClass)) {
             net.neoforged.bus.api.SubscribeEvent sub = m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class);
             if (sub == null || m.getParameterCount() != 1) continue;
-            // Forge's EventBus.register(Object) takes the instance methods of an object and the static ones of a Class, never the other kind (a mod that registers its
-            // instance AND has a @Mod.EventBusSubscriber class got each static handler once; both kinds together registered it twice: "Adding duplicate key" in RegisterEvent)
             if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) != isClass) continue;
             if (!net.neoforged.bus.api.Event.class.isAssignableFrom(m.getParameterTypes()[0])) continue;
             Class<? extends net.neoforged.bus.api.Event> eventType = (Class<? extends net.neoforged.bus.api.Event>) m.getParameterTypes()[0];
@@ -676,8 +683,7 @@ public final class ForgeApi1201 {
                     ? concreteEvents(eventType) : java.util.List.of(eventType);
             for (Class<? extends net.neoforged.bus.api.Event> t : types) {
                 try {
-                    bus.addListener(sub.priority(), sub.receiveCanceled(), (Class) t, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
-                            org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) event -> {
+                    java.util.function.Consumer callback = event -> {
                         try {
                             m.invoke(java.lang.reflect.Modifier.isStatic(m.getModifiers()) ? null : target, event);
                         } catch (java.lang.reflect.InvocationTargetException ex) {
@@ -688,13 +694,19 @@ public final class ForgeApi1201 {
                         } catch (IllegalAccessException ex) {
                             throw new IllegalStateException(ex);
                         }
-                    }));
+                    };
+                    String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
+                    java.util.function.Consumer guarded = (java.util.function.Consumer) (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS
+                            ? org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guardGame(mod, callback)
+                            : org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(mod, callback));
+                    bus.addListener(sub.priority(), sub.receiveCanceled(), (Class) t, guarded);
                 } catch (IllegalArgumentException ignored) {
                     // an event of the other bus: Forge never delivered it here either
                 }
             }
         }
     }
+
 
     /** The entries of the module or jar a class comes from (the game's own jar is a union file system, which has no default-file-system path). */
     private static java.util.List<String> classNames(Class<?> base) throws Exception {

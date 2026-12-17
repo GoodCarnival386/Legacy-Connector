@@ -428,7 +428,7 @@ public final class Round6Compat {
         java.util.List<net.minecraft.world.level.chunk.ChunkAccess> out = new java.util.ArrayList<>();
         for (int dz = -16; dz <= 16; dz++) {
             for (int dx = -16; dx <= 16; dx++) {
-                if (r.hasChunk(c.x + dx, c.z + dz)) out.add(r.getChunk(c.x + dx, c.z + dz));
+                if (org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(r, c.x + dx, c.z + dz)) out.add(r.getChunk(c.x + dx, c.z + dz));
             }
         }
         return out;

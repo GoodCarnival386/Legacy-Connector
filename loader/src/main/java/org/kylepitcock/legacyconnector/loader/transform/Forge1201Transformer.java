@@ -164,6 +164,8 @@ public final class Forge1201Transformer {
         for (String s : hierarchy.supers(owner)) if (!noCapabilityAbove(hierarchy, shim, s, desc, seen)) return false;
         return true;
     }
+    // The fields below describe the jar being translated: an instance translates one jar at a time and is never shared by threads translating at once
+    // (LegacyJarTransformer makes one per jar; so does the gap survey).
     /** SRG to Mojang names of the jar being translated: the 1.20.1 table, under it the older table of a jar that starts earlier in the chain. */
     private Map<String, String> srg;
     private final Map<String, String> classRenames;
@@ -266,9 +268,29 @@ public final class Forge1201Transformer {
                 Map<String, String> classes = forgeClassesOf(chain.get(i));
                 Map<String, String> here = new HashMap<>();
                 for (Map.Entry<String, String> e : forgeMembersOf(chain.get(i)).entrySet()) {
-                    String owner = e.getKey().substring(0, e.getKey().indexOf('.'));
-                    String next = later.get(renamedBy(classes, owner) + "." + e.getValue());
-                    here.put(e.getKey(), next != null ? next : e.getValue());
+                    int dot = e.getKey().indexOf('.');
+                    String owner = e.getKey().substring(0, dot);
+                    String member = e.getKey().substring(dot + 1);
+                    String nextOwner = renamedBy(classes, owner);
+                    int paren = member.indexOf('(');
+                    if (paren >= 0) {
+                        String desc = member.substring(paren);
+                        String next = later.get(nextOwner + "." + e.getValue() + desc);
+                        if (next == null) next = later.get(nextOwner + "." + e.getValue());
+                        here.put(e.getKey(), next != null ? next : e.getValue());
+                    } else {
+                        String next = later.get(nextOwner + "." + e.getValue());
+                        here.put(e.getKey(), next != null ? next : e.getValue());
+                        // a later stage may narrow the chained rename to one descriptor (e.g. 1.17.1 getRenderPartialTicks -> getPartialTicks,
+                        // 1.18.2 getPartialTicks()D -> getPartialTick): carry each descriptor-qualified rename back onto the earlier name
+                        String prefix = nextOwner + "." + e.getValue() + "(";
+                        for (Map.Entry<String, String> le : later.entrySet()) {
+                            if (le.getKey().startsWith(prefix)) {
+                                String desc = le.getKey().substring(prefix.length() - 1);
+                                here.put(e.getKey() + desc, le.getValue());
+                            }
+                        }
+                    }
                 }
                 for (Map.Entry<String, String> e : later.entrySet()) {
                     String owner = e.getKey().substring(0, e.getKey().indexOf('.'));
@@ -1104,6 +1126,8 @@ public final class Forge1201Transformer {
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
             viaCalls += PackPaths1201.apply(node);
             viaCalls += GuardedLookups1201.apply(node);
+            // "forge".equals(id.getNamespace()): Forge 1.20.1's ids and registries are NeoForge's under neoforge
+            viaCalls += ForgeNamespace1201.apply(node);
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
             // Replace the removed SkinTextureCallback API before the generic soft-link pass.

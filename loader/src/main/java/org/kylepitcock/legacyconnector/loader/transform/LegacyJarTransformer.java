@@ -925,7 +925,8 @@ public final class LegacyJarTransformer {
         if (floorClamps > 0) result.notes.add(floorClamps + " tile entity height clamp(s) to 1.7.10's bedrock floor now count from the world's bottom");
 
         // Resources.
-        LegacyResourceConverter resources = new LegacyResourceConverter().bareSoundsAreVanilla(version == LegacyVersion.V1_12_2 || version == LegacyVersion.V1_20_1);
+        LegacyResourceConverter resources = new LegacyResourceConverter().bareSoundsAreVanilla(version == LegacyVersion.V1_12_2 || version == LegacyVersion.V1_20_1)
+                .squareAnimationFrames(version != LegacyVersion.V1_20_1);
         Map<String, byte[]> outResources = new LinkedHashMap<>();
         for (var e : other.entrySet()) {
             String name = e.getKey();

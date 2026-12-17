@@ -31,7 +31,7 @@ public final class ModOwners1201 {
         return ofMixinMethod(method, id -> org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(id));
     }
 
-    static String ofMixinMethod(String method, java.util.function.Predicate<String> translated) {
+    public static String ofMixinMethod(String method, java.util.function.Predicate<String> translated) {
         String id = mixinModCandidate(method);
         if (id == null) return null;
         try {
@@ -113,6 +113,12 @@ public final class ModOwners1201 {
         }
         MODULE_TO_MOD.put(module, id);
         return id;
+    }
+
+    /** The translated mod associated with a module name, or null when it is a host/native module. */
+    public static String moduleOwner(String module) {
+        String id = moduleMod(module);
+        return id != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(id) ? id : null;
     }
 
     private static boolean isHost(String module) {

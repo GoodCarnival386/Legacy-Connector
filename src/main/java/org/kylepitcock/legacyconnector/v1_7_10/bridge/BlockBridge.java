@@ -282,6 +282,49 @@ public final class BlockBridge {
         }
     }
 
+    /**
+     * A mod put an unregistered instance of a subclass of another mod's block into that block's registry slot (its id, its name and the
+     * owner's static field), as 1.7.10 mods did to extend a block of another mod: the original's modern block runs the replacement from
+     * now on, and the replacement answers the original's name and id. Any other swap (an unrelated class, a block registered itself)
+     * stays a name/id alias only. Answers whether the block was adopted.
+     */
+    public static synchronized boolean adoptModBlock(Block replacement, Block original) {
+        if (replacement == original || replacement.mcc$modern != null || original.mcc$modern == null) return false;
+        if (!original.getClass().isInstance(replacement)) {
+            LOG.warn("{} replaced {} in the block registry with an object of an unrelated class ({}); the original block stays in the world",
+                    replacement.getClass().getName(), NAMES.getOrDefault(original, original.getClass().getName()), replacement.getClass().getName());
+            return false;
+        }
+        int adapters = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.rebindAll(original, replacement);
+        if (adapters == 0) return false;
+        replacement.mcc$modern = original.mcc$modern;
+        String name = NAMES.get(original);
+        if (name != null) {
+            BY_NAME.put(name, replacement);
+            NAMES.put(replacement, name);
+        }
+        Integer id = IDS.get(original);
+        if (id != null) {
+            BY_ID.put(id, replacement);
+            IDS.put(replacement, id);
+            replacement.mcc$registeredIdPlusOne = id + 1;
+        }
+        int at = MOD_BLOCKS.indexOf(original);
+        if (at >= 0) MOD_BLOCKS.set(at, replacement);
+        IdCache.invalidate();
+        MODERN_WRAPPERS.replaceAll((modern, legacy) -> legacy == original ? replacement : legacy);
+        PER_STATE_BLOCKS.replaceAll((state, legacy) -> legacy == original ? replacement : legacy);
+        if (org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) {
+            for (var modern : BuiltInRegistries.BLOCK) {
+                var slot = (org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern;
+                if (slot.legacyconnector$slot1710() == original) slot.legacyconnector$setSlot1710(replacement);
+            }
+        }
+        LOG.info("{} now runs {} (swapped in through the registry tables; {} modern block(s))", name != null ? name : original.getClass().getName(),
+                replacement.getClass().getName(), adapters);
+        return true;
+    }
+
     /** Called from the wrapper constructor: copies modern properties into the legacy fields. */
     public static void initVanilla(Block block, VanillaInfo info) {
         BlockState state = stateOfVanilla(info, 0);

@@ -39,6 +39,19 @@ class Stage1192ChainTest {
         assertSame(Mc1201Tables.forSource("1.19.2"), Mc1201Tables.forSource("1.19.2"));
     }
 
+    /** Calls 1.18.2 and 1.19.2 both made with shapes 1.19.4 changed are rows of the 1.19.2 table, so a 1.19.2 jar gets them, not only a 1.18.2 one. */
+    @Test
+    void callsSharedWith1182ReachA1192Jar() {
+        String render = "net/minecraft/client/renderer/entity/ItemRenderer.renderStatic(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;"
+                + "IILcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
+        String font = "net/minecraft/client/gui/Font.drawInBatch(Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;ZII)I";
+        String shaders = "net/neoforged/neoforge/client/event/RegisterShadersEvent.getResourceManager()Lnet/minecraft/server/packs/resources/ResourceManager;";
+        for (String source : List.of("1.19.2", "1.18.2")) {
+            Mc1201Tables t = Mc1201Tables.forSource(source);
+            for (String key : List.of(render, font, shaders)) assertNotNull(t.calls.get(key), source + " chain lacks " + key);
+        }
+    }
+
     private static Mc1201Tables tables(Map<String, String> classes, Map<String, String> members, Mc1201Tables.Call... calls) {
         Mc1201Tables t = new Mc1201Tables();
         t.classes.putAll(classes);
