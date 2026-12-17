@@ -914,3 +914,5 @@ net/minecraft/sounds/SoundEvents	WIND_CHARGE_BURST	Lnet/minecraft/sounds/SoundEv
 net/minecraft/core/RegistryAccess	BUILTIN	Ljava/util/function/Supplier;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192.builtinAccess
 # 1.19.4 replaced the smithing upgrade serializer by the transform one (UpgradeRecipe is renamed to SmithingTransformRecipe in mc-classes.tsv)
 net/minecraft/world/item/crafting/RecipeSerializer	SMITHING	Lnet/minecraft/world/item/crafting/RecipeSerializer;	SMITHING_TRANSFORM	-	-
+# the pack section serializer: a stand-in that answers as PackMetadataSection.TYPE (mc-classes.tsv names the class)
+net/minecraft/server/packs/metadata/pack/PackMetadataSection	SERIALIZER	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192.instance

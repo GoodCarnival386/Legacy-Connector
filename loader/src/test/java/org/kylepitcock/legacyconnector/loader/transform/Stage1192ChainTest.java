@@ -66,6 +66,17 @@ class Stage1192ChainTest {
         }
     }
 
+    /** The pack section serializer of 1.19.2 is a stand-in, and the static that held it is read from the stand-in. */
+    @Test
+    void packSectionSerializerIsAStandIn() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.19.2");
+        String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192";
+        assertEquals(standIn, t.classes.get("net/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer"));
+        var f = t.fields.get("net/minecraft/server/packs/metadata/pack/PackMetadataSection.SERIALIZER:L" + standIn + ";");
+        assertNotNull(f, "the SERIALIZER row is keyed by the stand-in type");
+        assertEquals(standIn + ".instance", f.post());
+    }
+
     private static Mc1201Tables tables(Map<String, String> classes, Map<String, String> members, Mc1201Tables.Call... calls) {
         Mc1201Tables t = new Mc1201Tables();
         t.classes.putAll(classes);
