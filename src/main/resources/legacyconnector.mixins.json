@@ -113,6 +113,7 @@
     "MobRestrictionAccess",
     "CompressionDecoderLimitMixin",
     "CompressionEncoderLimitMixin",
+    "NonNullListClearMixin",
     "Varint21FrameDecoderMixin",
     "Varint21LengthFieldPrependerMixin",
     "EntityGravityMixin",

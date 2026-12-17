@@ -612,7 +612,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (written != null && acc() instanceof net.minecraft.server.level.WorldGenRegion) return written;
         }
         if (acc() == null || unloaded(p)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-        if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !r.hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(r, p.getX() >> 4, p.getZ() >> 4)) {
             return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         }
         BlockState off = offThreadState(p);
@@ -984,7 +984,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private int surfaceModern(int x, int z, Heightmap.Types type) {
         if (acc() == null) return 0;
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
-            if (!region.hasChunk(x >> 4, z >> 4)) return region.getSeaLevel();
+            if (!org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return region.getSeaLevel();
             net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
             boolean noLeaves = type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             boolean noFluid = type == Heightmap.Types.OCEAN_FLOOR || type == Heightmap.Types.OCEAN_FLOOR_WG;
@@ -1021,7 +1021,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
         int y = surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR);
-        boolean readable = acc() instanceof net.minecraft.server.level.WorldGenRegion region ? region.hasChunk(x >> 4, z >> 4)
+        boolean readable = acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
                 : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z));
         if (readable) {
             int min = acc().getMinBuildHeight();

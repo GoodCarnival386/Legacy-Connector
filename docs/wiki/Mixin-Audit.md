@@ -189,6 +189,7 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | MultiNoiseBiomeSourceLegacyBiomeMixin | MultiNoiseBiomeSource | Inject getNoiseBiome@HEAD req1(default) | d | none found | unchanged |
 | MultiPlayerGameModeMixin | MultiPlayerGameMode | Inject destroyBlock@HEAD req0 | c | none found | listed: require=0 |
 | NearestTargetPlayerHookMixin | NearestAttackableTargetGoal | Inject findTarget@TAIL req0 / shadows: targetType, target | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
+| NonNullListClearMixin | NonNullList | Inject clear@HEAD req0 / shadows: list, defaultValue | c | none found | listed: require=0 |
 | OptionsScreenLegacySettingsMixin | OptionsScreen | Inject init@INVOKE(HeaderAndFooterLayout) req1(default) | d | Sodium features.gui.hooks.settings.OptionsScreenMixin injects the video-settings button lambda (HEAD); ours injects init at the visitWidgets call and captures the RowHelper local | unchanged |
 | OversizedCraftingMenuMixin | AbstractContainerMenu | Inject moveItemStackTo@RETURN req1(default); Inject doClick@HEAD req1(default) / shadows: moveItemStackTo, resetQuickCraft | d | none found | unchanged |
 | ParrotTextureHookMixin | ParrotRenderer | Inject getVariantTexture@RETURN req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |

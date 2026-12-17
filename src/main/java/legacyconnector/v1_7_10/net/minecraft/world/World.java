@@ -738,7 +738,7 @@ public class World implements IBlockAccess {
      * past the chunks being decorated).
      */
     private boolean unloaded(int x, int z) {
-        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return !region.hasChunk(x >> 4, z >> 4);
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4);
         if (!(lvl() instanceof net.minecraft.server.level.ServerLevel sl) || mcc$chunkReady(sl, x >> 4, z >> 4)) return false;
         if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread()) {
             // inside a teleporter's placeInPortal: 1.7.10 loaded (and generated) the chunk a block read touched, which is how a portal search
@@ -1321,7 +1321,7 @@ public class World implements IBlockAccess {
     private int modernSurface(int x, int z, Heightmap.Types type) {
         LevelAccessor level = lvl();
         if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
-            if (!region.hasChunk(x >> 4, z >> 4)) return region.getSeaLevel();
+            if (!org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return region.getSeaLevel();
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             boolean floor = type == Heightmap.Types.OCEAN_FLOOR;
             boolean noLeaves = floor || type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
@@ -2108,7 +2108,7 @@ public class World implements IBlockAccess {
         // a generation region only hands out the chunks of its own radius at their generation status: report exactly those, so that
         // chunkExists/provideChunk agree (Mystcraft asks the provider for each chunk that exists and dereferences it)
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
-            return region.hasChunk(cx, cz) && region.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) != null;
+            return org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz) && region.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) != null;
         }
         return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, cx, cz) : lvl().hasChunk(cx, cz);
     }
