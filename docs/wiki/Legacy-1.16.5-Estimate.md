@@ -1,11 +1,218 @@
 # Estimate: legacy 1.16.5 Forge mods on NeoForge 1.21.1
 
-Research note, 2026-11-24. **Status 2026-12-14: forward stage A1 (1.16.5 to 1.17.1) is started; what is built and the link numbers on ATM 6 are on [Legacy-1.16.5](Legacy-1.16.5.md).** The rest of this page is the scoping measurement of 2026-11-24. The plan ([1.16 to 1.19 plan](Legacy-1.16-1.19-Plan.md)) calls it stage A (1.16.5 to 1.18.2), "largest; three eras in one".
-This page measures it the way the [1.19.2](Legacy-1.19.2-Estimate.md) and [1.18.2](Legacy-1.18.2-Estimate.md) pages did: 442 real Forge 1.16.5 jars, brought to Mojang names of their own version,
-checked against Minecraft 1.21.1 + NeoForge, and every unresolved symbol walked along 1.16.5 to 1.18.2 to 1.19.2 to 1.20.1. Back to [Home](Home.md).
-Data: `tools/dev/agent-tasks/1.16.5-symbols.md` (top 300 symbols), `1.16.5-gap-jars.tsv` (per jar), `1.16.5-gap-summary.txt` (all counts).
+Research note, 2026-11-24; **gap list re-measured 2026-12-17** (next section). Stage A1 (1.16.5 to 1.17.1) is under way. What is built is on [Legacy-1.16.5](Legacy-1.16.5.md).
+The plan ([1.16 to 1.19 plan](Legacy-1.16-1.19-Plan.md)) calls it stage A (1.16.5 to 1.18.2), "largest; three eras in one". Back to [Home](Home.md).
 
-## Verdict
+The first section lists the gaps that remain on 2026-12-17, measured offline with the current layer. Section 1 onwards keeps the scoping measurement of 2026-11-24 (no translation,
+442 jars, every symbol walked along 1.16.5 to 1.18.2 to 1.19.2 to 1.20.1), which the plan and the effort figures were based on.
+Data of the scoping run: `tools/dev/agent-tasks/1.16.5-symbols.md` (top 300 symbols), `1.16.5-gap-jars.tsv` (per jar), `1.16.5-gap-summary.txt` (all counts).
+
+## Gaps left on 2026-12-17
+
+Offline only. No game client was started, no server was started for this survey, and no downloaded jar was executed. "Link" means the same as on the other estimate pages: after the real
+translation (`./gradlew gap1165 -Pgap.translate=true`, i.e. `Forge1201Transformer` with stages A1, A2, B, C and D), no Minecraft/Forge symbol a jar references is missing from
+Minecraft 1.21.1 + NeoForge 21.1.268 + the layer. Linking says nothing about behaviour.
+
+### How 1.16.5 plugs in (as built)
+
+A 1.16.5 jar is a SOURCE version on the in-place Forge pipeline, like 1.18.2 and 1.19.2: `Mc1165Jars` recognises it (asked before `Mc1171Jars`), `LegacyJar.version` stays `V1_20_1`
+and `sourceVersion` is `V1_16_5`. The pipeline differs from 1.18.2 in three ways:
+
+1. **A name step first.** Forge 36 jars carry MCP class names and SRG member ids (`func_`/`field_`). The default build table `:loader:genSrgMojang1165` (MCPConfig's `joined.tsrg` joined
+   with Mojang's official 1.16.5 names, never committed) turns them into Mojang 1.16.5 names before any forward stage. 1.18.2 jars already ship Mojang-named classes and `m_` ids.
+2. **Two forward stages more.** The chain is A1 (1.16.5 to 1.17.1, `forward/1.16.5/`), then A2 (1.17.1 to 1.18.2, `forward/1.17.1/`), then the stages 1.18.2 jars use: B
+   (`forward/1.18.2/`), C (`forward/1.19.2/`), D (1.20.1 to NeoForge 1.21.1). A 1.18.2 jar starts at B.
+3. **Object-model passes only A1 has.** `BlockEntity1165Pass` (position and state for 1.17's block entity constructor, `EntityBlock` factories, tickers),
+   `RendererContext1165Pass` (renderer constructors take 1.17's context), `CapabilityInjectPass` (`@CapabilityInject`, A1 and A2) and `StageInterfaces` (`BlockEntityRenderer` became an interface).
+
+What 1.16.5 needs that 1.18.2 does not: Forge 36's `fml.*` package layout (rows map straight to the Forge 38 to 40 names), 1.16 world generation (decorators, surface builders, the
+biome layer system), fixed-function rendering and code-built model parts, the Forge 36 model and vertex API, and the 1.16 language providers (Scorge, Kotori's Scala).
+
+### Link numbers now
+
+| Sample | Jars with code | Link fully | Link but for other mods/libraries | **Total** | Earlier figure |
+|---|---|---|---|---|---|
+| ATM 6 (`All the Mods 6`, 1.16.5, 350 jars, copied from a local pack) | 342 | 84 | 27 | **111 (32.5%)** | 101 of 349 (batch 11, [Legacy-1.16.5](Legacy-1.16.5.md)) |
+| Modrinth top 400 content mods + required dependencies (`fetch_probe_mods.py 1.16.5 --limit 400 --content`, downloaded 2026-12-17, 443 jars) | 439 | 152 | 21 | **173 (39.4%)** | 24 of 439 raw on 2026-11-24; projected ceiling after stages A to C "about 110 (25%)" |
+
+The jars of 2026-12-17 are a fresh download of the same query, so a few versions differ from the 2026-11-24 sample. The two rates are not comparable with the 2026-11-24 raw number
+(that one had no translation); they are comparable with each other and with the ATM 6 rows on the status page.
+
+Distinct unresolved Minecraft/Forge symbols after translation (jar x symbol counts in brackets):
+
+| | ATM 6 | Modrinth top 400 |
+|---|---|---|
+| All | 1,578 (3,234) | 2,510 (4,967), Fabric intermediary symbols of 5 multi-loader jars left out |
+| Without the jars no stage can take (Scorge and MCP-name leftovers, see "Language providers") | 1,265 | |
+| Jars blocked by Minecraft/Forge symbols | 231 | 265 |
+| ... of which the missing symbols sit in **one** owner class | 50 | 55 |
+| ... in at most 3 owner classes | 114 | 115 |
+| ... in at most 10 owner classes | 166 | 181 |
+| Unresolved symbols inside mixin classes (does not cover injection targets, see tooling gaps) | 18 | 177 |
+
+Most of what is left is a long tail. About half the blocked jars miss symbols in no more than three classes.
+
+The survey (and `link_rate_1192.py`) counts a missing member of the layer's own stand-ins and facades (`legacyconnector/...`, `org/kylepitcock/...`) as "other mods". Counted strictly,
+4 ATM 6 jars and 5 Modrinth jars of the totals above do not link: **107 (31.3%) and 168 (38.3%)**.
+
+### Gap list by area
+
+Areas are grouped by the owner class of the missing symbol. The two jar counts are ATM 6 / Modrinth. "Stage" names where the API changed. It comes from Minecraft's and Forge's version
+history and is **inferred** unless the row cites a table or page. Example mods are jars from the samples that reference the symbol.
+
+**Rendering and client (134 / 154 jars, 344 / 619 distinct symbols; the largest area).**
+
+| Gap | Jars | Example mods | Notes |
+|---|---|---|---|
+| `Options` fields read directly: `renderDistance`, `guiScale`, `fov`, `particles`, `graphicsMode`, `mainHand`, `showSubtitles`; classes `Option`, `ProgressOption` | 36 / 48 (owner class) | Botania, Immersive Engineering, Mekanism, Xaero's Minimap, Pixelmon | 1.19 turned the fields into `OptionInstance` (stage B, inferred). Field reads need getter rewrites |
+| `RenderSystem` fixed-function calls still unadapted: `popAttributes`, `assertThread(Supplier)`, `fogStart`/`fogEnd`, `setupNvFogDistance`, `ortho`, `blendColor`, `setupEndPortalTexGen` | 23 / 29 | Immersive Engineering, Psi, Mythic Botany, Eidolon | The colour, texture, matrix and lighting calls are adapted (A1); fog and attribute stack are not |
+| `ModelBlockRenderer.renderModel/tesselateBlock` and `BlockRenderDispatcher.renderModel` with 1.16 arguments | 19 / 16, 11 / 7 | Immersive Engineering, AE2, Cooking for Blockheads, Framed Blocks, Mystical Agriculture | Forge's model data and render type arguments changed in 1.19 to 1.20 (inferred) |
+| Vertex buffers and formats: `VertexFormat.setupBufferState(long)`, `VertexFormat(ImmutableList)`, `VertexBuffer.draw(Matrix4f, int)`, `MemoryTracker` | 11 / 13 (`VertexFormat`) | Botania, CodeChicken Lib, Draconic Evolution, Astral Sorcery | Mods that draw their own buffers. Needs a client to verify |
+| Renderer and layer constructors that took the dispatcher or parent only: `MinecartRenderer` (7 in ATM 6), `TippableArrowRenderer` (4), `CustomHeadLayer(parent)` (4 / 11), `EntityRenderDispatcher.register` (4 / 8) | 4 to 7 / 8 to 11 | Botania, Goety, Vampirism, Alex's Mobs, Aquaculture | `RendererContext1165Pass` covers `super(manager)` in mod renderers, not these direct constructions |
+| `ModelPart(Model)`, `ModelPart(int,int,int,int)` still unresolved | 6 / 16 (owner class) | AoA3, Draconic Evolution, Enigmatic Legacy, Custom Player Models | `Parts1165` adapts parts built in code. These references are left, probably from mod classes that *extend* `ModelRenderer` (a listed limit of `Parts1165`; **inferred**) |
+| `RenderStateShard.TextureStateShard()` (1.16's "no texture") | 6 / 7 | Blood Magic, Botania, Immersive Engineering | Listed as not adapted on the status page |
+| `Font(Function)`, `ItemRenderer(...)` constructors, `BlockModel(...)` constructor, `BakedModel.isLayered/isAmbientOcclusion(state)` | 5 each | Brandon's Core, Cucumber, Storage Drawers, Mekanism | Forge-patch members and constructors |
+| `NarratorChatListener` | 4 / 13 | Pixelmon, Roughly Enough Items, Armor Poser | Replaced by `GameNarrator` in 1.19 (inferred) |
+| `ClientLevel`, `Screen`, `EntityRenderDispatcher` members | 10 / 10, 7 / 11, 6 / 11 | | Long tail of small reshapes |
+
+**Forge client model and GUI API (60 / 51 jars).** Forge 36 classes NeoForge no longer has, with no row or stand-in yet:
+`PerspectiveMapWrapper` (12 / 12), `SimpleModelTransform` (11 / 11), `ModelTransformComposition` (7 / 9), `ItemLayerModel.getQuadsForSprite` (7), `BakedItemModel` (5),
+`ItemMultiLayerBakedModel` (4), `OBJModel`/`OBJLoader` (3), `BlockModelConfiguration` (3), `ItemTextureQuadConverter` (3), `ISkyRenderHandler` (3: Astral Sorcery, RFTools Dimensions,
+Twilight Forest), the GUI `Slider`/`Slider.ISlider` (9 / 11), `ScreenUtils.drawTexturedModalRect`/`drawHoveringText` (13 / 8), `ClientHooks.drawItemLayered` (3).
+Mods: CodeChicken Lib, Immersive Engineering, Mantle, Tinkers' Construct, Botania, Mekanism, Thermal (cofh_core), Create, JEI 1.16, Refined Storage.
+
+**Forge events (78 / 87 jars).**
+
+| Gap | Jars | Example mods |
+|---|---|---|
+| `ComputeFovModifierEvent.getEntity()` (Forge 36 `FOVUpdateEvent.getEntity`) | 6 / 14 | Brandon's Core, Cucumber, Tinkers' Construct, Goety |
+| `ViewportEvent.FogDensity` used as a class (Forge 36 `EntityViewRenderEvent.FogDensity`) | 6 / 12 | Blood Magic, Create, Enigmatic Legacy |
+| `PlaySoundEvent.setResultSound` | 7 / 10 | Immersive Engineering, Mekanism, Cyclic |
+| `ModelEvent.BakingCompleted.getModelLoader()` typed as the `ForgeModelBakery` facade | 10 / 8 | Botania, CTM, Cooking for Blockheads |
+| `GuiContainerEvent.DrawForeground/DrawBackground`, `InputUpdateEvent`, `RenderTooltipEvent.Pre/Color` constructors and getters | 5 to 7 each | Brandon's Core, JEI, Iceberg, Polymorph, Quark, Artifacts |
+| `EventHooks` spawn and growth hooks with 1.16 arguments: `doSpecialSpawn`, `canEntitySpawn(Spawner)`, `saplingGrowTree`, `getItemBurnTime` | 20 / 15 (owner class) | Apotheosis, Botania, Cyclops Core, Biomes O' Plenty |
+| `ProjectileImpactEvent.Arrow/Throwable`, `PlaySoundAtEntityEvent`, `EntityEvent.EnteringChunk`, `AnvilRepairEvent.getItemResult` | 3 to 6 each | Apotheosis, Cyclic, Caves and Cliffs, SecurityCraft |
+| `ServerBossEvent.setPercent` | 6 / 12 | Botania, AoA3, DivineRPG, Ice and Fire |
+
+**World generation (64 / 92 jars, 225 / 301 distinct symbols; the most occurrences per jar).**
+
+| Gap | Jars | Example mods | Notes |
+|---|---|---|---|
+| `ChunkGenerator` height queries without a height accessor: `getBaseHeight`, `getFirstFreeHeight`, `getFirstOccupiedHeight`, `getBaseColumn`, `getSpawnHeight` | 20 / 39 (owner class) | AoA3, DivineRPG, When Dungeons Arise, YUNG's mods, Goety, AE2 | 1.17 added `LevelHeightAccessor`, 1.19 `RandomState` (inferred). Structure mods hit this most |
+| Jigsaw and template structures: `JigsawPlacement.addPieces` (A2 stand-in signature), `TemplateStructurePiece(type, int)` and `(type, tag)`, `StructurePiece(type, int)`, `StructureTemplate.placeInWorld/placeInWorldChunk`, `StructurePlaceSettings` | 4 / 20, 7 / 11, 6 / 13 | When Dungeons Arise, DivineRPG, Tinkers' Construct, Astral Sorcery, Better Dungeons/Mineshafts/Strongholds | 1.18 pieces take a context. Structure spacing as 1.21 structure sets is an open item of the 1.16.5 lane |
+| `FlatLevelGeneratorSettings.STRUCTURE_FEATURES` | 9 / 18 | YUNG's Better Dungeons/Mineshafts/Strongholds, Dungeon Crawl | Removed with structure sets in 1.18.2 (inferred) |
+| `StructureManager.getStructureAt(pos, bool, StructureFeature1171)` | 7 / 12 | Bookshelf, YUNG's API, Cold Sweat, Goety | The A2 stand-in has no 1.21.1 call to map to |
+| Biome API: `BiomeSource.getNoiseBiome(III)` returning a `Biome`, `Biome.getDepth/getScale`, removed `Biomes` keys (`MOUNTAINS`, `DESERT_HILLS`, `DEEP_WARM_OCEAN`, ...), `BiomeDefaultFeatures.addDefaultCarvers`, `MobSpawnSettings.getMobs`, `Level.getBiomeName` | 12 / 21, 7 / 12, 11 / 22 | Biomes O' Plenty, BYG, Terraforged, Quark, Nature's Compass, Pixelmon | 1.18 removed depth and scale and merged many biomes (inferred) |
+| 1.16 biome layer system: `newbiome.area.*`, `newbiome.layer.*`, `newbiome.context.*` | 5 (ATM 6) | Biomes O' Plenty, BYG, Mythic Botany, Abnormals Core | Gone since 1.18, with no counterpart. Biome placement must go through the pack's biome API (project rule) |
+| `NoiseBasedChunkGenerator(source, seed, Supplier)`, `NoiseColumn(BlockState[])`, `SurfaceNoise`, `WorldGenSettings(long, bool, bool, MappedRegistry)`, `LevelStem(Supplier, generator)` | 4 to 7 each | Biomes O' Plenty, Terraforged, Quark, Lost Cities, AE2 | Custom generators and dimensions |
+| Builtin data registries: `BuiltinRegistries`, `data.worldgen.Pools`, `ProcessorLists`, `StructureFeatures`, `data.worldgen.biome.Biomes`, `RegistryAccess.builtin()` | 9 / 14, 4 / 10, 5 / 16, 9 / 5 | Apotheosis, Biomes O' Plenty, AoA3, Pixelmon | 1.19.3 moved these into data-driven bootstraps (inferred) |
+| `Feature.place(level, generator, random, pos, config)` as a call (the override is bridged) | 4 | Biomes O' Plenty, Immersive Engineering, Nature's Aura | |
+| `DecoratedFeatureConfiguration`, `TreeConfiguration` builder pieces | 4 / 8, 7 | Ars Nouveau and others | Part of the decorator work of batch 11 still open |
+
+The status page lists further world generation losses that link but do not behave: surface builders do not change the biome, a 1.16 dimension's `noise_settings` cannot be
+converted, and Twilight Forest's carver (`TFCavesCarver`) overrides 1.16 carver hooks that 1.21 never calls.
+
+**Level, chunk and server (108 / 132 jars).**
+
+| Gap | Jars | Example mods |
+|---|---|---|
+| `ServerTickList` (1.16 and 1.17 scheduled ticks; 1.18 `LevelTicks`) | 15 / 24 (and the only gap of 3 Modrinth jars) | Mystical Agriculture, Quark, Storage Drawers, AoA3, Blood Magic |
+| `Level`: the 1.16 constructor (mods' fake levels), `getLogicalHeight`, `getLoadedEntitiesOfClass`, `blockEntityList`, `getBlockCollisions(entity, box)`, `getNearestLoadedEntity` | 38 / 50 (owner class) | Immersive Engineering, Mantle, Tinkers' Construct, BYG, Collective, Ars Nouveau |
+| `ServerLevel`: `addFromAnotherDimension`, `despawn`, `findNearestBiome`, `tickableBlockEntities` | 21 / 23 | Brandon's Core, Nature's Aura, Mana and Artifice |
+| `ServerPlayer`: `broadcastCarriedItem`, `ignoreSlotUpdateHack`, `refreshContainer` | 18 / 17 | AutoRegLib, Industrial Foregoing, JEI, Mekanism, AE2 |
+| `SimpleReloadableResourceManager` | 9 / 12 | CTM, Just Enough Resources, Dynamic Trees |
+| `DimensionType` constants and members (`OVERWORLD_LOCATION`, ...) | 14 / 24 (owner class) | Just Enough Resources, Quark, Terraforged |
+| `PackRepository.addPackFinder` (A2/B stand-in source type) | 7 / 8 | Biomes O' Plenty, Pack Menu, Quark |
+| `BaseSpawner` members, `LayerLightEngine`, `WorldGenRegion.getCenterX/Z`, `IntRange.randomValue(Random)`, `CopyNbtFunction.DataSource` | 7 to 12 each | Botania, Flux Networks, Cold Sweat, Goety |
+
+**Blocks, block entities, items, entities (78 / 88, 68 / 68, 59 / 92 jars).** Forge-patch members of Minecraft classes that NeoForge dropped or renamed, plus 1.17 reshapes:
+`BlockState.getExpDrop` (8), `canBeReplacedByLeaves` (5 / 10), `createTileEntity(getter)` (5), `getPickBlock` with 1.16 arguments (5), `canConnectRedstone`, `catchFire`;
+`SkullBlockEntity.updateGameprofile` (6 / 9), `BlockEntity.getTileData/rotate/mirror`; `Item.isShield` (6), `getItemEnchantability`, `ItemStack.getBurnTime`;
+`BucketItem.checkExtraContent` (8 / 10), `FishBucketItem` (6 / 7), `BannerPatternItem(BannerPattern, props)` (5 / 10), `Ingredient.TagValue(Tag1171)` (9 / 7), `TagsProvider.TagAppender.add(Object...)` (8);
+`TargetingConditions.allowUnseeable/allowInvulnerable/allowSameTeam/allowNonAttackable` (6 / 12; 1.17's `forCombat().ignoreLineOfSight()`, inferred), `RandomPos.getPos/getPosAvoid/getLandPos`
+(7 / 19; split into `DefaultRandomPos`/`LandRandomPos` in 1.17, inferred), `TemptGoal(mob, speed, bool, Ingredient)`, `DefaultAttributes.put`, `LivingEntity.canSee`, `ItemEntity.getOwner`,
+`MemoryModuleType.VISIBLE_LIVING_ENTITIES`, `EntitySelector.ATTACK_ALLOWED`, `WeightedList`. `BasicTrade` (Forge 36 villager trades; 7 / 10 jars) is the Forge class most often missing.
+
+**The layer's own stand-ins are incomplete (90 / 107 jars, 144 / 183 distinct members).** Members that rows send to a stand-in that lacks them:
+`StructureFeature1171` (40 / 77 references), `StructureStart1171` (27 / 45), `ConfiguredStructureFeature1171` (8), `MissingMappings1182` (10 / 21), the `ForgeRegistries` facade (8 / 19),
+`ForgeModelBakery` facade (17 / 13), `CompatBufferBuilder` (15 / 11), `ForgeIngameGui1182` (16 in the Modrinth sample), `TagCollection1171` (11 / 9). The structure stand-ins are the biggest:
+1.16 structure mods call much more of `StructureFeature`/`StructureStart` than the A2 stand-ins answer.
+
+**Menus, networking, registries, text (35 / 30, 43 / 53, 31 / 26 jars).** `AbstractContainerMenu.setItem(int, stack)` (7) and `getQuickCraftSlotCount` (5), `CraftingContainer` fields;
+`Style.setUnderlined/setStrikethrough/setObfuscated` (7 / 13, the most common text gap); vanilla packets mods build by hand (`ClientboundLevelChunkPacket`, `ClientboundSetTitlesPacket`,
+`ClientboundChatPacket`, `ClientboundSoundPacket(...)`, `ClientboundBossEventPacket(...)`, `ClientboundPlayerPositionPacket.RelativeArgument`); `RegistryAccess.builtin()` and
+`RegistryEntry` (9 / 5), `MappedRegistry.register(key, value, Lifecycle)` (6), `fmllegacy` `GameRegistry` (4). Forge's networking API mostly links. What is left is the login handshake
+(`NetworkEvent.GatherLoginPayloadsEvent.add`, `getLoginIndex`, `NetworkRegistry.validateServerChannels`, `PacketDistributor.NMLIST`: CodeChicken Lib, Flux Networks, Pixelmon, U Team Core)
+and two jars whose Forge 36 `fml.network` references come out under NeoForge's package name untranslated (Armourer's Workshop, The Impossible Library; why, and whether they are
+recognised as 1.16.5 jars at all, was not checked).
+
+### Gaps outside linking
+
+- **Language providers.** 7 ATM 6 jars use Scorge (`modLoader="scorge"`: Project Red x5, CB Multipart, and Scorge itself). They are not hosted (status page), and their MCP names stay
+  untranslated in the survey. Kotori's Scala provider (`kotori_scala`: Additional Enchanted Miner / QuarryPlus, Scalable Cat's Force) and Kotlin for Forge 1.16 (`kotlinforforge`:
+  the KFF jar itself, Adorn) are accepted by `LegacyJarInspector`. Whether a 1.16 build of those providers runs on NeoForge 1.21.1 is **not tested**. One ATM 6 jar
+  (`tgcropesmod`, file name 1.16.2) declares `minecraft [1.15.2]` and is refused by design.
+- **Mixins.** Modrinth sample: 205 jars with mixin configs, 1,663 mixin classes, 121 jars whose refmap holds SRG ids. ATM 6: 90 jars, 608 classes, 65 SRG refmaps. The offline survey only
+  checks the symbols mixin bodies reference (18 / 177 unresolved; Armourer's Workshop alone 33). Whether the injections find their 1.21.1 targets is not measured. Known from the
+  server runs: AE2 8's accessor of 1.16's `Features` stops its feature registration, and the Resourceful Bees accessor `jumpInLiquid(Tag1171)` fails (not fatal).
+- **Access transformers and coremods.** 158 / 156 jars carry ATs with SRG ids, 10 / 6 carry `coremods.json`. One jar's JS coremod reported "CHECKCAST not found" in the server runs.
+  None of this is measured offline.
+- **Behaviour found in the server runs (ATM 6, 133 jars).** See "Known limits" on the status page: music disc length, surface builders, 1.16 `noise_settings`, villager professions by
+  subclassing, `forge:` tags looked up by string at run time, command argument types registered after the freeze, `ForgeWorldType` not offered, mods' own `ModelRenderer` subclasses. The last run
+  starts the server, generates and saves the overworld. Integrated Dynamics and Ars Nouveau were left out by the quarantine (`WeightedStateProvider`, the 1.16 `TreeConfiguration` builder),
+  and Cyclops Core's info book misses sections.
+- **Client.** Nothing has been played in a game client. Rendering (the largest link gap) and the HUD, tooltip and model events are unverified.
+- **Library bridges.** The libraries these jars call that are not in the samples: HWYLA (`mcp/mobius/waila`, 23 / 18 jars), CraftTweaker (18 / 13), The One Probe (14), FTB (9), Game Stages (5).
+  `grep` finds no HWYLA 1.16 to Jade bridge in the 1.20.1 pipeline's runtime or forward tables. The 1.7.10 bridge does not cover the 1.16 API (package `mcp.mobius.waila.api`, 1.16 shape).
+- **Data.** The 2026-11-24 data survey (section 2) still holds: pre-1.18 world generation JSON in 23 jars (2,167 `template_pool` files), surface builders, 1.16 biome JSON. The 1.16 world generation data converter
+  added on 2026-12-15 reports what it cannot carry. Nothing here counts how much is lost.
+
+### Tooling gaps
+
+- **No mixin target check for 1.16 jars.** `Gap1201` reports unresolved symbols in mixin bodies only. `mixinSurvey1201`/`Mixin1201Triage` exist for 1.20.1 jars, but were not run on 1.16
+  jars, and it is unknown whether they read SRG refmaps through the 1.16.5 table.
+- **Fabric intermediary in multi-loader jars is counted.** Minecraft Comes Alive (424 references), The Impossible Library (209), Rare Ice, Falling Tree: `net/minecraft/class_NNNN` references
+  land in the report as missing classes. They were filtered by hand here; the 2026-11-24 analysis dropped 1,133 such symbols.
+- **No regression suite and no client scenario.** `tools/dev/verify/suites/` and `scenarios/` have nothing for 1.16.5, and `docs/data/mods.json` has no 1.16.5 rows.
+  `tools/compat/probe.py --mc 1.16.5` exists (it maps to `gap1165`) but has not been run into the site data.
+- **No stage attribution for remaining symbols.** The 2026-11-24 classification (`gap_stage_analyze.py`) works on the raw run. Nothing tells, for the translated run, which stage
+  should own a leftover symbol. The stage column above is inferred.
+- **Behaviour is only visible in a server or client run.** The run checklist of the status page (server runs 1 to 43) is the only behaviour evidence.
+
+### Effort and suggested order
+
+**Inferred**, from the pace of stage A1 (between 2026-12-14 and 2026-12-17 ATM 6 went from 72 of 349 linking jars, batch 4, to 111 of 342 today, with 43 server runs along the way) and from the counts above:
+
+| Step | What | Jars it touches (ATM 6 / Modrinth) | Rough size |
+|---|---|---|---|
+| 1 | Cheap, wide rows: `Options` fields, `Style` setters, `TargetingConditions`, `RandomPos`, `ServerBossEvent.setPercent`, `ServerPlayer.broadcastCarriedItem`, `Level.getLogicalHeight`/`getLoadedEntitiesOfClass`, `NarratorChatListener`, `BasicTrade`, the Forge event getters (FOV, fog, sound, tooltip) | 100+ / 130+ (union **inferred**) | 3 to 5 agent-days |
+| 2 | `ServerTickList` and the other level stand-ins (`blockEntityList`, `addFromAnotherDimension`, resource manager) | 40 / 50 | 2 to 3 |
+| 3 | Forge 36 client model and GUI classes as stand-ins (`PerspectiveMapWrapper`, `SimpleModelTransform`, `ItemLayerModel`, `Slider`, `ScreenUtils`) | 60 / 51 | 4 to 6 |
+| 4 | Structures and generator height queries (`ChunkGenerator`, jigsaw, template pieces, `StructureManager`, flat settings, structure sets) | 40 / 70 | 6 to 9 |
+| 5 | Rendering leftovers (fog/attribute `RenderSystem` calls, block model rendering, vertex buffers, renderer constructors, `ModelRenderer` subclasses) | 130 / 150 | 8 to 12, needs a client |
+| 6 | Biome API and the 1.16 biome layer system, custom generators and dimensions | 30 / 40 | 6 to 10 (the layer system may stay unsupported) |
+| 7 | Long tail (blocks, items, entities, packets, registries) | | 5 to 8 |
+| 8 | Tooling: mixin target check, intermediary filter, a `verify.sh` suite and a first client scenario | | 3 to 4 |
+| 9 | Run time: server suites with the Modrinth sample, client sessions, mixin triage | | open; 10 to 14 to an Alpha |
+
+That is roughly 37 to 57 agent-days of link and tooling work, plus the run-time step. It sits in the 2026-11-24 range for stage A (35 to 50, plus 10 to 14 to an Alpha). A
+good part of that range is spent already, but stages B to D carry 1.16 jars too, so the remaining work is wider than stage A. The link rate rises fastest with steps 1 and 2. Steps 4 and 5
+decide whether the big content mods (Immersive Engineering, Botania, Mekanism, Create, structure mods) work.
+
+### Reproducing (2026-12-17)
+
+```
+cp "<ATM 6 instance>/minecraft/mods/"*.jar test-mods-1165/atm6/          # a read-only copy; test-mods-* is gitignored
+python -I tools/compat/fetch_probe_mods.py 1.16.5 test-mods-1165/modrinth --limit 400 --content
+./gradlew compileJava generateShimIndex :loader:genSrgMojang1165
+./gradlew gap1165 -Pgap.translate=true -PgapJars=test-mods-1165/atm6 -PtargetJars=@<targets.txt> -PgapReport=<out>/atm6.txt   # targets: probe.py gap1201_targets(), one NeoForge version
+python -I tools/compat/link_rate_1192.py <out>/atm6.txt.detail.tsv
+```
+
+The ranking by owner class and by symbol was a throwaway script over `<report>.detail.tsv` (jar, kind, symbol), not committed. `tools/compat/gap1201_rank.py` does a similar ranking
+but expects a 1.20.1 corpus index.
+
+## Verdict (2026-11-24)
 
 - **Names are the easy part.** The jars carry MCP class names (`net.minecraft.block.Block`, `PlayerEntity`, `TileEntity`, `MatrixStack`) and `func_`/`field_` ids; both map to the Mojang names of 1.16.5 completely: the
   opt-in table joins MCPConfig's `joined.tsrg` with Mojang's official 1.16.5 mappings and matches **35,370 of 35,370 methods and 19,841 of 19,841 fields** (43,023 id rows, 12,188 ids shared by overriding methods)
