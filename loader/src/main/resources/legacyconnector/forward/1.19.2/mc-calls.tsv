@@ -415,6 +415,8 @@ net/minecraft/world/level/block/Block	fillItemCategory	(Lorg/kylepitcock/legacyc
 net/minecraft/world/level/block/Block	fillItemCategory	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;Lnet/minecraft/core/NonNullList;)V	Tabs1192	dispatchBlockFill
 net/minecraft/world/item/Item	allowedIn	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)Z@special	Tabs1192	allowedIn
 net/minecraft/world/item/Item	allowedIn	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)Z	Tabs1192	dispatchAllowedIn
+net/minecraft/world/item/Item	allowdedIn	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)Z@special	Tabs1192	allowedIn
+net/minecraft/world/item/Item	allowdedIn	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)Z	Tabs1192	dispatchAllowedIn
 net/minecraft/world/item/Item	getCreativeTabs	()Ljava/util/Collection;@special	Tabs1192	getCreativeTabs
 net/minecraft/world/item/Item	getCreativeTabs	()Ljava/util/Collection;	Tabs1192	dispatchCreativeTabs
 # damage sources: constants, factories and the flag builder become LegacyDamageSource1192s bound to damage types (Damage1192); EntityDamageSource and

@@ -926,7 +926,15 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return true;
     }
 
+    /**
+     * Forge: a tree or plant grew from {@code source} on top of this block; grass and farmland turn into dirt (flag 2, as Forge did), other
+     * blocks stay (a mod's soil overrides this).
+     */
     public void onPlantGrow(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos source) {
+        if (world != null && pos != null && (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS
+                || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.FARMLAND)) {
+            world.setBlockState(pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DIRT.getDefaultState(), 2);
+        }
     }
 
     public boolean getUseNeighborBrightness(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
@@ -1151,7 +1159,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         var mp = pos.mcc$modern();
         // a generator asks about blocks past its region (a face looking for a wall next to the chunk being decorated): the region throws
         // for a chunk it does not hold, and 1.12 had nothing there to collide with while the chunk was not generated
-        if (level instanceof net.minecraft.server.level.WorldGenRegion region && !region.hasChunk(mp.getX() >> 4, mp.getZ() >> 4)) return;
+        if (level instanceof net.minecraft.server.level.WorldGenRegion region && !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, mp.getX() >> 4, mp.getZ() >> 4)) return;
         for (var box : level.getBlockState(mp).getCollisionShape(level, mp).toAabbs()) {
             addCollisionBoxToList(pos, entityBox, collidingBoxes, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.mcc$of(box));
         }

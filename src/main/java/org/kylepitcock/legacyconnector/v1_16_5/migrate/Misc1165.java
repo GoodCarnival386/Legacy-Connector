@@ -100,6 +100,33 @@ public final class Misc1165 {
         if (removed && !entity.isRemoved()) entity.discard();
     }
 
+    /** 1.16 {@code Entity.hasPassenger(Class)}: 1.17+ replaced it with {@code hasPassenger(Predicate)}. */
+    public static boolean hasPassenger(Entity entity, Class<?> cls) {
+        if (entity == null || cls == null) return false;
+        return entity.hasPassenger(cls::isInstance);
+    }
+
+    /** 1.16 {@code Block.is(Block)}: removed in 1.17+ (blocks are singletons, so identity check). */
+    public static boolean isBlock(Block self, Block other) {
+        return self == other;
+    }
+
+    /** 1.16 {@code BlockGetter.traverseBlocks(ClipContext, BiFunction, Function)}: 1.17+ takes explicit {@code (from, to, context, ...)}. */
+    public static <T> T traverseBlocks(net.minecraft.world.level.ClipContext ctx,
+            java.util.function.BiFunction<net.minecraft.world.level.ClipContext, BlockPos, T> blockTester,
+            java.util.function.Function<net.minecraft.world.level.ClipContext, T> onMiss) {
+        return net.minecraft.world.level.BlockGetter.traverseBlocks(ctx.getFrom(), ctx.getTo(), ctx, blockTester, onMiss);
+    }
+
+    /** 1.16 {@code Entity.inChunk} field read: 1.17+ tracks chunk membership via {@code isAddedToLevel()} (1.21.1: {@code isAddedToLevel}). */
+    public static boolean isInChunk(Entity entity) {
+        return entity != null && entity.isAddedToLevel();
+    }
+
+    /** 1.16 {@code Entity.inChunk} field write: managed internally by chunk section tracking in 1.17+. */
+    public static void setInChunk(Entity entity, boolean inChunk) {
+    }
+
     // ------------------------------------------------------------------ menus
 
     /** 1.16 {@code clicked} answered the clicked slot's stack as it was before the click; 1.17's is void. */

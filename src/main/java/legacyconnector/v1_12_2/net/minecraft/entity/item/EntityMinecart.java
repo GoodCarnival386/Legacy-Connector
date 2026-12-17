@@ -22,7 +22,7 @@ public abstract class EntityMinecart extends Entity {
 
     public EntityMinecart(World world) {
         super(world);
-        preventEntitySpawning = true;
+        mcc$set$preventEntitySpawning(this, true);
         setSize(0.98F, 0.7F);
     }
 

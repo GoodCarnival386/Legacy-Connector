@@ -319,8 +319,17 @@ public class PlayerList {
         }
     }
 
-    /** The modern level adds an arriving player to its chunk tracking itself. */
+    /**
+     * The modern level adds an arriving player to its chunk tracking itself; what is left of 1.12.2's body is loading the chunks around the
+     * player in the world it is in now, and keeping them loaded for the next ticks as a modern teleport does.
+     */
     public void preparePlayer(EntityPlayerMP playerIn, legacyconnector.v1_12_2.net.minecraft.world.WorldServer worldIn) {
+        var sp = playerIn == null ? null : playerIn.mcc$serverPlayer();
+        if (sp == null || worldIn == null || !(worldIn.mcc$level() instanceof net.minecraft.server.level.ServerLevel target)) return;
+        if (sp.serverLevel() != target || !target.getServer().isSameThread()) return;
+        legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, sp.getX(), sp.getZ());
+        target.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.POST_TELEPORT,
+                new net.minecraft.world.level.ChunkPos(sp.blockPosition()), 1, sp.getId());
     }
 
     /** Sends the world's border, time, spawn and weather to the player. */

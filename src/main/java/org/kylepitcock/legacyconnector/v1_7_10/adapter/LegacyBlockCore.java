@@ -76,7 +76,7 @@ public final class LegacyBlockCore {
 
     public static final IntegerProperty META = IntegerProperty.create("meta", 0, 15);
 
-    private final Block legacy;
+    private Block legacy;
 
     /** Doors and fence gates of mods are doors and gates for mob pathing (wooden doors are opened by villagers and zombies). */
     @HostOverride
@@ -88,51 +88,51 @@ public final class LegacyBlockCore {
     /** The deepslate twin of an ore block (same legacy block, deepslate texture), or null; set by BlockBridge. */
     private LegacyBlockAdapter deepVariant;
     private LegacyBlockAdapter deepBase;
-    private final boolean dynamicBounds;
+    private boolean dynamicBounds;
     /** The mod overrides shouldSideBeRendered (translucent blocks hiding the faces between neighbours of their own kind): its answer decides the face culling. */
-    private final boolean customSideRender;
-    private final boolean customHardness;
+    private boolean customSideRender;
+    private boolean customHardness;
     private final VoxelShape[] staticShapes = new VoxelShape[16];
-    private final boolean collisionList;
+    private boolean collisionList;
     /** The block computes its own collision box per position (so it may stand taller than its cell, which the state cache cannot know). */
-    private final boolean customCollisionBox;
+    private boolean customCollisionBox;
     /** The mod's block answers the ray trace itself: a multipart block (RedPower's wires, covers and machines) picks the part a ray meets and leaves its bounds. */
-    private final boolean ownRaycast;
-    private final boolean ladder;
-    private final boolean pickBlock;
-    private final boolean fireSource;
-    private final boolean entityDestroy;
-    private final boolean customRemoval;
+    private boolean ownRaycast;
+    private boolean ladder;
+    private boolean pickBlock;
+    private boolean fireSource;
+    private boolean entityDestroy;
+    private boolean customRemoval;
     /** The mod overrides harvestBlock (drops twice with an axe, awards stats...): its code runs instead of the plain drop. */
-    private final boolean customHarvest;
+    private boolean customHarvest;
     /** The mod overrides {@code Block.canHarvestBlock(player, meta)}: it decides itself whether the drop needs a tool (IC2's cables: always). */
-    private final boolean customCanHarvest;
-    private final boolean sustainsPlants;
-    private final boolean customExplosion;
+    private boolean customCanHarvest;
+    private boolean sustainsPlants;
+    private boolean customExplosion;
     /** The mod overrides {@code canConnectRedstone(world, x, y, z, side)}: it decides whether redstone dust connects to it. */
-    private final boolean redstoneConnect;
+    private boolean redstoneConnect;
     /** The mod overrides the position and exploder aware {@code getExplosionResistance(entity, world, x, y, z, ex, ey, ez)}. */
-    private final boolean explosionResistance;
+    private boolean explosionResistance;
     /** The mod overrides {@code canDropFromExplosion(explosion)}. */
-    private final boolean explosionDrops;
+    private boolean explosionDrops;
     /** The mod overrides Forge's {@code getExpDrop(world, meta, fortune)}. */
-    private final boolean expDrop;
+    private boolean expDrop;
     /** The mod overrides Forge's {@code rotateBlock(world, x, y, z, axis)} (what wrenches call). */
-    private final boolean customRotate;
+    private boolean customRotate;
     /** The mod overrides {@code fillWithRain(world, x, y, z)} (cauldron-like blocks). */
-    private final boolean rainFill;
-    private final boolean enchantBonus;
+    private boolean rainFill;
+    private boolean enchantBonus;
     /** The block overrides getSelectedBoundingBoxFromPool: its outline and the box the player's crosshair hits are not its block bounds. */
-    private final boolean selectedBox;
-    private final boolean dynamicLight;
+    private boolean selectedBox;
+    private boolean dynamicLight;
     /** The block answers its light opacity by position ({@code getLightOpacity(IBlockAccess, x, y, z)}, by metadata mostly). */
-    private final boolean dynamicOpacity;
+    private boolean dynamicOpacity;
     /** The legacy block (including its vanilla shim superclass) supplies its own random-display effects. */
-    private final boolean displayTick;
+    private boolean displayTick;
     /** A block of the water material that is no fluid block (underwater plants, corals): see {@link #getFluidState}. */
-    private final boolean underwater;
+    private boolean underwater;
     /** Whether the block collides at all ({@code BlockBehaviour.hasCollision}: off for materials that do not block movement, see properties). */
-    private final boolean hasCollision;
+    private boolean hasCollision;
     private static final java.util.Set<Class<?>> DROP_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     // ------------------------------------------------------------------ flattened subtypes (see BlockFlattening1710)
@@ -155,7 +155,7 @@ public final class LegacyBlockCore {
     /** Member only: the description id of its subtype item, so the block is named like the subtype. */
     private String memberDescription;
     /** The legacy block overrides getLocalizedName (its name is computed, not a lang key). */
-    private final boolean customLocalizedName;
+    private boolean customLocalizedName;
 
     LegacyBlockCore(LegacyBlockAdapter host, Block legacy) {
         this.host = host;
@@ -168,6 +168,13 @@ public final class LegacyBlockCore {
         this.familyBase = spec == null ? host : spec.base();
         this.metaProperty = spec == null ? META : spec.property();
         this.keyMeta = spec == null ? 0 : spec.key();
+        computeFlags(legacy);
+        host.mcc$registerDefaultState(host.mcc$synced(metaProperty == null ? block.getStateDefinition().any()
+                : block.getStateDefinition().any().setValue(metaProperty, keyMeta)));
+    }
+
+    /** What the legacy block's class overrides, read once: decides which modern hooks ask the legacy code. */
+    private void computeFlags(Block legacy) {
         // a mod's portal block inherits the shim BlockPortal's thin slab (overrides() does not look into shim classes): without its
         // bounds-by-state the portal was a full cube
         this.customSideRender = overrides(legacy, "shouldSideBeRendered", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class, int.class);
@@ -219,8 +226,34 @@ public final class LegacyBlockCore {
         this.customLocalizedName = overrides(legacy, "getLocalizedName");
         Material material = legacy.getMaterial();
         this.hasCollision = material == null || material.blocksMovement() || modCollisionBox(legacy);
-        host.mcc$registerDefaultState(host.mcc$synced(metaProperty == null ? block.getStateDefinition().any()
-                : block.getStateDefinition().any().setValue(metaProperty, keyMeta)));
+    }
+
+    /**
+     * Runs {@code replacement} in place of the legacy block from now on: a mod put an instance of a subclass of another mod's block into
+     * that block's registry slot (name, id and the owner's static field), so the world's block is the new object, as in 1.7.10. The
+     * class-dependent hooks are read again from the replacement; cached shapes are dropped.
+     */
+    void rebind(Block replacement) {
+        this.legacy = replacement;
+        computeFlags(replacement);
+        java.util.Arrays.fill(staticShapes, null);
+    }
+
+    /** Rebinds every adapter running {@code original} (its flattened members and deepslate twin included); answers how many. */
+    public static int rebindAll(Block original, Block replacement) {
+        java.util.List<LegacyBlockAdapter> all;
+        synchronized (ALL) {
+            all = new java.util.ArrayList<>(ALL);
+        }
+        int n = 0;
+        for (LegacyBlockAdapter a : all) {
+            LegacyBlockCore core = a.mcc$core();
+            if (core.legacy == original) {
+                core.rebind(replacement);
+                n++;
+            }
+        }
+        return n;
     }
 
     /** Every adapter (flattened members included), for {@link #refreshAll}. */

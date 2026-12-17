@@ -439,6 +439,18 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
         return super.isInvulnerableTo(source) || HostForwards1122.invulnerable(legacy, source);
     }
 
+    @Override
+    public boolean isAttackable() {
+        Boolean answer = HostForwards1122.attackable(legacy);
+        return answer != null ? answer : super.isAttackable();
+    }
+
+    @Override
+    public boolean ignoreExplosion(net.minecraft.world.level.Explosion explosion) {
+        Boolean answer = HostForwards1122.immuneToExplosions(legacy);
+        return answer != null ? answer : super.ignoreExplosion(explosion);
+    }
+
     // ------------------------------------------------------------------ Entity hooks the modern movement code reaches
 
     /** 1.12 {@code canTriggerWalking}: false means no step sounds, trampling or step events. */

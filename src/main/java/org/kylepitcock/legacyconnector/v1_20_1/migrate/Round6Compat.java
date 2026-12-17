@@ -351,9 +351,14 @@ public final class Round6Compat {
         return mode != null ? mode.toBlendMode() : new com.mojang.blaze3d.shaders.BlendMode();
     }
 
-    /** The mixin accessor {@code VertexFormat.offsets} (an IntList in 1.20.1, the int array {@code offsetsByElement} in 1.21.1). */
+    /**
+     * The mixin accessor {@code VertexFormat.offsets}: in 1.20.1 the byte offset of each element in the format's element order
+     * (callers index it with {@code getElements().indexOf(element)}). 1.21.1's {@code offsetsByElement} is indexed by the element's
+     * global id instead and holds -1 for absent elements, so it cannot be handed out as is: in the block format the lightmap is
+     * element 3 but id 4, and id 3 (overlay) is absent.
+     */
     public static it.unimi.dsi.fastutil.ints.IntList vertexFormatOffsets(Object format) {
-        return new it.unimi.dsi.fastutil.ints.IntArrayList(((com.mojang.blaze3d.vertex.VertexFormat) format).getOffsetsByElement());
+        return Round15ClientCompat.vertexFormatOffsets((com.mojang.blaze3d.vertex.VertexFormat) format);
     }
 
     /** The mixin accessor {@code AreaEffectCloud.effects} (a List of MobEffectInstance in 1.20.1; 1.21.1 keeps them in the cloud's potion contents): a copy of the contents' effects. */
@@ -423,7 +428,7 @@ public final class Round6Compat {
         java.util.List<net.minecraft.world.level.chunk.ChunkAccess> out = new java.util.ArrayList<>();
         for (int dz = -16; dz <= 16; dz++) {
             for (int dx = -16; dx <= 16; dx++) {
-                if (r.hasChunk(c.x + dx, c.z + dz)) out.add(r.getChunk(c.x + dx, c.z + dz));
+                if (org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(r, c.x + dx, c.z + dz)) out.add(r.getChunk(c.x + dx, c.z + dz));
             }
         }
         return out;

@@ -57,6 +57,35 @@ class RegisterOrder1201Test {
     }
 
     /**
+     * NeoForge 1.21.1 posts entity types between blocks and items; Forge 1.20.1 posted them after items. A library that keeps the item event and
+     * registers into it when the entity type event comes (Moonlight's block set items) must have had the item event by then.
+     */
+    @Test
+    void entityTypesComeAfterEveryHandlersItemEvent() {
+        List<String> seen = new ArrayList<>();
+        RegisterEvent[] keptItemEvent = {null};
+        boolean[] itemEventKeptAtEntityTypes = {false};
+        Consumer<Event> library = RegisterOrder1201.ordered(e -> {
+            if (worldgen(e)) return;
+            RegisterEvent re = (RegisterEvent) e;
+            seen.add("lib:" + re.getRegistryKey().location().getPath());
+            if (re.getRegistryKey().equals(Registries.ITEM)) keptItemEvent[0] = re;
+            if (re.getRegistryKey().equals(Registries.ENTITY_TYPE)) itemEventKeptAtEntityTypes[0] = keptItemEvent[0] != null;
+        });
+        Consumer<Event> other = RegisterOrder1201.ordered(e -> {
+            if (!worldgen(e)) seen.add("other:" + ((RegisterEvent) e).getRegistryKey().location().getPath());
+        });
+        for (var key : List.of(Registries.BLOCK, Registries.ENTITY_TYPE, Registries.ITEM, Registries.POTION)) {
+            RegisterEvent event = RegisterOrder1201.newEvent(key);
+            library.accept(event);
+            other.accept(event);
+        }
+        assertTrue(itemEventKeptAtEntityTypes[0], "the entity type event came before the item event");
+        assertEquals(List.of("lib:block", "other:block", "lib:item", "other:item", "lib:entity_type", "other:entity_type", "lib:potion", "other:potion"),
+                seen);
+    }
+
+    /**
      * A library that answers the fluid event through a queue it fills at the block event (Forge posted fluids after blocks): its helper consumer
      * registered nothing at NeoForge's fluid event and is called once more after every handler had the block event.
      */

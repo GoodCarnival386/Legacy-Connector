@@ -391,6 +391,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     public void findCandidates(ILaunchContext context, IDiscoveryPipeline pipeline) {
         Path gameDir = FMLPaths.GAMEDIR.get();
         org.kylepitcock.legacyconnector.loader.transform.compat.MixinAdmissionPolicy.configure(gameDir);
+        org.kylepitcock.legacyconnector.loader.transform.MixinToggleConfigs.configure(gameDir);
         Path modsDir = FMLPaths.MODSDIR.get();
         QUARANTINED = Quarantine.enabled(modsDir) ? Quarantine.read(gameDir, loaderBuildId()) : Map.of();
         Path cacheDir = gameDir.resolve(".legacyconnector").resolve("cache");
@@ -2194,6 +2195,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         translationSwitches(md, jar);
         if (org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.any() && jar.version != null) org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.updateDigest(md, jar.existing(), (jar.sourceVersion != null ? jar.sourceVersion : jar.version).id());
         org.kylepitcock.legacyconnector.loader.transform.compat.MixinAdmissionPolicy.updateDigest(md, jar);
+        if (jar.version == LegacyVersion.V1_12_2 || jar.version == LegacyVersion.V1_7_10) {
+            org.kylepitcock.legacyconnector.loader.transform.MixinToggleConfigs.updateDigest(md, jar.existing());
+        }
         for (var e : jar.adoptedResources.entrySet()) {
             md.update(("|adopted=" + e.getKey()).getBytes(StandardCharsets.UTF_8));
             md.update(e.getValue());

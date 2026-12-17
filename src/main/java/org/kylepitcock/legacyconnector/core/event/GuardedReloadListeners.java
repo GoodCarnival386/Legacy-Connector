@@ -82,15 +82,22 @@ public final class GuardedReloadListeners {
 
     /**
      * The translated mod (or the layer) whose code is on the stack of {@code t} or of one of its causes and suppressed exceptions, innermost cause
-     * first; null when none is. A resource reload that failed there fails the same way without the player's resource packs, so they are kept
-     * (MinecraftReloadFailureMixin).
+     * first; null when none is. Attribution alone does not establish whether a selected resource pack caused the failure.
      */
     public static String blame(Throwable t) {
-        return blame(t, GuardedReloadListeners::ownerOfModule);
+        return blame(t, module -> {
+            String owner = ownerOfModule(module);
+            return owner != null ? owner : org.kylepitcock.legacyconnector.v1_20_1.migrate.ModOwners1201.moduleOwner(module);
+        });
     }
 
     /** {@link #blame(Throwable)} with the module owner lookup given (tests). */
     static String blame(Throwable t, java.util.function.Function<String, String> ownerOfModule) {
+        return blame(t, ownerOfModule, org.kylepitcock.legacyconnector.v1_20_1.migrate.ModOwners1201::ofMixinMethod);
+    }
+
+    static String blame(Throwable t, java.util.function.Function<String, String> ownerOfModule,
+            java.util.function.Function<String, String> ownerOfMixinMethod) {
         java.util.List<Throwable> chain = new java.util.ArrayList<>();
         java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         java.util.ArrayDeque<Throwable> todo = new java.util.ArrayDeque<>();
@@ -105,6 +112,7 @@ public final class GuardedReloadListeners {
         for (int i = chain.size() - 1; i >= 0; i--) {
             for (StackTraceElement f : chain.get(i).getStackTrace()) {
                 String owner = f.getModuleName() == null ? null : ownerOfModule.apply(f.getModuleName());
+                if (owner == null) owner = ownerOfMixinMethod.apply(f.getMethodName());
                 if (owner != null) return owner;
             }
         }
@@ -154,28 +162,29 @@ public final class GuardedReloadListeners {
         public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resources, ProfilerFiller preparationsProfiler,
                 ProfilerFiller reloadProfiler, Executor backgroundExecutor, Executor gameExecutor) {
             // a loader that throws before or after the barrier: the barrier still has to be passed once, or the whole reload waits forever
-            boolean[] waited = {false};
+            java.util.concurrent.atomic.AtomicReference<CompletableFuture<?>> waited = new java.util.concurrent.atomic.AtomicReference<>();
             PreparationBarrier counting = new PreparationBarrier() {
                 @Override
                 public <T> CompletableFuture<T> wait(T value) {
-                    waited[0] = true;
-                    return barrier.wait(value);
+                    CompletableFuture<T> future = barrier.wait(value);
+                    waited.compareAndSet(null, future);
+                    return future;
                 }
             };
             CompletableFuture<Void> future;
             try {
                 future = wrapped.reload(counting, resources, preparationsProfiler, reloadProfiler, backgroundExecutor, gameExecutor);
-            } catch (RuntimeException | LinkageError | StackOverflowError e) {
-                failed(owner, wrapped, e);
-                return waited[0] ? CompletableFuture.completedFuture(null) : barrier.wait(null);
+            } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {
+                return passBarrier(e, waited.get(), barrier);
             }
-            return future.handle((v, error) -> error == null ? CompletableFuture.<Void>completedFuture(null) : passBarrier(error, waited[0], barrier))
+            return future.handle((v, error) -> error == null ? CompletableFuture.<Void>completedFuture(null) : passBarrier(error, waited.get(), barrier))
                     .thenCompose(f -> f);
         }
 
-        private CompletableFuture<Void> passBarrier(Throwable error, boolean waited, PreparationBarrier barrier) {
+        private CompletableFuture<Void> passBarrier(Throwable error, CompletableFuture<?> waited, PreparationBarrier barrier) {
             failed(owner, wrapped, error);
-            return waited ? CompletableFuture.completedFuture(null) : barrier.wait(null);
+            if (waited != null) return waited.thenApply(value -> null);
+            return barrier.wait(null);
         }
 
         @Override
