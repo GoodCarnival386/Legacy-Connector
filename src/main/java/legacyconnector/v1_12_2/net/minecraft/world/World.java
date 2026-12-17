@@ -1337,11 +1337,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         for (IWorldEventListener l : mcc$listeners()) l.notifyLightSet(pos);
     }
 
+    /** Re-checks the light at a block (mods call it after a block or tile entity changes the light it gives): the modern light engine's check. */
     public boolean checkLight(BlockPos pos) {
-        return true;
+        return checkLightFor(EnumSkyBlock.BLOCK, pos);
     }
 
     public boolean checkLightFor(EnumSkyBlock type, BlockPos pos) {
+        if (pos == null || acc() == null) return false;
+        var p = modern(pos);
+        if (outsideRegion(p)) return false;
+        LevelAccessor a = acc();
+        // the modern engine checks both light kinds of a block at once
+        if (a instanceof Level live) org.kylepitcock.legacyconnector.core.network.LightRecheck.check(live, p);
+        else if (a.getLightEngine() != null) a.getLightEngine().checkBlock(p);
         return true;
     }
 
