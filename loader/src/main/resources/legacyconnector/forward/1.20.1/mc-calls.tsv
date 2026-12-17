@@ -968,6 +968,11 @@ net/minecraft/client/renderer/block/BlockModelShaper	stateToModelLocation	(Lnet/
 net/minecraft/client/renderer/ItemModelShaper	register	(Lnet/minecraft/world/item/Item;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;)V	ModelLocationCompat	registerItemModel	-
 net/neoforged/neoforge/client/event/ModelEvent$ModifyBakingResult	getModels	()Ljava/util/Map;	ModelLocationCompat	models	-
 net/neoforged/neoforge/client/event/ModelEvent$BakingCompleted	getModels	()Ljava/util/Map;	ModelLocationCompat	models	-
+# a legacy model location handed to a baker: #inventory reads models/item/<path>, a block state variant its top-level model (ModelBakerCalls1201)
+net/minecraft/client/resources/model/ModelBaker	getModel	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/UnbakedModel;	ModelBakerCalls1201	getModel	-
+net/minecraft/client/resources/model/ModelBaker	bake	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/ModelState;)Lnet/minecraft/client/resources/model/BakedModel;	ModelBakerCalls1201	bake	-
+net/minecraft/client/resources/model/ModelBaker	bake	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/ModelState;Ljava/util/function/Function;)Lnet/minecraft/client/resources/model/BakedModel;	ModelBakerCalls1201	bake	-
+net/neoforged/neoforge/client/extensions/IModelBakerExtension	bake	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/ModelState;Ljava/util/function/Function;)Lnet/minecraft/client/resources/model/BakedModel;	ModelBakerCalls1201	bake	-
 java/lang/invoke/MethodHandle	invokeExact	(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityProvider;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	serializeCapsHandle	(Ljava/lang/invoke/MethodHandle;Ljava/lang/Object;)Lnet/minecraft/nbt/CompoundTag;
 net/minecraft/world/item/crafting/Ingredient	$get$itemStacks	()[Lnet/minecraft/world/item/ItemStack;	ApiCompat	ingredientStacks	-
 # --- ATM 9 run, round 7 (gap ranking over the whole instance, 2026-11-16) ---
