@@ -52,4 +52,11 @@ public final class ModelBakerCalls1201 {
         UnbakedModel v = variant(baker, location);
         return v != null ? v.bake(baker, sprites, state) : baker.bake(modelFile(location), state, sprites);
     }
+
+    /** The same, called through Forge's {@code IForgeModelBaker} (NeoForge's {@code IModelBakerExtension}, which every baker implements). */
+    public static BakedModel bake(net.neoforged.neoforge.client.extensions.IModelBakerExtension baker, ResourceLocation location, ModelState state,
+            Function<Material, TextureAtlasSprite> sprites) {
+        if (baker instanceof ModelBaker b) return bake(b, location, state, sprites);
+        return baker.bake(modelFile(location), state, sprites);
+    }
 }
