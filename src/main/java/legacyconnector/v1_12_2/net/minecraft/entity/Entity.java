@@ -2395,8 +2395,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void setItemStackToSlot(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
     }
 
+    /**
+     * Puts a stack into slot {@code slot} in the numbering of {@code /replaceitem} (0-35 inventory, 98-99 hands, 100-103 armour, 200+ ender
+     * chest, 300+ villager, 400+ horse chest); false when the entity has no such slot. The modern game uses the same numbering for its slots.
+     */
     public boolean replaceItemInInventory(int slot, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
-        return false;
+        var m = mcc$entity;
+        if (m == null) return false;
+        return m.getSlot(slot).set(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(
+                stack == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stack));
     }
 
     /** Forge: the stack picking this entity gives (middle click), or empty. */
