@@ -841,6 +841,25 @@ final class Mixin1201 {
         for (MethodNode m : node.methods) standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
     }
 
+    /**
+     * The accessors and invokers of a mixin interface of a PEER jar (another legacy jar of the set, translated on its own) that its translation stands in:
+     * the static ones ({@link #foreignStandIns}) and the instance ones ({@link #standInRemovedInstanceAccessor}, {@link #standInRemovedInstanceInvoker}), which
+     * leave the interface. An add-on calling its base mod's accessor (a stove of an add-on asking the base mod's {@code RecipeManagerAccessor}) then calls
+     * the same helper ({@link #redirectStandIns}) and does not fail with NoSuchMethodError. {@code node} is a scratch copy; only the stand-in maps are filled.
+     */
+    static void peerStandIns(ClassNode node, Mc1201Tables t, Mc1201Hierarchy h, Stats st) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) return;
+        AnnotationNode mixin = find(node.invisibleAnnotations, MIXIN);
+        if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
+        if (mixin == null) return;
+        List<String> targets = targets(mixin);
+        if (targets.size() != 1) return;
+        for (MethodNode m : node.methods) standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
+        for (MethodNode m : node.methods) {
+            if (!standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t)) standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h);
+        }
+    }
+
     /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
     private static String invokerTargetName(String method) {
         for (String prefix : new String[] {"invoke", "call"}) {
