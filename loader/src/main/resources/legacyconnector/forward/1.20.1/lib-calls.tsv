@@ -783,3 +783,12 @@ snownee/jade/api/ui/IElementHelper	progress	(FLnet/minecraft/network/chat/Compon
 snownee/jade/api/ui/IElementHelper	box	(Lsnownee/jade/api/ITooltip;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/JadeBoxStyle1201;)Lsnownee/jade/api/ui/IBoxElement;	JadeCompat	box	-
 snownee/jade/api/ui/ProgressStyle	vertical	(Z)Lsnownee/jade/api/ui/ProgressStyle;	JadeCompat	vertical	-
 snownee/jade/api/ui/IElement	<init>	(F)V	JadeCompat	newProgressArrow	(F)Lsnownee/jade/api/ui/IElement;
+# Jade 11 storage extensions: the default providers asked by target, the Forge helpers, the dropped group background (JadeCompat)
+snownee/jade/addon/universal/ItemStorageProvider	getGroups	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/level/ServerLevel;Ljava/lang/Object;Z)Ljava/util/List;	JadeCompat	itemGroups	(Ljava/lang/Object;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/level/ServerLevel;Ljava/lang/Object;Z)Ljava/util/List;
+snownee/jade/addon/universal/FluidStorageProvider	getGroups	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/level/ServerLevel;Ljava/lang/Object;Z)Ljava/util/List;	JadeCompat	fluidGroups	(Ljava/lang/Object;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/level/ServerLevel;Ljava/lang/Object;Z)Ljava/util/List;
+snownee/jade/addon/universal/ItemStorageProvider	getClientGroups	(Lsnownee/jade/api/Accessor;Ljava/util/List;)Ljava/util/List;	JadeCompat	itemClientGroups	(Ljava/lang/Object;Lsnownee/jade/api/Accessor;Ljava/util/List;)Ljava/util/List;
+snownee/jade/addon/universal/FluidStorageProvider	getClientGroups	(Lsnownee/jade/api/Accessor;Ljava/util/List;)Ljava/util/List;	JadeCompat	fluidClientGroups	(Ljava/lang/Object;Lsnownee/jade/api/Accessor;Ljava/util/List;)Ljava/util/List;
+snownee/jade/util/JadeForgeUtils	fromFluidStack	(Lnet/neoforged/neoforge/fluids/FluidStack;J)Lnet/minecraft/nbt/CompoundTag;	JadeCompat	fluidTag	-
+snownee/jade/util/JadeForgeUtils	fromItemHandler	(Lnet/neoforged/neoforge/items/IItemHandler;II)Lsnownee/jade/api/view/ViewGroup;	JadeCompat	itemGroup	-
+snownee/jade/api/view/ClientViewGroup	$set$bgColor	(I)V	JadeCompat	setGroupBgColor	(Lsnownee/jade/api/view/ClientViewGroup;I)V
+snownee/jade/api/view/ClientViewGroup	$get$bgColor	()I	JadeCompat	groupBgColor	(Lsnownee/jade/api/view/ClientViewGroup;)I
