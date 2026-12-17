@@ -1337,12 +1337,26 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         for (IWorldEventListener l : mcc$listeners()) l.notifyLightSet(pos);
     }
 
+    /** Asks the modern light engine to work the position out again (it does block and sky light together). */
     public boolean checkLight(BlockPos pos) {
+        mcc$checkLight(pos);
         return true;
     }
 
     public boolean checkLightFor(EnumSkyBlock type, BlockPos pos) {
+        mcc$checkLight(pos);
         return true;
+    }
+
+    private void mcc$checkLight(BlockPos pos) {
+        Level live = mcc$liveLevel();
+        if (live == null || pos == null || shifted()) return;
+        if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return;
+        try {
+            live.getChunkSource().getLightEngine().checkBlock(modern(pos));
+        } catch (RuntimeException e) {
+            // an unloaded section: the engine relights it when the chunk loads
+        }
     }
 
     public float getLightBrightness(BlockPos pos) {

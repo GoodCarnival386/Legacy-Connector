@@ -69,6 +69,26 @@ Unit tests: `VirtualFieldWritesTest` (every primitive setter and `setPrivateValu
 `ModernMemberNames1122Test` (the modern private members reached by name still exist, so a host update that renames one fails the build
 instead of doing nothing in game). The entity, world and client members need a running game and were not exercised by a test or a client.
 
+### Third round
+
+| Member | Mods (jars) | What it does now |
+|---|---:|---|
+| `World.checkLight`, `checkLightFor` | 9 / 3 | Ask the modern light engine to work the position out again (it relights block and sky light together); only on the live level's own thread, never from a generator or a shifted pass. |
+| `PlayerList.preparePlayer` | 4 | Loads the chunks around the player in the world it is in and adds the modern post-teleport ticket; the modern level already tracks the player. A player that is not in that world yet is left alone. |
+| `Entity.isImmuneToExplosions` | 4 | The modern entity's own `ignoreExplosion` (false when it cannot answer without an explosion). |
+| `EntityLivingBase.canBeHitWithPotion` | 6 | The modern `isAffectedByPotions` (armour stands are not). |
+| `GuiScreen.clickedLinkURI` + `confirmClicked` | 2 | The field exists; 1.12's answer to its own link confirmation (id 31102009) opens the link when confirmed and shows the screen again. |
+| `PotionEffect.isSplashPotion` | 1 | A plain field, as 1.12 kept it (vanilla never read it). |
+| `EntityAreaEffectCloud.potion` | 1 | Virtual field over the cloud's potion (`setPotion`). |
+| `WorldClient.entityList` | 1 | Virtual field: a copy of the loaded entities. **Approximation**: changes to the set do not reach the level. |
+| `DragonFightManager.bossInfo` | 1 | Virtual field: a legacy `BossInfoServer` over the modern fight's bar (same id, name, colour, overlay; changes go to the modern bar). |
+
+Checked and correct as they are (the audit's liveness model counted them): `BlockPos.PooledMutableBlockPos.release` (the shim's pooled
+positions are not pooled), `EntityLivingBase.isPlayer` (`EntityPlayer` overrides it), `InventoryPlayer.getHotbarSize` (9),
+`EntityPlayer.getDefaultEyeHeight` (1.62), `Item.getShareTag` (true), `FMLClientHandler.hasOptifine` (false).
+
+Unit test: `ReflectionTargets1122Test` (the fields exist with their accessors; the dragon bar view shares the modern bar).
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla
@@ -115,17 +135,15 @@ mods mean by it.
 
 ### Medium
 
-- `PlayerList.preparePlayer` (4): empty. The shim's own dimension change moves the player; a mod that moves a player between worlds by
-  hand and relies on this call to register it with the new world's chunk map gets nothing.
 - `EntityLiving.registerFixesMob` (3), `EntityThrowable.registerFixesThrowable` (2): data fixers have no modern counterpart; the empty
   bodies are correct in effect.
-- `Entity.isImmuneToExplosions`, `canExplosionDestroyBlock`, `EntityLivingBase.isPlayer`, `canBeHitWithPotion` return vanilla's
-  defaults; called on a modern entity they do not see that entity's own answer.
-- `FMLClientHandler.hasOptifine` is constant false: correct, OptiFine cannot run on NeoForge.
-- Reflection that still lands on the dummy field: `GuiScreen.clickedLinkURI`, `EntityPlayer.flyToggleTimer` (client double-jump timer),
-  `RenderGlobal.pre/postRenderDamagedBlocks`, `BufferBuilder.quadSprites` and `EntityItem.skipPhysicRenderer` (OptiFine-only, correct to
-  miss), `ForgeHooks.seed`, `BlockStateBase.getBlockId`, `EntityAreaEffectCloud.potion`, `WorldClient.entityList`,
-  `DragonFightManager.bossInfo`, `PotionEffect.isSplashPotion`, `GuiButton.selected`; one mod each.
+- `Entity.canExplosionDestroyBlock` returns true: the modern `shouldBlockExplode` needs the modern explosion, which the legacy
+  `Explosion` passed in does not always have.
+- A legacy entity that overrides `isImmuneToExplosions` or `canBeHitWithPotion` is not asked by the modern game (no host forwards these).
+- Reflection that still lands on the dummy field: `EntityPlayer.flyToggleTimer` (client double-jump timer, no modern field with a known
+  name), `RenderGlobal.pre/postRenderDamagedBlocks`, `BufferBuilder.quadSprites` and `EntityItem.skipPhysicRenderer` (OptiFine-only,
+  correct to miss), `ForgeHooks.seed` (the shim has `ForgeHooks.SeedEntry.seed`; the lookup's owner needs checking against the jar),
+  `BlockStateBase.getBlockId` and `GuiButton.selected` (not 1.12.2 vanilla members); one mod each.
 
 ### Low
 

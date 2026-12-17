@@ -994,8 +994,10 @@ public abstract class EntityLivingBase extends Entity {
         return getHealth() <= 0.0F;
     }
 
+    /** The modern entity's own answer (armour stands are not); a legacy entity overrides this. */
     public boolean canBeHitWithPotion() {
-        return true;
+        var l = mcc$living();
+        return l == null || l.isAffectedByPotions();
     }
 
     public boolean attackable() {

@@ -1810,8 +1810,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$get$isImmuneToFire(this);
     }
 
+    /** The modern entity's own answer (armour stands in marker mode, ...); a legacy entity overrides this. */
     public boolean isImmuneToExplosions() {
-        return false;
+        var m = mcc$modern();
+        if (m == null) return false;
+        try {
+            return m.ignoreExplosion(null);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     public boolean isSneaking() {
