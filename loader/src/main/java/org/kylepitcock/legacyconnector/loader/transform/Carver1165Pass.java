@@ -41,7 +41,7 @@ final class Carver1165Pass {
                     n++;
                 } else if (call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.name.equals("configured") && call.desc.equals(CONFIGURED_DESC)
                         && (h.isSubclassOf(call.owner, CARVER) || h.isSubclassOf(call.owner, STAND_IN))) {
-                    // (a rebased carver is known as a subclass of the stand-in only: the hierarchy does not read stand-in-supers.tsv)
+                    // (a rebased carver extends the stand-in; the hierarchy now also reaches the carver class through stand-in-supers.tsv, either test holds)
                     call.setOpcode(Opcodes.INVOKESTATIC);
                     call.owner = STAND_IN;
                     call.desc = HELPER_DESC;
