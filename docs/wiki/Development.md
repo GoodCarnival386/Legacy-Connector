@@ -168,8 +168,16 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     advancements. `LegacyMod.file()` (addon API) answers the installed jar for such a mod. Known limit: Guava `ClassPath.from` over the
     legacy jars (`GuavaCompat`) lists the classes and changed files of other mods' class-only jars, not their unchanged resources (they
     still load by name); the scanning jar itself is kept whole.
+  - Legacy code that opens ANOTHER mod's file by path (`ModFile`/`IModFile.getFilePath`, `SecureJar.getPrimaryPath`, a code source: Patchouli 1.16
+    walking every mod's `data/<id>/patchouli_books`, KubeJS 1.16 reading every mod's `kubejs.plugins.txt`) sees that mod whole:
+    `FileSystems.newFileSystem` (path and `jar:` URI forms), `new ZipFile` and `new JarFile` in legacy jars go to `compat/jdk/ModJarFiles`
+    (`JavaCompatRedirects` for 1.12.2 and older, `java/` rows of `forward/1.20.1/mc-calls.tsv` for 1.16.5 to 1.20.1). For a class-only
+    translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
+    JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
+    (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
   - Tests: `ClassOnlyTranslationTest` (loader: a texture from the original, a class from the translation, through the real union
-    filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime).
+    filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime), `ModJarFilesTest` (runtime: a library opening another mod's
+    class-only file by path finds its unchanged data files), `ModJarFileRows1201Test` (loader).
   - Measured 2026-12-18 (compressed bytes in the cache; "overlay" is what the class-only cache keeps):
 
     | Set | translated jars | unchanged resources | changed or generated resources | classes | overlay | saved |
@@ -249,7 +257,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   ability checks (damage, beams, web, shield throw, sizes, gravity, healing, recipes, machines, items). A fake client never moves its chunk view by itself: `tp()` tells the chunk map.
   `tools/dev/fisk/probe-client-keys.js` is the client-side counterpart (run with `tools/dev/js.sh -f` in a control session wearing the Mk50 chest piece): it records, per client tick, every change of the worn suit, the nanites data, sprint/sneak state, the ability keys and the key hint list the HUD draws, and `FLK.report()` prints them (the key hint flicker and the dead Iron Man blade/cannon of issue #118).
 - Live probing: start a session with `SCENARIO=control tools/dev/quick-shots.sh`, then `tools/dev/js.sh '<JavaScript>'` evaluates in the running
-  game (bindings `mc`, `server`, `log`; any class via `Java.type(...)`).
+  game (bindings `mc`, `server`, `log`; any class via `Java.type(...)`). Scripts run on the render thread: send commands as the player
+  (`mc.player.connection.sendCommand("...")`) or queue server work with `server.execute(...)`. A server command called directly from a script
+  (`server.getCommands().performPrefixedCommand`) runs on the render thread, and a cross-dimension teleport from there throws C2ME's
+  `ConcurrentModificationException: Async entity unload` (a defect of the script, not of the game).
 - Headless server probing: `./gradlew runServerSubTest -PserverTickScript=<file.js> [-PserverTickScriptFrom=200]` evaluates the file on every server tick
   (bindings `server`, `tick` counted from the first run, `log`; globals persist, so place on one tick and read on the next); output is logged as
   `SERVERSCRIPT:`. Example: count a mod's blocks per height over the loaded overworld chunks.

@@ -65,4 +65,19 @@ class Shaders1165RowsTest {
         assertEquals("uniformMatrix4", m4.name);
         assertEquals("uniform3", rewrite(gl, "_glUniform3", "(ILjava/nio/FloatBuffer;)V").name);
     }
+
+    @Test
+    void rawLwjglAndGlStateManagerProgramsGetTwins() {
+        String raw = "org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165";
+        assertEquals(raw, rewrite("org/lwjgl/opengl/GL20", "glUseProgram", "(I)V").owner);
+        assertEquals(raw, rewrite("org/lwjgl/opengl/GL20", "glUniformMatrix4fv", "(IZ[F)V").owner);
+        MethodInsnNode arb = rewrite("org/lwjgl/opengl/ARBShaderObjects", "glUniform1fARB", "(IF)V");
+        assertEquals(raw, arb.owner);
+        assertEquals("glUniform1f", arb.name);
+        assertEquals(raw, rewrite("org/lwjgl/opengl/ARBShaderObjects", "glLinkProgramARB", "(I)V").owner);
+        // 1.21.1's GlStateManager has no (int, CharSequence) source call
+        MethodInsnNode src = rewrite("com/mojang/blaze3d/platform/GlStateManager", "glShaderSource", "(ILjava/lang/CharSequence;)V");
+        assertEquals(raw, src.owner);
+        assertEquals(raw, rewrite("org/lwjgl/opengl/GL11", "glDrawArrays", "(III)V").owner);
+    }
 }

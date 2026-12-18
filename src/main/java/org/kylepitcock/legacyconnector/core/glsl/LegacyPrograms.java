@@ -467,6 +467,8 @@ public final class LegacyPrograms {
     public static LegacyProgramShader shaderForUploaderDraw(VertexFormat format) {
         Program p = currentUsable();
         if (p == null || !p.drawsThroughUploader || format == null) return null;
+        // not into Iris's shadow map (as LegacyProgramTypes)
+        if (org.kylepitcock.legacyconnector.compat.IrisState.compatShadowPass()) return null;
         try {
             LegacyProgramShader s = shaderFor(p, format);
             if (s != null) s.alphaRef(-1.0F);

@@ -94,12 +94,13 @@ public final class Shaders1165 {
             LegacyPrograms.use(id);
             return;
         }
-        LegacyPrograms.use(0);
         ProgramManager.glUseProgram(id);
+        RawPrograms1165.bound(id);
     }
 
     public static int getUniformLocation(int program, CharSequence name) {
-        return LegacyPrograms.isProgram(program) ? LegacyPrograms.uniformLocation(program, name) : GlStateManager._glGetUniformLocation(program, name);
+        if (LegacyPrograms.isProgram(program)) return LegacyPrograms.uniformLocation(program, name);
+        return RawPrograms1165.isRaw(program) ? RawPrograms1165.glGetUniformLocation(program, name) : GlStateManager._glGetUniformLocation(program, name);
     }
 
     public static int getAttribLocation(int program, CharSequence name) {
@@ -114,61 +115,73 @@ public final class Shaders1165 {
     // uniform values: they belong to the program bound now (GL semantics), so they go to the virtual program when one is bound
 
     public static void uniform1i(int location, int value) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform1i(location, value); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformI(location, 1, value);
         else GlStateManager._glUniform1i(location, value);
     }
 
     public static void uniform1(int location, IntBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform1iv(location, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformIv(location, 1, b);
         else GlStateManager._glUniform1(location, b);
     }
 
     public static void uniform2(int location, IntBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform2iv(location, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformIv(location, 2, b);
         else GlStateManager._glUniform2(location, b);
     }
 
     public static void uniform3(int location, IntBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform3iv(location, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformIv(location, 3, b);
         else GlStateManager._glUniform3(location, b);
     }
 
     public static void uniform4(int location, IntBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform4iv(location, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformIv(location, 4, b);
         else GlStateManager._glUniform4(location, b);
     }
 
     public static void uniform1(int location, FloatBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform1fv(location, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformFv(location, 1, b);
         else GlStateManager._glUniform1(location, b);
     }
 
     public static void uniform2(int location, FloatBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform2fv(location, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformFv(location, 2, b);
         else GlStateManager._glUniform2(location, b);
     }
 
     public static void uniform3(int location, FloatBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform3fv(location, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformFv(location, 3, b);
         else GlStateManager._glUniform3(location, b);
     }
 
     public static void uniform4(int location, FloatBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniform4fv(location, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformFv(location, 4, b);
         else GlStateManager._glUniform4(location, b);
     }
 
     public static void uniformMatrix2(int location, boolean transpose, FloatBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniformMatrix2fv(location, transpose, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformMatrix(location, 2, transpose, b);
         else GlStateManager._glUniformMatrix2(location, transpose, b);
     }
 
     public static void uniformMatrix3(int location, boolean transpose, FloatBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniformMatrix3fv(location, transpose, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformMatrix(location, 3, transpose, b);
         else GlStateManager._glUniformMatrix3(location, transpose, b);
     }
 
     public static void uniformMatrix4(int location, boolean transpose, FloatBuffer b) {
+        if (RawPrograms1165.rawBound()) { RawPrograms1165.glUniformMatrix4fv(location, transpose, b); return; }
         if (LegacyPrograms.anyCurrent()) LegacyPrograms.uniformMatrix(location, 4, transpose, b);
         else GlStateManager._glUniformMatrix4(location, transpose, b);
     }
