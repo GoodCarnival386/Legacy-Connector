@@ -372,16 +372,6 @@ public final class Gui1192 {
     // ------------------------------------------------------------------ Screen
 
     /** {@code Screen.renderBackground(PoseStack)}: asks for the background the 1.20.1 way (see {@code ClientCompat.renderBackground}). */
-    /**
-     * {@code ClientTooltipComponent.renderImage(font, x, y, pose, itemRenderer, blitOffset)} called by a mod (a component drawing another): 1.20 draws
-     * through the graphics of the pose; a translated component's old method answers the new one through its bridge. The blit offset was the z of the
-     * item renderer, which the pose carries now.
-     */
-    public static void renderImage(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent component, net.minecraft.client.gui.Font font,
-            int x, int y, PoseStack ps, net.minecraft.client.renderer.entity.ItemRenderer itemRenderer, int blitOffset) {
-        component.renderImage(font, x, y, graphics(ps));
-    }
-
     public static void renderBackground(Screen screen, PoseStack ps) {
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ClientCompat.renderBackground(screen, graphics(ps));
     }

@@ -225,6 +225,11 @@ public final class Mc1201Hierarchy {
         return false;
     }
 
+    /** The classes of the jar being translated (and of the jars added with it). */
+    java.util.Collection<ClassNode> modClasses() {
+        return java.util.Collections.unmodifiableCollection(mod.values());
+    }
+
     /** A class of the jar being translated (or of the jars added with it), or null. */
     ClassNode modClass(String name) {
         return mod.get(name);

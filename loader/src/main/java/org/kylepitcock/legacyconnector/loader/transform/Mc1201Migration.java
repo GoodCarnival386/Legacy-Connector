@@ -37,6 +37,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * A call is only touched when no class of the mod declares the method on the way up from its receiver type: the mod's own methods keep their signatures.
  */
 public final class Mc1201Migration {
+    private static final String PACK_SERIALIZER_1192 = "org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192";
+
     private static final String CONTEXT = Mc1201Tables.HELPER_PACKAGE + "MigrateContext";
     private static final String PROVIDER = "net/minecraft/core/HolderLookup$Provider";
     private static final String HOLDER = "net/minecraft/core/Holder";
@@ -129,6 +131,8 @@ public final class Mc1201Migration {
         c.current = null;
         addBridges(node, h, t, c);
         addDefaults(node, h, t, c);
+        // an interface default that mixins of Forge custom ingredients override: a plain Ingredient asks its custom part first (IngredientMixins1201)
+        c.calls += IngredientMixins1201.dispatch(node, h);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
         // the 1.21.1 behaviour, so the members that give a legacy subclass that behaviour must not be added there (the background gate of a mixin
         // extending Screen was merged into AbstractContainerScreen: no container screen drew its panel, vanilla's creative inventory included)
@@ -908,6 +912,13 @@ public final class Mc1201Migration {
                 boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
                 m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/HolderCompat",
                         cast ? "supplier" : "isSupplier", cast ? "(Ljava/lang/Object;)Ljava/util/function/Supplier;" : "(Ljava/lang/Object;)Z", false));
+                c.calls++;
+            } else if (in instanceof TypeInsnNode ti && (ti.getOpcode() == Opcodes.CHECKCAST || ti.getOpcode() == Opcodes.INSTANCEOF)
+                    && ti.desc.equals(PACK_SERIALIZER_1192)) {
+                // 1.19.2's pack section serializer (a stand-in): the game's own PackMetadataSection.TYPE is one too, as 1.19.2's game passed its serializer
+                boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
+                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, PACK_SERIALIZER_1192, cast ? "cast" : "isInstance",
+                        cast ? "(Ljava/lang/Object;)L" + PACK_SERIALIZER_1192 + ";" : "(Ljava/lang/Object;)Z", false));
                 c.calls++;
             } else if (in instanceof MethodInsnNode call) {
                 if (sizesEquipmentSlotSwitchTable(m, call)) continue;
