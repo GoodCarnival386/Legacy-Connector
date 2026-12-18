@@ -258,6 +258,27 @@ public final class InjectionRepair {
             if (re != null && !dead.contains(it.a) && (it.methods.size() != 1 || !TargetRemap.wrap(node, handler, it.a, re))) dead.add(it.a);
         }
         if (resign && changed && HandlerResigner.resign(handler, handlerInserts)) counts.handlersChanged++;
+        // the mirror case: a static handler of a target 1.21.1 made an instance method (DamageSource.playerAttack is DamageSources.playerAttack):
+        // a static handler never reads an instance, so it becomes an instance method of the same body (callback injectors need the same modifier)
+        if ((handler.access & Opcodes.ACC_STATIC) != 0 && !makeStatic) {
+            boolean instance = false;
+            for (Item it : items) {
+                if (!INJECT.equals(it.a.desc)) continue;
+                for (int i = 0; i < it.outcomes.size(); i++) {
+                    Outcome o = it.outcomes.get(i);
+                    if (o.kind == Kind.DEAD || o.kind == Kind.REMAP) continue;
+                    String sel = o.kind == Kind.REPAIR ? o.selector : it.methods.get(i) instanceof String s ? s : null;
+                    if (sel != null && instanceTarget(sel, hosts, idx)) instance = true;
+                }
+            }
+            if (instance) {
+                makeInstance(handler);
+                counts.handlersChanged++;
+                counts.repaired++;
+                counts.notes.add("Mixin " + id + ": handler made an instance method, as its target is an instance method in 1.21.1 (a static handler reads no instance)");
+                changed = true;
+            }
+        }
         if (makeStatic) {
             makeStatic(handler);
             counts.handlersChanged++;
@@ -410,6 +431,50 @@ public final class InjectionRepair {
     // ---- handlers of targets that became static ------------------------------------------------------------------------------
 
     /** Whether the selector names only methods that are static in 1.21.1 (false when it cannot be resolved). */
+    /** Whether the selector names only instance methods in 1.21.1 (false when it cannot be resolved). */
+    static boolean instanceTarget(String selector, List<String> hosts, HostIndex idx) {
+        Matcher m = SELECTOR.matcher(selector);
+        if (!m.matches()) return false;
+        String ownerPart = m.group(1);
+        String name = m.group(2);
+        String desc = m.group(3);
+        if (desc != null && desc.indexOf(')') < 0) return false;
+        if ("<clinit>".equals(name)) return false;
+        List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
+        boolean any = false;
+        for (String owner : owners) {
+            if (!idx.hasClass(owner)) return false;
+            String renamed = TargetRemap.renamed(owner, name, idx.allSupers(owner));
+            HostIndex.Lookup lk = idx.methods(owner, renamed);
+            if (lk == null) return false;
+            List<String> candidates = desc != null ? (lk.declared().contains(desc) ? List.of(desc) : List.of()) : lk.declared();
+            if (candidates.isEmpty()) return false;
+            for (String d : candidates) if (!Boolean.FALSE.equals(idx.isStatic(owner, renamed, d))) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /** A static method as an instance method with the same body: every local moves up one slot for the receiver, which the body never reads. */
+    static void makeInstance(MethodNode handler) {
+        handler.access &= ~Opcodes.ACC_STATIC;
+        for (AbstractInsnNode insn : handler.instructions) {
+            if (insn instanceof org.objectweb.asm.tree.VarInsnNode v) v.var++;
+            else if (insn instanceof org.objectweb.asm.tree.IincInsnNode v) v.var++;
+            else if (insn instanceof org.objectweb.asm.tree.FrameNode f && f.local != null && (f.type == Opcodes.F_NEW || f.type == Opcodes.F_FULL)) {
+                List<Object> locals = new ArrayList<>(f.local);
+                locals.add(0, "java/lang/Object");
+                f.local = locals;
+            }
+        }
+        if (handler.localVariables != null) for (var lv : handler.localVariables) lv.index++;
+        for (var list : Arrays.asList(handler.visibleLocalVariableAnnotations, handler.invisibleLocalVariableAnnotations)) {
+            if (list == null) continue;
+            for (var a : list) a.index.replaceAll(i -> i + 1);
+        }
+        handler.maxLocals++;
+    }
+
     static boolean staticTarget(String selector, List<String> hosts, HostIndex idx) {
         Matcher m = SELECTOR.matcher(selector);
         if (!m.matches()) return false;
@@ -444,7 +509,8 @@ public final class InjectionRepair {
 
     /** Makes an instance method that never uses {@code this} static: every local moves down one slot (frames are recomputed for changed handlers). */
     static void makeStatic(MethodNode handler) {
-        handler.access |= Opcodes.ACC_STATIC;
+        // Mixin refuses non-private static methods in a mixin; a handler is only called by the injection
+        handler.access = (handler.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC;
         for (AbstractInsnNode insn : handler.instructions) {
             if (insn instanceof org.objectweb.asm.tree.VarInsnNode v) v.var--;
             else if (insn instanceof org.objectweb.asm.tree.IincInsnNode v) v.var--;
@@ -629,7 +695,14 @@ public final class InjectionRepair {
         if (!inject) {
             if (desc == null) return Outcome.EXACT;
             List<String> c = additions(desc, decl);
-            if (c.size() != 1) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no overload is the old one with parameters added");
+            if (c.size() != 1) {
+                // a @ModifyConstant / @ModifyVariable(argsOnly) that captures no target parameter, or a prefix 1.21.1 kept, never sees the changed ones:
+                // it follows the one overload with that prefix and the old return type (BannerDuplicateRecipe.matches(CraftingContainer, Level) ->
+                // matches(CraftingInput, Level))
+                String kept = keptPrefixOverload(injector, handler, a, desc, decl, idx::allSupers);
+                if (kept != null) return Outcome.repair(prefix + name + kept, List.of());
+                return Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no overload is the old one with parameters added");
+            }
             List<ParamAlignment.Insert> ins = ParamAlignment.pureInsertions(desc, c.get(0));
             if (MODIFY_VARIABLE.equals(injector) && (has(a, "index") || mirrorsType(handler, ins))) return Outcome.dead("signature of " + name + desc + " changed (added parameter) and the local variable selection would move");
             if (!HandlerResigner.localsSurvive(handler, ins)) return Outcome.dead("signature of " + name + desc + " changed (added parameter) and a @Local capture would select another variable");
@@ -761,6 +834,54 @@ public final class InjectionRepair {
             found = d;
         }
         return found;
+    }
+
+    private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
+
+    /**
+     * The one overload a value-modifying injector follows when 1.21.1 changed parameters it does not capture: {@code @ModifyConstant}, or
+     * {@code @ModifyVariable(argsOnly = true)} selecting by type (the type occurs once among the old and the new parameters); the handler's captured
+     * target parameters (after the value) are a prefix of both signatures; same return type. Null when not exactly one.
+     */
+    static String keptPrefixOverload(String injector, MethodNode handler, AnnotationNode a, String oldDesc, List<String> decl,
+            java.util.function.Function<String, List<String>> supers) {
+        boolean constant = MODIFY_CONSTANT.equals(injector);
+        boolean variable = MODIFY_VARIABLE.equals(injector);
+        if (!constant && !variable) return null;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (ha.length == 0 || hasParamAnnotations(handler, 0, ha.length)) return null;
+        Type value = ha[0];
+        List<Type> captured = Arrays.asList(ha).subList(1, ha.length);
+        Type[] oa = Type.getArgumentTypes(oldDesc);
+        if (!isPrefix(captured, Arrays.asList(oa))) return null;
+        if (variable) {
+            if (!Boolean.TRUE.equals(value(a, "argsOnly")) || has(a, "index") || has(a, "ordinal") || has(a, "name")) return null;
+            if (Arrays.stream(oa).filter(value::equals).count() != 1) return null;
+        }
+        List<String> found = new ArrayList<>();
+        for (String d : decl) {
+            if (d.equals(oldDesc) || !Type.getReturnType(d).equals(Type.getReturnType(oldDesc))) continue;
+            Type[] na = Type.getArgumentTypes(d);
+            if (!isPrefix(captured, Arrays.asList(na))) continue;
+            if (variable && Arrays.stream(na).filter(value::equals).count() != 1) continue;
+            found.add(d);
+        }
+        // a generic bridge (matches(RecipeInput, Level) next to matches(CraftingInput, Level)) takes supertypes of the real method's parameters
+        if (found.size() > 1) found.removeIf(d -> found.stream().anyMatch(e -> !e.equals(d) && widens(d, e, supers)));
+        return found.size() == 1 ? found.get(0) : null;
+    }
+
+    /** Whether every parameter of {@code bridge} is the one of {@code real} or a supertype of it (and one differs). */
+    static boolean widens(String bridge, String real, java.util.function.Function<String, List<String>> supers) {
+        Type[] b = Type.getArgumentTypes(bridge);
+        Type[] r = Type.getArgumentTypes(real);
+        if (b.length != r.length || bridge.equals(real)) return false;
+        for (int i = 0; i < b.length; i++) {
+            if (b[i].equals(r[i])) continue;
+            if (b[i].getSort() != Type.OBJECT || r[i].getSort() != Type.OBJECT) return false;
+            if (!b[i].getInternalName().equals("java/lang/Object") && !supers.apply(r[i].getInternalName()).contains(b[i].getInternalName())) return false;
+        }
+        return true;
     }
 
     static final String POSE_STACK = "com/mojang/blaze3d/vertex/PoseStack";
