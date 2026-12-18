@@ -1100,6 +1100,7 @@ public final class Forge1201Transformer {
         Mc1201Hierarchy hierarchy = new Mc1201Hierarchy().peers(peers).shim(shim);
         java.util.Set<String> serializable = SerialUids.serializable(classes);
         int palladiumLegacyCheckboxClassesDropped = 0;
+        int scalaPickles = 0;
         for (var e : classes.entrySet()) {
             if (PalladiumAddonPackCheckbox1201.dropLegacyClass(e.getKey())) {
                 palladiumLegacyCheckboxClassesDropped++;
@@ -1111,7 +1112,7 @@ public final class Forge1201Transformer {
             try {
                 ClassReader reader = new ClassReader(e.getValue());
                 // the superclass before the rename: Forge 40's ForgeRegistryEntry becomes Object (RegistryEntry1182Pass)
-                registryEntry = RegistryEntry1182Pass.ENTRY.equals(reader.getSuperName());
+                registryEntry = RegistryEntry1182Pass.isEntry(reader.getSuperName());
                 if (registryEntry) {
                     // and its type argument, which the rename drops with it (Forge's getRegistryType: ForgeRegistryEntry<IConstellation>)
                     String[] sig = new String[1];
@@ -1129,6 +1130,8 @@ public final class Forge1201Transformer {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
             }
+            // a Scala class's pickled signature names the classes it used before the renames: the same renaming (ScalaPickles)
+            scalaPickles += ScalaPickles.apply(node, n -> mapper.map(mcp != null ? mcp.classes.getOrDefault(n, n) : n));
             if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node, entryType);
             hierarchy.add(node);
             nodes.add(node);
@@ -1655,6 +1658,9 @@ public final class Forge1201Transformer {
             int scorge = ScorgeEntries1201.apply(nodes, new String(forgeToml, StandardCharsets.UTF_8));
             if (scorge > 0) result.notes.add("Scorge (Scala) mod: " + scorge + " entry class(es) became @Mod main classes of NeoForge's Java loader (mods.toml now says javafml); Scala comes from the pack's Scala language provider");
         }
+        if (scalaPickles > 0) result.notes.add("Scala signatures: " + scalaPickles + " class reference(s) in pickled Scala signatures renamed like the class files (code that checks the pickle against the class finds the same classes)");
+        int fixedIds = ModIdChars1201.apply(nodes);
+        if (fixedIds > 0) result.notes.add("Mod id with - or . (Forge 1.16 allowed them, NeoForge does not): " + fixedIds + " @Mod/@EventBusSubscriber id(s) made valid (- and . as _); the original id stays the mod's namespace");
         if (forgeToml != null && ClientOnlyMods1201.clientOnly(new String(forgeToml, StandardCharsets.UTF_8)) && !ClientOnlyMods1201.shipsServerData(other.keySet())) {
             int limited = ClientOnlyMods1201.apply(nodes);
             if (limited > 0) result.notes.add("Client-only mod (its minecraft dependency says side=\"CLIENT\"): " + limited + " @Mod/@EventBusSubscriber annotation(s) limited to the client, so a dedicated server does not load its client code");
@@ -1897,6 +1903,10 @@ public final class Forge1201Transformer {
 
         Map<String, byte[]> outResources = new LinkedHashMap<>();
         Map<String, String> cfgRename = new HashMap<>();
+        if (ClassDefiners1201.definesClasses(nodes)) {
+            outResources.put(ClassDefiners1201.MARKER, new byte[0]);
+            result.notes.add("Defines classes of its own through reflection (ClassLoader.defineClass): its classes are not preloaded, so the mod defines them first");
+        }
         if (palladiumSuitStandChanges > 0) {
             result.notes.add("Palladium SuitStand migrated to the 1.21.1 SynchedEntityData.Builder lifecycle; DATA_CLIENT_FLAGS setup deferred until after the ArmorStand constructor: "
                     + palladiumSuitStandChanges + " entity class(es)");
@@ -2983,6 +2993,7 @@ public final class Forge1201Transformer {
     static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
         text = joinBrokenStrings(text);
         if (ScorgeEntries1201.isScorge(text)) text = ScorgeEntries1201.javaFml(text); // a Scorge mod is hosted by the Java loader (ScorgeEntries1201)
+        text = ModIdChars1201.rewriteToml(text); // Forge 1.16 ids with - or . (ModIdChars1201)
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);
         // Repair dependency table owners for single-mod Forge jars that mistakenly name the owner "examplemod".
         String soleDeclaredModId = soleDeclaredModId(text);

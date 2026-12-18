@@ -195,3 +195,5 @@ net/minecraftforge/resource/PathResourcePack	net/minecraftforge/resource/PathPac
 net/minecraftforge/event/world/StructureSpawnListGatherEvent	org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureSpawnListGatherEvent1182	hand
 # Forge 1.18.2's effect icon renderer (Forge 1.19: IClientMobEffectExtensions): a stand-in so effect classes holding one load on both sides
 net/minecraftforge/client/EffectRenderer	org/kylepitcock/legacyconnector/v1_18_2/client/EffectRenderer1182	hand
+# mc1165-tooling: Forge 36-40's unchecked registry entry base, like ForgeRegistryEntry itself (RegistryEntry1182Pass adds the entry methods)
+net/minecraftforge/registries/ForgeRegistryEntry$UncheckedRegistryEntry	java/lang/Object	hand
