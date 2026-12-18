@@ -317,6 +317,20 @@ No losses left from the seventh round. Seen in passing: MetalChests 6.1.0 fails 
 - Nothing to do: `Slot.setBackgroundLocation/Name` (the getters are read already; only mods call the setters), `IBauble.willAutoSync`
   (Curios sends changed curio stacks itself), `IWorldNameable.getName` (read through `getDisplayName`).
 
+### Eleventh round: client checks of the tenth round, bow arms, steering, entity parts (2026-12-18)
+
+- Client checks of the tenth round's unchecked rows, all passing: Nature's Aura's mover cart is picked (middle click) as its own item;
+  Divine Favor's toggle effects (`shouldRenderInvText` false) leave out the modern name and timer, and the mod draws its own text
+  ("Permanent") as in 1.12 (its effect names have no lang entry in the mod itself, so they show raw there too); Incorporeal's Cygnus
+  crystal cube draws its card still inside the cube through the new still-item path. Roots' Animal Sense answers true, so its text stays.
+- `IRangedAttackMob.setSwingingArms` (4 jars): `EntityAIAttackRangedBow` sets it on start and clears it on reset, as 1.12's task did. Not
+  checked in a game.
+- `Entity.canPassengerSteer` / `isEntityEqual` (2 jars each): the modern `isControlledByLocalInstance` / `is`. Unit test.
+- Audit rows that are faithful already: `EntityLivingBase.isPlayer` (the player's override answers), `Entity.canExplosionDestroyBlock`
+  (true is 1.12's default), the constant stubs `getDefaultEyeHeight` 1.62, `getHotbarSize` 9, `getPortalCooldown` 300/10.
+- Left: `Item.getFontRenderer` (6 jars): a mod's own legacy font for tooltips would need a modern `Font` that draws through the legacy
+  renderer; not done.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla
