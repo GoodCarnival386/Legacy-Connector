@@ -120,3 +120,8 @@ net/minecraft/data/worldgen/SnowyVillagePools	START	Lnet/minecraft/world/level/l
 net/minecraft/data/worldgen/TaigaVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.taigaStart
 # world generation data round 3 (2026-12-17): 1.16's ConfiguredFeature.CODEC decoded Supplier<ConfiguredFeature>s (PoolElements1165)
 net/minecraft/world/level/levelgen/feature/ConfiguredFeature	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165.configuredSupplierCodec
+# batch data-maps (2026-12-18, round 4, wide rows): 1.16 GiveGiftToHero.gifts (profession to loot table location); NeoForge gives the gifts
+# from its raid_hero_gifts data map, which the generated pack fills with what mods put here (DataMaps1165)
+net/minecraft/world/entity/ai/behavior/GiveGiftToHero	gifts	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/DataMaps1165.gifts
+# 1.16 LivingEntity.DATA_EFFECT_COLOR_ID (1.20.5: a particle list); a stand-in key set/get translate (Entities1165)
+net/minecraft/world/entity/LivingEntity	DATA_EFFECT_COLOR_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.effectColorAccessor

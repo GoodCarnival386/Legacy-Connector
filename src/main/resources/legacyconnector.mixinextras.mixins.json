@@ -8,6 +8,8 @@
   "mixins": [
     "AttackArrowCheckHookMixin",
     "BlockPredicateLegacyBlocksMixin",
+    "LegacyShield1165Mixin",
+    "TemptGoal1165Mixin",
     "StructureStartEmulationMixin",
     "WorldGenRegionEmulationMixin"
   ],

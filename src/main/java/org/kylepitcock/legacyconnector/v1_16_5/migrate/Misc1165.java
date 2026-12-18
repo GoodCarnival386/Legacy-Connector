@@ -808,10 +808,9 @@ public final class Misc1165 {
     /**
      * Forge 36's {@code BannerPattern.create(enumName, fileName, hashName, hasPatternItem)}: a pattern whose asset is 1.16's texture name (1.16 read
      * {@code textures/entity/banner/<fileName>.png} in the minecraft namespace) and whose translation key is 1.16's
-     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: this one is not in the banner pattern registry, so it is not offered on looms.
+     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: {@link BannerData1165} puts it in the generated pack.
      */
     public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, boolean hasPatternItem) {
-        return new net.minecraft.world.level.block.entity.BannerPattern(net.minecraft.resources.ResourceLocation.withDefaultNamespace(fileName),
-                "block.minecraft.banner." + fileName);
+        return BannerData1165.create(enumName, fileName, hashName, hasPatternItem);
     }
 }

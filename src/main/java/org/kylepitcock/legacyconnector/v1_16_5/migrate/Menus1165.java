@@ -20,6 +20,34 @@ public final class Menus1165 {
         return menu.getStateId();
     }
 
+    private static final java.lang.reflect.Field STATE_ID = stateIdField();
+
+    private static java.lang.reflect.Field stateIdField() {
+        try {
+            java.lang.reflect.Field f = AbstractContainerMenu.class.getDeclaredField("stateId");
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The slot of a 1.16 {@code setItem(slot, stack)} override called by 1.17's {@code setItem(slot, stateId, stack)} (a bridge; the client's slot
+     * packet): the menu takes the packet's state id first, as vanilla's own {@code setItem} does, so the mod's override (and its super call, which
+     * keeps the menu's current id) leaves the client in step with the server. With an old id every click made the server resend the whole menu.
+     */
+    public static int slotWithState(Object menu, int slot, int stateId) {
+        if (STATE_ID != null && menu instanceof AbstractContainerMenu m) {
+            try {
+                STATE_ID.setInt(m, stateId);
+            } catch (IllegalAccessException | RuntimeException ignored) {
+                // the old id stays: the server resends the menu, as before
+            }
+        }
+        return slot;
+    }
+
     /** {@code menu.setAll(stacks)}: 1.17's {@code initializeContents} with the current state id and carried stack. */
     public static void setAll(AbstractContainerMenu menu, List<ItemStack> stacks) {
         menu.initializeContents(menu.getStateId(), stacks, menu.getCarried());

@@ -66,4 +66,12 @@ public final class Sky1165 {
             any = true;
         }
     }
+
+    /**
+     * {@code LevelRenderer.skyFormat} (1.16: the vertex format of the sky and star buffers, a mod's sky renderer built its own buffers with it; 1.17 dropped
+     * the field): the format 1.16 used, positions only. Read directly or through a mod's mixin accessor.
+     */
+    public static com.mojang.blaze3d.vertex.VertexFormat skyFormat(net.minecraft.client.renderer.LevelRenderer renderer) {
+        return com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION;
+    }
 }

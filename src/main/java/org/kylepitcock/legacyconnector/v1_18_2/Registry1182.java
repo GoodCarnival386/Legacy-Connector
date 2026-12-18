@@ -24,7 +24,7 @@ public final class Registry1182 {
     /** Forge 40's {@code forge:world_types} (entry class {@code ForgeWorldPreset}). */
     static final ResourceKey<Registry<Object>> WORLD_TYPES =
             ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "world_types"));
-    private static final Map<ResourceKey<?>, Class<?>> TYPES = new HashMap<>();
+    private static final Map<ResourceKey<?>, Class<?>> TYPES = new java.util.concurrent.ConcurrentHashMap<>();
 
     static {
         TYPES.put(Registries.BLOCK, net.minecraft.world.level.block.Block.class);
@@ -93,6 +93,14 @@ public final class Registry1182 {
     /** The entry class the 1.18.2 event of {@code key} was typed with, or null (no Forge registry in 1.18.2). */
     public static Class<?> typeOf(ResourceKey<?> key) {
         return TYPES.get(key);
+    }
+
+    /**
+     * A registry a legacy mod made with {@code RegistryBuilder.setType(type)} (Forge 36-40): its {@code RegistryEvent.Register<type>} is posted during
+     * NeoForge's {@code RegisterEvent} of it like a built-in one's, so the mod's own handler fills it. A key already typed keeps its type.
+     */
+    public static void modRegistry(ResourceKey<?> key, Class<?> type) {
+        if (key != null && type != null) TYPES.putIfAbsent(key, type);
     }
 
     /** The entry classes of the registries 1.18.2 had a Forge registry for. */
