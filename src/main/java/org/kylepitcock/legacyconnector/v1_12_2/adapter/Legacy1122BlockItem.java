@@ -37,6 +37,7 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem {
     /** A mod ItemBlock with its own placement code places through it; otherwise the modern placement with the legacy placement state. */
     @Override
     public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
+        if (cb().placeOnSide && !cb().placeOnSide(context)) return net.minecraft.world.InteractionResult.FAIL;
         return cb().use ? cb().use(context) : super.useOn(context);
     }
 
