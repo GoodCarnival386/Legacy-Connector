@@ -39,6 +39,11 @@ public class ForgeWorldType1165 {
         return "generator.legacyconnector.forge_world_type";
     }
 
+    /** Forge 36's {@code getDisplayName()}: the translated {@link #getTranslationKey()}. */
+    public net.minecraft.network.chat.Component getDisplayName() {
+        return net.minecraft.network.chat.Component.translatable(getTranslationKey());
+    }
+
     /** Forge 36's {@code ForgeWorldType.IBasicChunkGeneratorFactory}. */
     @FunctionalInterface
     public interface IBasicChunkGeneratorFactory {

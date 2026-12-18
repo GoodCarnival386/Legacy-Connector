@@ -152,3 +152,9 @@ net/minecraft/util/RewindableStream	org/kylepitcock/legacyconnector/v1_16_5/migr
 
 # boss bar packet (round 10, wide rows): 1.17 made the operation enum private and builds the packet per operation (BossEvent1165)
 net/minecraft/network/protocol/game/ClientboundBossEventPacket$Operation	org/kylepitcock/legacyconnector/v1_16_5/migrate/BossEvent1165$Operation	hand
+
+# advancement predicates (round 10, fork C): 1.17 widened the float bounds to doubles (Predicates1165 maps the float members)
+net/minecraft/advancements/critereon/MinMaxBounds$Floats	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	hand
+# loot (round 10, fork C): 1.16's gson serializers of the match tool condition and of loot pools, which 1.20.5 reads through codecs
+net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	hand
+net/minecraft/world/level/storage/loot/LootPool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootPoolSerializer1165	hand
