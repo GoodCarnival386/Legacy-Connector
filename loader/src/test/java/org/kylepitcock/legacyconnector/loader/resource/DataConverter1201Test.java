@@ -281,6 +281,43 @@ class DataConverter1201Test {
         assertTrue(second.contains("\"neoforge:not\"") && second.contains("\"id\":\"x:w\"") && second.contains("neoforge:conditions"), second);
     }
 
+    /**
+     * A mod's own shears-only match_tool (1.16 "item", now "items"; or 1.20 "items") also takes NeoForge's shears_dig ability, as NeoForge gave vanilla's
+     * tables; a match_tool with more than the item stays as it is.
+     */
+    @Test
+    void shearsOnlyMatchToolAlsoTakesTheShearsAbility() {
+        JsonElement r = one("data/m/loot_tables/blocks/leaves.json", """
+                {"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:alternatives","children":[
+                  {"type":"minecraft:item","name":"m:leaves","conditions":[{"condition":"minecraft:match_tool","predicate":{"item":"minecraft:shears"}}]},
+                  {"type":"minecraft:item","name":"m:vine","conditions":[{"condition":"match_tool","predicate":{"items":["shears"]}}]},
+                  {"type":"minecraft:item","name":"m:sapling","conditions":[{"condition":"minecraft:inverted","term":
+                    {"condition":"minecraft:match_tool","predicate":{"items":["minecraft:shears"],"count":{"min":1}}}}]}]}]}]}""",
+                "data/m/loot_table/blocks/leaves.json");
+        String any = "{\"condition\":\"minecraft:any_of\",\"terms\":[%s,{\"condition\":\"neoforge:can_item_perform_ability\",\"ability\":\"shears_dig\"}]}";
+        same("""
+                {"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:alternatives","children":[
+                  {"type":"minecraft:item","name":"m:leaves","conditions":[%s]},
+                  {"type":"minecraft:item","name":"m:vine","conditions":[%s]},
+                  {"type":"minecraft:item","name":"m:sapling","conditions":[{"condition":"minecraft:inverted","term":
+                    {"condition":"minecraft:match_tool","predicate":{"items":["minecraft:shears"],"count":{"min":1}}}}]}]}]}]}""".formatted(
+                any.formatted("{\"condition\":\"minecraft:match_tool\",\"predicate\":{\"items\":\"minecraft:shears\"}}"),
+                any.formatted("{\"condition\":\"match_tool\",\"predicate\":{\"items\":[\"shears\"]}}")), r);
+    }
+
+    /** 1.16's single "item" of an item predicate is 1.17's "items": 1.21.1 ignores the old key, and a predicate without items matches anything. */
+    @Test
+    void sixteenItemPredicateItemBecomesItems() {
+        JsonElement r = one("data/m/loot_tables/blocks/ore.json", """
+                {"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:ore",
+                  "conditions":[{"condition":"minecraft:match_tool","predicate":{"item":"m:hammer","enchantments":[{"enchantment":"minecraft:silk_touch","levels":{"min":1}}]}}]}]}]}""",
+                "data/m/loot_table/blocks/ore.json");
+        same("""
+                {"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:ore",
+                  "conditions":[{"condition":"minecraft:match_tool","predicate":{"items":"m:hammer",
+                    "predicates":{"minecraft:enchantments":[{"enchantments":"minecraft:silk_touch","levels":{"min":1}}]}}}]}]}]}""", r);
+    }
+
     @Test
     void lootTableFunctionsAndConditions() {
         JsonElement r = one("data/m/loot_tables/blocks/b.json", """
