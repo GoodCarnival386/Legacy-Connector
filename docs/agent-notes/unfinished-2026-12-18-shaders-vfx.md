@@ -102,3 +102,15 @@ Not verified in a client yet: every row. Rows 1-2 are confirmed from resources/b
   Audit rows closed on inspection: `glFogf`/`glFogi` start/end/density/mode are emulated (only `glFog(pname, FloatBuffer)` for
   non-colour values is not, unused by the scanned mods); stencil passes through. `glLineStipple`: LibrarianLib uses it only for its
   debug bounding boxes, left as is.
+- **1.7.10 / 1.7.2 / 1.11.2 GLSL census** (local corpus, 82 pairs from 13 jars, driver compile in a client): every mod program links
+  (Blood Magic beam, Botania, Fisk's Superheroes force field/vibration/FiskTag, JourneyMap, PureScale, Draconic Evolution reactor and
+  explosion, TerraFirmaCraft blurPhosphor, More Avaritia cosmic). The 12 failures are OptiFine shaderpack files bundled in jars
+  (EuphoriaPatches error-shader gbuffers, `#version 130` with `uniform sampler2D texture`, which the translator's `texture2D` ->
+  `texture` rewrite collides with; no mod program found doing that, GlslTranslator is the 1.16.5 render lane's file now). In a 1.7.10
+  client Fisk's two startup programs link; the rest are made in play (suits, rituals) and were not triggered.
+- **Iris** (perf mods, shaderpack: the EuphoriaPatches error-shader fallback, the only one on hand): legacy immediate-mode quads, world
+  points (4/16 px) and GUI points draw; legacy post chains (`sunscorned`, `desaturate`) apply over the pack. The Betweenlands starfield
+  does not show under the pack (its world shader reports active); inconclusive with a pack that replaces the sky; needs a real pack
+  (Complementary/BSL: download needs the user's OK). Tooling: `perfmods_filter.py` now drops Colorwheel without Flywheel (its hooks
+  broke every shaderpack load). Seen, not this lane: with the perf mods a cross-dimension `/tp` threw
+  `ConcurrentModificationException: Async entity unload` (C2ME threading fix in `ChunkMap.removeEntity`).
