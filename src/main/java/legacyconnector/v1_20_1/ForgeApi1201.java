@@ -1515,6 +1515,7 @@ public final class ForgeApi1201 {
             legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder fb = (legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder) builder.get();
             net.neoforged.neoforge.registries.RegistryBuilder nb = fb.mcc$toNeo(register.getRegistryKey());
             copy(nb, (net.neoforged.neoforge.registries.RegistryBuilder) b);
+            fb.mcc$runCreate(register.getRegistryKey());
         });
         dropIfNeverRegistered(register, reg);
         return () -> ForgeRegistryWrapper.of(reg);
@@ -1654,6 +1655,7 @@ public final class ForgeApi1201 {
         if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(builder.mcc$name());
         if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
+        builder.mcc$runCreate(reg.key());
         return () -> ForgeRegistryWrapper.of(reg);
     }
 
@@ -1674,6 +1676,7 @@ public final class ForgeApi1201 {
             bus.addListener(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry.class,
                     (java.util.function.Consumer<net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry>) event -> event.dataPackRegistry(key, codec, network));
         }
+        builder.mcc$runCreate(key);
         return () -> new ForgeRegistryWrapper(key);
     }
 
