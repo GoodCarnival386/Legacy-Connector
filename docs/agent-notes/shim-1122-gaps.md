@@ -593,6 +593,36 @@ JEI 19.76.1.484 and MezzConfig 0.7.5 for NeoForge 1.21.1; no performance mods): 
 - The villager tab shows the Farmer with an empty trade list. The shim's vanilla careers carry no 1.12 trades, because vanilla villagers
   trade natively, so JER finds nothing to list. Follow-up: give the vanilla careers 1.12's trade lists as `ITradeList`s.
 - Not checked: the world generation graph under shaders, which the shaders lane is to look at.
+## Eighteenth round: the vanilla careers' trade lists
+
+Forge 1.12.2 gave the vanilla careers the trade table of `EntityVillager.DEFAULT_TRADE_LIST_MAP`. Mods that read a career saw vanilla's
+trades: trade viewers such as JER, and mods that add to or inspect a level. The shim's vanilla careers had none, so JER's villager tab showed
+the careers with empty trade lists.
+- `VillagerRegistry` now gives each vanilla career 1.12.2's trades, by level: 90 trade lists over the twelve careers that trade (the nitwit
+  has none). The table was written from 1.12.2's `EntityVillager`. It was not checked against the game jar, because there is none on this
+  machine.
+- **New trade kinds:** `ListEnchantedItemForEmeralds` (an item enchanted at levels 5-19) and `TreasureMapForEmeralds` (a map to the nearest
+  unexplored monument or mansion, for emeralds and a compass).
+  - A merchant in a world without the structure offers no map, as in 1.12.
+  - A merchant without a world gets the map without a target, so the trade can be listed. Vanilla would throw there.
+- **Modern vanilla villagers keep trading natively.** The vanilla trades are kept in an identity set (`VillagerRegistry.mcc$vanillaTrade`),
+  and `VillagerTrades1122` adds only mods' trades to the modern villagers. Without that every vanilla trade would appear twice.
+- A legacy villager subclass that builds its list through `populateBuyingList` now gets vanilla's trades for vanilla careers, as in 1.12.
+- **Bug found along the way:** the class's static block registers the vanilla professions, and it runs before fields declared later in
+  the class are set. A field there was null, the error was swallowed, and no vanilla profession was registered at all. The set lives in
+  a holder class now.
+
+Tests: `VanillaCareerTrades1122Test`, 4 tests:
+- every career has its levels;
+- every vanilla trade makes an offer without a world (all 90);
+- the farmer's first trade and the cartographer's map;
+- `VillagerTradesEvent` gets only a mod's trade, not the vanilla ones.
+
+All 272 1.12.2 unit tests pass.
+
+Client check (`jer1122`): PASS. JER's villager tab lists the Farmer's trades for levels 1-4 (wheat, bread, apple, cake).
+Not checked in a client: a modern vanilla villager's offers (the unit test covers the event), a legacy villager subclass, treasure maps in a
+world.
 
 ## Template and PlacementSettings
 
