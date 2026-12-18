@@ -222,4 +222,38 @@ class RetypedCapture1201Test {
         h.invisibleAnnotableParameterCount = 4;
         return h;
     }
+
+    @Test
+    void anInjectHandlerGetsItsRetypedParameterBack() {
+        // Botania's hook: @Inject(method = "getRenderType", at = @At("HEAD"), cancellable = true) (SkullBlock.Type, GameProfile, CallbackInfoReturnable)
+        String newTarget = "(" + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        String emulated = "(" + SKULL_TYPE + "Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return SKULL.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!SKULL.equals(owner)) return null;
+                return "getRenderType".equals(name) ? new Lookup(List.of(newTarget, emulated), List.of(newTarget, emulated), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return SKULL.equals(owner) ? Boolean.TRUE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "hookGetRenderType", "(" + SKULL_TYPE + "Lcom/mojang/authlib/GameProfile;" + cir + ")V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getRenderType")), "at", new ArrayList<>(List.of(at)), "cancellable", Boolean.TRUE));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        h.instructions.add(new InsnNode(Opcodes.POP));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 3;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(SKULL), idx, java.util.Map.of(), counts));
+        assertEquals("(" + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;" + cir + ")V", h.desc);
+        assertEquals("getRenderType" + newTarget, ((List<?>) a.values.get(1)).get(0));
+        var first = h.instructions.getFirst();
+        assertEquals(1, ((VarInsnNode) first).var);
+        assertEquals("gameProfile", ((org.objectweb.asm.tree.MethodInsnNode) first.getNext()).name);
+    }
 }

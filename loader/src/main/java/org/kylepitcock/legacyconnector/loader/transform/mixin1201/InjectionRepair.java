@@ -619,14 +619,15 @@ public final class InjectionRepair {
 
     /**
      * A MixinExtras {@code @ModifyReturnValue} handler is {@code (value, captured target parameters...)}, and it may capture any prefix of the target's
-     * parameters; so may {@code @ModifyExpressionValue} {@code (value, ...)} and {@code @WrapOperation} {@code (receiver, call arguments, Operation, ...)}. When 1.21.1 retyped trailing parameters (a {@code boolean} flag became a {@code Stream} of holders) and the handler never reads the ones it
+     * parameters; so may {@code @ModifyExpressionValue} {@code (value, ...)} and {@code @WrapOperation} {@code (receiver, call arguments, Operation, ...)}.
+     * An {@code @Inject} handler takes all of them, then its callback: a retyped one is converted back (never dropped). When 1.21.1 retyped trailing parameters (a {@code boolean} flag became a {@code Stream} of holders) and the handler never reads the ones it
      * captured there, they are dropped from the handler: it captures the prefix that still matches, and behaves exactly as before. A handler that reads
      * such a parameter is left to the proof below (no faithful value exists for it).
      */
     static boolean trimUnreadCaptures(MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx, String id, Counts counts) {
         if (injectors.size() != 1) return false;
         String injector = injectors.get(0).desc;
-        if (!MODIFY_RETURN.equals(injector) && !MODIFY_EXPRESSION.equals(injector) && !WRAP_OPERATION.equals(injector)) return false;
+        if (!MODIFY_RETURN.equals(injector) && !MODIFY_EXPRESSION.equals(injector) && !WRAP_OPERATION.equals(injector) && !INJECT.equals(injector)) return false;
         List<Object> methods = stringList(injectors.get(0), "method");
         if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String text)) return false;
         Matcher m = SELECTOR.matcher(text);
@@ -653,7 +654,19 @@ public final class InjectionRepair {
         // the parameters the injection point hands the handler before the captured ones: the value (@ModifyReturnValue, @ModifyExpressionValue), or the
         // wrapped call's receiver and arguments and the Operation (@WrapOperation)
         int lead;
-        if (MODIFY_RETURN.equals(injector)) {
+        // past the captured parameters: an @Inject handler's CallbackInfo (it takes every target parameter, then the callback; no captured locals)
+        int end = ha.length;
+        if (INJECT.equals(injector)) {
+            int c = -1;
+            for (int i = 0; i < ha.length; i++) {
+                String d = ha[i].getDescriptor();
+                if (d.equals("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;")
+                        || d.equals("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;")) { c = i; break; }
+            }
+            if (c != ta.length || c != ha.length - 1) return false;
+            lead = 0;
+            end = c;
+        } else if (MODIFY_RETURN.equals(injector)) {
             if (ha.length < 2 || !ha[0].equals(Type.getReturnType(target)) || !ha[0].equals(Type.getReturnType(handler.desc))) return false;
             lead = 1;
         } else if (MODIFY_EXPRESSION.equals(injector)) {
@@ -664,15 +677,16 @@ public final class InjectionRepair {
             if (n < 0 || ha.length < n + 2 || !ha[n].getDescriptor().equals("Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;")) return false;
             lead = n + 1;
         }
-        int captured = ha.length - lead;
+        int captured = end - lead;
         int keep = 0;
         while (keep < captured && keep < ta.length && ha[lead + keep].equals(ta[keep])) keep++;
         if (keep == captured) return false; // already a valid prefix
-        if (convertRetypedCaptures(handler, ha, ta, lead, keep, text, owner, m.group(2), target, id, counts)) {
+        if (convertRetypedCaptures(handler, ha, ta, lead, end, keep, text, owner, m.group(2), target, id, counts)) {
             // the bare name also picks the layer's overload, whose parameters the re-signed handler no longer fits
             if (pin) methods.set(0, (m.group(1) != null ? m.group(1) : "") + m.group(2) + target);
             return true;
         }
+        if (INJECT.equals(injector)) return false; // an @Inject takes every target parameter: none can be dropped
         if (hasParamAnnotations(handler, lead + keep, ha.length)) return false;
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         int from = isStatic ? 0 : 1;
@@ -715,9 +729,9 @@ public final class InjectionRepair {
      * passed directly is a {@code Holder} of it ({@code value()}); a skull owner's {@code GameProfile} is a {@code ResolvableProfile} ({@code gameProfile()},
      * null kept). All captured parameters past the matching prefix must convert; otherwise nothing changes.
      */
-    private static boolean convertRetypedCaptures(MethodNode handler, Type[] ha, Type[] ta, int lead, int keep, String text, String owner, String name,
-            String target, String id, Counts counts) {
-        int captured = ha.length - lead;
+    private static boolean convertRetypedCaptures(MethodNode handler, Type[] ha, Type[] ta, int lead, int end, int keep, String text, String owner,
+            String name, String target, String id, Counts counts) {
+        int captured = end - lead;
         if (captured > ta.length) return false;
         for (int i = keep; i < captured; i++) if (!ha[lead + i].equals(ta[i]) && conversion(ta[i], ha[lead + i]) == null) return false;
         if (hasParamAnnotations(handler, lead + keep, ha.length)) return false;
