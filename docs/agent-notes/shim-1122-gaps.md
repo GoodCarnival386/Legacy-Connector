@@ -557,6 +557,42 @@ Server check (Quark + AutoRegLib, PotionCore, RandomPortals; flat world, block s
 
 **Not tested in a game client:** bouncing on Quark's slime, Quark's collision code, particles, and PotionCore's saturation ticking on a
 player. The server check proves the swap is installed and the mixins apply, not the in-game behaviour.
+## Seventeenth round: GameData.getWrapper and the registry views
+
+`GameData.getWrapper(Class)` was missing from the shim, so a synthesized stub answered null. Just Enough Resources reads the villager
+professions through it (`VillagersHelper.initRegistry`), threw a NullPointerException, and added no JEI categories.
+- **`getWrapper` / `getWrapperDefaulted`** (`Registries1122.wrapper`): the registry of the type as a legacy numbered registry, Forge's
+  NamespacedWrapper.
+  - Vanilla registries answer the view their class already holds: `Block.REGISTRY`, `Item.REGISTRY`, `Potion.REGISTRY`,
+    `Enchantment.REGISTRY`, `SoundEvent.REGISTRY`, `Biome.REGISTRY`, `CraftingManager.REGISTRY` and `PotionType.REGISTRY`.
+  - Every other registry gets one live view: professions, entities, data serializers, mods' own registries.
+  - The profession wrapper registers the vanilla professions first, so a walk sees them.
+- **Defaults.** Every view used to fall back to a default entry for an unknown name. That is right for Forge's defaulted registries only:
+  blocks and items (`air`) and potion types (`empty`). Potions, enchantments, sounds, biomes and recipes now answer null, as Forge's
+  wrapper did. The layer's own callers already expected null: an unknown sound used to come back as the item pickup sound, and an unknown
+  enchantment in an advancement predicate as Protection.
+- **Also missing from `GameData`, now there:**
+  - `getEntityClassMap` and `getSerializerMap`, built from the entity and data serializer registries;
+  - Forge's lifecycle calls (`init`, `vanillaSnapshot`, `freezeData`, `revertToFrozen`, `fire*RegistryEvents`), as no-ops: the platform
+    runs that lifecycle itself.
+- **Still stubbed:** `revert`, `injectSnapshot` and `registerEntity` (Forge's internal save and network sync, which mods do not call).
+
+Tests: `GameDataWrapper1122Test`, 4 tests:
+- the vanilla views are the ones their classes hold;
+- only blocks, items and potion types have a default;
+- the profession wrapper walks vanilla and mod professions, with names and ids;
+- the serializer map follows its registry.
+
+All 268 1.12.2 unit tests pass.
+
+Client check (`tools/dev/verify-client.sh jer1122`, new scenario; JER 0.9.2.60 and JEI 1.12.2 4.16.1.301 through the bridge, with
+JEI 19.76.1.484 and MezzConfig 0.7.5 for NeoForge 1.21.1; no performance mods): PASS.
+- The bridge logs `1.12.2 JEI categories: [jeresources.plant (5), jeresources.worldgen (9), jeresources.mob (61), jeresources.enchantment
+  (71), jeresources.dungeon (12), jeresources.villager (13)]`.
+- The world generation tab draws its height graphs (emerald, coal; 5 pages).
+- The villager tab shows the Farmer with an empty trade list. The shim's vanilla careers carry no 1.12 trades, because vanilla villagers
+  trade natively, so JER finds nothing to list. Follow-up: give the vanilla careers 1.12's trade lists as `ITradeList`s.
+- Not checked: the world generation graph under shaders, which the shaders lane is to look at.
 
 ## Template and PlacementSettings
 

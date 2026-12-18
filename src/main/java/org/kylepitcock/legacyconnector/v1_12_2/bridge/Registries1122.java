@@ -193,16 +193,21 @@ public final class Registries1122 {
         return new java.util.ArrayList<>(CUSTOM);
     }
 
-    /** A legacy-style numbered view of a Forge registry (Item.REGISTRY, Block.REGISTRY, ...), live over the registered objects. */
+    /**
+     * A legacy-style numbered view of a Forge registry (Item.REGISTRY, Block.REGISTRY, ...), live over the registered objects. A null
+     * {@code defaultKey} is a registry without a default (Forge's NamespacedWrapper): an unknown name answers null.
+     */
     public static <V extends legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry<V>>
             legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespacedDefaultedByKey<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, V> view(Reg<V> reg, String defaultKey) {
-        return new legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespacedDefaultedByKey<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, V>(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey)) {
+        return new legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespacedDefaultedByKey<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, V>(
+                defaultKey == null ? null : new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey)) {
             @Override
             public synchronized V getObject(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
                 V v = reg.find(name);
                 if (v != null) return v;
                 V fallback = super.getObject(name);
-                return fallback != null ? fallback : reg.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey));
+                if (fallback != null || defaultKey == null) return fallback;
+                return reg.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey));
             }
 
             @Override
@@ -235,6 +240,30 @@ public final class Registries1122 {
                 return reg.walk();
             }
         };
+    }
+
+    private static final Map<Reg<?>, legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespacedDefaultedByKey<?, ?>> WRAPPERS = new IdentityHashMap<>();
+
+    /**
+     * Forge's {@code GameData.getWrapper}: the legacy numbered view of a registry, the same object the vanilla class holds (Block.REGISTRY,
+     * Item.REGISTRY, Potion.REGISTRY, ...) and one view per other registry (professions, data serializers, entities, mods' own).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static synchronized legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespacedDefaultedByKey wrapper(Reg<?> reg) {
+        // the vanilla professions are registered on first use of the villager registry: a walk of the wrapper must see them
+        if (reg == VILLAGER_PROFESSIONS) legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.mcc$registerVanilla();
+        var known = WRAPPERS.get(reg);
+        if (known != null) return known;
+        Object own = reg == BLOCKS ? Block.REGISTRY : reg == ITEMS ? Item.REGISTRY
+                : reg == POTIONS ? legacyconnector.v1_12_2.net.minecraft.potion.Potion.REGISTRY
+                : reg == ENCHANTMENTS ? legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.REGISTRY
+                : reg == SOUND_EVENTS ? legacyconnector.v1_12_2.net.minecraft.util.SoundEvent.REGISTRY
+                : reg == BIOMES ? legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.REGISTRY
+                : reg == RECIPES ? legacyconnector.v1_12_2.net.minecraft.item.crafting.CraftingManager.REGISTRY
+                : reg == POTION_TYPES ? legacyconnector.v1_12_2.net.minecraft.potion.PotionType.REGISTRY : null;
+        var view = own instanceof legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespacedDefaultedByKey<?, ?> v ? v : view((Reg) reg, null);
+        WRAPPERS.put(reg, view);
+        return view;
     }
 
     private Registries1122() {}
