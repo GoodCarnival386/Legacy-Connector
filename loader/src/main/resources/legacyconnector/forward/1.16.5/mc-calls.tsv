@@ -1505,3 +1505,8 @@ net/minecraft/client/model/PufferfishMidModel	<init>	()V	=args	org/kylepitcock/l
 net/minecraft/client/model/PufferfishSmallModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.pufferfishSmallRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/SquidModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.squidRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/renderer/blockentity/SignRenderer$SignModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.signRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+# rendering round 10: parts of vanilla models by their 1.16 accessors (1.17 made these models hierarchical or renamed the parts; ClientCalls1165)
+net/minecraft/client/model/HierarchicalModel	parts	()Ljava/lang/Iterable;@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	baseHierarchicalParts	-
+net/minecraft/client/model/HierarchicalModel	parts	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	hierarchicalParts	-
+net/minecraft/client/model/WitherBossModel	$get$heads	()[Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	witherHeads	-
+net/minecraft/client/model/ShulkerModel	getBase	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	shulkerBase	-

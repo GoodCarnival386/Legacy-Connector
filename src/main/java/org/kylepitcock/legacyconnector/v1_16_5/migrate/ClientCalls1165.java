@@ -482,4 +482,61 @@ public final class ClientCalls1165 {
             return null;
         }
     };
+
+    // ---- round 10 (session mc1165-render): parts of vanilla models by their 1.16 accessors
+
+    /**
+     * 1.16's {@code SegmentedModel.parts()} of a model that 1.17 made hierarchical (minecart, ghast, slime, pufferfish, villager...): the parts
+     * directly under the root, the ones 1.16 listed. A model class that still declares {@code parts()} is asked it.
+     */
+    @SuppressWarnings("unchecked")
+    public static Iterable<ModelPart> hierarchicalParts(net.minecraft.client.model.HierarchicalModel<?> model) {
+        java.lang.invoke.MethodHandle own = OWN_PARTS.get(model.getClass());
+        if (own != null) {
+            try {
+                return (Iterable<ModelPart>) own.invoke(model);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new IllegalStateException(t);
+            }
+        }
+        return baseHierarchicalParts(model);
+    }
+
+    /** {@code super.parts()} of such a model: the parts directly under its root. */
+    public static Iterable<ModelPart> baseHierarchicalParts(net.minecraft.client.model.HierarchicalModel<?> model) {
+        return java.util.List.copyOf(model.root().children.values());
+    }
+
+    private static final ClassValue<java.lang.invoke.MethodHandle> OWN_PARTS = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != net.minecraft.client.model.HierarchicalModel.class; k = k.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = k.getDeclaredMethod("parts");
+                    if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) || !Iterable.class.isAssignableFrom(m.getReturnType())) continue;
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (NoSuchMethodException ignored) {
+                    // not on this class
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
+
+    /** 1.16's {@code WitherModel.heads}: the center, right and left head, in 1.16's order. */
+    public static ModelPart[] witherHeads(net.minecraft.client.model.WitherBossModel<?> model) {
+        ModelPart root = model.root();
+        return new ModelPart[] {root.getChild("center_head"), root.getChild("right_head"), root.getChild("left_head")};
+    }
+
+    /** 1.16's {@code ShulkerModel.getBase()}: the first of its parts (base, lid). */
+    public static ModelPart shulkerBase(net.minecraft.client.model.ShulkerModel<?> model) {
+        return model.parts().iterator().next();
+    }
+
 }

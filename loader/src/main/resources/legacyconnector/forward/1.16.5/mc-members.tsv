@@ -117,3 +117,8 @@ net/minecraft/client/model/QuadrupedModel	leg0	:Lnet/minecraft/client/model/geom
 net/minecraft/client/model/QuadrupedModel	leg1	:Lnet/minecraft/client/model/geom/ModelPart;	leftHindLeg	hand
 net/minecraft/client/model/QuadrupedModel	leg2	:Lnet/minecraft/client/model/geom/ModelPart;	rightFrontLeg	hand
 net/minecraft/client/model/QuadrupedModel	leg3	:Lnet/minecraft/client/model/geom/ModelPart;	leftFrontLeg	hand
+# rendering round 10 (session mc1165-render): 1.16 model parts and offsets 1.17 renamed (ArmorStandModel's sticks, AgeableModel's baby head offsets)
+net/minecraft/client/model/ArmorStandModel	bodyStick1	:Lnet/minecraft/client/model/geom/ModelPart;	rightBodyStick	hand
+net/minecraft/client/model/ArmorStandModel	bodyStick2	:Lnet/minecraft/client/model/geom/ModelPart;	leftBodyStick	hand
+net/minecraft/client/model/AgeableListModel	yHeadOffset	:F	babyYHeadOffset	hand
+net/minecraft/client/model/AgeableListModel	zHeadOffset	:F	babyZHeadOffset	hand
