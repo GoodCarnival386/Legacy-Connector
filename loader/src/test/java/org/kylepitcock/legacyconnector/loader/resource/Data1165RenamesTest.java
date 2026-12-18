@@ -33,4 +33,13 @@ class Data1165RenamesTest {
         assertEquals(JsonParser.parseString("{\"main\": {\"parent\": \"m:block/door\"}, \"overlay\": {\"parent\": \"m:block/door_overlay\"}}"),
                 model.get("children"));
     }
+
+    @Test
+    void aDoorModelNamesThePerHingeTemplate() {
+        assertEquals("minecraft:block/door_bottom_right",
+                one("assets/m/models/block/oak_door_bottom_hinge.json", "{\"parent\": \"block/door_bottom_rh\", \"textures\": {\"bottom\": \"m:block/b\"}}")
+                        .get("parent").getAsString());
+        assertEquals("minecraft:block/door_top_left",
+                one("assets/m/models/block/oak_door_top.json", "{\"parent\": \"minecraft:block/door_top\"}").get("parent").getAsString());
+    }
 }

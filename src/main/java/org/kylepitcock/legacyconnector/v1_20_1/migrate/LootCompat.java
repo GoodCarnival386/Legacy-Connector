@@ -101,6 +101,18 @@ public final class LootCompat {
                 net.minecraft.resources.ResourceLocation.parse(name), type);
     }
 
+    /**
+     * {@code LootItemFunctions.register(name, serializer)} (private in vanilla, opened by access transformers: Astral Sorcery 1.16 registers its loot
+     * functions so): the function type with a codec over the mod's JSON serializer, registered under the name (no namespace: minecraft) as the vanilla
+     * method did.
+     */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.world.level.storage.loot.functions.LootItemFunctionType registerFunction(String name, LegacyLootSerializer serializer) {
+        var type = new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(codec(serializer));
+        return net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_FUNCTION_TYPE,
+                net.minecraft.resources.ResourceLocation.parse(name), type);
+    }
+
     /** {@code new LootItemFunctionType(serializer)} and {@code new LootItemConditionType(serializer)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static MapCodec codec(LegacyLootSerializer serializer) {

@@ -21,6 +21,12 @@ public final class ReflectedFields1165 {
     /** Forge 1.17-1.19.2's {@code Screen.tooltipFont} (the font of the tooltip being drawn); reads as the game's font. Never holds a value. */
     public static Object tooltipFont;
     // --- END ATM8 client gaps
+    /**
+     * Forge 1.16's {@code RenderTypeLookup.blockRenderChecks} (block delegate -> the render layers it draws in), which a connected textures library
+     * reads to keep a block's own layers when it adds its models' ones. NeoForge keeps a block's layers as a render type set
+     * ({@code ItemBlockRenderTypes.getRenderLayers}); the stand-in reads as a map answering that set as the predicate. Never holds a value.
+     */
+    public static Object blockRenderChecks;
 
     private ReflectedFields1165() {}
 
@@ -30,7 +36,8 @@ public final class ReflectedFields1165 {
         boolean server = "legacy$serverResources".equals(name) && MinecraftServer.class.isAssignableFrom(owner);
         boolean capNbt = "capNBT".equals(name) && net.minecraft.world.item.ItemStack.class.isAssignableFrom(owner);
         boolean tooltip = "tooltipFont".equals(name) && extendsClass(owner, "net.minecraft.client.gui.screens.Screen");
-        if (!server && !capNbt && !tooltip) return null;
+        boolean renderChecks = "blockRenderChecks".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemBlockRenderTypes");
+        if (!server && !capNbt && !tooltip && !renderChecks) return null;
         try {
             return ReflectedFields1165.class.getField(name);
         } catch (NoSuchFieldException e) {
@@ -47,6 +54,7 @@ public final class ReflectedFields1165 {
     public static Object get(Field field, Object target) {
         if (field.getName().equals("capNBT")) return null;
         if (field.getName().equals("tooltipFont")) return ClientFont.font();
+        if (field.getName().equals("blockRenderChecks")) return ClientRenderChecks.MAP;
         return target instanceof MinecraftServer server ? Misc1165.serverResourcesOf(server) : null;
     }
 
@@ -55,6 +63,31 @@ public final class ReflectedFields1165 {
         static Object font() {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             return mc != null ? mc.font : null;
+        }
+    }
+
+    /**
+     * The read-only view behind {@link #blockRenderChecks}: a key is a block or its delegate (a supplier of the block); the value tests a render type
+     * against the block's current layers, so a layer set later is seen. Iterating it yields nothing (NeoForge keeps no per-block predicates).
+     */
+    private static final class ClientRenderChecks extends java.util.AbstractMap<Object, java.util.function.Predicate<net.minecraft.client.renderer.RenderType>> {
+        static final ClientRenderChecks MAP = new ClientRenderChecks();
+
+        @Override
+        public java.util.function.Predicate<net.minecraft.client.renderer.RenderType> get(Object key) {
+            Object entry = key instanceof java.util.function.Supplier<?> supplier ? supplier.get() : key;
+            if (!(entry instanceof net.minecraft.world.level.block.Block block)) return null;
+            return type -> net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderLayers(block.defaultBlockState()).contains(type);
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return get(key) != null;
+        }
+
+        @Override
+        public java.util.Set<Entry<Object, java.util.function.Predicate<net.minecraft.client.renderer.RenderType>>> entrySet() {
+            return java.util.Set.of();
         }
     }
 

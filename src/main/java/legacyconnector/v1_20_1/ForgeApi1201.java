@@ -895,6 +895,8 @@ public final class ForgeApi1201 {
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
+                // Forge 36 to 40 named the entry here (setRegistryName); a mod's own entry type reads the name from its own field
+                org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.nameDeferredEntry(value, id);
                 failed = false;
             } catch (RuntimeException | LinkageError ex) {
                 org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, true);

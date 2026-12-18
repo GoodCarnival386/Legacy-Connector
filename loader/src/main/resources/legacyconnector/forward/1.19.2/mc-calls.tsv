@@ -68,6 +68,10 @@ net/minecraft/core/BlockPos	<init>	(DDD)V@special	=args	org/kylepitcock/legacyco
 # --- END ATM8 client gaps
 net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	net/minecraft/sounds/SoundEvent	createVariableRangeEvent	-
 net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;F)V	net/minecraft/sounds/SoundEvent	createFixedRangeEvent	-
+# a mod's own SoundEvent subclass (Astral Sorcery 1.16's CategorizedSoundEvent): its super call is the private constructor the two factories use
+# (16 blocks scaled by volume, or a fixed range), which the layer's access transformer opens
+net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;)V@special	=args	0,16.0F,false	(Lnet/minecraft/resources/ResourceLocation;FZ)V
+net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;F)V@special	=args	0,1,true	(Lnet/minecraft/resources/ResourceLocation;FZ)V
 net/minecraft/core/BlockPos	offset	(DDD)Lnet/minecraft/core/BlockPos;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	offset	-
 # Level and entities. ServerPlayer.getLevel() arrives as level() (1.20.1 gave its SRG id to Entity.level()); Entity.level and onGround are private since 1.20
 net/minecraft/server/level/ServerPlayer	level	()Lnet/minecraft/server/level/ServerLevel;	=	serverLevel	-

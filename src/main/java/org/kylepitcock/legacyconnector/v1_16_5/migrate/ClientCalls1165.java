@@ -308,4 +308,27 @@ public final class ClientCalls1165 {
     public static net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer blockEntityItemRenderer() {
         return Minecraft.getInstance().getItemRenderer().getBlockEntityRenderer();
     }
+
+    /** 1.16's {@code WeightedBakedModel.WeightedModel.model}: 1.17's weighted wrapper holds the model as its data. */
+    public static net.minecraft.client.resources.model.BakedModel weightedEntryModel(net.minecraft.util.random.WeightedEntry.Wrapper<?> entry) {
+        return entry.data() instanceof net.minecraft.client.resources.model.BakedModel model ? model : null;
+    }
+
+    /**
+     * Forge 36's {@code RenderTypeLookup.setRenderLayer(block, predicate)}: the chunk layers the predicate accepts become the block's render type set, as
+     * NeoForge's own setter does, but at any time (Forge 36 had no loading-phase check; mods reset layers in resource reload listeners).
+     */
+    public static void setBlockRenderLayer(net.minecraft.world.level.block.Block block, java.util.function.Predicate<net.minecraft.client.renderer.RenderType> predicate) {
+        net.minecraft.client.renderer.RenderType[] types = net.minecraft.client.renderer.RenderType.chunkBufferLayers().stream().filter(predicate)
+                .toArray(net.minecraft.client.renderer.RenderType[]::new);
+        net.neoforged.neoforge.client.ChunkRenderTypeSet set = net.neoforged.neoforge.client.ChunkRenderTypeSet.of(types);
+        synchronized (net.minecraft.client.renderer.ItemBlockRenderTypes.class) {
+            net.minecraft.client.renderer.ItemBlockRenderTypes.BLOCK_RENDER_TYPES.put(block, set);
+        }
+    }
+
+    /** Forge 36's {@code RenderTypeLookup.setRenderLayer(block, type)}, at any time. */
+    public static void setBlockRenderLayer(net.minecraft.world.level.block.Block block, net.minecraft.client.renderer.RenderType type) {
+        setBlockRenderLayer(block, type::equals);
+    }
 }

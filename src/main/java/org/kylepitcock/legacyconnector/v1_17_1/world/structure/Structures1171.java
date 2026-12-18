@@ -124,6 +124,19 @@ public final class Structures1171 {
         return s;
     }
 
+    private static volatile net.minecraft.world.level.levelgen.NoiseGeneratorSettings bootstrapSettings;
+
+    /**
+     * 1.16 and 1.17's static {@code NoiseGeneratorSettings.bootstrap()} (the built-in overworld settings), which mods asked for its
+     * {@code structureSettings()} to add their structures' spacing: a settings object whose {@link #settings(net.minecraft.world.level.levelgen.NoiseGeneratorSettings)}
+     * is the shared one, as for every generator's settings. 1.21.1's settings are data; the object itself is a placeholder ({@code dummy()}).
+     */
+    public static net.minecraft.world.level.levelgen.NoiseGeneratorSettings bootstrapSettings() {
+        net.minecraft.world.level.levelgen.NoiseGeneratorSettings s = bootstrapSettings;
+        if (s == null) bootstrapSettings = s = net.minecraft.world.level.levelgen.NoiseGeneratorSettings.dummy();
+        return s;
+    }
+
     /** {@code noiseSettings.structureSettings()}: the same shared instance. */
     public static StructureSettings1171 settings(net.minecraft.world.level.levelgen.NoiseGeneratorSettings settings) {
         return settings((ChunkGenerator) null);
