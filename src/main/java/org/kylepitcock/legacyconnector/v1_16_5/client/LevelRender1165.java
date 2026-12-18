@@ -190,4 +190,52 @@ public final class LevelRender1165 {
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(3.0))) entity.setRecordPlayingNearby(pos, playing);
     }
 
+    // ---- item, sign and banner lookups
+
+    /** 1.16 {@code ItemModelMesher.getParticleIcon(item)}: the particle sprite of the item's model. */
+    public static TextureAtlasSprite getParticleIcon(ItemModelShaper shaper, ItemLike item) {
+        return shaper.getItemModel(new ItemStack(item)).getParticleIcon(ModelData.EMPTY);
+    }
+
+    /** 1.16 {@code Atlases.signTexture(type)}: the material of the wood type's sign on the sign sheet (the game's own when it has one). */
+    public static Material signTexture(WoodType type) {
+        Material known = Sheets.SIGN_MATERIALS.get(type);
+        return known != null ? known : new Material(Sheets.SIGN_SHEET, ResourceLocation.parse(type.name()).withPrefix("entity/signs/"));
+    }
+
+    /** 1.16 {@code SignTileEntityRenderer.getMaterial(block)}: the sign material of the block's wood type, oak for any other block. */
+    public static Material signMaterial(Block block) {
+        return signTexture(block instanceof SignBlock sign ? sign.type() : WoodType.OAK);
+    }
+
+    /**
+     * 1.16 {@code BannerTileEntityRenderer.renderPatterns(..., patterns, glint)}: the list's first entry is the base color, the others the layers. Its
+     * patterns come from the layer's banner calls as holders; a pattern object a mod put in itself is used as it is.
+     */
+    public static void renderBannerPatterns(PoseStack pose, MultiBufferSource buffers, int light, int overlay, ModelPart flag, Material material,
+            boolean banner, List<?> patterns, boolean glint) {
+        DyeColor base = DyeColor.WHITE;
+        List<BannerPatternLayers.Layer> layers = new ArrayList<>();
+        if (patterns != null) {
+            for (int i = 0; i < patterns.size(); i++) {
+                if (!(patterns.get(i) instanceof Pair<?, ?> pair) || !(pair.getSecond() instanceof DyeColor color)) continue;
+                if (i == 0) {
+                    base = color;
+                    continue;
+                }
+                Holder<BannerPattern> pattern = patternHolder(pair.getFirst());
+                if (pattern != null) layers.add(new BannerPatternLayers.Layer(pattern, color));
+            }
+        }
+        net.minecraft.client.renderer.blockentity.BannerRenderer.renderPatterns(pose, buffers, light, overlay, flag, material, banner, base,
+                new BannerPatternLayers(layers), glint);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Holder<BannerPattern> patternHolder(Object pattern) {
+        if (pattern instanceof Holder<?> holder && holder.value() instanceof BannerPattern) return (Holder<BannerPattern>) holder;
+        if (pattern instanceof BannerPattern direct) return Holder.direct(direct);
+        return null;
+    }
+
 }
