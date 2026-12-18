@@ -1502,3 +1502,8 @@ com/mojang/blaze3d/platform/GlStateManager	_colorPointer	(IIIJ)V	org/kylepitcock
 com/mojang/blaze3d/platform/GlStateManager	_light	(IILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	light	-
 com/mojang/blaze3d/platform/GlStateManager	_lineWidth	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	lineWidth	-
 com/mojang/blaze3d/platform/GlStateManager	getActiveTextureName	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	activeTextureName	-
+# rendering round 10 blaze3d (images): 1.16 TextureUtil.readResourceAsString, NativeImage.fromBase64 / copyFromFont (stb_truetype), Window.setIcon(icon16, icon32) (Images1165)
+com/mojang/blaze3d/platform/TextureUtil	readResourceAsString	(Ljava/io/InputStream;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	readResourceAsString	-
+com/mojang/blaze3d/platform/NativeImage	fromBase64	(Ljava/lang/String;)Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	fromBase64	-
+com/mojang/blaze3d/platform/NativeImage	copyFromFont	(Lorg/lwjgl/stb/STBTTFontinfo;IIIFFFFII)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	copyFromFont	-
+com/mojang/blaze3d/platform/Window	setIcon	(Ljava/io/InputStream;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	setIcon	-
