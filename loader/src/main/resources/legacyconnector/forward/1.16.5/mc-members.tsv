@@ -117,3 +117,7 @@ net/minecraft/client/model/QuadrupedModel	leg0	:Lnet/minecraft/client/model/geom
 net/minecraft/client/model/QuadrupedModel	leg1	:Lnet/minecraft/client/model/geom/ModelPart;	leftHindLeg	hand
 net/minecraft/client/model/QuadrupedModel	leg2	:Lnet/minecraft/client/model/geom/ModelPart;	rightFrontLeg	hand
 net/minecraft/client/model/QuadrupedModel	leg3	:Lnet/minecraft/client/model/geom/ModelPart;	leftFrontLeg	hand
+# server levels and players (round 10, fork B): renamed in 1.17-1.21 with the same work
+net/minecraft/server/MinecraftServer	getAverageTickTime	()F	getCurrentSmoothedTickTime	hand
+net/minecraft/server/level/ServerLevel	loadFromChunk	(Lnet/minecraft/world/entity/Entity;)Z	addWithUUID	hand
+net/minecraft/server/players/PlayerList	setLevel	(Lnet/minecraft/server/level/ServerLevel;)V	addWorldborderListener	hand

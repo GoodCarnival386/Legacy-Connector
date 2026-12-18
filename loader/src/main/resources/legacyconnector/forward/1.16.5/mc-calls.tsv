@@ -1482,3 +1482,26 @@ net/minecraft/world/level/levelgen/NoiseSettings	islandNoiseOverride	()Z	org/kyl
 net/minecraft/world/level/levelgen/NoiseSettings	isAmplified	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	isAmplified	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockRoofPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockRoofPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockFloorPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
+
+# server levels and players (round 10, fork B): Forge 36 members of the server, its levels and players that 1.17-1.21 removed or reshaped (ServerLevels1165)
+net/minecraft/server/level/ServerLevel	removeEntity	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
+net/minecraft/server/level/ServerLevel	removeEntityComplete	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
+net/minecraft/server/level/ServerLevel	removePlayer	(Lnet/minecraft/server/level/ServerPlayer;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removePlayer	-
+net/minecraft/server/level/ServerLevel	stopWeather	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	stopWeather	-
+net/minecraft/server/level/ServerLevel	isHumidAt	(Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	isHumidAt	-
+net/minecraft/server/level/ServerLevel	makeObsidianPlatform	(Lnet/minecraft/server/level/ServerLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	makeObsidianPlatform	-
+net/minecraft/server/level/ServerLevel	getWorldServer	()Lnet/minecraft/server/level/ServerLevel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	getWorldServer	-
+net/minecraft/server/level/ServerLevel	$get$entitiesById	()Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	entitiesById	-
+net/minecraft/server/level/ServerLevel	$get$tickingEntities	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	tickingEntities	-
+net/minecraft/server/level/ServerLevel	$set$tickingEntities	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	setTickingEntities	-
+net/minecraft/server/MinecraftServer	getMaxBuildHeight	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	getMaxBuildHeight	-
+net/minecraft/server/MinecraftServer	$get$nextTickTime	()J	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	nextTickTime	-
+net/minecraft/server/MinecraftServer	$set$nextTickTime	(J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	setNextTickTime	-
+net/minecraft/server/level/ServerChunkCache	tick	(Ljava/util/function/BooleanSupplier;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	tickChunkCache	-
+net/minecraft/server/level/ChunkHolder	getFullChunkStatus	(I)Lnet/minecraft/server/level/FullChunkStatus;	net/minecraft/server/level/ChunkLevel	fullStatus	-
+net/minecraft/server/level/progress/StoringChunkProgressListener	<init>	(I)V	net/minecraft/server/level/progress/StoringChunkProgressListener	create	-
+net/minecraft/server/level/ServerPlayerGameMode	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	newGameMode	-
+net/minecraft/server/level/ServerPlayer	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ServerPlayerGameMode;)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.clientInformation@3	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ClientInformation;)V
+net/minecraft/server/level/ServerPlayerGameMode	handleBlockBreakAction	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;Lnet/minecraft/core/Direction;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	handleBlockBreakAction	-
+net/minecraft/server/players/PlayerList	respawn	(Lnet/minecraft/server/level/ServerPlayer;Z)Lnet/minecraft/server/level/ServerPlayer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	respawn	-
+net/minecraft/server/PlayerAdvancements	<init>	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/server/players/PlayerList;Lnet/minecraft/server/ServerAdvancementManager;Ljava/io/File;Lnet/minecraft/server/level/ServerPlayer;)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.path@3,4	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/server/players/PlayerList;Lnet/minecraft/server/ServerAdvancementManager;Ljava/nio/file/Path;Lnet/minecraft/server/level/ServerPlayer;)V

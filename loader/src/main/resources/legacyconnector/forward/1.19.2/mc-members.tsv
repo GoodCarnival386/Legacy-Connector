@@ -137,3 +137,6 @@ net/minecraft/world/entity/item/ItemEntity	getOwner	()Ljava/util/UUID;	getTarget
 net/minecraft/WorldVersion	getWorldVersion	()I	getWorldVersion	hand
 # Forge 36-43 exposed the face baking of BlockModel as the static makeBakedQuad; Forge 47 (1.20.1) named it bakeFace (same arguments)
 net/minecraft/client/renderer/block/model/BlockModel	makeBakedQuad	(Lnet/minecraft/client/renderer/block/model/BlockElement;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/block/model/BakedQuad;	bakeFace	hand
+# chunk statuses (round 10, fork B): 1.16-1.19's ChunkHolder.FullChunkStatus BORDER / TICKING are 1.20's FullChunkStatus FULL / BLOCK_TICKING
+net/minecraft/server/level/FullChunkStatus	BORDER	:*	FULL	hand
+net/minecraft/server/level/FullChunkStatus	TICKING	:*	BLOCK_TICKING	hand
