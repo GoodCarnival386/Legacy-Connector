@@ -670,4 +670,23 @@ public final class CoremodSitesGame1122b {
         tag.setTag("SkullOwner", owner);
         return legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound.mcc$get$tagMap(tag);
     }
+
+    // ---- the mods' world generators of a chunk
+
+    /**
+     * Chunk.populate, in place of GameRegistry.generateWorld (the mods' IWorldGenerators): a hook that runs stands in for the call (and calls it itself
+     * when it wants them). Replayed where the layer runs every generator of a chunk, the chunks of mod dimensions; in the game's own dimensions each
+     * generator runs from a placed feature of its own, with no single call to stand in for. Values: chunk x, z, world, chunk generator, chunk provider.
+     */
+    public static final Site GENERATORS = CoremodSites.site("mods' world generators of a chunk",
+            new Class<?>[] {int.class, int.class, WORLD, legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator.class,
+                    legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider.class},
+            MC + "world/chunk/Chunk.func_186034_a(Lnet/minecraft/world/gen/IChunkGenerator;)V#replace:generateWorld(IILnet/minecraft/world/World;"
+                    + "Lnet/minecraft/world/gen/IChunkGenerator;Lnet/minecraft/world/chunk/IChunkProvider;)V").returns(void.class);
+
+    /** {@link #GENERATORS}: true when a hook stood in for the generators of this chunk. */
+    public static boolean generatorsStoodIn(int chunkX, int chunkZ, legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator generator, legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider provider) {
+        return GENERATORS.listed() && GENERATORS.active() && GENERATORS.stands(chunkX, chunkZ, world, generator, provider);
+    }
 }

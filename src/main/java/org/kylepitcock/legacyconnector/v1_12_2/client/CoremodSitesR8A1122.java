@@ -304,4 +304,30 @@ public final class CoremodSitesR8A1122 {
             return null;
         }
     }
+
+    /**
+     * ItemRenderer.renderOverlays, before the water overlay: hooks draw their own screen overlays (a liquid the player is in). 1.21:
+     * ScreenEffectRenderer.renderScreenEffect, in its frame (the hand projection, the overlay quad at z -0.5 as in 1.12.2). Value: partial tick.
+     */
+    public static final Site SCREEN_OVERLAYS = CoremodSites.site("screen overlays (1.12.2)", new Class<?>[] {float.class},
+            MC + "client/renderer/ItemRenderer.func_78447_b(F)V#after:fload 1").returns(void.class);
+
+    private static int overlayFailures;
+
+    /** {@link #SCREEN_OVERLAYS}. */
+    public static void screenOverlays(com.mojang.blaze3d.vertex.PoseStack pose) {
+        if (!SCREEN_OVERLAYS.active() || overlayFailures > 5) return;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var buffers = mc.renderBuffers().bufferSource();
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginWorld(pose, buffers, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        try {
+            SCREEN_OVERLAYS.fire(mc.getTimer().getGameTimeDeltaPartialTick(false));
+        } catch (RuntimeException | LinkageError e) {
+            if (overlayFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Coremods").warn("A coremod hook failed (screen overlays)", e);
+        } finally {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
+            buffers.endBatch();
+        }
+    }
 }

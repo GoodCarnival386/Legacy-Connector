@@ -25,6 +25,10 @@ public final class CoremodNative1122 {
                             + "the test this hook added to replaceItemInInventory"),
             Map.entry(MC + "server/management/PlayerInteractionManager.func_180784_a(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)V#after:aload 0",
                     "1.21 acknowledges every block action with a prediction sequence and resends the real block, so mispredicted (ghost) blocks are corrected"),
+            Map.entry(MC + "client/renderer/RenderGlobal.func_174970_a(Lnet/minecraft/entity/Entity;DLnet/minecraft/client/renderer/culling/ICamera;IZ)V"
+                    + "#replace:func_70047_e()F",
+                    "1.21's section occlusion graph starts from the sections at the edge of the world when the camera is above or below it, which this hook "
+                            + "did for a camera above the build limit"),
             Map.entry(MC + "item/ItemPotion.func_77636_d(Lnet/minecraft/item/ItemStack;)Z#replace:isEmpty()Z",
                     "1.21 potions draw no enchantment glint, with or without effects"),
             Map.entry(MC + "entity/item/EntityXPOrb.func_70071_h_()V#tail",
