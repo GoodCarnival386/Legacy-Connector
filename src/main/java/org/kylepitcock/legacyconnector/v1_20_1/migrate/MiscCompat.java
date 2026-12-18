@@ -614,7 +614,10 @@ public final class MiscCompat {
         return copy;
     }
 
+    /** {@code Ingredient.toJson()}: a 1.20.1 ingredient with its own serializer in that serializer's form, as Forge wrote it; any other through the codec. */
     public static JsonElement ingredientToJson(Ingredient ingredient) {
+        JsonElement legacy = legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.toLegacyJson(ingredient);
+        if (legacy != null) return legacy;
         return Ingredient.CODEC.encodeStart(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), ingredient).getOrThrow(IllegalStateException::new);
     }
 
