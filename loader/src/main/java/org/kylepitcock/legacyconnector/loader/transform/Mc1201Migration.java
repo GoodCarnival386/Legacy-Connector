@@ -1143,7 +1143,14 @@ public final class Mc1201Migration {
      * was expected", which failed the first resource reload and made NeoForge run every mod's setup twice).
      */
     static boolean isClassNow(String owner, Mc1201Hierarchy h) {
-        return CLASSES_THAT_WERE_INTERFACES.contains(owner) && !Boolean.TRUE.equals(h.isInterface(owner));
+        if (Boolean.TRUE.equals(h.isInterface(owner))) return false;
+        if (CLASSES_THAT_WERE_INTERFACES.contains(owner)) return true;
+        // any other library interface whose installed 1.21.1 build declares a class under that name (a library-table rename onto a class: Jade 11's
+        // IProgressStyle is Jade 15's abstract class ProgressStyle): an interface call there fails when it runs ("Found class ..., but interface was
+        // expected"; GTCEu's Jade provider crashed the client when a machine was looked at), and linking alone never notices
+        if (owner.startsWith("java/") || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/")) return false;
+        NativeClasses1201.Info info = NativeClasses1201.info(owner);
+        return info != null && !info.isInterface();
     }
 
     /**
