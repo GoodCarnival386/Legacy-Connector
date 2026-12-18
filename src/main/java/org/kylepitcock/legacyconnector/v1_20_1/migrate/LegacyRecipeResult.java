@@ -14,8 +14,9 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
  * them into a data pack they fill themselves (a dynamic pack of recipes for every wood type), reading {@link #serializeRecipe()} and
  * {@link #serializeAdvancement()}.
  *
- * <p>The JSON is the recipe as 1.21.1 encodes it ({@code Recipe.CODEC}): the 1.21.1 game reads it unchanged, and the layer's recipe conversion of a mod's
- * own pack leaves a recipe already in that shape alone.
+ * <p>The JSON is the recipe in 1.20.1's shape ({@link #legacyShape}), as the vanilla 1.20.1 builders wrote it: mods read it back themselves (a recipe
+ * template that takes {@code result.item}), and a pack a 1.20.1 mod fills at run time goes through the layer's recipe conversion like the recipe files of
+ * its jar, so 1.21.1 reads the converted recipe.
  */
 public final class LegacyRecipeResult implements LegacyFinishedRecipe {
     private final ResourceLocation id;
@@ -26,13 +27,31 @@ public final class LegacyRecipeResult implements LegacyFinishedRecipe {
     @Nullable
     private final JsonObject advancement;
 
+    /** @param recipe the recipe as 1.21.1 encodes it ({@code Recipe.CODEC}) */
     public LegacyRecipeResult(ResourceLocation id, JsonObject recipe, RecipeSerializer<?> serializer, @Nullable ResourceLocation advancementId,
             @Nullable JsonObject advancement) {
         this.id = id;
-        this.recipe = recipe;
+        this.recipe = legacyShape(recipe);
         this.serializer = serializer;
         this.advancementId = advancementId;
         this.advancement = advancement;
+    }
+
+    private static final java.util.Set<String> STRING_RESULTS = java.util.Set.of("minecraft:smelting", "minecraft:blasting", "minecraft:smoking",
+            "minecraft:campfire_cooking", "minecraft:stonecutting");
+
+    /**
+     * A vanilla recipe as 1.21.1 encodes it, in the shape 1.20.1 wrote it: an object result {@code {id, count, components}} is {@code {item, count, nbt}}
+     * ({@link RecipeCompat#legacyFile}); a cooking recipe's result is the item id alone, and a stonecutting recipe's is the id with {@code count} beside it.
+     */
+    static JsonObject legacyShape(JsonObject modern) {
+        JsonObject out = RecipeCompat.legacyFile(modern);
+        String type = out.get("type") instanceof com.google.gson.JsonPrimitive t ? t.getAsString() : "";
+        if (STRING_RESULTS.contains(type) && out.get("result") instanceof JsonObject result && result.get("item") instanceof com.google.gson.JsonPrimitive item) {
+            out.add("result", item);
+            if (type.equals("minecraft:stonecutting")) out.addProperty("count", result.has("count") ? result.get("count").getAsInt() : 1);
+        }
+        return out;
     }
 
     @Override

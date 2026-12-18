@@ -112,8 +112,12 @@ final class Datagen1201 {
             "net/minecraft/data/recipes/SingleItemRecipeBuilder", "net/minecraft/data/recipes/SmithingTransformRecipeBuilder",
             "net/minecraft/data/recipes/SmithingTrimRecipeBuilder");
 
-    /** Of {@link #RUNTIME_VALUES}, those that are run-time API only outside a data generation provider: the recipe builders and the block families. */
-    private static final Set<String> PROVIDER_RECIPE_TYPES = Set.of(
+    /**
+     * Of {@link #RUNTIME_VALUES}, those that are run-time API only outside a data generation provider: the recipe builders and the block families; and the
+     * advancement builder, run-time API too, which a provider's static helpers use to write its advancements ({@code mainAdvancements} of a mod's
+     * {@code AdvancementProvider}, reached only from the provider's removed methods).
+     */
+    private static final Set<String> PROVIDER_RECIPE_TYPES = Set.of("net/minecraft/advancements/Advancement$Builder",
             "net/minecraft/data/BlockFamily", "net/minecraft/data/BlockFamily$Variant", "net/minecraft/data/BlockFamilies",
             "net/minecraft/data/recipes/RecipeBuilder", "net/minecraft/data/recipes/CraftingRecipeBuilder", "net/minecraft/data/recipes/ShapedRecipeBuilder",
             "net/minecraft/data/recipes/ShapelessRecipeBuilder", "net/minecraft/data/recipes/SimpleCookingRecipeBuilder",
@@ -704,6 +708,7 @@ final class Datagen1201 {
                 && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName)) return true;
         if (datagenSuper(n.superName, known, byName) && !extendsLevelgen(n, byName, levelgenOutside)) return true;
         if (LEGACY_RECIPE_RESULT.equals(n.superName)) return true;
+        if (advancementTab(n)) return true;
         // a class that extends a runtime game class (a block entity, an entity...) is not a data generator because it implements an interface whose NAME looks like one
         // (Immersive Engineering's IEBlockInterfaces.BlockstateProvider, a block state interface of its block entities)
         boolean runtimeSuper = n.superName != null && (n.superName.startsWith("net/minecraft/") || n.superName.startsWith("net/minecraftforge/"))
@@ -714,6 +719,16 @@ final class Datagen1201 {
         // generates its JSON is registered and run in the game
         if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return !runtimeGameSuper(n.superName);
         return false;
+    }
+
+    /**
+     * An advancement tab of a 1.19 {@code AdvancementProvider}: a class that is a {@code Consumer<Consumer<Advancement>>} (vanilla's own tabs had that shape;
+     * 1.20 made them {@code AdvancementSubProvider}). Only the provider runs it, to write the tab's advancement files.
+     */
+    static boolean advancementTab(ClassNode n) {
+        return n.signature != null && (n.access & Opcodes.ACC_INTERFACE) == 0 && n.interfaces != null && n.interfaces.contains("java/util/function/Consumer")
+                && (n.signature.contains("Ljava/util/function/Consumer<Ljava/util/function/Consumer<Lnet/minecraft/advancements/Advancement;>;>;")
+                || n.signature.contains("Ljava/util/function/Consumer<Ljava/util/function/Consumer<Lnet/minecraft/advancements/AdvancementHolder;>;>;"));
     }
 
     /** Instance methods of the class whose descriptors name no data generation type, other than a provider's own {@code getName}/{@code run} and Object's. */
