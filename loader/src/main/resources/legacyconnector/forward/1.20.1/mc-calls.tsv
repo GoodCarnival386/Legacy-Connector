@@ -1971,3 +1971,7 @@ net/minecraft/world/entity/animal/MushroomCow	$set$effect	(Lnet/minecraft/world/
 net/minecraft/world/entity/animal/MushroomCow	$set$effectDuration	(I)V	RemovedCalls1201	setMushroomEffectDuration
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$offsetFunction	()Ljava/util/Optional;	RemovedCalls1201	offsetFunction
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$offsetFunction	(Ljava/util/Optional;)V	RemovedCalls1201	setOffsetFunction
+# --- ATM8 client gaps
+# Mth.average(long[]) (gone in 1.20.3): the mean of the values (mods average the server tick times with it)
+net/minecraft/util/Mth	average	([J)D	Round7Compat	average
+# --- END ATM8 client gaps
