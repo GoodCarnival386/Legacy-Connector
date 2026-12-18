@@ -629,4 +629,31 @@ class Mixin1201RepairTest implements Opcodes {
         assertTrue(s2.invisibleAnnotations.contains(b), "kept: " + st.repair.notes);
         assertEquals(0, st.repair.dropped);
     }
+
+    @Test
+    void aHeadCaptureOfARemovedParameterBecomesAnInjectWithTheRebuiltValue() {
+        // a library keeps renderLevel's PoseStack and partial tick through @ModifyVariable at HEAD; 1.21.1's renderLevel has neither parameter
+        ClassNode n = mixin("m/LevelRendererCaptureMixin", "net/minecraft/client/renderer/LevelRenderer");
+        String pose = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        MethodNode ps = handler(n, "keepPose", "(" + pose + ")" + pose);
+        ps.instructions.clear();
+        ps.instructions.add(new VarInsnNode(ALOAD, 1));
+        ps.instructions.add(new InsnNode(ARETURN));
+        injector(ps, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "renderLevel", "HEAD", null);
+        MethodNode pt = handler(n, "keepTick", "(F)F");
+        pt.instructions.clear();
+        pt.instructions.add(new VarInsnNode(FLOAD, 1));
+        pt.instructions.add(new InsnNode(FRETURN));
+        injector(pt, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "renderLevel", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertTrue(ps.invisibleAnnotations == null || ps.invisibleAnnotations.isEmpty(), "the @ModifyVariable left the handler");
+        MethodNode wp = find(n, "keepPose$mcc1201head");
+        MethodNode wt = find(n, "keepTick$mcc1201head");
+        assertTrue(wp != null && wt != null, "wrappers added: " + st.repair.notes);
+        assertEquals("(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;" + CI + ")V", wt.desc);
+        AnnotationNode inject = wt.invisibleAnnotations.get(0);
+        assertEquals("Lorg/spongepowered/asm/mixin/injection/Inject;", inject.desc);
+        assertTrue(String.valueOf(methods(inject).get(0)).startsWith("renderLevel(Lnet/minecraft/client/DeltaTracker;"), String.valueOf(methods(inject)));
+    }
 }

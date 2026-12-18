@@ -311,6 +311,63 @@ public final class TargetRemap {
      * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Returns false (nothing changed)
      * when the handler's shape is not the one the table describes.
      */
+    /**
+     * A {@code @ModifyVariable} at the head of a method whose parameter it reads 1.21.1 removed (an {@code M} row rebuilds it): a method
+     * {@code (new parameters..., CallbackInfo)V} added to the mixin class that calls the mod's handler with the old parameter {@code p} rebuilt by the
+     * row's argmap and discards what it answers (there is no such variable left to replace). Null when the argmap entry cannot give the handler's type.
+     */
+    public static MethodNode headCaptureWrapper(ClassNode node, MethodNode handler, Entry e, int p) {
+        if (p >= e.argMap().size()) return null;
+        Type want = Type.getReturnType(handler.desc);
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
+        wrapperArgs.add(Type.getObjectType(CALLBACK_INFO));
+        String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
+        String name = handler.name + "$mcc1201head";
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return null;
+        int[] slots = new int[newArgs.length];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < newArgs.length; i++) {
+            slots[i] = slot;
+            slot += newArgs[i].getSize();
+        }
+        InsnList il = new InsnList();
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        String tok = e.argMap().get(p).trim();
+        int at = tok.indexOf('@');
+        if (at < 0) {
+            int i = Integer.parseInt(tok);
+            if (!newArgs[i].equals(want)) return null;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        } else {
+            String helper = tok.substring(0, at);
+            String arg = tok.substring(at + 1);
+            int dot = helper.lastIndexOf('.');
+            String cls = helper.substring(0, dot);
+            if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+            String hd;
+            if (arg.isEmpty()) {
+                hd = "()" + want.getDescriptor();
+            } else {
+                int i = Integer.parseInt(arg);
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                hd = "(" + newArgs[i].getDescriptor() + ")" + want.getDescriptor();
+            }
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+        }
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        il.add(new InsnNode(want.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+        il.add(new InsnNode(Opcodes.RETURN));
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | (isStatic ? Opcodes.ACC_STATIC : 0) | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+        w.instructions = il;
+        w.maxLocals = slot + 1;
+        w.maxStack = 4;
+        node.methods.add(w);
+        return w;
+    }
+
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
