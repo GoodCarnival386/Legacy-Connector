@@ -513,7 +513,8 @@
     "LegacyGameTestGeneratorGuardMixin",
     "SoundEngineWrappedSoundMixin",
     "RenderChunkRegionHeldFluidHook1122r9DMixin",
-    "SectionCompilerHeldFluidHook1122r9DMixin"
+    "SectionCompilerHeldFluidHook1122r9DMixin",
+    "BlockModelShaperRebuild1201Mixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",
