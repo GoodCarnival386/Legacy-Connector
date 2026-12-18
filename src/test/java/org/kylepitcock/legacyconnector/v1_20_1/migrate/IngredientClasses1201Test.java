@@ -93,4 +93,30 @@ class IngredientClasses1201Test {
         assertNull(IngredientClasses1201.customPart("x"));
         assertNull(IngredientClasses1201.customPart(null));
     }
+
+    @Test
+    void anObjectThatIsNoIngredientNeverLoadsIngredient() throws Exception {
+        // every getClass() of legacy code comes here, also in mixin config plugins while Mixin prepares its configs: Ingredient must not load then
+        String helper = IngredientClasses1201.class.getName();
+        byte[] bytes;
+        try (var in = IngredientClasses1201.class.getResourceAsStream("IngredientClasses1201.class")) {
+            bytes = in.readAllBytes();
+        }
+        ClassLoader isolated = new ClassLoader(IngredientClasses1201.class.getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (name.equals("net.minecraft.world.item.crafting.Ingredient")) throw new AssertionError("Ingredient loaded for a non-ingredient");
+                if (name.equals(helper)) {
+                    synchronized (getClassLoadingLock(name)) {
+                        Class<?> c = findLoadedClass(name);
+                        return c != null ? c : defineClass(name, bytes, 0, bytes.length);
+                    }
+                }
+                return super.loadClass(name, resolve);
+            }
+        };
+        Class<?> copy = isolated.loadClass(helper);
+        assertSame(String.class, copy.getMethod("classOf", Object.class).invoke(null, "a mixin plugin"));
+        assertNull(copy.getMethod("customPart", Object.class).invoke(null, List.of()));
+    }
 }

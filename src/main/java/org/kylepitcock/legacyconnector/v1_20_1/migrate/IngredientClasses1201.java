@@ -8,6 +8,12 @@ import net.minecraft.world.item.crafting.Ingredient;
  * ({@code ingredient.getClass() == Ingredient.class} meant "vanilla"), and mixins into Forge's classes added methods to them.
  */
 public final class IngredientClasses1201 {
+    /**
+     * Compared by name: every {@code getClass()} of legacy code comes here, also in mixin config plugins that run while Mixin prepares its configs.
+     * Reading {@code Ingredient.class} there loads {@code Ingredient} before the mixins into it are ready (Mixin then refuses them: "loaded too early").
+     */
+    private static final String INGREDIENT = "net.minecraft.world.item.crafting.Ingredient";
+
     private IngredientClasses1201() {}
 
     /**
@@ -17,7 +23,7 @@ public final class IngredientClasses1201 {
      */
     public static Class<?> classOf(Object o) {
         Class<?> c = o.getClass();
-        if (c == Ingredient.class) {
+        if (c.getName().equals(INGREDIENT)) {
             Object part = customPart(o);
             if (part != null) return part.getClass();
         }
@@ -26,7 +32,7 @@ public final class IngredientClasses1201 {
 
     /** The custom part of a plain {@code Ingredient} that carries one, or null (a vanilla ingredient, a legacy subclass, or no ingredient at all). */
     public static Object customPart(Object o) {
-        if (o == null || o.getClass() != Ingredient.class) return null;
+        if (o == null || !o.getClass().getName().equals(INGREDIENT)) return null;
         Ingredient i = (Ingredient) o;
         return i.isCustom() ? i.getCustomIngredient() : null;
     }
