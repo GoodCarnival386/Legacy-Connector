@@ -230,6 +230,14 @@ the sub-test directory, and `-PcoremodReport` to list the places without equival
   `tools/dev/perfmods_filter.py`, which skips (with a printed line) every jar whose mandatory dependency (`neoforge.mods.toml`, `type="required"`)
   no jar of the set or the game's mods folder provides; Veil, which the jar's toml only lists as optional although its mixins need it, is
   listed in `EXTRA_REQUIRES`. Nothing is deleted from `run-perfmods/`. Unit tests: `python -m unittest test_perfmods_filter` in `tools/dev`.
+- Test runs never touch the desktop. EuphoriaPatcher copies a download link to the system clipboard at start-up whenever the Complementary
+  shaderpack is missing, and has no setting to stop it (its clipboard copy is hard-wired on for NeoForge and Forge). `perfmods_filter.py` therefore
+  copies it only when the game folder's `shaderpacks/` has an entry whose name contains "Complementary" (`NEEDS_SHADERPACK`; the same printed
+  skip line). Both `quick-shots.sh` and `pack-shots.sh` go through the filter.
+- The jars of `run-perfmods/` must match each other: Iris pins one Sodium build (Iris 1.8.14-beta.1 for 1.21.1 is built against Sodium 0.8.13)
+  and every Sodium Extra build requires exactly one Sodium version (0.9.5 -> 0.8.13, 0.9.6 -> 0.8.14, 0.9.7 -> 0.8.15). With Sodium
+  0.8.14-beta.1 beside that Iris and Sodium Extra 0.9.7, Sodium's own `BakedQuadMixin` failed (`@Shadow sodium$getSprite`) and the first resource
+  reload rolled back; Sodium 0.8.13 with Sodium Extra 0.9.5 started cleanly. Check the pins on Modrinth before replacing one of them.
 - `quick-shots.sh` turns on ModernFix's dynamic resources (`mixin.perf.dynamic_resources=true`: models load when first needed, which cuts the
   longest part of a large pack's start) in the test folder's `config/modernfix-mixins.properties` whenever ModernFix is among the performance mods.
   `DYNRES=0` leaves the option alone, for example to tell a missing model caused by on-demand loading from one the layer caused.
