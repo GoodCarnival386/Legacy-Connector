@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -315,6 +316,32 @@ class Datagen1201Test implements Opcodes {
         assertEquals(RETURN, planks.instructions.getFirst().getOpcode());
         assertEquals(1, planks.instructions.size());
         assertEquals(2, similar.instructions.size(), "kept");
+    }
+
+    /**
+     * The advancement builder is run-time API (guide books sync advancements as builders), but a provider's static helper that writes advancements with
+     * it is data generation; a 1.19 advancement tab ({@code Consumer<Consumer<Advancement>>}) is a data generation class.
+     */
+    @Test
+    void advancementsWrittenByAProviderOrATabAreDatagen() {
+        ClassNode provider = cls("m/gen/Advancements", "net/minecraft/data/advancements/AdvancementProvider");
+        MethodNode main = method(provider, ACC_PRIVATE | ACC_STATIC, "mainAdvancements", "(Ljava/util/function/Consumer;)V",
+                "net/minecraft/advancements/Advancement$Builder", "advancement");
+        ClassNode sync = cls("m/book/Sync", "java/lang/Object");
+        MethodNode read = method(sync, ACC_PUBLIC | ACC_STATIC, "read", "()V", "net/minecraft/advancements/Advancement$Builder", "advancement");
+        ClassNode tab = cls("m/data/Tab", "java/lang/Object");
+        tab.interfaces = new ArrayList<>(List.of("java/util/function/Consumer"));
+        tab.signature = "Ljava/lang/Object;Ljava/util/function/Consumer<Ljava/util/function/Consumer<Lnet/minecraft/advancements/AdvancementHolder;>;>;";
+        ClassNode plain = cls("m/misc/Listener", "java/lang/Object");
+        plain.interfaces = new ArrayList<>(List.of("java/util/function/Consumer"));
+        plain.signature = "Ljava/lang/Object;Ljava/util/function/Consumer<Ljava/lang/String;>;";
+
+        Datagen1201.apply(List.of(provider, sync));
+
+        assertEquals(1, main.instructions.size());
+        assertEquals(2, read.instructions.size(), "kept outside a provider");
+        assertTrue(Datagen1201.advancementTab(tab));
+        assertFalse(Datagen1201.advancementTab(plain));
     }
 
     /** A static accessor or lambda of a provider shell that calls one of the shell's instance methods (gone with the shell) is emptied too. */
