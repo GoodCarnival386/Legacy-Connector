@@ -205,6 +205,45 @@ against another Wizardry (`WizardryUtilities` missing in 4.3.19), LittleTiles' `
 self test calls it on a server) and its animation entity spawned bare has no origin, Astral Sorcery's altar is removed by the self test
 before its first tick adds the network node, chiseled block items without their voxel data refuse to place.
 
+### Sixth round: overrides wired, client checks, toasts (2026-12-17)
+
+Rescan of the 189 jars (after the merge into integration): 169 link, 9 obsolete, 4 unresolved (library version mismatches), 1 missing
+dependency. `override-never-called`: 162 members in 267 jar/member pairs; `vfield-write-dropped`: 12 members (17 pairs);
+`vfield-read-constant`: 2 (`EntityXPOrb.delayBeforeCanPickup`, no modern per-orb delay; `useVbo`, constant true).
+
+| Member (jars) | Now |
+|---|---|
+| `Entity.getCollisionBox(Entity)` (5) | answers `canCollideWith` on the entity, mob and projectile hosts |
+| `Entity.getPushReaction` (3) | answers `getPistonPushReaction` (mapped by name) |
+| `Entity.getIsInvulnerable` (2) | answers `isInvulnerable` |
+| `Block.getSelectedBoundingBox` (1 block override in the set: chiseled blocks; the others are state wrappers) | drawn as the block's selection outline; picking keeps the shape, as in 1.12 |
+| `GuiToast.add` of a vanilla `SystemToast` / `AdvancementToast` | shown as a modern toast (see below) |
+
+The most used entries left alone, and why: the probe mod's `getID` (10) and `getArmorModel` (8) are other mods' APIs; `getFontRenderer` (6) null
+is the right answer; `canCreatureSpawn` and `isBeaconBase` (6 each) have no per-block hook in NeoForge 1.21.1; `ItemArrow.createArrow` (4) mods'
+arrows are not hosted as `ArrowItem`, so a vanilla bow would not use them (follow-up); `setSwingingArms` (4) is called by legacy AI directly
+(false positive); `canBeLeashedTo` (2) needs the player, which the modern hook does not give.
+
+Toasts: every legacy toast shows as the modern advancement toast (maintainer's choice). A vanilla 1.12 toast whose `draw` the mod did not
+replace is handed to the modern toast manager as a modern toast: `AdvancementToast` as the modern advancement toast; `SystemToast` as a
+modern toast in the advancement frame (yellow title, white subtitle, five seconds after its last update). `setDisplayedText`,
+`addOrUpdate` and `getToast` work on it, a lookup returns the mod's object, and 1.12's private fields (`title`, `subtitle`, `firstDrawTime`,
+`newDisplay`) follow it. The system row of the rebuilt 1.12 `toasts.png` is the advancement frame too, so mods' own toasts that draw
+that row look the same; mods' own toasts keep drawing themselves.
+
+Checked in a client (control scenario, NOPERF; bundle: BetterBuildersWands, Cathedral, Chisel, Patchouli, Platforms, ShetiphianCore,
+later Chisels & Bits):
+- beacon colours: `getBeaconColorMultiplier` of red stained glass from the mod gives ffb02e26; the beam is red through it and mixes over
+  the next glass, as in vanilla;
+- landing particles: `addLandingEffects` of the mod's blocks runs (returns true); falls in survival onto them give the same damage as onto
+  stone, no errors;
+- link confirmation: a legacy `GuiConfirmOpenLink` shows the modern-looking screen with the URL; "No" calls back the parent's
+  `confirmClicked(false, id)` and clears its link (the link was never opened);
+- toasts: a legacy `SystemToast` (text updated after adding) and `AdvancementToast` ("Stone Age") show as modern toasts;
+- selection box: a chiseled block carved to a quarter through the mod's API has the mod's box (`[4,141,16] -> [4.5,141.5,17]`) where the
+  shape matches; the outline drawing itself was not caught in a screenshot.
+Not checked in a client: the entity overrides (unit test only), `runningEffects` (no block in the bundle overrides it).
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla

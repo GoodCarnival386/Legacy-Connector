@@ -160,4 +160,23 @@ public final class Entities1192 {
         if (name != null) e.setCustomName(name);
         if (tag != null) EntityType.updateCustomEntityTag(level, player, e, CustomData.of(tag));
     }
+
+    // ------------------------------------------------------------------ variant tables (static arrays until 1.19.3)
+
+    private static net.minecraft.world.entity.animal.axolotl.Axolotl.Variant[] axolotlById;
+
+    /**
+     * {@code Axolotl.Variant.BY_ID} (forward/1.19.2/mc-fields.tsv): a public array of the variants ordered by id in 1.19.2, a private
+     * {@code IntFunction} since 1.19.3. One array, as the 1.19.2 field was one; a mod that writes into it changes only this copy.
+     */
+    public static net.minecraft.world.entity.animal.axolotl.Axolotl.Variant[] axolotlVariantsById() {
+        var a = axolotlById;
+        if (a == null) {
+            a = java.util.Arrays.stream(net.minecraft.world.entity.animal.axolotl.Axolotl.Variant.values())
+                    .sorted(java.util.Comparator.comparingInt(net.minecraft.world.entity.animal.axolotl.Axolotl.Variant::getId))
+                    .toArray(net.minecraft.world.entity.animal.axolotl.Axolotl.Variant[]::new);
+            axolotlById = a;
+        }
+        return a;
+    }
 }

@@ -8,10 +8,13 @@ import org.joml.Matrix4f;
 public final class ClientCompat {
     private ClientCompat() {}
 
-    /** 1.20.1's renderer ignored the alpha of item tints; wrap only handlers registered by translated code. */
+    /**
+     * 1.20.1's renderer ignored the alpha of item tints; wrap only handlers registered by translated code. A null handler stays null: both
+     * versions store it and answer "no tint" (-1) for the item, where a wrapper around it would throw while the item is drawn.
+     */
     public static void registerItemColor(net.minecraft.client.color.item.ItemColors colors, net.minecraft.client.color.item.ItemColor handler,
                                          net.minecraft.world.level.ItemLike... items) {
-        colors.register((stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
+        colors.register(handler == null ? null : (stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
     }
 
     public static void registerItemColor(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event,

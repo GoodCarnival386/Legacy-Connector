@@ -9,6 +9,10 @@ skipped when the pack already has one of its mods or a mod it cannot run beside 
 
 Some mods crash without a mod their toml only lists as optional because their mixin configs target it (Iris Veil Compat without Veil):
 EXTRA_REQUIRES names those pairs.
+
+Test runs must not touch the desktop. NEEDS_SHADERPACK names mods that only act on one shaderpack and otherwise reach outside the game
+(EuphoriaPatcher copies a download link to the system clipboard when the Complementary pack is missing, with no setting to stop it): such a
+jar is copied only when the game folder (the parent of <game-mods-dir>) has a matching entry in shaderpacks/.
 """
 import json
 import os
@@ -26,6 +30,8 @@ BUILTIN = {"minecraft", "neoforge", "forge", "javafml", "lowcodefml", "mixinextr
 # mod id -> ids that must be present although the toml marks them optional (mixin-only hard dependencies)
 EXTRA_REQUIRES = {"irisveil": {"veil"}}
 # performance mod id -> ids of mods doing the same job that a pack may bring instead (both in one game crash or fight over the same mixins)
+# mod id -> regular expression a file or folder name in the game's shaderpacks/ must match for the mod to be copied
+NEEDS_SHADERPACK = {"euphoria_patcher": re.compile(r"complementary", re.I)}
 CONFLICTS = {"sodium": {"embeddium", "rubidium"}, "iris": {"oculus"}, "entityculling": set(), "modernfix": set()}
 
 
@@ -106,6 +112,19 @@ def select(jar_info, extra_provided=()):
             return list(kept), skipped
 
 
+def shaderpack_ok(provided, game_mods_dir):
+    """-> None when the jar may be copied, else the reason (a mod of NEEDS_SHADERPACK without its shaderpack)."""
+    for mod in sorted(provided):
+        pattern = NEEDS_SHADERPACK.get(mod)
+        if pattern is None:
+            continue
+        packs = os.path.join(os.path.dirname(os.path.abspath(game_mods_dir)), "shaderpacks") if game_mods_dir else None
+        names = os.listdir(packs) if packs and os.path.isdir(packs) else []
+        if not any(pattern.search(n) for n in names):
+            return "%s acts only on a shaderpack matching /%s/, none in shaderpacks/" % (mod, pattern.pattern)
+    return None
+
+
 def main(argv):
     skip_present = "--skip-present" in argv
     argv = [a for a in argv if a != "--skip-present"]
@@ -132,6 +151,11 @@ def main(argv):
             if clash:
                 print("perfmods: skipping %s (the pack has %s)" % (os.path.basename(j), ", ".join(clash)), file=sys.stderr)
                 del info[j]
+    for j in list(info):
+        why = shaderpack_ok(info[j][0], argv[2] if len(argv) > 2 else None)
+        if why:
+            print("perfmods: skipping %s (%s)" % (os.path.basename(j), why), file=sys.stderr)
+            del info[j]
     kept, skipped = select(info, extra)
     for j, missing in skipped.items():
         print("perfmods: skipping %s (needs %s, not present)" % (os.path.basename(j), ", ".join(missing)), file=sys.stderr)
