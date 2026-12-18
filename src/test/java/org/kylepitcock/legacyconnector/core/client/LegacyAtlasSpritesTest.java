@@ -40,7 +40,10 @@ class LegacyAtlasSpritesTest {
 
     @Test
     void aListedSpriteIsReadWhere1192ReadIt() {
-        assertEquals(ResourceLocation.fromNamespaceAndPath("mod", "textures/gui/icons/a.png"),
-                LegacyAtlasSprites.textureFile(ResourceLocation.fromNamespaceAndPath("mod", "gui/icons/a")));
+        // the holder's prefix ("gui") came through as the path of its atlas info location
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mod", "textures/gui/slot.png"),
+                LegacyAtlasSprites.textureFile(ResourceLocation.fromNamespaceAndPath("mod", "slot"), ResourceLocation.fromNamespaceAndPath("mod", "gui")));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mod", "textures/icons/a.png"),
+                LegacyAtlasSprites.textureFile(ResourceLocation.fromNamespaceAndPath("mod", "icons/a"), null));
     }
 }
