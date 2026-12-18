@@ -2015,3 +2015,5 @@ net/minecraft/world/level/storage/loot/ValidationContext	enterElement	(Ljava/lan
 net/minecraft/world/level/storage/loot/LootDataType	parser	()Lcom/google/gson/Gson;	LegacyLootData	parser
 net/minecraft/advancements/Advancement$Builder	getCriteria	()Ljava/util/Map;	AdvancementCompat	builderCriteria
 net/minecraft/world/entity/npc/VillagerTrades$ItemListing	getOffer	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/item/trading/MerchantOffer;	LegacyTradeOffers	getOffer	-
+# 1.20.1 conditions wrote their own JSON; 1.21.1 writes them through the trigger's codec (a mod's resource generator writing advancements)
+net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySerializationContext;)Lcom/google/gson/JsonObject;	CritCompat	conditionsToJson	-

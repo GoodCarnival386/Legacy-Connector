@@ -656,4 +656,49 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         assertEquals("getFireAspect(Lnet/minecraft/world/entity/LivingEntity;)I", methods(a).get(0));
     }
+
+    @Test
+    void injectionsIntoThePutBack1192CommandMethodsAreKept() {
+        // 1.19.2's LocalPlayer.commandSigned/commandUnsigned moved to ClientPacketListener in 1.19.3; LocalPlayerCommands1192Mixin puts them back (E rows)
+        ClassNode n = mixin("m/CommandMixin", "net/minecraft/client/player/LocalPlayer");
+        MethodNode u = new MethodNode(ACC_PRIVATE, "onUnsigned", "(Ljava/lang/String;" + CIR + ")V", null, null);
+        u.instructions.add(new InsnNode(RETURN));
+        n.methods.add(u);
+        AnnotationNode a = injector(u, INJECT, "commandUnsigned(Ljava/lang/String;)Z", "HEAD", null);
+        MethodNode s2 = new MethodNode(ACC_PRIVATE, "onSigned", "(Ljava/lang/String;Lnet/minecraft/network/chat/Component;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        s2.instructions.add(new InsnNode(RETURN));
+        n.methods.add(s2);
+        AnnotationNode b = injector(s2, INJECT, "commandSigned(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertTrue(u.invisibleAnnotations.contains(a), "kept: " + st.repair.notes);
+        assertTrue(s2.invisibleAnnotations.contains(b), "kept: " + st.repair.notes);
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void aHeadCaptureOfARemovedParameterBecomesAnInjectWithTheRebuiltValue() {
+        // a library keeps renderLevel's PoseStack and partial tick through @ModifyVariable at HEAD; 1.21.1's renderLevel has neither parameter
+        ClassNode n = mixin("m/LevelRendererCaptureMixin", "net/minecraft/client/renderer/LevelRenderer");
+        String pose = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        MethodNode ps = handler(n, "keepPose", "(" + pose + ")" + pose);
+        ps.instructions.clear();
+        ps.instructions.add(new VarInsnNode(ALOAD, 1));
+        ps.instructions.add(new InsnNode(ARETURN));
+        injector(ps, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "renderLevel", "HEAD", null);
+        MethodNode pt = handler(n, "keepTick", "(F)F");
+        pt.instructions.clear();
+        pt.instructions.add(new VarInsnNode(FLOAD, 1));
+        pt.instructions.add(new InsnNode(FRETURN));
+        injector(pt, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "renderLevel", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertTrue(ps.invisibleAnnotations == null || ps.invisibleAnnotations.isEmpty(), "the @ModifyVariable left the handler");
+        MethodNode wp = find(n, "keepPose$mcc1201head");
+        MethodNode wt = find(n, "keepTick$mcc1201head");
+        assertTrue(wp != null && wt != null, "wrappers added: " + st.repair.notes);
+        assertEquals("(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;" + CI + ")V", wt.desc);
+        AnnotationNode inject = wt.invisibleAnnotations.get(0);
+        assertEquals("Lorg/spongepowered/asm/mixin/injection/Inject;", inject.desc);
+        assertTrue(String.valueOf(methods(inject).get(0)).startsWith("renderLevel(Lnet/minecraft/client/DeltaTracker;"), String.valueOf(methods(inject)));
+    }
 }

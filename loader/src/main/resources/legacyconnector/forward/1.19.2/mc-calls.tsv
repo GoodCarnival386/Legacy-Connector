@@ -209,6 +209,7 @@ net/minecraft/client/resources/language/LanguageInfo	getRegion	()Ljava/lang/Stri
 net/minecraft/server/packs/PackType	$get$bridgeType	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	bridgeType	-
 net/minecraft/WorldVersion	getPackVersion	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	packVersion	-
 net/minecraft/WorldVersion	getReleaseTarget	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	releaseTarget	-
+net/minecraft/WorldVersion	getWorldVersion	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192	worldVersion	-
 net/minecraft/client/Minecraft	getGame	()Lorg/kylepitcock/legacyconnector/v1_19_2/client/Game1192;	org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	of	-
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).

@@ -145,6 +145,11 @@ public final class InjectionRepair {
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
             if (injectors.isEmpty()) continue;
+            if (headCaptures(node, handler, injectors, hosts, idx, hints, counts)) {
+                changed = true;
+                injectors = injectorAnnotations(handler);
+                if (injectors.isEmpty()) continue;
+            }
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
         }
         return changed;
@@ -267,6 +272,81 @@ public final class InjectionRepair {
         }
         if (!dead.isEmpty() && !hasMixinAnnotation(handler) && !referenced(node, handler)) node.methods.remove(handler);
         return changed || trimmed;
+    }
+
+    // ---- a @ModifyVariable that only reads a parameter 1.21.1 removed ---------------------------------------------------------------
+
+    /**
+     * A {@code @ModifyVariable} at {@code HEAD} that selects a parameter implicitly (by type; no index, ordinal or name) of a method whose parameters 1.21.1
+     * changed ({@code M} row), where the old signature had exactly one parameter of the handler's type and the new one has none: libraries keep the
+     * render pose and partial tick of {@code LevelRenderer.renderLevel} that way. Mixin would fail the whole class ("implicit variable modifier
+     * injection failed"). The injection becomes an {@code @Inject} at the head of the new method whose added handler calls the mod's handler with the
+     * old parameter rebuilt by the row; what the handler answers replaces nothing (the variable is gone), which the report notes.
+     */
+    static boolean headCaptures(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
+            Map<AnnotationNode, List<String>> hints, Counts counts) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        Type ret = Type.getReturnType(handler.desc);
+        if (ha.length != 1 || !ha[0].equals(ret)) return false;
+        boolean changed = false;
+        for (AnnotationNode a : injectors) {
+            if (!MODIFY_VARIABLE.equals(a.desc) || has(a, "index") || has(a, "ordinal") || has(a, "name")) continue;
+            List<Object> methods = stringList(a, "method");
+            AnnotationNode at = singleAt(a);
+            if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel) || at == null || !"HEAD".equals(string(at, "value"))) continue;
+            Matcher m = SELECTOR.matcher(sel);
+            if (!m.matches()) continue;
+            List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+            List<String> hs = hints.getOrDefault(a, List.of());
+            for (String owner : owners) {
+                List<String> supers = idx.allSupers(owner);
+                String old = m.group(3) != null ? m.group(3) : !hs.isEmpty() && hs.get(0) != null ? hs.get(0) : TargetRemap.uniqueOldDescriptor(owner, m.group(2), List.of(), supers);
+                TargetRemap.Entry e = old == null ? null : TargetRemap.method(owner, m.group(2), old, supers);
+                if (e == null || e.valueAdapted() || e.returnConverted()) continue;
+                HostIndex.Lookup lk = idx.methods(owner, TargetRemap.renamed(owner, m.group(2), supers));
+                if (lk.gone() || !lk.declared().contains(e.newDesc())) continue;
+                Type[] oldArgs = Type.getArgumentTypes(old);
+                int p = -1, count = 0;
+                for (int i = 0; i < oldArgs.length; i++) if (oldArgs[i].equals(ret)) { p = i; count++; }
+                boolean stillThere = false;
+                for (Type t : Type.getArgumentTypes(e.newDesc())) if (t.equals(ret)) stillThere = true;
+                if (count != 1 || stillThere) continue;
+                MethodNode w = TargetRemap.headCaptureWrapper(node, handler, e, p);
+                if (w == null) continue;
+                AnnotationNode inject = new AnnotationNode(INJECT);
+                String prefix = m.group(1) == null ? "" : m.group(1);
+                inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(prefix + TargetRemap.renamed(owner, m.group(2), supers) + e.newDesc())),
+                        "at", new ArrayList<>(List.of(atHead()))));
+                Object require = value(a, "require");
+                if (require != null) inject.values.addAll(List.of("require", require));
+                boolean visible = handler.visibleAnnotations != null && handler.visibleAnnotations.contains(a);
+                if (visible) {
+                    handler.visibleAnnotations.remove(a);
+                    w.visibleAnnotations = new ArrayList<>(List.of(inject));
+                } else {
+                    handler.invisibleAnnotations.remove(a);
+                    w.invisibleAnnotations = new ArrayList<>(List.of(inject));
+                }
+                counts.repaired++;
+                counts.notes.add("Mixin " + node.name + "." + handler.name + ": @ModifyVariable at the head of " + sel + " read parameter " + p + " ("
+                        + ret.getClassName() + "), which 1.21.1 removed; it runs at the head of " + e.newDesc() + " with the value rebuilt for it, and its answer replaces nothing");
+                changed = true;
+                break;
+            }
+        }
+        return changed;
+    }
+
+    private static AnnotationNode atHead() {
+        AnnotationNode at = new AnnotationNode(AT);
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        return at;
+    }
+
+    private static Object value(AnnotationNode a, String key) {
+        if (a.values == null) return null;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) return a.values.get(i + 1);
+        return null;
     }
 
     // ---- S rows: a @ModifyArg whose method and call both moved -----------------------------------------------------------------

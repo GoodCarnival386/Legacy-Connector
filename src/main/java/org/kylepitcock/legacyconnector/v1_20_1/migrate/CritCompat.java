@@ -64,6 +64,23 @@ public final class CritCompat {
         return encode(ContextAwarePredicate.CODEC, predicate);
     }
 
+    /**
+     * {@code CriterionTriggerInstance.serializeToJson(context)}: the condition's JSON object (what an advancement file holds under "conditions").
+     * 1.21.1 conditions have no JSON method: a legacy one keeps its own, any other is written by its trigger's codec (the trigger found as for
+     * {@code new Criterion(instance)}). An empty object when the trigger is unknown or the codec refuses.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.google.gson.JsonObject conditionsToJson(net.minecraft.advancements.CriterionTriggerInstance instance, LegacySerializationContext context) {
+        if (instance instanceof LegacyCriterionInstance legacy) return legacy.serializeToJson(context);
+        net.minecraft.resources.ResourceLocation id = Round6Compat.criterionId(instance);
+        net.minecraft.advancements.CriterionTrigger trigger = id == null ? null
+                : org.kylepitcock.legacyconnector.core.host.HostRegistries.get(net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES, id);
+        JsonElement json = trigger == null ? null : encode((Codec) trigger.codec(), instance);
+        if (json != null && json.isJsonObject()) return json.getAsJsonObject();
+        LOG.warn("Cannot write advancement condition {} as JSON (trigger {})", instance, id);
+        return new com.google.gson.JsonObject();
+    }
+
     // ---- ContextAwarePredicate
 
     public static ContextAwarePredicate anyPlayer() {
