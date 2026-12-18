@@ -485,6 +485,30 @@ not a registration under another mod's name, so no corpus mod is known to overri
 ArchitectureCraft (the scan's candidates) start and run the block self test (2126 placed, 2104 still there, 6 with problems), with no
 override among them. Quark's slime under `minecraft:slime` still falls under the vanilla-name rule. The only failure was Twilight Delight,
 whose dependency (Farmer's Delight) was left out of the group. Not tested in a game client.
+## Fifteenth round: overrides on the other registries
+
+Forge 1.12.2's GameData built only the villager-profession registry with `disableOverrides()`. Every other registry, mods' own included,
+let a later registration under a taken name replace the entry. Round fourteen did blocks and items; now the rule is generic in
+`Registries1122.Reg`:
+- Both objects must be of the registry's type. A `minecraft:` name keeps the vanilla rule. The professions refuse an override as before,
+  with the "registered twice" warning. So does a mod's registry built with `RegistryBuilder.disableOverrides()`, which the shim lacked.
+- **Recipes**, biomes, enchantments, sounds, data serializers, potion types and mods' own registries: the replacement is registered as
+  usual, and the first object is no longer in the registry. Recipe generation already skips recipes the registry no longer holds, so only
+  the replacement becomes a data pack recipe. One info line per override.
+- **Potions** (`Effects1122.adoptOverride`): the modern effect made for the first potion runs the replacement (`LegacyEffect.rebind`,
+  which also re-reads whether it handles its own attributes). No second effect is registered. Category, colour and attribute modifiers
+  stay the first potion's, with a warning when they differ.
+- **Entities** (`Hosts1122.adoptOverride`): the modern entity type made for the first entry now creates the replacement's class, when both
+  have the same host kind (entity, mob, monster, projectile). Otherwise the type keeps creating the first class and a warning says so;
+  the registry and legacy lookups still answer the replacement.
+
+Tests: `RegistryOverride1122Test` now has 10 tests (recipe, potion, entity with matching and mismatched kinds, a mod's own registry with
+and without `disableOverrides`).
+
+Server check: Galacticraft, Embers, Soot, Mystical Mechanics and Mystical Gears. The four duplicate recipe names that used to keep the
+first recipe now take the later one, as in 1.12: Galacticraft's three full oxygen tanks and Mystical Gears' aluminium gear. The block
+self test ran (718 placed, 701 still there, 20 with problems). The run had no block, item, potion or entity overrides. Not tested in a
+game client.
 
 ## Template and PlacementSettings
 
