@@ -353,6 +353,7 @@
   "client": [
     "ButtonToolTip1192Mixin",
     "AbstractWidgetLegacyTooltipMixin",
+    "SpriteLoaderForgeLoader1201Mixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",

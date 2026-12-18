@@ -537,6 +537,10 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
 
 - New generic in-place rule `=args` in `mc-calls.tsv` (spills the old arguments to fresh locals and builds the new ones, with optional static helpers `Class.method@a+b`): `ArmorItem(ArmorMaterial, Type, Properties)` (holder + durability from the material), `ShapedRecipe`/`ShapelessRecipe`
   without the id (pattern object), `FlowerBlock(MobEffect, int, ...)`, `LootItemConditionalFunction(LootItemCondition[])`, `TemptGoal`, `FollowOwnerGoal`; `=swappop` drops the second to last argument (`CustomRecipe(id, category)`).
+- Widgets: 1.20.1's `AbstractWidget.render` called the private `updateTooltip()` every frame, and mods widen and override it for dynamic tooltips. 1.21.1
+  has no such method; an override marks its class `LegacyTooltipUpdater` (`mc-bridges.tsv` `mark:` row), `AbstractWidgetLegacyTooltipMixin` calls it at the
+  end of the final 1.21.1 `render` of a visible widget, and `super.updateTooltip()` goes to `Members1201ClientCompat.updateTooltip` (1.20.1's own). A
+  private mod method is never bridged (it overrode nothing in 1.20.1).
 - Stand-ins (classes renamed to facades): `ArmorMaterial` (interface, built into a 1.21.1 `ArmorMaterial` holder and cached by `ArmorCompat`), `ArmorMaterials` (wraps the vanilla ones), `MobType` (answered from entity type tags), `LootDataManager` (`MinecraftServer.getLootData()` over the reloadable registries).
 - `Tier` implementations get `getIncorrectBlocksForDrops()` from their `getLevel()` (bridge). `BlockSource` (a record now) calls go to helpers. 33 class renames (`ChunkStatus`, options screens, `BlockPathTypes` to `PathType`, `GlassBlock` to `TransparentBlock`, `FrameType`, `BootstapContext`...),
   `SpawnPlacements.Type` constants, `RenderSystem.getModelViewStack()` (a `PoseStack` mirroring onto the JOML stack), `Registry.register` after the registries froze (custom stats and similar entries in common setup, the registry is opened for that one entry), `CriteriaTriggers.register`,
