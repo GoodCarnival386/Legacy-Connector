@@ -89,5 +89,28 @@ Not verified in a client yet: every row. Rows 1-2 are confirmed from resources/b
 - **Batch 3, row 3: `GL_POINTS` / `glPointSize`** (1.7.10 shim, inherited by 1.12.2/1.6.4 and older): screen-facing squares of the point
   size in window pixels (`LegacyVertices.Points`). Checked in hidden clients with scripted draws, world (4 px and 16 px measured exactly)
   and GUI at scale 2 (6 px, and 1.3 px drawn 1 px wide as GL rounds it); same with the perf mods. Not checked with JER's graph itself.
-  Seen on the way: scripted legacy world draws did not show in a client with the 1.12.2 test mods loaded (state left by the mods:
-  fog and lighting on); the mods' own rendering drew. Not followed up.
+  (Probe scripts: GL11 constants do not resolve through the shim class in the script engine (`GL11.GL_QUADS` is undefined, so 0 =
+  points); write the numbers.)
+- **1.12.2 GLSL mods checked in a client** (hidden, no perf mods): The Betweenlands 3.9.6, all 12 post-processing programs link and run,
+  the night sky shows its shader starfield (gone with `useShader` off); the "uniform does not exist" degraded lines for `s_diffuse`,
+  `u_oneTexel`, `u_msTime` are its base class asking every program for them (not declared there, -1 on real GL too). Thaumic
+  Augmentation 2.0.8: emptiness sky program draws (its background colour and star layers); ender/fracture/mirror programs link, not seen
+  in use. Not checked: Blood Magic beam (needs a ritual), Embers, PortalGun, MistyWorld fog.
+- **1.12.2 GLSL census**: all 58 shader pairs shipped in the 1.12.2 corpus jars, compiled and linked through `LegacyPrograms` in a
+  running client (`LegacyPrograms.census`): 55 ok. The 3 failures are broken in the mods' own sources and fail on real GL too:
+  Twilight Forest `projection.frag` (unfinished Shadertoy port, `iTime`/`iChannel0`), Wizardry `rawColor`/`sparkle` (`gl_Tex[0]`).
+  Audit rows closed on inspection: `glFogf`/`glFogi` start/end/density/mode are emulated (only `glFog(pname, FloatBuffer)` for
+  non-colour values is not, unused by the scanned mods); stencil passes through. `glLineStipple`: LibrarianLib uses it only for its
+  debug bounding boxes, left as is.
+- **1.7.10 / 1.7.2 / 1.11.2 GLSL census** (local corpus, 82 pairs from 13 jars, driver compile in a client): every mod program links
+  (Blood Magic beam, Botania, Fisk's Superheroes force field/vibration/FiskTag, JourneyMap, PureScale, Draconic Evolution reactor and
+  explosion, TerraFirmaCraft blurPhosphor, More Avaritia cosmic). The 12 failures are OptiFine shaderpack files bundled in jars
+  (EuphoriaPatches error-shader gbuffers, `#version 130` with `uniform sampler2D texture`, which the translator's `texture2D` ->
+  `texture` rewrite collides with; no mod program found doing that, GlslTranslator is the 1.16.5 render lane's file now). In a 1.7.10
+  client Fisk's two startup programs link; the rest are made in play (suits, rituals) and were not triggered.
+- **Iris** (perf mods, shaderpack: the EuphoriaPatches error-shader fallback, the only one on hand): legacy immediate-mode quads, world
+  points (4/16 px) and GUI points draw; legacy post chains (`sunscorned`, `desaturate`) apply over the pack. The Betweenlands starfield
+  does not show under the pack (its world shader reports active); inconclusive with a pack that replaces the sky; needs a real pack
+  (Complementary/BSL: download needs the user's OK). Tooling: `perfmods_filter.py` now drops Colorwheel without Flywheel (its hooks
+  broke every shaderpack load). Seen, not this lane: with the perf mods a cross-dimension `/tp` threw
+  `ConcurrentModificationException: Async entity unload` (C2ME threading fix in `ChunkMap.removeEntity`).
