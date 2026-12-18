@@ -126,6 +126,7 @@
     "BlockEntityNullStateMixin",
     "BaseRailWaterlogged1165Mixin",
     "CommonModLoaderSubscribers1201Mixin",
+    "ReloadableServerRegistriesLegacyLoot1201Mixin",
     "BlockEntityTypeExtraBlocksMixin",
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",
