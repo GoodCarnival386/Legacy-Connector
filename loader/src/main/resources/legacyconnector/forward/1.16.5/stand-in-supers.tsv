@@ -156,4 +156,7 @@ org/kylepitcock/legacyconnector/v1_16_5/permission/context/PlayerContext	org/kyl
 org/kylepitcock/legacyconnector/v1_16_5/permission/context/TargetContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/PlayerContext
 org/kylepitcock/legacyconnector/v1_16_5/permission/context/WorldContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/Context
 org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	net/minecraft/client/gui/components/AbstractSliderButton
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	net/minecraft/client/gui/components/Button
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ScorgeContextModule1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	java/lang/Object

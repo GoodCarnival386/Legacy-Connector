@@ -292,6 +292,21 @@ public final class Tags1171 {
         return builder.of(tag.getValues().toArray(new net.minecraft.world.item.Item[0]));
     }
 
+    /**
+     * 1.16/1.17's eight-part {@code ItemPredicate} constructor (a tag and an item where 1.20.1 had a tag key and an item set): the 1.21.1 predicate of the
+     * same parts. A tag of no name matches its values. Called by the constructor of the generated {@code $LegacyItemPredicate} a mod's subclass extends.
+     */
+    public static net.minecraft.advancements.critereon.ItemPredicate newItemPredicate(Tag1171<net.minecraft.world.item.Item> tag, net.minecraft.world.item.Item item,
+            net.minecraft.advancements.critereon.MinMaxBounds.Ints count, net.minecraft.advancements.critereon.MinMaxBounds.Ints durability,
+            net.minecraft.advancements.critereon.EnchantmentPredicate[] enchantments, net.minecraft.advancements.critereon.EnchantmentPredicate[] storedEnchantments,
+            net.minecraft.world.item.alchemy.Potion potion, net.minecraft.advancements.critereon.NbtPredicate nbt) {
+        TagKey<net.minecraft.world.item.Item> k = tag == null ? null : key(tag, Registries.ITEM);
+        java.util.Set<net.minecraft.world.item.Item> items = new java.util.LinkedHashSet<>();
+        if (tag != null && k == null) items.addAll(tag.getValues());
+        if (item != null) items.add(item);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.PredicateCompat.newItemPredicate(k, items, count, durability, enchantments, storedEnchantments, potion, nbt);
+    }
+
     public static Ingredient ingredientOf(Tag1171<net.minecraft.world.item.Item> tag) {
         TagKey<net.minecraft.world.item.Item> k = key(tag, Registries.ITEM);
         if (k != null) return Ingredient.of(k);

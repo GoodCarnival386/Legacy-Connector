@@ -48,6 +48,8 @@ public final class ReflectiveFields1201 {
         }
         // 1.16-1.18's PoiType.TYPE_BY_STATE (BlockState -> PoiType): a live view of 1.21.1's state map in PoiTypes
         if ("TYPE_BY_STATE".equals(name) && cls == net.minecraft.world.entity.ai.village.poi.PoiType.class) return PoiStates1201.VIEW;
+        // ModelBakery.unbakedCache (1.20.1 and older): it held the block state variants too, now in topLevelModels
+        if ("unbakedCache".equals(name) && instance instanceof net.minecraft.client.resources.model.ModelBakery bakery) return ModelLocationCompat.unbakedView(bakery);
         // loot fields that were arrays in 1.20.1 and are lists now: the array form the direct field reads already get (mc-calls.tsv rows)
         if (instance instanceof net.minecraft.world.level.storage.loot.LootPool pool) {
             if ("entries".equals(name)) return Round6Compat.poolEntries(pool);

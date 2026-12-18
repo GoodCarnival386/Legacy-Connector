@@ -133,3 +133,8 @@ net/minecraft/client/renderer/entity/layers/StrayClothingLayer	org/kylepitcock/l
 net/minecraft/client/resources/model/WeightedBakedModel$WeightedModel	net/minecraft/util/random/WeightedEntry$Wrapper	hand
 # link gaps batch 4 (tooling lane, 2026-12-18): the title packet's action (1.17 split the packet)
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket$Type	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	hand
+# 1.16 option widgets (1.19 dropped them with the option family): SliderButton1165, OptionButton1165
+net/minecraft/client/gui/components/SliderButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	hand
+net/minecraft/client/gui/components/OptionButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	hand
+net/minecraft/world/level/levelgen/synth/SurfaceNoise	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	hand
+net/minecraft/world/level/levelgen/Decoratable	net/minecraft/world/level/levelgen/feature/Decoratable	hand

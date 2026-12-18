@@ -58,6 +58,23 @@ public final class WorldgenData1165 {
         return vanilla().lookupOrThrow(Registries.TEMPLATE_POOL).getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, id)).value();
     }
 
+    /** 1.16's {@code Pools.bootstrap()} (mods call it to load the vanilla pools first): the game's empty pool, which is what it returned. */
+    public static StructureTemplatePool poolsBootstrap() {
+        return vanilla().lookupOrThrow(Registries.TEMPLATE_POOL).getOrThrow(net.minecraft.data.worldgen.Pools.EMPTY).value();
+    }
+
+    /**
+     * 1.16's {@code pool.templates = list}: 1.16 mods copy a pool's list, add their pieces and put the copy back; since 1.19 the pool keeps one final
+     * list, so the copy's contents become its contents.
+     */
+    public static void setPoolTemplates(StructureTemplatePool pool, List<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement> templates) {
+        List<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement> own = org.kylepitcock.legacyconnector.v1_18_2.migrate.Misc1182.poolTemplates(pool);
+        if (own == templates) return;
+        List<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement> copy = new java.util.ArrayList<>(templates);
+        own.clear();
+        own.addAll(copy);
+    }
+
     public static StructureTemplatePool plainsStart() {
         return villageStart("plains");
     }

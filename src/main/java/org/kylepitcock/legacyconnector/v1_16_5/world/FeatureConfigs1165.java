@@ -105,6 +105,40 @@ public final class FeatureConfigs1165 {
         };
     }
 
+    /** 1.16's {@code oreConfig.state}: the block of its one target (1.17 made the target and the state a list of pairs). */
+    public static net.minecraft.world.level.block.state.BlockState oreState(net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration ore) {
+        return ore.targetStates.isEmpty() ? Blocks.AIR.defaultBlockState() : ore.targetStates.get(0).state;
+    }
+
+    /** 1.16's {@code oreConfig.target}: the rule of its one target. */
+    public static net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest oreTarget(
+            net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration ore) {
+        return ore.targetStates.isEmpty() ? net.minecraft.world.level.levelgen.structure.templatesystem.AlwaysTrueTest.INSTANCE : ore.targetStates.get(0).target;
+    }
+
+    /**
+     * 1.16/1.17's {@code new SimpleRandomFeatureConfiguration(List<Supplier<ConfiguredFeature>>)}: one of the features at the position, each as a placed
+     * feature without placement of its own (1.18 made the list placed features).
+     */
+    public static net.minecraft.world.level.levelgen.feature.configurations.SimpleRandomFeatureConfiguration simpleRandom(java.util.List<?> features) {
+        java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.placement.PlacedFeature>> placed = new java.util.ArrayList<>();
+        for (Object o : features) {
+            Object f = o instanceof java.util.function.Supplier<?> s ? s.get() : o;
+            if (f instanceof net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> c) {
+                placed.add(net.minecraft.core.Holder.direct(new net.minecraft.world.level.levelgen.placement.PlacedFeature(net.minecraft.core.Holder.direct(c), java.util.List.of())));
+            }
+        }
+        return new net.minecraft.world.level.levelgen.feature.configurations.SimpleRandomFeatureConfiguration(HolderSet.direct(placed));
+    }
+
+    /** 1.16/1.17's {@code config.features}: suppliers of the configured features. */
+    public static java.util.List<java.util.function.Supplier<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>> simpleRandomFeatures(
+            net.minecraft.world.level.levelgen.feature.configurations.SimpleRandomFeatureConfiguration config) {
+        java.util.List<java.util.function.Supplier<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>> out = new java.util.ArrayList<>();
+        config.features.forEach(h -> out.add(() -> h.value().feature().value()));
+        return out;
+    }
+
     private static RandomPatchConfiguration1171.GrassConfigurationBuilder grass(BlockStateProvider provider) {
         return new RandomPatchConfiguration1171.GrassConfigurationBuilder(provider, SimpleBlockPlacer1171.INSTANCE);
     }

@@ -197,3 +197,6 @@ net/minecraftforge/event/world/StructureSpawnListGatherEvent	org/kylepitcock/leg
 net/minecraftforge/client/EffectRenderer	org/kylepitcock/legacyconnector/v1_18_2/client/EffectRenderer1182	hand
 # mc1165-tooling: Forge 36-40's unchecked registry entry base, like ForgeRegistryEntry itself (RegistryEntry1182Pass adds the entry methods)
 net/minecraftforge/registries/ForgeRegistryEntry$UncheckedRegistryEntry	java/lang/Object	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel	net/minecraftforge/client/model/SeparateTransformsModel	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel$BakedModel	net/minecraftforge/client/model/SeparateTransformsModel$Baked	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel$Loader	net/minecraftforge/client/model/SeparateTransformsModel$Loader	hand
