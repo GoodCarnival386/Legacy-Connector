@@ -197,6 +197,11 @@ public final class JavaCompatRedirects {
         staticToStatic("joptsimple/internal/Strings", "join", "(Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;", COMPAT + "LibraryCompat", "joinStrings");
         // Netty 4.1: ChannelPromiseAggregator.add(ChannelPromise...) is inherited from PromiseAggregator.add(Promise...) and returns that type.
         virtualToStatic("io/netty/channel/ChannelPromiseAggregator", "add", "([Lio/netty/channel/ChannelPromise;)Lio/netty/channel/ChannelPromiseAggregator;", COMPAT + "LibraryCompat");
+        // Netty 4.1: ByteBuf.forEachByte/forEachByteDesc take the ByteProcessor that 4.0's ByteBufProcessor now extends (Minecraft 1.7.10 to 1.11 shipped 4.0).
+        for (String name : new String[] {"forEachByte", "forEachByteDesc"}) {
+            virtualToStatic("io/netty/buffer/ByteBuf", name, "(Lio/netty/buffer/ByteBufProcessor;)I", COMPAT + "LibraryCompat");
+            virtualToStatic("io/netty/buffer/ByteBuf", name, "(IILio/netty/buffer/ByteBufProcessor;)I", COMPAT + "LibraryCompat");
+        }
         // LWJGL 2 -> 3: typed-buffer overloads got explicit suffixes (glUniform1(int, FloatBuffer) -> glUniform1fv).
         String gl20 = "org/lwjgl/opengl/GL20";
         staticToStatic(gl20, "glGetShader", "(IILjava/nio/IntBuffer;)V", COMPAT + "GlCompat", "glGetShaderiv");
