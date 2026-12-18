@@ -400,7 +400,7 @@ public final class RecipeCompat {
         if (reentered(serializer, buf, false)) return (Recipe) RecipeSerializerCompat.readNetwork(superCodec(serializer, net.minecraft.network.codec.StreamCodec.class, "fromNetwork"), buf);
         var m = legacy(serializer, "fromNetwork", net.minecraft.resources.ResourceLocation.class, net.minecraft.network.FriendlyByteBuf.class);
         if (m != null) return (Recipe) inLegacyCall(serializer, buf, () -> invoke(m, serializer, id, buf));
-        Recipe vanilla = VanillaWire.read(serializer, buf);
+        Recipe vanilla = VanillaWire.read(serializer, buf, callerWithCategory());
         if (vanilla != null) return vanilla;
         return (Recipe) serializer.streamCodec().decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
     }
@@ -416,7 +416,7 @@ public final class RecipeCompat {
             inLegacyCall(serializer, buf, () -> invoke(m, serializer, buf, recipe));
             return;
         }
-        if (VanillaWire.write(serializer, buf, recipe)) return;
+        if (VanillaWire.write(serializer, buf, recipe, callerWithCategory())) return;
         serializer.streamCodec().encode((net.minecraft.network.RegistryFriendlyByteBuf) buf, recipe);
     }
 
@@ -427,21 +427,21 @@ public final class RecipeCompat {
      * packet misaligns and the client cannot join. Both directions of a delegating mod use this layout, so they stay symmetric too.
      */
     static final class VanillaWire {
-        static boolean write(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, net.minecraft.network.FriendlyByteBuf buf, Recipe<?> recipe) {
+        static boolean write(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, net.minecraft.network.FriendlyByteBuf buf, Recipe<?> recipe, boolean v1193) {
             var registries = registries(buf);
             if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SHAPED_RECIPE && recipe instanceof net.minecraft.world.item.crafting.ShapedRecipe r) {
                 buf.writeVarInt(r.getWidth());
                 buf.writeVarInt(r.getHeight());
                 buf.writeUtf(r.getGroup());
-                buf.writeEnum(r.category());
+                if (v1193) buf.writeEnum(r.category());
                 for (net.minecraft.world.item.crafting.Ingredient i : r.getIngredients()) MiscCompat.ingredientToNetwork(i, buf);
                 MiscCompat.writeItem(buf, r.getResultItem(registries));
-                buf.writeBoolean(r.showNotification());
+                if (v1193) buf.writeBoolean(r.showNotification());
                 return true;
             }
             if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SHAPELESS_RECIPE && recipe instanceof net.minecraft.world.item.crafting.ShapelessRecipe r) {
                 buf.writeUtf(r.getGroup());
-                buf.writeEnum(r.category());
+                if (v1193) buf.writeEnum(r.category());
                 buf.writeVarInt(r.getIngredients().size());
                 for (net.minecraft.world.item.crafting.Ingredient i : r.getIngredients()) MiscCompat.ingredientToNetwork(i, buf);
                 MiscCompat.writeItem(buf, r.getResultItem(registries));
@@ -449,7 +449,7 @@ public final class RecipeCompat {
             }
             if (cooking(serializer) && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe r) {
                 buf.writeUtf(r.getGroup());
-                buf.writeEnum(r.category());
+                if (v1193) buf.writeEnum(r.category());
                 MiscCompat.ingredientToNetwork(r.getIngredients().get(0), buf);
                 MiscCompat.writeItem(buf, r.getResultItem(registries));
                 buf.writeFloat(r.getExperience());
@@ -459,23 +459,23 @@ public final class RecipeCompat {
             return false;
         }
 
-        static Recipe<?> read(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, net.minecraft.network.FriendlyByteBuf buf) {
+        static Recipe<?> read(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, net.minecraft.network.FriendlyByteBuf buf, boolean v1193) {
             if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SHAPED_RECIPE) {
                 int width = buf.readVarInt();
                 int height = buf.readVarInt();
                 String group = buf.readUtf();
-                var category = buf.readEnum(net.minecraft.world.item.crafting.CraftingBookCategory.class);
+                var category = v1193 ? buf.readEnum(net.minecraft.world.item.crafting.CraftingBookCategory.class) : net.minecraft.world.item.crafting.CraftingBookCategory.MISC;
                 net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients =
                         net.minecraft.core.NonNullList.withSize(width * height, net.minecraft.world.item.crafting.Ingredient.EMPTY);
                 for (int i = 0; i < ingredients.size(); i++) ingredients.set(i, MiscCompat.ingredientFromNetwork(buf));
                 ItemStack result = MiscCompat.readItem(buf);
-                boolean notify = buf.readBoolean();
+                boolean notify = !v1193 || buf.readBoolean();
                 return new net.minecraft.world.item.crafting.ShapedRecipe(group, category,
                         new net.minecraft.world.item.crafting.ShapedRecipePattern(width, height, ingredients, Optional.empty()), result, notify);
             }
             if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SHAPELESS_RECIPE) {
                 String group = buf.readUtf();
-                var category = buf.readEnum(net.minecraft.world.item.crafting.CraftingBookCategory.class);
+                var category = v1193 ? buf.readEnum(net.minecraft.world.item.crafting.CraftingBookCategory.class) : net.minecraft.world.item.crafting.CraftingBookCategory.MISC;
                 int n = buf.readVarInt();
                 net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients =
                         net.minecraft.core.NonNullList.withSize(n, net.minecraft.world.item.crafting.Ingredient.EMPTY);
@@ -485,7 +485,7 @@ public final class RecipeCompat {
             }
             if (cooking(serializer)) {
                 String group = buf.readUtf();
-                var category = buf.readEnum(net.minecraft.world.item.crafting.CookingBookCategory.class);
+                var category = v1193 ? buf.readEnum(net.minecraft.world.item.crafting.CookingBookCategory.class) : net.minecraft.world.item.crafting.CookingBookCategory.MISC;
                 var ingredient = MiscCompat.ingredientFromNetwork(buf);
                 ItemStack result = MiscCompat.readItem(buf);
                 float xp = buf.readFloat();
@@ -755,6 +755,17 @@ public final class RecipeCompat {
      */
     static boolean cookingWithCategory(Object serializer) {
         return cookingWithCategory(org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(serializer.getClass()));
+    }
+
+    /**
+     * The layout of the vanilla shaped, shapeless and cooking forms ({@link VanillaWire}) for the mod calling now: its version's own. A 1.16.5-1.19.2 mod
+     * that writes one side by hand (group, ingredients, result: no category, no notification flag) and delegates the other read 1.20.1's layout back and
+     * misaligned (a shapeless serializer, pack client run 36). The nearest frame of a translated jar decides; none (the layer's own calls) is 1.20.1's.
+     */
+    static boolean callerWithCategory() {
+        Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(st -> st.map(StackWalker.StackFrame::getDeclaringClass)
+                .filter(org.kylepitcock.legacyconnector.util.LegacyCallers::fromTranslatedJar).findFirst().orElse(null));
+        return caller == null || cookingWithCategory(org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(caller));
     }
 
     static boolean cookingWithCategory(String source) {
