@@ -145,3 +145,6 @@ net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyc
 net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand
 # rendering round 10 blaze3d (vertex): 1.16's IVertexConsumer (Mojang BufferVertexConsumer), the element-by-element vertex writer 1.21 dropped
 com/mojang/blaze3d/vertex/BufferVertexConsumer	org/kylepitcock/legacyconnector/v1_16_5/migrate/BufferVertexConsumer1165	hand
+# rendering round 10 blaze3d (GL state): 1.16 GlStateManager.TexGen and FogState (GlFixed1165)
+com/mojang/blaze3d/platform/GlStateManager$TexGen	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165	hand
+com/mojang/blaze3d/platform/GlStateManager$FogState	org/kylepitcock/legacyconnector/v1_16_5/migrate/FogState1165	hand
