@@ -121,6 +121,11 @@ final class JsCoremods1201 {
                   var want = args[args.length - 1].getInternalName();
                   if (want === 'java/lang/Object') continue;
                   var stored = lcStored(insns, before, n['var']);
+                  // a subclass of the type the hook takes is that type (ClientLevel for Level); the slot-type guard's table lists them
+                  var subs = typeof lcSubtypeTable !== 'undefined' ? lcSubtypeTable[want] : null;
+                  var fits = stored.length > 0 && subs != null;
+                  for (var s = 0; fits && s < stored.length; s++) if (subs.indexOf(stored[s]) < 0) fits = false;
+                  if (fits) continue;
                   if (stored.length > 0 && stored.indexOf(want) < 0) return 'local slot ' + n['var'] + ' holds ' + stored.join('/') + ' here, the patch passes it as ' + want;
                 }
                 return null;
