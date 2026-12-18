@@ -111,3 +111,5 @@ net/minecraft/network/protocol/game/ClientboundPlayerPositionPacket$RelativeArgu
 net/minecraft/world/level/block/state/predicate/BlockMaterialPredicate	org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockMaterialPredicate1192	hand
 # mc1165-tooling: 1.20 renamed the per-layer light engine (LevelLightEngine.blockEngine/skyEngine, checkBlock; the layer AT opens the two fields)
 net/minecraft/world/level/lighting/LayerLightEngine	net/minecraft/world/level/lighting/LightEngine	gen
+# 1.19.3 dropped DripParticle.WaterFallProvider (a static createWaterFallParticle is left): a stand-in provider calls it
+net/minecraft/client/particle/DripParticle$WaterFallProvider	org/kylepitcock/legacyconnector/v1_19_2/migrate/WaterFallProvider1192	hand

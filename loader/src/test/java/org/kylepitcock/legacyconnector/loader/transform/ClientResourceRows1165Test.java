@@ -175,4 +175,26 @@ class ClientResourceRows1165Test {
                     source);
         }
     }
+
+    @Test
+    void particleConstructorsAndProvidersReachTheLayer() {
+        String p = "net/minecraft/client/particle/";
+        String level = "Lnet/minecraft/client/multiplayer/ClientLevel;";
+        String sprites = "L" + p + "SpriteSet;";
+        List<String> calls = migrated(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, p + "SuspendedParticle"), new InsnNode(Opcodes.DUP),
+                new InsnNode(Opcodes.ACONST_NULL), new InsnNode(Opcodes.DCONST_0), new InsnNode(Opcodes.DCONST_0), new InsnNode(Opcodes.DCONST_1),
+                call(Opcodes.INVOKESPECIAL, p + "SuspendedParticle", "<init>", "(" + level + "DDD)V"), new InsnNode(Opcodes.POP));
+        assertEquals(p + "SuspendedParticle.<init>(" + level + sprites + "DDD)V", calls.get(calls.size() - 1));
+        assertTrue(calls.contains(CLIENT + "Particles1165.noSprites()" + sprites), calls.toString());
+        assertEquals(List.of(CLIENT + "Particles1165.init(L" + p + "TerrainParticle;)L" + p + "TerrainParticle;"),
+                migrated(call(Opcodes.INVOKEVIRTUAL, p + "TerrainParticle", "init", "()L" + p + "TerrainParticle;")));
+        // the providers mods register for their own particle types (MobProvider::new): stand-ins of the last version that had them
+        for (String source : List.of("1.16.5", "1.19.2")) {
+            assertEquals(List.of(STAGE_C + "WaterFallProvider1192.<init>(" + sprites + ")V",
+                            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobSpellProvider.<init>(" + sprites + ")V"),
+                    migrated(source, call(Opcodes.INVOKESPECIAL, p + "DripParticle$WaterFallProvider", "<init>", "(" + sprites + ")V"),
+                            call(Opcodes.INVOKESPECIAL, p + "SpellParticle$MobProvider", "<init>", "(" + sprites + ")V")),
+                    source);
+        }
+    }
 }
