@@ -28,6 +28,21 @@ public class ShapelessOreRecipe extends ShapelessRecipes {
         if (v != null) r.recipeItems.addAll(v);
     }
 
+    /** 1.11.2 (no recipe groups): the same recipe without a group, as 1.12's constructors make it for a null group. */
+    public ShapelessOreRecipe(Block result, Object... recipe) {
+        this((ResourceLocation) null, new ItemStack(result), recipe);
+    }
+
+    /** 1.11.2, see above. */
+    public ShapelessOreRecipe(Item result, Object... recipe) {
+        this((ResourceLocation) null, new ItemStack(result), recipe);
+    }
+
+    /** 1.11.2, see above. */
+    public ShapelessOreRecipe(ItemStack result, Object... recipe) {
+        this((ResourceLocation) null, result, recipe);
+    }
+
     public ShapelessOreRecipe(ResourceLocation group, Block result, Object... recipe) {
         this(group, new ItemStack(result), recipe);
     }

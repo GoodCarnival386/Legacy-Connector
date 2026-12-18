@@ -738,7 +738,15 @@ public final class RecipeCompat {
                 try {
                     var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
                     net.minecraft.resources.ResourceLocation id = own.readResourceLocation();
-                    Recipe recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, id, own);
+                    Recipe recipe;
+                    try {
+                        recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, id, own);
+                    } catch (RuntimeException e) {
+                        // the recipe and serializer by name: the packet error alone does not say which of thousands of recipes it was
+                        // with the recipe's bytes as sent, so a writer/reader mismatch can be read off the report
+                        throw new io.netty.handler.codec.DecoderException("Legacy recipe " + id + " (serializer " + serializer.getClass().getName()
+                                + ") could not be read; its " + length + " byte(s): " + io.netty.buffer.ByteBufUtil.hexDump(bytes, 0, Math.min(length, 256)), e);
+                    }
                     if (own.isReadable()) unevenStream(serializer, own.readableBytes());
                     if (!isPlaceholder(id)) rememberId(recipe, id);
                     return recipe;

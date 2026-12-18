@@ -288,4 +288,30 @@ public final class LinkGaps1165 {
         return net.minecraft.core.registries.BuiltInRegistries.POINT_OF_INTEREST_TYPE.holders().filter(h -> profession.heldJobSite().test(h))
                 .findFirst().map(Holder::value).orElse(null);
     }
+
+    /** {@code button.sensitive} (1.20: the button's block set type says whether arrows press it; Forge 36's wooden buttons were the sensitive ones). */
+    public static boolean buttonSensitive(net.minecraft.world.level.block.ButtonBlock button) {
+        return button.type.canButtonBeActivatedByArrows();
+    }
+
+    /**
+     * {@code ModLoadingContext.get().extension()}: Forge 36's language-specific context object, saved by mods that clear the active container for a while
+     * (to register under the {@code minecraft} namespace) and restore it with {@link #setActiveContainer}. NeoForge keeps only the container: null.
+     */
+    public static Object contextExtension(net.neoforged.fml.ModLoadingContext context) {
+        return null;
+    }
+
+    /** {@code ModLoadingContext.get().setActiveContainer(container, extension)} (NeoForge takes the container alone). */
+    public static void setActiveContainer(net.neoforged.fml.ModLoadingContext context, net.neoforged.fml.ModContainer container, Object extension) {
+        context.setActiveContainer(container);
+    }
+
+    /**
+     * {@code Launcher.INSTANCE.environment().findNameMapping("mcp")} (ModLauncher 8's SRG-to-MCP naming function, gone from ModLauncher 11): a translated
+     * jar already names everything as the game does, so the mapping is the identity (receiver typed Object: the layer does not compile against ModLauncher).
+     */
+    public static java.util.Optional<java.util.function.BiFunction<Object, String, String>> findNameMapping(Object environment, String naming) {
+        return java.util.Optional.of((domain, name) -> name);
+    }
 }

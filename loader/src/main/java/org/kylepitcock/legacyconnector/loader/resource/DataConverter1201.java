@@ -110,6 +110,8 @@ public final class DataConverter1201 {
     private static final Map<String, String> TAG_PATHS = Map.of(
             "tools/shields", "tools/shield", "tools/bows", "tools/bow", "tools/crossbows", "tools/crossbow",
             "tools/fishing_rods", "tools/fishing_rod", "tools/tridents", "tools/spear", "tools/shears", "tools/shear");
+    /** The layer's item sub-predicate type that keeps a custom (Forge-registered) item predicate's JSON (runtime LegacyItemSubPredicate). */
+    static final String LEGACY_ITEM_PREDICATE = "legacyconnector:legacy_item_predicate";
     private static final Set<String> ITEM_PRED_HOLDERS = Set.of("item", "tool", "weapon", "mainhand", "offhand", "head", "chest", "legs", "feet", "held_item");
     private static final JsonPrimitive PATCHOULI_GUIDE = new JsonPrimitive("patchouli:guide_book");
 
@@ -1703,6 +1705,7 @@ public final class DataConverter1201 {
             if (config.has("criteria")) {
                 itemPredicates(config.get("criteria"), c);
                 advancementLocationPredicates(config.get("criteria"), c);
+                criterionPredicates(config.get("criteria"), c);
                 criterionConditions(config.get("criteria"), c);
                 statePredicateValues(config.get("criteria"), c);
             }
@@ -1729,6 +1732,7 @@ public final class DataConverter1201 {
         itemPredicates(o, c);
         if (o.has("criteria")) {
             advancementLocationPredicates(o.get("criteria"), c);
+            criterionPredicates(o.get("criteria"), c);
             criterionConditions(o.get("criteria"), c);
             statePredicateValues(o.get("criteria"), c);
         }
@@ -1806,6 +1810,141 @@ public final class DataConverter1201 {
         }
     }
 
+    // ---- location, block, fluid, entity and damage source predicates (1.16 keys) -----------------------------------------------------
+    //
+    // 1.21.1 reads these predicates with codecs that ignore an unknown key, and a predicate field left out matches everything: a 1.16 key that was
+    // renamed since ("biome", "feature", "block", "player", "is_projectile"...) made the predicate match where 1.16 tested something.
+
+    /** The entity predicate keys of trigger conditions (1.16 and later). */
+    private static final Set<String> CRITERION_ENTITY_KEYS = Set.of("player", "entity", "parent", "partner", "child", "victim", "source", "bystander",
+            "zombie", "villager", "projectile", "shooter", "lightning", "killer", "killed", "target");
+
+    /** The predicates of every trigger's conditions, by the keys they appear under. */
+    private static void criterionPredicates(JsonElement criteria, Ctx c) {
+        if (criteria == null || !criteria.isJsonObject()) return;
+        for (JsonElement crit : criteria.getAsJsonObject().asMap().values()) {
+            if (!crit.isJsonObject() || !crit.getAsJsonObject().has("conditions") || !crit.getAsJsonObject().get("conditions").isJsonObject()) continue;
+            JsonObject cond = crit.getAsJsonObject().getAsJsonObject("conditions");
+            for (Map.Entry<String, JsonElement> en : cond.entrySet()) {
+                String k = en.getKey();
+                JsonElement v = en.getValue();
+                if (CRITERION_ENTITY_KEYS.contains(k)) entityPredicate(v, c);
+                else if (k.equals("location") || k.equals("entered") || k.equals("exited")) locationPredicate(v, c);
+                else if (k.equals("killing_blow")) damageSourcePredicate(v, c);
+                else if (k.equals("damage") && v.isJsonObject()) {
+                    damageSourcePredicate(v.getAsJsonObject().get("type"), c);
+                    entityPredicate(v.getAsJsonObject().get("source_entity"), c);
+                }
+            }
+        }
+    }
+
+    /** 1.16's {@code feature} names of structures, where 1.21.1 names a structure tag (several structures now) or another id. */
+    private static final Map<String, String> FEATURE_STRUCTURES = Map.of(
+            "minecraft:village", "#minecraft:village", "minecraft:mineshaft", "#minecraft:mineshaft", "minecraft:ocean_ruin", "#minecraft:ocean_ruin",
+            "minecraft:ruined_portal", "#minecraft:ruined_portal", "minecraft:shipwreck", "#minecraft:shipwreck", "minecraft:endcity", "minecraft:end_city");
+
+    /** A location predicate: 1.16's {@code biome} and {@code feature} are {@code biomes} and {@code structures}; its block and fluid predicates. */
+    static void locationPredicate(JsonElement e, Ctx c) {
+        if (e == null || !e.isJsonObject()) return;
+        JsonObject o = e.getAsJsonObject();
+        if (o.has("biome") && !o.has("biomes") && isString(o.get("biome"))) {
+            o.addProperty("biomes", id(o.remove("biome").getAsString()));
+            c.hit("legacy_predicate_location");
+        }
+        for (String old : new String[] {"feature", "structure"}) {
+            if (o.has(old) && !o.has("structures") && isString(o.get(old))) {
+                String name = id(o.remove(old).getAsString().toLowerCase(java.util.Locale.ROOT));
+                o.addProperty("structures", FEATURE_STRUCTURES.getOrDefault(name, name));
+                c.hit("legacy_predicate_location");
+            }
+        }
+        if (o.has("block") && o.get("block").isJsonObject()) holderPredicate(o.getAsJsonObject("block"), "block", "blocks", c);
+        if (o.has("fluid") && o.get("fluid").isJsonObject()) holderPredicate(o.getAsJsonObject("fluid"), "fluid", "fluids", c);
+    }
+
+    /** A block or fluid predicate: 1.16 named one {@code block}/{@code fluid} or a {@code tag}; 1.17+ reads the holder set {@code blocks}/{@code fluids}. */
+    private static void holderPredicate(JsonObject o, String one, String set, Ctx c) {
+        if (o.has(set)) return;
+        if (isString(o.get(one))) {
+            o.addProperty(set, id(o.remove(one).getAsString()));
+            c.hit("legacy_predicate_" + one);
+        } else if (isString(o.get("tag"))) {
+            o.addProperty(set, "#" + id(o.remove("tag").getAsString()));
+            c.hit("legacy_predicate_" + one);
+        }
+    }
+
+    /**
+     * An entity predicate: 1.16's {@code player}, {@code fishing_hook} and {@code catType} are 1.19's {@code type_specific} sub-predicates (a game mode
+     * is a list of them now); the locations it holds, and the entities it names in turn. A list (1.20's loot conditions) is left to the loot walk.
+     */
+    static void entityPredicate(JsonElement e, Ctx c) {
+        if (e == null || !e.isJsonObject()) return;
+        JsonObject o = e.getAsJsonObject();
+        if (!o.has("type_specific")) {
+            JsonObject specific = null;
+            if (o.has("player") && o.get("player").isJsonObject()) {
+                specific = o.remove("player").getAsJsonObject();
+                specific.addProperty("type", "minecraft:player");
+                if (isString(specific.get("gamemode"))) {
+                    JsonArray modes = new JsonArray();
+                    modes.add(specific.remove("gamemode"));
+                    specific.add("gamemode", modes);
+                }
+            } else if (o.has("fishing_hook") && o.get("fishing_hook").isJsonObject()) {
+                specific = o.remove("fishing_hook").getAsJsonObject();
+                specific.addProperty("type", "minecraft:fishing_hook");
+            } else if (isString(o.get("catType"))) {
+                String texture = o.remove("catType").getAsString();
+                String variant = texture.substring(texture.lastIndexOf('/') + 1).replace(".png", "");
+                specific = new JsonObject();
+                specific.addProperty("type", "minecraft:cat");
+                specific.addProperty("variant", "minecraft:" + variant);
+            }
+            if (specific != null) {
+                o.add("type_specific", specific);
+                c.hit("legacy_predicate_entity");
+            }
+        }
+        for (String k : new String[] {"location", "stepping_on", "movement_affected_by"}) locationPredicate(o.get(k), c);
+        for (String k : new String[] {"vehicle", "passenger", "targeted_entity"}) entityPredicate(o.get(k), c);
+    }
+
+    /** 1.16's damage source flags, by the damage type tag that took each over in 1.19.4. */
+    private static final String[][] DAMAGE_FLAG_TAGS = {
+            {"is_projectile", "minecraft:is_projectile"}, {"is_explosion", "minecraft:is_explosion"}, {"bypasses_armor", "minecraft:bypasses_armor"},
+            {"bypasses_invulnerability", "minecraft:bypasses_invulnerability"}, {"bypasses_magic", "minecraft:bypasses_effects"},
+            {"is_fire", "minecraft:is_fire"}, {"is_magic", "minecraft:witch_resistant_to"}, {"is_lightning", "minecraft:is_lightning"}};
+
+    /** A damage source predicate: 1.16's flags are {@code tags} ({@code {id, expected}}); the entities it names. */
+    static void damageSourcePredicate(JsonElement e, Ctx c) {
+        if (e == null || !e.isJsonObject()) return;
+        JsonObject o = e.getAsJsonObject();
+        JsonArray tags = o.has("tags") && o.get("tags").isJsonArray() ? o.getAsJsonArray("tags") : new JsonArray();
+        boolean changed = false;
+        for (String[] flag : DAMAGE_FLAG_TAGS) {
+            JsonElement v = o.get(flag[0]);
+            if (v == null || !v.isJsonPrimitive() || !v.getAsJsonPrimitive().isBoolean()) continue;
+            o.remove(flag[0]);
+            JsonObject t = new JsonObject();
+            t.addProperty("id", flag[1]);
+            t.addProperty("expected", v.getAsBoolean());
+            tags.add(t);
+            changed = true;
+        }
+        if (changed) {
+            o.add("tags", tags);
+            c.hit("legacy_predicate_damage");
+        }
+        entityPredicate(o.get("source_entity"), c);
+        entityPredicate(o.get("direct_entity"), c);
+    }
+
+    private static boolean isString(JsonElement e) {
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isString();
+    }
+
     // ---- item predicates -----------------------------------------------------------------------------------------------------------
 
     /** Finds item predicates by the keys they appear under (trigger conditions, entity equipment) and converts them. */
@@ -1828,7 +1967,24 @@ public final class DataConverter1201 {
     /** 1.20.1 {@code {items, tag, nbt, enchantments, potion, durability}} to 1.21: {@code items} holder set and {@code predicates} (sub-predicates by component). */
     private static void itemPredicate(JsonObject o, Ctx c) {
         boolean changed = false;
+        if (isString(o.get("type")) && !o.has("predicates")) {
+            // a type a mod registered with Forge's ItemPredicate.register (1.16 to 1.20.1): its factory reads the whole JSON. 1.21.1 data cannot name it and
+            // ignored the keys (the predicate matched any item), so the JSON is kept as the layer's sub-predicate, which asks the registered factory
+            JsonObject original = o.deepCopy();
+            for (String k : new ArrayList<>(o.keySet())) o.remove(k);
+            JsonObject sub = new JsonObject();
+            sub.add(LEGACY_ITEM_PREDICATE, original);
+            o.add("predicates", sub);
+            c.hit("legacy_item_predicate_type");
+            return;
+        }
         JsonObject preds = o.has("predicates") && o.get("predicates").isJsonObject() ? o.getAsJsonObject("predicates") : new JsonObject();
+        // 1.16 named one item ("item"); 1.17 made it the list "items". 1.21.1 ignores the old key, and a predicate without items matches every stack
+        if (o.has("item") && o.get("item").isJsonPrimitive() && o.get("item").getAsJsonPrimitive().isString()) {
+            JsonElement item = o.remove("item");
+            if (!o.has("items")) o.addProperty("items", id(item.getAsString()));
+            changed = true;
+        }
         if (o.has("tag") && o.get("tag").isJsonPrimitive()) {
             String tag = o.remove("tag").getAsString();
             if (tag.startsWith("forge:")) tag = mapTag(tag);
@@ -1995,6 +2151,34 @@ public final class DataConverter1201 {
         }
         for (var en : new ArrayList<>(o.entrySet())) loot(en.getValue(), c);
         itemPredicatesOfLoot(o, c);
+        shearsAbility(o, c);
+    }
+
+    /**
+     * A {@code match_tool} of loot that asks for the shears item and nothing else: NeoForge rewrote vanilla's such conditions (leaves, grass, cobwebs,
+     * vines) to the {@code shears_dig} ability, so any shearing tool drops them; a hosted mod's own table gets the same, as
+     * {@code any_of(match_tool, can_item_perform_ability shears_dig)}, the shears item still matching by itself. Run after the walk below the object, so
+     * the new terms are not walked again; advancement criteria do not come here.
+     */
+    private static void shearsAbility(JsonObject o, Ctx c) {
+        if (!o.has("condition") || !o.get("condition").isJsonPrimitive() || !id(o.get("condition").getAsString()).equals("minecraft:match_tool")) return;
+        if (o.size() != 2 || !o.has("predicate") || !o.get("predicate").isJsonObject()) return;
+        JsonObject p = o.getAsJsonObject("predicate");
+        if (p.size() != 1) return;
+        JsonElement items = p.has("items") ? p.get("items") : p.get("item");
+        if (items != null && items.isJsonArray() && items.getAsJsonArray().size() == 1) items = items.getAsJsonArray().get(0);
+        if (items == null || !items.isJsonPrimitive() || !items.getAsJsonPrimitive().isString() || !id(items.getAsString()).equals("minecraft:shears")) return;
+        JsonObject tool = o.deepCopy();
+        JsonObject ability = new JsonObject();
+        ability.addProperty("condition", "neoforge:can_item_perform_ability");
+        ability.addProperty("ability", "shears_dig");
+        JsonArray terms = new JsonArray();
+        terms.add(tool);
+        terms.add(ability);
+        o.remove("predicate");
+        o.addProperty("condition", "minecraft:any_of");
+        o.add("terms", terms);
+        c.hit("shears_ability");
     }
 
     private static void itemPredicatesOfLoot(JsonObject o, Ctx c) {
@@ -2223,6 +2407,9 @@ public final class DataConverter1201 {
             case "minecraft:match_tool" -> {
                 if (o.has("predicate") && o.get("predicate").isJsonObject()) itemPredicate(o.getAsJsonObject("predicate"), c);
             }
+            case "minecraft:location_check" -> locationPredicate(o.get("predicate"), c);
+            case "minecraft:entity_properties" -> entityPredicate(o.get("predicate"), c);
+            case "minecraft:damage_source_properties" -> damageSourcePredicate(o.get("predicate"), c);
             default -> {
             }
         }
