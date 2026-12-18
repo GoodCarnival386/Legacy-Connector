@@ -37,11 +37,173 @@ The audit was taken on the branch base, before the fixes below; rows this branch
 | `ForgeEventFactory.onHoeUse` | 4 | Posts `UseHoeEvent` on the legacy bus: cancelled -1, `ALLOW` damages the hoe by 1 and returns 1, else 0 (Forge's code). |
 | `Entity.replaceItemInInventory` | 3 | Writes the stack into the modern entity's slot of the same number (the modern `getSlot` numbering follows 1.12's). False without a modern entity. |
 
-Not added: `EnumHelper.addDoor`. The stronghold `Door` enum is not part of the 1.12.2 shim (only synthesized), so there is nothing real to extend; a mod calling it gets the synthesized stub.
+Not added: `EnumHelper.addDoor`. The stronghold `Door` enum lives in `StructureStrongholdPieces.Stronghold`, which the 1.12.2 shim does not
+have (its stronghold is built from modern pieces); no jar of the corpus calls `addDoor`, and a real `Stronghold` base would mean
+hand-writing the stronghold piece machinery. A mod calling it gets the synthesized stub.
 
 Unit tests: `src/test/java/legacyconnector/v1_12_2/net/minecraftforge/common/util/EnumHelper1122Test.java` (reflection on the private members,
 `makeEnum`, the add methods, `testEnum`, the client helpers, `mcc$stored`) and `.../net/minecraftforge/event/HoeUseEvent1122Test.java`
 (-1 / 0 / 1 results of `onHoeUse`).
+
+### Second round
+
+| Member | Mods (jars) | What it does now |
+|---|---:|---|
+| `World.updateEntityWithOptionalForce`, `updateEntity` | 11 (22 sites) | Vanilla's tick (old position and rotation kept, tick counted, `updateRidden` or `onUpdate`) for entities the level does not tick itself (previews, display entities, entities never spawned). An entity of the level is skipped, since the level ticks it already; nothing runs from a generator thread; without `force`, only with the chunks around loaded. |
+| `World.setSkylightSubtracted` | 7 | Writes the modern level's sky darkness. As in 1.12.2 the level works it out again each tick, so the value lasts until then. |
+| `WorldServer.resetUpdateEntityTick` | 5 | The modern `resetEmptyTime`: an empty dimension keeps ticking its entities. |
+| `EntityLivingBase.updateEntityActionState`, `EntityLiving.updateEntityActionState` | 2 | The modern `serverAiStep` (a mob's goals, navigation, the legacy task lists, controls; a player's arm swing and head turn, as `EntityPlayer` did), where the entity's AI is effective (1.12's `isServerWorld`). |
+| `EntityLivingBase.collideWithNearbyEntities`, `updateArmSwingProgress` | 2 / 2 | The modern `pushEntities` / `updateSwingTime`. |
+| `IRecipe.canFit` (legacy recipes the layer hosts as custom recipes) | 25 override it | The modern `canCraftInDimensions` asks the recipe (the recipe book uses it for the 2x2 grid); it answered `true` before. |
+| Reflective writes to mimicked fields | all mods | `Field.setInt` / `setBoolean` / `setLong` / `setFloat` / `setDouble` reach the shim's `mcc$set$` accessor, as `Field.set` already did, and 1.12.2's `ReflectionHelper.setPrivateValue` goes the same way. Before, these writes landed in the shim's dummy field and changed nothing. |
+| `NetHandlerPlayServer.floating`, `vehicleFloating`, `vehicleFloatingTickCount`, `chatSpamThresholdCount` | flight and chat mods | Virtual fields over the modern handler's `clientIsFloating`, `clientVehicleIsFloating`, `aboveGroundVehicleTickCount`, `chatSpamTickCount` (`floatingTickCount` already was one), so resetting them stops the flying and spam kicks. |
+| `EntityLivingBase.prevBlockpos` | 2 | Virtual field over the modern `lastPos`. |
+| `GameSettings.soundLevels` | 2 | Virtual field: a map built from the modern volumes; writing a map sets them. **Approximation**: a map changed in place is not seen. |
+| `LanguageManager.currentLanguage` | 2 | Virtual field: the selected language's code; writing a known code selects that language. |
+| `Minecraft.toastGui` | 1 | Virtual field over `getToastGui()`. |
+| `KeyBinding.unpressKey` (private) | 1 | Releases the modern key mapping and drops its pending clicks. |
+| `PlayerControllerMP.currentPlayerItem`, `syncCurrentPlayItem` (private) | 1 | Virtual field over the modern `carriedIndex`; the sync is the modern `ensureHasSentCarriedItem`. |
+| `EntityZombie.getSkullDrop` | 1 | The zombie head (skull meta 2). |
+
+Unit tests: `VirtualFieldWritesTest` (every primitive setter and `setPrivateValue` reach the accessor), `PlacementSettingsBox1122Test`,
+`ModernMemberNames1122Test` (the modern private members reached by name still exist, so a host update that renames one fails the build
+instead of doing nothing in game). The entity, world and client members need a running game and were not exercised by a test or a client.
+
+### Third round
+
+| Member | Mods (jars) | What it does now |
+|---|---:|---|
+| `World.checkLight`, `checkLightFor` | 9 / 3 | Ask the modern light engine to work the position out again (it relights block and sky light together); only on the live level's own thread, never from a generator or a shifted pass. |
+| `PlayerList.preparePlayer` | 4 | Loads the chunks around the player in the world it is in and adds the modern post-teleport ticket; the modern level already tracks the player. A player that is not in that world yet is left alone. |
+| `Entity.isImmuneToExplosions` | 4 | The modern entity's own `ignoreExplosion` (false when it cannot answer without an explosion). |
+| `EntityLivingBase.canBeHitWithPotion` | 6 | The modern `isAffectedByPotions` (armour stands are not). |
+| `GuiScreen.clickedLinkURI` + `confirmClicked` | 2 | The field exists; 1.12's answer to its own link confirmation (id 31102009) opens the link when confirmed and shows the screen again. |
+| `PotionEffect.isSplashPotion` | 1 | A plain field, as 1.12 kept it (vanilla never read it). |
+| `EntityAreaEffectCloud.potion` | 1 | Virtual field over the cloud's potion (`setPotion`). |
+| `WorldClient.entityList` | 1 | Virtual field: a copy of the loaded entities. **Approximation**: changes to the set do not reach the level. |
+| `DragonFightManager.bossInfo` | 1 | Virtual field: a legacy `BossInfoServer` over the modern fight's bar (same id, name, colour, overlay; changes go to the modern bar). |
+
+Checked and correct as they are (the audit's liveness model counted them): `BlockPos.PooledMutableBlockPos.release` (the shim's pooled
+positions are not pooled), `EntityLivingBase.isPlayer` (`EntityPlayer` overrides it), `InventoryPlayer.getHotbarSize` (9),
+`EntityPlayer.getDefaultEyeHeight` (1.62), `Item.getShareTag` (true), `FMLClientHandler.hasOptifine` (false).
+
+Unit test: `ReflectionTargets1122Test` (the fields exist with their accessors; the dragon bar view shares the modern bar).
+
+### Fourth round (re-scan of all 188 jars, 2026-12-17)
+
+Scan: `checkLegacyMod` over the 188-jar 1.12.2 test set (rebuilt in the gitignored test-mod folder from the same sources as the first
+scan). 166 link; 9 are obsolete engine mods; 4 do not link because the set holds a different version of their library (an add-on built
+against another Electroblob's Wizardry or Mystical Lib, CreativeCore's own quad class), not shim gaps; 3 miss a dependency the set does
+not have (EnderCore for Ender IO, Farmer's Delight and MixinBooter for an add-on).
+
+| Member | Mods (jars) | What it does now |
+|---|---:|---|
+| `Block.addLandingEffects`, `addRunningEffects` | 7 / 1 | Forwarded from the host block (the modern `IBlockExtension` hooks): a mod's own landing and running particles replace the vanilla dust. |
+| `Block.onNeighborChange`, `getWeakChanges` | 4 | Forwarded: a neighbour's block entity changed (comparator output, inventories next to the block), also through a solid block when the mod asks. |
+| `Block.getBeaconColorMultiplier` | 3 | Forwarded: 1.12's RGB floats become the opaque ARGB colour the modern beam mixes. |
+| `World.captureBlockSnapshots`, `restoringBlockSnapshots` | 3 / 6 | Virtual fields over the live level's Forge snapshot flags (a world without a live level keeps its own value). |
+| `Entity.preventEntitySpawning` | 6 | Virtual field over the modern `blocksBuilding` (blocks cannot be placed into the entity's box). |
+| `Entity.canBeAttackedWithItem`, `isImmuneToExplosions` | 3 / 2 | The hosts (plain, projectile, mob) ask the mod's override for the modern `isAttackable` / `ignoreExplosion`. |
+| `EntityLivingBase.canDropLoot`, `canBeHitWithPotion`, `collideWithNearbyEntities` | 2 / 2 / 4 | The mob host asks the mod's override for `shouldDropLoot`, `isAffectedByPotions`, `pushEntities`. A mod method that calls its super method gets the modern answer once (re-entry guard), not a loop. |
+
+Audit findings that are not gaps: the JEI transfer, registry-plugin and ghost-ingredient calls (`Jei1122Transfer`, `Jei1122Bridge` implement
+them; the audit reads the interface's default bodies); `Item.getFontRenderer` null (1.12's default: the standard font); the constant
+answers fixed in the first round (portal cooldowns) still show as constants because that is what they are.
+
+No modern per-block hook: `Block.isBeaconBase` (5; beacon bases are a block tag in 1.21) and `Block.canCreatureSpawn` (6; would need a spawn
+placement check per block) stay unforwarded.
+
+Unit tests: `HostHookForwards1122Test` (with `testmod1122.HookEntity`, a mod entity outside the layer's packages), a beacon colour case in
+`ReflectionTargets1122Test`. The batch tool `tools/dev/make_batch_1201.py` gained a pre-1.13 mode (see the script) for the boot checks.
+
+Server boots (dedicated server self test, not a game client):
+- Small bundle for the fixes (`make_batch_1201.py` seeds Electroblob's Wizardry 4.3.19, Dimensional Doors, KleeSlabs, CTM; no further
+  required dependencies): 73 legacy entities spawned, 96 blocks placed, 82 of 82 item blocks placed, no error from the forwarded hooks.
+- Whole set (188 jars): Done in 22 s; 4294 blocks, 7567 items, 7699 recipes registered; 703 legacy entities spawned, 10308 blocks placed,
+  7870 of 7918 item blocks placed; no error from the forwarded hooks. 12 mods disabled, all for dependencies the set lacks (Ender IO and
+  its parts without EnderCore, an add-on without Farmer's Delight). The remaining errors are the placement self test's fake-player uses
+  (a chiseled block item without its data, a staff without NBT) and an add-on's network removal message.
+
+### Rescan after the merge into integration/all-lanes (3116a5a2b, 2026-12-17)
+
+Same scan over 189 jars (the 188 plus EnderCore 1.12.2-0.5.78 from Modrinth; Farmer's Delight Legacy is not on Modrinth and was not added):
+
+| | Fourth round (188 jars) | After the merge (189 jars) |
+|---|---:|---:|
+| link | 166 | 169 (Ender IO's two jars and EnderCore itself) |
+| obsolete engine mods | 9 | 9 |
+| unresolved (other library version in the set) | 4 | 4 |
+| missing dependency | 3 | 1 (the Farmer's Delight add-on) |
+| call-to-stub members | 47 | 47 |
+| call-to-constant-stub | 40 | 39 |
+| field-read-never-updated | 28 | 27 |
+| field-write-never-read | 43 | 40 |
+| override-never-called | 159 | 162 (EnderCore's and Ender IO's overrides join) |
+| override-shim-only | 95 | 95 |
+
+Every member fixed on this branch is gone from the gap kinds; the three reflection targets made virtual fields now show as
+`reflection-phantom-field` (routed to their accessors). The merged audit has two new kinds: `vfield-write-dropped` (20 members whose setter
+does nothing; most used: `Entity.collided` 5 jars, `GameSettings.guiScale` 4, `Minecraft.inGameHasFocus` 4,
+`EntityXPOrb.delayBeforeCanPickup` 3, `EntityPlayerMP.invulnerableDimensionChange` 2) and `vfield-read-constant` (`maxHurtResistantTime`
+answers 20 for 7 jars, `delayBeforeCanPickup` 0). These are the next candidates.
+
+Upstream's versions kept at the merge, against this branch's:
+- `World.updateEntity` / `updateEntityWithOptionalForce` (core `EntityUpdates`): an entity of the level gets a second tick through the
+  level's own `tickNonPassenger` (1.12 did tick it again; this branch skipped it). Passengers are skipped (1.12 ran `updateRidden`), a legacy
+  entity without a modern entity is not ticked (this branch ran its `onUpdate`), and without `force` only the entity's own chunk must be
+  loaded (this branch asked for 32 blocks around, as 1.12). Client levels are ticked on the render thread too. A mod would notice: an extra
+  tick for a level entity (as on 1.12), and a ridden preview entity not moving.
+- `World.checkLight` / `checkLightFor`: also run on a generation region's light engine and also tell clients to recheck the position two
+  ticks later (`LightRecheck`), so a lamp whose emission changed without a state change updates on the client; this branch only checked
+  the live level, server-side. Upstream is the better version.
+- `setSkylightSubtracted` (core `SkyDarken`, a VarHandle), `resetUpdateEntityTick` and the flying-kick fields: same behaviour as this
+  branch.
+
+Client check (Windows dev client, `SCENARIO=control tools/dev/quick-shots.sh`, muted, no performance mods; bundle from `make_batch_1201.py`:
+KleeSlabs, Guide-API, Electroblob's Wizardry 4.2.11, Earthworks, CTM): the mods load (307 Earthworks blocks, 18 Wizardry blocks, 62 Wizardry
+entities); twelve Earthworks blocks placed with `/setblock` render with their textures, a summoned Wizardry ice giant renders and answers
+`isAttackable` true, `ignoreExplosion` false, `isAffectedByPotions` true through the new forwards; a survival fall onto an Earthworks block and a
+sprint across them log no error. The plain `full` screenshot scenario only walks 1.7.10 content (`ItemBridge.modItems`), so it takes no 1.12.2
+block shots; use the control scenario for 1.12.2. Not exercised in the client: the link confirmation screen, toasts and the other client fields
+read by reflection, beacon colours, landing particles of a mod that overrides `addLandingEffects`. The only error in the run is Earthworks'
+own malformed `block_mud.json` model.
+
+### Fifth round: setters that did nothing, a section-read cast (2026-12-17)
+
+| Member | Before | Now |
+|---|---|---|
+| `Entity.collided` (5 jars) | write dropped | false clears both modern collision flags, true sets the horizontal one; lasts until the next move, as in 1.12 |
+| `GameSettings.guiScale`, `mouseSensitivity`, `invertMouse`, `ambientOcclusion`, `renderDistanceChunks` | writes dropped | write the client options (guiScale applies at the next resize, as the 1.12 field did) |
+| `Minecraft.inGameHasFocus` (4) | write dropped | grabs or releases the mouse (grab only with no screen open) |
+| `EntityLivingBase.maxHurtResistantTime` (7 read, 1 write) | read 20, write dropped | kept per entity; after a hit (`LivingDamageEvent.Post`) the entity's invulnerability window is set to it. The modern check for a second hit inside the window stays at 10 ticks |
+| `EntityPlayer.sleepTimer` | write dropped | writes the modern `sleepCounter` |
+
+Left: `EntityXPOrb.delayBeforeCanPickup` (the modern orb has no pickup delay; the player's `takeXpDelay` governs), `invulnerableDimensionChange`
+(the teleport owns the modern flag), `cachedUniqueIdString`, `foodStats`, `inventoryContainer`, `toastGui`, `itemStackMainHand`, `caughtEntity`,
+`chunkCoordX/Y/Z` (one jar each).
+
+Loader fix found by the bundle boot: `ChunkSectionIndexRewriter` looked up the element type of every rewritten `getBlockStorageArray()[i]`
+read by the read's index in the already changed method, so from the second read of a method on the index pointed at the wrong frame and
+the cast back to `ExtendedBlockStorage` was dropped (VerifyError "Object is not assignable to ExtendedBlockStorage"). It hit Twilight
+Forest's chunk generator, so its dimension had no terrain. Now the types are taken from the unchanged method; the dimension generates
+(219216 blocks in the self test, 16162 of them the mod's). Applies to 1.7.10 jars as well.
+
+`World.updateEntityWithOptionalForce` callers in the 189 jars: 17 jars, nearly all teleport helpers that pass `force=false` (the chunk
+bookkeeping 1.12 did; the modern level moves entities between sections itself). A ticking caller is Twilight Forest's Naga (its body
+segments); its self-test spawn logged no error. No preview or ridden-entity caller was found in the set, so no client check was possible.
+
+Bundle boot (Thaumcraft, Blood Magic, Animus, Wizardry 4.2.11, Earthworks, KleeSlabs, Aether + Dynamic Trees add-on, Twilight Forest, and
+their required dependencies, 12 jars): 727 blocks, 1372 items; 230 legacy entities, 1716 blocks placed, 1005 of 1012 item blocks placed. A
+dedicated-server message "Attempted to load class net/minecraft/client/Options" also appears with this round's client setters reverted,
+so it does not come from them.
+
+Errors of the 189-jar boot, rechecked in a bundle (Chisels & Bits, LittleTiles, Arcane Essentials, Astral Sorcery, Wizardry 4.3.19,
+CreativeCore, Baubles): a chiseled block item used by a fake player on the server sends a packet to the server and then places the
+block itself; `LegacyClientPayloads.send` threw on a dedicated server, which skipped the placement. Serverbound sends are now dropped on a
+dedicated server, as on an unconnected client (core, so 1.7.10 mods too). The others are not gaps: Arcane Essentials was built
+against another Wizardry (`WizardryUtilities` missing in 4.3.19), LittleTiles' `getPickBlock` loads client classes (only the server
+self test calls it on a server) and its animation entity spawned bare has no origin, Astral Sorcery's altar is removed by the self test
+before its first tick adds the network node, chiseled block items without their voxel data refuse to place.
 
 ## Template and PlacementSettings
 
@@ -50,7 +212,7 @@ exactly: `transformedBlockPos`, `getZeroPositionWithTransform`, `transformedSize
 integrity random seed, `getBoundingBox`, `getDataBlocks`. So a structure whose spawn points come from data blocks (`getDataBlocks`) gets
 the same positions as in 1.12.2: **Template's coordinates do not put mobs outside a tower.**
 
-Differences from vanilla in `addBlocksToWorld`; 1-3 are fixed on this branch:
+Differences from vanilla in `addBlocksToWorld` and its helpers, all fixed on this branch (1-3 first, 4-5 in the second round):
 
 1. **Fixed.** `ignoreStructureBlock` tested only the block's modern state. A template processor that returns a new `BlockInfo` has none,
    so a structure block coming out of a processor was placed. Now the legacy block decides too.
@@ -62,9 +224,9 @@ Differences from vanilla in `addBlocksToWorld`; 1-3 are fixed on this branch:
    The shim did not, so an old inventory could drop and the old tile entity could survive. Now it does both, and the barrier goes through
    the same `mcc$setModernState` path as the template's own blocks (generation region included). Game block entities seen through a
    view are emptied through their modern container.
-4. Open: `takeBlocksFromWorld` ordering (full blocks, then others, then those needing support) and the `EntityHanging` anchor differ
-   slightly.
-5. Open: `setBoundingBoxFromChunk(null)` keeps the box; vanilla clears it.
+4. **Fixed (second round).** `takeBlocksFromWorld` now keeps vanilla's order (full blocks, then blocks with tile entities, then the rest:
+   torches and plants are placed after what holds them). The painting anchor (`getHangingPosition`) is as before.
+5. **Fixed (second round).** `setBoundingBoxFromChunk` without a chunk clears the box, as vanilla does (the whole template is placed).
 
 Unit test: `TemplateSecondPass1122Test` (the second pass never touches an accessor that is not a live level). The placement paths
 themselves need a world and were not exercised by a test or a game client.
@@ -80,34 +242,24 @@ mods mean by it.
 
 ### High (many mods, wrong answer in play)
 
-- `World.updateEntityWithOptionalForce` / `updateEntity` (11 jars, 22 sites): empty. Mods use it to tick entities themselves (previews,
-  riders, entities outside the normal list). Running the legacy `onUpdate` from here would double-tick entities the modern level also
-  ticks; needs a design that knows which entities the level does not tick. Same gap in the 1.7.10 shim.
-- `World.setSkylightSubtracted` (7 jars): empty. The modern level recomputes `skyDarken` every tick, and vanilla 1.12 also did, so a write
-  only lasted until the next tick there too; the remaining difference is the in-between frame. Needs an accessor to a private modern
-  field.
-- Overrides never called from the modern game (`override-shim-only`): `IRecipe.canFit` (25 jars), `IRenderFactory.createRenderFor` (18),
+- Overrides the modern game never asks (`override-shim-only` / `override-never-called`): `IRenderFactory.createRenderFor` (18 jars),
   `Item.getArmorTexture` (14), `ItemBlock.canPlaceBlockOnSide` (13), `Block.getSelectedBoundingBox` (11), `IBlockAccess.getBiome` (9),
-  `ICommand.isUsernameIndex` (8). These are hook gaps (the shim has the method, the modern game never asks it); another session works
-  on 1.12.2 hooks, so they are listed, not changed.
+  `ICommand.isUsernameIndex` (8). The shim's own code calls several of them (the render registry, the armour layer, the command tree),
+  so part of this may be the audit's liveness model; the rest are hooks. `getSelectedBoundingBox` was left alone on purpose: feeding it
+  into the modern outline shape would also change block picking (the modern game picks with the outline shape, 1.12 with the collision
+  ray trace), which needs a client check.
 
 ### Medium
 
-- `WorldServer.resetUpdateEntityTick` (5), `PlayerList.preparePlayer` (4), `EntityLiving.registerFixesMob` (3; data fixers have no modern
-  counterpart, the empty body is correct in effect), `EntityLivingBase.updateArmSwingProgress` (2), `collideWithNearbyEntities` (2),
-  `EntityLiving.updateEntityActionState` (2): empty bodies reached by mods' own entity code.
-- `FMLClientHandler.hasOptifine` constant false (7) is correct unless OptiFine runs, which it cannot on NeoForge.
-- `Entity.isImmuneToExplosions`, `canExplosionDestroyBlock`, `EntityLivingBase.isPlayer`, `canBeHitWithPotion` return vanilla's
-  defaults; mods calling them on other mods' entities still get the defaults instead of the target's override when the target is a
-  modern entity.
-- Reflection on members the layer lacks (28; all degrade to the dummy field): `GameSettings.soundLevels`, `EntityLivingBase.prevBlockpos`,
-  `GuiScreen.clickedLinkURI`, `LanguageManager.currentLanguage`, `PlayerControllerMP.currentPlayerItem`/`syncCurrentPlayItem`,
-  `NetHandlerPlayServer.chatSpamThresholdCount`/`floating`/`vehicleFloating`/`vehicleFloatingTickCount`, `EntityPlayer.flyToggleTimer`,
-  `EntityZombie.getSkullDrop`, `RenderGlobal.pre/postRenderDamagedBlocks`, `BufferBuilder.quadSprites` (OptiFine-only field, correct to
-  miss), `ForgeHooks.seed`, `BlockStateBase.getBlockId`, `EntityAreaEffectCloud.potion`, `WorldClient.entityList`, `Minecraft.toastGui`,
-  `KeyBinding.unpressKey`, `DragonFightManager.bossInfo`, `PotionEffect.isSplashPotion`, `EntityItem.skipPhysicRenderer` (also
-  OptiFine), `GuiButton.selected`. Most are one mod each; the server ones (`floating`, `vehicleFloating`) silence the flying kick for
-  mods' flight and matter most.
+- `EntityLiving.registerFixesMob` (3), `EntityThrowable.registerFixesThrowable` (2): data fixers have no modern counterpart; the empty
+  bodies are correct in effect.
+- `Entity.canExplosionDestroyBlock` returns true: the modern `shouldBlockExplode` needs the modern explosion, which the legacy
+  `Explosion` passed in does not always have.
+- A legacy entity that overrides `isImmuneToExplosions` or `canBeHitWithPotion` is not asked by the modern game (no host forwards these).
+- Reflection that still lands on the dummy field: `EntityPlayer.flyToggleTimer` (client double-jump timer, no modern field with a known
+  name), `RenderGlobal.pre/postRenderDamagedBlocks`, `BufferBuilder.quadSprites` and `EntityItem.skipPhysicRenderer` (OptiFine-only,
+  correct to miss), `ForgeHooks.seed` (the shim has `ForgeHooks.SeedEntry.seed`; the lookup's owner needs checking against the jar),
+  `BlockStateBase.getBlockId` and `GuiButton.selected` (not 1.12.2 vanilla members); one mod each.
 
 ### Low
 

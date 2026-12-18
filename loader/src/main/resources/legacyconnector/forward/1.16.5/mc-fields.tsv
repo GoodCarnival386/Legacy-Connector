@@ -45,3 +45,18 @@ net/minecraft/world/level/levelgen/feature/Feature	EMERALD_ORE	Lnet/minecraft/wo
 # 1.18 dropped the underwater carvers (the ordinary ones reach water now)
 net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
 net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
+# batch wide-rows: 1.17 renamed the entity selector and brain memories (VISIBLE_LIVING_ENTITIES now holds NearestVisibleLivingEntities, not a list)
+net/minecraft/world/entity/EntitySelector	ATTACK_ALLOWED	Ljava/util/function/Predicate;	NO_CREATIVE_OR_SPECTATOR	-	-
+net/minecraft/world/entity/ai/memory/MemoryModuleType	VISIBLE_LIVING_ENTITIES	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_VISIBLE_LIVING_ENTITIES	-	-
+net/minecraft/world/entity/ai/memory/MemoryModuleType	LIVING_ENTITIES	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_LIVING_ENTITIES	-	-
+net/minecraft/world/entity/ai/memory/MemoryModuleType	NEAREST_VISIBLE_TARGETABLE_PLAYER	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_VISIBLE_ATTACKABLE_PLAYER	-	-
+# rendering leftovers (session mc1165-render): 1.16 NO_TEXTURE was a TextureState; 1.17's is an EmptyTextureStateShard (NoTexture1165)
+net/minecraft/client/renderer/RenderStateShard	NO_TEXTURE	Lnet/minecraft/client/renderer/RenderStateShard$TextureStateShard;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/NoTexture1165.noTexture
+# worldgen gaps of 2026-12-17: the superflat structure map (kept for mods; 1.18 superflat worlds list structure sets)
+net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	STRUCTURE_FEATURES	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165.flatStructureFeatures
+# worldgen gaps of 2026-12-17, server run 1: Forge 36's world type and surface builder registries (Registries1165)
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	WORLD_TYPES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.worldTypes
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	SURFACE_BUILDERS	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilders
+# worldgen gaps of 2026-12-17, server run 3: 1.16's surface builder registries (Registries1165)
+net/minecraft/data/BuiltinRegistries	CONFIGURED_SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.configuredSurfaceBuilders
+net/minecraft/core/Registry	SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilderRegistry

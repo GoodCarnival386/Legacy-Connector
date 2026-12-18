@@ -50,8 +50,35 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public final legacyconnector.v1_12_2.net.minecraft.profiler.Profiler profiler = new legacyconnector.v1_12_2.net.minecraft.profiler.Profiler();
     /** Forge: how far an entity's box may reach past its chunk. */
     public static double MAX_ENTITY_RADIUS = 2.0D;
+    /** Phantom: Forge's block-snapshot capture of the live level (placement events undo through it); kept here for a world without one. */
+    @Deprecated
     public boolean captureBlockSnapshots;
+    /** Phantom: true while the live level puts captured snapshots back (mods skip their own placement logic then). */
+    @Deprecated
     public boolean restoringBlockSnapshots;
+    private boolean mcc$captureSnapshots, mcc$restoringSnapshots;
+
+    public static boolean mcc$get$captureBlockSnapshots(World w) {
+        Level live = w.mcc$liveLevel();
+        return live != null ? live.captureBlockSnapshots : w.mcc$captureSnapshots;
+    }
+
+    public static void mcc$set$captureBlockSnapshots(World w, boolean value) {
+        w.mcc$captureSnapshots = value;
+        Level live = w.mcc$liveLevel();
+        if (live != null) live.captureBlockSnapshots = value;
+    }
+
+    public static boolean mcc$get$restoringBlockSnapshots(World w) {
+        Level live = w.mcc$liveLevel();
+        return live != null ? live.restoringBlockSnapshots : w.mcc$restoringSnapshots;
+    }
+
+    public static void mcc$set$restoringBlockSnapshots(World w, boolean value) {
+        w.mcc$restoringSnapshots = value;
+        Level live = w.mcc$liveLevel();
+        if (live != null) live.restoringBlockSnapshots = value;
+    }
     public java.util.ArrayList<Object> capturedBlockSnapshots = new java.util.ArrayList<>();
     public final List<Object> eventListeners = new ArrayList<>();
     public final List<Entity> weatherEffects = new ArrayList<>();
@@ -1815,7 +1842,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Whether any mod added a world listener (until then joining entities are not reported). */
     public static volatile boolean mcc$anyListener;
 
-    /** One tick of the entity now (vanilla: updateEntityWithOptionalForce(entity, true)); see {@link org.kylepitcock.legacyconnector.core.EntityUpdates}. */
+    /** The legacy entity update (vanilla: updateEntityWithOptionalForce(entity, true)); see {@link org.kylepitcock.legacyconnector.core.EntityUpdates}. */
     public void updateEntity(Entity entity) {
         updateEntityWithOptionalForce(entity, true);
     }

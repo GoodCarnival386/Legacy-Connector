@@ -100,12 +100,17 @@ public class LegacyEnchantment {
 
             @Override
             public boolean equals(Object o) {
-                return o instanceof LegacyEnchantment other && holder.equals(other.vanilla);
+                if (!(o instanceof LegacyEnchantment other)) return false;
+                if (holder.equals(other.vanilla)) return true;
+                // a stand-in taken by id while mods loaded (ById) is the same enchantment as the world's entry of that id
+                ResourceLocation id = wrappedId();
+                return id != null && id.equals(other.wrappedId());
             }
 
             @Override
             public int hashCode() {
-                return holder.hashCode();
+                ResourceLocation id = wrappedId();
+                return id != null ? id.hashCode() : holder.hashCode();
             }
         };
         e.vanilla = holder;
@@ -144,29 +149,109 @@ public class LegacyEnchantment {
         return LegacyEnchantments.REGISTRY.byId(id);
     }
 
-    /** A stand-in for a vanilla enchantment that is known by id only (no registry yet): equal to every other stand-in of the id. */
+    /** A stand-in for an enchantment that is known by id only (no registry yet): equal to every other stand-in and wrapper of the id. */
     public static LegacyEnchantment ofId(ResourceLocation id) {
-        return new LegacyEnchantment(Rarity.COMMON, categoryOf(id), new EquipmentSlot[0]) {
-            @Override
-            public ResourceLocation wrappedId() {
-                return id;
-            }
+        return new ById(id);
+    }
 
-            @Override
-            public String getDescriptionId() {
-                return Util.makeDescriptionId("enchantment", id);
-            }
+    /**
+     * An enchantment named by id before a world exists (1.20.1 enchantments were static, so a mod could look one up while it loaded; in 1.21.1 they are
+     * data of a world). It binds to the entry of the running game's registry on every call, so it follows each new world (single-player world switches)
+     * and server. Unbound (no world yet, or the world has no such enchantment) it answers as an enchantment that does nothing: level 1, no curse, no
+     * treasure, 1.20.1's costs, and for a vanilla id its 1.20.1 category (so a mod's item test still holds), for any other id no item.
+     */
+    static final class ById extends LegacyEnchantment {
+        private final ResourceLocation id;
+        private final ResourceKey<Enchantment> key;
 
-            @Override
-            public boolean equals(Object o) {
-                return o instanceof LegacyEnchantment other && id.equals(other.wrappedId());
-            }
+        ById(ResourceLocation id) {
+            super(Rarity.COMMON, categoryOf(id), new EquipmentSlot[0]);
+            this.id = id;
+            this.key = ResourceKey.create(Registries.ENCHANTMENT, id);
+        }
 
-            @Override
-            public int hashCode() {
-                return id.hashCode();
+        /** The entry of the running game's registry, or null (no world yet, or none of this id). */
+        Holder<Enchantment> bound() {
+            try {
+                return MigrateContext.registries().registry(Registries.ENCHANTMENT).flatMap(r -> r.getHolder(key)).orElse(null);
+            } catch (RuntimeException e) {
+                return null;
             }
-        };
+        }
+
+        @Override
+        public ResourceLocation wrappedId() {
+            return id;
+        }
+
+        @Override
+        public int getMaxLevel() {
+            Holder<Enchantment> h = bound();
+            return h == null ? super.getMaxLevel() : h.value().getMaxLevel();
+        }
+
+        @Override
+        public int getMinCost(int level) {
+            Holder<Enchantment> h = bound();
+            return h == null ? super.getMinCost(level) : h.value().getMinCost(level);
+        }
+
+        @Override
+        public int getMaxCost(int level) {
+            Holder<Enchantment> h = bound();
+            return h == null ? super.getMaxCost(level) : h.value().getMaxCost(level);
+        }
+
+        @Override
+        public boolean canEnchant(ItemStack stack) {
+            Holder<Enchantment> h = bound();
+            if (h != null) return stack.is(h.value().definition().supportedItems());
+            return "minecraft".equals(id.getNamespace()) && super.canEnchant(stack);
+        }
+
+        @Override
+        public boolean isCurse() {
+            Holder<Enchantment> h = bound();
+            return h != null && h.is(net.minecraft.tags.EnchantmentTags.CURSE);
+        }
+
+        @Override
+        public boolean isTreasureOnly() {
+            Holder<Enchantment> h = bound();
+            return h != null && h.is(net.minecraft.tags.EnchantmentTags.TREASURE);
+        }
+
+        @Override
+        protected boolean checkCompatibility(LegacyEnchantment other) {
+            if (equals(other)) return false;
+            Holder<Enchantment> h = bound();
+            if (h == null) return true;
+            try {
+                return Enchantment.areCompatible(h, other.holder());
+            } catch (RuntimeException e) {
+                return true;
+            }
+        }
+
+        @Override
+        public String getDescriptionId() {
+            return Util.makeDescriptionId("enchantment", id);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof LegacyEnchantment other && id.equals(other.wrappedId());
+        }
+
+        @Override
+        public int hashCode() {
+            return id.hashCode();
+        }
+
+        @Override
+        public String toString() {
+            return "Enchantment{" + id + "}";
+        }
     }
 
     // ------------------------------------------------------------------ the 1.20.1 surface

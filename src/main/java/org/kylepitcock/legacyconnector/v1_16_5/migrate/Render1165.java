@@ -52,8 +52,9 @@ public final class Render1165 {
     private static final int GL_POINTS = 0, GL_LINES = 1, GL_LINE_LOOP = 2, GL_LINE_STRIP = 3, GL_TRIANGLES = 4, GL_TRIANGLE_STRIP = 5,
             GL_TRIANGLE_FAN = 6, GL_QUADS = 7;
     private static final int GL_MODELVIEW = 0x1700;
+    private static final int GL_PROJECTION = 0x1701;
 
-    /** {@code glMatrixMode}: only the model-view matrix exists as state the layer can reach; the others are left alone. */
+    /** {@code glMatrixMode}: the model-view and projection matrices exist as state the layer can reach; the texture matrix is left alone. */
     private static int matrixMode = GL_MODELVIEW;
 
     // ------------------------------------------------------------------ color
@@ -83,19 +84,33 @@ public final class Render1165 {
         return matrixMode == GL_MODELVIEW;
     }
 
+    /** The projection matrix is reachable too (1.21.1's {@code RenderSystem} projection, see {@link Projection1165}); the texture matrix is not. */
+    static boolean projection() {
+        return matrixMode == GL_PROJECTION;
+    }
+
     public static void pushMatrix() {
-        if (!modelView()) return;
+        if (!modelView()) {
+            if (projection()) Projection1165.push();
+            return;
+        }
         stack().pushMatrix();
     }
 
     public static void popMatrix() {
-        if (!modelView()) return;
+        if (!modelView()) {
+            if (projection()) Projection1165.pop();
+            return;
+        }
         stack().popMatrix();
         RenderSystem.applyModelViewMatrix();
     }
 
     public static void translatef(float x, float y, float z) {
-        if (!modelView()) return;
+        if (!modelView()) {
+            if (projection()) Projection1165.mul(new Matrix4f().translation(x, y, z));
+            return;
+        }
         stack().translate(x, y, z);
         RenderSystem.applyModelViewMatrix();
     }
@@ -105,7 +120,10 @@ public final class Render1165 {
     }
 
     public static void scalef(float x, float y, float z) {
-        if (!modelView()) return;
+        if (!modelView()) {
+            if (projection()) Projection1165.mul(new Matrix4f().scaling(x, y, z));
+            return;
+        }
         stack().scale(x, y, z);
         RenderSystem.applyModelViewMatrix();
     }
@@ -116,21 +134,30 @@ public final class Render1165 {
 
     /** {@code glRotatef(angle in degrees, axis)}; GL normalizes the axis, so the rotation does too. */
     public static void rotatef(float degrees, float x, float y, float z) {
-        if (!modelView()) return;
         float length = (float) Math.sqrt(x * x + y * y + z * z);
         if (length == 0.0F) return;
+        if (!modelView()) {
+            if (projection()) Projection1165.mul(new Matrix4f().rotation((float) Math.toRadians(degrees), x / length, y / length, z / length));
+            return;
+        }
         stack().rotate((float) Math.toRadians(degrees), x / length, y / length, z / length);
         RenderSystem.applyModelViewMatrix();
     }
 
     public static void multMatrix(Matrix4f matrix) {
-        if (!modelView()) return;
+        if (!modelView()) {
+            if (projection()) Projection1165.mul(matrix);
+            return;
+        }
         stack().mul(matrix);
         RenderSystem.applyModelViewMatrix();
     }
 
     public static void loadIdentity() {
-        if (!modelView()) return;
+        if (!modelView()) {
+            if (projection()) Projection1165.identity();
+            return;
+        }
         stack().identity();
         RenderSystem.applyModelViewMatrix();
     }

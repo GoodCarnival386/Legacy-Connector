@@ -67,6 +67,25 @@ class Stage1165TablesTest {
         assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165", t.classes.get("net/minecraft/world/level/block/entity/TickableBlockEntity"));
     }
 
+    /** The wide rows of 2026-12-17: option fields, level and AI reshapes, the scheduled tick stand-ins and the dimension type keys, over the whole chain. */
+    @Test
+    void wideRowsCompose() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        String options = "org/kylepitcock/legacyconnector/v1_16_5/client/Options1165";
+        assertEquals(options, t.calls.get("net/minecraft/client/Options.$get$renderDistance()I").helper());
+        assertEquals("setFov", t.calls.get("net/minecraft/client/Options.$set$fov(D)V").helperName());
+        assertEquals("withUnderlined", t.calls.get("net/minecraft/network/chat/Style.setUnderlined(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;").helperName());
+        assertEquals("=args", t.calls.get("net/minecraft/world/entity/ai/goal/TemptGoal.<init>(Lnet/minecraft/world/entity/PathfinderMob;DZLnet/minecraft/world/item/crafting/Ingredient;)V").helper());
+        assertEquals("net/minecraft/server/packs/resources/ReloadableResourceManager", t.classes.get("net/minecraft/server/packs/resources/SimpleReloadableResourceManager"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165", t.classes.get("net/minecraft/client/gui/chat/NarratorChatListener"));
+        String ticks = "org/kylepitcock/legacyconnector/v1_17_1/migrate/ServerTickList1171";
+        assertEquals(ticks, t.classes.get("net/minecraft/world/level/ServerTickList"));
+        assertEquals("serverBlockTicks", t.calls.get("net/minecraft/server/level/ServerLevel.getBlockTicks()L" + ticks + ";").helperName());
+        assertEquals("net/minecraft/world/level/dimension/BuiltinDimensionTypes.OVERWORLD",
+                t.fields.get("net/minecraft/world/level/dimension/DimensionType.OVERWORLD_LOCATION:Lnet/minecraft/resources/ResourceKey;").newName());
+        assertEquals("NO_CREATIVE_OR_SPECTATOR", t.fields.get("net/minecraft/world/entity/EntitySelector.ATTACK_ALLOWED:Ljava/util/function/Predicate;").newName());
+    }
+
     @Test
     void tablesParse() throws IOException {
         assertTrue(rows("mc-calls.tsv").stream().allMatch(r -> r.length >= 5), "mc-calls.tsv rows need five columns");

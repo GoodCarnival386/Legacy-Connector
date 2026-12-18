@@ -341,6 +341,7 @@
     "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "ButtonToolTip1192Mixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
@@ -351,6 +352,7 @@
     "ProgramLegacyGlslMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
+    "LevelRendererHandlers1165Mixin",
     "CameraHook1122r8AMixin",
     "GameRendererHook1122r8AMixin",
     "ItemRendererGlintHook1122r8AMixin",

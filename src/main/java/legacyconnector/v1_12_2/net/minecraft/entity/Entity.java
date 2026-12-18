@@ -201,8 +201,19 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean ignoreFrustumCheck;
     /** True until the first tick ran. */
     protected boolean firstUpdate = true;
-    /** Blocks are not placed into this entity's box (boats, carts, living entities). */
+    /** Phantom: blocks are not placed into this entity's box (boats, carts, living entities); the modern entity's {@code blocksBuilding}. */
+    @Deprecated
     public boolean preventEntitySpawning;
+    private boolean mcc$preventSpawning;
+
+    public static boolean mcc$get$preventEntitySpawning(Entity e) {
+        return e.mcc$entity != null ? e.mcc$entity.blocksBuilding : e.mcc$preventSpawning;
+    }
+
+    public static void mcc$set$preventEntitySpawning(Entity e, boolean value) {
+        e.mcc$preventSpawning = value;
+        if (e.mcc$entity != null) e.mcc$entity.blocksBuilding = value;
+    }
     /** Spawns even outside the players' loaded area. */
     public boolean forceSpawn;
     public float entityCollisionReduction;
@@ -726,8 +737,16 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$get$collidedHorizontally(e) || mcc$get$collidedVertically(e);
     }
 
+    /** 1.12 recomputed the flag on every move from the two collision flags; a write lasts until the next move, as there. */
     public static void mcc$set$collided(Entity e, boolean v) {
-        // derived from the two collision flags on the modern entity
+        var m = e.mcc$entity;
+        if (m == null) return;
+        if (!v) {
+            m.horizontalCollision = false;
+            m.verticalCollision = false;
+        } else if (!m.horizontalCollision && !m.verticalCollision) {
+            m.horizontalCollision = true;
+        }
     }
 
     /** Set after changing a player's motion so the server sends it (the modern hurtMarked). */
@@ -1810,8 +1829,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$get$isImmuneToFire(this);
     }
 
+    /** The modern entity's own answer (armour stands in marker mode, ...); a legacy entity overrides this. */
     public boolean isImmuneToExplosions() {
-        return false;
+        var m = mcc$modern();
+        if (m == null) return false;
+        try {
+            return m.ignoreExplosion(null);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     public boolean isSneaking() {

@@ -76,16 +76,40 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public boolean addLandingEffects(BlockState state, ServerLevel level, BlockPos pos, BlockState entityState, LivingEntity entity, int particles) {
         Legacy1122BlockCore c = core;
-        return c == null ? super.useItemOn(stack, state, level, pos, player, hand, hit) : c.useItemOn(stack, state, level, pos, player, hand, hit);
+        return c == null ? super.addLandingEffects(state, level, pos, entityState, entity, particles) : c.addLandingEffects(state, level, pos, entityState, entity, particles);
     }
 
     @Override
-    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+    public boolean addRunningEffects(BlockState state, Level level, BlockPos pos, Entity entity) {
         Legacy1122BlockCore c = core;
-        if (c == null) super.handlePrecipitation(state, level, pos, precipitation);
-        else c.handlePrecipitation(state, level, pos, precipitation);
+        return c == null ? super.addRunningEffects(state, level, pos, entity) : c.addRunningEffects(state, level, pos, entity);
+    }
+
+    @Override
+    public void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
+        Legacy1122BlockCore c = core;
+        if (c == null) super.onNeighborChange(state, level, pos, neighbor);
+        else c.onNeighborChange(state, level, pos, neighbor);
+    }
+
+    @Override
+    public boolean getWeakChanges(BlockState state, LevelReader level, BlockPos pos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getWeakChanges(state, level, pos) : c.getWeakChanges(state, level, pos);
+    }
+
+    @Override
+    public Integer getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getBeaconColorMultiplier(state, level, pos, beaconPos) : c.getBeaconColorMultiplier(state, level, pos, beaconPos);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.useItemOn(stack, state, level, pos, player, hand, hit) : c.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override
@@ -338,6 +362,13 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        Legacy1122BlockCore c = core;
+        if (c == null) super.handlePrecipitation(state, level, pos, precipitation);
+        else c.handlePrecipitation(state, level, pos, precipitation);
+    }
+
+    @Override
     public float getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
         Legacy1122BlockCore c = core;
         return c == null ? super.getEnchantPowerBonus(state, level, pos) : c.getEnchantPowerBonus(state, level, pos);
@@ -464,13 +495,33 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
-    public ItemInteractionResult mcc$super$useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    public boolean mcc$super$addLandingEffects(BlockState state, ServerLevel level, BlockPos pos, BlockState entityState, LivingEntity entity, int particles) {
+        return super.addLandingEffects(state, level, pos, entityState, entity, particles);
     }
 
     @Override
-    public void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
-        super.handlePrecipitation(state, level, pos, precipitation);
+    public boolean mcc$super$addRunningEffects(BlockState state, Level level, BlockPos pos, Entity entity) {
+        return super.addRunningEffects(state, level, pos, entity);
+    }
+
+    @Override
+    public void mcc$super$onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
+        super.onNeighborChange(state, level, pos, neighbor);
+    }
+
+    @Override
+    public boolean mcc$super$getWeakChanges(BlockState state, LevelReader level, BlockPos pos) {
+        return super.getWeakChanges(state, level, pos);
+    }
+
+    @Override
+    public Integer mcc$super$getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
+        return super.getBeaconColorMultiplier(state, level, pos, beaconPos);
+    }
+
+    @Override
+    public ItemInteractionResult mcc$super$useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override
@@ -646,6 +697,11 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
         return super.rotate(state, level, pos, rotation);
+    }
+
+    @Override
+    public void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        super.handlePrecipitation(state, level, pos, precipitation);
     }
 
     @Override

@@ -83,6 +83,7 @@ public class CraftingManager {
 
     public ItemStack findMatchingRecipe(InventoryCrafting inv, World world) {
         for (Object o : recipes) {
+            if (isSwappedView(o)) continue; // vanilla's recipes are looked up in the modern manager below
             IRecipe r = (IRecipe) o;
             RecipeBridge.Replacement replaced = RecipeBridge.replacementOf(r);
             if (replaced != null) {
@@ -197,11 +198,30 @@ public class CraftingManager {
                 withVanilla.sync(vanilla);
                 return withVanilla;
             }
+        } else {
+            syncSwappedViews();
         }
         return recipes;
     }
 
     private WithVanilla withVanilla;
+
+    /**
+     * A list a mod swapped in (see {@link #getRecipeList}: the mod casts the answer to its own class, so it is handed out as it is) holds the vanilla
+     * views as well, first, as 1.7.10's list did: mods that look a grid up by walking the list (crafting tables that list every result a grid
+     * can make) otherwise found no vanilla recipe at all. They are replaced when the views change (a world loads) and left out of matching,
+     * bridging and the bridge's snapshot, as the views of the unswapped list are.
+     */
+    private final org.kylepitcock.legacyconnector.v1_7_10.bridge.SwappedListViews swappedViews = new org.kylepitcock.legacyconnector.v1_7_10.bridge.SwappedListViews();
+
+    private void syncSwappedViews() {
+        swappedViews.sync(recipes, VanillaRecipes1710.views());
+    }
+
+    /** True for a vanilla view put into a swapped list: not a mod's recipe. */
+    private boolean isSwappedView(Object o) {
+        return swappedViews.contains(o);
+    }
 
     /**
      * The list as 1.7.10 showed it once a server runs: vanilla's recipes first (read-only views, see {@link VanillaRecipes1710}), then what
@@ -379,13 +399,15 @@ public class CraftingManager {
     /** A copy of the list (the recipe bridge compares it with what it translated); throws if it is being edited. */
     @SuppressWarnings("unchecked")
     public List<Object> mcc$snapshot() {
-        return new ArrayList<Object>(recipes);
+        ArrayList<Object> copy = new ArrayList<Object>(recipes);
+        if (!swappedViews.isEmpty()) copy.removeIf(this::isSwappedView);
+        return copy;
     }
 
     /** Recipes added straight to a list a mod swapped in are translated once loading is over. */
     public synchronized void mcc$syncSwappedList() {
         if (recipes instanceof RecipeList) return;
-        for (Object o : new ArrayList<>(recipes)) if (o instanceof IRecipe r) bridge(r);
+        for (Object o : new ArrayList<>(recipes)) if (o instanceof IRecipe r && !isSwappedView(o)) bridge(r);
     }
 
     /** Lists a recipe the bridge already translated (GameRegistry paths), without translating it again. */

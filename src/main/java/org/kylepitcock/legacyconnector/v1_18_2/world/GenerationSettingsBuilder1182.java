@@ -61,6 +61,12 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
         return this;
     }
 
+    /** 1.16's {@code addCarver(step, configuredCarver)} (a value; a holder since 1.18): the carver as a direct holder. */
+    public BiomeGenerationSettings.Builder addCarver(GenerationStep.Carving step, ConfiguredWorldCarver<?> carver) {
+        target.addCarver(step, Holder.direct(carver));
+        return this;
+    }
+
     @Override
     public BiomeGenerationSettings build() {
         return target.build();

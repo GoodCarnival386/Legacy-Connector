@@ -291,6 +291,53 @@ class Mixin1201Test implements Opcodes {
         assertTrue(helper, "the bridge calls the call table's helper with the receiver first");
     }
 
+    /**
+     * An add-on calls its base mod's accessor (another jar of the set): the base mod's translation stands the invoker in, so the add-on's call must go to the
+     * same helper. The peer scan keeps the stand-ins on the interface's ClassInfo, and the add-on's translation applies them.
+     */
+    @Test
+    void callOfAPeerJarsStoodInInvokerCallsTheTableHelper() {
+        String mgr = "net/minecraft/world/item/crafting/RecipeManager";
+        String type = "Lnet/minecraft/world/item/crafting/RecipeType;";
+        ClassNode n = mixin("base/RecipeManagerAccessor", mgr);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode invoker = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getRecipeMap", "(" + type + ")Ljava/util/Map;", null, null);
+        AnnotationNode inv = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        inv.values = new ArrayList<>(List.of("value", "byType"));
+        invoker.visibleAnnotations = new ArrayList<>(List.of(inv));
+        n.methods.add(invoker);
+        var info = org.kylepitcock.legacyconnector.loader.shim.ClassInfo.of(n);
+        Forge1201Transformer.peerMixinStandIns(n, info, Mc1201Tables.get(), new Mc1201Hierarchy());
+        assertTrue(info.instanceStandIns.containsKey("base/RecipeManagerAccessor.getRecipeMap(" + type + ")Ljava/util/Map;"), "the peer scan keeps the stand-in: " + info.instanceStandIns);
+
+        ClassNode caller = new ClassNode();
+        caller.version = V17; caller.access = ACC_PUBLIC; caller.name = "addon/Stove"; caller.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "use", "(L" + mgr + ";" + type + ")Ljava/util/Map;", null, null);
+        use.visitVarInsn(ALOAD, 0);
+        use.visitTypeInsn(CHECKCAST, "base/RecipeManagerAccessor");
+        use.visitVarInsn(ALOAD, 1);
+        use.visitMethodInsn(INVOKEINTERFACE, "base/RecipeManagerAccessor", "getRecipeMap", "(" + type + ")Ljava/util/Map;", true);
+        use.visitInsn(ARETURN);
+        use.visitMaxs(2, 2);
+        caller.methods.add(use);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Forge1201Transformer.peerStandIns(List.of(caller), Set.of("addon/Stove"), Map.of(info.name, info), st);
+        Mixin1201.redirectStandIns(List.of(caller), st);
+
+        for (var in : use.instructions) {
+            assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the peer's stood-in interface goes");
+            assertFalse(in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals("base/RecipeManagerAccessor"), "no call of the removed invoker is left");
+        }
+        MethodNode bridge = caller.methods.stream().filter(m -> m.name.startsWith("lc$invoker$")).findFirst().orElseThrow();
+        boolean helper = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("byType")
+                    && mi.desc.equals("(L" + mgr + ";" + type + ")Ljava/util/Map;")) helper = true;
+        }
+        assertTrue(helper, "the bridge calls the call table's helper with the receiver first");
+    }
+
     /** {@code x instanceof} a stood-in accessor interface (out of its config: loading it fails), the accessor of a removed field of the given target. */
     private static org.objectweb.asm.tree.AbstractInsnNode instanceTestOfStoodInAccessor(String target, String field, String fieldDesc) {
         ClassNode n = mixin("m/FieldAccessor", target);

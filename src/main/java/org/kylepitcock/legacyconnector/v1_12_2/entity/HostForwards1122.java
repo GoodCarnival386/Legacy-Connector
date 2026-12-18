@@ -113,6 +113,56 @@ public final class HostForwards1122 {
         return (Boolean) run(legacy, "isMovementBlocked", living::mcc$isMovementBlocked);
     }
 
+    /**
+     * The hooks below are answered by the legacy defaults through the modern method (canBeAttackedWithItem asks isAttackable, ...): a mod's
+     * override that calls its super method comes back here, and is then sent to the modern method instead of round again.
+     */
+    private static final ThreadLocal<java.util.ArrayList<Object>> ACTIVE = ThreadLocal.withInitial(java.util.ArrayList::new);
+
+    private static Object guarded(Entity legacy, String what, java.util.function.Supplier<Object> call) {
+        var active = ACTIVE.get();
+        for (int i = 0; i < active.size(); i += 2) if (active.get(i) == legacy && active.get(i + 1) == what) return null;
+        active.add(legacy);
+        active.add(what);
+        try {
+            return run(legacy, what, call);
+        } finally {
+            active.remove(active.size() - 1);
+            active.remove(active.size() - 1);
+        }
+    }
+
+    /** {@code canBeAttackedWithItem}: whether a player's hit reaches the entity (the modern {@code isAttackable}). */
+    public static Boolean attackable(Entity legacy) {
+        return declares(legacy, "canBeAttackedWithItem") ? (Boolean) guarded(legacy, "canBeAttackedWithItem", legacy::canBeAttackedWithItem) : null;
+    }
+
+    /** {@code isImmuneToExplosions}: explosions neither hurt nor push the entity (the modern {@code ignoreExplosion}). */
+    public static Boolean immuneToExplosions(Entity legacy) {
+        return declares(legacy, "isImmuneToExplosions") ? (Boolean) guarded(legacy, "isImmuneToExplosions", legacy::isImmuneToExplosions) : null;
+    }
+
+    /** {@code canDropLoot} of a living entity (the modern {@code shouldDropLoot}). */
+    public static Boolean dropsLoot(Entity legacy) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "canDropLoot")) return null;
+        return (Boolean) guarded(legacy, "canDropLoot", living::mcc$canDropLoot);
+    }
+
+    /** {@code canBeHitWithPotion} of a living entity (the modern {@code isAffectedByPotions}). */
+    public static Boolean hitByPotions(Entity legacy) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "canBeHitWithPotion")) return null;
+        return (Boolean) guarded(legacy, "canBeHitWithPotion", living::canBeHitWithPotion);
+    }
+
+    /** {@code collideWithNearbyEntities} of a living entity: true when the mod's method ran in place of the modern {@code pushEntities}. */
+    public static boolean pushesEntities(Entity legacy) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "collideWithNearbyEntities")) return false;
+        return guarded(legacy, "collideWithNearbyEntities", () -> {
+            living.mcc$collideWithNearbyEntities();
+            return Boolean.TRUE;
+        }) != null;
+    }
+
     /** {@code getControllingPassenger}, when the mod's class names its steering rider. */
     public static net.minecraft.world.entity.LivingEntity controller(Entity legacy, net.minecraft.world.entity.LivingEntity fallback) {
         if (!declares(legacy, "getControllingPassenger")) return fallback;
