@@ -92,6 +92,18 @@ class Mixin1201InvokerTypeMapTest {
         org.junit.jupiter.api.Assertions.assertTrue(stand.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201|furnaceCanBurn|"), stand);
     }
 
+    /** 1.20.1's {@code RenderChunk.beginLayer(BufferBuilder)}: the section has no such method in 1.21.1; the invoker starts the buffer through the helper. */
+    @Test
+    void beginLayerInvokerCallsTheHelper() {
+        String desc = "(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "invokeBeginLayer", desc, null);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedInstanceInvoker(m, "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection",
+                "m/RenderChunkAccess", st, Mc1201Tables.get(), new Mc1201Hierarchy()));
+        String stand = st.instanceStandIns.get("m/RenderChunkAccess.invokeBeginLayer" + desc);
+        org.junit.jupiter.api.Assertions.assertTrue(stand.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201|beginLayer|"), stand);
+    }
+
     /** 1.20.1's static {@code MapItem.createAndStoreSavedData}: the static invoker's body calls the helper, which stores the map and names it on the stack. */
     @Test
     void createAndStoreSavedDataInvokerCallsTheHelper() {

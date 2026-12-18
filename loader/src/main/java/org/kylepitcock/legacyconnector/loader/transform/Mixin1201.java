@@ -1539,6 +1539,9 @@ final class Mixin1201 {
                 n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
                 if (!n.isEmpty()) name = inflect(n);
             }
+            // @Invoker without a value: Mixin takes the name from the method (callRenderSlot, invokeBeginLayer); left unknown, one gone invoker failed the
+            // whole accessor interface and took its working accessors with it (AbstractMethodError at their callers)
+            if (name == null && inv != null) name = invokerTargetName(m.name);
             if (inv != null && "<init>".equals(name)) {
                 // a constructor invoker (static, returns the target): constructors are not inherited, so only the target's own count
                 String ctor = "<init>" + Type.getMethodDescriptor(Type.VOID_TYPE, Type.getArgumentTypes(m.desc));

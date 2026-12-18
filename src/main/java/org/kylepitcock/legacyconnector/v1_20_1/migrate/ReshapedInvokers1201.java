@@ -50,4 +50,12 @@ public final class ReshapedInvokers1201 {
         level.setMapData(id, data);
         stack.set(DataComponents.MAP_ID, id);
     }
+
+    /**
+     * 1.20.1's {@code RenderChunk.beginLayer(builder)} (a mixin invoker; mods drawing their own geometry into a chunk layer start the layer's buffer with it):
+     * the buffer begins as block quads, as it did there. The section is not needed for that.
+     */
+    public static void beginLayer(net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection section, CompatBufferBuilder builder) {
+        builder.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.BLOCK);
+    }
 }

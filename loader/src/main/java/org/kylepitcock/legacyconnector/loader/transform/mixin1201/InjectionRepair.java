@@ -948,6 +948,10 @@ public final class InjectionRepair {
             if (w.equals(MIGRATE + "LegacyMapDecorationType")) {
                 return new MethodInsnNode(Opcodes.INVOKESTATIC, w, "of", "(Lnet/minecraft/core/Holder;)L" + w + ";", false);
             }
+            if (w.equals(MIGRATE + "LegacyArmorMaterial")) {
+                // Create's trim texture hook: 1.21.1 passes the material entry, 1.20.1 the mod's material
+                return new MethodInsnNode(Opcodes.INVOKESTATIC, MIGRATE + "ArmorCompat", "material", "(Lnet/minecraft/core/Holder;)L" + w + ";", false);
+            }
             // other layer types: no known view of a holder, so no conversion (the handler stays as it was)
             if (w.startsWith("org/kylepitcock/") || w.startsWith("legacyconnector/")) return null;
             return new MethodInsnNode(Opcodes.INVOKEINTERFACE, now.getInternalName(), "value", "()Ljava/lang/Object;", true);
