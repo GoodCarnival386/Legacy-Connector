@@ -2134,6 +2134,9 @@ public final class Forge1201Transformer {
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());
         if (mapDecorations != null) outResources.put(MapDecorations1201.RESOURCE, mapDecorations);
+        // shape methods of the jar's blocks asked without a real level (a culling cache built for every state): an unloaded block's shape, not a failed reload
+        java.util.List<String> shapeGuarded = ShapeGuard1201.apply(outClasses);
+        if (!shapeGuarded.isEmpty()) result.notes.add("Shape guard: " + shapeGuarded.size() + " class(es) answer an unloaded block's shape when a shape method fails without a level");
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
             DataConverter1201.Stats stats1192 = new DataConverter1201.Stats();

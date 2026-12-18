@@ -133,6 +133,8 @@ public final class Mc1201Migration {
         addDefaults(node, h, t, c);
         // an interface default that mixins of Forge custom ingredients override: a plain Ingredient asks its custom part first (IngredientMixins1201)
         c.calls += IngredientMixins1201.dispatch(node, h);
+        // getClass() == Ingredient.class (a vanilla ingredient): a plain Ingredient carrying a custom part answers the part's class there only
+        c.calls += IngredientClassCompare1201.apply(node);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
         // the 1.21.1 behaviour, so the members that give a legacy subclass that behaviour must not be added there (the background gate of a mixin
         // extending Screen was merged into AbstractContainerScreen: no container screen drew its panel, vanilla's creative inventory included)

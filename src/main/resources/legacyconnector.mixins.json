@@ -548,6 +548,7 @@
     "SoundEngineWrappedSoundMixin",
     "RenderChunkRegionHeldFluidHook1122r9DMixin",
     "SectionCompilerHeldFluidHook1122r9DMixin",
+    "BlockModelShaperRebuild1201Mixin",
     "VanillaSwapAnimate1122Mixin"
   ],
   "legacyconnector_guarded": [

@@ -1336,3 +1336,24 @@ net/minecraft/util/random/WeightedEntry$Wrapper	$get$model	()Lnet/minecraft/clie
 # NeoForge's setters refuse after client loading. The layer writes the same per-block set itself (ClientCalls1165.setBlockRenderLayer)
 net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Predicate;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setBlockRenderLayer	-
 net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/client/renderer/RenderType;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setBlockRenderLayer	-
+# link gaps (tooling lane, 2026-12-18; the ranking of symbols that block the most ATM6 + Modrinth jars): LinkGaps1165
+# Forge's HitResult.subHit / hitInfo (NeoForge dropped both; multi-part ray tracers of CodeChicken Lib, CoFH, Titanium): kept per result
+net/minecraft/world/phys/HitResult	$get$subHit	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	subHit	-
+net/minecraft/world/phys/HitResult	$set$subHit	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setSubHit	-
+net/minecraft/world/phys/HitResult	$get$hitInfo	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hitInfo	-
+net/minecraft/world/phys/HitResult	$set$hitInfo	(Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setHitInfo	-
+# 1.16's LargeFireball(level, owner, ax, ay, az): 1.19 took the acceleration as a Vec3 and the power as an argument (1.16's default 1)
+net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	=args	0,1,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.vec3@2+3+4,org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165.fireballPower@0	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;I)V
+# FallingBlockEntity.setHurtsEntities(boolean) (1.17: (damage per block, max)); Painting.motive (1.19: a variant holder); ForgeHooks.canEntitySpawn's int answer
+net/minecraft/world/entity/item/FallingBlockEntity	setHurtsEntities	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setHurtsEntities	-
+net/minecraft/world/entity/decoration/Painting	$get$motive	()Lnet/minecraft/world/entity/decoration/PaintingVariant;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	motive	-
+net/minecraft/world/entity/decoration/Painting	$set$motive	(Lnet/minecraft/world/entity/decoration/PaintingVariant;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setMotive	-
+net/neoforged/neoforge/common/CommonHooks	canEntitySpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	canEntitySpawn	-
+# the sound packet without a seed (1.19 added it), AABB.ofSize around the origin (1.17 added the center), DiscreteVoxelShape.setFull (1.17: fill),
+# MapItem.getOrCreateSavedData (1.17: getSavedData only), CraftingContainer.items (1.16 CraftingInventory.stackList)
+net/minecraft/network/protocol/game/ClientboundSoundPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;DDDFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	soundPacket	-
+net/minecraft/world/phys/AABB	ofSize	(DDD)Lnet/minecraft/world/phys/AABB;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	aabbOfSize	-
+net/minecraft/world/phys/shapes/DiscreteVoxelShape	setFull	(IIIZZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setFull	-
+net/minecraft/world/item/MapItem	getOrCreateSavedData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	getOrCreateSavedData	-
+net/minecraft/world/inventory/CraftingContainer	$get$items	()Lnet/minecraft/core/NonNullList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	craftingItems	-
+# --- END link gaps
