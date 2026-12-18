@@ -132,3 +132,4 @@ net/minecraft/client/renderer/entity/layers/StrayClothingLayer	org/kylepitcock/l
 # rendering round 7 (session mc1165-render, 2026-12-18): 1.17 replaced a weighted model's entry class with the generic weighted wrapper (its model is data())
 net/minecraft/client/resources/model/WeightedBakedModel$WeightedModel	net/minecraft/util/random/WeightedEntry$Wrapper	hand
 net/minecraft/world/level/levelgen/synth/SurfaceNoise	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	hand
+net/minecraft/world/level/levelgen/Decoratable	net/minecraft/world/level/levelgen/feature/Decoratable	hand
