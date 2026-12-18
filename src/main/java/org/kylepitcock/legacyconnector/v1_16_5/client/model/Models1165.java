@@ -123,4 +123,54 @@ public final class Models1165 {
     public static BakedModel getBakedModel(ModelBakery bakery, ResourceLocation location, ModelState state, Function<Material, TextureAtlasSprite> sprites) {
         return ForgeModelBakery.of(bakery).getBakedModel(location, state, sprites);
     }
+    // ---- model loader members of Forge 36 and 1.16 (round 4)
+
+    /**
+     * Forge 36's {@code SimpleBakedModel.Builder(IModelConfiguration, overrides)}: a builder with the configuration's lighting, GUI shading and camera
+     * transforms (a block model's {@code customData} too: {@link BlockModelConfiguration1165}).
+     */
+    public static net.minecraft.client.resources.model.SimpleBakedModel.Builder simpleBakedModelBuilder(
+            org.kylepitcock.legacyconnector.v1_18_2.client.model.IModelConfiguration1182 owner, net.minecraft.client.renderer.block.model.ItemOverrides overrides) {
+        return new net.minecraft.client.resources.model.SimpleBakedModel.Builder(owner.useSmoothLighting(), owner.isSideLit(), owner.isShadedInGui(),
+                owner.getCameraTransforms(), overrides);
+    }
+
+    /** Forge 36's {@code ModelLoaderRegistry.deserializeGeometry(context, json)}: the geometry of a model object's {@code loader}, null without one. */
+    public static org.kylepitcock.legacyconnector.v1_18_2.client.model.IModelGeometry1182<?> deserializeGeometry(
+            com.google.gson.JsonDeserializationContext context, com.google.gson.JsonObject data) {
+        if (!data.has("loader")) return null;
+        ResourceLocation loader = ResourceLocation.parse(net.minecraft.util.GsonHelper.getAsString(data, "loader"));
+        // Forge 36's own OBJ loader (an OBJ part of a mod's model file; the jar's "forge:" loader ids may already read "neoforge:")
+        if (loader.getPath().equals("obj") && (loader.getNamespace().equals("forge") || loader.getNamespace().equals("neoforge"))) {
+            return org.kylepitcock.legacyconnector.v1_16_5.client.model.obj.OBJLoader1165.INSTANCE.read(context, data);
+        }
+        return org.kylepitcock.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182.getModel(loader, context, data);
+    }
+
+    /**
+     * 1.16's static {@code ModelBakery.predicate(definition, variant)} (1.21.1: private in {@code BlockStateModelLoader}): the states of a definition a
+     * blockstate variant string ({@code "facing=north,lit=true"}) names; a property or value the block does not have matches nothing, as in 1.16.
+     */
+    public static java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> predicate(
+            net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState> definition,
+            String variant) {
+        java.util.Map<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>> wanted = new java.util.HashMap<>();
+        for (String pair : variant.split(",")) {
+            if (pair.isEmpty()) continue;
+            int eq = pair.indexOf('=');
+            if (eq < 0) return state -> false;
+            net.minecraft.world.level.block.state.properties.Property<?> property = definition.getProperty(pair.substring(0, eq));
+            if (property == null) return state -> false;
+            java.util.Optional<? extends Comparable<?>> value = property.getValue(pair.substring(eq + 1));
+            if (value.isEmpty()) return state -> false;
+            wanted.put(property, value.get());
+        }
+        return state -> {
+            if (state == null || !state.is(definition.getOwner())) return false;
+            for (var e : wanted.entrySet()) {
+                if (!java.util.Objects.equals(state.getValue(e.getKey()), e.getValue())) return false;
+            }
+            return true;
+        };
+    }
 }

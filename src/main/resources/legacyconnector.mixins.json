@@ -498,6 +498,7 @@
     "ClientLanguageLegacyKeysMixin",
     "LegacyGlStringsMixin",
     "CustomHeadLayerLegacyArmorMixin",
+    "SkullRenderLegacy1165Mixin",
     "BlockExpressionModelMixin",
     "LegacyGameTestGeneratorGuardMixin",
     "SoundEngineWrappedSoundMixin",
