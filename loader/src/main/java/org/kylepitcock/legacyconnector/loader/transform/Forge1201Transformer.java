@@ -1107,16 +1107,29 @@ public final class Forge1201Transformer {
             }
             ClassNode node = new ClassNode();
             boolean registryEntry;
+            String entryType = null;
             try {
                 ClassReader reader = new ClassReader(e.getValue());
                 // the superclass before the rename: Forge 40's ForgeRegistryEntry becomes Object (RegistryEntry1182Pass)
                 registryEntry = RegistryEntry1182Pass.ENTRY.equals(reader.getSuperName());
+                if (registryEntry) {
+                    // and its type argument, which the rename drops with it (Forge's getRegistryType: ForgeRegistryEntry<IConstellation>)
+                    String[] sig = new String[1];
+                    reader.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        @Override
+                        public void visit(int v, int a, String n, String signature, String s, String[] i) {
+                            sig[0] = signature;
+                        }
+                    }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                    String arg = RegistryEntry1182Pass.entryTypeArgument(sig[0]);
+                    if (arg != null) entryType = mapper.map(arg);
+                }
                 reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new ClassRemapper(node, mapper))), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
             }
-            if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node);
+            if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node, entryType);
             hierarchy.add(node);
             nodes.add(node);
         }
@@ -1638,6 +1651,10 @@ public final class Forge1201Transformer {
         int rebased = HostSuperRebase1201.apply(nodes);
         if (rebased > 0) result.notes.add("Subclass of a NeoForge class whose constructor mods cannot call, used only as a base: " + rebased + " class(es) moved onto its ancestor");
         byte[] forgeToml = other.containsKey("META-INF/mods.toml") ? other.get("META-INF/mods.toml") : other.get("META-INF/neoforge.mods.toml");
+        if (forgeToml != null) {
+            int scorge = ScorgeEntries1201.apply(nodes, new String(forgeToml, StandardCharsets.UTF_8));
+            if (scorge > 0) result.notes.add("Scorge (Scala) mod: " + scorge + " entry class(es) became @Mod main classes of NeoForge's Java loader (mods.toml now says javafml); Scala comes from the pack's Scala language provider");
+        }
         if (forgeToml != null && ClientOnlyMods1201.clientOnly(new String(forgeToml, StandardCharsets.UTF_8)) && !ClientOnlyMods1201.shipsServerData(other.keySet())) {
             int limited = ClientOnlyMods1201.apply(nodes);
             if (limited > 0) result.notes.add("Client-only mod (its minecraft dependency says side=\"CLIENT\"): " + limited + " @Mod/@EventBusSubscriber annotation(s) limited to the client, so a dedicated server does not load its client code");
@@ -2965,6 +2982,7 @@ public final class Forge1201Transformer {
 
     static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
         text = joinBrokenStrings(text);
+        if (ScorgeEntries1201.isScorge(text)) text = ScorgeEntries1201.javaFml(text); // a Scorge mod is hosted by the Java loader (ScorgeEntries1201)
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);
         // Repair dependency table owners for single-mod Forge jars that mistakenly name the owner "examplemod".
         String soleDeclaredModId = soleDeclaredModId(text);

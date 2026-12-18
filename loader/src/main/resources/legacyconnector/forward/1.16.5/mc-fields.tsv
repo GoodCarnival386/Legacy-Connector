@@ -152,3 +152,5 @@ org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderAir	
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderExperiance	Z	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165.renderExperiance
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderJumpBar	Z	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165.renderJumpBar
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderObjective	Z	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165.renderObjective
+# link gaps (tooling lane, 2026-12-18): Stats.PLAY_ONE_MINUTE (1.17: PLAY_TIME)
+net/minecraft/stats/Stats	PLAY_ONE_MINUTE	Lnet/minecraft/resources/ResourceLocation;	PLAY_TIME	Lnet/minecraft/resources/ResourceLocation;	-

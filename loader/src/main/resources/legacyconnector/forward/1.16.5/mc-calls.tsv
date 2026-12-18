@@ -390,6 +390,8 @@ net/minecraft/resources/ResourceLocation	<init>	([Ljava/lang/String;)V@special	=
 # which the ModConfig subclass pass then moves to the layer's LegacyModConfig
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/neoforge/common/ModConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V@special	=args	0,1,2,3	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/neoforge/common/ModConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V	=args	0,1,2,3	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V
+# (tooling lane, 2026-12-18) the 3-argument form (type, spec, container) likewise: the later stage's factory row takes it from there
+net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/neoforge/common/ModConfigSpec;Lnet/neoforged/fml/ModContainer;)V	=args	0,1,2	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;)V
 # isToolEffective through Forge 36's IForgeBlockState, and ForgeHooks.isToolEffective(world, pos, stack)
 net/neoforged/neoforge/common/extensions/IBlockStateExtension	isToolEffective	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	isToolEffective	(Lnet/neoforged/neoforge/common/extensions/IBlockStateExtension;Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;)Z
 net/neoforged/neoforge/common/CommonHooks	isToolEffective	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	isToolEffective
@@ -1341,3 +1343,61 @@ net/minecraft/client/resources/model/Material	sprite	()Lnet/minecraft/client/ren
 net/minecraft/client/Minecraft	getTextureAtlas	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/function/Function;	org/kylepitcock/legacyconnector/v1_20_1/migrate/BakeTextures	textureAtlas	-
 # rendering round 8: a getter handle of a field the layer answers by name (ReflectedFields1165 stand-ins) reads it the way the mod's field was read
 java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-
+# link gaps (tooling lane, 2026-12-18; the ranking of symbols that block the most ATM6 + Modrinth jars): LinkGaps1165
+# Forge's HitResult.subHit / hitInfo (NeoForge dropped both; multi-part ray tracers of CodeChicken Lib, CoFH, Titanium): kept per result
+net/minecraft/world/phys/HitResult	$get$subHit	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	subHit	-
+net/minecraft/world/phys/HitResult	$set$subHit	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setSubHit	-
+net/minecraft/world/phys/HitResult	$get$hitInfo	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hitInfo	-
+net/minecraft/world/phys/HitResult	$set$hitInfo	(Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setHitInfo	-
+# 1.16's LargeFireball(level, owner, ax, ay, az): 1.19 took the acceleration as a Vec3 and the power as an argument (1.16's default 1)
+net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	=args	0,1,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.vec3@2+3+4,org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165.fireballPower@0	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;I)V
+# FallingBlockEntity.setHurtsEntities(boolean) (1.17: (damage per block, max)); Painting.motive (1.19: a variant holder); ForgeHooks.canEntitySpawn's int answer
+net/minecraft/world/entity/item/FallingBlockEntity	setHurtsEntities	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setHurtsEntities	-
+net/minecraft/world/entity/decoration/Painting	$get$motive	()Lnet/minecraft/world/entity/decoration/PaintingVariant;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	motive	-
+net/minecraft/world/entity/decoration/Painting	$set$motive	(Lnet/minecraft/world/entity/decoration/PaintingVariant;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setMotive	-
+net/neoforged/neoforge/common/CommonHooks	canEntitySpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	canEntitySpawn	-
+# the sound packet without a seed (1.19 added it), AABB.ofSize around the origin (1.17 added the center), DiscreteVoxelShape.setFull (1.17: fill),
+# MapItem.getOrCreateSavedData (1.17: getSavedData only), CraftingContainer.items (1.16 CraftingInventory.stackList)
+net/minecraft/network/protocol/game/ClientboundSoundPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;DDDFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	soundPacket	-
+net/minecraft/world/phys/AABB	ofSize	(DDD)Lnet/minecraft/world/phys/AABB;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	aabbOfSize	-
+net/minecraft/world/phys/shapes/DiscreteVoxelShape	setFull	(IIIZZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setFull	-
+net/minecraft/world/item/MapItem	getOrCreateSavedData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	getOrCreateSavedData	-
+net/minecraft/world/inventory/CraftingContainer	$get$items	()Lnet/minecraft/core/NonNullList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	craftingItems	-
+# batch 2: Util.toStream, RecipeType.tryMatch, ChestBlockEntity.getOpenCount (1.17: ContainerOpenersCounter), ForgeRegistry.getKey(int) as a key,
+# ExperienceOrb.throwTime (kept per orb, no pickup delay any more), getMushroomType / getLife (renamed), hasSoulSpeed (enchantments are data),
+# GossipContainer.store (bare value since 1.19), Forge's InitGuiEvent.Post widget removal, ConnectScreen's constructor (1.20: startConnecting)
+net/minecraft/Util	toStream	(Ljava/util/Optional;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	toStream	-
+net/minecraft/world/item/crafting/RecipeType	tryMatch	(Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/Container;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	tryMatch	-
+net/minecraft/world/level/block/entity/ChestBlockEntity	getOpenCount	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/BaseContainerBlockEntity;III)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	chestOpenCount	-
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry	getKey	(I)Lnet/minecraft/resources/ResourceKey;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	registryKeyById	-
+net/minecraft/world/entity/ExperienceOrb	$get$throwTime	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	throwTime	-
+net/minecraft/world/entity/ExperienceOrb	$set$throwTime	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setThrowTime	-
+net/minecraft/world/entity/animal/MushroomCow	getMushroomType	()Lnet/minecraft/world/entity/animal/MushroomCow$MushroomType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	mushroomType	-
+net/minecraft/world/entity/item/PrimedTnt	getLife	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	tntLife	-
+net/minecraft/world/item/enchantment/EnchantmentHelper	hasSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hasSoulSpeed	-
+net/minecraft/world/entity/ai/gossip/GossipContainer	store	(Lcom/mojang/serialization/DynamicOps;)Lcom/mojang/serialization/Dynamic;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	storeGossips	-
+net/neoforged/neoforge/client/event/ScreenEvent$Init$Post	removeListener	(Lnet/minecraft/client/gui/components/AbstractWidget;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGapsClient1165	removeListener	-
+net/minecraft/client/gui/screens/ConnectScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/ServerData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGapsClient1165	connectScreen	-
+# batch 3: LayerLightEngine.getLightBlockInto (1.20 renamed the class LightEngine; grass-like blocks ask it whether they are smothered)
+net/minecraft/world/level/lighting/LayerLightEngine	getLightBlockInto	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;I)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	lightBlockInto	-
+# batch 4: the custom sound packet (1.19.3: the sound packet with a variable-range event), RealmsServer.ownerUUID (a UUID since 1.17),
+# SaplingGrowTreeEvent.getRand (a RandomSource since 1.19), CrashReportCategory.populateBlockDetails without the height range
+net/minecraft/network/protocol/game/ClientboundCustomSoundPacket	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/sounds/SoundSource;Lnet/minecraft/world/phys/Vec3;FF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	customSoundPacket	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/sounds/SoundSource;Lnet/minecraft/world/phys/Vec3;FF)Lnet/minecraft/network/protocol/game/ClientboundSoundPacket;
+com/mojang/realmsclient/dto/RealmsServer	$get$ownerUUID	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	realmsOwnerUuid	-
+com/mojang/realmsclient/dto/RealmsServer	$set$ownerUUID	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setRealmsOwnerUuid	-
+legacyconnector/v1_20_1/net/minecraftforge/event/level/SaplingGrowTreeEvent	getRand	()Ljava/util/Random;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	saplingRand	-
+net/minecraft/CrashReportCategory	populateBlockDetails	(Lnet/minecraft/CrashReportCategory;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	populateBlockDetails	-
+# batch 4: Forge helpers and members 1.17-1.21 renamed or dropped; the title packet (1.17: one packet per action, TitleType1165)
+legacyconnector/v1_20_1/net/minecraftforge/server/command/TextComponentHelper	createComponentTranslation	(Lnet/minecraft/commands/CommandSource;Ljava/lang/String;[Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyBaseComponent1182;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	componentTranslation	-
+net/minecraft/client/KeyMapping	getKeyBinding	()Lnet/minecraft/client/KeyMapping;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	keyBinding	-
+net/neoforged/neoforge/client/event/InputEvent$InteractionKeyMappingTriggered	getKeyBinding	()Lnet/minecraft/client/KeyMapping;	=	getKeyMapping	()Lnet/minecraft/client/KeyMapping;
+net/minecraft/client/multiplayer/MultiPlayerGameMode	hasFarPickRange	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hasFarPickRange	-
+net/minecraft/client/sounds/WeighedSoundEvents	getSound	()Lnet/minecraft/client/resources/sounds/Sound;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	weighedSound	-
+net/minecraft/server/level/ServerPlayerGameMode	setGameModeForPlayer	(Lnet/minecraft/world/level/GameType;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setGameMode	-
+net/minecraft/world/entity/raid/Raid	getLeaderBannerInstance	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	leaderBanner	-
+net/neoforged/neoforge/common/util/BlockSnapshot	getReplacedBlock	()Lnet/minecraft/world/level/block/state/BlockState;	=	getState	()Lnet/minecraft/world/level/block/state/BlockState;
+net/minecraft/world/entity/npc/VillagerProfession	getJobPoiType	()Lnet/minecraft/world/entity/ai/village/poi/PoiType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	jobPoiType	-
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	packet	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/protocol/Packet;
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	packet	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;III)Lnet/minecraft/network/protocol/Packet;
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	times	(III)Lnet/minecraft/network/protocol/Packet;
+# --- END link gaps

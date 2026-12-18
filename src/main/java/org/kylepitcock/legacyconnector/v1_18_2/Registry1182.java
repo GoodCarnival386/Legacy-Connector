@@ -104,8 +104,11 @@ public final class Registry1182 {
      * NeoForge's {@code RegisterEvent} of it like a built-in one's, so the mod's own handler fills it. A key already typed keeps its type.
      */
     public static void modRegistry(ResourceKey<?> key, Class<?> type) {
-        if (key != null && type != null) TYPES.putIfAbsent(key, type);
+        if (key != null && type != null && TYPES.putIfAbsent(key, type) == null) MOD_REGISTRIES.add(key);
     }
+
+    /** The registries legacy mods made ({@link #modRegistry}): their entry count is logged after their event. */
+    private static final java.util.Set<ResourceKey<?>> MOD_REGISTRIES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** The entry classes of the registries 1.18.2 had a Forge registry for. */
     public static Collection<Class<?>> registryTypes() {
@@ -266,6 +269,12 @@ public final class Registry1182 {
         Class<?> type = typeOf(key);
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(key);
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), type, registry), "RegistryEvent.Register<" + type.getSimpleName() + ">");
+        if (MOD_REGISTRIES.contains(key)) {
+            // a registry a mod made fills only through its own event handler: an empty one after the event is the first thing a report needs
+            Registry<?> built = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get((ResourceKey) key);
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").info("Legacy mod registry {} ({}): {} entries after its RegistryEvent.Register",
+                    key.location(), type.getSimpleName(), built == null ? "no registry" : built.size());
+        }
         if (!AFTER_DISPATCH.isEmpty()) {
             RegistryEvent.Register done = new RegistryEvent.Register(key.location(), type, registry);
             for (java.util.function.Consumer<Object> c : AFTER_DISPATCH) {

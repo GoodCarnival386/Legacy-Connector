@@ -967,21 +967,15 @@ public final class Mc1201Migration {
                             rule = more;
                             if (call.desc.equals(was)) break;
                         }
-                    } else if (made != null && rule != null && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
-                        m.instructions.remove(made.getNext());
-                        m.instructions.remove(made);
-                        String hd = rule.helperDesc() != null ? rule.helperDesc() : call.desc.substring(0, call.desc.length() - 1) + "L" + call.owner + ";";
-                        // "factory@this": the factory also gets the object whose method builds the value (null in a static method or a constructor, where
-                        // this may not be initialised yet), as a last Object argument (a 1.17 block entity data packet takes the type of the block entity building it)
-                        boolean withCaller = rule.helperName().endsWith("@this");
-                        String factory = withCaller ? rule.helperName().substring(0, rule.helperName().length() - "@this".length()) : rule.helperName();
-                        MethodInsnNode made2 = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), factory, hd, false);
-                        m.instructions.set(call, made2);
-                        if (withCaller) {
-                            boolean noThis = (m.access & Opcodes.ACC_STATIC) != 0 || m.name.equals("<init>");
-                            m.instructions.insertBefore(made2, noThis ? new InsnNode(Opcodes.ACONST_NULL) : new VarInsnNode(Opcodes.ALOAD, 0));
-                            m.maxStack++;
+                        // ... and the constructor the in-place rows gave may have a later stage's factory row: Forge 36's new ModConfig(type,
+                        // ForgeConfigSpec, container, file) is 1.20.1's ModConfig(type, IConfigSpec, ...) after stage A1, which stage D builds through
+                        // RoundCompat.newModConfig (1.21.1 has no such constructor). Only a built object (NEW, DUP) goes to a factory.
+                        Call last = made != null ? t.calls.get(call.owner + ".<init>" + call.desc) : null;
+                        if (last != null && !last.helper().startsWith("=") && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
+                            toFactory(m, call, made, last);
                         }
+                    } else if (made != null && rule != null && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
+                        toFactory(m, call, made, rule);
                         c.constructors++;
                     }
                 } else if (call.owner.startsWith("[")) {
@@ -1740,6 +1734,24 @@ public final class Mc1201Migration {
         String old = before.getInternalName();
         if (!h.isMinecraft(old) || !(h.isSubclassOf(after.getInternalName(), old) || h.isSubclassOf(old, after.getInternalName()))) return;
         m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, old));
+    }
+
+    /** {@code new X(...)} (NEW, DUP, the arguments, the constructor call) built by the static factory a call row names instead. */
+    private static void toFactory(MethodNode m, MethodInsnNode call, TypeInsnNode made, Call rule) {
+        m.instructions.remove(made.getNext());
+        m.instructions.remove(made);
+        String hd = rule.helperDesc() != null ? rule.helperDesc() : call.desc.substring(0, call.desc.length() - 1) + "L" + call.owner + ";";
+        // "factory@this": the factory also gets the object whose method builds the value (null in a static method or a constructor, where
+        // this may not be initialised yet), as a last Object argument (a 1.17 block entity data packet takes the type of the block entity building it)
+        boolean withCaller = rule.helperName().endsWith("@this");
+        String factory = withCaller ? rule.helperName().substring(0, rule.helperName().length() - "@this".length()) : rule.helperName();
+        MethodInsnNode made2 = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), factory, hd, false);
+        m.instructions.set(call, made2);
+        if (withCaller) {
+            boolean noThis = (m.access & Opcodes.ACC_STATIC) != 0 || m.name.equals("<init>");
+            m.instructions.insertBefore(made2, noThis ? new InsnNode(Opcodes.ACONST_NULL) : new VarInsnNode(Opcodes.ALOAD, 0));
+            m.maxStack++;
+        }
     }
 
     /**

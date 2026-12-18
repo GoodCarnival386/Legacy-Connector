@@ -443,7 +443,8 @@ public final class LoadGuard1201 {
         return drop;
     }
 
-    private static final Map<Object, String> BUILT_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** By identity: the object is still in its constructor here, and its own {@code hashCode} may read fields not set yet or ask for its registry name. */
+    private static final Map<Object, String> BUILT_BY = new com.google.common.collect.MapMaker().weakKeys().makeMap();
     private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
     /**

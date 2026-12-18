@@ -66,3 +66,12 @@ SOFTWARE.
 [TerraBlender](https://github.com/Glitchfiend/TerraBlender) 1.21.1-4.1.0.8, GNU Lesser General Public License v3.0, Copyright (c) Glitchfiend.
 
 Not bundled: a required dependency, used through its public API (`terrablender.api.Regions`) to place legacy mod biomes in the overworld. Source and license text: the project page above.
+
+## Netty (HTTP codec)
+
+[Netty](https://netty.io/) `io.netty:netty-codec-http` 4.1.97.Final, Apache License 2.0, Copyright The Netty Project.
+
+Bundled unmodified as a plain resource of the distributable jar (`META-INF/legacyconnector/libs/`; its manifest names the license,
+https://www.apache.org/licenses/LICENSE-2.0; source and the project's NOTICE: https://github.com/netty/netty/tree/netty-4.1.97.Final). Minecraft 1.12.2 to 1.16.5 shipped netty-all, whose HTTP codec mods use; 1.21.1 ships the
+other netty modules at the same version without it. The loader hands it to the game only when a legacy mod references `io.netty.handler.codec.http`
+and neither the game nor another jar of the pack provides those packages.
