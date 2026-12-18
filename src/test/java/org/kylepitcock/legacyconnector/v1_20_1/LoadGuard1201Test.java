@@ -126,6 +126,7 @@ class LoadGuard1201Test {
         assertTrue(LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block.class), "subclasses count");
         assertTrue(LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class));
         assertTrue(LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional.class));
+        assertTrue(LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted.class));
         assertTrue(!LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult.class), "edits shared models: rethrown");
         assertTrue(!LoadGuard1201.additiveModEvent(net.neoforged.fml.event.config.ModConfigEvent.Reloading.class));
         for (String name : LoadGuard1201.ADDITIVE_MOD_EVENTS) {

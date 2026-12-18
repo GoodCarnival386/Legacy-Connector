@@ -227,6 +227,15 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
             symbols.setdefault(jar, []).append((k, sym.replace(".", "/") if k == "class" else sym))
     soft_rows = []
     records = []
+    # jars the loader's EngineSignature flags as likely engine/performance mods (written by the gap tool beside the detail file): a flag for the
+    # maintainer, the jar keeps its result; annotate_engine drops it for jars the engine list already names
+    suspects = {}
+    engine_file = detail.with_name(detail.name.replace(".detail.tsv", ".engine.tsv"))
+    if engine_file != detail and engine_file.exists():
+        for line in engine_file.read_text(encoding="utf-8").splitlines():
+            if "\t" in line:
+                jar, why = line.split("\t", 1)
+                suspects[jar] = why
     for j in jars:
         with zipfile.ZipFile(j) as z:
             classes = sum(1 for n in z.namelist() if n.endswith(".class"))
@@ -235,6 +244,8 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
         miss.sort(key=lambda m: (not m.startswith(("net.minecraftforge.", "net.neoforged.", "net.minecraft.", "com.mojang.")), m))
         info = mod_info(j)
         rec = {"jar": j.name, "mc": mc, "mods": info, "classes": classes, "synthesizedMembers": 0, "references": refs.get(j.name, 0)}
+        if j.name in suspects:
+            rec["engineSuspect"] = suspects[j.name]
         lookup = NATIVE["lookup"]
         if lookup and mc in native_lookup.NATIVE_MC:   # is there a native NeoForge 1.21.1 version of this mod? (cached answers, one request at a time otherwise)
             row = lookup(j, info[0]["id"] if info else "")
@@ -307,6 +318,13 @@ def annotate_engine(records):
                 rec["engine"] = row["id"]
                 rec["engineReplacement"] = row["replacement"]
                 rec["engineReason"] = row["reason"]
+        if rec.get("engine"):
+            rec.pop("engineSuspect", None)
+    suspects = [r for r in records if r.get("engineSuspect")]
+    if suspects:   # the maintainer's worklist: add the real engine mods to loader/.../engine-mods.tsv (client conveniences stay off it)
+        print(f"engine suspects (not on engine-mods.tsv; still loaded): {len(suspects)}")
+        for r in suspects:
+            print(f"  {r['jar']}: {r['engineSuspect']}")
 
 
 def kind(rec):

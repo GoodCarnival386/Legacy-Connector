@@ -1116,6 +1116,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     Path riskFile = out.resolveSibling(out.getFileName() + ".risk.txt");
                     if (!cachedOk.test(jar, out)) {
                         translating = true;
+                        if (jar.version == LegacyVersion.V1_20_1) {
+                            // flagged only (a client convenience must load): named so that the engine list can take it; checked when the jar is translated
+                            String suspect = EngineSignature.note(jar.path);
+                            if (suspect != null) LOG.info("Legacy Connector: {} {}", jar.fileName(), suspect);
+                        }
                         if (!peers.containsKey(jar.version)) progress.step("reading all legacy jars");
                         Map<String, ClassInfo> jarPeers = peers.computeIfAbsent(jar.version, v -> scanPeers(transformer, legacy, v, bridges));
                         progress.starting(jar.fileName());
