@@ -118,7 +118,12 @@ final class ClientOnlyMethodGuard {
             // against a detached atlas to fill the icon arrays its subtype listing counts (SideOnlyStripper keeps such registrars).
             // Guarded, the registrar returned at once there and the arrays stayed null: the server listed fewer subtypes than its
             // clients (Caveworld's ores and gems, metadata 0 only).
-            "net/minecraft/client/renderer/texture/IIconRegister"};
+            "net/minecraft/client/renderer/texture/IIconRegister",
+            // FML 1.2.5-1.7.10's renderer registry was part of the universal jar a dedicated server ran: mods registered their block render
+            // handlers in common init code (a 1.6.4 storage mod's load, before its tick handlers, items and API stacks), and on the
+            // server that only filled a map. The shim's copy is the same (entity renderers return on a server). Taken for a client use,
+            // the init handler returned there on a dedicated server and everything after it was lost.
+            "cpw/mods/fml/client/registry/RenderingRegistry"};
 
     static boolean isClient(String owner, String[] client) {
         if (owner == null) return false;
