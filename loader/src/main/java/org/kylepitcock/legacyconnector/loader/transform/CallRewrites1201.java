@@ -142,7 +142,91 @@ public final class CallRewrites1201 {
     private static int rewriteStemGrownBlock(ClassNode node) {
         int rewritten = 0;
         for (MethodNode method : node.methods) {
-            if (method.instructions == null || method.instructions.size() == 0) continue;
+            rewritten += stemGrownCalls(method);
+        }
+        return rewritten + retypeStemGrown(node);
+    }
+
+    private static final String STEM_GROWN_DESC = "L" + STEM_GROWN + ";";
+
+    private static String stemGrownAsBlock(String desc) {
+        return desc == null || !desc.contains(STEM_GROWN_DESC) ? desc : desc.replace(STEM_GROWN_DESC, "L" + BLOCK + ";");
+    }
+
+    /**
+     * A value of type {@code StemGrownBlock} (a field, a parameter, a cast kept in a local) is a {@code Block} in the translated code: vanilla's melon
+     * and pumpkin, which mods keep in such fields, are not instances of the stand-in. The calls on it are the helpers' ({@code getStem},
+     * {@code getAttachedStem}) or {@code Block}'s own methods. A mod's own subclass still extends the stand-in (its constructor and super calls keep it).
+     */
+    private static int retypeStemGrown(ClassNode node) {
+        int rewritten = 0;
+        for (var field : node.fields) {
+            String desc = stemGrownAsBlock(field.desc);
+            if (!desc.equals(field.desc)) {
+                field.desc = desc;
+                field.signature = stemGrownAsBlock(field.signature);
+                rewritten++;
+            }
+        }
+        for (MethodNode method : node.methods) {
+            String desc = stemGrownAsBlock(method.desc);
+            if (!desc.equals(method.desc)) {
+                method.desc = desc;
+                method.signature = stemGrownAsBlock(method.signature);
+                rewritten++;
+            }
+            if (method.localVariables != null) {
+                for (var local : method.localVariables) {
+                    local.desc = stemGrownAsBlock(local.desc);
+                    local.signature = stemGrownAsBlock(local.signature);
+                }
+            }
+            if (method.instructions == null) continue;
+            for (AbstractInsnNode in : method.instructions.toArray()) {
+                if (in instanceof FieldInsnNode field) {
+                    String d = stemGrownAsBlock(field.desc);
+                    if (!d.equals(field.desc)) {
+                        field.desc = d;
+                        rewritten++;
+                    }
+                } else if (in instanceof MethodInsnNode call) {
+                    String d = stemGrownAsBlock(call.desc);
+                    if (!d.equals(call.desc)) {
+                        call.desc = d;
+                        rewritten++;
+                    }
+                    // a Block method called on a StemGrownBlock-typed value: the value is a Block now
+                    if (call.owner.equals(STEM_GROWN) && call.getOpcode() == Opcodes.INVOKEVIRTUAL) {
+                        call.owner = BLOCK;
+                        rewritten++;
+                    }
+                } else if (in instanceof TypeInsnNode type && (type.getOpcode() == Opcodes.CHECKCAST || type.getOpcode() == Opcodes.ANEWARRAY)) {
+                    String d = type.desc.equals(STEM_GROWN) ? BLOCK : stemGrownAsBlock(type.desc);
+                    if (!d.equals(type.desc)) {
+                        type.desc = d;
+                        rewritten++;
+                    }
+                } else if (in instanceof org.objectweb.asm.tree.FrameNode frame) {
+                    retypeFrame(frame.local);
+                    retypeFrame(frame.stack);
+                } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                    indy.desc = stemGrownAsBlock(indy.desc);
+                }
+            }
+        }
+        return rewritten;
+    }
+
+    private static void retypeFrame(java.util.List<Object> types) {
+        if (types == null) return;
+        for (int i = 0; i < types.size(); i++) {
+            if (STEM_GROWN.equals(types.get(i))) types.set(i, BLOCK);
+        }
+    }
+
+    private static int stemGrownCalls(MethodNode method) {
+        int rewritten = 0;
+        if (method.instructions != null && method.instructions.size() > 0) {
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
                 if (instruction instanceof TypeInsnNode test && test.getOpcode() == Opcodes.INSTANCEOF && test.desc.equals(STEM_GROWN)) {
                     // block instanceof StemGrownBlock: true for vanilla's melon and pumpkin too, as in 1.20.1 (Round10Compat.isStemGrown)
