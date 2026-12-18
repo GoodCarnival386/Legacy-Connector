@@ -1482,3 +1482,7 @@ net/minecraft/world/level/levelgen/NoiseSettings	islandNoiseOverride	()Z	org/kyl
 net/minecraft/world/level/levelgen/NoiseSettings	isAmplified	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	isAmplified	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockRoofPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockRoofPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockFloorPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
+# round 10 worldgen: 1.16 StructurePlaceSettings.keepLiquids / shouldKeepLiquids are 1.21.1's liquid settings (VanillaStructures1165)
+net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	shouldKeepLiquids	()Z	=	shouldApplyWaterlogging	()Z
+net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	$get$keepLiquids	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165	keepLiquids
+net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	$set$keepLiquids	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165	setKeepLiquids
