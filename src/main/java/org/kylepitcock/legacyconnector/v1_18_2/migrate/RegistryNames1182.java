@@ -2,10 +2,8 @@ package org.kylepitcock.legacyconnector.v1_18_2.migrate;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
@@ -20,8 +18,12 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  * (mc-calls.tsv). A name a mod set before registering is kept per object; otherwise the registry holding the object answers.
  */
 public final class RegistryNames1182 {
-    /** Names mods gave objects with {@code setRegistryName} (weak: an object that was never registered is not kept alive). */
-    private static final Map<Object, ResourceLocation> NAMES = Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * Names mods gave objects with {@code setRegistryName} (weak: an object that was never registered is not kept alive). Keyed by identity, as Forge kept
+     * the name in the entry's own field: an entry whose {@code hashCode}/{@code equals} use its registry name (Astral Sorcery 1.16's {@code Constellation})
+     * would otherwise ask for its name again from inside this lookup and recurse until the stack overflows.
+     */
+    private static final Map<Object, ResourceLocation> NAMES = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /** The registry that last held an object of a class: the first one asked next time. */
     private static final ClassValue<Registry<?>[]> LAST = new ClassValue<>() {
