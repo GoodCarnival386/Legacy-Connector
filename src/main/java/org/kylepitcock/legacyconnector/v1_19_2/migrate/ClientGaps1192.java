@@ -48,11 +48,6 @@ public final class ClientGaps1192 {
 
     // ------------------------------------------------------------------ rendering
 
-    /** {@code =args} token of {@code RenderSystem.setProjectionMatrix(matrix)}: 1.19.2 sorted translucent quads by distance to the camera (the origin). */
-    public static VertexSorting distanceToOrigin() {
-        return VertexSorting.DISTANCE_TO_ORIGIN;
-    }
-
     /** {@code new SheetedDecalTextureGenerator(consumer, pose, normal)}: 1.20 added the texture scale; 1.19.2 drew the decal at scale 1. */
     public static SheetedDecalTextureGenerator sheetedDecal(VertexConsumer delegate, Matrix4f pose, Matrix3f normal) {
         return Round7ClientCompat.newSheetedDecal(delegate, pose, normal, 1.0F);
@@ -201,13 +196,6 @@ public final class ClientGaps1192 {
         }
     };
 
-    private static final ClassValue<Method> TOOLTIP = new ClassValue<>() {
-        @Override
-        protected Method computeValue(Class<?> type) {
-            return find(type, "renderToolTip", PoseStack.class, int.class, int.class);
-        }
-    };
-
     /** A method a mod class (below AbstractWidget) declares, made accessible; null if none does or it cannot be opened. */
     private static Method find(Class<?> type, String name, Class<?>... params) {
         for (Class<?> c = type; c != null && c != AbstractWidget.class && c != Object.class; c = c.getSuperclass()) {
@@ -288,25 +276,6 @@ public final class ClientGaps1192 {
                 color | Mth.ceil(alpha * 255.0F) << 24);
     }
 
-    /** {@code widget.renderToolTip(pose, x, y)} called virtually: the class's own override, else 1.19.2's (a button asks its tooltip callback). */
-    public static void renderToolTip(AbstractWidget w, PoseStack ps, int mouseX, int mouseY) {
-        Method own = TOOLTIP.get(w.getClass());
-        if (own != null) {
-            try {
-                own.invoke(w, ps, mouseX, mouseY);
-            } catch (ReflectiveOperationException e) {
-                throw new RuntimeException(e.getCause() != null ? e.getCause() : e);
-            }
-            return;
-        }
-        superRenderToolTip(w, ps, mouseX, mouseY);
-    }
-
-    /** {@code super.renderToolTip(pose, x, y)}: 1.19.2's AbstractWidget drew nothing; its Button asked the tooltip callback. */
-    public static void superRenderToolTip(AbstractWidget w, PoseStack ps, int mouseX, int mouseY) {
-        if (w instanceof Button b) Gui1192Widgets.onTooltip(b).onTooltip(b, ps, mouseX, mouseY);
-    }
-
     /**
      * {@code IItemDecorator.render(graphics, font, stack, x, y)} of a Forge 43 decorator, whose {@code render(font, stack, x, y, blitOffset)} drew through
      * the render system's model-view matrix: the graphics' pose (the container offset 1.21.1 keeps there) is applied to it around the call.
@@ -342,35 +311,12 @@ public final class ClientGaps1192 {
     public static void startConnecting(Screen parent, Minecraft mc, ServerAddress address, ServerData data) {
         ConnectionCompat.startConnecting(parent, mc, address, data, false);
     }
-    // --- ATM8 client gaps: the level-less renderStatic, drawInBatch with a see-through flag and RegisterShadersEvent.getResourceManager also reach
-    // 1.19.2 jars; stage C rows name helpers of this package, so these hand over to the 1.18.2 ones (stage B, which 1.19.2 jars never pass)
-    public static void renderStatic(net.minecraft.client.renderer.entity.ItemRenderer renderer, net.minecraft.world.item.ItemStack stack,
-            net.minecraft.world.item.ItemDisplayContext context, int light, int overlay, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int seed) {
-        org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.renderStatic(renderer, stack, context, light, overlay, pose, buffers, seed);
-    }
 
-    public static int drawInBatch(net.minecraft.client.gui.Font font, String text, float x, float y, int color, boolean shadow, org.joml.Matrix4f matrix, net.minecraft.client.renderer.MultiBufferSource buffers,
-            boolean seeThrough, int background, int light) {
-        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light);
-    }
-
-    public static int drawInBatch(net.minecraft.client.gui.Font font, net.minecraft.network.chat.Component text, float x, float y, int color, boolean shadow, org.joml.Matrix4f matrix, net.minecraft.client.renderer.MultiBufferSource buffers,
-            boolean seeThrough, int background, int light) {
-        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light);
-    }
-
-    public static int drawInBatch(net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, float x, float y, int color, boolean shadow, org.joml.Matrix4f matrix, net.minecraft.client.renderer.MultiBufferSource buffers,
-            boolean seeThrough, int background, int light) {
-        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light);
-    }
-
+    // --- ATM8 client gaps: drawInBatch with the see-through and the bidirectional flag (1.18.2's helper; the other old shapes are Calls1182 rows)
     public static int drawInBatch(net.minecraft.client.gui.Font font, String text, float x, float y, int color, boolean shadow, org.joml.Matrix4f matrix, net.minecraft.client.renderer.MultiBufferSource buffers,
             boolean seeThrough, int background, int light, boolean bidi) {
         return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light, bidi);
     }
 
-    public static net.minecraft.server.packs.resources.ResourceManager shaderResources(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
-        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.shaderResources(event);
-    }
     // --- END ATM8 client gaps
 }
