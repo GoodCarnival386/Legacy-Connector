@@ -536,4 +536,96 @@ public final class CoremodSitesGame1122b {
         var key = holder.unwrapKey().orElse(null);
         return key == null ? null : legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByLocation(key.location().toString());
     }
+
+    // ---- advancements and functions
+
+    private static final String ADV = MC + "advancements/";
+
+    /** The legacy view of a modern player's advancements, or null for a player without a legacy view. */
+    private static legacyconnector.v1_12_2.net.minecraft.advancements.PlayerAdvancements advancementsOf(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.server.PlayerAdvancements modern) {
+        return player != null && EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP legacy
+                ? new legacyconnector.v1_12_2.net.minecraft.advancements.PlayerAdvancements(legacy, modern) : null;
+    }
+
+    /**
+     * ICriterionTrigger.Listener.grantCriterion, before the criterion is granted: true from a hook keeps it from being granted. 1.21:
+     * CriterionTrigger.Listener.run. Values: the player's advancements, the advancement, the criterion.
+     */
+    public static final Site CRITERION_GRANT = CoremodSites.site("advancement criterion about to be granted",
+            new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.advancements.PlayerAdvancements.class,
+                    legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.class, String.class},
+            ADV + "ICriterionTrigger$Listener.func_192159_a(Lnet/minecraft/advancements/PlayerAdvancements;)V#cancel-after:getfield "
+                    + "net/minecraft/advancements/ICriterionTrigger$Listener.field_192162_c Ljava/lang/String;");
+
+    /** {@link #CRITERION_GRANT}: true when a hook keeps the criterion from being granted. */
+    public static boolean criterionGrantCancelled(net.minecraft.server.PlayerAdvancements advancements, net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.advancements.AdvancementHolder advancement, String criterion) {
+        if (!CRITERION_GRANT.active()) return false;
+        var legacy = advancementsOf(player, advancements);
+        return legacy != null && CRITERION_GRANT.cancels(legacy, legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.mcc$of(advancement), criterion);
+    }
+
+    /** PlayerAdvancements.grantCriterion, last thing: the hooks see the player, the advancement and its progress. 1.21: PlayerAdvancements.award. */
+    public static final Site CRITERION_AWARDED = CoremodSites.site("advancement criterion granted",
+            new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.class,
+                    legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.class, legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementProgress.class},
+            ADV + "PlayerAdvancements.func_192750_a(Lnet/minecraft/advancements/Advancement;Ljava/lang/String;)Z#after:iload 3");
+
+    /** {@link #CRITERION_AWARDED}. */
+    public static void criterionAwarded(net.minecraft.server.level.ServerPlayer player, net.minecraft.advancements.AdvancementHolder advancement,
+            net.minecraft.advancements.AdvancementProgress progress) {
+        if (!CRITERION_AWARDED.active() || player == null) return;
+        if (EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP legacy) {
+            CRITERION_AWARDED.fire(legacy, legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.mcc$of(advancement),
+                    new legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementProgress(progress));
+        }
+    }
+
+    /**
+     * PlayerAdvancements.shouldBeVisible, in place of its rule: the hooks answer whether the advancement is shown to the player. 1.21 decides every
+     * node in AdvancementVisibilityEvaluator, for the player whose tree PlayerAdvancements.updateTreeVisibility is updating. Values: the advancement,
+     * the player's advancements.
+     */
+    public static final Site VISIBILITY = CoremodSites.site("advancement visible",
+            new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.class, legacyconnector.v1_12_2.net.minecraft.advancements.PlayerAdvancements.class},
+            ADV + "PlayerAdvancements.func_192738_c(Lnet/minecraft/advancements/Advancement;)Z#replace:func_192746_d(Lnet/minecraft/advancements/Advancement;)Z")
+            .returns(boolean.class);
+
+    /** The legacy view of the player advancements whose visibility is being evaluated on this thread. */
+    private static final ThreadLocal<legacyconnector.v1_12_2.net.minecraft.advancements.PlayerAdvancements> EVALUATING = new ThreadLocal<>();
+
+    /** PlayerAdvancements.updateTreeVisibility: whose tree the evaluation is for (null clears). */
+    public static void evaluatingFor(net.minecraft.server.PlayerAdvancements advancements, net.minecraft.server.level.ServerPlayer player) {
+        if (advancements == null) EVALUATING.remove();
+        else if (VISIBILITY.active()) EVALUATING.set(advancementsOf(player, advancements));
+    }
+
+    /** {@link #VISIBILITY}: the hooks' answer for this node, or vanilla's. */
+    public static boolean visible(net.minecraft.advancements.AdvancementNode node, boolean vanilla) {
+        var owner = EVALUATING.get();
+        if (owner == null || node == null) return vanilla;
+        Object[] a = VISIBILITY.answer(legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.mcc$of(node.holder()), owner);
+        return a != null && a[0] instanceof Boolean b ? b : vanilla;
+    }
+
+    /** AdvancementManager.reload, once the advancement list is built: the hooks see it. 1.21: ServerAdvancementManager.apply, last thing. */
+    public static final Site ADVANCEMENTS_BUILT = CoremodSites.site("advancements built",
+            new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementList.class},
+            ADV + "AdvancementManager.func_192779_a()V#after:getstatic net/minecraft/advancements/AdvancementManager.field_192784_c "
+                    + "Lnet/minecraft/advancements/AdvancementList;");
+
+    /** {@link #ADVANCEMENTS_BUILT}. */
+    public static void advancementsBuilt(net.minecraft.advancements.AdvancementTree tree) {
+        if (ADVANCEMENTS_BUILT.active() && tree != null) ADVANCEMENTS_BUILT.fire(new legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementList(tree));
+    }
+
+    /** FunctionManager.loadFunctions, after the functions are loaded: the hooks see the manager. 1.21: ServerFunctionManager.replaceLibrary, last thing. */
+    public static final Site FUNCTIONS_RELOADED = CoremodSites.site("functions reloaded",
+            new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.advancements.FunctionManager.class}, ADV + "FunctionManager.func_193059_f()V#after:aload 0");
+
+    /** {@link #FUNCTIONS_RELOADED}. */
+    public static void functionsReloaded() {
+        if (FUNCTIONS_RELOADED.active()) FUNCTIONS_RELOADED.fire(new legacyconnector.v1_12_2.net.minecraft.advancements.FunctionManager(null, null));
+    }
 }

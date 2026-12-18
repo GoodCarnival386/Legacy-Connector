@@ -5,6 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "AdvancementHook1122Mixin",
+    "AdvancementVisibilityHook1122Mixin",
+    "CriterionListenerHook1122Mixin",
+    "PlayerAdvancementsPlayerAccess",
+    "AdvancementReloadHook1122Mixin",
+    "FunctionReloadHook1122Mixin",
     "DimensionStorageFolderMixin",
     "PlayerJumpTriggerAccess",
     "PlayerFoodDataAccess",
