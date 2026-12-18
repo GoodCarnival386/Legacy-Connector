@@ -411,6 +411,7 @@ public final class InjectionRepair {
         int keep = 0;
         while (keep < captured && keep < ta.length && ha[1 + keep].equals(ta[keep])) keep++;
         if (keep == captured) return false; // already a valid prefix
+        if (convertRetypedCaptures(handler, ha, ta, keep, text, owner, m.group(2), target, id, counts)) return true;
         if (hasParamAnnotations(handler, 1 + keep, ha.length)) return false;
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         int from = isStatic ? 0 : 1;
@@ -444,6 +445,59 @@ public final class InjectionRepair {
         counts.notes.add("Mixin " + id + ": injection into " + text + " re-signed for 1.21.1: captured parameter(s) " + dropped
                 + " dropped from the handler (retyped in 1.21.1, never read by the handler), target is now " + owner.replace('/', '.') + "." + m.group(2) + target);
         return true;
+    }
+
+    /**
+     * The captured parameters 1.21.1 retyped to a type that still carries the old value: the handler takes the new type and turns it back into the old one
+     * on entry, into the same slot, so its body reads what it read in 1.20.1. A map id {@code int} is a {@code MapId} ({@code id()}); a registry object
+     * passed directly is a {@code Holder} of it ({@code value()}). All captured parameters past the matching prefix must convert; otherwise nothing changes.
+     */
+    private static boolean convertRetypedCaptures(MethodNode handler, Type[] ha, Type[] ta, int keep, String text, String owner, String name, String target,
+            String id, Counts counts) {
+        int captured = ha.length - 1;
+        if (captured > ta.length) return false;
+        for (int i = keep; i < captured; i++) if (!ha[1 + i].equals(ta[i]) && conversion(ta[i], ha[1 + i]) == null) return false;
+        if (hasParamAnnotations(handler, 1 + keep, ha.length)) return false;
+        org.objectweb.asm.tree.InsnList entry = new org.objectweb.asm.tree.InsnList();
+        int slot = (handler.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        for (int i = 0; i < 1 + keep; i++) slot += ha[i].getSize();
+        Type[] next = ha.clone();
+        StringBuilder converted = new StringBuilder();
+        for (int i = keep; i < captured; i++) {
+            Type was = ha[1 + i];
+            if (!was.equals(ta[i])) {
+                entry.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, slot));
+                entry.add(conversion(ta[i], was));
+                if (was.getSort() == Type.OBJECT) entry.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, was.getInternalName()));
+                entry.add(new org.objectweb.asm.tree.VarInsnNode(was.getOpcode(Opcodes.ISTORE), slot));
+                next[1 + i] = ta[i];
+                converted.append(converted.length() == 0 ? "" : ", ").append(was.getClassName()).append(" <- ").append(ta[i].getClassName());
+            }
+            slot += was.getSize();
+        }
+        handler.instructions.insert(entry);
+        handler.maxStack = Math.max(handler.maxStack, 1);
+        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), next);
+        handler.parameters = null;
+        handler.signature = null;
+        counts.repaired++;
+        counts.handlersChanged++;
+        counts.notes.add("Mixin " + id + ": injection into " + text + " re-signed for 1.21.1: captured parameter(s) " + converted
+                + " converted back on entry (retyped in 1.21.1), target is now " + owner.replace('/', '.') + "." + name + target);
+        return true;
+    }
+
+    /** The call that turns a 1.21.1 parameter of type {@code now} into the 1.20.1 value of type {@code was} (same slot size), or null when there is none. */
+    private static MethodInsnNode conversion(Type now, Type was) {
+        if (now.getSort() != Type.OBJECT) return null;
+        if (now.getInternalName().equals("net/minecraft/world/level/saveddata/maps/MapId") && was.getSort() == Type.INT) {
+            return new MethodInsnNode(Opcodes.INVOKEVIRTUAL, now.getInternalName(), "id", "()I", false);
+        }
+        if (now.getInternalName().equals("net/minecraft/core/Holder") && was.getSort() == Type.OBJECT && !was.getInternalName().equals("java/lang/Object")
+                && !was.getInternalName().equals("net/minecraft/core/Holder")) {
+            return new MethodInsnNode(Opcodes.INVOKEINTERFACE, now.getInternalName(), "value", "()Ljava/lang/Object;", true);
+        }
+        return null;
     }
 
     private static boolean hasParamAnnotations(MethodNode handler, int fromIndex, int count) {
