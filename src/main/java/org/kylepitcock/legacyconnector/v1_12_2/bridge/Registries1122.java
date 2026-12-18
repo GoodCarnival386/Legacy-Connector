@@ -426,6 +426,7 @@ public final class Registries1122 {
             }
             // A lookup may have exposed a native block before the legacy registration event arrived.
             // Keep the original registration callback and its position in the legacy registry.
+            if ("minecraft".equals(name.getNamespace())) vanillaFirst();
             V seen = byName.get(name);
             boolean replacesStandIn = seen instanceof Vanilla1122.VanillaBlock && !"minecraft".equals(name.getNamespace());
             if (replacesStandIn) {
@@ -433,11 +434,23 @@ public final class Registries1122 {
                 byId = null;
             } else if (seen != null) {
                 V first = seen;
-                // A mod's block under a vanilla name (Colored Redstone's dust, repeaters and comparators) replaced vanilla's in 1.12; the game's own cannot be
-                // replaced, so the mod's block is registered in the mod's own namespace and the mod's items and code that use it work as they did.
+                // A mod's block, item or potion under a vanilla name replaced the vanilla entry in 1.12 (Forge's override): the vanilla modern
+                // block or effect runs the mod's object from now on, and the name, its id and the vanilla constants answer it (VanillaSwap1122)
+                if (first != value && "minecraft".equals(name.getNamespace()) && allowOverrides && vanillaSwap(first, value)) {
+                    byName.put(name, value);
+                    byValue.remove(first);
+                    byValue.put(value, name);
+                    byId = null;
+                    valuesSnapshot = null;
+                    if (first instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> old) replaced(old, value);
+                    mcc$added(value);
+                    return;
+                }
+                // The fallback, where the vanilla block cannot hold the mod's (another set of states, tile entities): the mod's block is registered in
+                // the mod's own namespace, so the mod's items and code that use it work as they did (the world's vanilla block does not run it).
                 if (first != value && name.getNamespace().equals("minecraft") && value instanceof legacyconnector.v1_12_2.net.minecraft.block.Block
                         && value instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> impl
-                        && first.getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.")) {
+                        && (first.getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.") || first instanceof Vanilla1122.VanillaBlock)) {
                     String modId = legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId();
                     ResourceLocation alias = new ResourceLocation(modId, name.getResourcePath());
                     if (!modId.equals("minecraft") && !byName.containsKey(alias)) {
@@ -502,6 +515,37 @@ public final class Registries1122 {
             if (!allowOverrides) return false;
             // both of the registry's type (a block and an item never replace each other)
             return type == null || type.isInstance(first) && type.isInstance(value);
+        }
+
+        /**
+         * A mod's registration under a vanilla name: the vanilla entries and constants go in first, so the mod's object replaces the vanilla
+         * one and the constants it repoints are the ones the game keeps (as in Forge, where vanilla was registered before any mod). Answers
+         * whether this registry has vanilla constants to load.
+         */
+        private boolean vanillaFirst() {
+            String owner = this == BLOCKS ? "Blocks" : this == ITEMS ? "Items" : this == POTIONS ? "MobEffects" : null;
+            if (owner == null) return false;
+            try {
+                Class.forName("legacyconnector.v1_12_2.net.minecraft.init." + owner, true, legacyconnector.v1_12_2.net.minecraft.potion.Potion.class.getClassLoader());
+                return true;
+            } catch (ClassNotFoundException | LinkageError e) {
+                return false;
+            }
+        }
+
+        /** A mod's object under a vanilla name: whether the vanilla modern entry now runs it (VanillaSwap1122). */
+        private static boolean vanillaSwap(Object first, Object value) {
+            if (first instanceof legacyconnector.v1_12_2.net.minecraft.block.Block o && value instanceof legacyconnector.v1_12_2.net.minecraft.block.Block r) {
+                return VanillaSwap1122.adoptBlock(o, r);
+            }
+            if (first instanceof legacyconnector.v1_12_2.net.minecraft.potion.Potion o && value instanceof legacyconnector.v1_12_2.net.minecraft.potion.Potion r) {
+                return VanillaSwap1122.adoptPotion(o, r);
+            }
+            if (first instanceof Item o && value instanceof Item r && o.mcc$vanillaModern != null) {
+                VanillaSwap1122.adoptItem(o, r);
+                return true;
+            }
+            return false;
         }
 
         @SuppressWarnings({"unchecked", "rawtypes"})
