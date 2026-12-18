@@ -728,13 +728,23 @@ public abstract class EntityPlayer extends EntityLivingBase {
         }
     }
 
+    /** Containers mods put in place of a player's inventory container (the modern inventory menu is final). */
+    private static final java.util.Map<Player, legacyconnector.v1_12_2.net.minecraft.inventory.Container> INVENTORY_CONTAINERS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     public static legacyconnector.v1_12_2.net.minecraft.inventory.Container mcc$get$inventoryContainer(EntityPlayer p) {
         Player m = p.mcc$player();
-        return m == null ? null : org.kylepitcock.legacyconnector.v1_12_2.entity.MenuView1122.of(m.inventoryMenu);
+        if (m == null) return null;
+        var own = INVENTORY_CONTAINERS.isEmpty() ? null : INVENTORY_CONTAINERS.get(m);
+        return own != null ? own : org.kylepitcock.legacyconnector.v1_12_2.entity.MenuView1122.of(m.inventoryMenu);
     }
 
+    /** A mod's own container is what legacy code reads as the player's inventory container from then on (null restores the menu's). */
     public static void mcc$set$inventoryContainer(EntityPlayer p, legacyconnector.v1_12_2.net.minecraft.inventory.Container v) {
-        // the inventory menu belongs to the modern player
+        Player m = p.mcc$player();
+        if (m == null) return;
+        if (v == null || v == org.kylepitcock.legacyconnector.v1_12_2.entity.MenuView1122.of(m.inventoryMenu)) INVENTORY_CONTAINERS.remove(m);
+        else INVENTORY_CONTAINERS.put(m, v);
     }
 
     public static BlockPos mcc$get$bedLocation(EntityPlayer p) {
@@ -751,8 +761,18 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return p.getFoodStats();
     }
 
+    /** A mod's own food stats become the player's food data (keeping the current levels), as 1.12's field write did. */
     public static void mcc$set$foodStats(EntityPlayer p, legacyconnector.v1_12_2.net.minecraft.util.FoodStats v) {
-        // the food data belongs to the modern player
+        Player m = p.mcc$player();
+        if (v == null || m == null || !(m instanceof org.kylepitcock.legacyconnector.mixin.PlayerFoodDataAccess access)) return;
+        var data = v.mcc$modern();
+        if (data != m.getFoodData()) {
+            net.minecraft.nbt.CompoundTag now = new net.minecraft.nbt.CompoundTag();
+            m.getFoodData().addAdditionalSaveData(now);
+            data.readAdditionalSaveData(now);
+            access.legacyconnector$setFoodData(data);
+        }
+        p.mcc$food = v;
     }
 
     public static int mcc$get$sleepTimer(EntityPlayer p) {

@@ -7,6 +7,8 @@
   "mixins": [
     "DimensionStorageFolderMixin",
     "PlayerJumpTriggerAccess",
+    "PlayerFoodDataAccess",
+    "FishingHookHookedAccess",
     "ServerPlayerDimensionChangeAccess",
     "ExperienceOrbPickupDelay1122Mixin",
     "LivingEntityHurtWindow1122Mixin",
