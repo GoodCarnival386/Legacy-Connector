@@ -214,4 +214,78 @@ public final class LinkGaps1165 {
                                      net.minecraft.world.level.block.state.BlockState to, net.minecraft.core.BlockPos toPos, net.minecraft.core.Direction dir, int opacity) {
         return net.minecraft.world.level.lighting.LightEngine.getLightBlockInto(level, from, fromPos, to, toPos, dir, opacity);
     }
+
+    // ---- batch 4 --------------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code new SPlaySoundPacket(id, source, pos, volume, pitch)} (1.16's ClientboundCustomSoundPacket; 1.19.3 folded it into the sound packet). */
+    public static ClientboundSoundPacket customSoundPacket(net.minecraft.resources.ResourceLocation id, SoundSource source, net.minecraft.world.phys.Vec3 pos,
+                                                           float volume, float pitch) {
+        return soundPacket(SoundEvent.createVariableRangeEvent(id), source, pos.x, pos.y, pos.z, volume, pitch);
+    }
+
+    /** {@code server.ownerUUID} of a Realms server: a string in 1.16, a UUID since. */
+    public static String realmsOwnerUuid(com.mojang.realmsclient.dto.RealmsServer server) {
+        return server.ownerUUID == null ? null : server.ownerUUID.toString();
+    }
+
+    public static void setRealmsOwnerUuid(com.mojang.realmsclient.dto.RealmsServer server, String value) {
+        server.ownerUUID = value == null ? null : java.util.UUID.fromString(value);
+    }
+
+    /** Forge 36's {@code SaplingGrowTreeEvent.getRand()} (a java.util.Random; 1.19's event hands out a RandomSource). */
+    public static java.util.Random saplingRand(legacyconnector.v1_20_1.net.minecraftforge.event.level.SaplingGrowTreeEvent event) {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.random(event.getRandomSource());
+    }
+
+    /** {@code CrashReportCategory.populateBlockDetails(category, pos, state)} (1.17 added the level's height range): the overworld's. */
+    public static void populateBlockDetails(net.minecraft.CrashReportCategory category, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        net.minecraft.CrashReportCategory.populateBlockDetails(category, net.minecraft.world.level.LevelHeightAccessor.create(-64, 384), pos, state);
+    }
+
+    // ---- batch 4 (second part) ------------------------------------------------------------------------------------------------------------------
+
+    /** Forge's {@code TextComponentHelper.createComponentTranslation(source, key, args)}: the translated text, as a 1.16 component. */
+    public static org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyBaseComponent1182 componentTranslation(net.minecraft.commands.CommandSource source, String key, Object... args) {
+        return new org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyTranslatableComponent1182(key, args);
+    }
+
+    /** Forge's {@code IForgeKeybinding.getKeyBinding()}: the key mapping itself. */
+    public static net.minecraft.client.KeyMapping keyBinding(net.minecraft.client.KeyMapping key) {
+        return key;
+    }
+
+    /** {@code gameMode.hasFarPickRange()} (gone in 1.20.5): creative players reached farther. */
+    public static boolean hasFarPickRange(net.minecraft.client.multiplayer.MultiPlayerGameMode gameMode) {
+        return gameMode.getPlayerMode().isCreative();
+    }
+
+    /** {@code events.getSound()} (1.19 takes the random source). */
+    public static net.minecraft.client.resources.sounds.Sound weighedSound(net.minecraft.client.sounds.WeighedSoundEvents events) {
+        return events.getSound(net.minecraft.util.RandomSource.create());
+    }
+
+    /** {@code playerGameMode.setGameModeForPlayer(type)} (1.17: changeGameModeForPlayer, which also tells the client). */
+    public static void setGameMode(net.minecraft.server.level.ServerPlayerGameMode gameMode, net.minecraft.world.level.GameType type) {
+        gameMode.changeGameModeForPlayer(type);
+    }
+
+    private static volatile net.minecraft.core.HolderGetter<net.minecraft.world.level.block.entity.BannerPattern> vanillaPatterns;
+
+    /** {@code Raid.getLeaderBannerInstance()} (1.21 takes the banner patterns): the running server's, else the vanilla ones. */
+    public static ItemStack leaderBanner() {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        net.minecraft.core.HolderGetter<net.minecraft.world.level.block.entity.BannerPattern> patterns;
+        if (server != null) patterns = server.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+        else {
+            if (vanillaPatterns == null) vanillaPatterns = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.BANNER_PATTERN);
+            patterns = vanillaPatterns;
+        }
+        return net.minecraft.world.entity.raid.Raid.getLeaderBannerInstance(patterns);
+    }
+
+    /** {@code profession.getJobPoiType()} (1.19: a predicate over point-of-interest types): the first type the profession works at, null for none. */
+    public static net.minecraft.world.entity.ai.village.poi.PoiType jobPoiType(net.minecraft.world.entity.npc.VillagerProfession profession) {
+        return net.minecraft.core.registries.BuiltInRegistries.POINT_OF_INTEREST_TYPE.holders().filter(h -> profession.heldJobSite().test(h))
+                .findFirst().map(Holder::value).orElse(null);
+    }
 }

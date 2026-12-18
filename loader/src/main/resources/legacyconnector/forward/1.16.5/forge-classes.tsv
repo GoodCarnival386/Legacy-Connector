@@ -253,3 +253,5 @@ net/minecraftforge/server/permission/context/ContextKey	org/kylepitcock/legacyco
 net/minecraftforge/server/permission/context/ContextKeys	org/kylepitcock/legacyconnector/v1_16_5/permission/context/ContextKeys	hand
 # FML 4 dropped Forge 36's LogMarkers (mods log with LogMarkers.FORGEMOD)
 net/minecraftforge/fml/loading/LogMarkers	org/kylepitcock/legacyconnector/v1_16_5/migrate/LogMarkers1165	hand
+# link gaps batch 3 (tooling lane): IForgeEntityMinecart (Forge 37: IForgeAbstractMinecart)
+net/minecraftforge/common/extensions/IForgeEntityMinecart	net/minecraftforge/common/extensions/IForgeAbstractMinecart	gen
