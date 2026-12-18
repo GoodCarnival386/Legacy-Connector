@@ -19,6 +19,15 @@ public final class HolderSets1192 {
     }
 
     /**
+     * 1.19.2 {@code new HolderSet.Named(registry, tag)}: an unbound named set, the usual fallback for a tag the registry does not have
+     * ({@code registry.getTag(tag).orElse(new Named(registry, tag))}, empty until bound). Its owner is the registry's holder owner since 1.19.3, and the
+     * constructor is package-private there (opened by the layer's access transformer).
+     */
+    public static <T> net.minecraft.core.HolderSet.Named<T> named(Registry<T> registry, net.minecraft.tags.TagKey<T> tag) {
+        return new net.minecraft.core.HolderSet.Named<>(registry.holderOwner(), tag);
+    }
+
+    /**
      * 1.19.2 {@code holder.bind(key, value)}: a registry of the mod's own (Repurposed Structures' map registries) binds the holders it makes; 1.19.3
      * split it into the package-private {@code bindKey} and the protected {@code bindValue} (an access transformer cannot widen it: a Minecraft
      * subclass overrides it as protected), reached here by reflection. Without it the holders stayed unbound and the mod's own freeze check stopped
