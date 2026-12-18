@@ -38,6 +38,13 @@ public interface TagCollection1171<T> {
         return tag.getName();
     }
 
+    /** 1.16-1.17's {@code getIdOrThrow(tag)}: the tag's name, or an {@code IllegalStateException} for a tag this collection does not hold. */
+    default ResourceLocation getIdOrThrow(Tag1171<T> tag) {
+        ResourceLocation id = getId(tag);
+        if (id == null) throw new IllegalStateException("Unrecognized tag");
+        return id;
+    }
+
     default Collection<ResourceLocation> getAvailableTags() {
         return getAllTags().keySet();
     }

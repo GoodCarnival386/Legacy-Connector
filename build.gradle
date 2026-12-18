@@ -358,7 +358,11 @@ dependencies {
                  'lzma:lzma:0.0.1',
                  // Minecraft 1.7.10 / 1.12.2 servers shipped commons-codec; the 1.21.1 client has it, its dedicated server does not (the
                  // loader loads this copy only where the game lacks it; same version as the client's).
-                 'commons-codec:commons-codec:1.16.0']) {
+                 'commons-codec:commons-codec:1.16.0',
+                 // Minecraft 1.12.2 to 1.16.5 shipped netty-all, which has netty's HTTP codec; 1.21.1 ships netty's modules without it (CC: Tweaked's
+                 // HTTP API: ComputerExecutor reads HttpHeaders). The same version as the game's own netty modules (4.1.97.Final in NeoForge
+                 // 21.1.268's runtime class path; Apache-2.0); loaded only where the game and the pack lack it.
+                 'io.netty:netty-codec-http:4.1.97.Final']) {
         legacyLibs(lib)
         if (project.hasProperty('embeddedLibs')) {
             // test mode: the libraries are NOT on the run class path; the loader reads them from build/legacy-libs like the production jar's resources

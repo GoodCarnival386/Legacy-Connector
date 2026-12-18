@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 
 /** Forge 1.20.1's concrete registry class (mods cast {@code ForgeRegistries.X} to it for the numeric ids). The facade is {@link ForgeRegistryWrapper}. */
-public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
+public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IForgeRegistryModifiable<V> {
     public int getID(V value) {
         Registry<V> r = mcc$registryOrNull();
         // a data-driven world generation registry before any world: the number among mods' entries so far (-1 for the game's)

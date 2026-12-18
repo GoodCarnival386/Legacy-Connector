@@ -126,3 +126,6 @@ net/minecraftforge/client/model/ModelLoader$White	net/minecraftforge/client/mode
 net/minecraftforge/common/extensions/IForgeContainerType	net/minecraftforge/common/extensions/IForgeMenuType	hand
 net/minecraftforge/common/world/MobSpawnInfoBuilder	net/minecraftforge/common/world/MobSpawnSettingsBuilder	hand
 net/minecraftforge/fmllegacy/hooks/BasicEventHooks	net/minecraftforge/event/ForgeEventFactory	hand
+# mc1165-render (2026-12-18): Forge 38 moved the mod pack loader next to PathResourcePack (fmllegacy ModFileResourcePack above)
+net/minecraftforge/fmllegacy/packs/ResourcePackLoader	net/minecraftforge/resource/ResourcePackLoader	hand
+net/minecraftforge/fmllegacy/packs/ResourcePackLoader$IPackInfoFinder	net/minecraftforge/resource/ResourcePackLoader$IPackInfoFinder	hand

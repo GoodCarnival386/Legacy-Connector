@@ -298,12 +298,30 @@ final class Datagen1201 {
      */
     static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso,
             java.util.function.Predicate<String> levelgenOutside) {
+        return apply(nodes, peerSuper, keepAlso, levelgenOutside, name -> false);
+    }
+
+    /** {@code plainPeer} answers whether a class of another jar is a plain builder family there ({@link Mc1201Hierarchy#plainPeerFamily}). */
+    static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso,
+            java.util.function.Predicate<String> levelgenOutside, java.util.function.Predicate<String> plainPeer) {
         LEVELGEN_OUTSIDE.set(levelgenOutside);
+        PLAIN_PEER.set(plainPeer);
         try {
             return applyWith(nodes, peerSuper, keepAlso);
         } finally {
             LEVELGEN_OUTSIDE.remove();
+            PLAIN_PEER.remove();
         }
+    }
+
+    /**
+     * For classes of other jars: a plain builder family there (HammerLib's recipe adapters, called by Solar Flux's recipe event handler) is run-time code
+     * whatever its name says. Asked outside the name cache, which is shared by all jars.
+     */
+    private static final ThreadLocal<java.util.function.Predicate<String>> PLAIN_PEER = ThreadLocal.withInitial(() -> name -> false);
+
+    private static boolean datagenElsewhere(String owner) {
+        return datagenName(owner) && !PLAIN_PEER.get().test(owner);
     }
 
     /** For {@link #isDatagenClass}: the current {@code apply}'s answer for classes outside the jar (none outside an {@code apply}). */
@@ -705,7 +723,7 @@ final class Datagen1201 {
         // by name alone only a class that has a super class to be a provider of (a plain builder or record is used at run time too: AE2's EntropyRecipeBuilder)
         if ((n.access & Opcodes.ACC_INTERFACE) == 0 && nameMatches(n.name)
                 && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName)
-                && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName)) return true;
+                && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName) && !plainBuilderFamily(n, byName)) return true;
         if (datagenSuper(n.superName, known, byName) && !extendsLevelgen(n, byName, levelgenOutside)) return true;
         if (LEGACY_RECIPE_RESULT.equals(n.superName)) return true;
         if (advancementTab(n)) return true;
@@ -719,6 +737,31 @@ final class Datagen1201 {
         // generates its JSON is registered and run in the game
         if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return !runtimeGameSuper(n.superName);
         return false;
+    }
+
+    /**
+     * A builder whose super classes are all the jar's own, up to {@code Object} or {@code Record}, outside a datagen package: a family of plain builders the
+     * jar wrote for itself, like the single plain builder the name rule already spares (AE2's EntropyRecipeBuilder). HammerLib's run-time recipe adapters
+     * ({@code core/adapter/recipe}: {@code SmeltingRecipeBuilder} extends its {@code AbstractCookingRecipeBuilder} extends its {@code RecipeBuilder}) build
+     * recipes on every reload ({@code RegisterRecipesEvent}); shelled by their names, the recipes of the mods using them (Solar Flux) were gone. Data generation
+     * code in such a family is still found method by method (a method using only data generation types is emptied); a family that reaches a class of
+     * another jar or of the game, or an interface of data generation, is judged as before.
+     */
+    static boolean plainBuilderFamily(ClassNode n, Map<String, ClassNode> byName) {
+        if (n.name.toLowerCase(java.util.Locale.ROOT).matches(".*/datagens?/.*")) return false;
+        ClassNode c = n;
+        for (int depth = 0; c != null && depth < 32; depth++) {
+            if (c.interfaces != null) for (String i : c.interfaces) if (datagenName(i) || nameMatchesProvider(i)) return false;
+            if ("java/lang/Object".equals(c.superName) || "java/lang/Record".equals(c.superName)) return true;
+            c = c.superName == null ? null : byName.get(c.superName);
+        }
+        return false;
+    }
+
+    /** An interface whose name says data provider (a mod's own {@code IRecipeProvider}): a family implementing one is data generation. */
+    private static boolean nameMatchesProvider(String name) {
+        String simple = name.substring(name.lastIndexOf('/') + 1);
+        return simple.contains("Provider") || simple.contains("FinishedRecipe") || simple.contains("Datagen");
     }
 
     /**
@@ -1071,7 +1114,7 @@ final class Datagen1201 {
         if (t.getSort() != Type.OBJECT) return false;
         JarView v = VIEW.get();
         if (v != null && v.jar.contains(t.getInternalName())) return v.datagen.contains(t.getInternalName());
-        return datagenName(t.getInternalName());
+        return datagenElsewhere(t.getInternalName());
     }
 
     private static final java.util.regex.Pattern DATAGEN_ROLE = java.util.regex.Pattern.compile("(?i).*(Provider|Builder|Generator|Datagen|Recipe|Loot|Advancement|Language|Model|State|Output).*");
@@ -1115,7 +1158,7 @@ final class Datagen1201 {
             if (datagenClasses.contains(owner)) return owner;
             return null;
         }
-        if (owner != null && datagenName(owner)) return owner;
+        if (owner != null && datagenElsewhere(owner)) return owner;
         return null;
     }
 
