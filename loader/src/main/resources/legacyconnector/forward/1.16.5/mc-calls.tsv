@@ -1468,3 +1468,8 @@ org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	count	(Lnet/minecr
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	countRandom	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	countRandom	(Ljava/lang/Object;I)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	chance	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	chance	(Ljava/lang/Object;I)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	range	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	range	(Ljava/lang/Object;I)Ljava/lang/Object;
+# r10-other-mc: crash reports (1.17 saved to a Path, 1.18 moved the system details to a SystemReport, 1.17 added the height range to locations)
+net/minecraft/CrashReport	saveToFile	(Ljava/io/File;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	saveToFile	-
+net/minecraft/CrashReport	getSaveFile	()Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	getSaveFile	-
+net/minecraft/CrashReport	getSystemDetails	()Lnet/minecraft/CrashReportCategory;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	getSystemDetails	-
+net/minecraft/CrashReportCategory	formatLocation	(DDD)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	formatLocation	-
