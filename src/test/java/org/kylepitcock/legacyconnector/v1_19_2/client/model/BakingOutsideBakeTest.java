@@ -111,6 +111,35 @@ class BakingOutsideBakeTest {
         assertNotNull(none.getModelTextureGetter());
     }
 
+    /** A 1.21.1 model that answers its baker: what the helper handed it. */
+    public static class BakerEcho implements UnbakedModel {
+        ModelBaker seen;
+
+        @Override
+        public java.util.Collection<ResourceLocation> getDependencies() {
+            return java.util.List.of();
+        }
+
+        @Override
+        public void resolveParents(java.util.function.Function<ResourceLocation, UnbakedModel> resolver) {}
+
+        @Override
+        public BakedModel bake(ModelBaker baker, java.util.function.Function<net.minecraft.client.resources.model.Material,
+                net.minecraft.client.renderer.texture.TextureAtlasSprite> spriteGetter, net.minecraft.client.resources.model.ModelState state) {
+            seen = baker;
+            return null;
+        }
+    }
+
+    @Test
+    void aLegacyBakeCallOutsideABakeGetsABakerOverItsBakery() throws Exception {
+        // a BakingCompleted handler baking a model with the event's bakery: model.bake(bakery, sprites, state, location) of 1.19.2
+        ModelBakery bakery = bare(ModelBakery.class);
+        BakerEcho model = new BakerEcho();
+        UnbakedModels1192.callBake(model, bakery, m -> null, null, ResourceLocation.fromNamespaceAndPath("mod", "x"));
+        assertNotNull(model.seen, "the 1.21.1 bake got a baker over the bakery the mod passed");
+    }
+
     @Test
     void noBakeAndNoBakeryStillThrows() {
         assertThrows(IllegalStateException.class, () -> Bakery1192.baker(null));

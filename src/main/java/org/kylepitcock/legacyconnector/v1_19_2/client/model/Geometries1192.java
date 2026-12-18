@@ -63,7 +63,7 @@ public final class Geometries1192 {
         String caller = SuperCalls.consume(geometry, BAKE_KEY);
         if (caller != null) return superBake(geometry, caller, context, bakery, spriteGetter, state, overrides, location);
         if (geometry instanceof Bake legacy) return legacy.bake(context, bakery, spriteGetter, state, overrides, location);
-        return geometry.bake(context, Bakery1192.baker(), spriteGetter, state, overrides);
+        return geometry.bake(context, Bakery1192.baker(bakery), spriteGetter, state, overrides);
     }
 
     /** {@code geometry.getMaterials(context, modelGetter, errors)} on any geometry: a 1.21.1 geometry resolves its parents and names no textures. */
@@ -144,7 +144,7 @@ public final class Geometries1192 {
             h = SuperCalls.superMethod(geometry, caller, "bake", java.lang.invoke.MethodType.methodType(BakedModel.class,
                     IGeometryBakingContext.class, ModelBaker.class, Function.class, ModelState.class, ItemOverrides.class));
             if (h == null) throw new AbstractMethodError("super.bake of " + caller + ": the super class has no bake");
-            return (BakedModel) h.invoke(context, Bakery1192.baker(), spriteGetter, state, overrides);
+            return (BakedModel) h.invoke(context, Bakery1192.baker(bakery), spriteGetter, state, overrides);
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {

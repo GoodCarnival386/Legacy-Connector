@@ -57,7 +57,7 @@ public final class UnbakedModels1192 {
         String caller = SuperCalls.consume(model, BAKE_KEY);
         if (caller != null) return superBake(model, caller, bakery, spriteGetter, state, location);
         if (model instanceof Bake legacy) return legacy.bake(bakery, spriteGetter, state, location);
-        return model.bake(Bakery1192.baker(), spriteGetter, state);
+        return model.bake(Bakery1192.baker(bakery), spriteGetter, state);
     }
 
     /** {@code blockModel.bake(bakery, sprites, state, location)} (typed as the call's owner: a client class the verifier need not load twice). */
@@ -96,7 +96,7 @@ public final class UnbakedModels1192 {
             if (h != null) return (BakedModel) h.invoke(bakery, spriteGetter, state, location);
             h = SuperCalls.superMethod(model, caller, "bake", MethodType.methodType(BakedModel.class, ModelBaker.class, Function.class, ModelState.class));
             if (h == null) throw new AbstractMethodError("super.bake of " + caller + ": the super class has no bake");
-            return (BakedModel) h.invoke(Bakery1192.baker(), spriteGetter, state);
+            return (BakedModel) h.invoke(Bakery1192.baker(bakery), spriteGetter, state);
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {
@@ -125,18 +125,18 @@ public final class UnbakedModels1192 {
     /** {@code blockModel.bake(bakery, owner, sprites, state, location, guiLight3d)}. */
     public static BakedModel bakeBlockModel(BlockModel model, ModelBakery bakery, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter,
             ModelState state, ResourceLocation location, boolean guiLight3d) {
-        return model.bake(Bakery1192.baker(), owner, spriteGetter, state, guiLight3d);
+        return model.bake(Bakery1192.baker(bakery), owner, spriteGetter, state, guiLight3d);
     }
 
     /** {@code blockModel.bakeVanilla(bakery, owner, sprites, state, location, guiLight3d)}. */
     public static BakedModel bakeVanilla(BlockModel model, ModelBakery bakery, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter,
             ModelState state, ResourceLocation location, boolean guiLight3d) {
-        return model.bakeVanilla(Bakery1192.baker(), owner, spriteGetter, state, guiLight3d);
+        return model.bakeVanilla(Bakery1192.baker(bakery), owner, spriteGetter, state, guiLight3d);
     }
 
     /** {@code blockModel.getOverrides(bakery, owner, sprites)}. */
     public static ItemOverrides getOverrides(BlockModel model, ModelBakery bakery, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter) {
-        return model.getOverrides(Bakery1192.baker(), owner, spriteGetter);
+        return model.getOverrides(Bakery1192.baker(bakery), owner, spriteGetter);
     }
 
     /** {@code new ItemOverrides(bakery, model, modelGetter, overrides)}: 1.19.3 asks the baker for the override models. */
