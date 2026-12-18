@@ -133,6 +133,10 @@ public enum LoaderFlags {
     GAP_TRANSLATE("gap.translate", Type.FLAG, "false", Category.TOOL, "1.20.1 gap analyzer: runs the jars through the real 1.20.1 transformer first."),
     /** 1.20.1 gap analyzer: directory to keep the translated jars in. */
     GAP_TRANSLATED_DIR("gap.translated.dir", Type.PATH, "unset", Category.TOOL, "1.20.1 gap analyzer: directory to keep the translated jars in."),
+    /** Offline tools (gap analyzers, offline check): folder their temporary folders go in (default: java.io.tmpdir). */
+    TOOL_TMP("legacyconnector.tmp", Type.PATH, "unset", Category.TOOL, "Offline tools (gap analyzers, offline check): folder their temporary folders go in (default java.io.tmpdir; the Gradle property -PlcTmp or the environment variable LEGACYCONNECTOR_TMP sets it and java.io.tmpdir)."),
+    /** Offline tools: keep their temporary folders when they finish (deleted by default, on success and on failure). */
+    TOOL_TMP_KEEP("legacyconnector.tmp.keep", Type.FLAG, "false", Category.TOOL, "Offline tools: keep their temporary folders when they finish (by default they are deleted, on success and on failure)."),
     /** 1.20.1 mixin survey: number of samples per target. */
     SURVEY_SAMPLE("survey.sample", Type.INT, "30", Category.TOOL, "1.20.1 mixin survey: number of samples per target."),
     /** 1.20.1 mixin triage: directory with the rename tables. */

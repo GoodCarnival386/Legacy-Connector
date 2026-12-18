@@ -942,7 +942,7 @@ public final class Gap1201 {
 
     private static List<Path> translated(List<Path> mods) throws IOException {
         String keep = LoaderFlags.GAP_TRANSLATED_DIR.get();
-        Path dir = keep != null ? Files.createDirectories(Path.of(keep)) : Files.createTempDirectory("gap1201-");
+        Path dir = keep != null ? Files.createDirectories(Path.of(keep)) : ToolTemp.createDirectory("gap1201-");
         var shim = shimIndex();
         var transformer = new org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer(shim);
         List<Path> out = new ArrayList<>();
