@@ -278,6 +278,16 @@ Link numbers (strict, `-Pgap.heap=6g`, measured on `f644241ce` and after): ATM 6
 
 World generation server run of this round (same eight jars, fresh world, seed 1165, not a client): starts, generates the spawn area and saves every dimension; the same entries as round 2 are left out (Twilight Forest's two dimensions, Biomes O' Plenty's `origin_valley`). Not done: Twilight Forest's dimensions (their chunk generator codec reads the biome registry while the data pack loads, before the server has one; needs a registry view from the decoding `RegistryOps`), Repurposed Structures' in-code configured features, `StructureFeatures`, `Features$Configs`, `LayerLightEngine`, `ChunkBiomeContainer`, `PackRepository.addPackFinder`, `BlockBehaviour$Properties.materialColor` (the game's `mapColor` field is package-private).
 
+
+Round 4 of the same area (2026-12-18, not a client):
+
+- **Registry codecs while the data pack loads.** 1.16/1.17's `RegistryLookupCodec` now finds the registry behind the decoding `RegistryOps` when no server exists yet (the owner the ops hold is the registry's own lookup). Twilight Forest's two dimensions get past the biome registry; they stop one step later, on the mod's 1.16 biome layer stack (`TFBiomeProvider.makeLayers`), and are still left out of the data (2 entries, the same count as before; the cause moved).
+- **Chunk biome containers** (`ChunkBiomeContainer1165`): `chunk.getBiomes()` gives a copy of the chunk's biomes in 1.16's 4x64x4 layout; `getNoiseBiome`, the `biomes` array, `writeBiomes`, `new ChunkBiomeContainer(registry, biomes)` and `(registry, ids)`; `new LevelChunk(level, pos, container)` drops the container. Loss: writing the `biomes` array changes the copy, not the chunk (mods that repaint biomes in place, such as a mob's biome change or a magic log, change nothing). Not done: the constructor that fills a container from a biome source, `ProtoChunk.setBiomes`, `LevelChunk.replaceWithPacketData` with a container, the long `LevelChunk` constructor.
+- **Pack resources from a file:** `FolderPackResources` is a stand-in (`FolderPackResources1165`, on the 1.19.2 pack base) that mods build and extend (`file`, `getRelativePath`, `validatePath`, `logWarning`); `new FilePackResources(file)` opens the zip through 1.21.1's resources supplier (`PackFiles1165`).
+- `BlockBehaviour$Properties.materialColor` is the game's `mapColor` (access transformer).
+
+Link numbers (strict): ATM 6 141 -> **142 of 343**, Modrinth top 400 221 -> **222 of 441**; no jar lost; 19 (ATM 6) and 25 (Modrinth) missing symbol lines gone. New lines, all in jars already blocked, are the same gaps under the stand-ins' names (the biome container's other constructors, `setBiomes`, `replaceWithPacketData`, the long chunk constructor).
+
 ## Testing
 
 - Unit tests: `Mc1165JarsTest` (recognition), `Stage1165TablesTest` (rows parse, every helper row names a static helper method of the descriptor

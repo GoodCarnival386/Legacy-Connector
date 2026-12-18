@@ -108,3 +108,5 @@ net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration	leav
 # level, chunk and server round 3 (2026-12-17): 1.16's util IntRange getters (UniformInt)
 net/minecraft/util/valueproviders/UniformInt	getMinInclusive	()I	getMinValue	hand
 net/minecraft/util/valueproviders/UniformInt	getMaxInclusive	()I	getMaxValue	hand
+# level, chunk and server round 4 (2026-12-17): 1.16 Properties.materialColor read by mods is the game's mapColor
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	materialColor	:Ljava/util/function/Function;	mapColor	hand

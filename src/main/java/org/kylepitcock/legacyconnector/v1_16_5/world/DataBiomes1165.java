@@ -39,7 +39,11 @@ public final class DataBiomes1165 {
         for (Object[] e : high) NAMES_1165[(Integer) e[0]] = (String) e[1];
     }
 
-    /** 1.16 biome names 1.18 renamed or folded into another biome, to the 1.21.1 biome. */
+    /**
+     * 1.16 biome names 1.18 renamed or folded into another biome, to the 1.21.1 biome: exactly the game's own world upgrade table (DataFixers'
+     * {@code CavesAndCliffsRenames} and "Remove Deep Warm Ocean"), so a 1.16 id lands where an upgraded 1.16 world puts that biome. Every 1.16 vanilla
+     * biome has a counterpart there; no name is guessed.
+     */
     private static final Map<String, String> TO_121 = Map.ofEntries(
             Map.entry("mountains", "windswept_hills"), Map.entry("snowy_tundra", "snowy_plains"), Map.entry("snowy_mountains", "snowy_plains"),
             Map.entry("mushroom_field_shore", "mushroom_fields"), Map.entry("desert_hills", "desert"), Map.entry("wooded_hills", "forest"),
