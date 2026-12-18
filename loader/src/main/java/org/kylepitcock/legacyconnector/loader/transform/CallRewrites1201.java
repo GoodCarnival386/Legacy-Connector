@@ -136,13 +136,20 @@ public final class CallRewrites1201 {
      * {@code StemGrownBlock} is gone: mods' fruit blocks extend a stand-in, but vanilla's melon and pumpkin are plain blocks, so
      * {@code (StemGrownBlock) Blocks.MELON} cannot be cast to it. Where such a value is only used as a fruit (the stem constructors,
      * {@code getStem}/{@code getAttachedStem}), the cast becomes a cast to {@code Block}. The constructor descriptor then names {@code Block},
-     * which the call table turns into 1.21.1's resource keys.
+     * which the call table turns into 1.21.1's resource keys. A type test {@code instanceof StemGrownBlock} asks {@code Round10Compat.isStemGrown}, so
+     * the melon and pumpkin pass it as they did in 1.20.1 (a machine that renders a stem crop checks its fruit block with it).
      */
     private static int rewriteStemGrownBlock(ClassNode node) {
         int rewritten = 0;
         for (MethodNode method : node.methods) {
             if (method.instructions == null || method.instructions.size() == 0) continue;
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction instanceof TypeInsnNode test && test.getOpcode() == Opcodes.INSTANCEOF && test.desc.equals(STEM_GROWN)) {
+                    // block instanceof StemGrownBlock: true for vanilla's melon and pumpkin too, as in 1.20.1 (Round10Compat.isStemGrown)
+                    method.instructions.set(test, new MethodInsnNode(Opcodes.INVOKESTATIC, STEM_HELPERS, "isStemGrown", "(Ljava/lang/Object;)Z", false));
+                    rewritten++;
+                    continue;
+                }
                 if (!(instruction instanceof MethodInsnNode call)) continue;
                 if (call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>")
                         && (call.owner.equals(STEM_BLOCK) || call.owner.equals(ATTACHED_STEM_BLOCK))

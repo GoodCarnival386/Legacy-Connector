@@ -122,6 +122,23 @@ class CallRewrites1201Test {
     }
 
     @Test
+    void aStemGrownTypeTestAsksTheHelper() {
+        String grown = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock";
+        MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "isFruit", "(Ljava/lang/Object;)Z", null, null);
+        method.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        method.instructions.add(new TypeInsnNode(Opcodes.INSTANCEOF, grown));
+        method.instructions.add(new InsnNode(Opcodes.IRETURN));
+
+        assertEquals(1, CallRewrites1201.apply(node("example/Fruit", method)));
+
+        MethodInsnNode test = (MethodInsnNode) method.instructions.get(1);
+        assertEquals(Opcodes.INVOKESTATIC, test.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/Round10Compat", test.owner);
+        assertEquals("isStemGrown", test.name);
+        assertEquals("(Ljava/lang/Object;)Z", test.desc);
+    }
+
+    @Test
     void amethystClusterIntegerDimensionsAreWidenedToFloat() {
         String properties = "net/minecraft/world/level/block/state/BlockBehaviour$Properties";
         MethodNode method = new MethodNode(
