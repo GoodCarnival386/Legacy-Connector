@@ -493,6 +493,7 @@
     "LegacyGlStringsMixin",
     "CustomHeadLayerLegacyArmorMixin",
     "BlockExpressionModelMixin",
+    "LegacyGameTestGeneratorGuardMixin",
     "SoundEngineWrappedSoundMixin",
     "RenderChunkRegionHeldFluidHook1122r9DMixin",
     "SectionCompilerHeldFluidHook1122r9DMixin"
