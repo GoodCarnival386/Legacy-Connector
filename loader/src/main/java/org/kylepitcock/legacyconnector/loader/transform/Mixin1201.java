@@ -328,6 +328,11 @@ final class Mixin1201 {
                 if (isMissing(target, h)) missing = target;
                 else anyPresent = true;
             }
+            if (!anyPresent && missing != null && StandInMixins1201.adapt(node, targets)) {
+                // a library mixin into the stand-in's 1.20.1 class whose methods the stand-in provides: kept, forwarding to them
+                st.repair.notes.add("Mixin " + node.name + ": its methods forward to the stand-in " + missing + " (compat/stand-in-mixins.tsv)");
+                return 1;
+            }
             if (!anyPresent && missing != null) {
                 st.dropped.add(node.name + " (target " + missing + ")");
                 st.droppedClasses.add(node.name);
