@@ -149,6 +149,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   filesystem filter that lets through only the listed files of the user's jar and their folders (two hash-set lookups); the translated jar is
   the mod file's primary path. So the user's classes, manifest, signature files and anything the layer dropped stay hidden. The user's jar is
   only read: never modified, moved or copied.
+  - Renamed files: a file the layer only renamed (1.7.10's asset folders and file names written in lower case) is matched by its bytes
+    (a same-named-but-for-case file first) and listed with the original's name (a fourth column in the index). `RenamedFiles`, a small
+    read-only filesystem, shows those files under their new names, read from the user's jar; it is the union's third base path. The old
+    name stays hidden.
   - Kept whole: a jar whose code asks for its own file (`ModContainer.getSource`, `FMLPreInitializationEvent.getSourceFile`,
     `ModCandidate.getModContainer`, `ProtectionDomain.getCodeSource`, `IModFile`/`ModFile.getFilePath`, `SecureJar.getPrimaryPath`, Guava
     `ClassPath.from`): it may open the file as a zip and list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
@@ -175,20 +179,29 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     | 1.19.2, ATM8 pack, 356 jars | 761.8 MiB | 495.1 MiB | 46.2 MiB | 125.3 MiB | 177.9 MiB | 77 % |
     | 1.20.1, ATM9 slice, 132 jars | 357.4 MiB | 256.9 MiB | 13.8 MiB | 46.6 MiB | 64.7 MiB | 82 % |
 
-    Most of 1.7.10's "changed" resources are byte-identical files the layer only renamed (lower-cased asset folders); the union filesystem
-    cannot rename, so they stay. Jars kept whole for asking for their own file: 18 of 189 in the 1.12.2 corpus, 10 of 43 in the 1.7.10 set.
+    Most of 1.7.10's "changed" resources were byte-identical files the layer only renamed (lower-cased asset folders); since the rename map
+    they are read from the user's jar too: the 1.7.10 set (42 jars matched) went from about 212 MiB whole to 66.4 MiB, 69 % saved instead of 56 %; 7148 renamed files, 44.9 MiB compressed, are no longer stored. Jars kept whole for asking for their own file: 18 of 189 in the 1.12.2 corpus, 10 of 43 in the 1.7.10 set.
 
-    Regression suites, whole cache folder after a fresh run, switch off then on (all suite counts equal between the two runs):
+    Regression suites, whole cache folder after a fresh run, switch off then on (all verified counts equal between the two runs; Quark
+    asks for its own jar, so it stays whole):
 
     | Suite | before | after | saved |
     |---|---|---|---|
     | bloodmagic1122 | 15.9 MiB | 6.3 MiB | 60 % |
     | botania1122 | 28.4 MiB | 7.3 MiB | 74 % |
-    | erebus1122 | 23.8 MiB | 5.0 MiB | 79 % |
     | cofh1201 | 1.5 MiB | 1.1 MiB | 26 % |
+    | erebus1122 | 23.8 MiB | 5.0 MiB | 79 % |
+    | hos1122-10 | 90.3 MiB | 33.2 MiB | 63 % |
+    | hos1122-14 | 194.1 MiB | 99.0 MiB | 49 % |
     | mc1165 | 5.4 MiB | 3.0 MiB | 45 % |
-    | fam164ic2 (its one jar asks for its own file: kept whole) | 16.1 MiB | 16.1 MiB | 0 % |
-    | total | 91.2 MiB | 38.8 MiB | 57 % |
+    | quark1122 | 8.0 MiB | 8.0 MiB | 0 % |
+    | smoke-small1201 | 6.3 MiB | 3.6 MiB | 44 % |
+    | tconstruct1122 | 9.9 MiB | 5.5 MiB | 45 % |
+    | thaumcraft1122 | 29.4 MiB | 14.2 MiB | 52 % |
+    | twilight1122 | 55.6 MiB | 6.0 MiB | 89 % |
+    | witherstorm1201 | 45.2 MiB | 4.2 MiB | 91 % |
+    | worldtypes1122-quark | 8.0 MiB | 8.0 MiB | 0 % |
+    | total, 14 suites | 521.9 MiB | 204.3 MiB | 61 % |
 - On a Windows desktop (no Docker) `tools/dev/quick-shots.sh` runs the graphical test directly in about a minute (superflat world, short render
   distance, a dozen blocks and items per mod); mods go in `run-screenshots/mods`.
 - **Pack mode (a whole modpack, one command).** `PACK=<mods folder or instance folder> tools/dev/pack-shots.sh` (Windows desktop, no Docker)
@@ -444,6 +457,18 @@ leaves them out; no translation cache, no world), starts `tools/dev/quick-shots.
 (`verify/kill-client.ps1`). Results: `build/devtools/verify-client/<scenario>/` (screenshots, `latest.log`, `gradle.log`, and `report.txt` one level up);
 exit code non-zero when a scenario failed. Shipped: `tc4-book`, `tc4-bow`, `villager-professions`, `fluid-bucket`, `te147-gauge`. The player spawns in
 the air at y=150: scenarios that need ground fill a stone floor at y=148 and `tp @s 0.5 150 0.5` first.
+
+The window stays hidden (`legacyconnector.testWindow`) and the client is silent: `runClientTest` and `runScreenshotTest` start the game with OpenAL Soft's
+null backend (`ALSOFT_DRIVERS=null`) and set `soundCategory_master:0.0`, `narrator:0` and `pauseOnLostFocus:false` in the test game directory's
+`options.txt` (`-PtestSound=true` keeps the sound). To keep jars and game directories off the system drive: `SEARCH_EXTRA` (jar folders searched first)
+and `VERIFY_CLIENT_DIR` (where the game directories go; no spaces in the path); `VERIFY_WORLD_TIMEOUT` (seconds, default 480, the build
+included) gives a slow first start more time. The 1.16.5 smoke test `botania1165` (Botania, Patchouli and Curios from
+ATM 6) places Botania blocks, checks their block entities, opens the lexicon (Patchouli's book) and the inventory:
+
+```
+NOPERF=1 LEGACYCONNECTOR_TMP=H:/legacyconnector-temp/<worktree> SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165-client \
+  VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client tools/dev/verify-client.sh botania1165
+```
 
 ## Silent-failure checks
 
@@ -767,6 +792,10 @@ failure or `System.exit` too; `-Dlegacyconnector.tmp.keep=true` keeps them. To k
 `-PlcTmp=<dir>` on the Gradle command line, or the environment variable `LEGACYCONNECTOR_TMP` once for the shell (on this project's Windows machines
 `H:\legacyconnector-temp`). It sets `legacyconnector.tmp` (the tools' folders) and `java.io.tmpdir` (everything else the JVM writes to the temp folder) for every
 `JavaExec` and `Test` task of both builds. Test: `ToolTempTest` (the folder is gone after a tool ends normally, with an exception and with `System.exit`).
+The scripts follow the same variable: `tools/compat/probe.py` makes its scratch folders (`probe-links-*`, `gap1165-*`... with the translated jars) under
+`LEGACYCONNECTOR_TMP` and deletes them when it ends (`LEGACYCONNECTOR_TMP_KEEP=1` keeps them); `tools/dev/verify.sh` starts the server from the launch file
+Gradle writes, which carries the two properties. Every local build also deletes the older snapshot jars beside a new one (`build/libs`, `build/dist`,
+`loader/build/libs`; release builds with `-Pmod_version` keep theirs).
 
 ```
 $env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: export LEGACYCONNECTOR_TMP=/h/legacyconnector-temp

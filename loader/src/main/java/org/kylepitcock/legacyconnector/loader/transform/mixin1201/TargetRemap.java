@@ -96,6 +96,11 @@ public final class TargetRemap {
             return flag("breakAt=");
         }
 
+        /** The descriptor stayed, the meaning of an argument changed: the handler gets the argmap's adapted value through a wrapper. */
+        public boolean adapt() {
+            return flags.contains("adapt");
+        }
+
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
         public boolean narrowed() {
             return flags.contains("narrowed");
@@ -201,6 +206,10 @@ public final class TargetRemap {
                     CONSTRUCTORS.put(f[1] + "." + f[2] + f[3], f[4].trim());
                     continue;
                 }
+                if (f[0].equals("W") && f.length >= 8) {
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null));
+                    continue;
+                }
                 if (f[0].equals("E") && f.length >= 4) {
                     EMULATED.computeIfAbsent(f[1] + "." + f[2], k -> new ArrayList<>()).add(f[3].trim() + (f.length > 4 && f[4].trim().equals("static") ? " static" : ""));
                     continue;
@@ -297,6 +306,14 @@ public final class TargetRemap {
             found = old;
         }
         return found;
+    }
+
+    private static final Map<String, CallShape1201.Row> CALLS = new HashMap<>();
+
+    /** The {@code W} row of a call an {@code @At(target)} names, or null. */
+    public static synchronized CallShape1201.Row callShape(String owner, String name, String oldDesc) {
+        load();
+        return CALLS.get(owner + "." + name + oldDesc);
     }
 
     /** The new "name+descriptor" of a called method an {@code @At(target)} names, or null. */
@@ -483,6 +500,76 @@ public final class TargetRemap {
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;
         if (atBreak) moveToCall(annotation, e.breakAt());
+        node.methods.add(w);
+        return true;
+    }
+
+    /**
+     * A {@code @ModifyVariable} at HEAD of a parameter that the new target no longer has (its M row rebuilds the old value from the new parameters, as for an
+     * {@code @Inject} wrapper): it becomes an {@code @Inject} at HEAD of the new target whose wrapper {@code (new parameters..., CallbackInfo)} rebuilds the old
+     * value and hands it to the original handler. The handler's answer has no parameter to go into (1.21.1 builds that value inside the method), so it is
+     * dropped: what such handlers do is mostly to remember the value (a pose stack, the partial tick) for later hooks. {@code e.argMap()} holds the one token
+     * of the captured parameter.
+     */
+    public static boolean wrapVariable(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (ha.length != 1 || e.argMap().size() != 1) return false;
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
+        wrapperArgs.add(Type.getObjectType(CALLBACK_INFO));
+        String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
+        String name = handler.name + "$mcc1165";
+        for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
+        int[] slots = new int[newArgs.length];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < newArgs.length; i++) {
+            slots[i] = slot;
+            slot += newArgs[i].getSize();
+        }
+        InsnList il = new InsnList();
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        String tok = e.argMap().get(0).trim();
+        int at = tok.indexOf('@');
+        if (at < 0) return false;
+        String helper = tok.substring(0, at);
+        String arg = tok.substring(at + 1);
+        int dot = helper.lastIndexOf('.');
+        String cls = helper.substring(0, dot);
+        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+        String hd;
+        if (arg.isEmpty()) {
+            hd = "()" + ha[0].getDescriptor();
+        } else {
+            int i = Integer.parseInt(arg);
+            if (i < 0 || i >= newArgs.length) return false;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            hd = "(" + newArgs[i].getDescriptor() + ")" + ha[0].getDescriptor();
+        }
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        il.add(new InsnNode(ha[0].getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+        il.add(new InsnNode(Opcodes.RETURN));
+        MethodNode w = new MethodNode(handler.access, name, desc, null, null);
+        w.instructions = il;
+        w.maxLocals = slot + 1;
+        w.maxStack = 4 + ha[0].getSize() + 2;
+        // the injector: @Inject(method = <the selectors>, at = @At("HEAD")); the original annotation leaves the handler
+        AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        Object methods = null;
+        for (int i = 0; annotation.values != null && i + 1 < annotation.values.size(); i += 2) if ("method".equals(annotation.values.get(i))) methods = annotation.values.get(i + 1);
+        if (methods == null) return false;
+        inject.values = new ArrayList<>(List.of("method", methods));
+        AnnotationNode head = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        head.values = new ArrayList<>(List.of("value", "HEAD"));
+        inject.values.add("at");
+        inject.values.add(new ArrayList<>(List.of(head)));
+        boolean removed = handler.invisibleAnnotations != null && handler.invisibleAnnotations.remove(annotation)
+                || handler.visibleAnnotations != null && handler.visibleAnnotations.remove(annotation);
+        if (!removed) return false;
+        if (w.invisibleAnnotations == null) w.invisibleAnnotations = new ArrayList<>();
+        w.invisibleAnnotations.add(inject);
         node.methods.add(w);
         return true;
     }

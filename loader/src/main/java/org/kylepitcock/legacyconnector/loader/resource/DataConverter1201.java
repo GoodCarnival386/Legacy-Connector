@@ -378,6 +378,13 @@ public final class DataConverter1201 {
                 palladiumPower(root.getAsJsonObject(), c);
             }
             if (np.contains("/modifiers/advancements/") && root.isJsonObject()) advancementModifierGroup(root.getAsJsonObject(), c);
+            if (dir.equals("loot_modifiers") && root.isJsonObject() && !root.getAsJsonObject().has("type") && !root.getAsJsonObject().has("entries")) {
+                // Forge 36 (1.16) read a modifier without a type with the serializer registered under the modifier's own id; NeoForge requires the type
+                if (parts.length == 4 && parts[3].endsWith(".json")) {
+                    root.getAsJsonObject().addProperty("type", parts[1] + ":" + parts[3].substring(0, parts[3].length() - 5));
+                    c.hit("loot_modifier_type");
+                }
+            }
             if (dir.equals("loot_table") || dir.equals("loot_modifiers") || dir.equals("predicate")) loot(root, c);
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
             if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
@@ -465,8 +472,9 @@ public final class DataConverter1201 {
     /** Converts a whole set of entries (a jar's resources);{@code pack.mcmeta} is brought to the 1.21.1 formats, using what the set contains. */
     public static Map<String, byte[]> convertAll(Map<String, byte[]> entries, Stats stats) {
         entries = applyOverlays(entries, stats);
-        // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201)
-        entries = PatchouliBooks1201.apply(entries, stats);
+        // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201). Only for
+        // the native Patchouli: a hosted legacy Patchouli (no native build installed) reads its own era's layout, a 1.16 one only data/ in the jar
+        if (nativeBuild.test("patchouli")) entries = PatchouliBooks1201.apply(entries, stats);
         // 1.16 noise settings with the biomes of the dimensions that use them (an approximation: NoiseSettings1165)
         entries = NoiseSettings1165.applyAll(entries, stats);
         // 1.16 configured features (decorated chains) as configured + placed features, biomes listing placed ones
@@ -1509,7 +1517,9 @@ public final class DataConverter1201 {
             }
             return r;
         }
-        if (o.has("nbt") && (o.has("item") || o.has("id"))) {
+        // an ingredient of a mod's own type (CraftingHelper.register, e.g. a fuzzy NBT match) is read by the mod's serializer, which needs its "nbt"
+        boolean modType = type.indexOf(':') > 0 && !type.startsWith("minecraft:") && !type.startsWith("forge:") && !type.startsWith("neoforge:");
+        if (!modType && o.has("nbt") && (o.has("item") || o.has("id"))) {
             o.remove("nbt");
             c.hit("recipe_nbt");
         }
@@ -2095,6 +2105,14 @@ public final class DataConverter1201 {
                     } else if (options.isJsonPrimitive() && options.getAsJsonPrimitive().isString()) {
                         o.addProperty("options", enchantId(options.getAsString(), c));
                     }
+                }
+            }
+            case "minecraft:set_loot_table" -> {
+                // 1.16 to 1.19 named only the table (and seed); 1.20 added the block entity type, which 1.20.5+ requires (it only validates: the
+                // item gets the container_loot component either way). 1.16 wrote the table for any container block: the chest, the common case
+                if (!o.has("type")) {
+                    o.addProperty("type", "minecraft:chest");
+                    c.hit("loot_function");
                 }
             }
             case "minecraft:set_contents" -> {

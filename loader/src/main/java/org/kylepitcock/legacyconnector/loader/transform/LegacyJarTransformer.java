@@ -589,6 +589,20 @@ public final class LegacyJarTransformer {
     }
 
     /**
+     * The report line of the bridge methods. A 1.11.2 jar is translated as 1.12.2, whose {@link LegacyVersion#forward()} is null, and bridges its 1.11.2
+     * signatures (the tables of its source version) to the 1.12.2 shape: naming the version through {@code forward()} alone threw, and the whole translation
+     * of the mod set stopped (every 1.11.2 jar with an old-signature override).
+     */
+    static String bridgeNote(int count, LegacyVersion version, LegacyVersion source) {
+        LegacyVersion from = source == LegacyVersion.V1_11_2 && version == LegacyVersion.V1_12_2 ? LegacyVersion.V1_11_2 : version;
+        return count + " bridge method(s)/call(s) from " + from.id() + " method signatures to their " + forwardId(from) + " shape";
+    }
+
+    private static String forwardId(LegacyVersion version) {
+        return version.forward() != null ? version.forward().id() : version.id();
+    }
+
+    /**
      * Copies of obfuscated vanilla classes a mod jar carries in its default package (Crafting Dead ships the reobfuscated ModelBiped,
      * RenderPlayer and ThreadDownloadImageData$1 of its build): Forge's class loader read the game's own jar first, so the copy was never
      * used. Dropping it lets the mod's references resolve to the vanilla class they name, as they did. Recognised by a notch name of the
@@ -896,7 +910,7 @@ public final class LegacyJarTransformer {
                 hierarchy.addLocal(ClassInfo.of(node));
                 bridgeMethods += bridged;
             }
-            forwardCalls += ForwardCalls.apply(node, hierarchy, version);
+            forwardCalls += ForwardCalls.apply(node, hierarchy, tables);
             livingCasts += LivingCasts152.apply(node, hierarchy, version);
             ClassLoaderCasts.apply(node, hierarchy, version);
             intPools += IntArrayPools.apply(node);
@@ -930,8 +944,8 @@ public final class LegacyJarTransformer {
             result.classes++;
         }
 
-        if (bridgeMethods > 0) result.notes.add(bridgeMethods + " bridge method(s)/call(s) from " + version.id() + " method signatures to their " + version.forward().id() + " shape");
-        if (forwardCalls > 0) result.notes.add(forwardCalls + " call(s) of " + version.id() + " API now call their " + version.forward().id() + " equivalent");
+        if (bridgeMethods > 0) result.notes.add(bridgeNote(bridgeMethods, version, jar.sourceVersion));
+        if (forwardCalls > 0) result.notes.add(forwardCalls + " call(s) of " + version.id() + " API now call their " + forwardId(version) + " equivalent");
         if (livingCasts > 0) result.notes.add(livingCasts + " use(s) of members only EntityLiving has (1.5.2 has no EntityLivingBase) now cast to it");
         if (intPools > 0) result.notes.add(intPools + " shared int array pool(s) (copies of IntCache) hand out new arrays, as world generation uses several threads");
         if (dropsMeta > 0) result.notes.add(dropsMeta + " getDrops metadata read(s) of the already removed block use the metadata parameter");
@@ -1210,7 +1224,7 @@ public final class LegacyJarTransformer {
         classes = withoutMixinSynthetic(classes);
         resources = withoutMixinSynthetic(resources);
         Files.createDirectories(output.getParent());
-        Map<String, Long> served = original == null ? Map.of()
+        Map<String, org.kylepitcock.legacyconnector.loader.OverlayJars.Served> served = original == null ? Map.of()
                 : org.kylepitcock.legacyconnector.loader.OverlayJars.servedByOriginal(original, classes, resources);
         Path tmp = output.resolveSibling(output.getFileName() + ".tmp");
         try (OutputStream os = Files.newOutputStream(tmp); JarOutputStream jos = new JarOutputStream(os, manifest)) {

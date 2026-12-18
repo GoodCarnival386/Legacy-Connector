@@ -173,9 +173,21 @@ public final class Render1165 {
         Lighting.setupFor3DItems();
     }
 
-    /** {@code disableFog()}: 1.17's fog is shader state; turned off the way 1.17 code does it. */
+    /** The fog start {@code disableFog()} replaced (NaN: fog is on). */
+    private static float fogStartBeforeOff = Float.NaN;
+
+    /** {@code disableFog()}: 1.17's fog is shader state; turned off the way 1.17 code does it, keeping the start for {@link #enableFog}. */
     public static void noFog() {
+        if (Float.isNaN(fogStartBeforeOff)) fogStartBeforeOff = RenderSystem.getShaderFogStart();
         FogRenderer.setupNoFog();
+    }
+
+    /** {@code enableFog()}: the fog start {@code disableFog()} replaced comes back (1.16 fog stayed configured while switched off). */
+    public static void enableFog() {
+        if (Float.isNaN(fogStartBeforeOff)) return;
+        // vanilla's fog setup may have run since: only an untouched "no fog" start is put back
+        if (RenderSystem.getShaderFogStart() == Float.MAX_VALUE) RenderSystem.setShaderFogStart(fogStartBeforeOff);
+        fogStartBeforeOff = Float.NaN;
     }
 
     /** A fixed-function switch 1.17 removed: nothing to do. */

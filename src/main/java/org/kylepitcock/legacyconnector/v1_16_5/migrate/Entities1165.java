@@ -68,6 +68,16 @@ public final class Entities1165 {
         return living.canStandOnFluid(fluid.defaultFluidState());
     }
 
+    /** The fluid of a fluid state: the 1.16 parameter of a {@code canStandOnFluid(Fluid)} override that 1.21.1 asks with the state (bridge). */
+    public static Fluid fluidOf(net.minecraft.world.level.material.FluidState state) {
+        return state.getType();
+    }
+
+    /** {@code super.canStandOnFluid(fluid)} inside a 1.16 override: the default of a living entity, no. */
+    public static boolean canStandOnFluidDefault(LivingEntity living, Fluid fluid) {
+        return false;
+    }
+
     /** {@code living.hurtDir}: read through the getter. */
     public static float hurtDir(LivingEntity living) {
         return living.getHurtDir();
@@ -90,5 +100,122 @@ public final class Entities1165 {
         long sum = 0L;
         for (long v : values) sum += v;
         return (double) sum / (double) values.length;
+    }
+
+    // ---- round 4 (wide rows): Mob.lootTable (a ResourceLocation until 1.20.4, a loot table key since; private), read, written or by a mixin accessor
+
+    private static final java.lang.reflect.Field MOB_LOOT_TABLE = mobLootTableField();
+
+    private static java.lang.reflect.Field mobLootTableField() {
+        try {
+            java.lang.reflect.Field f = net.minecraft.world.entity.Mob.class.getDeclaredField("lootTable");
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Mob.lootTable not found: 1.16 mods' loot table changes of mobs do nothing");
+            return null;
+        }
+    }
+
+    /** {@code mob.lootTable}: the table a mod or a spawn set for the mob, or null for its default. */
+    public static net.minecraft.resources.ResourceLocation mobLootTable(net.minecraft.world.entity.Mob mob) {
+        try {
+            Object v = MOB_LOOT_TABLE == null ? null : MOB_LOOT_TABLE.get(mob);
+            return v instanceof net.minecraft.resources.ResourceKey<?> key ? key.location() : null;
+        } catch (IllegalAccessException e) {
+            return null;
+        }
+    }
+
+    /** {@code mob.lootTable = id}: null goes back to the mob's default table. */
+    public static void setMobLootTable(net.minecraft.world.entity.Mob mob, net.minecraft.resources.ResourceLocation id) {
+        if (MOB_LOOT_TABLE == null) return;
+        try {
+            MOB_LOOT_TABLE.set(mob, id == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id));
+        } catch (IllegalAccessException e) {
+            // left as it was
+        }
+    }
+
+    // ---- round 4 (wide rows): LivingEntity.flyingSpeed (a field until 1.19.3, the protected getFlyingSpeed() since)
+
+    /** Implemented by every living entity ({@code mixin/LivingEntityFlyingSpeed1165Mixin}). */
+    public interface FlyingSpeed {
+        float legacyconnector$flyingSpeed();
+
+        void legacyconnector$setFlyingSpeed(float speed);
+    }
+
+    /** {@code living.flyingSpeed}: the entity's air speed now. */
+    public static float flyingSpeed(LivingEntity living) {
+        return living instanceof FlyingSpeed f ? f.legacyconnector$flyingSpeed() : 0.02F;
+    }
+
+    /** {@code living.flyingSpeed = speed}: kept on the entity, which answers 1.21.1's {@code getFlyingSpeed()} with it from now on. */
+    public static void setFlyingSpeed(LivingEntity living, float speed) {
+        if (living instanceof FlyingSpeed f) f.legacyconnector$setFlyingSpeed(speed);
+    }
+
+    /**
+     * {@code AbstractFish.checkFishSpawnRules(type, level, reason, pos, random)} (1.16; 1.17 moved it to {@code WaterAnimal} as
+     * {@code checkSurfaceWaterAnimalSpawnRules}): water at the position, between the sea level's band, as 1.21.1 decides for its own fish.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean checkFishSpawnRules(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos, java.util.Random random) {
+        return net.minecraft.world.entity.animal.WaterAnimal.checkSurfaceWaterAnimalSpawnRules((net.minecraft.world.entity.EntityType) type, level, reason, pos,
+                level.getRandom());
+    }
+
+    // ---- round 4 (wide rows): LivingEntity.DATA_EFFECT_COLOR_ID (1.20.5 syncs a list of effect particles instead of one colour)
+
+    private static final net.minecraft.network.syncher.EntityDataAccessor<java.util.List<net.minecraft.core.particles.ParticleOptions>> EFFECT_PARTICLES = effectParticles();
+
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.network.syncher.EntityDataAccessor<java.util.List<net.minecraft.core.particles.ParticleOptions>> effectParticles() {
+        try {
+            java.lang.reflect.Field f = LivingEntity.class.getDeclaredField("DATA_EFFECT_PARTICLES");
+            f.setAccessible(true);
+            return (net.minecraft.network.syncher.EntityDataAccessor<java.util.List<net.minecraft.core.particles.ParticleOptions>>) f.get(null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The stand-in key a 1.16 mod reads as {@code LivingEntity.DATA_EFFECT_COLOR_ID}: an int key on the particle list's slot, never registered itself. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> EFFECT_COLOR = new net.minecraft.network.syncher.EntityDataAccessor<>(
+            EFFECT_PARTICLES == null ? -1 : EFFECT_PARTICLES.id(), net.minecraft.network.syncher.EntityDataSerializers.INT);
+
+    /** {@code LivingEntity.DATA_EFFECT_COLOR_ID}: a key that {@link #setData}/{@link #getData} translate to the effect particle list. */
+    public static net.minecraft.network.syncher.EntityDataAccessor<Integer> effectColorAccessor() {
+        return EFFECT_COLOR;
+    }
+
+    /**
+     * {@code entityData.set(key, value)} in a 1.16 mod: the effect colour becomes the particle list (0 = no swirls, a colour = one particle of it), as
+     * 1.16 drew one colour of swirls; any other key is set as is.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void setData(net.minecraft.network.syncher.SynchedEntityData data, net.minecraft.network.syncher.EntityDataAccessor key, Object value) {
+        if (key == EFFECT_COLOR && EFFECT_PARTICLES != null) {
+            int colour = value instanceof Integer i ? i : 0;
+            data.set(EFFECT_PARTICLES, colour == 0 ? java.util.List.of()
+                    : java.util.List.of(net.minecraft.core.particles.ColorParticleOption.create(net.minecraft.core.particles.ParticleTypes.ENTITY_EFFECT, 0xFF000000 | colour)));
+            return;
+        }
+        data.set(key, value);
+    }
+
+    /** {@code entityData.get(key)} in a 1.16 mod: the effect colour is the first coloured particle's (0 without one); any other key as is. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object getData(net.minecraft.network.syncher.SynchedEntityData data, net.minecraft.network.syncher.EntityDataAccessor key) {
+        if (key == EFFECT_COLOR && EFFECT_PARTICLES != null) {
+            for (net.minecraft.core.particles.ParticleOptions p : data.get(EFFECT_PARTICLES)) {
+                if (p instanceof net.minecraft.core.particles.ColorParticleOption c)
+                    return Math.round(c.getRed() * 255) << 16 | Math.round(c.getGreen() * 255) << 8 | Math.round(c.getBlue() * 255);
+            }
+            return 0;
+        }
+        return data.get(key);
     }
 }

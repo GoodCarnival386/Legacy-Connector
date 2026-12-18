@@ -8,10 +8,12 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.zip.CRC32;
@@ -33,13 +35,20 @@ import org.objectweb.asm.Opcodes;
  * filesystem would spell differently, a name the original holds twice. A jar whose code asks for its own file
  * ({@link #findsOwnJar}) is kept whole, because it may open that file as a zip and expect every entry in it.
  *
+ * <p>A file the translation only renamed (1.7.10's asset folders, written in lower case) is matched by content: the index names the
+ * original's file, and {@link RenamedFiles} shows it under the new name.
+ *
  * <p>Validity: the cache key already holds the original's content digest; {@link #matches} also checks each listed file's size and CRC in
  * the original's central directory, so an original that changed without the digest store noticing makes the entry stale, as before.
  */
 public final class OverlayJars {
-    /** The list of files the original serves, inside the translated jar: a header line, then {@code crc32-hex TAB size TAB name} per file. */
+    /**
+     * The list of files the original serves, inside the translated jar: a header line, then {@code crc32-hex TAB size TAB name} per file,
+     * followed by {@code TAB original-name} when the original holds it under another name.
+     */
     public static final String INDEX = "META-INF/legacyconnector/original-files.tsv";
-    private static final String HEADER = "legacyconnector-original-files\t1";
+    private static final String HEADER = "legacyconnector-original-files\t2";
+    private static final String HEADER_V1 = "legacyconnector-original-files\t1";
     /** Below this many bytes taken from the original the jar is written whole (a second archive per mod is not worth it). */
     static final long MIN_SAVING = 64 * 1024;
 
@@ -56,16 +65,20 @@ public final class OverlayJars {
         }
     }
 
+    /** A file of the translated jar that the original serves: its CRC and the original's name for it (the same name unless renamed). */
+    public record Served(long crc, String source) {}
+
     /**
      * Which of the translated jar's {@code resources} the original serves unchanged, in the order written; empty when the jar must be
-     * written whole. {@code classes} are the translated classes (they always stay in the translated jar).
+     * written whole. {@code classes} are the translated classes (they always stay in the translated jar). A file the original holds under
+     * the same name is served from there; otherwise a file of the original with the same bytes (one whose name differs only in case first).
      */
-    public static Map<String, Long> servedByOriginal(Path original, Map<String, byte[]> classes, Map<String, byte[]> resources) throws IOException {
+    public static Map<String, Served> servedByOriginal(Path original, Map<String, byte[]> classes, Map<String, byte[]> resources) throws IOException {
         if (original == null || !Files.isRegularFile(original) || findsOwnJar(classes)) return Map.of();
         Set<String> classDirs = new HashSet<>();
         for (String n : classes.keySet()) classDirs.add(dirOf(n));
         for (String n : resources.keySet()) if (n.endsWith(".class")) classDirs.add(dirOf(n));
-        Map<String, Long> served = new LinkedHashMap<>();
+        Map<String, Served> served = new LinkedHashMap<>();
         long bytes = 0;
         try (ZipFile zip = new ZipFile(original.toFile())) {
             Set<String> seen = new HashSet<>(), twice = new HashSet<>();
@@ -73,30 +86,62 @@ public final class OverlayJars {
                 String n = en.nextElement().getName();
                 if (!seen.add(n)) twice.add(n);
             }
+            // the original's servable files by CRC and size, for files the translation renamed
+            Map<String, List<ZipEntry>> byContent = new HashMap<>();
+            for (var en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry entry = en.nextElement();
+                if (entry.isDirectory() || entry.getSize() < 0 || !servable(entry.getName()) || twice.contains(entry.getName())) continue;
+                byContent.computeIfAbsent(contentKey(entry.getCrc(), entry.getSize()), k -> new ArrayList<>()).add(entry);
+            }
             for (var e : resources.entrySet()) {
                 String name = e.getKey();
                 byte[] data = e.getValue();
-                if (!servable(name) || twice.contains(name) || classDirs.contains(dirOf(name))) continue;
-                ZipEntry entry = zip.getEntry(name);
-                if (entry == null || entry.isDirectory() || !entry.getName().equals(name) || entry.getSize() != data.length) continue;
+                if (!servable(name) || classDirs.contains(dirOf(name))) continue;
                 CRC32 crc = new CRC32();
                 crc.update(data);
-                if (entry.getCrc() != crc.getValue()) continue;
-                try (InputStream in = zip.getInputStream(entry)) {
-                    if (!Arrays.equals(in.readAllBytes(), data)) continue;
+                String source = null;
+                ZipEntry entry = twice.contains(name) ? null : zip.getEntry(name);
+                if (entry != null && !entry.isDirectory() && entry.getName().equals(name) && entry.getSize() == data.length
+                        && entry.getCrc() == crc.getValue() && sameBytes(zip, entry, data)) {
+                    source = name;
+                } else {
+                    List<ZipEntry> candidates = byContent.get(contentKey(crc.getValue(), data.length));
+                    if (candidates != null) {
+                        List<ZipEntry> ordered = new ArrayList<>(candidates);
+                        ordered.sort(java.util.Comparator.comparing(c -> !c.getName().equalsIgnoreCase(name)));
+                        for (ZipEntry c : ordered) {
+                            if (sameBytes(zip, c, data)) {
+                                source = c.getName();
+                                break;
+                            }
+                        }
+                    }
                 }
-                served.put(name, crc.getValue());
+                if (source == null) continue;
+                served.put(name, new Served(crc.getValue(), source));
                 bytes += data.length;
             }
         }
         return bytes < MIN_SAVING ? Map.of() : served;
     }
 
+    private static String contentKey(long crc, long size) {
+        return Long.toHexString(crc) + ":" + size;
+    }
+
+    private static boolean sameBytes(ZipFile zip, ZipEntry entry, byte[] data) throws IOException {
+        try (InputStream in = zip.getInputStream(entry)) {
+            return Arrays.equals(in.readAllBytes(), data);
+        }
+    }
+
     /** The {@link #INDEX} entry for {@code served} ({@code resources} gives the sizes). */
-    public static byte[] index(Map<String, Long> served, Map<String, byte[]> resources) {
+    public static byte[] index(Map<String, Served> served, Map<String, byte[]> resources) {
         StringBuilder sb = new StringBuilder(HEADER).append('\n');
         for (var e : served.entrySet()) {
-            sb.append(Long.toHexString(e.getValue())).append('\t').append(resources.get(e.getKey()).length).append('\t').append(e.getKey()).append('\n');
+            sb.append(Long.toHexString(e.getValue().crc())).append('\t').append(resources.get(e.getKey()).length).append('\t').append(e.getKey());
+            if (!e.getValue().source().equals(e.getKey())) sb.append('\t').append(e.getValue().source());
+            sb.append('\n');
         }
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
@@ -104,7 +149,7 @@ public final class OverlayJars {
     /** A name the zip filesystem of the union reads back exactly as {@link ZipFile} does, outside META-INF, not a class or folder. */
     public static boolean servable(String name) {
         if (name.isEmpty() || name.endsWith("/") || name.endsWith(".class") || name.startsWith("META-INF/") || name.startsWith("/")
-                || name.indexOf('\\') >= 0 || name.indexOf('\0') >= 0) {
+                || name.indexOf('\\') >= 0 || name.indexOf('\0') >= 0 || name.indexOf('\t') >= 0 || name.indexOf('\n') >= 0 || name.indexOf('\r') >= 0) {
             return false;
         }
         for (String part : name.split("/", -1)) if (part.isEmpty() || part.equals(".") || part.equals("..")) return false;
@@ -184,8 +229,11 @@ public final class OverlayJars {
 
     // ---- reading -------------------------------------------------------------------------------------------------------------
 
-    /** The files the original serves, name to {@code {crc, size}}; null when {@code translated} is a whole jar (no index). */
-    public static Map<String, long[]> served(Path translated) {
+    /** One line of the index: CRC and size of the file, and the original's name for it. */
+    public record Listed(long crc, long size, String source) {}
+
+    /** The files the original serves, by their name in the translated jar; null when {@code translated} is a whole jar (no index). */
+    public static Map<String, Listed> served(Path translated) {
         try (ZipFile zip = new ZipFile(translated.toFile())) {
             return served(zip);
         } catch (IOException | RuntimeException e) {
@@ -193,7 +241,7 @@ public final class OverlayJars {
         }
     }
 
-    static Map<String, long[]> served(ZipFile translated) throws IOException {
+    static Map<String, Listed> served(ZipFile translated) throws IOException {
         ZipEntry entry = translated.getEntry(INDEX);
         if (entry == null) return null;
         String text;
@@ -201,13 +249,13 @@ public final class OverlayJars {
             text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         String[] lines = text.split("\n");
-        if (lines.length == 0 || !lines[0].equals(HEADER)) throw new IOException("unknown original-files list in " + translated.getName());
-        Map<String, long[]> out = new HashMap<>(lines.length * 2);
+        if (lines.length == 0 || !lines[0].equals(HEADER) && !lines[0].equals(HEADER_V1)) throw new IOException("unknown original-files list in " + translated.getName());
+        Map<String, Listed> out = new HashMap<>(lines.length * 2);
         for (int i = 1; i < lines.length; i++) {
             if (lines[i].isEmpty()) continue;
-            int a = lines[i].indexOf('\t'), b = lines[i].indexOf('\t', a + 1);
-            if (a < 0 || b < 0) throw new IOException("bad original-files line in " + translated.getName());
-            out.put(lines[i].substring(b + 1), new long[] {Long.parseLong(lines[i].substring(0, a), 16), Long.parseLong(lines[i].substring(a + 1, b))});
+            String[] f = lines[i].split("\t", -1);
+            if (f.length < 3 || f.length > 4) throw new IOException("bad original-files line in " + translated.getName());
+            out.put(f[2], new Listed(Long.parseLong(f[0], 16), Long.parseLong(f[1]), f.length == 4 ? f[3] : f[2]));
         }
         return out;
     }
@@ -226,13 +274,13 @@ public final class OverlayJars {
      * and holds every listed file with the listed size and CRC (central directory only, nothing is inflated).
      */
     public static boolean matches(Path translated, Path original) {
-        Map<String, long[]> served = served(translated);
+        Map<String, Listed> served = served(translated);
         if (served == null) return true;
         if (original == null || !Files.isRegularFile(original)) return false;
         try (ZipFile zip = new ZipFile(original.toFile())) {
-            for (var e : served.entrySet()) {
-                ZipEntry entry = zip.getEntry(e.getKey());
-                if (entry == null || entry.isDirectory() || entry.getCrc() != e.getValue()[0] || entry.getSize() != e.getValue()[1]) return false;
+            for (Listed l : served.values()) {
+                ZipEntry entry = zip.getEntry(l.source());
+                if (entry == null || entry.isDirectory() || entry.getCrc() != l.crc() || entry.getSize() != l.size()) return false;
             }
             return true;
         } catch (IOException | RuntimeException e) {
@@ -242,12 +290,22 @@ public final class OverlayJars {
 
     /**
      * One mod read from both files: {@code translated} first, then the files of {@code original} its index lists (and their folders), nothing
-     * else of the original (its classes, manifest and signature files stay hidden). Lookups are two hash-set checks.
+     * else of the original (its classes, manifest and signature files stay hidden), then the files it lists under another name
+     * ({@link RenamedFiles}). Lookups are hash-set and hash-map checks.
      */
     public static JarContents contents(Path translated, Path original) throws IOException {
-        Map<String, long[]> served = served(translated);
+        Map<String, Listed> served = served(translated);
         if (served == null) throw new IOException(translated + " is not a class-only translation");
-        return new JarContentsBuilder().paths(translated, original).pathFilter(new Filter(original, served.keySet())).build();
+        Set<String> inPlace = new HashSet<>();
+        Map<String, String> renamed = new HashMap<>();
+        served.forEach((name, l) -> {
+            if (l.source().equals(name)) inPlace.add(name);
+            else renamed.put(name, l.source());
+        });
+        JarContentsBuilder builder = new JarContentsBuilder().pathFilter(new Filter(original, inPlace));
+        if (renamed.isEmpty()) builder.paths(translated, original);
+        else builder.paths(translated, original, RenamedFiles.root(original, renamed));
+        return builder.build();
     }
 
     /** Hides every entry of the original that the translated jar's index does not list; the translated jar passes unfiltered. */

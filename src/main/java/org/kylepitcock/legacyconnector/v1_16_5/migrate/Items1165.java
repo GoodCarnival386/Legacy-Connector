@@ -30,11 +30,13 @@ public final class Items1165 {
 
     /** {@code item.isShield(stack, entity)} / {@code stack.isShield(entity)}: NeoForge asks whether the stack can block like a shield. */
     public static boolean isShield(Item item, ItemStack stack, LivingEntity entity) {
-        return stack.canPerformAction(ItemAbilities.SHIELD_BLOCK);
+        // a 1.16 item's own override (marked Hooks1165.Shield) answers first
+        Boolean own = Hooks1165.shieldAbility(stack, ItemAbilities.SHIELD_BLOCK, entity);
+        return own != null ? own : stack.canPerformAction(ItemAbilities.SHIELD_BLOCK);
     }
 
     public static boolean isShield(ItemStack stack, LivingEntity entity) {
-        return stack.canPerformAction(ItemAbilities.SHIELD_BLOCK);
+        return isShield(stack.getItem(), stack, entity);
     }
 
     /** {@code stack.getItemEnchantability()}: the item's enchantment value for that stack. */
@@ -76,5 +78,16 @@ public final class Items1165 {
     public static boolean canBreak(ItemStack stack, Object tags, BlockInWorld block) {
         AdventureModePredicate p = stack.get(DataComponents.CAN_BREAK);
         return p != null && p.test(block);
+    }
+
+    /**
+     * {@code stack.deserializeNBT(tag)} (Forge 36's {@code INBTSerializable}): the stack took the tag of the saved stack (its item and count stayed). The
+     * saved stack is read as the layer reads every legacy item tag, and its components replace the stack's own when it is the same item.
+     */
+    public static void deserializeNBT(ItemStack stack, net.minecraft.nbt.CompoundTag tag) {
+        if (stack.isEmpty() || tag == null) return;
+        ItemStack read = org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemStackNbt.of(tag);
+        if (stack.getComponents() instanceof net.minecraft.core.component.PatchedDataComponentMap map)
+            map.restorePatch(!read.isEmpty() && read.is(stack.getItem()) ? read.getComponentsPatch() : net.minecraft.core.component.DataComponentPatch.EMPTY);
     }
 }

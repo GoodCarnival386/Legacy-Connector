@@ -1051,14 +1051,19 @@ public final class ForgeApi1201 {
     }
 
     /**
-     * A Forge 1.20.1 registry override: a mod registering its own object under a vanilla name replaced the vanilla entry there. NeoForge 1.21.1 has no
-     * overrides ("Adding duplicate key"), so the vanilla entry stays and the mod's object is left out, with a warning; the holder its construction made
-     * is dropped, or the registry refuses to freeze ("Some intrusive holders were not registered"). Only names of the {@code minecraft} namespace count:
+     * A Forge 36-47 registry override: a mod registering its own object under a vanilla name replaced the vanilla entry there (overrides were on by
+     * default). NeoForge 1.21.1 has none ("Adding duplicate key"), so the layer takes the slot over while the registry is open
+     * ({@link org.kylepitcock.legacyconnector.v1_20_1.migrate.RegistryOverrides1201}: same id, the name bound to the replacement, the item form and POI
+     * states moved). True when the call is handled (taken over, or refused): the caller registers nothing. Refused (a frozen registry, a block with other
+     * state properties, criteria triggers): the vanilla entry stays and the mod's object is left out, with a warning; the holder its construction made is
+     * dropped, or the registry refuses to freeze ("Some intrusive holders were not registered"). Only names of the {@code minecraft} namespace count:
      * a different object under a mod's name still fails, as a conflict between mods.
      */
     @SuppressWarnings({"rawtypes"})
     public static boolean vanillaOverride(net.minecraft.core.Registry registry, ResourceLocation id, Object value) {
         if (!"minecraft".equals(id.getNamespace()) || !registry.containsKey(id) || registry.get(id) == value) return false;
+        if (registry instanceof net.minecraft.core.MappedRegistry mapped
+                && org.kylepitcock.legacyconnector.v1_20_1.migrate.RegistryOverrides1201.take(mapped, id, value)) return true;
         if (registry instanceof net.minecraft.core.MappedRegistry mapped && mapped.unregisteredIntrusiveHolders != null) {
             mapped.unregisteredIntrusiveHolders.remove(value);
         }

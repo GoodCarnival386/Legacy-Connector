@@ -277,8 +277,9 @@ public final class BlockBridge {
         }
         if (!org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) return;
         for (var modern : moderns) {
-            var slot = (org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern;
-            if (slot.legacyconnector$slot1710() == original) slot.legacyconnector$setSlot1710(replacement);
+            if (modern instanceof org.kylepitcock.legacyconnector.core.perf.LegacySlot slot && slot.legacyconnector$slot1710() == original) {
+                slot.legacyconnector$setSlot1710(replacement);
+            }
         }
     }
 
@@ -486,7 +487,13 @@ public final class BlockBridge {
         return BuiltInRegistries.BLOCK.containsKey(id) || BuiltInRegistries.ITEM.containsKey(id);
     }
 
-    public static synchronized void register(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
+    public static void register(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
+        // a block of a numeric-id version that took another block's id (cleared, then constructed there) holds that block's place: no block of its own
+        if (org.kylepitcock.legacyconnector.v1_6_4.bridge.BlockSwaps164.adoptOnRegister(block)) return;
+        registerLocked(block, itemClass, name, modId, itemArgs);
+    }
+
+    private static synchronized void registerLocked(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
         if (NAMES.containsKey(block)) {
             LOG.warn("Legacy block {} registered twice (as {})", block, name);
             return;
