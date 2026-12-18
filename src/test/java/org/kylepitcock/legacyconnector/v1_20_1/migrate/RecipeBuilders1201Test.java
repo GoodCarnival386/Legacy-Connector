@@ -44,7 +44,7 @@ class RecipeBuilders1201Test {
         assertEquals(java.util.Set.of("has_planks"), criteria.keySet());
     }
 
-    /** A shaped recipe a mod builds and saves to a consumer: the consumer gets the recipe as 1.21.1 JSON and its unlock advancement. */
+    /** A shaped recipe a mod builds and saves to a consumer: the consumer gets the recipe as 1.20.1 JSON (mods read result.item) and its unlock advancement. */
     @Test
     void aShapedRecipeSavedToAConsumerIsHandedOverAsJson() {
         ShapedRecipeBuilder b = new ShapedRecipeBuilder(RecipeCategory.BUILDING_BLOCKS, Items.OAK_STAIRS, 4);
@@ -60,7 +60,7 @@ class RecipeBuilders1201Test {
         assertEquals(ResourceLocation.parse("pack:oak_stairs_copy"), r.getId());
         JsonObject json = r.serializeRecipe();
         assertEquals("minecraft:crafting_shaped", json.get("type").getAsString());
-        assertEquals("minecraft:oak_stairs", json.getAsJsonObject("result").get("id").getAsString());
+        assertEquals("minecraft:oak_stairs", json.getAsJsonObject("result").get("item").getAsString());
         assertEquals(4, json.getAsJsonObject("result").get("count").getAsInt());
         assertEquals(3, json.getAsJsonArray("pattern").size());
         assertNotNull(r.serializeAdvancement());
@@ -83,5 +83,20 @@ class RecipeBuilders1201Test {
         JsonObject json = ((LegacyRecipeResult) out.get(0)).serializeRecipe();
         assertEquals("minecraft:blasting", json.get("type").getAsString());
         assertEquals(100, json.get("cookingtime").getAsInt());
+        assertEquals("minecraft:charcoal", json.get("result").getAsString());
+    }
+
+    /** 1.20.1 wrote a stonecutting result as the id with its count beside it. */
+    @Test
+    void aStonecuttingResultIsTheIdWithItsCountBeside() {
+        JsonObject modern = com.google.gson.JsonParser.parseString(
+                "{\"type\":\"minecraft:stonecutting\",\"ingredient\":{\"item\":\"minecraft:stone\"},\"result\":{\"id\":\"minecraft:stone_slab\",\"count\":2}}")
+                .getAsJsonObject();
+
+        JsonObject legacy = LegacyRecipeResult.legacyShape(modern);
+
+        assertEquals("minecraft:stone_slab", legacy.get("result").getAsString());
+        assertEquals(2, legacy.get("count").getAsInt());
+        assertEquals("minecraft:stone", legacy.getAsJsonObject("ingredient").get("item").getAsString());
     }
 }
