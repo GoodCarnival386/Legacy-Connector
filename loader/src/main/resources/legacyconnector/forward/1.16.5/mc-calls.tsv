@@ -1526,3 +1526,5 @@ net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$defaultPlayerRe
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	$get$textureManager	()Lnet/minecraft/client/renderer/texture/TextureManager;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	blockEntityTextureManager	-
 # rendering round 10: RenderType.asOptional() (1.17 dropped it; ClientCalls1165)
 net/minecraft/client/renderer/RenderType	asOptional	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	renderTypeAsOptional	-
+# rendering round 10 (session mc1165-render): 1.16 Chunk.getEntityLists() (1.17 moved entities out of chunks): per-section maps built from the level (ChunkEntities1165)
+net/minecraft/world/level/chunk/LevelChunk	getEntitySections	()[Lnet/minecraft/util/ClassInstanceMultiMap;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkEntities1165	entitySections	-
