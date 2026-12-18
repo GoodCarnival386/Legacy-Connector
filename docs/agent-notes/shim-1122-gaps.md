@@ -302,6 +302,21 @@ No losses left from the seventh round. Seen in passing: MetalChests 6.1.0 fails 
   `getDisplayName` as 1.12 did (not checked in a game; GUIs opened through `openGui` draw their own titles). Rows the audit still lists
   that are already wired by reflective or forwarded calls: `canCreatureSpawn`, the entity collision/push/invulnerability forwards.
 
+### Tenth round: leads, riding, cart items, hotbar names, effect text, still items (2026-12-18)
+
+- `EntityLiving.canBeLeashedTo(player)` (3 jars): asked where a player uses a lead (mixin `EntityLeashHook1122Mixin` on `Entity.interact`,
+  the only place the modern game checks; its `canBeLeashed()` takes no player). Checked in a client with the Aether (1.12.2 v1.5.2): the
+  Slider boss (a non-hostile host, so the modern check alone allowed a lead) refuses it; Moa, Aerbunny and other mobs, and a pig, take it.
+- `Entity.canBeRidden(vehicle)` (2 jars): the rider's answer when it mounts (the modern `canRide`), on top of the modern checks. Unit test.
+- `EntityMinecart.getCartItem` (2 jars): a mod's cart is picked (middle click) as its cart item, as in Forge 1.12. Not checked in a game.
+- `Item.getHighlightTip` / `getCreatorModId` (2 jars each): the modern hooks of the same names. Checked in a client: a Chisels & Bits chisel
+  shows "Iron Chisel - Single Bit" above the hotbar, and its creator is the mod.
+- `Potion.shouldRenderInvText` (2 jars): false leaves the name and duration out of the inventory panel. Not checked in a game.
+- `RenderEntityItem.shouldBob` / `shouldSpreadItems` (2 jars): NeoForge 1.21 dropped both switches; a subclass that turns one off is drawn
+  the 1.12 way. Not checked in a game.
+- Nothing to do: `Slot.setBackgroundLocation/Name` (the getters are read already; only mods call the setters), `IBauble.willAutoSync`
+  (Curios sends changed curio stacks itself), `IWorldNameable.getName` (read through `getDisplayName`).
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla
