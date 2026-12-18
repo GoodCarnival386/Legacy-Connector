@@ -408,6 +408,24 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   refuses a duplicate key. Such a registration now keeps the vanilla entry, logs a warning and drops the intrusive holder the mod's object made (otherwise
   the registry refuses to freeze, "Some intrusive holders were not registered"). The mod's replacement is lost. A different object under a mod's own name
   still fails, as a conflict between mods.
+- **Registry overrides taken over (2026-12-18, every in-place version: 1.16.5, 1.18.2, 1.19.2, 1.20.1).** Checked against Forge 36, 40, 43 and 47's
+  own `ForgeRegistry`/`GameData`: overrides were on by default, the replacement took the old id, and the last registration won. Vanilla blocks needed
+  the same state properties. The block's item form and the POI states followed the replacement, and Forge 43/47 pointed the `Blocks`/`Items` statics
+  at it. The layer now does the same while the registry is open (`RegistryOverrides1201`, called from `ForgeApi1201.vanillaOverride`):
+  - Same id. Registries without intrusive holders (mob effects, POI types, legacy enchantments) rebind the existing holder.
+  - Intrusive ones (blocks, items, block entity types) bind the replacement's own holder; the old object's holder keeps its key and gets the same tags.
+  - `GameData.getBlockItemMap` and the state-to-POI map are updated. The `Blocks`/`Items` field that held the vanilla object holds the replacement
+    (switch `registry.overrideStatics`).
+  - The replaced object still answers its key, id and holder, so a vanilla static of it (a block entity type) saves and syncs under the same name.
+  - Enchantments: the last registration wins (was: the first, ad5097e40). The generated data pack sits above vanilla's data, so its
+    `data/minecraft/enchantment/*.json` wins.
+  - Refused as before (the vanilla entry stays): a block with other state properties, a frozen registry, criteria triggers. `registry.overrides = false`
+    restores the old behaviour.
+  - Server runs: Apotheosis + Placebo take 18 blocks and items in 1.18.2, 1.19.2 and 1.20.1, plus the 5 colliding enchantments with Ensorcellation
+    (1.18.2, 1.19.2). CoFH Core 1.16.5 takes the shield and horse armours, Amendments 1.20.1 the leatherworker POI. Every set reached the self test.
+  - Not run: Apotheosis 1.16.5 stops at bootstrap on its own coremod patch of `AttributeModifier.load` (VerifyError). Quark 1.16.5 is client-only on a
+    server. First Aid 1.16.5 fails before registering. Not tested in a game client, so client sync of the replaced ids is unverified (ids and keys do
+    not change).
 - **`Codec.partialDispatch` (2026-12-13).** Its subtype function answers a `DataResult` of a `MapCodec` in DFU 8 (a `Codec` before): wrapped like the other
   dispatch forms, also when the call names `PrimitiveCodec` as the owner (a dispatch on `Codec.STRING`).
 - **Citadel 2.6 to 2.7 (2026-12-13).** `CustomArmorMaterial` (gone in 2.7) is a stand-in base class for mods' armour materials (same numbers: one
