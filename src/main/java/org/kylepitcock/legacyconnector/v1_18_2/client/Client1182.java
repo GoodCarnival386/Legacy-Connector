@@ -117,7 +117,9 @@ public final class Client1182 {
             Set<ResourceLocation> sprites = new LinkedHashSet<>();
             // Forge 40 stitched every fluid's textures into the block atlas
             if (atlas.getKey().equals(TextureAtlas.LOCATION_BLOCKS)) org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182.addTextures(sprites);
-            Buses1182.postEach(modIds, () -> new TextureStitchPre1182(texture, sprites), "TextureStitchEvent.Pre");
+            // Forge posted the event with the resources loaded; here the packs are still being opened (PackPaths1201: the mods' own files answer)
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.PackPaths1201.duringEarlyClientEvent(() ->
+                    Buses1182.postEach(modIds, () -> new TextureStitchPre1182(texture, sprites), "TextureStitchEvent.Pre"));
             for (var hook : EXTRA_PRE_STITCH) {
                 try {
                     hook.accept(texture, sprites::add);

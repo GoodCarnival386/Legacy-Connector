@@ -38,6 +38,38 @@ public final class SuperCalls {
     }
 
     /**
+     * For a helper that dispatches a redirected super call itself (no bridge in between): the class that made the super call {@code super.<key>} on
+     * {@code self}, which ends the marking, or null when no such call is pending.
+     */
+    public static String consume(Object self, String key) {
+        Pending p = PENDING.get();
+        if (p == null || p.self != self || !p.key.equals(key)) return null;
+        PENDING.set(null);
+        return p.caller;
+    }
+
+    /**
+     * For a helper that answers a {@link #consume consumed} super call itself: {@code super.<name>} of the class named {@code caller} (an internal name,
+     * a class of {@code self}'s hierarchy) as an {@code invokespecial} from that class, bound to {@code self}; null when the super class neither declares
+     * nor inherits such a method (the helper then tries the next shape, the 1.21.1 one).
+     */
+    public static MethodHandle superMethod(Object self, String caller, String name, MethodType type) {
+        Class<?> callerClass = self.getClass();
+        String binary = caller.replace('/', '.');
+        while (callerClass != null && !callerClass.getName().equals(binary)) callerClass = callerClass.getSuperclass();
+        if (callerClass == null || callerClass.getSuperclass() == null) throw new AbstractMethodError("super." + name + type + " of " + binary + ": not a class of " + self.getClass().getName());
+        try {
+            SuperCalls.class.getModule().addReads(callerClass.getModule());
+            MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(callerClass, MethodHandles.lookup());
+            return lookup.findSpecial(callerClass.getSuperclass(), name, type, callerClass).bindTo(self);
+        } catch (NoSuchMethodException e) {
+            return null;
+        } catch (IllegalAccessException e) {
+            throw new AbstractMethodError("super." + name + type + " of " + binary + ": " + e);
+        }
+    }
+
+    /**
      * At the start of a mod method whose redirected super call has its own name and descriptor (the loader's guard): true when that super call of class
      * {@code caller} on {@code self} is pending, so this entry is the helper dispatching back to the override; the mark is consumed and the method answers
      * through {@link #invokeSuper}.

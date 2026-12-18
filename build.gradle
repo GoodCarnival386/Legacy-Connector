@@ -24,6 +24,25 @@ if (!gradle.startParameter.projectProperties.containsKey('mod_version')) {
             .withZone(ZoneOffset.UTC).format(Instant.now())
     version = "${mod_version}-snapshot.${timestamp}"
 }
+// Every local build names its archives with a new snapshot timestamp, so build/libs, build/dist, loader/build/libs... would keep one ~11 MB jar per
+// build (hundreds per worktree). After an archive task writes a snapshot archive it deletes the older snapshots of the same archive (same base name,
+// classifier and extension, another timestamp) beside it; the newest stays. Release and nightly builds (-Pmod_version) have no timestamp and keep all.
+allprojects {
+    tasks.withType(AbstractArchiveTask).configureEach { archive ->
+        archive.doLast {
+            File written = archive.archiveFile.get().asFile
+            def stamp = ~/-snapshot\.\d{8}T\d{6}Z/
+            if (!(written.name =~ stamp).find()) return
+            def parts = written.name.split(stamp.pattern(), 2)
+            def same = ~(java.util.regex.Pattern.quote(parts[0]) + stamp.pattern() + java.util.regex.Pattern.quote(parts[1]))
+            int pruned = 0
+            written.parentFile.listFiles()?.each { f ->
+                if (f.isFile() && f.name != written.name && f.name ==~ same && f.delete()) pruned++
+            }
+            if (pruned > 0) logger.lifecycle("${archive.path}: deleted ${pruned} older snapshot archive(s) beside ${written.name}")
+        }
+    }
+}
 group = mod_group_id
 evaluationDependsOn(':loader')
 
@@ -66,6 +85,19 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 // Helper tools read class files built for 21: run them on a 21 JVM even when the IDE starts Gradle on an older JDK.
 tasks.withType(JavaExec).configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+// -PlcTmp=<dir> (or the environment variable LEGACYCONNECTOR_TMP): the temporary files of tools, game runs and tests go there instead of java.io.tmpdir
+// (e.g. H:\legacyconnector-temp, to keep the system drive free); the offline tools delete their folders when they end (wiki Development)
+def lcTmp = project.findProperty('lcTmp') ?: System.getenv('LEGACYCONNECTOR_TMP')
+if (lcTmp) {
+    def lcTmpDir = file(lcTmp.toString())
+    [JavaExec, Test].each { type ->
+        tasks.withType(type).configureEach {
+            doFirst { lcTmpDir.mkdirs() }
+            systemProperty 'legacyconnector.tmp', lcTmpDir.absolutePath
+            systemProperty 'java.io.tmpdir', lcTmpDir.absolutePath
+        }
+    }
 }
 
 def shimIndexFile = layout.buildDirectory.file('generated/shimIndex/legacyconnector/shim-index.txt')
@@ -204,6 +236,8 @@ neoForge {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             // optional translation cache shared between worktrees (see docs/wiki/Development.md)
             if (System.getenv('LEGACYCONNECTOR_SHARED_CACHE')) systemProperty 'legacyconnector.sharedCache', System.getenv('LEGACYCONNECTOR_SHARED_CACHE')
+            // -PclassOnlyCache=false: whole translated jars (the class-only cache is on by default; docs/wiki/Development.md, "Class-only cache")
+            if (project.hasProperty('classOnlyCache')) systemProperty 'legacyconnector.classOnlyCache', project.property('classOnlyCache')
             // In production the loader reads the index from the embedded runtime jar.
             systemProperty 'legacyconnector.shimIndex', shimIndexFile.get().asFile.absolutePath
             // ... and legacy coremods' FML classes from the runtime jar; in development, from its compiled classes.
@@ -235,6 +269,23 @@ tasks.matching { it.name in ['runClientTest', 'runScreenshotTest'] }.configureEa
         def options = new File(dir, 'options.txt')
         def opts = options.exists() ? options.getText('UTF-8') : ''
         if (!(opts =~ /(?m)^onboardAccessibility:/)) options.setText(opts + (opts.isEmpty() || opts.endsWith('\n') ? '' : '\n') + 'onboardAccessibility:false\n', 'UTF-8')
+    }
+}
+// Unattended test clients are silent (CLAUDE.md: headless graphical tests must be silent): OpenAL Soft's null backend, the master volume at zero, no
+// narrator, and no pause when the hidden window has no focus. Only the test game directory's options.txt changes; -PtestSound=true keeps the sound.
+tasks.matching { it.name in ['runClientTest', 'runScreenshotTest'] }.configureEach { t ->
+    if (project.findProperty('testSound') == 'true') return
+    t.environment('ALSOFT_DRIVERS', 'null')
+    t.doFirst {
+        def dir = project.file(t.name == 'runClientTest' ? 'run-clienttest' : (project.findProperty('shotDir') ?: 'run-screenshots'))
+        def options = new File(dir, 'options.txt')
+        options.parentFile.mkdirs()
+        def opts = options.exists() ? options.getText('UTF-8') : ''
+        ['soundCategory_master': '0.0', 'narrator': '0', 'pauseOnLostFocus': 'false'].each { k, v ->
+            if (opts =~ /(?m)^${k}:/) opts = opts.replaceAll(/(?m)^(${k}):.*$/, '$1:' + v)
+            else opts = opts + (opts.isEmpty() || opts.endsWith('\n') ? '' : '\n') + k + ':' + v + '\n'
+        }
+        options.setText(opts, 'UTF-8')
     }
 }
 
@@ -307,7 +358,11 @@ dependencies {
                  'lzma:lzma:0.0.1',
                  // Minecraft 1.7.10 / 1.12.2 servers shipped commons-codec; the 1.21.1 client has it, its dedicated server does not (the
                  // loader loads this copy only where the game lacks it; same version as the client's).
-                 'commons-codec:commons-codec:1.16.0']) {
+                 'commons-codec:commons-codec:1.16.0',
+                 // Minecraft 1.12.2 to 1.16.5 shipped netty-all, which has netty's HTTP codec; 1.21.1 ships netty's modules without it (CC: Tweaked's
+                 // HTTP API: ComputerExecutor reads HttpHeaders). The same version as the game's own netty modules (4.1.97.Final in NeoForge
+                 // 21.1.268's runtime class path; Apache-2.0); loaded only where the game and the pack lack it.
+                 'io.netty:netty-codec-http:4.1.97.Final']) {
         legacyLibs(lib)
         if (project.hasProperty('embeddedLibs')) {
             // test mode: the libraries are NOT on the run class path; the loader reads them from build/legacy-libs like the production jar's resources
@@ -348,6 +403,8 @@ sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 tasks.withType(Test).configureEach { useJUnitPlatform() }
 tasks.named('test', Test) {
     useJUnitPlatform { excludeTags 'actual-mod' }
+    // ModJarFilesTest opens a class-only translation through the union filesystem, which takes the JDK's private lookup as it does in the game
+    jvmArgs '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED'
     // ShimClientTypesTest: ./gradlew test --tests '*ShimClientTypesTest' -Dshim.client.update=true rewrites tools/dev/shim-client-baseline.txt (shrinking only)
     if (System.getProperty('shim.client.update') != null) systemProperty 'shim.client.update', System.getProperty('shim.client.update')
     // GlslDriverTest.compilesWithTheDriver: ./gradlew test --tests '*GlslDriverTest' -PglslDir=<folder of name.vert/name.frag pairs> (hidden GL 3.2 core window)

@@ -110,6 +110,42 @@ class CraftingHelperNetwork1201Test {
         assertEquals(0, buf.readableBytes());
     }
 
+    /** Like {@link OwnSerializer}, with the 1.20.1 {@code toJson} override a recipe builder calls (GregTech's sized ingredient made in code). */
+    static final class OwnJson extends Ingredient {
+        OwnJson() {
+            super(java.util.stream.Stream.empty());
+        }
+
+        public IIngredientSerializer<?> getSerializer() {
+            return SERIALIZER;
+        }
+
+        public com.google.gson.JsonElement toJson() {
+            JsonObject o = new JsonObject();
+            o.addProperty("type", ID.toString());
+            o.addProperty("count", 3);
+            return o;
+        }
+    }
+
+    @Test
+    void toJsonOfAnIngredientWithItsOwnSerializerIsItsOwnForm() {
+        // the 1.21.1 codec sees an empty vanilla ingredient here and wrote [] (the recipe it went into never matched)
+        com.google.gson.JsonElement json = MiscCompat.ingredientToJson(new OwnJson());
+        assertEquals("{\"type\":\"lctest:counted\",\"count\":3}", json.toString());
+        // adopted (made custom by the layer after a serializer parsed it) the same form is used
+        Ingredient adopted = new OwnJson();
+        AbstractIngredient.Bridge.adopt(adopted, SERIALIZER);
+        assertEquals(json, MiscCompat.ingredientToJson(adopted));
+    }
+
+    @Test
+    void toJsonLeavesVanillaIngredientsAndSubclassesWithoutAJsonFormToTheCodec() {
+        assertEquals(null, CraftingHelper.toLegacyJson(Ingredient.EMPTY));
+        assertEquals(null, CraftingHelper.toLegacyJson(new Ingredient(java.util.stream.Stream.empty())));
+        assertEquals(null, CraftingHelper.toLegacyJson(new OwnSerializer()));
+    }
+
     @Test
     void anUnknownTypeIsRefused() {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());

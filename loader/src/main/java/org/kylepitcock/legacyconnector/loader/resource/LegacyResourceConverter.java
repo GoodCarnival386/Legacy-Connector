@@ -141,6 +141,9 @@ public final class LegacyResourceConverter {
         } else if (modern.matches("assets/[^/]+/shaders/program/[^/]+\\.(vsh|fsh)")) {
             // GLSL 1.20 post-processing programs in the subset the core profile accepts become #version 150 (else PostShaders1122 skips their chain)
             data = LegacyShaderConverter.toCoreProfile(modern, data);
+        } else if (modern.matches("assets/[^/]+/shaders/(program|post)/[^/]+\\.json")) {
+            // legacy ResourceLocations lowercased their paths: "vertex": "bloomVertexBase" named bloomvertexbase.vsh
+            data = LegacyShaderConverter.lowercaseShaderRefs(modern, data);
         } else if (modern.endsWith(".mcmeta")) {
             data = sanitizeMcmeta(data);
             if (squareAnimationFrames && modern.endsWith(".png.mcmeta")) data = squareFrames(data);

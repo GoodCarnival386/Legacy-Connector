@@ -39,6 +39,11 @@ public final class Geometry1182 implements IUnbakedGeometry<Geometry1182> {
         this.legacy = legacy;
     }
 
+    /** A legacy geometry as NeoForge's (a mod setting a model's custom geometry in code: Forge 36's {@code BlockModelConfiguration.setCustomGeometry}). */
+    public static Geometry1182 of(IModelGeometry1182<?> legacy) {
+        return legacy != null ? new Geometry1182(legacy) : EMPTY;
+    }
+
     public IModelGeometry1182<?> legacy() {
         return legacy;
     }

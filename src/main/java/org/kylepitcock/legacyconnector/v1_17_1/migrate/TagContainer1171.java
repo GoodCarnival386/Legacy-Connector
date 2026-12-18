@@ -52,6 +52,18 @@ public class TagContainer1171 {
         return getOrEmpty(net.minecraft.core.registries.Registries.ENTITY_TYPE);
     }
 
+    /** Forge 36's {@code ITagCollectionSupplier.getCustomTypeCollection(registry)}: the tags of a Forge registry (a mod's own one too). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public <T> TagCollection1171<T> getCustomTypeCollection(legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry<T> registry) {
+        return getOrEmpty((ResourceKey) registry.getRegistryKey());
+    }
+
+    /** Forge 36's {@code ITagCollectionSupplier.getCustomTypeCollection(registryName)}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public <T> TagCollection1171<T> getCustomTypeCollection(ResourceLocation registryName) {
+        return getOrEmpty((ResourceKey) ResourceKey.createRegistryKey(registryName));
+    }
+
     /** 1.17 bound the client's received tags globally; the host binds its own. */
     public void bindToGlobal() {
     }

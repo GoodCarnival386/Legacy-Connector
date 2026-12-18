@@ -63,6 +63,10 @@ final class ItemCallbacks1122 {
     final boolean dropped;
     final boolean enchantTable;
     final boolean bookEnchant;
+    final boolean highlightTip;
+    final boolean creatorModId;
+    final boolean fontRenderer;
+    final boolean placeOnSide;
     private int failures;
 
     ItemCallbacks1122(Item legacy) {
@@ -109,6 +113,61 @@ final class ItemCallbacks1122 {
         dropped = o("onDroppedByPlayer", S, P);
         enchantTable = o("canApplyAtEnchantingTable", S, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.class);
         bookEnchant = o("isBookEnchantable", S, S);
+        highlightTip = o("getHighlightTip", S, String.class);
+        creatorModId = o("getCreatorModId", S);
+        fontRenderer = o("getFontRenderer", S);
+        placeOnSide = legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock && o("canPlaceBlockOnSide", W, B, F, P, S);
+    }
+
+    /**
+     * Forge's ItemBlock.canPlaceBlockOnSide: 1.12's PlayerControllerMP asked it before the item was used on a block and refused the click
+     * when it said no (slab and layer items that stack into a block, items that may only go on some faces).
+     */
+    boolean placeOnSide(UseOnContext context) {
+        EntityPlayer p = player(context.getPlayer());
+        if (p == null) return true;
+        try {
+            return ((legacyconnector.v1_12_2.net.minecraft.item.ItemBlock) legacy).canPlaceBlockOnSide(world(context.getLevel()), BlockPos.mcc$of(context.getClickedPos()),
+                    EnumFacing.mcc$of(context.getClickedFace()), p, Stacks1122.fromModern(context.getItemInHand()));
+        } catch (RuntimeException | LinkageError e) {
+            failure("canPlaceBlockOnSide", e);
+            return true;
+        } finally {
+            Stacks1122.flushViews();
+        }
+    }
+
+    /** Forge's Item.getFontRenderer: the stack's own font for its tooltip and count (null: the game's). */
+    legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer fontRenderer(net.minecraft.world.item.ItemStack stack) {
+        try {
+            return legacy.getFontRenderer(Stacks1122.fromModern(stack));
+        } catch (RuntimeException | LinkageError e) {
+            failure("getFontRenderer", e);
+            return null;
+        }
+    }
+
+    /** Forge's Item.getHighlightTip: the name shown above the hotbar when the stack is selected (the modern name, kept with its style, when unchanged). */
+    net.minecraft.network.chat.Component highlightTip(net.minecraft.world.item.ItemStack stack, net.minecraft.network.chat.Component shown) {
+        try {
+            String name = shown.getString();
+            String tip = legacy.getHighlightTip(Stacks1122.fromModern(stack), name);
+            return tip == null || tip.equals(name) ? shown : net.minecraft.network.chat.Component.literal(tip);
+        } catch (RuntimeException | LinkageError e) {
+            failure("getHighlightTip", e);
+            return shown;
+        }
+    }
+
+    /** Forge's Item.getCreatorModId: the mod named as the stack's maker (in tooltips and JEI); null keeps the registry namespace. */
+    String creatorModId(net.minecraft.world.item.ItemStack stack) {
+        try {
+            String id = legacy.getCreatorModId(Stacks1122.fromModern(stack));
+            return id == null || id.isEmpty() ? null : id;
+        } catch (RuntimeException | LinkageError e) {
+            failure("getCreatorModId", e);
+            return null;
+        }
     }
 
     /** Forge's Item.getItemBurnTime: the item's own furnace burn time, -1 for the usual rules (fuel data maps, fuel handlers). */
@@ -478,31 +537,41 @@ final class ItemCallbacks1122 {
         }
     }
 
-    /** Forge's {@code Item.shouldCauseReequipAnimation(old, new, slotChanged)}: guns keeping their ammo in NBT answer false, so firing does not bob the hand. */
+    /**
+     * Forge's {@code Item.shouldCauseReequipAnimation(old, new, slotChanged)}: guns keeping their ammo in NBT answer false, so firing does not bob the hand.
+     * The stacks are the views bound to the modern stacks (one per stack), not copies: 1.12 passed the held stack itself, and items that answer
+     * {@code old != new} would otherwise see a new object every frame and keep the hand lowered out of view.
+     */
     boolean reequip(net.minecraft.world.item.ItemStack oldStack, net.minecraft.world.item.ItemStack newStack, boolean slotChanged) {
         try {
-            return legacy.shouldCauseReequipAnimation(Stacks1122.fromModern(oldStack), Stacks1122.fromModern(newStack), slotChanged);
+            return legacy.shouldCauseReequipAnimation(Stacks1122.view(oldStack), Stacks1122.view(newStack), slotChanged);
         } catch (RuntimeException | LinkageError e) {
             failure("shouldCauseReequipAnimation", e);
             return slotChanged || !net.minecraft.world.item.ItemStack.matches(oldStack, newStack);
+        } finally {
+            Stacks1122.flushViews();
         }
     }
 
     boolean breakReset(net.minecraft.world.item.ItemStack oldStack, net.minecraft.world.item.ItemStack newStack) {
         try {
-            return legacy.shouldCauseBlockBreakReset(Stacks1122.fromModern(oldStack), Stacks1122.fromModern(newStack));
+            return legacy.shouldCauseBlockBreakReset(Stacks1122.view(oldStack), Stacks1122.view(newStack));
         } catch (RuntimeException | LinkageError e) {
             failure("shouldCauseBlockBreakReset", e);
             return !net.minecraft.world.item.ItemStack.isSameItemSameComponents(oldStack, newStack);
+        } finally {
+            Stacks1122.flushViews();
         }
     }
 
     boolean continueUsing(net.minecraft.world.item.ItemStack oldStack, net.minecraft.world.item.ItemStack newStack) {
         try {
-            return legacy.canContinueUsing(Stacks1122.fromModern(oldStack), Stacks1122.fromModern(newStack));
+            return legacy.canContinueUsing(Stacks1122.view(oldStack), Stacks1122.view(newStack));
         } catch (RuntimeException | LinkageError e) {
             failure("canContinueUsing", e);
             return net.minecraft.world.item.ItemStack.isSameItem(oldStack, newStack);
+        } finally {
+            Stacks1122.flushViews();
         }
     }
 

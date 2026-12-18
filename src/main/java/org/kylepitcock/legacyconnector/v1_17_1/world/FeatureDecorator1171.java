@@ -53,8 +53,8 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> END_GATEWAY = new FeatureDecorator1171<>("end_gateway");
     public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> CHANCE = new FeatureDecorator1171<>("chance");
     public static final FeatureDecorator1171<DecoratorConfiguration1171> COUNT = new FeatureDecorator1171<>("count");
-    public static final FeatureDecorator1171<DecoratorConfiguration1171> COUNT_NOISE = new FeatureDecorator1171<>("count_noise");
-    public static final FeatureDecorator1171<DecoratorConfiguration1171> COUNT_NOISE_BIASED = new FeatureDecorator1171<>("count_noise_biased");
+    public static final FeatureDecorator1171<NoiseDependantDecoratorConfiguration1171> COUNT_NOISE = new FeatureDecorator1171<>("count_noise");
+    public static final FeatureDecorator1171<NoiseCountFactorDecoratorConfiguration1171> COUNT_NOISE_BIASED = new FeatureDecorator1171<>("count_noise_biased");
     public static final FeatureDecorator1171<FrequencyWithExtraChanceDecoratorConfiguration1171> COUNT_EXTRA = new FeatureDecorator1171<>("count_extra");
     public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> LAVA_LAKE = new FeatureDecorator1171<>("lava_lake");
     public static final FeatureDecorator1171<DecoratorConfiguration1171> DECORATED = new FeatureDecorator1171<>("decorated");
@@ -72,19 +72,29 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> TOP_SOLID_HEIGHTMAP = new FeatureDecorator1171<>("top_solid_heightmap");
 
     private final String name;
+    /** A mod decorator's own configuration codec (data packs name it with its configuration: {@code legacyconnector:mod_decorator_1171}). */
+    private final com.mojang.serialization.Codec<DC> codec;
 
     private FeatureDecorator1171(String name) {
         this.name = name;
+        this.codec = null;
+    }
+
+    /** The configuration codec of a mod's decorator (null for the built-in kinds). */
+    public com.mojang.serialization.Codec<DC> configCodec() {
+        return codec;
     }
 
     /** A vanilla kind a mod makes again with its own codec ({@code new CountDecorator(codec)}, registered under the mod's name): places as {@code name}. */
     protected FeatureDecorator1171(String name, com.mojang.serialization.Codec<DC> codec) {
         this.name = name;
+        this.codec = codec;
     }
 
     /** A mod's own decorator ({@code new FeatureDecorator(codec)} in a subclass). */
     protected FeatureDecorator1171(com.mojang.serialization.Codec<DC> codec) {
         this.name = null;
+        this.codec = codec;
     }
 
     /** A mod's decorator overrides this (1.16/1.17's {@code getPositions(context, random, config, pos)}); the built-in ones are placement modifiers. */
@@ -141,6 +151,14 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
                 return List.of(new Placements1171.HeightmapSpreadDouble(heightmapOf(c)));
             case "spread_32_above":
                 return List.of(Placements1171.Spread32Above.INSTANCE);
+            case "count_noise": {
+                NoiseDependantDecoratorConfiguration1171 n = (NoiseDependantDecoratorConfiguration1171) c;
+                return List.of(net.minecraft.world.level.levelgen.placement.NoiseThresholdCountPlacement.of(n.noiseLevel, n.belowNoise, n.aboveNoise));
+            }
+            case "count_noise_biased": {
+                NoiseCountFactorDecoratorConfiguration1171 n = (NoiseCountFactorDecoratorConfiguration1171) c;
+                return List.of(net.minecraft.world.level.levelgen.placement.NoiseBasedCountPlacement.of(n.noiseToCountRatio, n.noiseFactor, n.noiseOffset));
+            }
             case "count_extra":
                 return List.of(countExtra((FrequencyWithExtraChanceDecoratorConfiguration1171) c));
             case "cave_surface": {

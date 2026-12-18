@@ -126,7 +126,6 @@ public final class Legacy1122BlockCore {
     private final boolean customExplosion;
     private final boolean redstoneConnect;
     private final boolean explosionDrops;
-    private final boolean customRotate;
     private final boolean rainFill;
     private final boolean enchantBonus;
     private final boolean entityDestroy;
@@ -140,12 +139,23 @@ public final class Legacy1122BlockCore {
     private final boolean neighborChange;
     private final boolean weakChanges;
     private final boolean beaconColor;
+    private final boolean selectedBox;
+    private final boolean beaconBase;
+    private final boolean validRotations;
+    private final boolean localizedName;
+    private final boolean turnsState;
+    private final boolean mirrorsState;
     private int failures;
     /** Set while legacy code computes a shape or breaking speed: the shim's defaults ask the modern block again, which must not recurse. */
     private static final ThreadLocal<boolean[]> IN_LEGACY_SHAPE = ThreadLocal.withInitial(() -> new boolean[1]);
     private static final ThreadLocal<boolean[]> IN_LEGACY_HARDNESS = ThreadLocal.withInitial(() -> new boolean[1]);
 
     Legacy1122BlockCore(Legacy1122Block host, Block legacy) {
+        this(host, legacy, true);
+    }
+
+    /** @param initial false for a core published again by {@link #rebindAll} (the host's states are registered already) */
+    private Legacy1122BlockCore(Legacy1122Block host, Block legacy, boolean initial) {
         this.host = host;
         this.block = (net.minecraft.world.level.block.Block) host;
         this.legacy = legacy;
@@ -213,18 +223,101 @@ public final class Legacy1122BlockCore {
         this.customExplosion = overrides(legacy, "onBlockExploded", W, P, legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
         this.redstoneConnect = overrides(legacy, "canConnectRedstone", S, A, P, EnumFacing.class);
         this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
-        this.customRotate = overrides(legacy, "rotateBlock", W, P, EnumFacing.class);
+        this.validRotations = overrides(legacy, "getValidRotations", W, P);
+        this.localizedName = overrides(legacy, "getLocalizedName");
+        this.turnsState = overrides(legacy, "withRotation", IBlockState.class, legacyconnector.v1_12_2.net.minecraft.util.Rotation.class);
+        this.mirrorsState = overrides(legacy, "withMirror", IBlockState.class, legacyconnector.v1_12_2.net.minecraft.util.Mirror.class);
         this.landingEffects = overrides(legacy, "addLandingEffects", S, legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class, P, S, EntityLivingBase.class, int.class);
         this.runningEffects = overrides(legacy, "addRunningEffects", S, W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.neighborChange = overrides(legacy, "onNeighborChange", A, P, P);
         this.weakChanges = overrides(legacy, "getWeakChanges", A, P);
         this.beaconColor = overrides(legacy, "getBeaconColorMultiplier", S, W, P, P);
+        this.selectedBox = overrides(legacy, "getSelectedBoundingBox", S, W, P);
+        this.beaconBase = overrides(legacy, "isBeaconBase", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, P, P);
         this.rainFill = overrides(legacy, "fillWithRain", W, P);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", W, P);
         this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
         this.pathNode = overrides(legacy, "getAiPathNodeType", S, A, P) || overrides(legacy, "getAiPathNodeType", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class)
                 || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate;
+        if (!initial) return;
         host.mcc$registerDefaultState(host.mcc$synced(block.getStateDefinition().any().setValue(META, 0)));
+        synchronized (BY_LEGACY) {
+            BY_LEGACY.computeIfAbsent(legacy, k -> new java.util.ArrayList<>(1)).add(host);
+        }
+    }
+
+    // ------------------------------------------------------------------ registry overrides
+
+    /** The hosts running each legacy block (a base block and its siblings): a registry override rebinds them all at once. */
+    private static final java.util.Map<Block, java.util.List<Legacy1122Block>> BY_LEGACY = new java.util.IdentityHashMap<>();
+
+    /**
+     * A registry override (1.12's ForgeRegistry: a later registration under a taken name replaces the entry) put {@code replacement} where
+     * {@code original} was: every host running the original publishes a core of the replacement (its overrides read again from its class).
+     * The modern blocks, their states and ids stay as they are. Answers the hosts, empty when no host runs the original.
+     */
+    public static java.util.List<Legacy1122Block> rebindAll(Block original, Block replacement) {
+        java.util.List<Legacy1122Block> hosts;
+        synchronized (BY_LEGACY) {
+            if (original == replacement) return java.util.List.of();
+            hosts = BY_LEGACY.remove(original);
+            if (hosts == null) return java.util.List.of();
+            BY_LEGACY.computeIfAbsent(replacement, k -> new java.util.ArrayList<>(hosts.size())).addAll(hosts);
+        }
+        for (Legacy1122Block host : hosts) host.mcc$setCore(new Legacy1122BlockCore(host, replacement, false));
+        return hosts;
+    }
+
+    /** The hosts running {@code legacy}; empty for a block no host runs. */
+    public static java.util.List<Legacy1122Block> hostsOf(Block legacy) {
+        synchronized (BY_LEGACY) {
+            var hosts = BY_LEGACY.get(legacy);
+            return hosts == null ? java.util.List.of() : new java.util.ArrayList<>(hosts);
+        }
+    }
+
+    /**
+     * After {@link #rebindAll}: writes what the replacement's constructor set (sound, hardness, resistance, slipperiness, light) into the modern
+     * blocks and their states, and once the registries are frozen builds the states' caches again from the replacement's answers.
+     */
+    public static void refreshSwapped(java.util.List<Legacy1122Block> hosts) {
+        boolean cachesBuilt = ((net.minecraft.core.MappedRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.BLOCK).frozen;
+        for (Legacy1122Block host : hosts) {
+            Legacy1122BlockCore core = host.mcc$core();
+            try {
+                core.refreshProperties();
+                if (cachesBuilt) for (BlockState state : core.block.getStateDefinition().getPossibleStates()) state.initCache();
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("Registry override of {}: its properties could not be read",
+                        core.legacy.getClass().getName(), e);
+            }
+        }
+    }
+
+    /** The properties the registration read from the legacy block (BlockBridge1122.register), read again from the one now behind the host. */
+    private void refreshProperties() {
+        var properties = block.properties();
+        var legacySound = legacy.getSoundType();
+        if (legacySound != null) {
+            var sound = legacySound.mcc$toModern();
+            block.soundType = sound;
+            properties.soundType = sound;
+        }
+        float hardness = legacy.mcc$hardness();
+        float destroy = hardness < 0 ? -1.0F : hardness;
+        // 1.12 kept three times the setResistance value and divided by five when an explosion asked (as at registration)
+        float resistance = hardness < 0 ? 3600000.0F : legacy.mcc$resistance() / 5.0F;
+        block.explosionResistance = resistance;
+        properties.explosionResistance = resistance;
+        block.friction = legacy.slipperiness;
+        properties.friction = legacy.slipperiness;
+        properties.destroyTime = destroy;
+        int light = Math.min(15, Math.max(0, legacy.mcc$light()));
+        properties.lightEmission = s -> light;
+        for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+            state.destroySpeed = destroy;
+            state.lightEmission = light;
+        }
     }
 
     /**
@@ -263,6 +356,23 @@ public final class Legacy1122BlockCore {
     @HostOverride
     public String getDescriptionId() {
         return legacy.getUnlocalizedName() + ".name";
+    }
+
+    /**
+     * The block's name as the game shows it (look-at overlays, the stats screen, commands). A block that overrides 1.12's
+     * getLocalizedName (a name built from its own state or data) shows that; the rest keep the translated description id.
+     */
+    @HostOverride
+    public net.minecraft.network.chat.MutableComponent getName() {
+        if (localizedName) {
+            try {
+                String name = legacy.getLocalizedName();
+                if (name != null) return net.minecraft.network.chat.Component.literal(name);
+            } catch (RuntimeException | LinkageError e) {
+                failure("getLocalizedName", e);
+            }
+        }
+        return host.mcc$super$getName();
     }
 
     /** Forge's {@code addLandingEffects}: the block's own particles where an entity lands; true replaces the vanilla dust. */
@@ -332,6 +442,35 @@ public final class Legacy1122BlockCore {
             }
         }
         return host.mcc$super$getBeaconColorMultiplier(state, level, pos, beaconPos);
+    }
+
+    /**
+     * The mod's {@code getSelectedBoundingBox} (world coordinates), when it has one: 1.12 drew the outline of the block under the cursor from
+     * it, while clicks used the block's own bounds. Null when the mod keeps the default (the modern outline shape is already that).
+     */
+    public net.minecraft.world.phys.AABB mcc$selectedBox(BlockState state, Level level, BlockPos pos) {
+        if (!selectedBox || level == null) return null;
+        try {
+            var box = legacy.getSelectedBoundingBox(state(state, level, pos), world(level), pos(pos));
+            return box == null ? null : new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        } catch (RuntimeException | LinkageError e) {
+            failure("getSelectedBoundingBox", e);
+            return null;
+        }
+    }
+
+    /**
+     * Forge's {@code isBeaconBase(world, pos, beacon)} at the block's real place, for the beacon's base scan; null when the block does not
+     * override it (the beacon then asks the beacon base tag, as for any block).
+     */
+    public Boolean mcc$beaconBase(Level level, BlockPos pos, BlockPos beacon) {
+        if (!beaconBase || level == null) return null;
+        try {
+            return legacy.isBeaconBase(world(level), pos(pos), pos(beacon));
+        } catch (RuntimeException | LinkageError e) {
+            failure("isBeaconBase", e);
+            return null;
+        }
     }
 
     /** 1.12's beam colour (red, green, blue from 0 to 1) as the opaque ARGB colour 1.21 mixes. */
@@ -1286,17 +1425,59 @@ public final class Legacy1122BlockCore {
         }
     }
 
-    /** Forge's {@code rotateBlock} for a modern wrench or rotation request: a quarter turn about the vertical axis, done by the mod's own code. */
+    /**
+     * 1.12's {@code withRotation}: how the block's state turns with a structure, a schematic or a wrench (the modern rotate). A block that does
+     * not override it keeps its state, as in 1.12.
+     */
+    @HostOverride
+    public BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        if (!turnsState || rotation == net.minecraft.world.level.block.Rotation.NONE || state.getBlock() != block) return host.mcc$super$rotate(state, rotation);
+        try {
+            IBlockState turned = legacy.withRotation(state(state), legacyconnector.v1_12_2.net.minecraft.util.Rotation.valueOf(rotation.name()));
+            return sameBlock(state, turned);
+        } catch (RuntimeException | LinkageError e) {
+            failure("withRotation", e);
+            return state;
+        }
+    }
+
+    /** 1.12's {@code withMirror}: how the block's state mirrors with a structure (the modern mirror). */
+    @HostOverride
+    public BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        if (!mirrorsState || mirror == net.minecraft.world.level.block.Mirror.NONE || state.getBlock() != block) return host.mcc$super$mirror(state, mirror);
+        try {
+            IBlockState turned = legacy.withMirror(state(state), legacyconnector.v1_12_2.net.minecraft.util.Mirror.valueOf(mirror.name()));
+            return sameBlock(state, turned);
+        } catch (RuntimeException | LinkageError e) {
+            failure("withMirror", e);
+            return state;
+        }
+    }
+
+    /** The modern state of a turned legacy state of this block (the state itself when the turn changed block or nothing). */
+    private BlockState sameBlock(BlockState state, IBlockState turned) {
+        if (turned == null || turned.getBlock() != legacy) return state;
+        BlockState modern = StatesBridge1122.toModern(turned);
+        return modern != null && modern.getBlock() == block ? modern : state;
+    }
+
+    /**
+     * Forge's {@code rotateBlock} for a modern wrench or rotation request at the block's place: a quarter turn about the vertical axis, done
+     * by the mod's own code or Forge's default (which turns a {@code facing} property), as a 1.12 wrench turned it.
+     */
     @HostOverride
     public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
         // rotate() is a query in the modern game (structure templates, schematics, Create contraptions and Sable ships ask it of virtual levels and of
         // states that are not at pos); the legacy method mutates the world. Run it only for the real server world, on its thread, for the state that
         // stands at pos; anything else gets the pure property rotation.
-        if (!customRotate || rotation == net.minecraft.world.level.block.Rotation.NONE || level == null || level.getClass() != ServerLevel.class
+        if (rotation == net.minecraft.world.level.block.Rotation.NONE || level == null || level.getClass() != ServerLevel.class
                 || !((ServerLevel) level).getServer().isSameThread() || ((ServerLevel) level).getBlockState(pos) != state) {
             return host.mcc$super$rotate(state, level, pos, rotation);
         }
         Level l = (Level) level;
+        // Forge's getValidRotations: the facings the block can be turned to; none (null or empty) means it cannot be turned, which a
+        // wrench asked before turning it
+        if (validRotations && !rotatable(l, pos)) return state;
         try {
             World w = world(l);
             EnumFacing axis = facing(rotation == net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90 ? net.minecraft.core.Direction.DOWN : net.minecraft.core.Direction.UP);
@@ -1307,6 +1488,17 @@ public final class Legacy1122BlockCore {
             LegacyCall.failed("rotateBlock", legacy, e, null);
             failure("rotateBlock", e);
             return state;
+        }
+    }
+
+    /** The block's getValidRotations at its place names any facing (null or none: it cannot be turned there). */
+    boolean rotatable(Level level, BlockPos pos) {
+        try {
+            EnumFacing[] valid = legacy.getValidRotations(world(level), pos(pos));
+            return valid != null && valid.length > 0;
+        } catch (RuntimeException | LinkageError e) {
+            failure("getValidRotations", e);
+            return true;
         }
     }
 

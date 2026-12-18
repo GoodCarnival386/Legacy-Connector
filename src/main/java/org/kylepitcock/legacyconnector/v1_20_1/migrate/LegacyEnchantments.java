@@ -29,7 +29,12 @@ import org.slf4j.LoggerFactory;
 public final class LegacyEnchantments {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Enchantments1201");
     public static final ResourceKey<Registry<LegacyEnchantment>> KEY = ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_enchantment"));
-    public static final Registry<LegacyEnchantment> REGISTRY = new RegistryBuilder<>(KEY).sync(false).create();
+    /**
+     * Registered by the runtime's own NewRegistryEvent listener ({@link #onNewRegistry}). NeoForge's registration check is off: with it, making the
+     * registry records the key in RegistryManager's global list of pending registries, which throws when this class is first loaded after that event
+     * has fired (a world-less tool or a test JVM whose earlier test fired it), and every class that touches the registry then fails to load.
+     */
+    public static final Registry<LegacyEnchantment> REGISTRY = new RegistryBuilder<>(KEY).sync(false).disableRegistrationCheck().create();
 
     private static boolean traced;
 
@@ -110,7 +115,23 @@ public final class LegacyEnchantments {
 
     /** {@code GeneratedPack.Contributor}: one enchantment file per registered legacy enchantment, plus the enchanting table tags. */
     public static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
-        if (type != PackType.SERVER_DATA || REGISTRY.size() == 0) return;
+        if (type != PackType.SERVER_DATA) return;
+        Map<String, List<String>> viewAdds = new java.util.HashMap<>();
+        Map<String, List<String>> viewRemoves = new java.util.HashMap<>();
+        try {
+            LegacyEnchantmentViews.tagChanges(viewAdds, viewRemoves);
+        } catch (RuntimeException | LinkageError ex) {
+            LOG.warn("legacy changes to vanilla enchantment tags could not be read: {}", ex.toString());
+        }
+        try {
+            VanillaEnchantmentSetup.contribute(out, LegacyEnchantment.standIns());
+        } catch (RuntimeException | LinkageError ex) {
+            LOG.warn("rarity and slots written to vanilla enchantments could not be carried: {}", ex.toString());
+        }
+        if (REGISTRY.size() == 0) {
+            for (String name : List.of("in_enchanting_table", "tradeable", "treasure", "non_treasure", "curse", "on_random_loot")) tag(out, name, new JsonArray(), viewAdds, viewRemoves);
+            return;
+        }
         List<LegacyEnchantment> all = new ArrayList<>();
         for (LegacyEnchantment e : REGISTRY) all.add(e);
         JsonArray inTable = new JsonArray();
@@ -137,19 +158,27 @@ public final class LegacyEnchantments {
                 if (!traced) { traced = true; LOG.warn("first failure", ex); }
             }
         }
-        tag(out, "in_enchanting_table", inTable);
-        tag(out, "tradeable", tradeable);
-        tag(out, "treasure", treasure);
-        tag(out, "non_treasure", nonTreasure);
-        tag(out, "curse", curse);
-        tag(out, "on_random_loot", discoverable);
+        tag(out, "in_enchanting_table", inTable, viewAdds, viewRemoves);
+        tag(out, "tradeable", tradeable, viewAdds, viewRemoves);
+        tag(out, "treasure", treasure, viewAdds, viewRemoves);
+        tag(out, "non_treasure", nonTreasure, viewAdds, viewRemoves);
+        tag(out, "curse", curse, viewAdds, viewRemoves);
+        tag(out, "on_random_loot", discoverable, viewAdds, viewRemoves);
     }
 
-    private static void tag(Map<String, Supplier<byte[]>> out, String name, JsonArray values) {
-        if (values.isEmpty()) return;
+    /** A vanilla enchantment tag of the generated pack: mod enchantments, plus what legacy mixins changed for vanilla ones (NeoForge's {@code remove}). */
+    private static void tag(Map<String, Supplier<byte[]>> out, String name, JsonArray values, Map<String, List<String>> viewAdds, Map<String, List<String>> viewRemoves) {
+        for (String id : viewAdds.getOrDefault(name, List.of())) values.add(id);
+        List<String> removed = viewRemoves.getOrDefault(name, List.of());
+        if (values.isEmpty() && removed.isEmpty()) return;
         JsonObject tag = new JsonObject();
         tag.addProperty("replace", false);
         tag.add("values", values);
+        if (!removed.isEmpty()) {
+            JsonArray remove = new JsonArray();
+            for (String id : removed) remove.add(id);
+            tag.add("remove", remove);
+        }
         byte[] bytes = tag.toString().getBytes(StandardCharsets.UTF_8);
         out.put("data/minecraft/tags/enchantment/" + name + ".json", () -> bytes);
     }

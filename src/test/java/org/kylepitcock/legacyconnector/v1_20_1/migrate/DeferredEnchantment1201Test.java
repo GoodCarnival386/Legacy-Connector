@@ -78,6 +78,9 @@ class DeferredEnchantment1201Test {
         Object sweeping = legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getValue(id("sweeping"));
         assertNotNull(sweeping);
         assertEquals(id("sweeping_edge"), ((LegacyEnchantment) sweeping).wrappedId());
+        // containsKey agrees with getValue (a loot function checks it first and rejected every vanilla enchantment)
+        assertTrue(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.containsKey(id("feather_falling")));
+        assertFalse(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.containsKey(id("no_such_enchantment")));
     }
 
     @Test
