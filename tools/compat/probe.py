@@ -51,6 +51,19 @@ def old_zip_era(mc):
     return mc.startswith("b") or mc.split(".")[:2] in (["1", "2"], ["1", "3"], ["1", "4"], ["1", "5"], ["1", "6"])
 
 
+def scratch_dir(prefix):
+    """A scratch folder for one run (translated jars: gigabytes for a large set) under LEGACYCONNECTOR_TMP when set (the root the Gradle tools use,
+    e.g. H:/legacyconnector-temp), else the system temp folder; deleted when the script ends, also after sys.exit, unless LEGACYCONNECTOR_TMP_KEEP=1."""
+    import atexit, shutil
+    root = os.environ.get("LEGACYCONNECTOR_TMP") or None
+    if root:
+        os.makedirs(root, exist_ok=True)
+    d = pathlib.Path(tempfile.mkdtemp(prefix=prefix, dir=root))
+    if not os.environ.get("LEGACYCONNECTOR_TMP_KEEP"):
+        atexit.register(shutil.rmtree, d, True)
+    return d
+
+
 def run_probe(jar_dir, out, zips=False, mc="", only=""):
     jars = sorted(pathlib.Path(jar_dir).rglob("*.jar"))
     if zips:   # Beta and 1.2.5-1.6.4 mods came as .zip files (ModLoader and early Forge mods)
@@ -60,7 +73,7 @@ def run_probe(jar_dir, out, zips=False, mc="", only=""):
     if not jars:
         sys.exit(f"no jars in {jar_dir}")
     # -PlegacyJar is a comma-separated list: a jar whose name contains a comma is probed through a symlink with a safe name
-    safe = pathlib.Path(tempfile.mkdtemp(prefix="probe-links-"))
+    safe = scratch_dir("probe-links-")
     for i, j in enumerate(jars):
         if "," in str(j):
             link = safe / f"{i}-{j.name.replace(',', '_')}"
@@ -192,7 +205,7 @@ def run_gap1201(jar_dir, out, keep_detail=None, mc="1.20.1"):
     jars = sorted(pathlib.Path(jar_dir).glob("*.jar"))   # as the gradle task does: top level only (a pack's .connector/ holds Sinytra's remapped Fabric jars)
     if not jars:
         sys.exit(f"no jars in {jar_dir}")
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix=f"{task}-"))
+    tmp = scratch_dir(f"{task}-")
     report = tmp / f"{task}.txt"
     listing = tmp / "targets.txt"   # "@file": the target list is longer than the Windows command line
     listing.write_text(gap1201_targets(), encoding="utf-8")

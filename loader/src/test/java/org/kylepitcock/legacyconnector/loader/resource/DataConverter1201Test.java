@@ -64,6 +64,19 @@ class DataConverter1201Test {
         assertEquals("m:b", out.getAsJsonObject().getAsJsonObject("gog").getAsJsonObject("result").get("id").getAsString());
     }
 
+    /** Botania's water rod: a key of the mod's own fuzzy NBT type keeps its "nbt" (the mod's serializer reads it); a plain item key loses it. */
+    @Test
+    void aModIngredientTypeKeepsItsNbt() {
+        JsonElement out = one("data/m/recipes/rod.json", """
+                {"type":"minecraft:crafting_shaped","pattern":["B","T"],
+                 "key":{"B":{"type":"m:fuzzy_nbt","item":"minecraft:potion","nbt":"{Potion:\\"minecraft:water\\"}"},
+                        "T":{"item":"minecraft:stick","nbt":"{a:1b}"}},"result":{"item":"m:rod"}}
+                """, "data/m/recipe/rod.json");
+        JsonObject key = out.getAsJsonObject().getAsJsonObject("key");
+        assertEquals("{Potion:\"minecraft:water\"}", key.getAsJsonObject("B").get("nbt").getAsString());
+        assertFalse(key.getAsJsonObject("T").has("nbt"));
+    }
+
     @Test
     void pathsBecomeSingular() {
         assertEquals("data/m/recipe/a.json", DataConverter1201.mapPath("data/m/recipes/a.json"));
@@ -410,6 +423,20 @@ class DataConverter1201Test {
                 + "\"functions\":[{\"function\":\"minecraft:set_contents\",\"entries\":[{\"type\":\"minecraft:dynamic\",\"name\":\"minecraft:contents\"}]}]}]}]}",
                 "data/m/loot_table/blocks/b.json").toString();
         assertTrue(s.contains("\"component\":\"minecraft:container\""), s);
+    }
+
+    @Test
+    void setLootTableWithoutATypeGetsTheChest() {
+        String s = one("data/m/loot_tables/chests/c.json", "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:chest\","
+                + "\"functions\":[{\"function\":\"minecraft:set_loot_table\",\"name\":\"minecraft:chests/end_city_treasure\"}]}]}]}",
+                "data/m/loot_table/chests/c.json").toString();
+        assertTrue(s.contains("\"type\":\"minecraft:chest\"") && s.contains("\"name\":\"minecraft:chests/end_city_treasure\""), s);
+    }
+
+    @Test
+    void lootModifierWithoutATypeNamesItsOwnId() {
+        String s = one("data/m/loot_modifiers/fiery_pick.json", "{\"conditions\":[]}", "data/m/loot_modifiers/fiery_pick.json").toString();
+        assertTrue(s.contains("\"type\":\"m:fiery_pick\""), s);
     }
 
     @Test

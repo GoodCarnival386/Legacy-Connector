@@ -95,6 +95,38 @@ class Worldgen1165Test {
     }
 
     @Test
+    void treeWaterDepthFossilAndDecoratorsKeepTheir116Behaviour() {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("data/m/worldgen/configured_feature/tree.json", """
+                {"type":"minecraft:tree","config":{"max_water_depth":1,"ignore_vines":true,"heightmap":"OCEAN_FLOOR",
+                  "minimum_size":{"type":"minecraft:two_layers_feature_size","limit":1,"lower_size":0,"upper_size":1},"decorators":[],
+                  "trunk_provider":{"type":"minecraft:simple_state_provider","state":{"Name":"minecraft:oak_log"}},
+                  "leaves_provider":{"type":"minecraft:simple_state_provider","state":{"Name":"minecraft:oak_leaves"}},
+                  "foliage_placer":{"type":"minecraft:blob_foliage_placer","radius":2,"offset":0,"height":3},
+                  "trunk_placer":{"type":"minecraft:straight_trunk_placer","base_height":4,"height_rand_a":2,"height_rand_b":0}}}""".getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/configured_feature/placed_tree.json", """
+                {"type":"minecraft:decorated","config":{"feature":"m:tree","decorator":{"type":"minecraft:spread_32_above","config":{}}}}"""
+                .getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/configured_feature/fossil.json", """
+                {"type":"minecraft:decorated","config":{"feature":{"type":"minecraft:fossil","config":{}},
+                  "decorator":{"type":"m:own_decorator","config":{"spread":{"base":2,"spread":1}}}}}""".getBytes(StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        Map<String, byte[]> out = Worldgen1165.applyAll(m, stats);
+        JsonArray treeMods = json(out.get("data/m/worldgen/placed_feature/placed_tree.json")).getAsJsonArray("placement");
+        assertTrue(treeMods.toString().contains("\"legacyconnector:spread_32_above_1171\""), treeMods.toString());
+        assertTrue(treeMods.toString().contains("\"type\":\"minecraft:surface_water_depth_filter\",\"max_water_depth\":1"), treeMods.toString());
+        JsonObject fossil = json(out.get("data/m/worldgen/configured_feature/fossil.json"));
+        assertEquals("minecraft:fossil", fossil.get("type").getAsString());
+        assertEquals(8, fossil.getAsJsonObject("config").getAsJsonArray("fossil_structures").size());
+        JsonArray fossilMods = json(out.get("data/m/worldgen/placed_feature/fossil.json")).getAsJsonArray("placement");
+        JsonObject own = fossilMods.get(0).getAsJsonObject();
+        assertEquals("legacyconnector:mod_decorator_1171", own.get("type").getAsString());
+        assertEquals("m:own_decorator", own.get("decorator").getAsString());
+        // the decorator's own codec reads its 1.16 configuration as it was written
+        assertEquals(2, own.getAsJsonObject("config").getAsJsonObject("spread").get("base").getAsInt());
+    }
+
+    @Test
     void modFeatureTypesOnTheGameTreeAndDiskConfigurationsAreConverted() {
         Map<String, byte[]> m = new LinkedHashMap<>();
         m.put("data/m/worldgen/configured_feature/tree.json", """

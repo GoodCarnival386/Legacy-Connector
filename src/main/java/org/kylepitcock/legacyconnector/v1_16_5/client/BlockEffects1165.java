@@ -43,4 +43,10 @@ public final class BlockEffects1165 {
         Vector3d c = IClientBlockExtensions.of(state).getFogColor(state, level, pos, entity, new Vector3d(original.x, original.y, original.z), partialTick);
         return c == null ? original : new Vec3(c.x, c.y, c.z);
     }
+
+    /** {@code block.getFogColor(state, world, pos, entity, original, partialTicks)} (a call on a block). */
+    public static Vec3 fogColor(Block block, BlockState state, LevelReader level, BlockPos pos, Entity entity, Vec3 original, float partialTick) {
+        Vector3d c = IClientBlockExtensions.of(block).getFogColor(state, level, pos, entity, new Vector3d(original.x, original.y, original.z), partialTick);
+        return c == null ? original : new Vec3(c.x, c.y, c.z);
+    }
 }

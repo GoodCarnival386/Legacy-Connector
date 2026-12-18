@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.util.AbstractList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.renderer.RenderType;
@@ -41,20 +42,37 @@ public final class RemovedFields1165 {
     // ------------------------------------------------------------------ ModelBakery.UNREFERENCED_TEXTURES
 
     private static final Set<Material> UNREFERENCED_TEXTURES = ConcurrentHashMap.newKeySet();
-    private static volatile boolean stitchHooked;
+    /** The atlas definitions of vanilla's atlases ({@code textures/atlas/<name>.png} reads {@code atlases/<name>.json}) a material can name. */
+    private static final java.util.List<net.minecraft.resources.ResourceLocation> ATLAS_DEFINITIONS = java.util.stream.Stream.of("blocks",
+            "banner_patterns", "beds", "chests", "shield_patterns", "signs", "shulker_boxes", "particles", "paintings", "mob_effects")
+            .map(net.minecraft.resources.ResourceLocation::withDefaultNamespace).toList();
 
     /**
-     * {@code ModelBakery.UNREFERENCED_TEXTURES}: the materials no model names that 1.16 stitched anyway. Mods add theirs to it; the textures go into their
-     * atlas through the layer's generated atlas definitions on the next resource load (the stitch hook of the 1.18.2 client layer).
+     * {@code ModelBakery.UNREFERENCED_TEXTURES}: the materials no model names that 1.16 stitched anyway. Mods add theirs to it, mostly from
+     * {@code ModelRegistryEvent} (through a mixin accessor of the static set), which a resource reload posts after the generated pack was built and
+     * before the atlases read their definitions: so the textures join their atlas definition when the atlas loads ({@link #installAtlasSprites}),
+     * on the first resource load already.
      */
     public static Set<Material> unreferencedTextures() {
-        if (!stitchHooked) {
-            stitchHooked = true;
-            org.kylepitcock.legacyconnector.v1_18_2.client.Client1182.registerPreStitch((atlas, add) -> {
-                for (Material m : UNREFERENCED_TEXTURES) if (m.atlasLocation().equals(atlas.location())) add.accept(m.texture());
-            });
-        }
         return UNREFERENCED_TEXTURES;
+    }
+
+    /** Called once while the 1.16.5 client layer installs (before the first resource load). */
+    public static void installAtlasSprites() {
+        org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addLateAtlasSprites(ATLAS_DEFINITIONS, definition -> {
+            java.util.List<net.minecraft.resources.ResourceLocation> out = new java.util.ArrayList<>();
+            for (Material m : UNREFERENCED_TEXTURES) {
+                if (definition.equals(atlasDefinition(m.atlasLocation()))) out.add(m.texture());
+            }
+            return out;
+        });
+    }
+
+    /** {@code minecraft:textures/atlas/blocks.png} -> {@code minecraft:blocks}; null for a texture that is not an atlas of that form. */
+    static net.minecraft.resources.ResourceLocation atlasDefinition(net.minecraft.resources.ResourceLocation atlas) {
+        String path = atlas.getPath();
+        if (!path.startsWith("textures/atlas/") || !path.endsWith(".png")) return null;
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(atlas.getNamespace(), path.substring("textures/atlas/".length(), path.length() - 4));
     }
 
     // ------------------------------------------------------------------ SkullTileEntityRenderer.MODEL_BY_TYPE
@@ -109,6 +127,21 @@ public final class RemovedFields1165 {
                 return baked.length;
             }
         };
+    }
+
+    // ------------------------------------------------------------------ ModelBakery.STATIC_DEFINITIONS
+
+    private static final Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block,
+            net.minecraft.world.level.block.state.BlockState>> STATIC_DEFINITIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 1.16's mutable {@code ModelBakery.STATIC_DEFINITIONS} (state definitions of model locations without a block, the item frame's; mods added their
+     * own). 1.21.1 keeps an immutable map private in {@code BlockStateModelLoader} and offers no hook: what mods put here is kept and not loaded (the
+     * blockstate files of those locations are not read; counted as a loss on the 1.16.5 page).
+     */
+    public static Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block,
+            net.minecraft.world.level.block.state.BlockState>> staticDefinitions() {
+        return STATIC_DEFINITIONS;
     }
 
     // ------------------------------------------------------------------ ModelRenderer.cubeList

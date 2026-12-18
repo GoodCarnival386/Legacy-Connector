@@ -19,6 +19,8 @@ public final class Client1165 {
     public static void install(IEventBus modBus) {
         org.kylepitcock.legacyconnector.v1_16_5.client.Tooltips1165.activate();
         org.kylepitcock.legacyconnector.v1_16_5.client.ClientEvents1165.install();
+        // materials mods add to 1.16's static ModelBakery.UNREFERENCED_TEXTURES (lexicon and block entity textures) join their atlas on the first load
+        org.kylepitcock.legacyconnector.v1_16_5.client.RemovedFields1165.installAtlasSprites();
         modBus.addListener(Client1165::registerExtensions);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165::register);
         // layers mods added to the player renderers before the game built any (getSkinMap() in a setup event)
@@ -28,6 +30,8 @@ public final class Client1165 {
     }
 
     private static void registerExtensions(RegisterClientExtensionsEvent e) {
+        registerBlockHooks(e);
+        registerEffectHooks(e);
         java.util.Map<Item, Supplier<Callable<?>>> isters = Isters1165.items();
         java.util.Set<Item> items = new java.util.LinkedHashSet<>(isters.keySet());
         java.util.Map<Item, java.lang.reflect.Method> armorModels = armorModels();
@@ -66,6 +70,94 @@ public final class Client1165 {
             } catch (RuntimeException ex) {
                 LOG.warn("Could not register the client extensions of {}: {}", item, ex.toString());
             }
+        }
+    }
+
+    /**
+     * The blocks of Forge 1.16.5 mods that override Forge 36's client hooks {@code addHitEffects}, {@code addDestroyEffects} or {@code getFogColor}
+     * (marked {@link Hooks1165.HitEffects} and so on by the migration). Forge 37 moved them to the block's client extensions; NeoForge asks only those.
+     */
+    private static void registerBlockHooks(RegisterClientExtensionsEvent e) {
+        for (net.minecraft.world.level.block.Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (!(block instanceof Hooks1165.HitEffects || block instanceof Hooks1165.DestroyEffects || block instanceof Hooks1165.FogColor)) continue;
+            try {
+                e.registerBlock(new net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions() {
+                    @Override
+                    public boolean addHitEffects(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                            net.minecraft.world.phys.HitResult target, net.minecraft.client.particle.ParticleEngine manager) {
+                        return block instanceof Hooks1165.HitEffects own && guarded(() -> own.addHitEffects(state, level, target, manager), block, "addHitEffects");
+                    }
+
+                    @Override
+                    public boolean addDestroyEffects(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                            net.minecraft.core.BlockPos pos, net.minecraft.client.particle.ParticleEngine manager) {
+                        return block instanceof Hooks1165.DestroyEffects own && guarded(() -> own.addDestroyEffects(state, level, pos, manager), block, "addDestroyEffects");
+                    }
+
+                    @Override
+                    public org.joml.Vector3d getFogColor(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.LevelReader level,
+                            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.Entity entity, org.joml.Vector3d originalColor, float partialTick) {
+                        if (!(block instanceof Hooks1165.FogColor own)) return originalColor;
+                        try {
+                            net.minecraft.world.phys.Vec3 c = own.getFogColor(state, level, pos, entity,
+                                    new net.minecraft.world.phys.Vec3(originalColor.x, originalColor.y, originalColor.z), partialTick);
+                            return c == null ? originalColor : new org.joml.Vector3d(c.x, c.y, c.z);
+                        } catch (RuntimeException | LinkageError ex) {
+                            LOG.debug("getFogColor of {} failed", block, ex);
+                            return originalColor;
+                        }
+                    }
+                }, block);
+            } catch (RuntimeException ex) {
+                LOG.warn("Could not register the client extensions of {}: {}", block, ex.toString());
+            }
+        }
+    }
+
+    /**
+     * The mob effects of Forge 1.16.5 mods that override Forge 36's {@code shouldRender}, {@code shouldRenderHUD} or {@code shouldRenderInvText}
+     * (marked {@link Hooks1165.EffectVisible} and so on). NeoForge asks the effect's client extensions; a hidden text means the extension drew it
+     * (nothing), so the inventory leaves the name and time out.
+     */
+    private static void registerEffectHooks(RegisterClientExtensionsEvent e) {
+        for (net.minecraft.world.effect.MobEffect effect : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT) {
+            if (!(effect instanceof Hooks1165.EffectVisible || effect instanceof Hooks1165.EffectHudVisible || effect instanceof Hooks1165.EffectText)) continue;
+            try {
+                e.registerMobEffect(new net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions() {
+                    @Override
+                    public boolean isVisibleInInventory(net.minecraft.world.effect.MobEffectInstance instance) {
+                        return !(effect instanceof Hooks1165.EffectVisible own) || guarded(() -> own.shouldRender(instance), effect, "shouldRender", true);
+                    }
+
+                    @Override
+                    public boolean isVisibleInGui(net.minecraft.world.effect.MobEffectInstance instance) {
+                        return !(effect instanceof Hooks1165.EffectHudVisible own) || guarded(() -> own.shouldRenderHUD(instance), effect, "shouldRenderHUD", true);
+                    }
+
+                    @Override
+                    public boolean renderInventoryText(net.minecraft.world.effect.MobEffectInstance instance,
+                            net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen<?> screen, net.minecraft.client.gui.GuiGraphics graphics,
+                            int x, int y, int blitOffset) {
+                        return effect instanceof Hooks1165.EffectText own && !guarded(() -> own.shouldRenderInvText(instance), effect, "shouldRenderInvText", true);
+                    }
+                }, effect);
+            } catch (RuntimeException ex) {
+                LOG.warn("Could not register the client extensions of {}: {}", effect, ex.toString());
+            }
+        }
+    }
+
+    private static boolean guarded(java.util.function.BooleanSupplier hook, Object owner, String name) {
+        return guarded(hook, owner, name, false);
+    }
+
+    /** A mod hook asked every frame: its exception is logged at debug level and the Forge default stands. */
+    private static boolean guarded(java.util.function.BooleanSupplier hook, Object owner, String name, boolean fallback) {
+        try {
+            return hook.getAsBoolean();
+        } catch (RuntimeException | LinkageError ex) {
+            LOG.debug("{} of {} failed", name, owner, ex);
+            return fallback;
         }
     }
 

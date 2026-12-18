@@ -221,4 +221,14 @@ public final class Features1171 {
     public static BiomeGenerationSettings.Builder addFeature(BiomeGenerationSettings.PlainBuilder builder, int step, Supplier<?> feature) {
         return Worldgen1192.addFeature(builder, step, placed((ConfiguredFeature<?, ?>) feature.get()));
     }
+
+    /** A mod's decorator by its registered id (null when none). */
+    public static FeatureDecorator1171<?> decorator(net.minecraft.resources.ResourceLocation id) {
+        return id == null ? null : DECORATORS.get(id);
+    }
+
+    /** The registered id of a mod's decorator (null when it is not registered). */
+    public static net.minecraft.resources.ResourceLocation decoratorId(FeatureDecorator1171<?> decorator) {
+        return decorator == null ? null : DECORATORS.getKey(decorator);
+    }
 }

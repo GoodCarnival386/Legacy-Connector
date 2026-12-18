@@ -265,7 +265,13 @@ final class Worldgen1165 {
                 return new Placed(inner.feature(), mods);
             }
             JsonObject feature = feature(type, config);
-            return feature == null ? null : new Placed(feature, new JsonArray());
+            if (feature == null) return null;
+            JsonArray mods = new JsonArray();
+            // a tree's water depth (1.16: the tree refused a spot under deeper water): the placement filter 1.18 moved it to
+            if (config.has("trunk_placer") && config.get("max_water_depth") instanceof JsonPrimitive depth && depth.isNumber()) {
+                mods.add(with("minecraft:surface_water_depth_filter", "max_water_depth", new JsonPrimitive(depth.getAsInt())));
+            }
+            return new Placed(feature, mods);
         }
 
         /** A configured feature where 1.21 wants a placed one (selector entries, patches): a placed feature id, or one written inline. */
@@ -410,8 +416,8 @@ final class Worldgen1165 {
                     c = s;
                 }
                 case "minecraft:fossil" -> {
-                    stats.add("worldgen_1165_fossil_lost");
-                    return null;
+                    // 1.16's fossil had no configuration (the templates were built in); 1.21's vanilla fossil_upper names the same templates
+                    c = fossilUpper();
                 }
                 default -> {
                     // unchanged since 1.16, or a mod's feature type (its own codec reads the configuration); a vanilla patch configuration
@@ -510,7 +516,7 @@ final class Worldgen1165 {
             return d;
         }
 
-        /** 1.16 {@code TreeConfiguration}: leaves are foliage, the ground block is explicit, the water depth moves to the placement (lost). */
+        /** 1.16 {@code TreeConfiguration}: leaves are foliage, the ground block is explicit, the water depth moves to the placement ({@link #convert}). */
         JsonObject tree(JsonObject c) {
             if (c.has("leaves_provider") && !c.has("foliage_provider")) c.add("foliage_provider", c.remove("leaves_provider"));
             c.remove("heightmap");
@@ -559,12 +565,9 @@ final class Worldgen1165 {
                 case "minecraft:heightmap" -> mods.add(heightmap("MOTION_BLOCKING"));
                 case "minecraft:heightmap_world_surface" -> mods.add(heightmap("WORLD_SURFACE_WG"));
                 case "minecraft:top_solid_heightmap" -> mods.add(heightmap("OCEAN_FLOOR_WG"));
-                case "minecraft:heightmap_spread_double" -> {
-                    // y between 0 and twice the surface: the surface, then up to as high again (1.21's vanilla patches do the spread themselves)
-                    mods.add(heightmap("MOTION_BLOCKING"));
-                }
-                // 1.16: up to 32 above; 1.21's offset reaches 16
-                case "minecraft:spread_32_above" -> mods.add(offset(0, 0, 16));
+                // y between the bottom and twice the surface, and up to 32 above: the layer's placement modifiers of 1.17's two decorators
+                case "minecraft:heightmap_spread_double" -> mods.add(with("legacyconnector:heightmap_spread_double_1171", "heightmap", new JsonPrimitive("MOTION_BLOCKING")));
+                case "minecraft:spread_32_above" -> mods.add(type("legacyconnector:spread_32_above_1171"));
                 case "minecraft:range", "minecraft:range_biased", "minecraft:range_very_biased" -> {
                     int bottom = intOf(c, "bottom_offset", 0);
                     int top = intOf(c, "top_offset", 0);
@@ -653,9 +656,39 @@ final class Worldgen1165 {
                         mods.add(with("minecraft:height_range", "height", h));
                     }
                 }
-                default -> stats.add("worldgen_1165_decorator_lost");
+                default -> {
+                    if (type.startsWith("minecraft:")) {
+                        stats.add("worldgen_1165_decorator_lost");
+                    } else {
+                        // a mod's own decorator: the layer's modifier runs it with its configuration, read by the decorator's codec
+                        JsonObject m = type("legacyconnector:mod_decorator_1171");
+                        m.addProperty("decorator", type);
+                        m.add("config", o.get("config") instanceof JsonObject raw ? raw.deepCopy() : new JsonObject());
+                        mods.add(m);
+                        stats.add("worldgen_1165_mod_decorator");
+                    }
+                }
             }
             return mods;
+        }
+
+        /** Vanilla 1.21.1's {@code fossil_upper} configuration: the spine and skull templates, rotted, with coal on the overlay. */
+        static JsonObject fossilUpper() {
+            JsonObject c = new JsonObject();
+            JsonArray fossils = new JsonArray();
+            JsonArray overlays = new JsonArray();
+            for (String kind : new String[] {"spine", "skull"}) {
+                for (int i = 1; i <= 4; i++) {
+                    fossils.add("minecraft:fossil/" + kind + "_" + i);
+                    overlays.add("minecraft:fossil/" + kind + "_" + i + "_coal");
+                }
+            }
+            c.add("fossil_structures", fossils);
+            c.add("overlay_structures", overlays);
+            c.addProperty("fossil_processors", "minecraft:fossil_rot");
+            c.addProperty("overlay_processors", "minecraft:fossil_coal");
+            c.addProperty("max_empty_corners_allowed", 4);
+            return c;
         }
 
         JsonArray biomeFeatures(JsonArray steps) {

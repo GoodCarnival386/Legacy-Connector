@@ -96,4 +96,23 @@ public final class Recipes1165 {
         if (tag instanceof Tag1171.Named<Item> n) return TagKey.create(Registries.ITEM, n.getName());
         throw new IllegalArgumentException("A 1.17 item tag without a name has no 1.18 tag key: " + tag);
     }
+
+    // ---- round 4 (wide rows): the furnace member 1.17+ made private (also read by mods' mixin accessors)
+
+    /**
+     * {@code furnace.canBurn(recipe)} (1.16; 1.21.1's is a private static method of other parameters): whether the input slot is filled and the recipe's
+     * result fits in the output slot, by 1.16's own rule.
+     */
+    public static boolean canBurn(net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace, net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        if (recipe == null || furnace.getItem(0).isEmpty()) return false;
+        net.minecraft.world.level.Level level = furnace.getLevel();
+        net.minecraft.world.item.ItemStack result = recipe.getResultItem(level != null ? level.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY);
+        if (result.isEmpty()) return false;
+        net.minecraft.world.item.ItemStack out = furnace.getItem(2);
+        if (out.isEmpty()) return true;
+        if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(out, result)) return false;
+        int total = out.getCount() + result.getCount();
+        if (total <= furnace.getMaxStackSize() && total <= out.getMaxStackSize()) return true;
+        return total <= result.getMaxStackSize();
+    }
 }

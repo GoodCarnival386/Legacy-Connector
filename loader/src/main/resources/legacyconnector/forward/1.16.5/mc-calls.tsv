@@ -33,7 +33,7 @@ com/mojang/blaze3d/systems/RenderSystem	enableRescaleNormal	()V	org/kylepitcock/
 com/mojang/blaze3d/systems/RenderSystem	disableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	enableColorMaterial	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	disableColorMaterial	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/systems/RenderSystem	enableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	enableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	enableFog	-
 com/mojang/blaze3d/systems/RenderSystem	clearCurrentColor	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	clearTexGen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -64,7 +64,7 @@ com/mojang/blaze3d/platform/GlStateManager	_enableRescaleNormal	()V	org/kylepitc
 com/mojang/blaze3d/platform/GlStateManager	_disableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableColorMaterial	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableColorMaterial	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/platform/GlStateManager	_enableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	enableFog	-
 com/mojang/blaze3d/platform/GlStateManager	_clearCurrentColor	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_clearTexGen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -1085,4 +1085,103 @@ net/minecraft/world/level/levelgen/structure/pools/FeaturePoolElement	$get$featu
 net/minecraft/server/packs/FilePackResources	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165	zip	-
 # level, chunk and server round 4 (2026-12-17): 1.16 chunk biome containers (ChunkBiomeContainer1165)
 net/minecraft/world/level/chunk/ChunkAccess	getBiomes	()Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165	of	(Lnet/minecraft/world/level/chunk/ChunkAccess;)Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;
-net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	=args	0,1	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;)V
+
+# shader programs of 1.16 mods (session mc1165-render, round 4 fix phase, 2026-12-18): ShaderLoader/ShaderLinkHelper programs and their uniforms become the
+# layer's virtual programs (GLSL 1.20 translated, drawn with the program's shader for the draw's vertex format); real programs of other code pass through
+com/mojang/blaze3d/shaders/Program	compileShader	(Lcom/mojang/blaze3d/shaders/Program$Type;Ljava/lang/String;Ljava/io/InputStream;Ljava/lang/String;)Lcom/mojang/blaze3d/shaders/Program;	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	compileShader	-
+com/mojang/blaze3d/shaders/ProgramManager	createProgram	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	createProgram	-
+com/mojang/blaze3d/shaders/ProgramManager	linkProgram	(Lcom/mojang/blaze3d/shaders/Effect;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	linkShader	(Lcom/mojang/blaze3d/shaders/Shader;)V
+com/mojang/blaze3d/shaders/ProgramManager	releaseProgram	(Lcom/mojang/blaze3d/shaders/Effect;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	releaseProgram	(Lcom/mojang/blaze3d/shaders/Shader;)V
+com/mojang/blaze3d/shaders/ProgramManager	glUseProgram	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	useProgram	-
+com/mojang/blaze3d/platform/GlStateManager	_glUseProgram	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	useProgram	-
+com/mojang/blaze3d/platform/GlStateManager	_glGetUniformLocation	(ILjava/lang/CharSequence;)I	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	getUniformLocation	-
+com/mojang/blaze3d/platform/GlStateManager	_glGetAttribLocation	(ILjava/lang/CharSequence;)I	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	getAttribLocation	-
+com/mojang/blaze3d/platform/GlStateManager	_glBindAttribLocation	(IILjava/lang/CharSequence;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	bindAttribLocation	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform1i	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform1i	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform1	(ILjava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform1	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform1	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform1	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform2	(ILjava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform2	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform2	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform2	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform3	(ILjava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform3	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform3	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform3	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform4	(ILjava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform4	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniform4	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform4	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniformMatrix2	(IZLjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniformMatrix2	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniformMatrix3	(IZLjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniformMatrix3	-
+com/mojang/blaze3d/platform/GlStateManager	_glUniformMatrix4	(IZLjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniformMatrix4	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform1i	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform1i	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform1	(ILjava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform1	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform1	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform1	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform2	(ILjava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform2	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform2	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform2	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform3	(ILjava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform3	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform3	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform3	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform4	(ILjava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform4	-
+com/mojang/blaze3d/systems/RenderSystem	glUniform4	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniform4	-
+com/mojang/blaze3d/systems/RenderSystem	glUniformMatrix2	(IZLjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniformMatrix2	-
+com/mojang/blaze3d/systems/RenderSystem	glUniformMatrix3	(IZLjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniformMatrix3	-
+com/mojang/blaze3d/systems/RenderSystem	glUniformMatrix4	(IZLjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Shaders1165	uniformMatrix4	-
+# Forge 36 model loader members (session mc1165-forge-client, round 4): a block model's customData as Forge 36's configuration, the builder of a
+# configuration, geometry of a model object, 1.16's variant predicate (Models1165, BlockModelConfiguration1165)
+net/minecraft/client/renderer/block/model/BlockModel	$get$customData	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/model/BlockModelConfiguration1165;	org/kylepitcock/legacyconnector/v1_16_5/client/model/BlockModelConfiguration1165	of	-
+net/minecraft/client/resources/model/SimpleBakedModel$Builder	<init>	(Lorg/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182;Lnet/minecraft/client/renderer/block/model/ItemOverrides;)V	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	simpleBakedModelBuilder	-
+org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoaderRegistry1182	deserializeGeometry	(Lcom/google/gson/JsonDeserializationContext;Lcom/google/gson/JsonObject;)Lorg/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometry1182;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	deserializeGeometry	-
+net/minecraft/client/resources/model/ModelBakery	predicate	(Lnet/minecraft/world/level/block/state/StateDefinition;Ljava/lang/String;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	predicate	-
+# 1.16's static skull draw and render type, called by a mod (the methods SkullRenderLegacy1165Mixin puts back, so other mods' injections run)
+net/minecraft/client/renderer/blockentity/SkullBlockRenderer	renderSkull	(Lnet/minecraft/core/Direction;FLnet/minecraft/world/level/block/SkullBlock$Type;Lcom/mojang/authlib/GameProfile;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Skulls1165	renderSkull	-
+net/minecraft/client/renderer/blockentity/SkullBlockRenderer	getRenderType	(Lnet/minecraft/world/level/block/SkullBlock$Type;Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType;	org/kylepitcock/legacyconnector/v1_16_5/client/Skulls1165	renderType	-
+# 1.16's Component.visitSelf (a component's own text without its siblings) is ComponentContents.visit since 1.19 (Text1165; Patchouli's book parser)
+net/minecraft/network/chat/Component	visitSelf	(Lnet/minecraft/network/chat/FormattedText$StyledContentConsumer;Lnet/minecraft/network/chat/Style;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Text1165	visitSelf	-
+net/minecraft/network/chat/Component	visitSelf	(Lnet/minecraft/network/chat/FormattedText$ContentConsumer;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Text1165	visitSelf	-
+# batch hooks-nobody-calls (2026-12-18, round 4, wide rows): super calls inside a marked or bridged 1.16 override get Forge 36's default (the plain
+# rows ask the override back through NeoForge, which would loop), and the block form of getFogColor and shouldRenderInvText calls
+net/minecraft/world/item/Item	isShield	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	isShieldDefault
+net/minecraft/world/level/block/Block	canBeReplacedByLeaves	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	canBeReplacedByLeavesDefault
+net/minecraft/world/level/block/Block	canBeReplacedByLogs	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	canBeReplacedByLogsDefault
+net/minecraft/world/level/block/Block	addHitEffects	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/client/particle/ParticleEngine;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	noOwnHitEffects
+net/minecraft/world/level/block/Block	addDestroyEffects	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/client/particle/ParticleEngine;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	noOwnDestroyEffects
+net/minecraft/world/level/block/Block	getFogColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/client/BlockEffects1165	fogColor
+net/minecraft/world/level/block/Block	getFogColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;F)Lnet/minecraft/world/phys/Vec3;@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	fogColorDefault
+net/minecraft/world/effect/MobEffect	shouldRender	(Lnet/minecraft/world/effect/MobEffectInstance;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	effectShownDefault
+net/minecraft/world/effect/MobEffect	shouldRenderHUD	(Lnet/minecraft/world/effect/MobEffectInstance;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	effectShownDefault
+net/minecraft/world/effect/MobEffect	shouldRenderInvText	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	shouldRenderInvText
+net/minecraft/world/effect/MobEffect	shouldRenderInvText	(Lnet/minecraft/world/effect/MobEffectInstance;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	effectShownDefault
+net/minecraft/world/entity/LivingEntity	canStandOnFluid	(Lnet/minecraft/world/level/material/Fluid;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	canStandOnFluidDefault
+
+# batch accessors-and-members (2026-12-18, round 4, wide rows): 1.16 members 1.17+ made private, retyped or dropped; a mod's mixin accessor or invoker
+# of one takes the same row (Mixin1201 stand-ins): spawner activation, delay and potentials, furnace canBurn, Mob.lootTable, LevelRenderer.skyFormat,
+# LivingEntity.flyingSpeed (kept on the entity, answers getFlyingSpeed), a write of Item.category
+net/minecraft/world/level/BaseSpawner	isNearPlayer	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	isNearPlayer
+net/minecraft/world/level/BaseSpawner	delay	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	delay
+net/minecraft/world/level/BaseSpawner	$get$spawnPotentials	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	spawnPotentials
+net/minecraft/world/level/BaseSpawner	$set$spawnPotentials	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	setSpawnPotentials
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/minecraft/world/item/crafting/Recipe;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	canBurn
+net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	mobLootTable
+net/minecraft/world/entity/Mob	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setMobLootTable
+net/minecraft/client/renderer/LevelRenderer	$get$skyFormat	()Lcom/mojang/blaze3d/vertex/VertexFormat;	org/kylepitcock/legacyconnector/v1_16_5/client/Sky1165	skyFormat
+net/minecraft/world/entity/LivingEntity	$get$flyingSpeed	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	flyingSpeed
+net/minecraft/world/entity/LivingEntity	$set$flyingSpeed	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setFlyingSpeed
+net/minecraft/world/item/Item	$set$category	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Tabs1192	setItemCategory
+
+# batch entity-members (2026-12-18, round 4, wide rows): Entity.killed (void) is 1.19's boolean killedEntity (the answer of a super call is dropped);
+# forceAddEffect gained the effect's source in 1.19.4; ItemStack.deserializeNBT (Forge 36); AbstractFish.checkFishSpawnRules (1.17: WaterAnimal's)
+net/minecraft/world/entity/Entity	killed	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	=ret	killedEntity	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z
+net/minecraft/world/entity/LivingEntity	forceAddEffect	(Lnet/minecraft/world/effect/MobEffectInstance;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.noEntity@	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)V
+net/minecraft/world/item/ItemStack	deserializeNBT	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	deserializeNBT
+net/minecraft/world/entity/animal/AbstractFish	checkFishSpawnRules	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/core/BlockPos;Ljava/util/Random;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	checkFishSpawnRules
+
+# batch banner-patterns (2026-12-18, round 4, wide rows): the patterns 1.16 mods make become data of the generated pack (BannerData1165);
+# a short code finds a mod's pattern too
+net/minecraft/world/level/block/entity/BannerPattern	create	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	create
+net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	byHash
+net/minecraft/world/level/block/entity/BannerPattern	getHashname	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hashname
+
+# batch tempt-and-effect-colour (2026-12-18, round 4, wide rows): TemptGoal.shouldFollowItem (a mod goal's override is asked by shouldFollow);
+# entityData set/get in 1.16 code, so the DATA_EFFECT_COLOR_ID stand-in key becomes the effect particle list (Entities1165)
+net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	shouldFollowItem
+net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/world/item/ItemStack;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	temptDefault
+net/minecraft/network/syncher/SynchedEntityData	set	(Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setData
+net/minecraft/network/syncher/SynchedEntityData	get	(Lnet/minecraft/network/syncher/EntityDataAccessor;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	getData
+net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	newChunk
+# a mod's subclass of 1.16's RegistryReadOps (RegistryOps): its super call with (ops, resources, registries, cache) becomes 1.21.1's (ops, lookup) with the lookup of those registries (RegistryOps1165)
+net/minecraft/resources/RegistryOps	<init>	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/resources/RegistryReadOps$ResourceAccess;Lnet/minecraft/core/RegistryAccess;Ljava/util/IdentityHashMap;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/RegistryOps1165.lookup@2	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;)V

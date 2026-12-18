@@ -65,9 +65,14 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
         if (r == null) {
             // a data-driven world generation registry before any world (a mod checking a biome at registration): mods' entries so far and the game's own
             Boolean known = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.containsBeforeWorld(mcc$key(), k);
-            return known != null && known;
+            if (known != null && known) return true;
+        } else if (k != null && (r.containsKey(k) || r.containsKey(r.resolve(k)))) {
+            return true;
         }
-        return k != null && (r.containsKey(k) || r.containsKey(r.resolve(k)));
+        // a vanilla or native enchantment (data-driven in 1.21.1): known when the registries of the running reload or server have it, as getValue reads it
+        return k != null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY
+                && org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.lookupLegacy(
+                        (ResourceLocation) org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat.renamedEnchantmentId(k)) != null;
     }
 
     public boolean containsValue(V value) {
