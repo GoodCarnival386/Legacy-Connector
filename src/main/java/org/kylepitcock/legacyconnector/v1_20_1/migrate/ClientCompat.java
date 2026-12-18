@@ -356,7 +356,7 @@ public final class ClientCompat {
     /** {@code EntityRenderDispatcher.getSkinMap()}: keyed by the model names "default" and "slim" in 1.20.1, by {@code PlayerSkin.Model} in 1.21.1 (a mod's lambda cast the key to String, #320). */
     public static java.util.Map<String, net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>> getSkinMap(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher) {
         // before the first resource reload built the player renderers (a 1.16 mod adding its layers in a setup event): stand-ins that keep them
-        if (dispatcher.getSkinMap().isEmpty()) return PendingSkinRenderers.skinMap();
+        if (dispatcher.getSkinMap().isEmpty()) return PendingSkinRenderersClient.skinMap();
         java.util.Map<String, net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>> out = new java.util.LinkedHashMap<>();
         for (var e : dispatcher.getSkinMap().entrySet()) out.put(e.getKey() == net.minecraft.client.resources.PlayerSkin.Model.SLIM ? "slim" : "default", e.getValue());
         return out;

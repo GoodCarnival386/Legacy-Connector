@@ -25,11 +25,11 @@ import org.slf4j.LoggerFactory;
  * to it; every {@link EntityRenderersEvent.AddLayers} hands them to the real renderer of that model, and the stand-in answers its layers' model and
  * texture questions with the real renderer's.
  */
-public final class PendingSkinRenderers {
+public final class PendingSkinRenderersClient {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector");
     private static final Map<PlayerSkin.Model, Pending> PENDING = new LinkedHashMap<>();
 
-    private PendingSkinRenderers() {}
+    private PendingSkinRenderersClient() {}
 
     /** A player renderer made without its constructor: it holds the layers mods add and the real renderer of its model once there is one. */
     public static final class Pending extends PlayerRenderer {
