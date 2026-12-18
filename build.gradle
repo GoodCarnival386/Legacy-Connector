@@ -617,6 +617,28 @@ tasks.register('mixinSurvey1201', JavaExec) {
         [(project.findProperty('surveyReport') ?: layout.buildDirectory.file('reports/mixinSurvey1201.txt').get().asFile.absolutePath).toString()] + project.findProperty('surveyJars').toString().split(',').toList()
     } as CommandLineArgumentProvider)
 }
+// Offline mixin target check of TRANSLATED jars (any source version; 1.16.5: the jars `gap1165 -Pgap.translate=true -Pgap.translated.dir=<dir>` keeps):
+// ./gradlew mixinCheck -PcheckJars=<dir of translated jars> [-PcheckReport=file] [-PcheckIndex=<jars and class dirs, comma list or @file>]
+// counts per jar the injections/accessors/shadows/@At targets that find no 1.21.1 member (index: NeoForge merged jar + the layer's classes), the
+// transformer's own drops (mixin-dropped.txt) and the names the jar's refmap would resolve; summary: tools/compat/mixin_check_summary.py
+tasks.register('mixinCheck', JavaExec) {
+    dependsOn ':loader:classes', 'classes', ':loader:genSrgMojang1165'
+    classpath = configurations.loaderTools
+    // the 1.16.5 name tables: an unresolved name that is an MCP class name the translation left is reported as such (Mcp1165Names)
+    classpath += files(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1165'))
+    mainClass = 'org.kylepitcock.legacyconnector.loader.tools.Mixin1201Triage'
+    maxHeapSize = '3g'
+    argumentProviders.add({
+        def index = project.findProperty('checkIndex')
+        if (!index) {
+            def merged = fileTree(dir: 'build/moddev/artifacts', include: 'neoforge-*-merged.jar').files.sort { it.name }
+            if (merged.isEmpty()) throw new GradleException('no build/moddev/artifacts/neoforge-*-merged.jar: run ./gradlew build once, or pass -PcheckIndex')
+            index = ([merged.last().absolutePath] + sourceSets.main.output.classesDirs.files.collect { it.absolutePath }).join(',')
+        }
+        [index.toString(), (project.findProperty('checkReport') ?: layout.buildDirectory.file('reports/mixinCheck.txt').get().asFile.absolutePath).toString(),
+         project.findProperty('checkJars').toString()]
+    } as CommandLineArgumentProvider)
+}
 // Event tables of the 1.20.1 pipeline from the real jars (abstract NeoForge events, Forge events without a counterpart):
 // ./gradlew eventTables1201 -PeventJars=<neoforge merged>,<bus>,<fml loader> -PforgeJar=<forge-1.20.1-universal.jar> [-PeventOut=loader/src/main/resources/legacyconnector/forward/1.20.1/neoforge-abstract-events.tsv]
 tasks.register('eventTables1201', JavaExec) {

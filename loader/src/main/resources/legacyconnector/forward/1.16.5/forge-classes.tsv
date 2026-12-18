@@ -79,8 +79,8 @@ net/minecraftforge/fml/client/gui/screen/ModListScreen$SortType$1	net/minecraftf
 net/minecraftforge/fml/client/gui/screen/ModListScreen$SortType$2	net/minecraftforge/fmlclient/gui/screen/ModListScreen$SortType$2	gen
 net/minecraftforge/fml/client/gui/widget/ModListWidget	net/minecraftforge/fmlclient/gui/widget/ModListWidget	gen
 net/minecraftforge/fml/client/gui/widget/ModListWidget$ModEntry	net/minecraftforge/fmlclient/gui/widget/ModListWidget$ModEntry	gen
-net/minecraftforge/fml/client/gui/widget/Slider	net/minecraftforge/fmlclient/gui/widget/Slider	gen
-net/minecraftforge/fml/client/gui/widget/Slider$ISlider	net/minecraftforge/fmlclient/gui/widget/Slider$ISlider	gen
+net/minecraftforge/fml/client/gui/widget/Slider	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Slider1165	hand
+net/minecraftforge/fml/client/gui/widget/Slider$ISlider	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Slider1165$ISlider	hand
 net/minecraftforge/fml/client/gui/widget/UnicodeGlyphButton	net/minecraftforge/fmlclient/gui/widget/UnicodeGlyphButton	gen
 net/minecraftforge/fml/common/CertificateHelper	net/minecraftforge/fml/util/CertificateHelper	gen
 net/minecraftforge/fml/common/EnhancedRuntimeException	net/minecraftforge/fml/util/EnhancedRuntimeException	gen
@@ -185,3 +185,30 @@ net/minecraftforge/common/util/ReverseTagWrapper	org/kylepitcock/legacyconnector
 net/minecraftforge/common/BiomeManager	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165	hand
 net/minecraftforge/common/BiomeManager$BiomeType	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165$BiomeType	hand
 net/minecraftforge/common/BiomeManager$BiomeEntry	org/kylepitcock/legacyconnector/v1_16_5/migrate/BiomeManager1165$BiomeEntry	hand
+# Forge 36 client model, GUI and event classes NeoForge has no counterpart for (session mc1165-forge-client): stand-ins of the layer, or the
+# Forge 37+ class the later stages carry on from
+net/minecraftforge/client/model/PerspectiveMapWrapper	org/kylepitcock/legacyconnector/v1_16_5/client/model/PerspectiveMapWrapper1165	hand
+net/minecraftforge/client/model/SimpleModelTransform	org/kylepitcock/legacyconnector/v1_16_5/client/model/SimpleModelTransform1165	hand
+net/minecraftforge/client/model/ModelTransformComposition	org/kylepitcock/legacyconnector/v1_16_5/client/model/ModelTransformComposition1165	hand
+net/minecraftforge/client/model/BakedItemModel	org/kylepitcock/legacyconnector/v1_16_5/client/model/BakedItemModel1165	hand
+net/minecraftforge/client/model/BakedItemModel$BakedGuiItemModel	org/kylepitcock/legacyconnector/v1_16_5/client/model/BakedItemModel1165$BakedGuiItemModel	hand
+net/minecraftforge/client/model/ItemMultiLayerBakedModel	org/kylepitcock/legacyconnector/v1_16_5/client/model/ItemMultiLayerBakedModel1165	hand
+net/minecraftforge/client/model/ItemMultiLayerBakedModel$Builder	org/kylepitcock/legacyconnector/v1_16_5/client/model/ItemMultiLayerBakedModel1165$Builder	hand
+net/minecraftforge/client/model/ItemTextureQuadConverter	org/kylepitcock/legacyconnector/v1_16_5/client/model/ItemTextureQuadConverter1165	hand
+net/minecraftforge/client/model/pipeline/IVertexProducer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/IVertexProducer1165	hand
+net/minecraftforge/client/ISkyRenderHandler	org/kylepitcock/legacyconnector/v1_16_5/client/ISkyRenderHandler1165	hand
+net/minecraftforge/client/ICloudRenderHandler	org/kylepitcock/legacyconnector/v1_16_5/client/ICloudRenderHandler1165	hand
+net/minecraftforge/client/IWeatherRenderHandler	org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherRenderHandler1165	hand
+net/minecraftforge/client/IWeatherParticleRenderHandler	org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherParticleRenderHandler1165	hand
+net/minecraftforge/client/event/EntityViewRenderEvent$FogDensity	org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	hand
+net/minecraftforge/client/event/InputUpdateEvent	net/minecraftforge/client/event/MovementInputUpdateEvent	hand
+net/minecraftforge/client/event/GuiContainerEvent	net/minecraftforge/client/event/ContainerScreenEvent	hand
+net/minecraftforge/client/event/GuiContainerEvent$DrawForeground	net/minecraftforge/client/event/ContainerScreenEvent$DrawForeground	hand
+net/minecraftforge/client/event/GuiContainerEvent$DrawBackground	net/minecraftforge/client/event/ContainerScreenEvent$DrawBackground	hand
+net/minecraftforge/event/entity/ProjectileImpactEvent$Arrow	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Arrow	hand
+net/minecraftforge/event/entity/ProjectileImpactEvent$Fireball	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Fireball	hand
+net/minecraftforge/event/entity/ProjectileImpactEvent$Throwable	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Throwable	hand
+net/minecraftforge/event/entity/PlaySoundAtEntityEvent	org/kylepitcock/legacyconnector/v1_16_5/migrate/PlaySoundAtEntity1165	hand
+net/minecraftforge/event/entity/EntityEvent$EnteringChunk	org/kylepitcock/legacyconnector/v1_16_5/migrate/EnteringChunk1165	hand
+# batch wide-rows: Forge 38 renamed BasicTrade (villager trades) to BasicItemListing (same constructors)
+net/minecraftforge/common/BasicTrade	net/minecraftforge/common/BasicItemListing	hand

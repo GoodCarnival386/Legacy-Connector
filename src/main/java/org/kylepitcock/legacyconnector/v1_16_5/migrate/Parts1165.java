@@ -173,4 +173,56 @@ public final class Parts1165 {
     /** {@code Model.accept(part)}: 1.16 models were part consumers that ignored the parts (vanilla's accept did nothing). */
     public static void accept(Object model, Object part) {
     }
+
+    // ---- mod classes that extend 1.16's ModelRenderer (rendering leftovers, 2026-12-17)
+    // super(model[, u, v]) / super(texWidth, texHeight, u, v) of a subclass becomes 1.21.1's super(cubes, children) (the loader opens the final class
+    // for it): the =args tokens make the mutable list and map, and the post hook registers the new part with them, so the 1.16 builder calls work on
+    // the subclass as on a part built with new. The list and map wait in a thread-local between the two (nothing else runs in between: ModelPart's
+    // constructor only stores them).
+
+    private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+
+    /** {@code =args} token: the cube list the subclass hands to ModelPart's constructor. */
+    public static List<ModelPart.Cube> pendingCubes() {
+        List<ModelPart.Cube> cubes = new ArrayList<>();
+        PENDING.set(new Object[] {cubes, null});
+        return cubes;
+    }
+
+    /** {@code =args} token: the child map, after {@link #pendingCubes()}. */
+    public static Map<String, ModelPart> pendingChildren() {
+        Map<String, ModelPart> children = new LinkedHashMap<>();
+        Object[] p = PENDING.get();
+        if (p != null) p[1] = children;
+        return children;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void adopt(Object part, float texWidth, float texHeight, int u, int v) {
+        Object[] p = PENDING.get();
+        PENDING.remove();
+        if (!(part instanceof ModelPart mp) || p == null || p[1] == null) return;
+        Data data = new Data((List<ModelPart.Cube>) p[0], (Map<String, ModelPart>) p[1]);
+        data.texWidth = texWidth;
+        data.texHeight = texHeight;
+        data.u = u;
+        data.v = v;
+        PARTS.put(mp, data);
+    }
+
+    /** Post hook of {@code super(model)}. */
+    public static void adoptSubclass(Object part, Object model) {
+        adoptSubclass(part, model, 0, 0);
+    }
+
+    /** Post hook of {@code super(model, u, v)}. */
+    public static void adoptSubclass(Object part, Object model, int u, int v) {
+        int[] size = model instanceof Model m ? TEXTURE_SIZES.get(m) : null;
+        adopt(part, size != null ? size[0] : 64, size != null ? size[1] : 32, u, v);
+    }
+
+    /** Post hook of {@code super(texWidth, texHeight, u, v)}. */
+    public static void adoptSubclass(Object part, int texWidth, int texHeight, int u, int v) {
+        adopt(part, texWidth, texHeight, u, v);
+    }
 }
