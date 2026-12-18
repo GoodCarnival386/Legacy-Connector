@@ -657,7 +657,10 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     /** The legacy data fixers of a mob's NBT; the modern game keeps no legacy fixers. */
+    /** 1.12: the mob's armour and hand items are item stacks the fixer walks. */
     public static void registerFixesMob(legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer fixer, Class<?> cls) {
+        if (fixer != null) fixer.registerWalker(legacyconnector.v1_12_2.net.minecraft.util.datafix.FixTypes.ENTITY,
+                new legacyconnector.v1_12_2.net.minecraft.util.datafix.walkers.ItemStackDataLists(cls, "ArmorItems", "HandItems"));
     }
 
     protected void doWaterSplashEffect() {
