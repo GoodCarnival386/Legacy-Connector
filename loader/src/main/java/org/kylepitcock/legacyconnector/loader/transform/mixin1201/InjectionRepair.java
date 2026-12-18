@@ -251,6 +251,8 @@ public final class InjectionRepair {
                 continue;
             }
             if (kept.size() != it.methods.size() || changed) setList(it.a, "method", kept);
+            // a wrapped or redirected call 1.21.1 makes on another receiver (W rows): a wrapper of the new call's shape takes the annotation
+            if (!dead.contains(it.a) && callShape(node, handler, it.a, id, counts)) changed = true;
             // the injection points
             if (atProof(it.a, handler, id, idx, counts, hosts)) changed = true;
             if (isDeadByAt(it.a)) dead.add(it.a);
@@ -383,6 +385,10 @@ public final class InjectionRepair {
         boolean changed = false;
         Type modified = Type.getReturnType(handler.desc);
         for (AnnotationNode a : injectors) {
+            if (INJECT.equals(a.desc)) {
+                changed |= scopedInject(a, hosts, id, counts);
+                continue;
+            }
             if (!MODIFY_ARG.equals(a.desc)) continue;
             List<Object> methods = stringList(a, "method");
             if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) continue;
@@ -409,6 +415,32 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /**
+     * An {@code @Inject} at a call 1.21.1 no longer makes, into a method whose old work the layer's own mixin runs in a put-back method of the same
+     * parameters ({@code S} row with the old descriptor as new one): selector and call move together, the handler and its captured locals stay as they are
+     * (the put-back method holds the locals the old method had at that call).
+     */
+    private static boolean scopedInject(AnnotationNode a, List<String> hosts, String id, Counts counts) {
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
+        AnnotationNode at = singleAt(a);
+        String target = at == null ? null : string(at, "target");
+        Matcher m = SELECTOR.matcher(sel);
+        if (target == null || !m.matches() || m.group(3) == null) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        for (String owner : owners) {
+            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), m.group(3), target);
+            if (s == null || !s.newDesc().equals(m.group(3))) continue;
+            String prefix = m.group(1) == null ? "" : m.group(1);
+            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            setString(at, "target", s.atNew());
+            counts.notes.add("Mixin " + id + ": @Inject into " + sel + " at " + target + " moved with its call to " + s.newName() + " at " + s.atNew()
+                    + " (the layer runs the old work there)");
+            return true;
+        }
+        return false;
     }
 
     private static AnnotationNode singleAt(AnnotationNode a) {
@@ -683,6 +715,13 @@ public final class InjectionRepair {
         // a static target needs a static handler; an instance target takes either
         List<String> decl = new ArrayList<>();
         for (String d : lk.declared()) if (!Boolean.TRUE.equals(idx.isStatic(owner, name, d)) || (handler.access & Opcodes.ACC_STATIC) != 0) decl.add(d);
+        // a target whose descriptor 1.21.1 kept but whose argument now holds other things (RenderBuffers.put's map of BufferBuilders is one of their
+        // memory): an M row flagged adapt hands the handler an adapted argument through a wrapper
+        if (INJECT.equals(injector)) {
+            String same = desc != null ? desc : lk.declared().size() == 1 ? lk.declared().get(0) : null;
+            TargetRemap.Entry re = same == null || !lk.declared().contains(same) ? null : TargetRemap.method(owner, name, same, idx.allSupers(owner));
+            if (re != null && re.adapt() && re.newDesc().equals(same)) return Outcome.remap(prefix + name + same, re);
+        }
         if (desc != null && lk.declared().contains(desc)) return Outcome.EXACT;
         boolean inject = INJECT.equals(injector);
         if (MODIFY_RETURN.equals(injector)) {
@@ -1000,6 +1039,26 @@ public final class InjectionRepair {
     // ---- @At targets --------------------------------------------------------------------------------------------------------
 
     /** Repairs and prunes the {@code @At(target)} of an injector; returns true when something changed. */
+    private static boolean callShape(ClassNode node, MethodNode handler, AnnotationNode injector, String id, Counts counts) {
+        if (!CallShape1201.WRAP_OPERATION.equals(injector.desc) && !CallShape1201.REDIRECT.equals(injector.desc) || injector.values == null) return false;
+        AnnotationNode at = null;
+        for (int i = 0; i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            if (v instanceof AnnotationNode a) at = a;
+            else if (v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode a) at = a;
+        }
+        String target = at == null ? null : string(at, "target");
+        Matcher m = target == null ? null : AT_TARGET.matcher(target);
+        if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return false;
+        CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
+        if (row == null || !CallShape1201.wrap(node, handler, injector, m.group(1), m.group(3), row)) return false;
+        counts.atRepaired++;
+        counts.notes.add("Mixin " + id + ": the wrapped call " + m.group(2) + m.group(3) + " is " + row.newName() + row.newDesc() + " of "
+                + row.newOwner().replace('/', '.') + " in 1.21.1: a wrapper of the new call rebuilds the old operands for the handler");
+        return true;
+    }
+
     static boolean atProof(AnnotationNode injector, MethodNode handler, String id, HostIndex idx, Counts counts, List<String> hosts) {
         if (injector.values == null) return false;
         boolean changed = false;
