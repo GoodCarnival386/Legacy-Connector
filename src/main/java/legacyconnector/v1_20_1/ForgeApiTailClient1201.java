@@ -44,7 +44,26 @@ public final class ForgeApiTailClient1201 {
     public static void registerEntityRenderer(EntityRenderersEvent.RegisterRenderers event, EntityType type,
             net.minecraft.client.renderer.entity.EntityRendererProvider provider) {
         if (copyFactory(provider, "entity renderer")) return;
-        event.registerEntityRenderer(type, context -> {
+        event.registerEntityRenderer(type, guardedEntityRenderer(type, provider));
+    }
+
+    // --- ATM8 client gaps
+    /**
+     * {@code EntityRenderers.register(type, provider)}, vanilla's static registration: guarded like the event's. Unguarded, a renderer that cannot be built
+     * failed vanilla's entity renderer reload listener and the whole client resource reload (pack client run 25).
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerEntityRendererStatic(EntityType type, net.minecraft.client.renderer.entity.EntityRendererProvider provider) {
+        if (copyFactory(provider, "entity renderer")) return;
+        net.minecraft.client.renderer.entity.EntityRenderers.register(type, guardedEntityRenderer(type, provider));
+    }
+    // --- END ATM8 client gaps
+
+    /** The provider, building a renderer that draws nothing when the legacy one cannot be built. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static net.minecraft.client.renderer.entity.EntityRendererProvider guardedEntityRenderer(EntityType type,
+            net.minecraft.client.renderer.entity.EntityRendererProvider provider) {
+        return context -> {
             try {
                 return provider.create(context);
             } catch (RuntimeException | LinkageError e) {
@@ -52,7 +71,7 @@ public final class ForgeApiTailClient1201 {
                         EntityType.getKey(type), e.toString());
                 return new net.minecraft.client.renderer.entity.NoopRenderer<>(context);
             }
-        });
+        };
     }
 
     private static final java.util.Set<String> COPY_FACTORIES_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();

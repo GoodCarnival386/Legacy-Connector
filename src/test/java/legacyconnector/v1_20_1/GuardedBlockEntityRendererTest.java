@@ -41,6 +41,17 @@ class GuardedBlockEntityRendererTest {
 
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
+    void anEntityRendererThatCannotBeBuiltIsCaught() {
+        net.minecraft.client.renderer.entity.EntityRendererProvider broken = context -> {
+            throw new java.util.NoSuchElementException("Can't find part water_patch");
+        };
+        var guarded = ForgeApiTailClient1201.guardedEntityRenderer(net.minecraft.world.entity.EntityType.BOAT, broken);
+        // the stand-in NoopRenderer needs a real context; with none, the guard still caught the mod's failure (the NPE is the stand-in's)
+        org.junit.jupiter.api.Assertions.assertThrows(NullPointerException.class, () -> guarded.create(null));
+    }
+
+    @Test
+    @SuppressWarnings({"rawtypes", "unchecked"})
     void aWorkingRendererIsKept() {
         BlockEntityRenderer own = (be, partialTick, pose, buffers, light, overlay) -> { };
         BlockEntityRendererProvider guarded = ForgeApiTailClient1201.guardedBlockEntityRenderer(BlockEntityType.CHEST, context -> own);
