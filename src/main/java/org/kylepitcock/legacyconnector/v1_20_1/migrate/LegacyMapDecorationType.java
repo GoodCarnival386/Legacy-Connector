@@ -38,6 +38,8 @@ public enum LegacyMapDecorationType {
     /** The constant for a decoration holder (null for null; a data pack type without a legacy constant answers {@link #RED_X}). */
     public static LegacyMapDecorationType of(Holder<MapDecorationType> holder) {
         if (holder == null) return null;
+        LegacyMapDecorationType registered = MapDecorations1201.legacyType(holder);
+        if (registered != null) return registered;
         for (LegacyMapDecorationType t : values()) {
             try {
                 Holder<MapDecorationType> own = t.holder();

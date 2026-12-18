@@ -172,6 +172,17 @@ geometry, with the game's view matrix times the legacy matrix stack as `ModelVie
 (`GL_POINTS`), integer GLSL attributes, geometry shaders and uniform blocks (nothing in the local mod library but HydroEnergy's GL 3.3 water uses them),
 `glDrawElementsInstanced` with a client-memory index buffer.
 Lines and model-buffer draws (`RenderContext.modelBuffer`, GL lines) go through the bound program too. With Iris, a program never draws into the shadow pass.
+Under an Iris shader pack a program draws into the pack's buffers, as mods' programs did under OptiFine: while a pack renders the level Iris drops
+every draw of a shader that is not one of its own (unless its `allowUnknownShaders` option is on), so `LegacyProgramShader` answers Iris's
+`iris$shouldSkipThis()` itself (no in the world, yes in the shadow pass). Before, every mod program drawn in the world vanished under a pack
+(Botania's pylon glow and mana, checked with Complementary Reimagined r5.10.1 and BSL v10.1.9). A program that colours sky pixels (the
+Betweenlands' starfield) stays hidden under packs that compute their own sky in the composite passes, as vanilla's stars do.
+
+**1.16.5** mods reach the same programs: `ShaderLoader`/`ShaderLinkHelper` programs through `v1_16_5/client/Shaders1165`, and programs
+built with raw `GL20`, `ARBShaderObjects` or `GlStateManager` shader calls through `RawPrograms1165`, which keeps the real program (for
+mods that draw their own vertex arrays with it) and gives it a virtual twin. A 1.16 mod binds its program in a render type's setup and
+draws through `BufferUploader`, where 1.21.1's `ShaderInstance` replaces the bound program; `BufferUploaderLegacyProgramMixin` draws such a
+draw with the bound program's shader for the draw's vertex format.
 
 **Post-processing chains** (`assets/<mod>/shaders/post/*.json`, `shaders/program/*.json|vsh|fsh`; `EntityRenderer.loadShader`, `ShaderGroup`):
 their JSON and conventions (`Position`, `ProjMat`, `InSize`, `OutSize`, `DiffuseSampler`) are the game's own `PostChain` format, only the GLSL was

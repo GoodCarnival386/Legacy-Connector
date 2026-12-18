@@ -303,8 +303,8 @@ public final class OverlayJars {
             else renamed.put(name, l.source());
         });
         JarContentsBuilder builder = new JarContentsBuilder().pathFilter(new Filter(original, inPlace));
-        if (renamed.isEmpty()) builder.paths(translated, original);
-        else builder.paths(translated, original, RenamedFiles.root(original, renamed));
+        // always last: the view also serves the translation's manifest, which securejarhandler reads from the last base path (RenamedFiles.root)
+        builder.paths(translated, original, RenamedFiles.root(original, renamed, translated));
         return builder.build();
     }
 
