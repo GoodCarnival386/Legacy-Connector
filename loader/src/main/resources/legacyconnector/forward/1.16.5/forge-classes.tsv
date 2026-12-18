@@ -215,3 +215,5 @@ net/minecraftforge/fml/common/ICrashCallable	org/kylepitcock/legacyconnector/v1_
 net/minecraftforge/client/event/ModelBakeEvent	net/minecraftforge/client/event/ModelEvent$ModifyBakingResult	hand
 # batch wide-rows: Forge 38 renamed BasicTrade (villager trades) to BasicItemListing (same constructors)
 net/minecraftforge/common/BasicTrade	net/minecraftforge/common/BasicItemListing	hand
+# mixin round 3 (2026-12-17): Forge 36 animation clock (the animation state machine API went with Forge 37); only the clock is hosted
+net/minecraftforge/client/model/animation/Animation	org/kylepitcock/legacyconnector/v1_16_5/client/Animation1165	hand
