@@ -249,7 +249,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   ability checks (damage, beams, web, shield throw, sizes, gravity, healing, recipes, machines, items). A fake client never moves its chunk view by itself: `tp()` tells the chunk map.
   `tools/dev/fisk/probe-client-keys.js` is the client-side counterpart (run with `tools/dev/js.sh -f` in a control session wearing the Mk50 chest piece): it records, per client tick, every change of the worn suit, the nanites data, sprint/sneak state, the ability keys and the key hint list the HUD draws, and `FLK.report()` prints them (the key hint flicker and the dead Iron Man blade/cannon of issue #118).
 - Live probing: start a session with `SCENARIO=control tools/dev/quick-shots.sh`, then `tools/dev/js.sh '<JavaScript>'` evaluates in the running
-  game (bindings `mc`, `server`, `log`; any class via `Java.type(...)`).
+  game (bindings `mc`, `server`, `log`; any class via `Java.type(...)`). Scripts run on the render thread: send commands as the player
+  (`mc.player.connection.sendCommand("...")`) or queue server work with `server.execute(...)`. A server command called directly from a script
+  (`server.getCommands().performPrefixedCommand`) runs on the render thread, and a cross-dimension teleport from there throws C2ME's
+  `ConcurrentModificationException: Async entity unload` (a defect of the script, not of the game).
 - Headless server probing: `./gradlew runServerSubTest -PserverTickScript=<file.js> [-PserverTickScriptFrom=200]` evaluates the file on every server tick
   (bindings `server`, `tick` counted from the first run, `log`; globals persist, so place on one tick and read on the next); output is logged as
   `SERVERSCRIPT:`. Example: count a mod's blocks per height over the loaded overworld chunks.
