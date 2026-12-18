@@ -256,4 +256,78 @@ class RetypedCapture1201Test {
         assertEquals(1, ((VarInsnNode) first).var);
         assertEquals("gameProfile", ((org.objectweb.asm.tree.MethodInsnNode) first.getNext()).name);
     }
+
+    @Test
+    void aCapturedLocalTheTargetNoLongerStoresIsComputedOnEntry() {
+        // JourneyMap's hook: @Inject(method = "handleDisguisedChat(...)V", at = @At(INVOKE, ...), locals = CAPTURE_FAILSOFT) (packet, CallbackInfo, Optional)
+        String listener = "net/minecraft/client/multiplayer/ClientPacketListener";
+        String packet = "Lnet/minecraft/network/protocol/game/ClientboundDisguisedChatPacket;";
+        String target = "(" + packet + ")V";
+        String ci = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return listener.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!listener.equals(owner)) return null;
+                return "handleDisguisedChat".equals(name) ? new Lookup(List.of(target), List.of(target), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return listener.equals(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PUBLIC, "onChat", "(" + packet + ci + "Ljava/util/Optional;)V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("handleDisguisedChat" + target)), "at", new ArrayList<>(List.of(at)), "cancellable", Boolean.TRUE,
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILSOFT"}));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 3));
+        h.instructions.add(new InsnNode(Opcodes.POP));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 4;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(listener), idx, java.util.Map.of(), counts));
+        assertEquals("(" + packet + ci + ")V", h.desc);
+        assertTrue(!a.values.contains("locals"), "the injector captures no locals any more");
+        var first = h.instructions.getFirst();
+        assertEquals(1, ((VarInsnNode) first).var);
+        var call = (org.objectweb.asm.tree.MethodInsnNode) first.getNext();
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/MixinTargetCompat.disguisedChatType", call.owner + "." + call.name);
+        assertEquals(3, ((VarInsnNode) call.getNext()).var);
+    }
+
+    @Test
+    void aModifyVariableOfARetypedLocalGoesThroughAConvertingWrapper() {
+        // Polymorph's hook: @ModifyVariable(method = "createResult", at = @At(value = "INVOKE_ASSIGN", target = "List.get(I)Object")) (SmithingRecipe)SmithingRecipe
+        String menu = "net/minecraft/world/inventory/SmithingMenu";
+        String recipe = "Lnet/minecraft/world/item/crafting/SmithingRecipe;";
+        String holder = "Lnet/minecraft/world/item/crafting/RecipeHolder;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return menu.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!menu.equals(owner)) return null;
+                return "createResult".equals(name) ? new Lookup(List.of("()V"), List.of("()V"), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return menu.equals(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "updateOutput", "(" + recipe + ")" + recipe, null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE_ASSIGN", "target", "java/util/List.get(I)Ljava/lang/Object;"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;");
+        a.values = new ArrayList<>(List.of("at", at, "method", new ArrayList<>(List.of("createResult"))));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        h.instructions.add(new InsnNode(Opcodes.ARETURN));
+        h.maxLocals = 2;
+        ClassNode node = mixin(h);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(node, List.of(menu), idx, java.util.Map.of(), counts));
+        MethodNode w = node.methods.stream().filter(m -> m.name.equals("updateOutput$mcc1201local")).findFirst().orElseThrow();
+        assertEquals("(" + holder + ")" + holder, w.desc);
+        assertTrue(w.visibleAnnotations.contains(a), "the injector moved to the wrapper");
+        assertTrue(h.visibleAnnotations.stream().noneMatch(x -> x == a), "the handler keeps no injector");
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("localRecipe", "updateOutput", "localHolder"), calls);
+    }
 }

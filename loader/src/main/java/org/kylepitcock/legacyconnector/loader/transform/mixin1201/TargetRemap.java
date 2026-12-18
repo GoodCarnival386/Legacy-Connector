@@ -169,6 +169,36 @@ public final class TargetRemap {
         }
         return name;
     }
+    /** {@code L} rows: "owner.name+desc" to the locals 1.20.1 had there and 1.21.1 lacks, each "type descriptor|Helper.method" (see {@link #lostLocals}). */
+    private static final Map<String, List<String[]>> LOST_LOCALS = new HashMap<>();
+
+    /**
+     * The locals that 1.20.1's {@code owner.name+desc} stored and 1.21.1's no longer does, in the order a locals-capturing {@code @Inject} received them, each
+     * {type descriptor, static helper "owner/Class.method"} (the helper takes the method's parameters and gives the value); empty when there is no row.
+     */
+    public static synchronized List<String[]> lostLocals(String owner, String name, String desc) {
+        load();
+        return LOST_LOCALS.getOrDefault(owner + "." + name + desc, List.of());
+    }
+
+    /** {@code V} rows: "owner.name+desc" to the locals 1.21.1 retyped there, each {old type, new type, toOld helper, toNew helper} (see {@link #retypedLocals}). */
+    private static final Map<String, List<String[]>> RETYPED_LOCALS = new HashMap<>();
+
+    /**
+     * The locals of 1.20.1's {@code owner.name+desc} that 1.21.1 holds as another type (or the same erased type with other contents), each {old type
+     * descriptor, new type descriptor, toOld "owner/Class.method" (Object)Object, toNew "owner/Class.method" (Object old result, Object new original)Object}; empty when none.
+     */
+    public static synchronized List<String[]> retypedLocals(String owner, String name, String desc) {
+        load();
+        return RETYPED_LOCALS.getOrDefault(owner + "." + name + desc, List.of());
+    }
+
+    private static String helperRef(String helper) {
+        int dot = helper.lastIndexOf('.');
+        String cls = helper.substring(0, dot);
+        return (cls.contains("/") ? cls : HELPER_PACKAGE + cls) + helper.substring(dot);
+    }
+
     private static boolean loaded;
     private static final String CALLBACK_INFO = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
     private static final String CALLBACK_INFO_RETURNABLE = "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable";
@@ -212,6 +242,19 @@ public final class TargetRemap {
                 }
                 if (f[0].equals("T") && f.length >= 6) {
                     STAND_IN_CALLS.put(f[1] + "." + f[2] + f[3], "L" + f[4] + ";" + f[5].trim() + f[3]);
+                    continue;
+                }
+                if (f[0].equals("L") && f.length >= 6) {
+                    String helper = f[5].trim();
+                    int dot = helper.lastIndexOf('.');
+                    String cls = helper.substring(0, dot);
+                    LOST_LOCALS.computeIfAbsent(f[1] + "." + f[2] + f[3], k -> new ArrayList<>())
+                            .add(new String[] {f[4].trim(), (cls.contains("/") ? cls : HELPER_PACKAGE + cls) + helper.substring(dot)});
+                    continue;
+                }
+                if (f[0].equals("V") && f.length >= 8) {
+                    RETYPED_LOCALS.computeIfAbsent(f[1] + "." + f[2] + f[3], k -> new ArrayList<>())
+                            .add(new String[] {f[4].trim(), f[5].trim(), helperRef(f[6].trim()), helperRef(f[7].trim())});
                     continue;
                 }
                 if (f[0].equals("E") && f.length >= 4) {

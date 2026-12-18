@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -719,6 +720,30 @@ class Mixin1201Test implements Opcodes {
         List<String> body = new ArrayList<>();
         for (var in : get.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) body.add(mi.owner + "." + mi.name + mi.desc);
         assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing.potionMixes()Ljava/util/List;"), body);
+    }
+
+    /**
+     * A class mixin's {@code @Shadow} of Forge's chunk-keyed {@code ModelDataManager.modelDataCache} (NeoForge keys it by section): Mixin cannot find the field
+     * with the old type, so the shadow goes and its reads call the helper's lookup view.
+     */
+    @Test
+    void aRetypedShadowFieldIsReadThroughItsHelper() {
+        ClassNode n = mixin("m/mixin/MixinModelDataManager", "net/neoforged/neoforge/client/model/data/ModelDataManager");
+        FieldNode f = new FieldNode(ACC_PRIVATE, "modelDataCache", "Ljava/util/Map;", null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode get = new MethodNode(ACC_PUBLIC, "m$getCache", "()Ljava/util/Map;", null, null);
+        get.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        get.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "modelDataCache", "Ljava/util/Map;"));
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        n.methods.add(get);
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), new Mixin1201.Stats());
+
+        assertTrue(n.fields.stream().noneMatch(x -> x.name.equals("modelDataCache")), "the shadow goes");
+        List<String> calls = new ArrayList<>();
+        for (var in : get.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.modelDataCacheOf"), calls);
     }
 
     /**
