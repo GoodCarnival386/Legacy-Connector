@@ -9,15 +9,16 @@ import net.minecraft.util.valueproviders.SampledFloat;
 public final class Sounds1182 {
     private Sounds1182() {}
 
-    private static final RandomSource RANDOM = RandomSource.createThreadSafe(); // sounds are picked on the sound thread too
-
     /** {@code =args} token of {@code new Sound(name, volume, pitch, ...)}: 1.19 made volume and pitch sampled values; a float is a constant one. */
     public static SampledFloat sampled(float value) {
         return ConstantFloat.of(value);
     }
 
-    /** {@code weighted.getSound()}: 1.19 hands the pick a random source. */
+    /**
+     * {@code weighted.getSound()}: 1.19 hands the pick a random source. A fresh one per pick: picks run on the game and the sound thread, and a shared
+     * {@code RandomSource.create()} throws when two threads use it at once (mods call this rarely, for their music).
+     */
     public static Object weightedSound(Weighted<?> weighted) {
-        return weighted.getSound(RANDOM);
+        return weighted.getSound(RandomSource.create());
     }
 }

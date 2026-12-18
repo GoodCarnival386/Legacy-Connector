@@ -7,14 +7,8 @@ import net.minecraft.client.sounds.Weighted;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
 
-/** The 1.16-1.18.2 sound members {@link Sounds1182} answers, on the 1.21.1 classes. */
+/** The 1.16-1.18.2 sound members {@link Sounds1182} answers, on the 1.21.1 classes ({@code sampled} needs a bootstrapped game: loader row test only). */
 class Sounds1182Test {
-    @Test
-    void aFloatIsAConstantSampledValue() {
-        assertEquals(0.75f, Sounds1182.sampled(0.75f).sample(RandomSource.create(1)));
-        assertEquals(0.75f, Sounds1182.sampled(0.75f).sample(RandomSource.create(2)));
-    }
-
     @Test
     void weightedPicksWithTheLayersRandom() {
         Weighted<String> one = new Weighted<>() {
