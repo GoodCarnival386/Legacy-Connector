@@ -355,6 +355,7 @@
   ],
   "client": [
     "LocalPlayerCommands1192Mixin",
+    "BlockEntityRenderGuardMixin",
     "ClientPacketListenerCommands1192Mixin",
     "PanoramaRenderer1201Mixin",
     "LegacyJukeboxStreaming1201Mixin",
