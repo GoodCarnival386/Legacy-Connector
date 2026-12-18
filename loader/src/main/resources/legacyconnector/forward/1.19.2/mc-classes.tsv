@@ -108,3 +108,5 @@ net/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer	org/kylep
 net/minecraft/network/protocol/game/ClientboundPlayerPositionPacket$RelativeArgument	net/minecraft/world/entity/RelativeMovement	hand
 # --- link gaps (tooling lane, 2026-12-18): BlockMaterialPredicate (removed with materials in 1.20)
 net/minecraft/world/level/block/state/predicate/BlockMaterialPredicate	org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockMaterialPredicate1192	hand
+# mc1165-tooling: 1.20 renamed the per-layer light engine (LevelLightEngine.blockEngine/skyEngine, checkBlock; the layer AT opens the two fields)
+net/minecraft/world/level/lighting/LayerLightEngine	net/minecraft/world/level/lighting/LightEngine	gen

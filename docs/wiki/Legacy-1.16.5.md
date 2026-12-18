@@ -23,8 +23,11 @@ numbers below are the offline check.
   1.20.1 it used to be assumed; 1.16.5 is the only one of those the layer hosts. An explicit 1.15 or older range stays refused.
 
 1.16 MCP has one class in a package Mojang's names also use, `net/minecraft/world/level/ColorResolver`: it is no evidence of a 1.17+ jar (Patchouli,
-Biomes O' Plenty and Structurize reference it and were taken for 1.18.2 jars). Jars of the Scala language provider (`modLoader="scorge"`: ProjectRed,
-and CB Multipart, which needs it) are not hosted: the layer has no Scorge.
+Biomes O' Plenty and Structurize reference it and were taken for 1.18.2 jars). Jars of the Scala language provider Scorge (`modLoader="scorge"`) are
+hosted by NeoForge's Java loader (loader `ScorgeEntries1201`): mods.toml says `javafml`, each `[[mods]]` `entryClass` gets `@Mod(modId)` and a
+public no-argument constructor, `ScorgeModLoadingContext` is the layer's `FMLJavaModLoadingContext`. Their Scala library is the pack's NeoForge
+1.21.1 Scala language provider (Scalable Cats Force, language `kotori_scala`); without it the jar is held back with an install hint. Scorge's
+own jar (a Forge `LANGPROVIDER`) is not loaded.
 
 Forge 37 and later, or a range naming only other versions, is not 1.16, and neither is a jar whose classes reference Mojang-named (1.17+) packages.
 Only real references count (class entries and member descriptors in the constant pool): 1.16 mixins name their targets in strings, some in Mojang's
@@ -183,9 +186,13 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   Forge 36's shape (plain maps of groups and objects, `ModelMesh` faces and materials, `makeQuad`) is a view of the same lists. A mod that edits the
   parsed lists edits NeoForge's model. `VertexLighterFlat` lights flat (the block's own light, no smooth-light matrix) and nothing pipes a world's
   quads through it; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
-- Jars that declare `modLoader="scorge"` (Scala: ProjectRed, and mods built on it) are not taken by the 1.16.5 chain, so their calls keep their
-  1.16 names (the `RenderSystem.color4f` and similar entries of the survey come from there, not from missing rows); a jar whose `mods.toml` names
-  only Minecraft 1.15.2 is not taken either.
+- Scorge mods (CB Multipart, ProjectRed) run on a dedicated server (2026-12-18: CB Multipart, ProjectRed Core, CodeChicken Lib and the native
+  Scalable Cats Force; the trait compiler generates its tile classes, the registries fill, recipes load), not tested in a client. Needed for it,
+  all generic: mod ids with `-` or `.` load as valid ids with the original as their namespace (`ModIdChars1201`); `setAccessible` on a JDK member
+  falls back to forcing access as on Java 8 (1.16.5 `mc-calls.tsv` rows to `ReflectionCompat`); a jar that defines classes itself through
+  reflective `ClassLoader.defineClass` is not preloaded (`ClassDefiners1201`, marker `META-INF/legacyconnector/no-preload`); class names in pickled
+  Scala signatures follow the class renames (`ScalaPickles`); the classes of a native language-provider library jar are known to frame
+  computation (`LibraryBridges`). A jar whose `mods.toml` names only Minecraft 1.15.2 is not taken by the 1.16.5 chain.
 - Not adapted yet (offline survey of 2026-12-17): `ClientLevel.setScoreboard`, `MapRenderer.getData`/
   `getMapInstanceIfExists`, `ModelBakery.UNREFERENCED_TEXTURES`/`STATIC_DEFINITIONS`, `Minecraft.getClientPackSource`, `ConnectScreen(screen, mc, data)`,
   `ModelBakery.getBakedModel`, `ObjectSelectionList.renderListItems`, `TextureAtlasHolder.prepare`, `GlStateManager.TexGen`, `MemoryTracker` in jars of
