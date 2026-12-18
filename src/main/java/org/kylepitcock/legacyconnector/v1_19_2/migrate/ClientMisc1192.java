@@ -89,6 +89,13 @@ public final class ClientMisc1192 {
         return "en_us";
     }
 
+    /** {@code LanguageInfo.getJavaLocale()}: 1.19.2 built it from the code, split once at "_" (language, country). */
+    public static java.util.Locale javaLocale(LanguageInfo info) {
+        String code = getCode(info);
+        String[] parts = code.split("_", 2);
+        return parts.length == 1 ? new java.util.Locale(code) : new java.util.Locale(parts[0], parts[1]);
+    }
+
     /** {@code LanguageInfo.getName()} (also {@code com.mojang.bridge.game.Language.getName()}): the record's {@code name()}. */
     public static String languageName(LanguageInfo info) {
         return info.name();

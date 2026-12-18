@@ -991,6 +991,7 @@ net/minecraft/client/model/BoatModel	createBodyModel	(Z)Lnet/minecraft/client/mo
 net/minecraft/client/KeyboardHandler	setSendRepeatsToGui	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	setSendRepeatsToGui	(Lnet/minecraft/client/KeyboardHandler;Z)V
 net/minecraft/client/resources/language/LanguageManager	getSelected	()Lnet/minecraft/client/resources/language/LanguageInfo;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	getSelected	(Lnet/minecraft/client/resources/language/LanguageManager;)Lnet/minecraft/client/resources/language/LanguageInfo;
 net/minecraft/client/resources/language/LanguageInfo	getCode	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	getCode	(Lnet/minecraft/client/resources/language/LanguageInfo;)Ljava/lang/String;
+net/minecraft/client/resources/language/LanguageInfo	getJavaLocale	()Ljava/util/Locale;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	javaLocale	(Lnet/minecraft/client/resources/language/LanguageInfo;)Ljava/util/Locale;
 # --- END stage 3 hand rows
 # --- ATM8 client gaps (1.19.2 calls the ATM 8 survey found unlinked after stage C; helpers v1_19_2/migrate/ClientGaps1192)
 # drawInBatch with the see-through flag and the bidirectional flag (the other old shapes are the Calls1182 rows at the end of this file)
