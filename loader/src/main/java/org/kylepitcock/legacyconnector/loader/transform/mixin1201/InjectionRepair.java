@@ -153,6 +153,7 @@ public final class InjectionRepair {
     private static boolean repairHandler(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
             Map<AnnotationNode, List<String>> hints, Counts counts) {
         String id = node.name + "." + handler.name + simple(handler.desc);
+        boolean trimmed = trimUnreadCaptures(handler, injectors, hosts, idx, id, counts);
         // pass 1: judge every selector and @At; the handler is re-signed once, so all repairs of it must agree on the inserted parameters
         record Item(AnnotationNode a, List<Object> methods, List<Outcome> outcomes) {}
         List<Item> items = new ArrayList<>();
@@ -264,7 +265,7 @@ public final class InjectionRepair {
             changed = true;
         }
         if (!dead.isEmpty() && !hasMixinAnnotation(handler) && !referenced(node, handler)) node.methods.remove(handler);
-        return changed;
+        return changed || trimmed;
     }
 
     // ---- handlers of targets that became static ------------------------------------------------------------------------------
@@ -318,6 +319,85 @@ public final class InjectionRepair {
             for (var a : list) a.index.replaceAll(i -> i - 1);
         }
         handler.maxLocals = Math.max(0, handler.maxLocals - 1);
+    }
+
+    /**
+     * A MixinExtras {@code @ModifyReturnValue} handler is {@code (value, captured target parameters...)}, and it may capture any prefix of the target's
+     * parameters. When 1.21.1 retyped trailing parameters (a {@code boolean} flag became a {@code Stream} of holders) and the handler never reads the ones it
+     * captured there, they are dropped from the handler: it captures the prefix that still matches, and behaves exactly as before. A handler that reads
+     * such a parameter is left to the proof below (no faithful value exists for it).
+     */
+    static boolean trimUnreadCaptures(MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx, String id, Counts counts) {
+        if (injectors.size() != 1 || !MODIFY_RETURN.equals(injectors.get(0).desc)) return false;
+        List<Object> methods = stringList(injectors.get(0), "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String text)) return false;
+        Matcher m = SELECTOR.matcher(text);
+        if (!m.matches() || m.group(3) != null || unmappedOrSynthetic(m.group(2))) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        if (owners.size() != 1 || !idx.hasClass(owners.get(0))) return false;
+        String owner = owners.get(0);
+        HostIndex.Lookup lk = idx.methods(owner, TargetRemap.renamed(owner, m.group(2), idx.allSupers(owner)));
+        if (lk == null || lk.declared().size() != 1) return false;
+        Type[] ha;
+        try {
+            ha = Type.getArgumentTypes(handler.desc);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        String target = lk.declared().get(0);
+        Type[] ta = Type.getArgumentTypes(target);
+        if (ha.length < 2 || !ha[0].equals(Type.getReturnType(target)) || !ha[0].equals(Type.getReturnType(handler.desc))) return false;
+        int captured = ha.length - 1;
+        int keep = 0;
+        while (keep < captured && keep < ta.length && ha[1 + keep].equals(ta[keep])) keep++;
+        if (keep == captured) return false; // already a valid prefix
+        if (hasParamAnnotations(handler, 1 + keep, ha.length)) return false;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        int from = isStatic ? 0 : 1;
+        for (int i = 0; i < 1 + keep; i++) from += ha[i].getSize();
+        int to = from;
+        for (int i = 1 + keep; i < ha.length; i++) to += ha[i].getSize();
+        for (AbstractInsnNode insn = handler.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            int v = insn instanceof org.objectweb.asm.tree.VarInsnNode vi ? vi.var : insn instanceof org.objectweb.asm.tree.IincInsnNode ii ? ii.var : -1;
+            if (v >= from && v < to) return false; // reads (or writes) a dropped parameter
+        }
+        for (var list : Arrays.asList(handler.visibleLocalVariableAnnotations, handler.invisibleLocalVariableAnnotations)) {
+            if (list == null) continue;
+            for (var a : list) for (int slot : a.index) if (slot >= from && slot < to) return false;
+        }
+        StringBuilder dropped = new StringBuilder();
+        for (int i = 1 + keep; i < ha.length; i++) dropped.append(dropped.length() == 0 ? "" : ", ").append(ha[i].getClassName());
+        // the dropped slots become ordinary (unused) locals; nothing above them moves
+        if (handler.localVariables != null) {
+            final int f = from, t = to;
+            handler.localVariables.removeIf(lv -> lv.index >= f && lv.index < t);
+        }
+        handler.visibleParameterAnnotations = truncate(handler.visibleParameterAnnotations, 1 + keep);
+        handler.invisibleParameterAnnotations = truncate(handler.invisibleParameterAnnotations, 1 + keep);
+        if (handler.visibleParameterAnnotations != null) handler.visibleAnnotableParameterCount = 1 + keep;
+        if (handler.invisibleParameterAnnotations != null) handler.invisibleAnnotableParameterCount = 1 + keep;
+        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, 1 + keep));
+        handler.parameters = null;
+        handler.signature = null;
+        counts.repaired++;
+        counts.handlersChanged++;
+        counts.notes.add("Mixin " + id + ": injection into " + text + " re-signed for 1.21.1: captured parameter(s) " + dropped
+                + " dropped from the handler (retyped in 1.21.1, never read by the handler), target is now " + owner.replace('/', '.') + "." + m.group(2) + target);
+        return true;
+    }
+
+    private static boolean hasParamAnnotations(MethodNode handler, int fromIndex, int count) {
+        for (List<AnnotationNode>[] p : Arrays.asList(handler.visibleParameterAnnotations, handler.invisibleParameterAnnotations)) {
+            if (p == null) continue;
+            if (p.length != count) return true; // abbreviated table: not a shape we know
+            for (int i = fromIndex; i < p.length; i++) if (p[i] != null && !p[i].isEmpty()) return true;
+        }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<AnnotationNode>[] truncate(List<AnnotationNode>[] p, int n) {
+        return p == null ? null : (List<AnnotationNode>[]) Arrays.copyOf(p, n);
     }
 
     // ---- method selectors ---------------------------------------------------------------------------------------------------
