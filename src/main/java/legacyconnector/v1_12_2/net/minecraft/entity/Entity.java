@@ -737,8 +737,16 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$get$collidedHorizontally(e) || mcc$get$collidedVertically(e);
     }
 
+    /** 1.12 recomputed the flag on every move from the two collision flags; a write lasts until the next move, as there. */
     public static void mcc$set$collided(Entity e, boolean v) {
-        // derived from the two collision flags on the modern entity
+        var m = e.mcc$entity;
+        if (m == null) return;
+        if (!v) {
+            m.horizontalCollision = false;
+            m.verticalCollision = false;
+        } else if (!m.horizontalCollision && !m.verticalCollision) {
+            m.horizontalCollision = true;
+        }
     }
 
     /** Set after changing a player's motion so the server sends it (the modern hurtMarked). */
