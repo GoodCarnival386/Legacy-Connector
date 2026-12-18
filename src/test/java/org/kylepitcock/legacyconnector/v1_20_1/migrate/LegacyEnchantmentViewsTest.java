@@ -33,4 +33,28 @@ class LegacyEnchantmentViewsTest {
         assertFalse(LegacyEnchantmentViews.handlerName("canEnchant"));
         assertFalse(LegacyEnchantmentViews.mixed(LegacyDamageEnchantment.class)); // no mixin in a unit test
     }
+
+    @Test
+    void vanillaTagFilesResolveReferences() {
+        // the game's data files are on the class path of a running game, not always on the unit tests'
+        org.junit.jupiter.api.Assumptions.assumeFalse(VanillaEnchantmentTags.members("curse").isEmpty(), "vanilla data not on the test class path");
+        assertTrue(VanillaEnchantmentTags.contains("treasure", "minecraft:mending"), () -> VanillaEnchantmentTags.members("treasure") + " / " + VanillaEnchantmentTags.members("curse"));
+        assertTrue(VanillaEnchantmentTags.contains("tradeable", "minecraft:sharpness"), () -> VanillaEnchantmentTags.members("tradeable") + " / " + VanillaEnchantmentTags.members("non_treasure")); // through #non_treasure
+        assertTrue(VanillaEnchantmentTags.contains("in_enchanting_table", "minecraft:efficiency"), () -> "" + VanillaEnchantmentTags.members("in_enchanting_table"));
+        assertFalse(VanillaEnchantmentTags.contains("curse", "minecraft:mending"));
+    }
+
+    @Test
+    void everyListedVanillaIdHasAStandIn() {
+        for (String id : LegacyEnchantmentViews.VANILLA_IDS) assertNotNull(LegacyEnchantmentViews.create(ResourceLocation.withDefaultNamespace(id)), id);
+    }
+
+    @Test
+    void noMixinNoTagChange() {
+        var add = new java.util.HashMap<String, java.util.List<String>>();
+        var remove = new java.util.HashMap<String, java.util.List<String>>();
+        LegacyEnchantmentViews.tagChanges(add, remove);
+        assertTrue(add.isEmpty());
+        assertTrue(remove.isEmpty());
+    }
 }

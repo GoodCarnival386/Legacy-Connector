@@ -354,19 +354,35 @@ public class LegacyEnchantment {
     }
 
     public boolean isTreasureOnly() {
-        return vanilla != null && vanilla.is(net.minecraft.tags.EnchantmentTags.TREASURE);
+        return vanilla != null && tagged(net.minecraft.tags.EnchantmentTags.TREASURE);
     }
 
     public boolean isCurse() {
-        return vanilla != null && vanilla.is(net.minecraft.tags.EnchantmentTags.CURSE);
+        return vanilla != null && tagged(net.minecraft.tags.EnchantmentTags.CURSE);
     }
 
     public boolean isTradeable() {
-        return vanilla == null || vanilla.is(net.minecraft.tags.EnchantmentTags.TRADEABLE);
+        return vanilla == null || tagged(net.minecraft.tags.EnchantmentTags.TRADEABLE);
     }
 
     public boolean isDiscoverable() {
-        return vanilla == null || vanilla.is(net.minecraft.tags.EnchantmentTags.ON_RANDOM_LOOT);
+        return vanilla == null || tagged(net.minecraft.tags.EnchantmentTags.ON_RANDOM_LOOT);
+    }
+
+    /** While the generated pack is built ({@link LegacyEnchantments#contribute}): no world has bound tags yet, a view answers from vanilla's own tag files. */
+    static final ThreadLocal<Boolean> PACK_BUILD = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    private boolean tagged(net.minecraft.tags.TagKey<Enchantment> tag) {
+        if (PACK_BUILD.get()) {
+            ResourceLocation id = vanilla.unwrapKey().map(ResourceKey::location).orElse(null);
+            return id != null && VanillaEnchantmentTags.contains(tag.location().getPath(), id.toString());
+        }
+        return vanilla.is(tag);
+    }
+
+    /** The holders of vanilla's own enchantment entries, without a world ({@link LegacyEnchantments#contribute}). */
+    static net.minecraft.core.HolderLookup.RegistryLookup<Enchantment> builtInEnchantments() {
+        return net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.ENCHANTMENT);
     }
 
     public boolean isAllowedOnBooks() {
