@@ -8,10 +8,13 @@ import org.joml.Matrix4f;
 public final class ClientCompat {
     private ClientCompat() {}
 
-    /** 1.20.1's renderer ignored the alpha of item tints; wrap only handlers registered by translated code. */
+    /**
+     * 1.20.1's renderer ignored the alpha of item tints; wrap only handlers registered by translated code. A null handler stays null: both
+     * versions store it and answer "no tint" (-1) for the item, where a wrapper around it would throw while the item is drawn.
+     */
     public static void registerItemColor(net.minecraft.client.color.item.ItemColors colors, net.minecraft.client.color.item.ItemColor handler,
                                          net.minecraft.world.level.ItemLike... items) {
-        colors.register((stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
+        colors.register(handler == null ? null : (stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
     }
 
     public static void registerItemColor(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event,
@@ -178,8 +181,9 @@ public final class ClientCompat {
 
         @Override
         public void translate(double x, double y, double z) {
-            super.translate(x, y, z);
-            target.translate((float) x, (float) y, (float) z);
+            // 1.21.1's PoseStack.translate(double...) calls translate(float...), whose override below mirrors it: mirroring here too moved the
+            // model-view matrix twice (a screen centred through the model-view stack drew at twice its offset)
+            translate((float) x, (float) y, (float) z);
         }
 
         @Override
@@ -355,6 +359,8 @@ public final class ClientCompat {
 
     /** {@code EntityRenderDispatcher.getSkinMap()}: keyed by the model names "default" and "slim" in 1.20.1, by {@code PlayerSkin.Model} in 1.21.1 (a mod's lambda cast the key to String, #320). */
     public static java.util.Map<String, net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>> getSkinMap(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher) {
+        // before the first resource reload built the player renderers (a 1.16 mod adding its layers in a setup event): stand-ins that keep them
+        if (dispatcher.getSkinMap().isEmpty()) return PendingSkinRenderersClient.skinMap();
         java.util.Map<String, net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>> out = new java.util.LinkedHashMap<>();
         for (var e : dispatcher.getSkinMap().entrySet()) out.put(e.getKey() == net.minecraft.client.resources.PlayerSkin.Model.SLIM ? "slim" : "default", e.getValue());
         return out;

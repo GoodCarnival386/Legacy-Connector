@@ -34,6 +34,11 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
         this.field_148758_b = new Inverse();
     }
 
+    /** The numeric id map ({@link #underlyingIntegerMap}), for the layer's own code and tests. */
+    public ObjectIntIdentityMap mcc$ids() {
+        return underlyingIntegerMap;
+    }
+
     /** The object -> name view of {@code registryObjects} (unnamed field of 1.7.10's registry, a BiMap there): live, writes rename. */
     public final java.util.Map<Object, Object> field_148758_b;
 
@@ -46,7 +51,7 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
     private void recordSwap(String name, Object old, Object replacement) {
         String full = ensureNamespaced(name);
         Object original = REPLACED_BY.getOrDefault(old, old);
-        if (original == replacement) return;
+        if (original == replacement || REPLACED_BY.get(replacement) == original) return;
         REPLACED_BY.put(replacement, original);
         REPLACEMENT_NAMES.put(replacement, full);
         REPLACEMENT_BY_NAME.put(full, replacement);
@@ -227,6 +232,16 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
     private static boolean WARNED;
 
     public void addObject(int id, String name, Object obj) {
+        // an object put at a name or id another object holds is a swap (1.7.10's addObject wrote both tables), as through putObject
+        Object held = name == null ? null : getObject(name);
+        if (held == null) held = getObjectById(id);
+        if (obj != null && held != null && held != obj) {
+            String at = name != null ? name : nameOfEntry(held);
+            if (at != null) {
+                recordSwap(at, held, obj);
+                return;
+            }
+        }
         // Mods re-register (often vanilla) entries under their own ids; the modern registries are frozen and are
         // filled through GameRegistry, so the write is dropped.
         if (!WARNED) {

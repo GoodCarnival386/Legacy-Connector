@@ -91,6 +91,35 @@ public final class ForgeConfigInternals1201 {
         }
     }
 
+    /** Loaded configs whose {@code save()} is running on this thread (the Reloading event it dispatches included). */
+    private static final ThreadLocal<java.util.Set<Object>> SAVING = ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * A legacy {@code config.save()}. Forge 1.19.2 / 1.20.1 wrote the file and told the mod nothing; NeoForge's {@code save()} also dispatches
+     * {@code ModConfigEvent.Reloading} at once, and a mod that saves from its own Reloading handler (to write back corrected values) looped until the stack
+     * ran out. A save of the same config inside that dispatch writes the file only.
+     */
+    public static void save(IConfigSpec.ILoadedConfig loaded) {
+        if (loaded == null) return;
+        java.util.Set<Object> saving = SAVING.get();
+        if (!saving.add(loaded)) {
+            Path path = pathOf(loaded);
+            if (path != null) {
+                try {
+                    TomlFormat.instance().createWriter().write(loaded.config(), path, com.electronwill.nightconfig.core.io.WritingMode.REPLACE);
+                } catch (RuntimeException e) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Config").warn("Legacy Connector: config {} could not be written: {}", path, e.toString());
+                }
+            }
+            return;
+        }
+        try {
+            loaded.save();
+        } finally {
+            saving.remove(loaded);
+        }
+    }
+
     /** The path of a loaded config ({@code LoadedConfig} is a package-private record of FML: read through its accessor). */
     static Path pathOf(IConfigSpec.ILoadedConfig loaded) {
         try {
@@ -127,7 +156,7 @@ public final class ForgeConfigInternals1201 {
 
         @Override
         public void save() {
-            loaded.save();
+            ForgeConfigInternals1201.save(loaded);
         }
 
         @Override
@@ -174,4 +203,62 @@ public final class ForgeConfigInternals1201 {
             return config instanceof ConcurrentCommentedConfig concurrent ? concurrent.createSubConfig() : null;
         }
     }
+    // --- ATM8 client gaps
+    // Forge's ForgeConfigSpec (1.19.2 and 1.20.1) was an UnmodifiableConfig wrapping its tree of value specs; NeoForge's ModConfigSpec is not one any more
+    // (getSpec() answers that tree). A mod handing its spec on as an UnmodifiableConfig and reading it through the interface (a config screen walking specs
+    // and values side by side) failed with IncompatibleClassChangeError: these helpers (forge-call-rewrites.tsv) read a spec's tree, any other config as before.
+
+    /** The config a call on {@code config} reads: a NeoForge config spec's tree of value specs, else {@code config}. */
+    public static com.electronwill.nightconfig.core.UnmodifiableConfig configOf(Object config) {
+        return config instanceof net.neoforged.neoforge.common.ModConfigSpec spec ? spec.getSpec() : (com.electronwill.nightconfig.core.UnmodifiableConfig) config;
+    }
+
+    public static <T> T configGet(com.electronwill.nightconfig.core.UnmodifiableConfig config, String path) {
+        return configOf(config).get(path);
+    }
+
+    public static <T> T configGet(com.electronwill.nightconfig.core.UnmodifiableConfig config, java.util.List<String> path) {
+        return configOf(config).get(path);
+    }
+
+    public static <T> T configGetRaw(com.electronwill.nightconfig.core.UnmodifiableConfig config, String path) {
+        return configOf(config).getRaw(path);
+    }
+
+    public static <T> T configGetRaw(com.electronwill.nightconfig.core.UnmodifiableConfig config, java.util.List<String> path) {
+        return configOf(config).getRaw(path);
+    }
+
+    public static <T> java.util.Optional<T> configGetOptional(com.electronwill.nightconfig.core.UnmodifiableConfig config, String path) {
+        return configOf(config).getOptional(path);
+    }
+
+    public static <T> java.util.Optional<T> configGetOptional(com.electronwill.nightconfig.core.UnmodifiableConfig config, java.util.List<String> path) {
+        return configOf(config).getOptional(path);
+    }
+
+    public static boolean configContains(com.electronwill.nightconfig.core.UnmodifiableConfig config, String path) {
+        return configOf(config).contains(path);
+    }
+
+    public static boolean configContains(com.electronwill.nightconfig.core.UnmodifiableConfig config, java.util.List<String> path) {
+        return configOf(config).contains(path);
+    }
+
+    public static java.util.Map<String, Object> configValueMap(com.electronwill.nightconfig.core.UnmodifiableConfig config) {
+        return configOf(config).valueMap();
+    }
+
+    public static java.util.Set<? extends com.electronwill.nightconfig.core.UnmodifiableConfig.Entry> configEntrySet(com.electronwill.nightconfig.core.UnmodifiableConfig config) {
+        return configOf(config).entrySet();
+    }
+
+    public static int configSize(com.electronwill.nightconfig.core.UnmodifiableConfig config) {
+        return configOf(config).size();
+    }
+
+    public static boolean configIsEmpty(com.electronwill.nightconfig.core.UnmodifiableConfig config) {
+        return configOf(config).isEmpty();
+    }
+    // --- END ATM8 client gaps
 }

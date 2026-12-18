@@ -114,6 +114,7 @@ public final class Generators1165 {
 
     /** The noise settings a 1.16 generator was given as a supplier, as the holder 1.18 takes (the registered holder when the settings are registered). */
     public static Holder<NoiseGeneratorSettings> noiseSettings(Supplier<NoiseGeneratorSettings> settings) {
+        if (settings instanceof RegistrySuppliers1165.HolderSupplier<NoiseGeneratorSettings> h) return h.holder();
         NoiseGeneratorSettings value = settings == null ? null : settings.get();
         if (value == null) return defaultNoise();
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
@@ -133,6 +134,7 @@ public final class Generators1165 {
 
     /** The dimension type a 1.16 {@code LevelStem} was given as a supplier, as a holder. */
     public static Holder<DimensionType> dimensionType(Supplier<DimensionType> type) {
+        if (type instanceof RegistrySuppliers1165.HolderSupplier<DimensionType> h) return h.holder();
         DimensionType value = type.get();
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {

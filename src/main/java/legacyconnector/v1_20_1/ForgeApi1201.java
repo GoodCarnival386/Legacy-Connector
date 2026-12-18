@@ -83,8 +83,15 @@ public final class ForgeApi1201 {
 
     /** A side-by-side unit id ({@code <id>_l1201}) back to the original mod id; any other namespace unchanged. */
     public static String originalNamespace(String ns) {
+        if (ns != null && ns.endsWith(RESERVED_SUFFIX) && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(ns)) {
+            // an in-place mod with a reserved id (computercraft_legacy, SideBySidePlanner.reservedUnits): its content keeps the original namespace
+            String base = ns.substring(0, ns.length() - RESERVED_SUFFIX.length());
+            if (org.kylepitcock.legacyconnector.core.Ids.reserved(base)) return base;
+        }
         return ns != null && ns.endsWith(ISOLATED_SUFFIX) && ns.length() > ISOLATED_SUFFIX.length() ? ns.substring(0, ns.length() - ISOLATED_SUFFIX.length()) : ns;
     }
+
+    private static final String RESERVED_SUFFIX = "_legacy";
 
     /** The unit id ({@code <id>_l1201}) when {@code c} is a class of a side-by-side copy whose native build is installed, else null. */
     public static String copyBesideNative(Class<?> c) {
@@ -895,6 +902,8 @@ public final class ForgeApi1201 {
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
+                // Forge 36 to 40 named the entry here (setRegistryName); a mod's own entry type reads the name from its own field
+                org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.nameDeferredEntry(value, id);
                 failed = false;
             } catch (RuntimeException | LinkageError ex) {
                 org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, true);
@@ -1051,14 +1060,19 @@ public final class ForgeApi1201 {
     }
 
     /**
-     * A Forge 1.20.1 registry override: a mod registering its own object under a vanilla name replaced the vanilla entry there. NeoForge 1.21.1 has no
-     * overrides ("Adding duplicate key"), so the vanilla entry stays and the mod's object is left out, with a warning; the holder its construction made
-     * is dropped, or the registry refuses to freeze ("Some intrusive holders were not registered"). Only names of the {@code minecraft} namespace count:
+     * A Forge 36-47 registry override: a mod registering its own object under a vanilla name replaced the vanilla entry there (overrides were on by
+     * default). NeoForge 1.21.1 has none ("Adding duplicate key"), so the layer takes the slot over while the registry is open
+     * ({@link org.kylepitcock.legacyconnector.v1_20_1.migrate.RegistryOverrides1201}: same id, the name bound to the replacement, the item form and POI
+     * states moved). True when the call is handled (taken over, or refused): the caller registers nothing. Refused (a frozen registry, a block with other
+     * state properties, criteria triggers): the vanilla entry stays and the mod's object is left out, with a warning; the holder its construction made is
+     * dropped, or the registry refuses to freeze ("Some intrusive holders were not registered"). Only names of the {@code minecraft} namespace count:
      * a different object under a mod's name still fails, as a conflict between mods.
      */
     @SuppressWarnings({"rawtypes"})
     public static boolean vanillaOverride(net.minecraft.core.Registry registry, ResourceLocation id, Object value) {
         if (!"minecraft".equals(id.getNamespace()) || !registry.containsKey(id) || registry.get(id) == value) return false;
+        if (registry instanceof net.minecraft.core.MappedRegistry mapped
+                && org.kylepitcock.legacyconnector.v1_20_1.migrate.RegistryOverrides1201.take(mapped, id, value)) return true;
         if (registry instanceof net.minecraft.core.MappedRegistry mapped && mapped.unregisteredIntrusiveHolders != null) {
             mapped.unregisteredIntrusiveHolders.remove(value);
         }
@@ -1225,7 +1239,8 @@ public final class ForgeApi1201 {
             // the attach event is generic too, but its type is the object's own class: filtered by the object, as Forge's type hierarchy did
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
                 if (!filter.isInstance(attach.getObject())) return;
-            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
+            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter
+                    && !sameGenericType(generic.getGenericType(), filter.getName())) return;
             handler.accept((T) event);
         });
     }
@@ -1239,7 +1254,20 @@ public final class ForgeApi1201 {
         if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
         // the attach event's type is the object's own class, not the declared one: its handlers have their own guard (AttachGuards1201)
         if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?>) return false;
-        return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName));
+        return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName)) && !sameGenericType(generic.getGenericType(), typeName);
+    }
+
+    /**
+     * Entry classes of one registry that older sources name differently after translation: 1.16/1.17's {@code Structure}/{@code StructureFeature} is
+     * the layer's 1.17 stand-in, whose registry event the layer posts typed with the 1.18.2 stand-in it extends (one event for every source). A handler
+     * filtered on the older name gets that event, as it got its own registry's on Forge. Keyed by the handler's class name, the event's type as value.
+     */
+    private static final java.util.Map<String, String> SAME_REGISTRY = java.util.Map.of(
+            "org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171",
+            "org.kylepitcock.legacyconnector.v1_18_2.world.structure.StructureFeature1182");
+
+    private static boolean sameGenericType(java.lang.reflect.Type eventType, String handlerTypeName) {
+        return eventType instanceof Class<?> c && c.getName().equals(SAME_REGISTRY.get(handlerTypeName));
     }
 
     // ---- items --------------------------------------------------------------------------------------------------------------
@@ -1369,6 +1397,16 @@ public final class ForgeApi1201 {
      */
     public static void injectSubscribers(Class<?> entry) {
         org.kylepitcock.legacyconnector.v1_20_1.AutoSubscribers1201.inject(entry);
+    }
+
+    /** The first step of a translated mod's generated entry constructor: a mod of 1.16 to 1.19 waits for the translated mods it requires ({@code ConstructionOrder1201}). */
+    public static void awaitModDependencies(String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.ConstructionOrder1201.awaitDependencies(modId);
+    }
+
+    /** The last step of a translated mod's generated entry constructor: the mods waiting for it go on. */
+    public static void modConstructed(String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.ConstructionOrder1201.constructed(modId);
     }
 
     public static void containModConstruction(Throwable failure, String modId) {
@@ -1515,6 +1553,7 @@ public final class ForgeApi1201 {
             legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder fb = (legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder) builder.get();
             net.neoforged.neoforge.registries.RegistryBuilder nb = fb.mcc$toNeo(register.getRegistryKey());
             copy(nb, (net.neoforged.neoforge.registries.RegistryBuilder) b);
+            fb.mcc$runCreate(register.getRegistryKey());
         });
         dropIfNeverRegistered(register, reg);
         return () -> ForgeRegistryWrapper.of(reg);
@@ -1654,6 +1693,7 @@ public final class ForgeApi1201 {
         if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(builder.mcc$name());
         if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
+        builder.mcc$runCreate(reg.key());
         return () -> ForgeRegistryWrapper.of(reg);
     }
 
@@ -1674,6 +1714,7 @@ public final class ForgeApi1201 {
             bus.addListener(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry.class,
                     (java.util.function.Consumer<net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry>) event -> event.dataPackRegistry(key, codec, network));
         }
+        builder.mcc$runCreate(key);
         return () -> new ForgeRegistryWrapper(key);
     }
 

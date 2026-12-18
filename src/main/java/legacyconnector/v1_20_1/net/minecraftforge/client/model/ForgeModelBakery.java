@@ -96,7 +96,8 @@ public final class ForgeModelBakery {
 
     public static synchronized void addSpecialModel(ResourceLocation model) {
         if (!SPECIAL.add(model)) return;
-        if (current != null) current.register(ModelResourceLocation.standalone(model));
+        // a model location with the inventory variant (Forge 36 mods passed those) side-loads the item model, as Forge loaded it
+        if (current != null) org.kylepitcock.legacyconnector.v1_20_1.migrate.ModelLocationCompat.registerAdditional(current, model);
     }
 
     public static synchronized Set<ResourceLocation> getSpecialModels() {
@@ -118,7 +119,7 @@ public final class ForgeModelBakery {
         } finally {
             synchronized (ForgeModelBakery.class) {
                 current = null;
-                for (ResourceLocation model : SPECIAL) event.register(ModelResourceLocation.standalone(model));
+                for (ResourceLocation model : SPECIAL) org.kylepitcock.legacyconnector.v1_20_1.migrate.ModelLocationCompat.registerAdditional(event, model);
             }
         }
     }

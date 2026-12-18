@@ -358,7 +358,9 @@ public class PlayerList {
     public legacyconnector.v1_12_2.net.minecraft.stats.StatisticsManagerServer getPlayerStatsFile(EntityPlayer playerIn) {
         var m = modern();
         if (m == null || playerIn == null || playerIn.mcc$player() == null) return null;
-        return legacyconnector.v1_12_2.net.minecraft.stats.StatisticsManagerServer.mcc$of(m.getPlayerStats(playerIn.mcc$player()));
+        var stats = legacyconnector.v1_12_2.net.minecraft.stats.StatisticsManagerServer.mcc$of(m.getPlayerStats(playerIn.mcc$player()));
+        if (stats != null) stats.mcc$owner(playerIn.mcc$player());
+        return stats;
     }
 
     /**

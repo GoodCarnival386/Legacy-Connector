@@ -1130,6 +1130,43 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * ATM8 client run 3: a 1.19.2 mod method takes a GuiComponent (Create's texture render, CyclopsCore's progress bar) and is handed a screen; in
+     * 1.21.1 a screen is no LegacyGuiComponent, so the verifier rejected the caller. The value type becomes Object, an instance call on it goes to
+     * GuiComponentCalls1192 (any receiver), and a mod HUD class still extends the stand-in.
+     */
+    @Test
+    void guiComponentAsAValueTypeIsWidenedToObjectWithHelperCalls() {
+        String gc = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent";
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiComponentCalls1192";
+        String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        ClassNode c = cls("test/Textures", "java/lang/Object");
+        MethodNode render = method(c, ACC_PUBLIC | ACC_STATIC, "render", "(" + ps + "L" + gc + ";)V");
+        render.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        render.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        for (int i = 0; i < 6; i++) render.instructions.add(new InsnNode(ICONST_0));
+        render.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, gc, "blit", "(" + ps + "IIIIII)V", false));
+        render.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        render.instructions.add(new TypeInsnNode(CHECKCAST, gc));
+        render.instructions.add(new InsnNode(POP));
+        render.instructions.add(new InsnNode(RETURN));
+        render.maxStack = 8;
+        render.maxLocals = 2;
+        ClassNode hud = cls("test/Hud", gc);
+        Mc1201Hierarchy h = hierarchy(c, hud);
+
+        assertTrue(WidenedTypes.apply(c, "1.19.2", h) > 0);
+        WidenedTypes.apply(hud, "1.19.2", h);
+
+        assertEquals("(" + ps + "Ljava/lang/Object;)V", render.desc);
+        MethodInsnNode call = find(render, helper, "blit");
+        assertEquals(INVOKESTATIC, call.getOpcode());
+        assertEquals("(Ljava/lang/Object;" + ps + "IIIIII)V", call.desc);
+        for (var in : render.instructions) if (in instanceof TypeInsnNode t) assertEquals("java/lang/Object", t.desc, "no cast back to the stand-in");
+        assertEquals(gc, hud.superName, "a mod HUD class still extends the stand-in");
+        verify(c);
+    }
+
+    /**
      * ATM8 run 91: CyclopsCore's item extends Forge's ItemFluidContainer (the layer's facade) and reads 1.19.2's {@code this.category}. The hierarchy walks
      * through the facade (shim index) to Item, so the read goes to the $get$category row instead of the plain field access.
      */
@@ -3347,6 +3384,31 @@ class Mc1201MigrationTest implements Opcodes {
         MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
         assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/RegionStructures1201", call.owner);
         assertEquals("structureManager", call.name);
+    }
+
+    /**
+     * ProjectRed exploration (Scala): {@code ((Decoratable) feature.squared()).count(n)}. A 1.21.1 configured feature is no {@code Decoratable}, so
+     * the interface cast in front of the call (its one argument a local) goes with the call to the helper that takes the receiver as Object.
+     */
+    @Test
+    void interfaceCastInFrontOfACallWithAPlainArgumentGoesWithTheHelperCall() {
+        String dec = "org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171";
+        ClassNode node = cls("mod/Ores", "java/lang/Object");
+        MethodNode m = method(node, ACC_STATIC, "ores", "(Ljava/lang/Object;I)Ljava/lang/Object;");
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, dec));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ILOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, dec, "count", "(I)Ljava/lang/Object;", true));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t) assertFalse(t.desc.equals(dec), "the interface cast is left in the method");
+        }
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165", call.owner);
+        assertEquals("(Ljava/lang/Object;I)Ljava/lang/Object;", call.desc);
     }
 
     /** ATM7 run 106: a mod's trunk placer called 1.18.2's static TrunkPlacer.placeLog (an instance method since 1.19) through its own class. */

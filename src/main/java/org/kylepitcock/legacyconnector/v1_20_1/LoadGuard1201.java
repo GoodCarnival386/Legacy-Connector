@@ -188,12 +188,18 @@ public final class LoadGuard1201 {
             "net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent",
             "net.neoforged.neoforge.client.event.RegisterShadersEvent",
             "net.neoforged.neoforge.client.event.EntityRenderersEvent",
-            "net.neoforged.neoforge.client.event.ModelEvent$RegisterAdditional");
+            "net.neoforged.neoforge.client.event.ModelEvent$RegisterAdditional",
+            // --- ATM8 client gaps: BakingCompleted comes after the models are final (NeoForge posts it for reading them; a legacy handler builds its own
+            // wrappers there). A half-done one misses only its own models; rethrown, it failed the whole client resource reload and the rerun of mod
+            // setup broke every mod (pack client runs 20-23). ModifyBakingResult stays rethrown: its handlers edit the shared result.
+            "net.neoforged.neoforge.client.event.ModelEvent$BakingCompleted");
 
     static boolean additiveModEvent(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (ADDITIVE_MOD_EVENTS.contains(c.getName())) return true;
         return false;
     }
+
+    private static final String BAKE_EVENT = "net.neoforged.neoforge.client.event.ModelEvent$ModifyBakingResult";
 
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
         return legacyListener(modId, listener, containLoadFailures, () -> loadingDone, LoadGuard1201::additiveModEvent);
@@ -212,6 +218,9 @@ public final class LoadGuard1201 {
                     if (org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable()) > before) {
                         org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.noteAdder(loot.getName(), modId);
                     }
+                } else if (event.getClass().getName().equals(BAKE_EVENT)) {
+                    // the bake's own sprites while a legacy handler runs (atlases are installed after the bake; see BakeTextures)
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.during(event, () -> listener.accept(event));
                 } else {
                     listener.accept(event);
                 }
@@ -434,7 +443,8 @@ public final class LoadGuard1201 {
         return drop;
     }
 
-    private static final Map<Object, String> BUILT_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** By identity: the object is still in its constructor here, and its own {@code hashCode} may read fields not set yet or ask for its registry name. */
+    private static final Map<Object, String> BUILT_BY = new com.google.common.collect.MapMaker().weakKeys().makeMap();
     private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
     /**
