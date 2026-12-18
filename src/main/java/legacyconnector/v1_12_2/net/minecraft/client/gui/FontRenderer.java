@@ -45,13 +45,13 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     protected boolean underlineStyle;
     protected boolean strikethroughStyle;
 
-    /** Mods' own font renderers (custom font sheets) are built through the 1.12 constructor, which links here; they draw with the game font. */
+    /** Mods' own font renderers are built through the 1.12 constructor below; this one is the game font's. */
     public FontRenderer() {
     }
 
     /**
-     * 1.12's constructor: a font sheet, the texture manager and the unicode flag. Mods' renderers built this way (a custom sheet or a
-     * subclass that restyles text) draw with the game font; the sheet and flag are kept for code that reads them.
+     * 1.12's constructor: a font sheet, the texture manager and the unicode flag. A renderer on a sheet of its own (another alphabet)
+     * draws the sheet's glyphs and measures them as 1.12 did; one on the game's sheet draws with the game font.
      */
     public FontRenderer(legacyconnector.v1_12_2.net.minecraft.client.settings.GameSettings gameSettingsIn, ResourceLocation location,
             legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureManager textureManagerIn, boolean unicode) {
@@ -234,7 +234,84 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
 
     /** The ASCII sheet's glyph at {@code index} (1.12 passed the sheet index, not the character). */
     protected float renderDefaultChar(int index, boolean italic) {
-        return index >= 0 && index < ASCII.length() ? renderChar(ASCII.charAt(index)) : 0.0F;
+        if (index < 0 || index >= ASCII.length()) return 0.0F;
+        if (mcc$ownSheet()) return Sheet.glyph(this, index, italic);
+        return renderChar(ASCII.charAt(index));
+    }
+
+    /** True when this renderer was built on a font sheet other than the game's ASCII sheet. */
+    private boolean mcc$ownSheet() {
+        var loc = locationFontTexture;
+        return loc != null && !("minecraft".equals(loc.getNamespace()) && "textures/font/ascii.png".equals(loc.getPath()));
+    }
+
+    private boolean mcc$sheetRead;
+
+    /** 1.12's {@code readFontTexture}, once: each glyph's width is its last column with an opaque pixel. */
+    private void mcc$readSheet() {
+        if (mcc$sheetRead) return;
+        mcc$sheetRead = true;
+        try {
+            Sheet.widths(this, charWidth);
+        } catch (Exception | LinkageError e) {
+            for (int i = 0; i < 256; i++) charWidth[i] = mcc$defaultWidth(i < ASCII.length() ? ASCII.charAt(i) : ' ');
+        }
+    }
+
+    /** Client-only drawing of a renderer's own font sheet. */
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    private static final class Sheet {
+        static void widths(FontRenderer r, int[] charWidth) throws java.io.IOException {
+            var res = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResourceOrThrow(r.locationFontTexture.mcc$modern());
+            try (var in = res.open(); var image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+                int w = image.getWidth(), h = image.getHeight();
+                int rowH = h / 16, cell = w / 16;
+                float scale = 8.0F / cell;
+                for (int c = 0; c < 256; c++) {
+                    int col = c % 16, row = c / 16;
+                    int x;
+                    for (x = cell - 1; x >= 0; x--) {
+                        boolean clear = true;
+                        for (int y = 0; y < rowH && clear; y++) {
+                            int px = col * cell + x, py = row * cell + y;
+                            if (px < w && py < h && (image.getPixelRGBA(px, py) >>> 24) != 0) clear = false;
+                        }
+                        if (!clear) break;
+                    }
+                    charWidth[c] = c == 32 ? 4 : (int) (0.5D + (x + 1) * scale) + 1;
+                }
+            }
+        }
+
+        /** 1.12's {@code renderDefaultChar} quad from the sheet, at the pen, in the current colour. */
+        static float glyph(FontRenderer r, int index, boolean italic) {
+            r.mcc$readSheet();
+            int width = r.charWidth[index];
+            var gui = RenderContext.gui();
+            org.joml.Matrix4f matrix;
+            net.minecraft.client.renderer.MultiBufferSource buffers;
+            int light;
+            if (gui != null) {
+                matrix = gui.pose().last().pose();
+                buffers = gui.bufferSource();
+                light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+            } else {
+                var pose = RenderContext.pose();
+                if (pose == null || RenderContext.buffers() == null) return width;
+                matrix = pose.last().pose();
+                buffers = RenderContext.buffers();
+                light = RenderContext.light();
+            }
+            var vc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.text(r.locationFontTexture.mcc$modern()));
+            float u = index % 16 * 8, v = index / 16 * 8, k = italic ? 1.0F : 0.0F, f = width - 0.01F;
+            int color = r.mcc$color();
+            float x = r.posX, y = r.posY;
+            vc.addVertex(matrix, x + k, y, 0.0F).setColor(color).setUv(u / 128.0F, v / 128.0F).setLight(light);
+            vc.addVertex(matrix, x - k, y + 7.99F, 0.0F).setColor(color).setUv(u / 128.0F, (v + 7.99F) / 128.0F).setLight(light);
+            vc.addVertex(matrix, x + f - 1.0F - k, y + 7.99F, 0.0F).setColor(color).setUv((u + f - 1.0F) / 128.0F, (v + 7.99F) / 128.0F).setLight(light);
+            vc.addVertex(matrix, x + f - 1.0F + k, y, 0.0F).setColor(color).setUv((u + f - 1.0F) / 128.0F, v / 128.0F).setLight(light);
+            return width;
+        }
     }
 
     protected float renderUnicodeChar(char ch, boolean italic) {
@@ -274,6 +351,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
      * sheet of its own) draws through 1.12's character loop so its overrides run; the game's renderer draws runs at once.
      */
     private boolean mcc$perCharacter() {
+        if (mcc$ownSheet()) return true;
         Class<?> type = getClass();
         if (type == FontRenderer.class) return false;
         return PER_CHARACTER.computeIfAbsent(type, t -> mcc$overrides(t, "renderChar", char.class, boolean.class)
@@ -345,12 +423,34 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
             }
             return width;
         }
+        if (mcc$ownSheet()) {
+            int width = 0;
+            boolean bold = false;
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                int w = getCharWidth(c);
+                if (w < 0 && i + 1 < text.length()) {
+                    char code = Character.toLowerCase(text.charAt(++i));
+                    if (code == 'l') bold = true;
+                    else if (code == 'r') bold = false;
+                    w = 0;
+                }
+                width += w;
+                if (bold && w > 0) width++;
+            }
+            return width;
+        }
         return unicodeFlag ? font().width(mcc$uniform(text)) : font().width(text);
     }
 
     public int getCharWidth(char character) {
         if (character == 167) return -1;
         if (character == ' ') return 4;
+        int sheetIndex = mcc$ownSheet() && !unicodeFlag ? ASCII.indexOf(character) : -1;
+        if (sheetIndex >= 0) {
+            mcc$readSheet();
+            return charWidth[sheetIndex];
+        }
         if (font() == null) return mcc$defaultWidth(character);
         // measured here, never through getStringWidth: vanilla's getCharWidth read its width tables, and a mod's renderer that overrides
         // getStringWidth to add up getCharWidth would otherwise recurse until the stack overflows
