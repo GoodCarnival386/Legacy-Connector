@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
@@ -133,6 +134,27 @@ class ClientResourceRows1165Test {
                             call(Opcodes.INVOKEVIRTUAL, sm, "registerTexture", "(L" + mpt + ";L" + mpt + "$Type;" + legacyCb + ")Lnet/minecraft/resources/ResourceLocation;"),
                             new FieldInsnNode(Opcodes.GETFIELD, sm, "skinsDirectory", "Ljava/io/File;")),
                     source);
+        }
+    }
+
+    @Test
+    void soundsTakeSampledVolumeAndPitchAndARandomPick() {
+        String sound = "net/minecraft/client/resources/sounds/Sound";
+        String type = "L" + sound + "$Type;";
+        String sf = "Lnet/minecraft/util/valueproviders/SampledFloat;";
+        String b = "org/kylepitcock/legacyconnector/v1_18_2/client/Sounds1182.";
+        for (String source : List.of("1.16.5", "1.18.2")) {
+            List<String> calls = migrated(source, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, sound), new InsnNode(Opcodes.DUP),
+                    new org.objectweb.asm.tree.LdcInsnNode("mod:thing"), new org.objectweb.asm.tree.LdcInsnNode(1f), new org.objectweb.asm.tree.LdcInsnNode(1f),
+                    new InsnNode(Opcodes.ICONST_1), new InsnNode(Opcodes.ACONST_NULL), new InsnNode(Opcodes.ICONST_0), new InsnNode(Opcodes.ICONST_0),
+                    new InsnNode(Opcodes.ICONST_0),
+                    call(Opcodes.INVOKESPECIAL, sound, "<init>", "(Ljava/lang/String;FFI" + type + "ZZI)V"), new InsnNode(Opcodes.POP));
+            assertEquals(sound + ".<init>(Lnet/minecraft/resources/ResourceLocation;" + sf + sf + "I" + type + "ZZI)V", calls.get(calls.size() - 1), source);
+            assertTrue(calls.contains(b + "sampled(F)" + sf), source + ": " + calls);
+            assertTrue(calls.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientCompat.soundLocation(Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;"),
+                    source + ": " + calls);
+            assertEquals(List.of(b + "weightedSound(Lnet/minecraft/client/sounds/Weighted;)Ljava/lang/Object;"),
+                    migrated(source, call(Opcodes.INVOKEINTERFACE, "net/minecraft/client/sounds/Weighted", "getSound", "()Ljava/lang/Object;")), source);
         }
     }
 }
