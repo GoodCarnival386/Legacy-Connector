@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.util.AbstractList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.renderer.RenderType;
@@ -109,6 +110,21 @@ public final class RemovedFields1165 {
                 return baked.length;
             }
         };
+    }
+
+    // ------------------------------------------------------------------ ModelBakery.STATIC_DEFINITIONS
+
+    private static final Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block,
+            net.minecraft.world.level.block.state.BlockState>> STATIC_DEFINITIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 1.16's mutable {@code ModelBakery.STATIC_DEFINITIONS} (state definitions of model locations without a block, the item frame's; mods added their
+     * own). 1.21.1 keeps an immutable map private in {@code BlockStateModelLoader} and offers no hook: what mods put here is kept and not loaded (the
+     * blockstate files of those locations are not read; counted as a loss on the 1.16.5 page).
+     */
+    public static Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block,
+            net.minecraft.world.level.block.state.BlockState>> staticDefinitions() {
+        return STATIC_DEFINITIONS;
     }
 
     // ------------------------------------------------------------------ ModelRenderer.cubeList

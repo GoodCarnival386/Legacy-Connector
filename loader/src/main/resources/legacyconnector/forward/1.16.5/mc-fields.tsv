@@ -77,6 +77,8 @@ net/minecraft/client/renderer/blockentity/TheEndPortalRenderer	RENDER_TYPES	Ljav
 net/minecraft/client/resources/model/ModelBakery	UNREFERENCED_TEXTURES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.unreferencedTextures
 # SkullTileEntityRenderer.MODEL_BY_TYPE was static; the gen member row renames it to the 1.17+ instance field modelByType, so a static read keys on that name
 net/minecraft/client/renderer/blockentity/SkullBlockRenderer	modelByType	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.skullModels
+# a mixin accessor of it (Botania's @Accessor("MODELS")) resolves through the refmap to 1.16's name, before the member rename
+net/minecraft/client/renderer/blockentity/SkullBlockRenderer	MODEL_BY_TYPE	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.skullModels
 # level, chunk and server round 3 (2026-12-17): 1.16's Chunk.EMPTY_SECTION (null)
 net/minecraft/world/level/chunk/LevelChunk	EMPTY_SECTION	Lnet/minecraft/world/level/chunk/LevelChunkSection;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.emptySection
 # world generation data round 3 (2026-12-17): 1.16's ProcessorLists.X and <Village>Pools.START were registered objects; 1.21.1's are registry keys (WorldgenData1165)
@@ -120,3 +122,5 @@ net/minecraft/data/worldgen/SnowyVillagePools	START	Lnet/minecraft/world/level/l
 net/minecraft/data/worldgen/TaigaVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.taigaStart
 # world generation data round 3 (2026-12-17): 1.16's ConfiguredFeature.CODEC decoded Supplier<ConfiguredFeature>s (PoolElements1165)
 net/minecraft/world/level/levelgen/feature/ConfiguredFeature	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165.configuredSupplierCodec
+# ModelBakery.STATIC_DEFINITIONS: 1.21.1 keeps the map private and immutable (BlockStateModelLoader); what mods add is kept, not loaded (RemovedFields1165)
+net/minecraft/client/resources/model/ModelBakery	STATIC_DEFINITIONS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.staticDefinitions

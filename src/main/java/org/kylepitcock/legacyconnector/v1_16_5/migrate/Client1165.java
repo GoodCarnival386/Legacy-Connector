@@ -20,6 +20,8 @@ public final class Client1165 {
         org.kylepitcock.legacyconnector.v1_16_5.client.Tooltips1165.activate();
         org.kylepitcock.legacyconnector.v1_16_5.client.ClientEvents1165.install();
         modBus.addListener(Client1165::registerExtensions);
+        // mod blocks' own particle and fog hooks (Forge 36 Block methods that moved to the client extensions)
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.client.BlockExtensions1165::register);
         // layers mods added to the player renderers before the game built any (getSkinMap() in a setup event)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PendingSkinRenderersClient::addLayers);
         // the mods' own skull types: a model and a skin each (Forge 36 had no registration for either)
