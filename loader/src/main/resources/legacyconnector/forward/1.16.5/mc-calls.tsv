@@ -1556,3 +1556,7 @@ net/minecraft/world/level/storage/PrimaryLevelData	setZSpawn	(I)V	org/kylepitcoc
 # commands (round 10, fork B): 1.16's locate result and item input (LocateBiomeCommand1165)
 net/minecraft/server/commands/LocateCommand	showLocateResult	(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Ljava/lang/String;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	showLocateResult	-
 net/minecraft/commands/arguments/item/ItemInput	<init>	(Lnet/minecraft/world/item/Item;Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	itemInput	-
+
+# bit storage (round 10, fork B): 1.18 made BitStorage an interface; the old constructors build its SimpleBitStorage (BitStorage1165)
+net/minecraft/util/BitStorage	<init>	(II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BitStorage1165	create	-
+net/minecraft/util/BitStorage	<init>	(II[J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BitStorage1165	create	-
