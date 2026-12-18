@@ -2050,3 +2050,6 @@ net/minecraft/client/gui/components/AbstractWidget	updateTooltip	()V	Members1201
 net/neoforged/fml/ModLoadingException	getErrors	()Ljava/util/List;	ApiCompat	loadingErrors
 # 1.16 list.renderList(pose, x, y, mouseX, mouseY, partialTick) on a class that does not declare it (renamed here by mc-members): Minecraft's rows
 net/minecraft/client/gui/components/AbstractSelectionList	renderListItems	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderList	-
+# private methods reached through mixin invokers whose shape 1.21.1 changed: Forge's instance canBurn (1.21.1: static, recipe holder and furnace); clouds built on a Tesselator
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/core/NonNullList;I)Z	ReshapedInvokers1201	furnaceCanBurn	-
+net/minecraft/client/renderer/LevelRenderer	buildClouds	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;@virtual	=args	CompatBufferBuilder.tesselatorOf@0,1,2,3,4	(Lcom/mojang/blaze3d/vertex/Tesselator;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;

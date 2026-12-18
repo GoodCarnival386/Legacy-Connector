@@ -13,6 +13,8 @@ import net.minecraft.server.packs.repository.PackSource;
  * {@link #isBuiltin()} from its parent, so both values must be preserved by this facade.
  */
 public class PathPackResources extends net.minecraft.server.packs.PathPackResources {
+    /** Forge 1.20.1's logger of this class (mods' mixins into it shadow it). */
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private final Path source;
     private final boolean builtin;
 
@@ -51,6 +53,43 @@ public class PathPackResources extends net.minecraft.server.packs.PathPackResour
             resolved = resolved.resolve(path);
         }
         return resolved;
+    }
+
+    /*
+     * Forge 1.20.1 declared these on this class (mods' mixins inject into them, and Mixin only finds methods the target declares itself). The 1.21.1 vanilla
+     * superclass reads the same root, so each one is the superclass's own answer.
+     */
+
+    @Override
+    public net.minecraft.server.packs.resources.IoSupplier<java.io.InputStream> getRootResource(String... paths) {
+        return super.getRootResource(paths);
+    }
+
+    @Override
+    public net.minecraft.server.packs.resources.IoSupplier<java.io.InputStream> getResource(net.minecraft.server.packs.PackType type,
+            net.minecraft.resources.ResourceLocation location) {
+        return super.getResource(type, location);
+    }
+
+    @Override
+    public void listResources(net.minecraft.server.packs.PackType type, String namespace, String path,
+            net.minecraft.server.packs.PackResources.ResourceOutput output) {
+        super.listResources(type, namespace, path, output);
+    }
+
+    @Override
+    public java.util.Set<String> getNamespaces(net.minecraft.server.packs.PackType type) {
+        return super.getNamespaces(type);
+    }
+
+    /** Forge 1.20.1's split of a location into path elements: the pack type's folder, the namespace, then the path's parts. */
+    private static String[] getPathFromLocation(net.minecraft.server.packs.PackType type, net.minecraft.resources.ResourceLocation location) {
+        String[] parts = location.getPath().split("/");
+        String[] result = new String[parts.length + 2];
+        result[0] = type.getDirectory();
+        result[1] = location.getNamespace();
+        System.arraycopy(parts, 0, result, 2, parts.length);
+        return result;
     }
 
     /** Retains Forge 1.20.1's explicit builtin flag for wrappers such as Palladium's ModResourcePack. */
