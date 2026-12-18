@@ -173,17 +173,17 @@ public final class LinkGaps1165 {
         return name == null ? null : net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) registry.getRegistryKey(), name);
     }
 
-    private static final Map<net.minecraft.world.entity.ExperienceOrb, Integer> THROW_TIMES = Collections.synchronizedMap(new WeakHashMap<>());
-
-    /** {@code orb.throwTime} (1.16's pickup delay; 1.17 dropped it): kept per orb so mods read back what they set; the game no longer waits for it. */
+    /**
+     * {@code orb.throwTime}, 1.16's pickup delay (1.17 dropped it): the delay the layer's orb mixin keeps for legacy mods (ExperienceOrbPickupDelay1122Mixin,
+     * shared with 1.12's delayBeforeCanPickup). It counts down each tick, and no player collects the orb while it is above 0, as in 1.16. An orb no
+     * legacy mod gave a delay keeps 0, the vanilla path.
+     */
     public static int throwTime(net.minecraft.world.entity.ExperienceOrb orb) {
-        Integer v = THROW_TIMES.get(orb);
-        return v == null ? 0 : v;
+        return ((org.kylepitcock.legacyconnector.v1_12_2.entity.XpOrbDelay1122) orb).legacyconnector$pickupDelay();
     }
 
     public static void setThrowTime(net.minecraft.world.entity.ExperienceOrb orb, int value) {
-        if (value == 0) THROW_TIMES.remove(orb);
-        else THROW_TIMES.put(orb, value);
+        ((org.kylepitcock.legacyconnector.v1_12_2.entity.XpOrbDelay1122) orb).legacyconnector$setPickupDelay(value);
     }
 
     /** {@code mooshroom.getMushroomType()} (1.19: getVariant). */
