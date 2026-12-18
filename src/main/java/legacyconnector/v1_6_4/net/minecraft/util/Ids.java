@@ -362,19 +362,56 @@ public final class Ids {
     }
 
     private static int claimItemInternal(Item item, int requested) {
+        Object cleared = null;
         if (requested > 0 && requested < items.length && items[requested] == null) {
-            // a mod that cleared a vanilla item's entry and takes its id replaces that item (recipes follow, see VanillaReplacements)
-            Object vanilla = requested >= 256 && "minecraft".equals(registry.ownerOf(IdRegistry.Kind.ITEM, requested)) ? registry.get(IdRegistry.Kind.ITEM, requested) : null;
-            if (registry.release(IdRegistry.Kind.ITEM, requested) && vanilla instanceof Item replaced) {
-                org.kylepitcock.legacyconnector.v1_6_4.bridge.VanillaReplacements.note(replaced, item);
+            // a mod that cleared a vanilla item's entry and takes its id replaces that item (recipes follow, see VanillaReplacements); another
+            // mod's item it replaces runs it from then on (ItemSwaps164), an ItemBlock included (a mod's own in place of the one its block got)
+            boolean vanilla = "minecraft".equals(registry.ownerOf(IdRegistry.Kind.ITEM, requested));
+            Object held = registry.get(IdRegistry.Kind.ITEM, requested);
+            if (registry.release(IdRegistry.Kind.ITEM, requested)) {
+                if (vanilla && requested >= 256 && held instanceof Item replaced) org.kylepitcock.legacyconnector.v1_6_4.bridge.VanillaReplacements.note(replaced, item);
+                else if (!vanilla) cleared = held;
             }
         }
         String owner = ownerLabel(item);
         String holder = requested > 0 ? registry.holderOf(IdRegistry.Kind.ITEM, requested) : null;
-        int id = registry.claimItem(item, requested, owner);
+        // an ItemBlock put in place of a mod's ItemBlock keeps its block's id (the id is the block's, not a free item id)
+        int id = cleared != null && item instanceof ItemBlock && requested < blocks.length && registry.isTaken(IdRegistry.Kind.BLOCK, requested)
+                && registry.claimBlockItem(requested, item) ? requested : registry.claimItem(item, requested, owner);
         if (holder != null && id >= 0 && id != requested) noteConflict("item", requested, id, item, owner, holder);
         if (id >= 0) items[id] = item;
+        if (id >= 0 && id == requested && cleared instanceof Item original && original != item && original.mcc$vanilla == null) {
+            org.kylepitcock.legacyconnector.v1_6_4.bridge.ItemSwaps164.replaced(original, item);
+        }
         return id;
+    }
+
+    /**
+     * {@link #reconcileBlocks} for {@code Item.itemsList}: an item object a mod stored into the mirror itself ({@code itemsList[id] = item}) takes the id,
+     * and a mod item that held it is replaced by it (ItemSwaps164). A vanilla item stays (its replacement is VanillaReplacements' case). Returns how many
+     * entries moved.
+     */
+    public static synchronized int reconcileItems() {
+        reg();
+        resolvePendingItemBlocks();
+        int moved = 0;
+        for (int id = 1; id < items.length; id++) {
+            Item stored = items[id];
+            if (stored == null) continue;
+            Object held = registry.get(IdRegistry.Kind.ITEM, id);
+            if (held == stored || "minecraft".equals(registry.ownerOf(IdRegistry.Kind.ITEM, id))) continue;
+            int had = registry.itemId(stored);
+            if (had >= 0 && had != id) continue; // the same item at two ids: the table keeps its own id
+            if (held != null) registry.release(IdRegistry.Kind.ITEM, id);
+            boolean ok = id < blocks.length && stored instanceof ItemBlock ? registry.claimBlockItem(id, stored)
+                    : registry.isFreeId(IdRegistry.Kind.ITEM, id) && registry.claimItem(stored, id, ownerLabel(stored)) == id;
+            if (!ok) continue;
+            if (held instanceof Item original && original != stored && original.mcc$vanilla == null) {
+                org.kylepitcock.legacyconnector.v1_6_4.bridge.ItemSwaps164.replaced(original, stored);
+            }
+            moved++;
+        }
+        return moved;
     }
 
     /** ItemBlocks of blocks claimed since the last call: the bridge creates them when the block is registered, after the claim. */

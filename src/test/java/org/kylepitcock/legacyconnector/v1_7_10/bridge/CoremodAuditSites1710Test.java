@@ -137,7 +137,7 @@ class CoremodAuditSites1710Test {
 
     @Test
     void entityTablesHookRunsOnceAndAddsOnlyTheEggs121Lacks() throws Exception {
-        if (net.minecraft.core.registries.BuiltInRegistries.ITEM instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        var items = org.kylepitcock.legacyconnector.util.OpenItemRegistry.open(); // the eggs register items; put back frozen for later tests
         install(CoremodSitesMobs.ENTITY_TABLES, "entityTables", MethodType.methodType(void.class, EntityList.class));
         try {
             CoremodSitesMobs.afterPostInit();
@@ -149,6 +149,7 @@ class CoremodAuditSites1710Test {
             CoremodSitesMobs.afterPostInit(); // once only
             assertEquals(before, LegacySpawnEggs.ids().size());
         } finally {
+            items.restore();
             EntityList.entityEggs.remove(53);
             EntityList.entityEggs.remove(99);
         }
