@@ -23,8 +23,6 @@ public final class CoremodNative1122 {
             Map.entry(MC + "entity/player/EntityPlayer.func_174820_d(ILnet/minecraft/item/ItemStack;)Z#before:ifne",
                     "1.21 lets an item into an armor slot by its own equipment slot (NeoForge IItemExtension.getEquipmentSlot, which legacy items answer with theirs), "
                             + "the test this hook added to replaceItemInInventory"),
-            Map.entry(MC + "nbt/NBTTagCompound.equals(Ljava/lang/Object;)Z#replace:entrySet()Ljava/util/Set;",
-                    "1.21's CompoundTag.equals compares its maps directly"),
             Map.entry(MC + "server/management/PlayerInteractionManager.func_180784_a(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)V#after:aload 0",
                     "1.21 acknowledges every block action with a prediction sequence and resends the real block, so mispredicted (ghost) blocks are corrected"),
             Map.entry(MC + "item/ItemPotion.func_77636_d(Lnet/minecraft/item/ItemStack;)Z#replace:isEmpty()Z",

@@ -628,4 +628,46 @@ public final class CoremodSitesGame1122b {
     public static void functionsReloaded() {
         if (FUNCTIONS_RELOADED.active()) FUNCTIONS_RELOADED.fire(new legacyconnector.v1_12_2.net.minecraft.advancements.FunctionManager(null, null));
     }
+
+    // ---- tag comparison (stacking)
+
+    /**
+     * NBTTagCompound.equals, in place of comparing the two tag maps: the hooks answer whether they are equal. 1.12.2 compared item stacks by their
+     * tags, so this decided which stacks stack (a player head's SkullOwner, for one); 1.21 compares stacks by their components
+     * (ItemStack.isSameItemSameComponents), where a head's owner is the profile component. Values: the two tag maps.
+     */
+    public static final Site TAG_MAPS_EQUAL = CoremodSites.site("compound tags equal", new Class<?>[] {java.util.Map.class, java.util.Map.class},
+            MC + "nbt/NBTTagCompound.equals(Ljava/lang/Object;)Z#replace:entrySet()Ljava/util/Set;").returns(boolean.class);
+
+    /** {@link #TAG_MAPS_EQUAL} for two legacy tag maps: the hooks' answer, or null when none answered. */
+    public static Boolean tagMapsEqual(java.util.Map<?, ?> a, java.util.Map<?, ?> b) {
+        if (!TAG_MAPS_EQUAL.active()) return null;
+        Object[] r = TAG_MAPS_EQUAL.answer(a, b);
+        return r != null && r[0] instanceof Boolean v ? v : null;
+    }
+
+    /**
+     * {@link #TAG_MAPS_EQUAL} for two stacks 1.21 found unequal: when they are the same item and differ only in their profile component, the hooks
+     * compare their 1.12 tags (the owner as SkullOwner). True when the hooks call them equal.
+     */
+    public static boolean sameButProfile(net.minecraft.world.item.ItemStack a, net.minecraft.world.item.ItemStack b) {
+        if (!TAG_MAPS_EQUAL.active() || a.isEmpty() || b.isEmpty() || !a.is(b.getItem())) return false;
+        var pa = a.get(net.minecraft.core.component.DataComponents.PROFILE);
+        var pb = b.get(net.minecraft.core.component.DataComponents.PROFILE);
+        if (pa == null || pb == null) return false;
+        var ca = a.getComponentsPatch().forget(t -> t == net.minecraft.core.component.DataComponents.PROFILE);
+        var cb = b.getComponentsPatch().forget(t -> t == net.minecraft.core.component.DataComponents.PROFILE);
+        if (!ca.equals(cb)) return false;
+        Boolean r = tagMapsEqual(skullTag(pa), skullTag(pb));
+        return r != null && r;
+    }
+
+    /** A head's 1.12 tag map: its owner as SkullOwner. */
+    private static java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase> skullTag(net.minecraft.world.item.component.ResolvableProfile profile) {
+        var owner = legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.writeGameProfile(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(),
+                profile.gameProfile());
+        var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        tag.setTag("SkullOwner", owner);
+        return legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound.mcc$get$tagMap(tag);
+    }
 }
