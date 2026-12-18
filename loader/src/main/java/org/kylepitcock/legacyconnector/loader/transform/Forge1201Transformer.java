@@ -347,8 +347,74 @@ public final class Forge1201Transformer {
         return map;
     }
 
-    /** A Forge member rename for {@code owner.name}: the one for this exact descriptor first, then the one for every descriptor. */
+    /**
+     * A Forge member rename for {@code owner.name}: the owner's own row, else (a class of the jar or of another jar of the set extending a Forge class, such as
+     * a mod's own {@code LivingEvent} subclass whose call {@code getEntityLiving()} names the subclass) the row of the nearest Forge supertype that has one.
+     * The table's generator writes a row per Forge subclass; a mod's subclasses are known only here. Declarations go through the same lookup, so a mod's
+     * override of a renamed Forge method is renamed with it.
+     */
     private String forgeMember(String owner, String name, String descriptor) {
+        String r = forgeMemberOf(owner, name, descriptor);
+        if (r != null || (!ownSupers.containsKey(owner) && (peerInfo == null || !peerInfo.containsKey(owner)))) return r;
+        String key = owner + "." + name + (descriptor == null ? "" : descriptor);
+        String cached = inheritedMembers.get(key);
+        if (cached != null) return cached.isEmpty() ? null : cached;
+        r = inheritedForgeMember(owner, name, descriptor, new HashSet<>());
+        inheritedMembers.put(key, r == null ? "" : r);
+        return r;
+    }
+
+    private String inheritedForgeMember(String owner, String name, String descriptor, Set<String> seen) {
+        if (!seen.add(owner) || seen.size() > 64) return null;
+        String[] own = ownSupers.get(owner);
+        if (own != null) {
+            // a class of this jar: its supertypes in the jar's own names, as the rows are keyed
+            for (String sup : own) {
+                String r = forgeMemberOf(sup, name, descriptor);
+                if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+                if (r != null) return r;
+            }
+            return null;
+        }
+        var info = peerInfo == null ? null : peerInfo.get(owner);
+        if (info == null) return null;
+        // a class of another jar of the set: its supertypes are recorded after the Forge renames, so the rows are looked up by their renamed owner
+        List<String> sups = new ArrayList<>();
+        if (info.superName != null) sups.add(info.superName);
+        sups.addAll(info.interfaces);
+        for (String sup : sups) {
+            String r = forgeMembersByRenamedOwner().get(sup + "." + name + (descriptor == null ? "" : descriptor));
+            if (r == null) r = forgeMembersByRenamedOwner().get(sup + "." + name);
+            if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    /** The jar's own classes (names after the MCP rename of a 1.16.5 jar) to their super class and interfaces, in the jar's own names. */
+    private Map<String, String[]> ownSupers = Map.of();
+    /** The other jars' classes of the set (names after the Forge renames), for {@link #inheritedForgeMember}. */
+    private Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peerInfo;
+    private final Map<String, String> inheritedMembers = new HashMap<>();
+    private Map<String, String> byRenamedOwner;
+
+    /** {@link #forgeMembers} keyed by the owner's name after the Forge renames (how another jar's classes name their supertypes). */
+    private Map<String, String> forgeMembersByRenamedOwner() {
+        if (byRenamedOwner != null) return byRenamedOwner;
+        Map<String, String> out = new HashMap<>();
+        for (Map.Entry<String, String> e : forgeMembers(source).entrySet()) {
+            int dot = e.getKey().indexOf('.');
+            String owner = e.getKey().substring(0, dot);
+            String renamed = mapClass(owner);
+            out.putIfAbsent(renamed + e.getKey().substring(dot), e.getValue());
+            String mc = tables().classes.get(renamed);
+            if (mc != null) out.putIfAbsent(mc + e.getKey().substring(dot), e.getValue());
+        }
+        return byRenamedOwner = out;
+    }
+
+    /** A Forge member rename for {@code owner.name} by the owner's own rows: the one for this exact descriptor first, then the one for every descriptor. */
+    private String forgeMemberOf(String owner, String name, String descriptor) {
         Map<String, String> members = forgeMembers(source);
         String r = descriptor != null ? members.get(owner + "." + name + descriptor) : null;
         if (r == null) r = members.get(owner + "." + name);
@@ -356,7 +422,7 @@ public final class Forge1201Transformer {
         // an older Forge's class (1.18.2 event.world.BlockEvent): the rows of the later stages name its Forge 1.20.1 class (event.level.BlockEvent)
         String renamed = olderForgeClass(owner);
         if (renamed.equals(owner)) return null;
-        return forgeMember(renamed, name, descriptor);
+        return forgeMemberOf(renamed, name, descriptor);
     }
 
     /** {@code experimental.forge1201.softlink} (default on; the loader sets the system property from the config). */
@@ -738,7 +804,7 @@ public final class Forge1201Transformer {
             for (byte[] data : classes.values()) {
                 try {
                     var info = peerInfo(data, mapper, watched, this::peerMixinStandIns);
-                    out.putIfAbsent(info.name, info);
+                    if (!PeerClasses.renamedOntoJdk(info.name)) out.putIfAbsent(info.name, info);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
                 }
@@ -931,6 +997,14 @@ public final class Forge1201Transformer {
         return Datagen1201.facts(nodes);
     }
 
+    /** The user's jar that serves the translation's unchanged files (class-only cache), or null to write the jar whole. */
+    private Path overlayOriginal;
+
+    public Forge1201Transformer overlayOriginal(Path original) {
+        this.overlayOriginal = original;
+        return this;
+    }
+
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output) throws IOException {
         return transform(jar, output, Map.of());
     }
@@ -980,6 +1054,24 @@ public final class Forge1201Transformer {
             result.notes.add("Minecraft 1.16.5: MCP and SRG names renamed to Mojang's 1.16.5 names in " + renamed + " files");
         }
         ownClasses = new HashSet<>(classes.keySet());
+        Map<String, String[]> supers = new HashMap<>();
+        for (Map.Entry<String, byte[]> c : classes.entrySet()) {
+            try {
+                org.objectweb.asm.ClassReader cr = new org.objectweb.asm.ClassReader(c.getValue());
+                String sup = cr.getSuperName();
+                String[] ifs = cr.getInterfaces();
+                String[] all = new String[ifs.length + (sup == null ? 0 : 1)];
+                int i = 0;
+                if (sup != null) all[i++] = sup;
+                for (String f : ifs) all[i++] = f;
+                supers.put(c.getKey(), all);
+            } catch (RuntimeException ignored) {
+                // an unreadable class is reported where it is read for translation
+            }
+        }
+        ownSupers = supers;
+        peerInfo = peers;
+        inheritedMembers.clear();
         usedAsInterface.clear();
         kindChanged.clear();
         for (byte[] b : classes.values()) {
@@ -1030,7 +1122,8 @@ public final class Forge1201Transformer {
         }
         // a class whose super class is in another jar of the set: the hierarchy (peers) says whether that one is a world generation class
         Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
-                name -> hierarchy.minecraftAncestors(name).stream().anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")));
+                name -> hierarchy.minecraftAncestors(name).stream().anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")),
+                hierarchy::plainPeerFamily);
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
         // every method taken away is named: one judged data generation code by mistake (a guide book's advancement sync message) is a loss the report must show
         for (var e : datagen.lost.entrySet()) {
@@ -1195,6 +1288,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += FrameNames1192Pass.apply(node, hierarchy);
+                // 1.18.2 / 1.19.2: a sprite class built with 1.19.2's constructor (sprite contents were split off in 1.19.3)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += OldSprite1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: a value type 1.19.4 widened to an interface (Behavior -> BehaviorControl: gates and BehaviorBuilder tasks are no Behavior)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += WidenedTypes.apply(node, source, hierarchy);
                 // 1.18.2: a WorldgenRandom (a Random in 1.18.2) where the mod's own code takes a Random
@@ -1939,8 +2034,11 @@ public final class Forge1201Transformer {
         if (jarJarMeta != null && !droppedNested.isEmpty()) {   // nested jars dropped for their installed native build leave the metadata too
             outResources.put("META-INF/jarjar/metadata.json", jarJarMetadata(new String(jarJarMeta, StandardCharsets.UTF_8), droppedNested).getBytes(StandardCharsets.UTF_8));
         }
-        if (org.kylepitcock.legacyconnector.loader.transform.compat.WthitPlugins1201.dropManifests(outResources))
-            result.notes.add("WTHIT plugin manifest left out: the native 1.21.1 WTHIT is installed and the plugin is written against the 1.20.1 WTHIT API");
+        var wthit = org.kylepitcock.legacyconnector.loader.transform.compat.WthitPlugins1201.dropFailingPlugins(outResources, outClasses);
+        if (wthit.changed()) {
+            result.notes.add("WTHIT plugin(s) left out, they use 1.20.1 WTHIT API the installed native WTHIT lacks (" + wthit.kept() + " kept): "
+                    + String.join(", ", wthit.dropped()));
+        }
         if (coremodsConverted > 0) result.notes.add("JavaScript coremods: " + coremodsConverted + " script(s) use NeoForge's ASMAPI, NeoForge class names and Mojang member names");
         if (!plan.isEmpty()) {
             outResources = new LinkedHashMap<>(plan.rewriteResources(sbsVersion(), outResources));
@@ -2005,6 +2103,12 @@ public final class Forge1201Transformer {
         if (AlienEvoResourceCompat1201.ensureAddonResourceRootMarker(outResources)) {
             result.notes.add("AlienEvo: added the 1.21.1 addon resource-root marker for its nonstandard addon/ asset tree");
         }
+        // a 1.16.5 jar (forward stage A1): model files of Forge 36's OBJ loader name their options as NeoForge's OBJ loader does (ObjModels1165)
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) {
+            DataConverter1201.Stats stats1165 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylepitcock.legacyconnector.loader.resource.ObjModels1165.convertAll(outResources, stats1165));
+            if (stats1165.total() > 0) result.notes.add("1.16.5 resources converted to the 1.19+ formats: " + stats1165);
+        }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
@@ -2062,7 +2166,10 @@ public final class Forge1201Transformer {
         // dropped mixin injections made visible at run time: the runtime notes one line per mod in the degraded-behaviour summary (LegacyMixinPlugin)
         String droppedMixins = mixinStats.droppedSummary();
         if (droppedMixins != null) outResources.put("META-INF/legacyconnector/mixin-dropped.txt", droppedMixins.getBytes(StandardCharsets.UTF_8));
-        LegacyJarTransformer.write(output, outManifest, outClasses, outResources);
+        // custom stat ids the mod makes with constant names: registered while the stat registry is open (runtime CustomStats1201)
+        byte[] customStats = CustomStats1201.scan(nodes);
+        if (customStats != null) outResources.put(CustomStats1201.RESOURCE, customStats);
+        LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }
 

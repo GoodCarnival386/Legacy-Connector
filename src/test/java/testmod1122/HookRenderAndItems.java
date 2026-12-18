@@ -59,4 +59,17 @@ public final class HookRenderAndItems {
 
     public static class PlainItem extends Item {
     }
+
+    /** Names itself above the hotbar and claims another mod as its maker. */
+    public static class TippedItem extends Item {
+        @Override
+        public String getHighlightTip(ItemStack item, String displayName) {
+            return "* " + displayName;
+        }
+
+        @Override
+        public String getCreatorModId(ItemStack stack) {
+            return "othermod";
+        }
+    }
 }

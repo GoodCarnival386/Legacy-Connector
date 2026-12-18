@@ -139,15 +139,16 @@ public final class ClientEvents1122 {
     /** Posts and reports a failing handler once per kind of failure; returns whether the event was cancelled. */
 
     /**
-     * A handler of a mod with a shifted deep-layer generator draws what that pass computed (legacy y, the floor at 0): moved down by the
-     * dimension's floor so it lines up with the blocks the pass placed (CustomOreGen's wireframes were 64 blocks above their veins).
+     * A handler of a mod with a shifted deep-layer generator that draws what that pass computed (legacy y, the floor at 0): moved down by the
+     * dimension's floor so it lines up with the blocks the pass placed. Only mods {@link RenderShift1122#shiftsWorldLast} names (none in the
+     * generic layer): other mods with shifted generators draw live positions there (Embers' particles were 64 blocks under the ground).
      * Returns whether a matrix was pushed, to be undone by {@link #exitOwner}.
      */
     public static boolean enterOwner(Object container) {
         if (!RenderShift1122.worldLast || !(container instanceof org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122 c)) return false;
         var level = Minecraft.getInstance().level;
-        if (level == null || level.getMinBuildHeight() >= 0
-                || !org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.hasShiftedGenerator(c.getModId())) return false;
+        if (level == null || level.getMinBuildHeight() >= 0 || !RenderShift1122.shiftsWorldLast(c.getModId(),
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.hasShiftedGenerator(c.getModId()))) return false;
         RenderContext.push();
         RenderContext.translate(0, level.getMinBuildHeight(), 0);
         return true;

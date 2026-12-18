@@ -104,6 +104,17 @@ public final class Tabs1192 {
         return item instanceof Category c ? c.legacyconnector$category() : ITEM_TABS.get(item);
     }
 
+    /** {@code item.category = tab} (a 1.16 mod's registry helper wrote the field): the tab the item is listed in, as if its properties had named it. */
+    public static void setItemCategory(Item item, @Nullable LegacyCreativeModeTab1192 tab) {
+        if (tab != null) {
+            anyTab = true;
+            hook();
+        }
+        if (item instanceof Category c) c.legacyconnector$setCategory(tab);
+        else if (tab != null) ITEM_TABS.put(item, tab);
+        else ITEM_TABS.remove(item);
+    }
+
     /** Forge's {@code IForgeItem.getCreativeTabs()} default: the item's category, if it has one. */
     public static Collection<LegacyCreativeModeTab1192> getCreativeTabs(Item item) {
         LegacyCreativeModeTab1192 tab = getItemCategory(item);

@@ -34,7 +34,7 @@ public class ForgeEventFactory {
     public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(World world,
             legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider parent) {
         var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
-        var event = new AttachCapabilitiesEvent<World>(World.class, world);
+        var event = new AttachCapabilitiesEvent.World(world);
         bus.post(event);
         return event.getCapabilities().isEmpty() ? null
                 : new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(event.getCapabilities(), parent);
@@ -239,6 +239,12 @@ public class ForgeEventFactory {
         var world = snapshot.getWorld();
         var level = world == null ? null : world.mcc$level();
         return level == null ? null : net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos(snapshot.getPos()), snapshot.getFlag());
+    }
+
+    /** 1.11.2's form without the hand (1.12 added it): the main hand, which 1.11 placed with. */
+    public static legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.PlaceEvent onPlayerBlockPlace(EntityPlayer player,
+            legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot blockSnapshot, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing direction) {
+        return onPlayerBlockPlace(player, blockSnapshot, direction, EnumHand.MAIN_HAND);
     }
 
     /** The placement event for a block a player placed (canceled when a mod canceled the placement). */

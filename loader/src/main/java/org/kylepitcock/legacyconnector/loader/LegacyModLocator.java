@@ -275,6 +275,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     private static void submitSplitPackages(
             SplitPackageResolver.Outcome split,
+            List<Path> inputs,
+            Map<Path, Path> overlayOriginals,
             List<Path> nativeModArchives,
             ILaunchContext context,
             IDiscoveryPipeline pipeline,
@@ -286,11 +288,49 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (keep != null) keep.add(split.sharedLibrary());
             pipeline.addPath(split.sharedLibrary(), ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
         }
-        for (Path path : split.jars()) {
+        Map<Path, Path> served = new LinkedHashMap<>();
+        for (int i = 0; i < split.jars().size(); i++) {
+            Path path = split.jars().get(i);
             if (keep != null) keep.add(path);
+            // the stripped copy of a class-only translation keeps its index (SplitPackageResolver copies every entry but moved classes)
+            Path original = i < inputs.size() ? overlayOriginals.get(inputs.get(i)) : null;
+            if (original != null && OverlayJars.isOverlay(path)) {
+                try {
+                    // addPath marks its path located (and skips a path located before); addJarContent does not
+                    if (!context.addLocated(path)) continue;
+                    pipeline.addJarContent(OverlayJars.contents(path, original), ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR)
+                            .ifPresent(file -> SingleArchiveResources.record(file, path));
+                    served.put(path, original);
+                    continue;
+                } catch (IOException | RuntimeException e) {
+                    LOG.error("Legacy Connector: {} cannot be read together with {}; loading the translated classes alone", path.getFileName(), original, e);
+                }
+            }
             pipeline.addPath(path, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR)
                     .ifPresent(file -> SingleArchiveResources.record(file, path));
         }
+        LoaderFlags.OVERLAY_ORIGINALS.set(OverlayJars.describe(served));
+        if (!served.isEmpty()) LOG.info("Legacy Connector: {} translated mod(s) read their unchanged files from the installed jars (class-only cache)", served.size());
+    }
+
+    /** Whether {@code original} can serve a class-only translation's files: a regular .jar or .zip file outside the layer's own folder. */
+    static boolean overlayable(Path original, Path layerDir) {
+        if (original == null || !Files.isRegularFile(original)) return false;
+        String name = original.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+        if (!name.endsWith(".jar") && !name.endsWith(".zip")) return false;
+        return !original.toAbsolutePath().normalize().startsWith(layerDir);
+    }
+
+    /**
+     * A cached translation is usable unless it is a class-only one whose original no longer holds the listed files unchanged, or the switch
+     * is off (then it is translated again, whole).
+     */
+    private static boolean overlayUsable(Path translated, Path original, boolean classOnly) {
+        if (!OverlayJars.isOverlay(translated)) return true;
+        if (!classOnly) return false;
+        if (OverlayJars.matches(translated, original)) return true;
+        LOG.info("Legacy Connector: {} is translated again: files it reads from {} changed", translated.getFileName(), original.getFileName());
+        return false;
     }
 
     /**
@@ -617,7 +657,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 moduleJars.addAll(moduleConflicts.jars());
                 try {
                     SplitPackageResolver.Outcome split = SplitPackageResolver.resolve(moduleJars, cacheDir, Set.of(), Set.copyOf(moduleJars));
-                    submitSplitPackages(split, moduleConflicts.jars(), context, pipeline, null);
+                    submitSplitPackages(split, moduleJars, Map.of(), moduleConflicts.jars(), context, pipeline, null);
                 } catch (IOException e) {
                     LOG.error("Legacy Connector could not resolve packages shared with native mods", e);
                     pipeline.addPath(runtimeJar, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
@@ -627,8 +667,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // active() first (it records the native mods), then the relocation before duplicates are resolved: a 1.12.2 Tinkers beside
             // Tinkers 1.7.10 is an API library, not a second copy loaded side by side
             List<LibraryBridges.Bridge> bridges = LibraryBridges.active(modsDir);
+            for (LegacyJar j : LibraryBridges.hostEngineLibraries(legacy)) {
+                LOG.info("Legacy Connector: {} {}", j.fileName(), j.notes.get(j.notes.size() - 1));
+            }
+            LegacyApiLibraries1122.clearInPlace();
             org.kylepitcock.legacyconnector.loader.compat.TinkersApiRelocation1122.apply(modsDir, legacy, LibraryBridges.seenModernIds());
-            // a 1.12.2 mod a native mod of the same id replaces: its jar is that mod's API library for the 1.12.2 add-ons
+            // a 1.12.2 mod a native mod of the same id replaces (experimental.nativeApiLibraries, on by default): its jar is that mod's API library
             NativeSuccessorApis1122.apply(modsDir, legacy, LibraryBridges.seenModernIds(), bridges);
             List<SideBySide.Unit> crossVersionUnits = dropDuplicateMods(legacy, SideBySide.enabled(LibraryBridges.readConfig(modsDir)));
             boolean tinkersReplaced = org.kylepitcock.legacyconnector.loader.compat.TinkersReplaced1710.apply(legacy, LibraryBridges.seenModernIds());
@@ -797,6 +841,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             String side = side();
             LegacyJarTransformer transformer = new LegacyJarTransformer(index, LegacyModLocator.class.getClassLoader()).presentMods(present).side(side);
+            // class-only cache: the user's jar serves the files the translation takes over unchanged (not for donors, whose classes are copied
+            // elsewhere, nor for a jar that itself lives in the layer's folder: an unpacked folder mod, a nested jar)
+            final boolean classOnly = OverlayJars.enabled(modsDir);
+            final Path layerDir = cacheDir.getParent().toAbsolutePath().normalize();
+            if (classOnly) transformer.overlays((jar0, out0) -> !out0.getFileName().toString().startsWith("donor-") && overlayable(jar0.existing(), layerDir));
             // Legacy coremods' class transformers, loaded on the first cache miss (only then is anything translated).
             List<LegacyJar> loading = legacy.stream()
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList();
@@ -905,12 +954,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.setLoadedMods(legacy.stream()
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null)
                     .flatMap(j -> j.mods.stream()).map(LegacyModDecl::fmlId).toList());
+            // which era's build of a library is hosted (a Patchouli book goes where the Patchouli that reads it looks: DataConverter1201)
+            Map<String, String> hostedVersions = new java.util.HashMap<>();
+            for (LegacyJar j : legacy) {
+                if (skipReason(j) != null || LibraryBridges.replacing(j, bridges) != null || LibraryBridges.obsoleteReason(j) != null) continue;
+                String v = (j.sourceVersion != null ? j.sourceVersion : j.version).id();
+                for (LegacyModDecl d : j.mods) hostedVersions.putIfAbsent(d.modernId(), v);
+            }
+            org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.setHostedVersions(hostedVersions);
             Map<LegacyJar, String> outcomes = new LinkedHashMap<>();
             // the translation-time audits run beside the translations (a big pack's audits took seconds of this thread, one jar after the
             // other); their text joins each jar's outcome once every jar is translated, in the same place of the report as before
             Map<LegacyJar, java.util.concurrent.CompletableFuture<org.kylepitcock.legacyconnector.loader.audit.AuditSidecar.Loaded>> audits =
                     new LinkedHashMap<>();
             List<Path> translated = new ArrayList<>();
+            Map<Path, Path> overlayOriginals = new HashMap<>(); // class-only translations: translated jar -> the user's jar serving its unchanged files
             java.util.Set<Path> ownerKeeping = new java.util.HashSet<>(); // 1.4.7 jars: Forestry (and Binnie's mods) look their own jar up by file
             Set<Path> keep = new HashSet<>(libraryKeep);
             if (runtimeJar != null) keep.add(runtimeJar);
@@ -978,14 +1036,18 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 case "peer" -> peerAnswers.answer(q);
                 case "native-info", "native-presence", "native-libpkg" -> org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.answer(kind, q);
                 case "loaded-mod" -> String.valueOf(org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.loadedAnswer(q));
+                case "hosted-version" -> org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.hostedVersionAnswer(q);
                 case "native-assets" -> LibraryBridges.nativeAssetsAnswer(q);
                 case "runtime-provider" -> org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.answer(q);
                 default -> null;
             };
             final boolean depsOn = recordDeps;
             Set<Path> depsLogged = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            Map<Path, Boolean> overlayChecked = new java.util.concurrent.ConcurrentHashMap<>();
             java.util.function.BiPredicate<LegacyJar, Path> cachedOk = (jar0, out0) -> {
                 if (!Files.exists(out0) || !Files.exists(out0.resolveSibling(out0.getFileName() + ".synth.txt"))) return false;
+                Boolean overlayOk = overlayChecked.computeIfAbsent(out0, o -> overlayUsable(o, jar0.existing(), classOnly));
+                if (!overlayOk) return false;
                 if (!depsOn || jar0.version != LegacyVersion.V1_20_1) return true;
                 String changed = org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.mismatch(depsFile(out0), depAnswers, fullSet.get(jar0.version));
                 if (changed != null && depsLogged.add(out0)) LOG.info("Legacy Connector: {} is translated again: what it used of the mod set changed ({})", jar0.fileName(), changed);
@@ -1127,6 +1189,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         long start = System.nanoTime();
                         var deps = depsFor.apply(jar);
                         LegacyJarTransformer.Result result = pool.take(jar, out, jarPeers, deps);
+                        overlayChecked.remove(out);
                         result.demand.write(demandFile);
                         if (deps != null) deps.write(depsFile(out), fullSet.get(jar.version));
                         else Files.deleteIfExists(depsFile(out));
@@ -1195,6 +1258,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                     outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n"));
                     translated.add(out);
+                    if (classOnly && OverlayJars.isOverlay(out)) overlayOriginals.put(out, jar.existing());
                     if (captureThaumcraftFix) proofOwners.put(jar.path, out);
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
                     break;
@@ -1303,7 +1367,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 try {
                     splitInputs = moduleJars;
                     split = SplitPackageResolver.resolve(splitInputs, cacheDir, ownerKeeping, contentHashed);
-                    submitSplitPackages(split, moduleConflicts.jars(), context, pipeline, keep);
+                    submitSplitPackages(split, splitInputs, overlayOriginals, moduleConflicts.jars(), context, pipeline, keep);
                     splitSubmitted = true;
                 } catch (IOException e) {
                     LOG.error("Legacy Connector could not resolve packages shared with native mods", e);
@@ -1337,7 +1401,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     LOG.warn("Could not publish current-launch coremod proof; native mixin admission must fail closed", e);
                 }
             }
-            if (!splitSubmitted) submitSplitPackages(split, List.of(), context, pipeline, keep);
+            if (!splitSubmitted) submitSplitPackages(split, splitInputs, overlayOriginals, List.of(), context, pipeline, keep);
             writeReport(gameDir, outcomes, split);
             saveRuntimeReads(cacheDir, legacy, modSet, keep);
             warnRiskyMods(pipeline, gameDir, modsDir, risky);

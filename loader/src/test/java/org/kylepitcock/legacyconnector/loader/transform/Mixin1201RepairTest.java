@@ -310,6 +310,51 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void explicitMcpNameOfA1165InvokerTakesTheMojangNameFromItsSrgRefmapEntry() {
+        // Forge 1.16 mods wrote MCP names (setFireInfo); only the refmap tied them to the SRG name, and MCP names are not Mojang's (setFlammable)
+        ClassNode n = mixin("m/FireInvoker", "net/minecraft/world/level/block/FireBlock");
+        MethodNode h = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "mod_setFireInfo", "(Lnet/minecraft/world/level/block/Block;II)V", null, null);
+        AnnotationNode inv = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        inv.values = new ArrayList<>(List.of("value", "setFireInfo"));
+        h.visibleAnnotations = new ArrayList<>(List.of(inv));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/FireInvoker", Map.of("setFireInfo", "func_180686_a(Lnet/minecraft/block/Block;II)V"));
+        Mixin1201.apply(n, Map.of("func_180686_a", "setFlammable"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(List.of("value", "setFlammable"), inv.values);
+    }
+
+    @Test
+    void explicitMcpNameTakesTheMojangNameAlreadyInTheRenamedRefmap() {
+        // Mcp1165Names renames the refmap's SRG ids to the 1.16.5 Mojang names before the mixin pass
+        ClassNode n = mixin("m/FireInvoker2", "net/minecraft/world/level/block/FireBlock");
+        MethodNode h = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "mod_setFireInfo", "(Lnet/minecraft/world/level/block/Block;II)V", null, null);
+        AnnotationNode inv = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        inv.values = new ArrayList<>(List.of("value", "setFireInfo"));
+        h.visibleAnnotations = new ArrayList<>(List.of(inv));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/FireInvoker2", Map.of("setFireInfo", "setFlammable(Lnet/minecraft/world/level/block/Block;II)V"));
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(List.of("value", "setFlammable"), inv.values);
+    }
+
+    @Test
+    void explicitNameTheTargetHasIsLeftAlone() {
+        // a 1.20.1 jar names the Mojang member already: its refmap entry never overrides a value the 1.21.1 target has
+        ClassNode n = mixin("m/FireInvoker3", "net/minecraft/world/level/block/FireBlock");
+        MethodNode h = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "mod_setFlammable", "(Lnet/minecraft/world/level/block/Block;II)V", null, null);
+        AnnotationNode inv = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        inv.values = new ArrayList<>(List.of("value", "setFlammable"));
+        h.visibleAnnotations = new ArrayList<>(List.of(inv));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/FireInvoker3", Map.of("setFlammable", "m_53444_(Lnet/minecraft/world/level/block/Block;II)V"));
+        Mixin1201.apply(n, Map.of("m_53444_", "somethingElse"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals("setFlammable", inv.values.get(1));
+    }
+
+    @Test
     void exactNameIsLeftAlone() {
         ClassNode n = mixin("m/TickMixin", ENTITY);
         MethodNode h = handler(n, "onTick", "(" + CI + ")V");

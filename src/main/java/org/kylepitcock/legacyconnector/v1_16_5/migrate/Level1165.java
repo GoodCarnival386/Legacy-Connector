@@ -1,18 +1,15 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
-import com.mojang.datafixers.util.Pair;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.protocol.game.ClientboundContainerSetDataPacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
@@ -27,7 +24,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -141,11 +137,6 @@ public final class Level1165 {
         return Stream.concat(blockCollisions(level, entity, box), entityCollisions(level, entity, box, filter));
     }
 
-    /** {@code level.getBiomeName(pos)}: the key of the biome there. */
-    public static Optional<ResourceKey<Biome>> biomeName(net.minecraft.world.level.LevelReader level, BlockPos pos) {
-        return level.getBiome(pos).unwrapKey();
-    }
-
     /** {@code level.getPendingBlockEntityAt(pos)}: 1.17 adds block entities at once. */
     public static BlockEntity pendingBlockEntity(Level level, BlockPos pos) {
         return level.getBlockEntity(pos);
@@ -155,12 +146,6 @@ public final class Level1165 {
     public static boolean addBlockEntity(Level level, BlockEntity be) {
         level.setBlockEntity(be);
         return true;
-    }
-
-    /** {@code serverLevel.findNearestBiome(biome, pos, radius, step)}: 1.18's 3D search at the height 1.16 searched (the position's). */
-    public static BlockPos findNearestBiome(ServerLevel level, Biome biome, BlockPos pos, int radius, int step) {
-        Pair<BlockPos, Holder<Biome>> found = level.findClosestBiome3d(h -> h.value() == biome, pos, radius, step, 64);
-        return found == null ? null : found.getFirst();
     }
 
     /** {@code serverLevel.despawn(entity)}: 1.16 dropped a removed entity from the level's maps; 1.17 does that when it is discarded. */

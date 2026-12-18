@@ -738,4 +738,85 @@ class Datagen1201Test implements Opcodes {
         assertTrue(build.instructions.size() > 2, "build() keeps its code");
         assertEquals(3, save.instructions.size(), "a method that only touches the advancement builder keeps its code: the builder is run-time API too (network form)");
     }
+
+    /**
+     * A run-time method that uses a data generation value only after a null check (a mod's template lookup: the file helper when set, else the
+     * server's resources) keeps its body; one that uses it unguarded is still emptied (pack client run 37).
+     */
+    @Test
+    void aNullGuardedDataGenerationBranchKeepsTheMethod() {
+        String helper = "net/neoforged/neoforge/common/data/ExistingFileHelper";
+        ClassNode mgr = cls("m/TemplateManager", "java/lang/Object");
+        mgr.fields.add(new FieldNode(ACC_STATIC, "HELPER", "L" + helper + ";", null, null));
+        MethodNode guarded = new MethodNode(ACC_STATIC, "find", "()Ljava/lang/Object;", null, null);
+        org.objectweb.asm.tree.LabelNode server = new org.objectweb.asm.tree.LabelNode();
+        guarded.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "m/TemplateManager", "HELPER", "L" + helper + ";"));
+        guarded.instructions.add(new org.objectweb.asm.tree.JumpInsnNode(IFNULL, server));
+        guarded.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "m/TemplateManager", "HELPER", "L" + helper + ";"));
+        guarded.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, helper, "getResource", "()Ljava/lang/Object;", false));
+        guarded.instructions.add(new InsnNode(ARETURN));
+        guarded.instructions.add(server);
+        guarded.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/Server", "resources", "()Ljava/lang/Object;", false));
+        guarded.instructions.add(new InsnNode(ARETURN));
+        mgr.methods.add(guarded);
+        MethodNode unguarded = new MethodNode(ACC_STATIC, "gen", "()Ljava/lang/Object;", null, null);
+        unguarded.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "m/TemplateManager", "HELPER", "L" + helper + ";"));
+        unguarded.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, helper, "getResource", "()Ljava/lang/Object;", false));
+        unguarded.instructions.add(new InsnNode(ARETURN));
+        mgr.methods.add(unguarded);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(mgr));
+
+        assertFalse(stats.emptied.contains("m/TemplateManager.find()Ljava/lang/Object;"), "the guarded run-time lookup stays");
+        boolean serverKept = false;
+        for (var in : guarded.instructions) if (in instanceof MethodInsnNode c && c.owner.equals("m/Server")) serverKept = true;
+        assertTrue(serverKept);
+        assertTrue(stats.emptied.contains("m/TemplateManager.gen()Ljava/lang/Object;"), "an unguarded use is still data generation");
+    }
+
+    private static boolean calls(MethodNode m, String owner) {
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c && c.owner.equals(owner)) return true;
+        return false;
+    }
+
+    /**
+     * A family of plain builders the jar wrote for itself (HammerLib's run-time recipe adapters: SmeltingRecipeBuilder extends its CookingRecipeBuilder
+     * extends its RecipeBuilder, up to Object) is run-time code: no class of it is shelled, and the recipe event's method that makes one keeps its body.
+     * The same family in a datagen package is still data generation.
+     */
+    @Test
+    void aPlainBuilderFamilyOfTheJarIsKept() {
+        ClassNode root = cls("a/recipe/RecipeBuilder", "java/lang/Object");
+        ClassNode cooking = cls("a/recipe/CookingRecipeBuilder", "a/recipe/RecipeBuilder");
+        ClassNode smelting = cls("a/recipe/SmeltingRecipeBuilder", "a/recipe/CookingRecipeBuilder");
+        MethodNode register = method(smelting, ACC_PUBLIC, "register", "()V", "a/Registry", "add");
+        ClassNode event = cls("a/event/RegisterRecipesEvent", "java/lang/Object");
+        MethodNode make = method(event, ACC_PUBLIC, "smelting", "()V", "a/recipe/SmeltingRecipeBuilder", "of");
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(root, cooking, smelting, event));
+        assertTrue(stats.shells.isEmpty(), "no shell: " + stats.shells);
+        assertTrue(calls(register, "a/Registry"));
+        assertTrue(calls(make, "a/recipe/SmeltingRecipeBuilder"));
+        assertFalse(stats.emptied.contains("a/event/RegisterRecipesEvent.smelting()V"));
+
+        ClassNode dRoot = cls("b/datagen/RecipeBuilder", "java/lang/Object");
+        ClassNode dSmelting = cls("b/datagen/SmeltingRecipeBuilder", "b/datagen/RecipeBuilder");
+        method(dSmelting, ACC_PUBLIC, "register", "()V", "b/Registry", "add");
+        Datagen1201.Stats datagen = Datagen1201.apply(List.of(dRoot, dSmelting));
+        assertTrue(datagen.shells.contains("b/datagen/SmeltingRecipeBuilder"), "a datagen package stays data generation");
+    }
+
+    /** A builder of another jar that is a plain builder family there (Solar Flux calling HammerLib's ShapedRecipeBuilder) does not empty the caller. */
+    @Test
+    void aCallOfAnotherJarsPlainBuilderIsKept() {
+        ClassNode recipes = cls("s/RecipesSF", "java/lang/Object");
+        MethodNode add = method(recipes, ACC_PUBLIC, "addRecipes", "()V", "h/recipe/ShapedRecipeBuilder", "shaped");
+        Datagen1201.apply(List.of(recipes), name -> false, name -> false, name -> false, name -> name.equals("h/recipe/ShapedRecipeBuilder"));
+        assertTrue(calls(add, "h/recipe/ShapedRecipeBuilder"));
+
+        ClassNode other = cls("s/OtherRecipes", "java/lang/Object");
+        MethodNode gen = method(other, ACC_PUBLIC, "addRecipes", "()V", "h/recipe/ShapedRecipeBuilder", "shaped");
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(other), name -> false, name -> false, name -> false);
+        assertFalse(calls(gen, "h/recipe/ShapedRecipeBuilder"), "unknown to the set: judged by its name as before");
+        assertTrue(stats.emptied.contains("s/OtherRecipes.addRecipes()V"));
+    }
 }

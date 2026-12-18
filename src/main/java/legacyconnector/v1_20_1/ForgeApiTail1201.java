@@ -491,8 +491,10 @@ public final class ForgeApiTail1201 {
      * {@code minecraft} namespace, which rejects the colon.
      */
     public static net.minecraft.resources.ResourceLocation makeCustomStat(String name, net.minecraft.stats.StatFormatter formatter) {
-        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(name);
-        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT, id, id);
+        net.minecraft.resources.ResourceLocation id = org.kylepitcock.legacyconnector.v1_20_1.migrate.CustomStats1201.canonical(net.minecraft.resources.ResourceLocation.parse(name));
+        // legacy mods make their stats in common setup, after 1.21.1 froze the stat registry: registered ahead from the loader's list (CustomStats1201)
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.CustomStats1201.register(net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT, id, id,
+                () -> net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT, id, id));
         net.minecraft.stats.Stats.CUSTOM.get(id, formatter);
         return id;
     }

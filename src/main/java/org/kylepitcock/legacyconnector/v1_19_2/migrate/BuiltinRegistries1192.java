@@ -220,6 +220,13 @@ public final class BuiltinRegistries1192 {
         return ((MappedRegistry<Object>) (MappedRegistry<?>) local(key)).getId(value);
     }
 
+    /** The id of a mod entry registered in code before any world (null for any other value). */
+    @SuppressWarnings("unchecked")
+    public static ResourceLocation keyBeforeWorld(ResourceKey<? extends Registry<?>> key, Object value) {
+        if (value == null || !KEYS.containsValue(key)) return null;
+        return ((MappedRegistry<Object>) (MappedRegistry<?>) local(key)).getKey(value);
+    }
+
     public static Map<ResourceKey<? extends Registry<?>>, Registry<?>> standIns() {
         Map<ResourceKey<? extends Registry<?>>, Registry<?>> all = new java.util.LinkedHashMap<>();
         for (ResourceKey<? extends Registry<?>> key : KEYS.values()) all.put(key, standIn(key));
@@ -312,7 +319,7 @@ public final class BuiltinRegistries1192 {
     }
 
     /** The registry access of the world being played (the server's; on a client without a server, the connection's), or null. */
-    static RegistryAccess worldAccess() {
+    public static RegistryAccess worldAccess() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess();
         if (net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;

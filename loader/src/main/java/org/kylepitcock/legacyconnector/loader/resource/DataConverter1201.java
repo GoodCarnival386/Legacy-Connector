@@ -76,7 +76,9 @@ public final class DataConverter1201 {
             "functions", "function");
     /** Ids that were renamed between 1.20.1 and 1.21.1 and appear in data (JSON data is not run through the data fixers). */
     private static final Map<String, String> RENAMED_IDS = Map.of(
-            "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute");
+            "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute",
+            // 1.17 renamed the grass path (block and item); 1.16 data names the old id
+            "minecraft:grass_path", "minecraft:dirt_path");
     /** Attribute ids whose identifiers changed after Forge 1.20.1 / Minecraft 1.20.1. */
     private static final Map<String, String> ATTRIBUTE_IDS = Map.ofEntries(
             Map.entry("forge:step_height_addition", "minecraft:generic.step_height"),
@@ -118,6 +120,44 @@ public final class DataConverter1201 {
      * The answer is recorded for the per-jar translation cache ({@code native-modid}, as the other native-build checks). Tests replace it.
      */
     static volatile java.util.function.Predicate<String> nativeBuild = DataConverter1201::nativeBuildInstalled;
+
+    /**
+     * The legacy mods being loaded, by modern id, to the Minecraft version of their hosted build ({@code "1.16.5"}), or {@code "-"}: for the
+     * Patchouli book layout. Recorded for the per-jar translation cache ({@code hosted-version}). Tests replace it.
+     */
+    static volatile java.util.function.Function<String, String> hostedVersion = DataConverter1201::hostedVersionAnswer;
+
+    private static String hostedVersionAnswer(String modId) {
+        String v = org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.hostedVersionAnswer(modId);
+        if (org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.active()) {
+            org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.record("hosted-version", modId, () -> v);
+        }
+        return v;
+    }
+
+    /** Which book layout the Patchouli that will read this jar's books loads. */
+    enum PatchouliReader {
+        /** No Patchouli: nothing reads the books, they are left as they are. */
+        NONE,
+        /** Patchouli 1.16: contents only from {@code data/} in the mod's jar. */
+        DATA_ONLY,
+        /** Patchouli 1.17 to 1.19.2: {@code data/} in the jar, or {@code assets/} with {@code use_resource_pack}. */
+        BOTH,
+        /** Patchouli 1.20 and later (the native 1.21.1 build, a hosted 1.20.1 one): contents only from {@code assets/}. */
+        ASSETS_ONLY
+    }
+
+    /** The native Patchouli when it is installed (it is the one that loads), else the hosted legacy build's era. */
+    static PatchouliReader patchouliReader() {
+        if (nativeBuild.test("patchouli")) return PatchouliReader.ASSETS_ONLY;
+        String v = hostedVersion.apply("patchouli");
+        if (v == null || v.equals("-")) return PatchouliReader.NONE;
+        return switch (v) {
+            case "1.16.5" -> PatchouliReader.DATA_ONLY;
+            case "1.20.1" -> PatchouliReader.ASSETS_ONLY;
+            default -> PatchouliReader.BOTH;
+        };
+    }
 
     private static boolean nativeBuildInstalled(String modId) {
         boolean has = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds().contains(modId);
@@ -353,6 +393,7 @@ public final class DataConverter1201 {
         if (model) {
             if (root.isJsonObject()) vanillaTextureRenames(root.getAsJsonObject(), c);
             if (root.isJsonObject()) multiLayerToComposite(root.getAsJsonObject(), c);
+            if (root.isJsonObject()) compositeParts(root.getAsJsonObject(), c);
             generic(root, c, true);
             outs.add(new Out(np, bytes(root)));
         } else if (patchouli) {
@@ -378,6 +419,13 @@ public final class DataConverter1201 {
                 palladiumPower(root.getAsJsonObject(), c);
             }
             if (np.contains("/modifiers/advancements/") && root.isJsonObject()) advancementModifierGroup(root.getAsJsonObject(), c);
+            if (dir.equals("loot_modifiers") && root.isJsonObject() && !root.getAsJsonObject().has("type") && !root.getAsJsonObject().has("entries")) {
+                // Forge 36 (1.16) read a modifier without a type with the serializer registered under the modifier's own id; NeoForge requires the type
+                if (parts.length == 4 && parts[3].endsWith(".json")) {
+                    root.getAsJsonObject().addProperty("type", parts[1] + ":" + parts[3].substring(0, parts[3].length() - 5));
+                    c.hit("loot_modifier_type");
+                }
+            }
             if (dir.equals("loot_table") || dir.equals("loot_modifiers") || dir.equals("predicate")) loot(root, c);
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
             if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
@@ -465,8 +513,14 @@ public final class DataConverter1201 {
     /** Converts a whole set of entries (a jar's resources);{@code pack.mcmeta} is brought to the 1.21.1 formats, using what the set contains. */
     public static Map<String, byte[]> convertAll(Map<String, byte[]> entries, Stats stats) {
         entries = applyOverlays(entries, stats);
-        // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201)
-        entries = PatchouliBooks1201.apply(entries, stats);
+        // Patchouli books go where the Patchouli that will read them looks (patchouliReader): the native one and a hosted 1.20.1 one read contents
+        // only from assets/ and throw on the pre-1.20 forms (PatchouliBooks1201.apply); a hosted 1.17 to 1.19.2 one reads both layouts; a hosted
+        // 1.16 one reads only data/ in the jar (PatchouliBooks1201.toDataLayout)
+        switch (patchouliReader()) {
+            case ASSETS_ONLY -> entries = PatchouliBooks1201.apply(entries, stats);
+            case DATA_ONLY -> entries = PatchouliBooks1201.toDataLayout(entries, stats);
+            default -> { }
+        }
         // 1.16 noise settings with the biomes of the dimensions that use them (an approximation: NoiseSettings1165)
         entries = NoiseSettings1165.applyAll(entries, stats);
         // 1.16 configured features (decorated chains) as configured + placed features, biomes listing placed ones
@@ -943,6 +997,20 @@ public final class DataConverter1201 {
         model.remove("layers");
         model.addProperty("loader", "neoforge:composite");
         model.add("children", children);
+        c.hit("model_loader");
+    }
+
+    /**
+     * Forge 1.16 to 1.18's {@code forge:composite} model named its sub-models {@code parts}; Forge 1.19 and NeoForge call them {@code children} (the
+     * loader id itself is renamed by the generic pass). A composite with parts and no children gets them as its children.
+     */
+    static void compositeParts(JsonObject model, Ctx c) {
+        if (!(model.get("loader") instanceof JsonPrimitive p) || !p.isString()) return;
+        String loader = p.getAsString();
+        if (!loader.equals("forge:composite") && !loader.equals("neoforge:composite")) return;
+        if (!(model.get("parts") instanceof JsonObject parts) || model.has("children")) return;
+        model.remove("parts");
+        model.add("children", parts);
         c.hit("model_loader");
     }
 
@@ -1509,7 +1577,9 @@ public final class DataConverter1201 {
             }
             return r;
         }
-        if (o.has("nbt") && (o.has("item") || o.has("id"))) {
+        // an ingredient of a mod's own type (CraftingHelper.register, e.g. a fuzzy NBT match) is read by the mod's serializer, which needs its "nbt"
+        boolean modType = type.indexOf(':') > 0 && !type.startsWith("minecraft:") && !type.startsWith("forge:") && !type.startsWith("neoforge:");
+        if (!modType && o.has("nbt") && (o.has("item") || o.has("id"))) {
             o.remove("nbt");
             c.hit("recipe_nbt");
         }
@@ -2095,6 +2165,14 @@ public final class DataConverter1201 {
                     } else if (options.isJsonPrimitive() && options.getAsJsonPrimitive().isString()) {
                         o.addProperty("options", enchantId(options.getAsString(), c));
                     }
+                }
+            }
+            case "minecraft:set_loot_table" -> {
+                // 1.16 to 1.19 named only the table (and seed); 1.20 added the block entity type, which 1.20.5+ requires (it only validates: the
+                // item gets the container_loot component either way). 1.16 wrote the table for any container block: the chest, the common case
+                if (!o.has("type")) {
+                    o.addProperty("type", "minecraft:chest");
+                    c.hit("loot_function");
                 }
             }
             case "minecraft:set_contents" -> {

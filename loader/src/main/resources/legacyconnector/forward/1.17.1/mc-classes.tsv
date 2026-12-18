@@ -1,6 +1,5 @@
 # Class renames and moves (old TAB new TAB provenance). Provenance: gen = emitted by tools/dev/version_index.py emit (replaced on every run),
 # hand = curated; a hand row for the same old name wins over a generated one.
-net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAccess$RegistryEntry	gen
 net/minecraft/resources/RegistryReadOps	net/minecraft/resources/RegistryOps	gen
 net/minecraft/resources/RegistryReadOps$ReadCache	net/minecraft/resources/RegistryLoader$ReadCache	gen
 net/minecraft/util/datafix/fixes/BedBlockEntityInjecter	net/minecraft/util/datafix/fixes/ChunkBedBlockEntityInjecterFix	gen
@@ -21,6 +20,9 @@ net/minecraft/world/level/levelgen/feature/structures/StructurePoolElement	net/m
 net/minecraft/world/level/levelgen/feature/structures/StructurePoolElementType	net/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType	gen
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePool	net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	gen
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePool$Projection	net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection	gen
+# the registry holder of 1.16/1.17 (RegistryAccess.builtin(), registryOrThrow) is a registry access, as stage A1 renames it for 1.16.5 jars; the generated
+# row named RegistryAccess$RegistryEntry, which on 1.21.1 is an unrelated (key, registry) record (Mc1201TablesAuditTest.stagesA1AndA2RenameAClassAlike)
+net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAccess	hand
 # tags (Tags1171): 1.18 replaced Tag by TagKey; 1.17's tag types become layer stand-ins over the host registries' tags
 net/minecraft/tags/Tag	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171	hand
 net/minecraft/tags/Tag$Named	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named	hand

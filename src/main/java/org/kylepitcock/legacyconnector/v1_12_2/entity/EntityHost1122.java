@@ -85,11 +85,15 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
             if (!level().isClientSide()) discard();
             return;
         }
+        var ticking = legacy;
+        ticking.mcc$beginTick();
         try {
             legacy.onUpdate();
             failedTicks = 0;
         } catch (RuntimeException | LinkageError e) {
             if (Hosts1122.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
+        } finally {
+            ticking.mcc$endTick();
         }
         parts.follow();
         syncData();
@@ -389,6 +393,37 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
         HostForwards1122.removed(legacy);
+    }
+
+    @Override
+    public boolean shouldBlockExplode(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, float power) {
+        Boolean own = HostForwards1122.explosionDestroys(legacy, explosion, pos, state, power);
+        return own != null ? own : super.shouldBlockExplode(explosion, level, pos, state, power);
+    }
+
+    @Override
+    public float getBlockExplosionResistance(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.FluidState fluid, float resistance) {
+        Float own = HostForwards1122.explosionResistance(legacy, explosion, pos, state);
+        return own != null ? own : super.getBlockExplosionResistance(explosion, level, pos, state, fluid, resistance);
+    }
+
+    @Override
+    public boolean isControlledByLocalInstance() {
+        Boolean here = HostForwards1122.steeredHere(legacy);
+        return here != null ? here : super.isControlledByLocalInstance();
+    }
+
+    @Override
+    public boolean is(net.minecraft.world.entity.Entity other) {
+        return super.is(other) || HostForwards1122.sameEntity(legacy, other);
+    }
+
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        Boolean rides = HostForwards1122.canRide(legacy, vehicle);
+        return rides != null ? rides && super.canRide(vehicle) : super.canRide(vehicle);
     }
 
     @Override
