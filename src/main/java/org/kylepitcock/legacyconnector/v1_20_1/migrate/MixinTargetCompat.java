@@ -157,6 +157,17 @@ public final class MixinTargetCompat {
         return shouldCull ? ((net.minecraft.client.particle.Particle) particle).getBoundingBox() : net.minecraft.world.phys.AABB.INFINITE;
     }
 
+    private static final java.nio.ByteBuffer NO_INDICES = java.nio.ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
+
+    /**
+     * {@code RenderedBuffer.indexBuffer()}: 1.20.1 answered a slice of the builder's memory, empty when the mesh used the shared sequential index
+     * (unsorted quads). 1.21.1's {@code MeshData.indexBuffer()} answers null then; code that copies both buffers gets an empty one, as before.
+     */
+    public static java.nio.ByteBuffer meshIndexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
+        java.nio.ByteBuffer b = mesh.indexBuffer();
+        return b != null ? b : NO_INDICES.duplicate();
+    }
+
     /** {@code BufferUploader.drawWithShader(RenderedBuffer)} of a builder that wrote no vertex: 1.21.1's {@code build()} answers null for it, 1.20.1's empty buffer drew nothing. */
     public static void uploadShader(com.mojang.blaze3d.vertex.MeshData mesh) {
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
