@@ -27,3 +27,4 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer119
 org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockMaterialPredicate1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/WaterFallProvider1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/TextureAtlasHolder1192	net/minecraft/server/packs/resources/SimplePreparableReloadListener

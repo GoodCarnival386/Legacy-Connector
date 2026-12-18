@@ -197,4 +197,15 @@ class ClientResourceRows1165Test {
                     source);
         }
     }
+
+    @Test
+    void textureAtlasHoldersExtendTheLayersHolder() {
+        String holder = "net/minecraft/client/resources/TextureAtlasHolder";
+        String ctor = "(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)V";
+        String sprite = "(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;";
+        for (String source : List.of("1.16.5", "1.18.2", "1.19.2")) {
+            assertEquals(List.of(STAGE_C + "TextureAtlasHolder1192.<init>" + ctor, STAGE_C + "TextureAtlasHolder1192.getSprite" + sprite),
+                    migrated(source, call(Opcodes.INVOKESPECIAL, holder, "<init>", ctor), call(Opcodes.INVOKEVIRTUAL, holder, "getSprite", sprite)), source);
+        }
+    }
 }
