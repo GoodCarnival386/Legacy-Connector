@@ -96,6 +96,11 @@ public final class TargetRemap {
             return flag("breakAt=");
         }
 
+        /** The descriptor stayed, the meaning of an argument changed: the handler gets the argmap's adapted value through a wrapper. */
+        public boolean adapt() {
+            return flags.contains("adapt");
+        }
+
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
         public boolean narrowed() {
             return flags.contains("narrowed");
@@ -201,6 +206,10 @@ public final class TargetRemap {
                     CONSTRUCTORS.put(f[1] + "." + f[2] + f[3], f[4].trim());
                     continue;
                 }
+                if (f[0].equals("W") && f.length >= 8) {
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null));
+                    continue;
+                }
                 if (f[0].equals("E") && f.length >= 4) {
                     EMULATED.computeIfAbsent(f[1] + "." + f[2], k -> new ArrayList<>()).add(f[3].trim() + (f.length > 4 && f[4].trim().equals("static") ? " static" : ""));
                     continue;
@@ -297,6 +306,14 @@ public final class TargetRemap {
             found = old;
         }
         return found;
+    }
+
+    private static final Map<String, CallShape1201.Row> CALLS = new HashMap<>();
+
+    /** The {@code W} row of a call an {@code @At(target)} names, or null. */
+    public static synchronized CallShape1201.Row callShape(String owner, String name, String oldDesc) {
+        load();
+        return CALLS.get(owner + "." + name + oldDesc);
     }
 
     /** The new "name+descriptor" of a called method an {@code @At(target)} names, or null. */
