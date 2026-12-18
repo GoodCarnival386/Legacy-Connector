@@ -144,4 +144,50 @@ public final class LevelRender1165 {
         return Minecraft.getInstance().getBlockEntityRenderDispatcher();
     }
 
+    // ---- record music (1.16 playingRecords and playRecord; 1.21 plays jukebox songs)
+
+    /**
+     * Forge 36 {@code WorldRenderer.playRecord(sound, pos, disc)}: stops what plays at the position, then plays the sound as a record there, shows the
+     * disc's "now playing" line and tells nearby entities (parrots dance), as 1.16 did. A null sound only stops.
+     */
+    public static void playRecord(LevelRenderer renderer, SoundEvent sound, BlockPos pos, LegacyRecordItem disc) {
+        Minecraft mc = Minecraft.getInstance();
+        renderer.stopJukeboxSongAndNotifyNearby(pos);
+        if (sound == null) return;
+        Component description = disc != null ? Component.translatable(disc.getDescriptionId() + ".desc") : songDescription(mc.level, sound);
+        if (description != null) mc.gui.setNowPlaying(description);
+        SoundInstance instance = SimpleSoundInstance.forJukeboxSong(sound, Vec3.atCenterOf(pos));
+        renderer.playingJukeboxSongs.put(pos, instance);
+        mc.getSoundManager().play(instance);
+        notifyNearbyEntities(mc.level, pos, true);
+    }
+
+    /** 1.16 {@code WorldRenderer.playStreamingMusic(sound, pos)}: {@link #playRecord} with the disc that plays the sound, if any. */
+    public static void playStreamingMusic(LevelRenderer renderer, SoundEvent sound, BlockPos pos) {
+        playRecord(renderer, sound, pos, sound == null ? null : recordFor(sound));
+    }
+
+    private static LegacyRecordItem recordFor(SoundEvent sound) {
+        for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item instanceof LegacyRecordItem record && record.getSound() == sound) return record;
+        }
+        return null;
+    }
+
+    /** The description of the game's jukebox song with this sound (a vanilla disc), or null. */
+    private static Component songDescription(Level level, SoundEvent sound) {
+        if (level == null) return null;
+        var songs = level.registryAccess().registry(Registries.JUKEBOX_SONG).orElse(null);
+        if (songs == null) return null;
+        for (JukeboxSong song : songs) {
+            if (song.soundEvent().value() == sound) return song.description();
+        }
+        return null;
+    }
+
+    private static void notifyNearbyEntities(Level level, BlockPos pos, boolean playing) {
+        if (level == null) return;
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(3.0))) entity.setRecordPlayingNearby(pos, playing);
+    }
+
 }
