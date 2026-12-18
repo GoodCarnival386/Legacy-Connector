@@ -37,7 +37,8 @@ public final class SurfaceNoises1165 {
     /**
      * 1.16 {@code generator.surfaceNoise} (a subclass of the noise generator reads it; 1.18 dropped the field with the surface noise). 1.16 made it
      * in the constructor from the world seed, after the three noises before it: Perlin octaves -15 to 0 twice, -7 to 0, then octaves -3 to 0 as
-     * simplex noise, or as Perlin noise for the settings that turned simplex surface noise off (nether and caves). Made the same way on first
+     * simplex noise, or as Perlin noise for the settings that turned simplex surface noise off (a 1.16 mod's own settings say which; of the
+     * game's, the nether and caves). Made the same way on first
      * read, with the running server's seed (0 without a server).
      */
     public static SurfaceNoise1165 generatorNoise(net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator generator) {
@@ -55,8 +56,10 @@ public final class SurfaceNoises1165 {
         PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-15, 0));
         PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-7, 0));
         var settings = generator.generatorSettings();
-        boolean simplex = !settings.is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.NETHER)
-                && !settings.is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.CAVES);
+        NoiseSettings1165.Legacy own = NoiseSettings1165.own(settings.value().noiseSettings());
+        boolean simplex = own != null ? own.useSimplexSurfaceNoise()
+                : !settings.is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.NETHER)
+                        && !settings.is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.CAVES);
         Object noise = simplex ? new PerlinSimplexNoise(random, java.util.List.of(-3, -2, -1, 0))
                 : PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-3, 0));
         return (x, y, yScale, yMax) -> value(noise, x, y, yScale, yMax);

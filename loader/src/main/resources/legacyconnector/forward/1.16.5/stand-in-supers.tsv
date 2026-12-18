@@ -141,3 +141,6 @@ org/kylepitcock/legacyconnector/v1_16_5/client/HumanoidHeadModel1165	net/minecra
 org/kylepitcock/legacyconnector/v1_16_5/client/ColorableListModel1165	net/minecraft/client/model/ListModel
 org/kylepitcock/legacyconnector/v1_16_5/client/StrayClothingLayer1165	net/minecraft/client/renderer/entity/layers/SkeletonClothingLayer
 org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/world/OverworldBiomeSource1165	net/minecraft/world/level/biome/MultiNoiseBiomeSource
+org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	java/lang/Object

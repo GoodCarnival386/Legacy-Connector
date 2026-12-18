@@ -99,6 +99,7 @@ public final class LegacyConnector {
         BIOME_SOURCES.register("legacy_1122", () -> org.kylepitcock.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.CODEC);
         BIOME_SOURCES.register("legacy_b173", () -> org.kylepitcock.legacyconnector.vb1_7_3.dimension.BiomeSourceB173.CODEC);
         // World presets of legacy mod world types: the overworld multi-noise source with the world type's legacy biome layers.
+        BIOME_SOURCES.register("overworld_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.OverworldBiomeSource1165.CODEC);
         BIOME_SOURCES.register("legacy_layers", () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource.CODEC);
     }
 

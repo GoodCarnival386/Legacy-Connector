@@ -47,6 +47,7 @@ net/minecraft/world/level/levelgen/feature/blockplacers/BlockPlacer	org/kylepitc
 net/minecraft/world/level/levelgen/feature/blockplacers/SimpleBlockPlacer	org/kylepitcock/legacyconnector/v1_17_1/world/SimpleBlockPlacer1171	hand
 net/minecraft/world/level/levelgen/feature/blockplacers/DoublePlantPlacer	org/kylepitcock/legacyconnector/v1_17_1/world/DoublePlantPlacer1171	hand
 net/minecraft/world/level/levelgen/feature/blockplacers/ColumnPlacer	org/kylepitcock/legacyconnector/v1_17_1/world/ColumnPlacer1171	hand
+net/minecraft/world/level/levelgen/feature/blockplacers/BlockPlacerType	org/kylepitcock/legacyconnector/v1_17_1/world/BlockPlacerType1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/RandomPatchConfiguration1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration$GrassConfigurationBuilder	org/kylepitcock/legacyconnector/v1_17_1/world/RandomPatchConfiguration1171$GrassConfigurationBuilder	hand
 net/minecraft/world/level/levelgen/feature/AbstractFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/AbstractFlowerFeature1171	hand
