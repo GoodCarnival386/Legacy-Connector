@@ -109,6 +109,15 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
     }
 
     @Test
+    void aRedirectOfACall121NoLongerMakesStaysDropped() {
+        // 1.16 GUI code called the inherited static fill(PoseStack, ...); 1.20 draws through GuiGraphics, so the point is never found
+        ClassNode n = mixin("m/GoneCallMixin", LEVEL_RENDERER);
+        handler(n, "noCall", "(Lnet/minecraft/client/multiplayer/ClientLevel;)Ljava/lang/Iterable;", REDIRECT, OLD_RENDER_LEVEL,
+                at("INVOKE", "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering(" + POSE + ")Ljava/lang/Iterable;"));
+        assertEquals(1, run(n).repair.dropped);
+    }
+
+    @Test
     void aModifyConstantOfThe116SkyFollowsItsRow() {
         ClassNode n = mixin("m/SkyMixin", LEVEL_RENDERER);
         AnnotationNode constant = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Constant;");

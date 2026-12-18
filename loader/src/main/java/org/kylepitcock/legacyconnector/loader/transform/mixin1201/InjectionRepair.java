@@ -608,6 +608,8 @@ public final class InjectionRepair {
         if (MODIFY_VARIABLE.equals(injector)) return variableMoved(handler, a, desc, re, selector);
         if (!Type.getReturnType(desc).equals(Type.getReturnType(re.newDesc())) && MODIFY_RETURN.equals(injector)) return null;
         AnnotationNode at = singleAt(a);
+        String gone = callGone(idx, at);
+        if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
         int natural = switch (injector) {
             case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
             case MODIFY_ARG -> ha.length == 1 ? 1 : invokeNatural(idx, at, false);
@@ -620,6 +622,18 @@ public final class InjectionRepair {
         };
         if (natural < 0 || ha.length != natural) return null;
         return Outcome.repair(selector, List.of());
+    }
+
+    /** The target of an {@code INVOKE} point whose method is proven absent in 1.21.1 (no such descriptor on the owner or above), else null. */
+    private static String callGone(HostIndex idx, AnnotationNode at) {
+        if (at == null) return null;
+        String value = string(at, "value");
+        String target = string(at, "target");
+        if (target == null || !("INVOKE".equals(value) || "INVOKE_ASSIGN".equals(value))) return null;
+        Matcher m = AT_TARGET.matcher(target);
+        if (!m.matches() || m.group(3) == null || !m.group(3).startsWith("(") || !idx.hasClass(m.group(1))) return null;
+        HostIndex.Lookup l = idx.methods(m.group(1), m.group(2));
+        return l != null && l.chainComplete() && !l.chain().contains(m.group(3)) ? target : null;
     }
 
     /** The {@code @At} of an injector that takes one, else null. */
