@@ -91,4 +91,12 @@ class Sprites1165Test {
         assertEquals(8, levels[1].getWidth());
         assertEquals(4, levels[2].getHeight());
     }
+
+    @Test
+    void theItemFramesOfASpriteAreThoseOfItsContents() {
+        SpriteContents contents = Sprites1165.contents(new SpriteInfo1165(NAME, 16, 16, null), 0, new NativeImage(16, 16, false));
+        TextureAtlasSprite sprite = new Plain(contents);
+        net.minecraft.client.renderer.block.model.ItemModelGenerator generator = new net.minecraft.client.renderer.block.model.ItemModelGenerator();
+        assertEquals(generator.processFrames(0, "layer0", contents).size(), Sprites1165.processFrames(generator, 0, "layer0", sprite).size());
+    }
 }

@@ -1502,3 +1502,5 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite	getDependencies	()Ljava
 net/minecraft/client/renderer/texture/TextureAtlasSprite	getDependencies	()Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_16_5/client/Atlases1165	getDependencies	-
 # rendering round 10 sprites: 1.16's mip levels of one image (1.19.3: of the levels made so far) (Sprites1165)
 net/minecraft/client/renderer/texture/MipmapGenerator	generateMipLevels	(Lcom/mojang/blaze3d/platform/NativeImage;I)[Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	generateMipLevels	-
+# rendering round 10 sprites: 1.16's item model frames of a sprite (1.19.3: of its contents) (Sprites1165)
+net/minecraft/client/renderer/block/model/ItemModelGenerator	processFrames	(ILjava/lang/String;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	processFrames	-

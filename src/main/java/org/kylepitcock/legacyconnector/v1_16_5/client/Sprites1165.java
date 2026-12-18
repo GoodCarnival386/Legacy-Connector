@@ -8,6 +8,8 @@ import java.lang.reflect.Modifier;
 import java.util.AbstractList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.client.renderer.block.model.BlockElement;
+import net.minecraft.client.renderer.block.model.ItemModelGenerator;
 import net.minecraft.client.renderer.texture.MipmapGenerator;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -203,5 +205,10 @@ public final class Sprites1165 {
      */
     public static NativeImage[] generateMipLevels(NativeImage image, int mipLevels) {
         return MipmapGenerator.generateMipLevels(new NativeImage[] {image}, mipLevels);
+    }
+
+    /** 1.16's {@code ItemModelGenerator.processFrames(tint, layer, sprite)}: 1.19.3 reads the frames from the sprite's contents. */
+    public static List<BlockElement> processFrames(ItemModelGenerator generator, int tintIndex, String layer, TextureAtlasSprite sprite) {
+        return generator.processFrames(tintIndex, layer, sprite.contents());
     }
 }
