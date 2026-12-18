@@ -331,4 +331,45 @@ public final class ClientCalls1165 {
     public static void setBlockRenderLayer(net.minecraft.world.level.block.Block block, net.minecraft.client.renderer.RenderType type) {
         setBlockRenderLayer(block, type::equals);
     }
+
+    /**
+     * Forge 36's {@code IForgeBakedModel.getBakedModel()} (Forge 37 made it private): the model itself, Forge 36's default, unless the model's class
+     * declares the method (a wrapper answering the model it wraps).
+     */
+    public static net.minecraft.client.resources.model.BakedModel getBakedModel(net.minecraft.client.resources.model.BakedModel model) {
+        java.lang.invoke.MethodHandle own = OWN_BAKED_MODEL.get(model.getClass());
+        if (own == null) return model;
+        try {
+            return (net.minecraft.client.resources.model.BakedModel) own.invoke(model);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** {@code super.getBakedModel()} of a model class: Forge 36's default, the model itself. */
+    public static net.minecraft.client.resources.model.BakedModel baseGetBakedModel(net.minecraft.client.resources.model.BakedModel model) {
+        return model;
+    }
+
+    private static final ClassValue<java.lang.invoke.MethodHandle> OWN_BAKED_MODEL = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = k.getDeclaredMethod("getBakedModel");
+                    if (java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                            || !net.minecraft.client.resources.model.BakedModel.class.isAssignableFrom(m.getReturnType())) continue;
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (NoSuchMethodException ignored) {
+                    // not on this class
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
 }
