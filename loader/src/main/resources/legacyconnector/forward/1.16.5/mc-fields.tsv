@@ -71,3 +71,8 @@ net/minecraft/data/worldgen/Carvers	OCEAN_CAVE	Lnet/minecraft/world/level/levelg
 net/minecraft/data/worldgen/Carvers	UNDERWATER_CANYON	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
 net/minecraft/data/worldgen/Carvers	UNDERWATER_CAVE	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
 net/minecraft/data/worldgen/Carvers	NETHER_CAVE	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
+# Client fields 1.17 to 1.21.1 removed, read directly or by static mixin accessors (session mc1165-forge-client): RemovedFields1165
+net/minecraft/client/renderer/blockentity/TheEndPortalRenderer	RENDER_TYPES	Ljava/util/List;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.endPortalLayers
+net/minecraft/client/resources/model/ModelBakery	UNREFERENCED_TEXTURES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.unreferencedTextures
+# SkullTileEntityRenderer.MODEL_BY_TYPE was static; the gen member row renames it to the 1.17+ instance field modelByType, so a static read keys on that name
+net/minecraft/client/renderer/blockentity/SkullBlockRenderer	modelByType	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.skullModels

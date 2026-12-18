@@ -56,8 +56,45 @@ public final class Parts1165 {
 
     private static Data data(ModelPart part) {
         Data d = PARTS.get(part);
+        if (d == null) d = adoptBaked(part);
         if (d == null) throw new IllegalStateException("A baked 1.17+ model part cannot take 1.16 boxes");
         return d;
+    }
+
+    private static final java.lang.reflect.Field CUBES = partField("cubes");
+    private static final java.lang.reflect.Field CHILDREN = partField("children");
+
+    private static java.lang.reflect.Field partField(String name) {
+        try {
+            java.lang.reflect.Field f = ModelPart.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * A part 1.21.1 baked from a layer definition (a humanoid model's head, which a 1.16 armor model empties and hangs its own boxes under): its cube list
+     * and child map become mutable copies, so the 1.16 builder calls work on it as on a part built with {@code new} (texture size 64 x 32, 1.16's default).
+     */
+    @SuppressWarnings("unchecked")
+    private static synchronized Data adoptBaked(ModelPart part) {
+        Data d = PARTS.get(part);
+        if (d != null || part == null || CUBES == null || CHILDREN == null) return d;
+        try {
+            Object cubes = CUBES.get(part);
+            List<ModelPart.Cube> ownCubes = cubes instanceof ArrayList<?> || cubes instanceof it.unimi.dsi.fastutil.objects.ObjectArrayList<?>
+                    ? (List<ModelPart.Cube>) cubes : new it.unimi.dsi.fastutil.objects.ObjectArrayList<>((List<ModelPart.Cube>) cubes);
+            Map<String, ModelPart> ownChildren = new LinkedHashMap<>((Map<String, ModelPart>) CHILDREN.get(part));
+            CUBES.set(part, ownCubes);
+            CHILDREN.set(part, ownChildren);
+            d = new Data(ownCubes, ownChildren);
+            PARTS.put(part, d);
+            return d;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     // ---- constructors
