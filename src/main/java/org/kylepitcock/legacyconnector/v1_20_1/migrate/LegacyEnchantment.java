@@ -60,61 +60,58 @@ public class LegacyEnchantment {
         this.slots = slots;
     }
 
-    /** Wrapper of an entry of the data-driven registry. */
+    /** One view per entry, keyed by the entry's value (identity, weak): a mod's replacement under the same id gets its own view. */
+    private static final Map<Enchantment, LegacyEnchantment> VIEWS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * The 1.20.1 enchantment object of an entry of the data-driven registry: one per entry, of the stand-in class 1.20.1 had for it ({@code sharpness} is a
+     * {@link LegacyDamageEnchantment}), answering from the entry's data. Legacy mixins into the stand-ins apply to these views, and the 1.21.1 engine asks
+     * them where 1.20.1 asked the enchantment ({@code EnchantmentViews1201Mixin}), so a mixin's change reaches the game.
+     */
     public static LegacyEnchantment of(Holder<Enchantment> holder) {
-        LegacyEnchantment e = new LegacyEnchantment(Rarity.COMMON, categoryOf(holder.unwrapKey().map(ResourceKey::location).orElse(null)), new EquipmentSlot[0]) {
-            @Override
-            public int getMaxLevel() {
-                return holder.value().getMaxLevel();
-            }
+        Enchantment value;
+        try {
+            value = holder.value();
+        } catch (RuntimeException e) {
+            return view(holder);
+        }
+        return VIEWS.computeIfAbsent(value, v -> view(holder));
+    }
 
-            @Override
-            public boolean canEnchant(ItemStack stack) {
-                return stack.is(holder.value().definition().supportedItems());
-            }
-
-            @Override
-            public boolean isCurse() {
-                return holder.is(net.minecraft.tags.EnchantmentTags.CURSE);
-            }
-
-            @Override
-            public int getMinCost(int level) {
-                return holder.value().getMinCost(level);
-            }
-
-            @Override
-            public int getMaxCost(int level) {
-                return holder.value().getMaxCost(level);
-            }
-
-            @Override
-            public boolean isTreasureOnly() {
-                return holder.is(net.minecraft.tags.EnchantmentTags.TREASURE);
-            }
-
-            @Override
-            public String getDescriptionId() {
-                return Util.makeDescriptionId("enchantment", holder.unwrapKey().map(ResourceKey::location).orElse(null));
-            }
-
-            @Override
-            public boolean equals(Object o) {
-                if (!(o instanceof LegacyEnchantment other)) return false;
-                if (holder.equals(other.vanilla)) return true;
-                // a stand-in taken by id while mods loaded (ById) is the same enchantment as the world's entry of that id
-                ResourceLocation id = wrappedId();
-                return id != null && id.equals(other.wrappedId());
-            }
-
-            @Override
-            public int hashCode() {
-                ResourceLocation id = wrappedId();
-                return id != null ? id.hashCode() : holder.hashCode();
-            }
-        };
+    private static LegacyEnchantment view(Holder<Enchantment> holder) {
+        ResourceLocation id = holder.unwrapKey().map(ResourceKey::location).orElse(null);
+        LegacyEnchantment e = LegacyEnchantmentViews.create(id);
+        if (e == null) e = new LegacyEnchantment(Rarity.COMMON, categoryOf(id), new EquipmentSlot[0]);
         e.vanilla = holder;
+        try {
+            Enchantment.EnchantmentDefinition d = holder.value().definition();
+            e.rarity = LegacyEnchantmentViews.rarityOf(d.weight());
+            java.util.List<EquipmentSlot> slots = new java.util.ArrayList<>();
+            for (EquipmentSlot slot : EquipmentSlot.values()) for (var group : d.slots()) if (group.test(slot) && !slots.contains(slot)) slots.add(slot);
+            e.slots = slots.toArray(new EquipmentSlot[0]);
+        } catch (RuntimeException ignored) {
+            // an unbound holder: 1.20.1's defaults stay
+        }
         return e;
+    }
+
+    /** The view of an entry by its value (an existing view, or one through the running game's registry); null when the value is in no registry. */
+    static LegacyEnchantment viewOf(Enchantment value) {
+        LegacyEnchantment v = VIEWS.get(value);
+        if (v != null) return v;
+        try {
+            var live = MigrateContext.registries().registry(Registries.ENCHANTMENT);
+            if (live.isEmpty()) return null;
+            Holder<Enchantment> h = live.get().wrapAsHolder(value);
+            return h.unwrapKey().isPresent() ? of(h) : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Whether this object is the view of a data-driven entry ({@link #of}); its methods then answer from the entry, a subclass's 1.20.1 values do not. */
+    protected final boolean mcc$isView() {
+        return vanilla != null;
     }
 
     /**
@@ -278,15 +275,15 @@ public class LegacyEnchantment {
     }
 
     public int getMaxLevel() {
-        return 1;
+        return vanilla != null ? vanilla.value().getMaxLevel() : 1;
     }
 
     public int getMinCost(int level) {
-        return 1 + level * 10;
+        return vanilla != null ? vanilla.value().getMinCost(level) : 1 + level * 10;
     }
 
     public int getMaxCost(int level) {
-        return getMinCost(level) + 5;
+        return vanilla != null ? vanilla.value().getMaxCost(level) : getMinCost(level) + 5;
     }
 
     public int getDamageProtection(int level, DamageSource source) {
@@ -307,6 +304,14 @@ public class LegacyEnchantment {
     }
 
     protected boolean checkCompatibility(LegacyEnchantment other) {
+        if (vanilla != null) {
+            if (equals(other)) return false;
+            try {
+                return !vanilla.value().exclusiveSet().contains(other.holder());
+            } catch (RuntimeException e) {
+                return true;
+            }
+        }
         return this != other;
     }
 
@@ -321,6 +326,7 @@ public class LegacyEnchantment {
     }
 
     public String getDescriptionId() {
+        if (vanilla != null) return Util.makeDescriptionId("enchantment", wrappedId());
         return getOrCreateDescriptionId();
     }
 
@@ -332,6 +338,7 @@ public class LegacyEnchantment {
     }
 
     public boolean canEnchant(ItemStack stack) {
+        if (vanilla != null) return stack.is(vanilla.value().definition().supportedItems());
         return category != null && category.canEnchant(stack.getItem());
     }
 
@@ -347,23 +354,40 @@ public class LegacyEnchantment {
     }
 
     public boolean isTreasureOnly() {
-        return false;
+        return vanilla != null && vanilla.is(net.minecraft.tags.EnchantmentTags.TREASURE);
     }
 
     public boolean isCurse() {
-        return false;
+        return vanilla != null && vanilla.is(net.minecraft.tags.EnchantmentTags.CURSE);
     }
 
     public boolean isTradeable() {
-        return true;
+        return vanilla == null || vanilla.is(net.minecraft.tags.EnchantmentTags.TRADEABLE);
     }
 
     public boolean isDiscoverable() {
-        return true;
+        return vanilla == null || vanilla.is(net.minecraft.tags.EnchantmentTags.ON_RANDOM_LOOT);
     }
 
     public boolean isAllowedOnBooks() {
         return true;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (vanilla == null || !(o instanceof LegacyEnchantment other)) return false;
+        if (vanilla.equals(other.vanilla)) return true;
+        // a stand-in taken by id while mods loaded (ById) is the same enchantment as the world's entry of that id
+        ResourceLocation id = wrappedId();
+        return id != null && id.equals(other.wrappedId());
+    }
+
+    @Override
+    public int hashCode() {
+        if (vanilla == null) return System.identityHashCode(this);
+        ResourceLocation id = wrappedId();
+        return id != null ? id.hashCode() : vanilla.hashCode();
     }
 
     // ------------------------------------------------------------------ bridge to 1.21.1
