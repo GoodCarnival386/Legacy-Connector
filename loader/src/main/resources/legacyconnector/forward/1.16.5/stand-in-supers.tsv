@@ -160,3 +160,11 @@ org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	net/minecraf
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	net/minecraft/client/gui/components/Button
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ScorgeContextModule1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	java/lang/Object
+# r10-block-item (1.16.5 round 10): the vanilla tree grower stand-ins
+org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower
+org/kylepitcock/legacyconnector/v1_16_5/migrate/OakTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/BirchTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/SpruceTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/JungleTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/AcaciaTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/DarkOakTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
