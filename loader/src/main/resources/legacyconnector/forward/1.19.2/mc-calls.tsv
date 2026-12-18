@@ -62,6 +62,10 @@ net/minecraft/core/BlockPos	<init>	(DDD)V	net/minecraft/core/BlockPos	containing
 net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/world/phys/Vec3;)V	net/minecraft/core/BlockPos	containing	(Lnet/minecraft/core/Position;)Lnet/minecraft/core/BlockPos;
 net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/core/Position;)V	net/minecraft/core/BlockPos	containing	-
 net/minecraft/core/Vec3i	<init>	(DDD)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	newVec3i	-
+# --- ATM8 client gaps: a subclass's super(x, y, z) of the floating-point constructors (no factory can stand in for a super call): floored ints
+net/minecraft/core/Vec3i	<init>	(DDD)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@2	(III)V
+net/minecraft/core/BlockPos	<init>	(DDD)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@2	(III)V
+# --- END ATM8 client gaps
 net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	net/minecraft/sounds/SoundEvent	createVariableRangeEvent	-
 net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;F)V	net/minecraft/sounds/SoundEvent	createFixedRangeEvent	-
 net/minecraft/core/BlockPos	offset	(DDD)Lnet/minecraft/core/BlockPos;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	offset	-
