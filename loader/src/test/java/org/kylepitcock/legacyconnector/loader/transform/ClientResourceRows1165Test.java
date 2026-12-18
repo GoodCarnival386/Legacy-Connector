@@ -19,6 +19,7 @@ import org.objectweb.asm.tree.MethodNode;
  */
 class ClientResourceRows1165Test {
     static final String CLIENT = "org/kylepitcock/legacyconnector/v1_16_5/client/";
+    static final String STAGE_C = "org/kylepitcock/legacyconnector/v1_19_2/migrate/";
 
     private static ClassNode modClass(MethodNode m) {
         ClassNode node = new ClassNode();
@@ -32,6 +33,11 @@ class ClientResourceRows1165Test {
 
     /** The method's instructions after the 1.16.5 chain, as "owner.name desc" of each call and field access. */
     static List<String> migrated(AbstractInsnNode... body) {
+        return migrated("1.16.5", body);
+    }
+
+    /** The method's instructions after the chain of {@code source}, as "owner.name desc" of each call and field access. */
+    static List<String> migrated(String source, AbstractInsnNode... body) {
         MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "run", "()V", null, null);
         for (AbstractInsnNode in : body) m.instructions.add(in);
         m.instructions.add(new InsnNode(Opcodes.RETURN));
@@ -40,7 +46,7 @@ class ClientResourceRows1165Test {
         ClassNode node = modClass(m);
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
         return Arrays.stream(m.instructions.toArray()).map(in -> {
             if (in instanceof MethodInsnNode c) return c.owner + "." + c.name + c.desc;
             if (in instanceof FieldInsnNode f) return f.owner + "." + f.name + ":" + f.desc;
@@ -59,5 +65,21 @@ class ClientResourceRows1165Test {
                 new FieldInsnNode(Opcodes.PUTSTATIC, bakery, "STATIC_DEFINITIONS", "Ljava/util/Map;"));
         assertEquals(List.of(CLIENT + "RemovedFields1165.staticDefinitions()Ljava/util/Map;",
                 CLIENT + "RemovedFields1165.setStaticDefinitions(Ljava/util/Map;)V"), calls);
+    }
+
+    @Test
+    void animationMetadataGettersReachTheHelpers() {
+        String a = "net/minecraft/client/resources/metadata/animation/";
+        String h = CLIENT + "ClientResources1165.";
+        assertEquals(List.of(h + "frameTime(L" + a + "AnimationFrame;)I"),
+                migrated(call(Opcodes.INVOKEVIRTUAL, a + "AnimationFrame", "getTime", "()I")));
+        assertEquals(List.of(h + "frameTimeUnknown(L" + a + "AnimationFrame;)Z"),
+                migrated(call(Opcodes.INVOKEVIRTUAL, a + "AnimationFrame", "isTimeUnknown", "()Z")));
+        // the Pair-shaped frame size lasted until 1.19.2: stage C translates it for every source version up to 1.19.2
+        for (String source : List.of("1.16.5", "1.18.2", "1.19.2")) {
+            assertEquals(List.of(STAGE_C + "ClientResources1192.frameSize(L" + a + "AnimationMetadataSection;II)Lcom/mojang/datafixers/util/Pair;"),
+                    migrated(source, call(Opcodes.INVOKEVIRTUAL, a + "AnimationMetadataSection", "getFrameSize", "(II)Lcom/mojang/datafixers/util/Pair;")),
+                    source);
+        }
     }
 }

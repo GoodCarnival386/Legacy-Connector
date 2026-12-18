@@ -1008,6 +1008,9 @@ net/minecraft/client/model/ElytraModel	<init>	()V	=args	org/kylepitcock/legacyco
 net/minecraft/client/model/BoatModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.boatRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/VillagerModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.villagerRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/resources/language/LanguageInfo	getJavaLocale	()Ljava/util/Locale;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	javaLocale	-
+# texture animation frames (1.17): AnimationFrame.getTime takes the default time (ClientResources1165)
+net/minecraft/client/resources/metadata/animation/AnimationFrame	getTime	()I	org/kylepitcock/legacyconnector/v1_16_5/client/ClientResources1165	frameTime	-
+net/minecraft/client/resources/metadata/animation/AnimationFrame	isTimeUnknown	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/ClientResources1165	frameTimeUnknown	-
 net/minecraft/client/model/SkullModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/SkullModel	<init>	(IIII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/geom/ModelPart$Cube	<init>	(IIFFFFFFFFFZFF)V	=args	0,1,2,3,4,5,6,7,8,9,10,11,12,13,org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165.allFaces@	(IIFFFFFFFFFZFFLjava/util/Set;)V
