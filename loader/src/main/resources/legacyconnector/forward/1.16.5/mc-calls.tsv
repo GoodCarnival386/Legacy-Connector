@@ -1482,3 +1482,26 @@ net/minecraft/world/level/levelgen/NoiseSettings	islandNoiseOverride	()Z	org/kyl
 net/minecraft/world/level/levelgen/NoiseSettings	isAmplified	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	isAmplified	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockRoofPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockRoofPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockFloorPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
+# rendering round 10 (session mc1165-render): the other vanilla entity model constructors 1.16 mods call or extend (vanilla's layer, ClientCalls1165)
+net/minecraft/client/model/IllagerModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.illagerRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/AbstractZombieModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.zombieRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/CreeperModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.creeperRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/CreeperModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.creeperRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/LlamaModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.llamaRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/VillagerModel	<init>	(FII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.villagerRoot@0+1+2	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/WitchModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.witchRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/dragon/DragonHeadModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.dragonHeadRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/EvokerFangsModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.evokerFangsRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/LlamaSpitModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.llamaSpitRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ParrotModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.parrotRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ChickenModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.chickenRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/CodModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.codRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/EndermiteModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.endermiteRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/GhastModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.ghastRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/HoglinModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.hoglinRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/PhantomModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.phantomRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/PufferfishBigModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.pufferfishBigRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/PufferfishMidModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.pufferfishMidRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/PufferfishSmallModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.pufferfishSmallRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/SquidModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.squidRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/renderer/blockentity/SignRenderer$SignModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.signRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V

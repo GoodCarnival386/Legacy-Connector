@@ -301,6 +301,116 @@ public final class ClientCalls1165 {
         return net.minecraft.client.model.TropicalFishModelB.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
     }
 
+    // round 10 (session mc1165-render): the other vanilla models 1.16 mods build or extend
+
+    /**
+     * {@code IllagerModel(inflate, yOffset, texWidth, texHeight)}: vanilla's illager layer (64 x 64). Every 1.16 illager renderer passed (0, 0, 64, 64);
+     * 1.17's mesh takes no inflation or offset, so other values get the plain body.
+     */
+    public static ModelPart illagerRoot(float inflate, float yOffset, int texWidth, int texHeight) {
+        return net.minecraft.client.model.IllagerModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new CreeperModel()}. */
+    public static ModelPart creeperRoot() {
+        return creeperRoot(0.0F);
+    }
+
+    /** {@code new CreeperModel(inflate)} (2.0 is the charge overlay). */
+    public static ModelPart creeperRoot(float inflate) {
+        return net.minecraft.client.model.CreeperModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    /** {@code new LlamaModel(inflate)} (0.5 is the decor overlay). */
+    public static ModelPart llamaRoot(float inflate) {
+        return net.minecraft.client.model.LlamaModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    /** {@code VillagerModel(inflate, texWidth, texHeight)} (a subclass's super call; 1.17's body takes no inflation, see {@link #villagerRoot(float)}). */
+    public static ModelPart villagerRoot(float inflate, int texWidth, int texHeight) {
+        return LayerDefinition.create(VillagerModel.createBodyModel(), texWidth, texHeight).bakeRoot();
+    }
+
+    /** {@code new WitchModel(inflate)}: vanilla's witch layer (1.17's takes no inflation; vanilla passed 0). */
+    public static ModelPart witchRoot(float inflate) {
+        return net.minecraft.client.model.WitchModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new DragonHeadModel(inflate)}: vanilla's dragon head layer (vanilla passed 0). */
+    public static ModelPart dragonHeadRoot(float inflate) {
+        return net.minecraft.client.model.dragon.DragonHeadModel.createHeadLayer().bakeRoot();
+    }
+
+    /** {@code new SignTileEntityRenderer.SignModel()} (Mojang: {@code SignRenderer.SignModel}). */
+    public static ModelPart signRoot() {
+        return net.minecraft.client.renderer.blockentity.SignRenderer.createSignLayer().bakeRoot();
+    }
+
+    /** {@code new EvokerFangsModel()}. */
+    public static ModelPart evokerFangsRoot() {
+        return net.minecraft.client.model.EvokerFangsModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new LlamaSpitModel()}. */
+    public static ModelPart llamaSpitRoot() {
+        return net.minecraft.client.model.LlamaSpitModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new ParrotModel()}. */
+    public static ModelPart parrotRoot() {
+        return net.minecraft.client.model.ParrotModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new ChickenModel()}. */
+    public static ModelPart chickenRoot() {
+        return net.minecraft.client.model.ChickenModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new CodModel()}. */
+    public static ModelPart codRoot() {
+        return net.minecraft.client.model.CodModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new EndermiteModel()}. */
+    public static ModelPart endermiteRoot() {
+        return net.minecraft.client.model.EndermiteModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new GhastModel()}. */
+    public static ModelPart ghastRoot() {
+        return net.minecraft.client.model.GhastModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new HoglinModel()}. */
+    public static ModelPart hoglinRoot() {
+        return net.minecraft.client.model.HoglinModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new PhantomModel()}. */
+    public static ModelPart phantomRoot() {
+        return net.minecraft.client.model.PhantomModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new PufferfishBigModel()}. */
+    public static ModelPart pufferfishBigRoot() {
+        return net.minecraft.client.model.PufferfishBigModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new PufferfishMediumModel()} (Mojang: {@code PufferfishMidModel}). */
+    public static ModelPart pufferfishMidRoot() {
+        return net.minecraft.client.model.PufferfishMidModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new PufferfishSmallModel()}. */
+    public static ModelPart pufferfishSmallRoot() {
+        return net.minecraft.client.model.PufferfishSmallModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new SquidModel()}. */
+    public static ModelPart squidRoot() {
+        return net.minecraft.client.model.SquidModel.createBodyLayer().bakeRoot();
+    }
+
     /**
      * The block entity item renderer 1.17 added to {@code BlockRenderDispatcher(shaper, colors)}: the game's own (the item renderer's), so a 1.16
      * dispatcher a mod builds or subclasses draws block entity items as the game's does.
