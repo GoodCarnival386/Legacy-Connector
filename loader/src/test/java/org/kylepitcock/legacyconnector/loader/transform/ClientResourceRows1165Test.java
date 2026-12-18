@@ -157,4 +157,22 @@ class ClientResourceRows1165Test {
                     migrated(source, call(Opcodes.INVOKEINTERFACE, "net/minecraft/client/sounds/Weighted", "getSound", "()Ljava/lang/Object;")), source);
         }
     }
+
+    @Test
+    void mutableSearchTreesKeepTakingValues() {
+        String st = "net/minecraft/client/searchtree/";
+        String reg = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry";
+        String b = "org/kylepitcock/legacyconnector/v1_18_2/client/";
+        for (String source : List.of("1.16.5", "1.18.2")) {
+            assertEquals(List.of(b + "SearchTrees1182.add(L" + st + "SearchTree;Ljava/lang/Object;)V", reg + ".refresh(L" + st + "SearchTree;)V",
+                            b + "ReloadableIdSearchTree1182.<init>(Ljava/util/function/Function;)V",
+                            reg + ".getSearchTree(Lnet/minecraft/client/Minecraft;L" + reg + "$Key;)L" + st + "SearchTree;"),
+                    migrated(source, call(Opcodes.INVOKEINTERFACE, st + "MutableSearchTree", "add", "(Ljava/lang/Object;)V"),
+                            call(Opcodes.INVOKEINTERFACE, st + "MutableSearchTree", "refresh", "()V"),
+                            call(Opcodes.INVOKESPECIAL, st + "ReloadableIdSearchTree", "<init>", "(Ljava/util/function/Function;)V"),
+                            call(Opcodes.INVOKEVIRTUAL, "net/minecraft/client/Minecraft", "getSearchTree",
+                                    "(L" + st + "SearchRegistry$Key;)L" + st + "MutableSearchTree;")),
+                    source);
+        }
+    }
 }
