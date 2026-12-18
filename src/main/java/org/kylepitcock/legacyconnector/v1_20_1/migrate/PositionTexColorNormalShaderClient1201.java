@@ -17,10 +17,10 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
  * 1.20.1 applied the program. The layer's program {@code legacyconnector:position_tex_color_normal} uses vanilla's {@code rendertype_clouds} sources, and
  * this instance turns that blending on for its own draws and puts the previous blend state back afterwards.
  */
-public final class PositionTexColorNormalShader1201 {
+public final class PositionTexColorNormalShaderClient1201 {
     private static volatile ShaderInstance shader;
 
-    private PositionTexColorNormalShader1201() {}
+    private PositionTexColorNormalShaderClient1201() {}
 
     /** The registration on the mod bus ({@code Forge1201Client}). */
     public static void register(RegisterShadersEvent event) {
