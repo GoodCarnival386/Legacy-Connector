@@ -999,6 +999,10 @@ net/minecraft/client/KeyboardHandler	setSendRepeatsToGui	(Z)V	org/kylepitcock/le
 net/minecraft/client/resources/language/LanguageManager	getSelected	()Lnet/minecraft/client/resources/language/LanguageInfo;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	getSelected	(Lnet/minecraft/client/resources/language/LanguageManager;)Lnet/minecraft/client/resources/language/LanguageInfo;
 net/minecraft/client/resources/language/LanguageInfo	getCode	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	getCode	(Lnet/minecraft/client/resources/language/LanguageInfo;)Ljava/lang/String;
 net/minecraft/client/resources/language/LanguageInfo	getJavaLocale	()Ljava/util/Locale;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192	javaLocale	(Lnet/minecraft/client/resources/language/LanguageInfo;)Ljava/util/Locale;
+# 1.19.2 language list API (1.20 keeps the languages in a Map and reads the resource pack sections as Maps)
+net/minecraft/client/resources/language/LanguageManager	getLanguages	()Ljava/util/SortedSet;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Languages1192	languages	-
+net/minecraft/client/resources/language/ClientLanguage	loadFrom	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;)Lnet/minecraft/client/resources/language/ClientLanguage;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Languages1192	loadFrom	-
+net/minecraft/client/resources/metadata/language/LanguageMetadataSection	getLanguages	()Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Languages1192	sectionLanguages	-
 # --- END stage 3 hand rows
 # --- ATM8 client gaps (1.19.2 calls the ATM 8 survey found unlinked after stage C; helpers v1_19_2/migrate/ClientGaps1192)
 # drawInBatch with the see-through flag and the bidirectional flag (the other old shapes are the Calls1182 rows at the end of this file)

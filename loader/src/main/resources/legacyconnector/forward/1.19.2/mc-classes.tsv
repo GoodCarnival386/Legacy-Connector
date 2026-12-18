@@ -50,6 +50,7 @@ com/mojang/math/Vector3f	org/joml/Vector3f	hand
 com/mojang/math/Vector4f	org/joml/Vector4f	hand
 # the com.mojang.bridge.game interfaces (removed in 1.19.3) and the client Game that handed them out: see v1_19_2/migrate/Bridge1192
 com/mojang/bridge/game/Language	net/minecraft/client/resources/language/LanguageInfo	hand
+net/minecraft/client/resources/metadata/language/LanguageMetadataSectionSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192	hand
 com/mojang/bridge/game/GameVersion	net/minecraft/WorldVersion	hand
 com/mojang/bridge/game/PackType	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType	hand
 net/minecraft/client/Game	org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	hand

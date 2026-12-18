@@ -921,3 +921,4 @@ net/minecraft/world/entity/animal/axolotl/Axolotl$Variant	BY_ID	[Lnet/minecraft/
 net/minecraft/client/renderer/entity/ParrotRenderer	PARROT_LOCATIONS	[Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192.parrotLocations
 # 1.19.2 ModelBakery.UNREFERENCED_TEXTURES (materials to stitch; 1.19.3 atlas definitions replaced it): a set whose materials join their atlas
 net/minecraft/client/resources/model/ModelBakery	UNREFERENCED_TEXTURES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/UnreferencedTextures1192.unreferencedTextures
+net/minecraft/client/resources/metadata/language/LanguageMetadataSection	SERIALIZER	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192.instance

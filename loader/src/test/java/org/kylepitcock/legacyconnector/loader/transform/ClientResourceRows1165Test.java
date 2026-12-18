@@ -82,4 +82,22 @@ class ClientResourceRows1165Test {
                     source);
         }
     }
+
+    @Test
+    void languageListApiReachesTheHelpers() {
+        String l = "net/minecraft/client/resources/language/";
+        String meta = "net/minecraft/client/resources/metadata/language/";
+        String h = STAGE_C + "Languages1192.";
+        assertEquals(List.of(h + "languages(L" + l + "LanguageManager;)Ljava/util/SortedSet;"),
+                migrated(call(Opcodes.INVOKEVIRTUAL, l + "LanguageManager", "getLanguages", "()Ljava/util/SortedSet;")));
+        assertEquals(List.of(h + "loadFrom(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;)L" + l + "ClientLanguage;"),
+                migrated(call(Opcodes.INVOKESTATIC, l + "ClientLanguage", "loadFrom",
+                        "(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;)L" + l + "ClientLanguage;")));
+        assertEquals(List.of(h + "sectionLanguages(L" + meta + "LanguageMetadataSection;)Ljava/util/Collection;"),
+                migrated(call(Opcodes.INVOKEVIRTUAL, meta + "LanguageMetadataSection", "getLanguages", "()Ljava/util/Collection;")));
+        // the section serializer is gone (1.19.3 reads the section through LanguageMetadataSection.TYPE): a stand-in answers as that type
+        assertEquals(List.of(STAGE_C + "LanguageMetadataSectionSerializer1192.instance()L" + STAGE_C + "LanguageMetadataSectionSerializer1192;"),
+                migrated(new FieldInsnNode(Opcodes.GETSTATIC, meta + "LanguageMetadataSection", "SERIALIZER",
+                        "L" + meta + "LanguageMetadataSectionSerializer;")));
+    }
 }
