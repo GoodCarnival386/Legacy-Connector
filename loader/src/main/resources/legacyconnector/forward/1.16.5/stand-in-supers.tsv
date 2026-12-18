@@ -79,3 +79,5 @@ org/kylepitcock/legacyconnector/v1_16_5/world/TemplateStructurePiece1165	net/min
 org/kylepitcock/legacyconnector/v1_16_5/migrate/NetherCappedSurfaceBuilder1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165
 # worldgen round 2 (2026-12-17)
 org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/WorldCarver1165
+# batch other-mc-members (2026-12-17, round 3)
+org/kylepitcock/legacyconnector/v1_16_5/migrate/FishBucketItem1165	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobBucketItem
