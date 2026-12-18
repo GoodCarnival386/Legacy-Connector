@@ -653,7 +653,7 @@ public final class Forge1201Transformer {
                 if (e.isDirectory() || !name.endsWith(".class") || name.startsWith("META-INF/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
                     byte[] data = in.readAllBytes();
-                    out.add(peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched));
+                    out.add(peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, this::peerMixinStandIns));
                 } catch (RuntimeException ex) {
                     // reported when the jar itself is translated
                 }
@@ -673,13 +673,52 @@ public final class Forge1201Transformer {
     }
 
     /** What {@link #scan} keeps of one class: its supertypes and the methods the migration tables name. */
-    private static org.kylepitcock.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched) {
+    private static org.kylepitcock.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched,
+            java.util.function.BiConsumer<ClassNode, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> mixins) {
         ClassNode node = new ClassNode();
         new ClassReader(data).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
         for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
         for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
+        if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node)) mixins.accept(node, info);
         return info;
+    }
+
+    /** The stand-ins of a peer jar's mixin accessor interface ({@link Mixin1201#peerStandIns}), kept on its {@link org.kylepitcock.legacyconnector.loader.shim.ClassInfo}. */
+    void peerMixinStandIns(ClassNode node, org.kylepitcock.legacyconnector.loader.shim.ClassInfo info) {
+        peerMixinStandIns(node, info, tables(), new Mc1201Hierarchy().shim(shim));
+    }
+
+    static void peerMixinStandIns(ClassNode node, org.kylepitcock.legacyconnector.loader.shim.ClassInfo info, Mc1201Tables tables, Mc1201Hierarchy h) {
+        try {
+            Mixin1201.Stats scratch = new Mixin1201.Stats();
+            Mixin1201.peerStandIns(node, tables, h, scratch);
+            info.staticStandIns.putAll(scratch.standIns);
+            info.instanceStandIns.putAll(scratch.instanceStandIns);
+        } catch (RuntimeException ex) {
+            // reported when the peer jar is translated
+        }
+    }
+
+    /**
+     * Calls of this jar into a peer jar's mixin accessor interface whose accessors that jar's translation stands in ({@link #peerMixinStandIns}): they go to
+     * the same helpers ({@code Mixin1201.redirectStandIns}), as the peer's own calls do. Only interface calls to classes outside the jar, Minecraft and
+     * NeoForge are asked of the set (each a recorded question of the per-jar cache).
+     */
+    static void peerStandIns(List<ClassNode> nodes, Set<String> own, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers, Mixin1201.Stats st) {
+        if (peers == null || peers.isEmpty()) return;
+        Set<String> asked = new HashSet<>();
+        for (ClassNode c : nodes) for (MethodNode m : c.methods) {
+            if (m.instructions == null) continue;
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !mi.itf || own.contains(mi.owner) || !asked.add(mi.owner)) continue;
+                if (mi.owner.startsWith("java/") || mi.owner.startsWith("net/minecraft/") || mi.owner.startsWith("com/mojang/") || mi.owner.startsWith("net/neoforged/")) continue;
+                var info = peers.get(mi.owner);
+                if (info == null) continue;
+                st.standIns.putAll(info.staticStandIns);
+                st.instanceStandIns.putAll(info.instanceStandIns);
+            }
+        }
     }
 
     /**
@@ -698,7 +737,7 @@ public final class Forge1201Transformer {
             Mapper mapper = new Mapper(classes.keySet());
             for (byte[] data : classes.values()) {
                 try {
-                    var info = peerInfo(data, mapper, watched);
+                    var info = peerInfo(data, mapper, watched, this::peerMixinStandIns);
                     out.putIfAbsent(info.name, info);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
@@ -993,6 +1032,14 @@ public final class Forge1201Transformer {
         Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
                 name -> hierarchy.minecraftAncestors(name).stream().anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")));
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
+        // every method taken away is named: one judged data generation code by mistake (a guide book's advancement sync message) is a loss the report must show
+        for (var e : datagen.lost.entrySet()) {
+            String cls = e.getKey().replace('/', '.');
+            result.notes.add("Loss: " + cls + (datagen.shelled.contains(e.getKey())
+                    ? " is data generation code: a shell without its " + e.getValue().size() + " instance method(s) ("
+                    : " has " + e.getValue().size() + " data generation method(s) emptied, answering the default value if run-time code calls them (")
+                    + String.join(", ", e.getValue()) + ")");
+        }
         if (!datagen.kept.isEmpty()) result.notes.add("Data generation code kept (run-time code builds it): " + datagen.kept.size() + " class(es): "
                 + String.join(", ", datagen.kept.stream().limit(8).map(x -> x.replace('/', '.')).toList()) + (datagen.kept.size() > 8 ? ", ..." : ""));
         Mc1201Migration.Counts mc = new Mc1201Migration.Counts();
@@ -1512,6 +1559,7 @@ public final class Forge1201Transformer {
         int mixinHelpers = MixinPrivateHelpers1201.apply(nodes);
         if (mixinHelpers > 0) result.notes.add("Mixins: " + mixinHelpers + " private helper method(s) renamed because another mixin of the mod declares the same method non-private (NeoForge's Mixin fails the target class when both merge)");
         nestedStandIns(other, mixinStats);
+        peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member

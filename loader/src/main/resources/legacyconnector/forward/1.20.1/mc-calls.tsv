@@ -1688,6 +1688,8 @@ net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$dura
 # 1.21.1 trigger factories answer a Criterion (trigger and condition); 1.20.1's answered the condition: the call takes the new descriptor and
 # Round6Compat.conditionOf hands back the condition, its trigger remembered for new Criterion(condition). Generated from the 1.21.1 member index
 # (scratch script, rows whose arguments 1.20.1 did not have never match).
+# the recipe unlock factory sits on the trigger class itself, not on its TriggerInstance (a recipe builder's unlock advancement)
+net/minecraft/advancements/critereon/RecipeUnlockedTrigger	unlocked	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/critereon/RecipeUnlockedTrigger$TriggerInstance;	=post:Round6Compat.conditionOf	-	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/Criterion;
 net/minecraft/advancements/critereon/BeeNestDestroyedTrigger$TriggerInstance	destroyedBeeNest	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/ItemPredicate$Builder;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)Lnet/minecraft/advancements/critereon/BeeNestDestroyedTrigger$TriggerInstance;	=post:Round6Compat.conditionOf	-	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/ItemPredicate$Builder;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)Lnet/minecraft/advancements/Criterion;
 net/minecraft/advancements/critereon/BredAnimalsTrigger$TriggerInstance	bredAnimals	()Lnet/minecraft/advancements/critereon/BredAnimalsTrigger$TriggerInstance;	=post:Round6Compat.conditionOf	-	()Lnet/minecraft/advancements/Criterion;
 net/minecraft/advancements/critereon/BredAnimalsTrigger$TriggerInstance	bredAnimals	(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)Lnet/minecraft/advancements/critereon/BredAnimalsTrigger$TriggerInstance;	=post:Round6Compat.conditionOf	-	(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)Lnet/minecraft/advancements/Criterion;
@@ -1977,3 +1979,14 @@ net/minecraft/world/entity/animal/MushroomCow	$set$effect	(Lnet/minecraft/world/
 net/minecraft/world/entity/animal/MushroomCow	$set$effectDuration	(I)V	RemovedCalls1201	setMushroomEffectDuration
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$offsetFunction	()Ljava/util/Optional;	RemovedCalls1201	offsetFunction
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$offsetFunction	(Ljava/util/Optional;)V	RemovedCalls1201	setOffsetFunction
+# Advancement.Builder members 1.21.1 dropped (deconstruct, criteria from a bare trigger instance, the network and JSON forms): AdvancementCompat
+net/minecraft/advancements/AdvancementHolder	deconstruct	()Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	deconstruct
+net/minecraft/advancements/Advancement$Builder	addCriterion	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	addCriterion
+net/minecraft/advancements/Advancement$Builder	serializeToNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)V	AdvancementCompat	builderToNetwork
+net/minecraft/advancements/Advancement$Builder	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderFromNetwork
+net/minecraft/advancements/Advancement$Builder	serializeToJson	()Lcom/google/gson/JsonObject;	AdvancementCompat	builderToJson
+net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderParent
+# BookViewScreen.loadPages (1.20.1 static, removed with the book components): the page strings of a book tag
+net/minecraft/client/gui/screens/inventory/BookViewScreen	loadPages	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)V	Round11ClientCompat	loadBookPages
+# GameRenderer.getPositionTexColorNormalShader (1.20.1's position_tex_color_normal program, renamed rendertype_clouds and without its blending in 1.20.5)
+net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexColorNormalShaderClient1201	get

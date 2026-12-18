@@ -560,6 +560,7 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     if (project.findProperty('gap.translate')) systemProperty 'gap.translate', project.findProperty('gap.translate').toString()
     systemProperty 'gap.shimIndex', shimIndexFile.get().asFile.absolutePath // -Pgap.translate: the translator sees the facades like the game
     if (project.findProperty('gap.softlist')) systemProperty 'gap.softlist', project.findProperty('gap.softlist').toString()
+    if (project.findProperty('gap.notes')) systemProperty 'gap.notes', project.findProperty('gap.notes').toString() // -Pgap.notes="Loss: " prints those translation notes per jar
     if (project.findProperty('gap.assumeNative')) systemProperty 'gap.assumeNative', project.findProperty('gap.assumeNative').toString()
     if (project.findProperty('gap.limit')) systemProperty 'gap.limit', project.findProperty('gap.limit').toString()
     // -Pgap.nativeMods=<jars or folders>: the native 1.21.1 mods installed beside the set; a 1.20.1 library is left out only when its native build is among them
