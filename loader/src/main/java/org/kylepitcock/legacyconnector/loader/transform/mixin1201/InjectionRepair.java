@@ -843,7 +843,6 @@ public final class InjectionRepair {
     }
 
     private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
-    private static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
     private static final String MODIFY_ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
     private static final String WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
@@ -892,18 +891,6 @@ public final class InjectionRepair {
         if (!m.matches() || m.group(3) == null || !m.group(3).startsWith("(") || !idx.hasClass(m.group(1))) return null;
         HostIndex.Lookup l = idx.methods(m.group(1), m.group(2));
         return l != null && l.chainComplete() && !l.chain().contains(m.group(3)) ? target : null;
-    }
-
-    /** The {@code @At} of an injector that takes one, else null. */
-    private static AnnotationNode singleAt(AnnotationNode a) {
-        if (a.values == null) return null;
-        for (int i = 0; i + 1 < a.values.size(); i += 2) {
-            if (!"at".equals(a.values.get(i))) continue;
-            Object v = a.values.get(i + 1);
-            if (v instanceof AnnotationNode n && AT.equals(n.desc)) return n;
-            if (v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode n && AT.equals(n.desc)) return n;
-        }
-        return null;
     }
 
     /**
@@ -962,12 +949,6 @@ public final class InjectionRepair {
         return ordinal < 0 ? found : -1;
     }
 
-    private static Integer intValue(AnnotationNode a, String key) {
-        if (a.values == null) return null;
-        for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n) return n;
-        return null;
-    }
-
     /** A repair that changes neither the selector nor the handler is not a repair: the handler already fits (it captures a prefix of the new parameters). */
     private static Outcome finish(String original, String selector, List<ParamAlignment.Insert> needed) {
         return needed.isEmpty() && selector.equals(original) ? Outcome.EXACT : Outcome.repair(selector, needed);
@@ -1004,7 +985,6 @@ public final class InjectionRepair {
         return found;
     }
 
-    private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
 
     /**
      * The one overload a value-modifying injector follows when 1.21.1 changed parameters it does not capture: {@code @ModifyConstant}, or
