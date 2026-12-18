@@ -189,6 +189,11 @@ chain reads. They compute the same effects; they are written for the layer, not 
 `outline_watercolor`, `overlay`, `phosphor`, `scan_pincushion`, `wobble` (`blur` and `sobel`: see the 1.12.2 fix for #553). A resource
 pack or mod with its own copy of one of these files still wins.
 
+1.12.2 and older lowercased resource paths, so a mod's shader JSON may name a program or texture with capitals (Thaumcraft 6's
+`sunscorned` chain uses `"vertex": "bloomVertexBase"`), which 1.21.1 rejects. The loader lowercases the program names in a mod's
+`shaders/program/*.json` (`vertex`, `fragment`) and `shaders/post/*.json` (pass names, texture auxtargets) when it converts the jar
+(`LegacyShaderConverter.lowercaseShaderRefs`); the files are lowercased by the same conversion, target names are left alone.
+
 Limits: geometry shaders, `#include`, uniform blocks, user vertex attributes fed by `glVertexAttribPointer` (no vertex arrays of the mod reach
 the program), render targets a mod binds itself for a draw the layer batches (flushed on `glBindFramebuffer`), `gl_Fog` as a whole value,
 `gl_ClipVertex`. Legacy `glLight`/`glMaterial` values do not reach `gl_LightSource`/`gl_FrontMaterial`. Draws that do not go through the
@@ -268,6 +273,11 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   `glPushAttrib(GL_ENABLE_BIT | GL_TRANSFORM_BIT)` saves them. Fisk's Superheroes builds the suit in its fabricator and the glitching
   hologram this way; before, the whole model was drawn. Not under an Iris shader pack (no fixed-function programs there) and not for
   1.16.5+ code that calls LWJGL 3's `glClipPlane` itself (a core context has no such call).
+- *Points*: `GL_POINTS` (immediate mode, the Tessellator and display lists; 1.7.10 shim, inherited by 1.12.2 and the older versions) draw
+  as squares `glPointSize` window pixels wide, facing the camera, as GL rasterised them; `glPointSize` is kept as emulated state (reset with
+  the rest) instead of being sent to a core context, which ignores it for the modern shaders. In a screen the square follows the GUI scale
+  (JER's ore distribution graphs plot their curves as `glPointSize(1.3)` points). Not covered: points through a mod's own GLSL program
+  (user-attribute path), round (`GL_POINT_SMOOTH`) points, and 1.16.5+ code calling LWJGL 3 directly.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes stay two-sided). A
   render context starts with culling off, as the emulation always drew both sides; only legacy code that switches it on itself culls.

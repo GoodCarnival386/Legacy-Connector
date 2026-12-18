@@ -409,6 +409,15 @@ public class GL11 extends GL11Guard {
         mcc$multMatrix(new org.joml.Matrix4f().setFrustum((float) left, (float) right, (float) bottom, (float) top, (float) zNear, (float) zFar));
     }
 
+    /**
+     * Kept as emulated state, not sent to GL: the layer draws GL_POINTS as squares this many window pixels wide (core-profile points
+     * have no fixed-function size path the modern shaders use).
+     */
+    public static void glPointSize(float size) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glPointSize", size);
+        RenderContext.setPointSize(size);
+    }
+
     public static void glClipPlane(int plane, java.nio.DoubleBuffer equation) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glClipPlane", plane, equation);
         if (equation == null || equation.remaining() < 4 || plane < 0x3000 || plane > 0x3005) return;
