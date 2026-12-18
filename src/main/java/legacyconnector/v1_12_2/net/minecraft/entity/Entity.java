@@ -1256,7 +1256,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$caps != null) return;
         mcc$caps = new java.util.LinkedHashMap<>();
         var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
-        if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.class)) return;
+        if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.Entity.class)) return;
         if (mcc$entity != null && mcc$entity.level() != null) {
             var actualSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide();
             var reported = mcc$entity instanceof net.minecraft.world.entity.player.Player ? MCC_PLAYER_CAP_SIDE_REPORTED : MCC_CAP_SIDE_REPORTED;
@@ -1272,7 +1272,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
                 : legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.SERVER;
         var previousSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$enterEffectiveSide(side);
         try {
-            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent<>(Entity.class, this);
+            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.Entity(this);
             bus.post(event);
             mcc$caps.putAll(event.getCapabilities());
         } catch (RuntimeException | LinkageError e) {
