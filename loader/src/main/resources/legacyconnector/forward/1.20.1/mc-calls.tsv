@@ -2020,3 +2020,7 @@ net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepi
 # (code told vanilla ingredients apart with getClass() == Ingredient.class); every other object answers its own class (IngredientClasses1201)
 java/lang/Object	getClass	()Ljava/lang/Class;	IngredientClasses1201	classOf	(Ljava/lang/Object;)Ljava/lang/Class;
 net/minecraft/world/item/crafting/Ingredient	getClass	()Ljava/lang/Class;	IngredientClasses1201	classOf	(Ljava/lang/Object;)Ljava/lang/Class;
+# writes of the title panorama and the menu background tile (constants mods' access transformers made writable): MenuBackgrounds1201, drawn by its mixins
+net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
+net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
+net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-

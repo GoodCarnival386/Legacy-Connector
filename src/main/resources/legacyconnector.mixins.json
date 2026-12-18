@@ -348,6 +348,9 @@
   "client": [
     "LocalPlayerCommands1192Mixin",
     "ClientPacketListenerCommands1192Mixin",
+    "PanoramaRenderer1201Mixin",
+    "PanoramaRendererAccessor",
+    "ScreenMenuBackground1201Mixin",
     "ButtonToolTip1192Mixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
