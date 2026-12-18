@@ -144,4 +144,82 @@ class RetypedCapture1201Test {
         assertEquals(Opcodes.CHECKCAST, first.getNext().getNext().getOpcode());
         assertEquals(Opcodes.ASTORE, first.getNext().getNext().getNext().getOpcode());
     }
+
+    private static final String SKULL = "net/minecraft/client/renderer/blockentity/SkullBlockRenderer";
+    private static final String RENDER_TYPE = "net/minecraft/client/renderer/RenderType";
+    private static final String CUTOUT = "(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;";
+    private static final String SKULL_TYPE = "Lnet/minecraft/world/level/block/SkullBlock$Type;";
+    private static final String OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+
+    @Test
+    void aWrapOperationHandlerGetsAReadProfileCaptureBack() {
+        // 1.20.1: getRenderType(SkullBlock.Type, GameProfile); 1.21.1: getRenderType(SkullBlock.Type, ResolvableProfile). The handler wraps the
+        // entityCutoutNoCull call inside it and captures both target parameters (Amendments' dragon head eyes)
+        String newTarget = "(" + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return SKULL.equals(owner) || RENDER_TYPE.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (SKULL.equals(owner)) return "getRenderType".equals(name) ? new Lookup(List.of(newTarget), List.of(newTarget), true) : new Lookup(List.of(), List.of(), true);
+                if (RENDER_TYPE.equals(owner)) return "entityCutoutNoCull".equals(name) ? new Lookup(List.of(CUTOUT), List.of(CUTOUT), true) : new Lookup(List.of(), List.of(), true);
+                return null;
+            }
+            public Boolean isStatic(String owner, String name, String d) { return RENDER_TYPE.equals(owner) || SKULL.equals(owner) ? Boolean.TRUE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = skullHandler();
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(SKULL), idx, java.util.Map.of(), counts));
+        assertEquals("(Lnet/minecraft/resources/ResourceLocation;" + OPERATION + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;)"
+                + "Lnet/minecraft/client/renderer/RenderType;", h.desc);
+        var first = h.instructions.getFirst();
+        assertEquals(3, ((VarInsnNode) first).var);
+        assertEquals("gameProfile", ((org.objectweb.asm.tree.MethodInsnNode) first.getNext()).name);
+        assertEquals(Opcodes.ASTORE, first.getNext().getNext().getNext().getOpcode());
+        assertTrue(counts.notes.stream().anyMatch(n -> n.contains("converted back")), counts.notes.toString());
+    }
+
+    @Test
+    void theLayersOwnOverloadIsNotTheTargetAndTheSelectorIsPinned() {
+        // the real index also lists getRenderType(Type, GameProfile), put back by the layer for 1.16.5 mods (E row of mixin-targets.tsv)
+        String newTarget = "(" + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        String emulated = "(" + SKULL_TYPE + "Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        assertTrue(TargetRemap.emulated(SKULL, "getRenderType").contains(emulated), "the E row this test relies on");
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return SKULL.equals(owner) || RENDER_TYPE.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (SKULL.equals(owner)) return "getRenderType".equals(name) ? new Lookup(List.of(newTarget, emulated), List.of(newTarget, emulated), true) : new Lookup(List.of(), List.of(), true);
+                if (RENDER_TYPE.equals(owner)) return "entityCutoutNoCull".equals(name) ? new Lookup(List.of(CUTOUT), List.of(CUTOUT), true) : new Lookup(List.of(), List.of(), true);
+                return null;
+            }
+            public Boolean isStatic(String owner, String name, String d) { return RENDER_TYPE.equals(owner) || SKULL.equals(owner) ? Boolean.TRUE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = skullHandler();
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(SKULL), idx, java.util.Map.of(), counts));
+        assertEquals("getRenderType" + newTarget, ((List<?>) h.visibleAnnotations.get(0).values.get(1)).get(0), "only the 1.21.1 method is wrapped");
+        assertTrue(h.desc.contains("ResolvableProfile"), h.desc);
+    }
+
+    private static MethodNode skullHandler() {
+        String old = "(Lnet/minecraft/resources/ResourceLocation;" + OPERATION + SKULL_TYPE + "Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "overrideRenderType", old, null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + RENDER_TYPE + ";entityCutoutNoCull" + CUTOUT));
+        AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getRenderType")), "at", new ArrayList<>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 3));
+        h.instructions.add(new InsnNode(Opcodes.POP));
+        h.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        h.instructions.add(new InsnNode(Opcodes.ARETURN));
+        h.maxLocals = 4;
+        // the profile parameter is @Nullable (a plain annotation: it does not change what the parameter receives, unlike @Local)
+        @SuppressWarnings("unchecked")
+        List<AnnotationNode>[] params = new List[4];
+        params[3] = new ArrayList<>(List.of(new AnnotationNode("Lorg/jetbrains/annotations/Nullable;")));
+        h.invisibleParameterAnnotations = params;
+        h.invisibleAnnotableParameterCount = 4;
+        return h;
+    }
 }
