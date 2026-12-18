@@ -114,3 +114,21 @@ Not verified in a client yet: every row. Rows 1-2 are confirmed from resources/b
   (Complementary/BSL: download needs the user's OK). Tooling: `perfmods_filter.py` now drops Colorwheel without Flywheel (its hooks
   broke every shaderpack load). Seen, not this lane: with the perf mods a cross-dimension `/tp` threw
   `ConcurrentModificationException: Async entity unload` (C2ME threading fix in `ChunkMap.removeEntity`).
+- **Iris with real packs** (Complementary Reimagined r5.10.1, BSL v10.1.9, downloaded for tests only, kept outside the repo): Iris
+  skipped every shader it did not make while a pack was on, so `LegacyProgramShader` draws (Botania pylon glow, pool mana) vanished;
+  `LegacyProgramShader.iris$shouldSkipThis` now answers "skip" only in the shadow pass (77eef6821). Botania glow/mana, GL_POINTS and
+  the `sunscorned` chain draw under both packs. The Betweenlands starfield stays dark under packs that draw their own sky (limit, in
+  the wiki). The C2ME "Async entity unload" CME was a test-script artefact (a render-thread `performPrefixedCommand` across
+  dimensions); player commands and `server.execute` never hit it (wiki Development).
+- **1.16.5 raw GL20/ARB programs** (dc1aeda4d): `RawPrograms1165` gives each real program a virtual twin (sources translated,
+  uniforms mirrored through per-program handles), so buffer-path draws use the mod's program; raw `glDrawArrays/Elements` keep the
+  real program. Checked with a scripted GLSL 120 program (twin drew, uniform applied) and Botania 1.16.5's 10 programs; no other
+  1.16.5 test mod creates raw programs at startup.
+- **1.12.2 VFX mods** (hidden clients, with/without perf mods): Embers Rekindled's glow particles were drawn 64 blocks under the
+  ground: the #295 shift of `RenderWorldLastEvent` applied to every mod with a shifted deep-layer generator; now only CustomOreGen
+  (`compat/mods/customoregen`, be30672e1); checked with perf mods, under BSL and without perf mods. MistyWorld: the dimension's fog
+  draws. PortalGun 7.1: portals place and draw their frame, the inside shows a flat texture instead of the view through the pair
+  (the mod renders the world again from the other portal through iChunUtil's world-portal renderer: a recursive world render, not
+  done). Blood Magic 1.12.2 ships `beam.frag` but no class calls its `ShaderHelper`: nothing to check. JER: its JEI plugin fails
+  (`GameData.getWrapper` not implemented, `VillagersHelper.initRegistry` NPE; reported to the coordinator as a non-shader gap), so
+  its world-gen graph (GL_POINTS) is still unchecked.
