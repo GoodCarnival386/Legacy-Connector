@@ -60,6 +60,11 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | `Options` fields (`graphicsMode`, `guiScale`, `renderDistance`, `fov`, ...) | 1.19 made them `OptionInstance`s: reads and writes go through the 1.16.5 helpers (`Options1165`; 1.18 kept 1.16's field types), `simulationDistance` and `setSoundCategoryVolume` through `v1_18_2/client/Options1182` |
 | API that lasted from 1.16 to 1.18 (`LootTable.getRandomItems(LootContext)`, sound instances without a `RandomSource`, `Style.setUnderlined`, `LocalPlayer.chat`, `handlePerspective`, ...) | the stage A1 rows of 1.16.5 (`forward/1.16.5/mc-calls.tsv`, `mc-bridges.tsv`), which 1.17.1 and 1.18.2 jars do not pass, are repeated in stage B for the calls a 1.18.2 jar left unresolved |
 | `ItemUsedOnBlockTrigger` | renamed `ItemInteractWithBlockTrigger` (1.19), which stage C maps onto `ItemUsedOnLocationTrigger` |
+| `FriendlyByteBuf.writeCollection`/`readList`/`readCollection`/`writeMap`/`readMap`/`writeOptional`/`readOptional` with `BiConsumer`/`Function` element codecs | same wire format; the mod's lambdas are adapted to 1.21.1's codec interfaces (`v1_18_2/migrate/Buffers1182`) |
+| A mod's `Level` subclass (`Level.<init>` without `maxChainedNeighborUpdates`) | the game's default is passed; stage C adds the registries |
+| Short `gameEvent` overloads (`Level.gameEvent(event, pos)`, `(source, event, target)`, `Entity.gameEvent(event, pos)`, ...) | the full form they called (`GameEvents1182`) |
+| `GameEvent` constants 1.19 renamed (`FISHING_ROD_CAST`/`REEL_IN`, `ELYTRA_FREE_FALL`, `PISTON_EXTEND`/`CONTRACT`, `RING_BELL`, `ENTITY_KILLED`, `DRINKING_FINISH`, `BLOCK_PRESS`/`UNPRESS`/`SWITCH`/`UNSWITCH`, `DISPENSE_FAIL`, `MOB_INTERACT`) | the event 1.21.1's vanilla code emits at the same place (`ITEM_INTERACT_START`/`FINISH`, `ELYTRA_GLIDE`, `BLOCK_ACTIVATE`/`DEACTIVATE`, `BLOCK_CHANGE`, `ENTITY_DIE`, `DRINK`, `ENTITY_INTERACT`), checked against the 1.21.1 classes |
+| `AnvilRepairEvent.getItemResult`/`getItemInput`/`getIngredientInput`, `BlockEntity.getTileData`, `Entity.eyeBlockPosition`, `ColumnPos(BlockPos)`, `ICondition.IContext.getTag` | the 1.19+ names (`getOutput`/`getLeft`/`getRight`, `getPersistentData`), the floored eye block, `ColumnPos(x, z)`, the context's holders as a 1.18 `Tag` |
 
 ## Link numbers (ATM 7: 338 jars, offline survey `gap1182`)
 
@@ -74,6 +79,7 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | 2026-12-18, batches 4 to 6 and later work merged, before the peer fix | 100 (30.8%) of 325 jars with code | |
 | 2026-12-18, peer fix (a class renamed onto `java/lang/Object` made a self-looping peer) | 145 (44.6%) | |
 | 2026-12-18, stage A1 rows in stage B, `Options` fields | 165 (50.8%) | |
+| 2026-12-18, buffer codecs, `Level` subclasses, game events, small 1.19 renames | 175 (53.8%) | |
 
 The most frequent symbols still unresolved (jars): the Forge 40 model loader API (`ModelLoaderRegistry`, `IModelLoader`, `IModelGeometry`,
 `IModelConfiguration`; 35 to 38), 1.18.2 structures (`StructureFeature`, `ConfiguredStructureFeature`, `CONFIGURED_STRUCTURE_FEATURE_REGISTRY`; 20 to 28),

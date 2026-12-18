@@ -122,7 +122,7 @@ Cause of many of these: 78 of the unresolved symbols (287 jar x symbol) already 
 `mc-bridges.tsv`): API that lasted from 1.16 to 1.18 and changed in 1.19 or later, which only 1.16.5 jars pass. Those rows (helpers of
 `v1_16_5`, host types only) are now in stage B too, with the `Options` field rows: **165 link (50.8%)**, all 78 resolved. Next: the Forge 40
 client model API (item 3), `Level.<init>`, `GameEvent`, `IClientItemExtensions.getItemStackRenderer`, `FriendlyByteBuf.writeCollection/readList`.
-`ItemUsedOnBlockTrigger` got a stage B rename (not measured yet). Follow-up for the 1.19.2 lane: rows such as `getRandomItems(LootContext)` are
+`ItemUsedOnBlockTrigger` got a stage B rename. Second round (buffer codecs, `Level` subclasses, `gameEvent` overloads and the renamed `GameEvent` constants checked against the 1.21.1 classes, `AnvilRepairEvent`, `getTileData`, `eyeBlockPosition`, `ColumnPos`, `IContext.getTag`): **175 link (53.8%)**. Left at the top: the Forge 40 client model API, `TerrainShaper` and the 1.18 noise classes (worldgen), `TagAppender.add(Object)`, `VillagerProfession.getJobPoiType`, `RecipeType.tryMatch`. Follow-up for the 1.19.2 lane: rows such as `getRandomItems(LootContext)` are
 1.19.2 API too and may be missing from stage C.
 
 ## Regression suites run on this branch (2026-12-18, `tools/dev/verify.sh`, one server at a time)
@@ -133,8 +133,8 @@ client model API (item 3), `Level.<init>`, `GameEvent`, `IClientItemExtensions.g
 | botania1122 | FAIL vs baseline | 713 items / 19 entities / 235 blocks against 751 / 23 / 236 of 2026-11-24; two other worktrees without this branch measured the same 713 / 19 / 235 today: baseline drift, not this branch |
 | mc125 | same counts as baseline | content 7 items, 15 entities, 15 alive |
 | fam147bc | PASS | |
-| fam164ae | FAIL vs baseline, **pre-existing** | Applied Energistics rv12 (`appeng-rv12-a-mc162.zip`, the only rv12 build; CurseForge lists rv13/rv14 only): `load()` runs (init phase 109 ms, no error) yet the statics it sets (`appeng.api.Blocks.blkQuartzGlass`, `AEGenericTick_server`) are null in postInit (NPE in `AERecipes.AddQuartzTools`). Identical numbers at the branch point a1732e260: not this branch. Cause open. |
-| fam152bc | FAIL vs baseline, **pre-existing** | BuildCraft 1.5.2 3.7.3 (fetched with `tools/compat/fetch_curseforge.py`): BuildCraft Energy stops in preInit on a numeric id clash (`BuildCraftEnergy.preInit:119`). Identical at a1732e260. |
+| fam164ae | PASS (was FAIL, pre-existing) | Applied Energistics rv12: `ClientOnlyMethodGuard` ended its `load()` at `RenderingRegistry.registerBlockHandler` on a dedicated server (the registry is server-shipped in Forge); fixed in 7dbb9e46d. |
+| fam152bc | PASS (was FAIL, pre-existing) | BuildCraft 1.5.2: its oil biomes check `biomeList[160/161]`, which 1.7.10's mutated biomes fill; 1.6.4-era mods now see 1.6.4's biome list and such a biome takes a free id (7dbb9e46d). |
 | mekanism1122 | PASS | Mekanism 9.8.3 (fetched) |
 | smoke-small1122 | NEW (no baseline) | 0 failed, 916/916 placed, 18 entities ok |
 | mc172 | SKIP | AltimitmineMod: no longer on Modrinth or CurseForge |
