@@ -21,6 +21,21 @@ public class ShapedOreRecipe extends ShapedRecipes {
     protected boolean mirrored = true;
     protected ResourceLocation group;
 
+    /** 1.11.2 (no recipe groups): the same recipe without a group, as 1.12's constructors make it for a null group. */
+    public ShapedOreRecipe(Block result, Object... recipe) {
+        this((ResourceLocation) null, new ItemStack(result), recipe);
+    }
+
+    /** 1.11.2, see above. */
+    public ShapedOreRecipe(Item result, Object... recipe) {
+        this((ResourceLocation) null, new ItemStack(result), recipe);
+    }
+
+    /** 1.11.2, see above. */
+    public ShapedOreRecipe(ItemStack result, Object... recipe) {
+        this((ResourceLocation) null, result, recipe);
+    }
+
     public ShapedOreRecipe(ResourceLocation group, Block result, Object... recipe) {
         this(group, new ItemStack(result), recipe);
     }
