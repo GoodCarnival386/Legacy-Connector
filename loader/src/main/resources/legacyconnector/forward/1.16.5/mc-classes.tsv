@@ -123,3 +123,7 @@ net/minecraft/world/level/newbiome/layer/AddEdgeLayer$CoolWarm	org/kylepitcock/l
 net/minecraft/world/level/newbiome/layer/AddEdgeLayer$HeatIce	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/AddEdgeLayer$HeatIce	hand
 net/minecraft/world/level/newbiome/layer/AddEdgeLayer$IntroduceSpecial	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/AddEdgeLayer$IntroduceSpecial	hand
 net/minecraft/world/level/newbiome/layer/Layers$Category	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/Layers$Category	hand
+# rendering round 6 (session mc1165-render, 2026-12-18): 1.16 model and layer classes 1.17 removed, as stand-ins over their 1.21.1 successors
+net/minecraft/client/model/HumanoidHeadModel	org/kylepitcock/legacyconnector/v1_16_5/client/HumanoidHeadModel1165	hand
+net/minecraft/client/model/ColorableListModel	org/kylepitcock/legacyconnector/v1_16_5/client/ColorableListModel1165	hand
+net/minecraft/client/renderer/entity/layers/StrayClothingLayer	org/kylepitcock/legacyconnector/v1_16_5/client/StrayClothingLayer1165	hand

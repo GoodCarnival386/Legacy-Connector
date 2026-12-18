@@ -135,3 +135,6 @@ org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/traits/CastleTransformer	
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/traits/BishopTransformer	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/traits/C0Transformer	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/traits/C1Transformer	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/HumanoidHeadModel1165	net/minecraft/client/model/SkullModel
+org/kylepitcock/legacyconnector/v1_16_5/client/ColorableListModel1165	net/minecraft/client/model/ListModel
+org/kylepitcock/legacyconnector/v1_16_5/client/StrayClothingLayer1165	net/minecraft/client/renderer/entity/layers/SkeletonClothingLayer
