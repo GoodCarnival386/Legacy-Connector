@@ -77,4 +77,71 @@ public final class LevelRender1165 {
         return true;
     }
 
+    // ---- the game renderer's frame members
+
+    /** 1.16 {@code GameRenderer.getProjectionMatrix(camera, partialTicks, useFovSetting)}: the perspective of the field of view 1.21.1 asks first. */
+    public static org.joml.Matrix4f getProjectionMatrix(GameRenderer renderer, Camera camera, float partialTicks, boolean useFovSetting) {
+        return renderer.getProjectionMatrix(renderer.getFov(camera, partialTicks, useFovSetting));
+    }
+
+    /**
+     * 1.16 {@code GameRenderer.render(partialTicks, nanoTime, renderLevel)}: a frame drawn with that partial tick (the nano time bounded 1.16's chunk
+     * updates; 1.21.1's frame has no such argument).
+     */
+    public static void render(GameRenderer renderer, float partialTicks, long nanoTime, boolean renderLevel) {
+        renderer.render(deltaTracker(partialTicks), renderLevel);
+    }
+
+    /** 1.16 {@code GameRenderer.renderLevel(partialTicks, finishTimeNano, matrixStack)}: 1.21.1 builds the level's pose itself (1.16 passed a fresh one). */
+    public static void renderLevel(GameRenderer renderer, float partialTicks, long finishTimeNano, PoseStack pose) {
+        renderer.renderLevel(deltaTracker(partialTicks));
+    }
+
+    /** The game's own frame timer, answering the given partial tick (what 1.16 handed through the frame as a float). */
+    static net.minecraft.client.DeltaTracker deltaTracker(float partialTicks) {
+        net.minecraft.client.DeltaTracker game = Minecraft.getInstance().getTimer();
+        return new net.minecraft.client.DeltaTracker() {
+            @Override
+            public float getGameTimeDeltaTicks() {
+                return game.getGameTimeDeltaTicks();
+            }
+
+            @Override
+            public float getGameTimeDeltaPartialTick(boolean runsNormally) {
+                return partialTicks;
+            }
+
+            @Override
+            public float getRealtimeDeltaTicks() {
+                return game.getRealtimeDeltaTicks();
+            }
+        };
+    }
+
+    /**
+     * 1.16 {@code WorldRenderer.renderSky(matrixStack, partialTicks)}: the sky with the stack's pose as the view, the current projection and the main
+     * camera, fogged as the game's own level pass sets it up.
+     */
+    public static void renderSky(LevelRenderer renderer, PoseStack pose, float partialTicks) {
+        Minecraft mc = Minecraft.getInstance();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        Vec3 at = camera.getPosition();
+        boolean foggy = mc.level != null && (mc.level.effects().isFoggyAt(net.minecraft.util.Mth.floor(at.x), net.minecraft.util.Mth.floor(at.y))
+                || mc.gui.getBossOverlay().shouldCreateWorldFog());
+        float distance = mc.gameRenderer.getRenderDistance();
+        renderer.renderSky(pose.last().pose(), com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix(), partialTicks, camera, foggy,
+                () -> net.minecraft.client.renderer.FogRenderer.setupFog(camera, net.minecraft.client.renderer.FogRenderer.FogMode.FOG_SKY, distance, foggy,
+                        partialTicks));
+    }
+
+    /** The entity render dispatcher 1.17 gave the level renderer's constructor (the game's). */
+    public static net.minecraft.client.renderer.entity.EntityRenderDispatcher entityRenderDispatcher() {
+        return Minecraft.getInstance().getEntityRenderDispatcher();
+    }
+
+    /** The block entity render dispatcher 1.17 gave the level renderer's constructor (the game's). */
+    public static net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher blockEntityRenderDispatcher() {
+        return Minecraft.getInstance().getBlockEntityRenderDispatcher();
+    }
+
 }
