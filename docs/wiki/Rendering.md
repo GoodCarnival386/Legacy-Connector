@@ -371,6 +371,12 @@ render (from the sky stage to the end of `RenderWorldLastEvent`) the local playe
 (`EntityPlayerSP.mcc$pinEye`, set in `RenderEvents1710`), the same value for every legacy renderer; outside it, and before every client tick,
 they are 1.62 again for game logic.
 
+1.12.2 `RenderWorldLastEvent` handlers draw from the view entity's interpolated feet, at world height. A mod that draws positions its
+own shifted deep-layer generator recorded (legacy y, floor at 0) would need its drawing moved down by the dimension floor, but the
+layer cannot tell those positions from world ones, so it moves none (`RenderShift1122.shiftsWorldLast`; a compatibility patch may name
+a mod: CustomOreGen's debug wireframes, #295, sit 64 blocks above their veins without one). Until 2026-12 every mod with a shifted
+generator was moved, which hid the world-last effects of ore-adding mods 64 blocks under the ground (Embers' glow particles).
+
 ## Legacy HUD overlays: automatic layout and the editor
 
 Old mods drew their meters and readouts where the 1.7.10 or 1.12.2 HUD was empty, usually the top left corner, so a pack of them drew on
