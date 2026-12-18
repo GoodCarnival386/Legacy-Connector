@@ -170,6 +170,20 @@ public final class LegacyJarTransformer {
         return this;
     }
 
+    /** For which translations the user's jar serves the unchanged files (class-only cache, {@link org.kylepitcock.legacyconnector.loader.OverlayJars}); null writes whole jars. */
+    private java.util.function.BiPredicate<LegacyJar, Path> overlays;
+
+    /** Writes class-only translations for the jars and outputs {@code which} accepts (the game launch; offline tools keep whole jars). */
+    public LegacyJarTransformer overlays(java.util.function.BiPredicate<LegacyJar, Path> which) {
+        this.overlays = which;
+        return this;
+    }
+
+    /** The user's jar that serves the unchanged files of {@code output}, or null to write it whole. */
+    Path overlayOriginal(LegacyJar jar, Path output) {
+        return overlays != null && overlays.test(jar, output) ? jar.existing() : null;
+    }
+
     private LegacyAccessTransformers accessTransformers;
 
     /** The set's legacy access transformers (FMLAT), applied to every jar's classes before the coremods, as FML did. */
@@ -665,7 +679,7 @@ public final class LegacyJarTransformer {
 
     /** @param peers classes of the other legacy jars of the same version (see {@link #scan}), by name */
     public Result transform(LegacyJar jar, Path output, Map<String, ClassInfo> peers) throws IOException {
-        if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).transform(jar, output, peers);
+        if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).overlayOriginal(overlayOriginal(jar, output)).transform(jar, output, peers);
         Result result = new Result();
         LegacyVersion version = jar.version;
         LegacyRemapper remapper = remapperFor(version, jar.sourceVersion, result.demand);
@@ -1028,7 +1042,7 @@ public final class LegacyJarTransformer {
         org.kylepitcock.legacyconnector.loader.Provenance.addManifest(outManifest.getMainAttributes(), jar, originalSha);
         outResources.put(org.kylepitcock.legacyconnector.loader.Provenance.RESOURCE,
                 org.kylepitcock.legacyconnector.loader.Provenance.json(jar, originalSha, TRANSFORMER_VERSION));
-        write(output, outManifest, outClasses, outResources);
+        write(output, outManifest, outClasses, outResources, overlayOriginal(jar, output));
         return result;
     }
 
@@ -1197,11 +1211,21 @@ public final class LegacyJarTransformer {
     }
 
     static void write(Path output, Manifest manifest, Map<String, byte[]> classes, Map<String, byte[]> resources) throws IOException {
+        write(output, manifest, classes, resources, null);
+    }
+
+    /**
+     * {@code original}: the user's jar, which then serves the resources it holds unchanged ({@link org.kylepitcock.legacyconnector.loader.OverlayJars}):
+     * they are left out of {@code output} and listed in its index; null writes every entry.
+     */
+    static void write(Path output, Manifest manifest, Map<String, byte[]> classes, Map<String, byte[]> resources, Path original) throws IOException {
         // Mixin generates org.spongepowered.asm.synthetic.* itself (module mixin_synthetic); a mod jar that ships a stray Dummy there (Blueprint)
         // exports the same package from a second module and the module layer fails to resolve with any other mod that has synthetic classes.
         classes = withoutMixinSynthetic(classes);
         resources = withoutMixinSynthetic(resources);
         Files.createDirectories(output.getParent());
+        Map<String, Long> served = original == null ? Map.of()
+                : org.kylepitcock.legacyconnector.loader.OverlayJars.servedByOriginal(original, classes, resources);
         Path tmp = output.resolveSibling(output.getFileName() + ".tmp");
         try (OutputStream os = Files.newOutputStream(tmp); JarOutputStream jos = new JarOutputStream(os, manifest)) {
             // directory entries too: a mod that mounts a folder of its own jar (ComputerCraft's ROM) looks it up with ZipFile.getEntry("lua/rom")
@@ -1215,8 +1239,9 @@ public final class LegacyJarTransformer {
                 jos.putNextEntry(entry);
                 jos.closeEntry();
             }
-            for (var e : resources.entrySet()) put(jos, e.getKey(), e.getValue());
+            for (var e : resources.entrySet()) if (!served.containsKey(e.getKey())) put(jos, e.getKey(), e.getValue());
             for (var e : classes.entrySet()) put(jos, e.getKey(), e.getValue());
+            if (!served.isEmpty()) put(jos, org.kylepitcock.legacyconnector.loader.OverlayJars.INDEX, org.kylepitcock.legacyconnector.loader.OverlayJars.index(served, resources));
         }
         moveIntoPlace(tmp, output);
     }

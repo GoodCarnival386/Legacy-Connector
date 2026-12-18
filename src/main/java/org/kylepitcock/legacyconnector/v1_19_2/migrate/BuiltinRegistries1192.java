@@ -312,7 +312,7 @@ public final class BuiltinRegistries1192 {
     }
 
     /** The registry access of the world being played (the server's; on a client without a server, the connection's), or null. */
-    static RegistryAccess worldAccess() {
+    public static RegistryAccess worldAccess() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess();
         if (net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
