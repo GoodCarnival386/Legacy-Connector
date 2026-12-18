@@ -24,6 +24,25 @@ if (!gradle.startParameter.projectProperties.containsKey('mod_version')) {
             .withZone(ZoneOffset.UTC).format(Instant.now())
     version = "${mod_version}-snapshot.${timestamp}"
 }
+// Every local build names its archives with a new snapshot timestamp, so build/libs, build/dist, loader/build/libs... would keep one ~11 MB jar per
+// build (hundreds per worktree). After an archive task writes a snapshot archive it deletes the older snapshots of the same archive (same base name,
+// classifier and extension, another timestamp) beside it; the newest stays. Release and nightly builds (-Pmod_version) have no timestamp and keep all.
+allprojects {
+    tasks.withType(AbstractArchiveTask).configureEach { archive ->
+        archive.doLast {
+            File written = archive.archiveFile.get().asFile
+            def stamp = ~/-snapshot\.\d{8}T\d{6}Z/
+            if (!(written.name =~ stamp).find()) return
+            def parts = written.name.split(stamp.pattern(), 2)
+            def same = ~(java.util.regex.Pattern.quote(parts[0]) + stamp.pattern() + java.util.regex.Pattern.quote(parts[1]))
+            int pruned = 0
+            written.parentFile.listFiles()?.each { f ->
+                if (f.isFile() && f.name != written.name && f.name ==~ same && f.delete()) pruned++
+            }
+            if (pruned > 0) logger.lifecycle("${archive.path}: deleted ${pruned} older snapshot archive(s) beside ${written.name}")
+        }
+    }
+}
 group = mod_group_id
 evaluationDependsOn(':loader')
 
