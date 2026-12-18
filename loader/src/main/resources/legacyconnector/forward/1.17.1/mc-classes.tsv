@@ -81,3 +81,22 @@ net/minecraft/world/level/levelgen/feature/configurations/NoiseDependantDecorato
 net/minecraft/world/level/levelgen/placement/NoiseCountFactorDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/NoiseCountFactorDecoratorConfiguration1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/DecoratedFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	hand
 net/minecraft/world/level/levelgen/feature/DefaultFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/DefaultFlowerFeature1171	hand
+# round 10 worldgen: 1.16/1.17 vanilla structure feature classes and their starts (VanillaStructureFeature1171 views/subclasses; JigsawFeature1171)
+net/minecraft/world/level/levelgen/feature/JigsawFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JigsawFeature1171	hand
+net/minecraft/world/level/levelgen/feature/JigsawFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JigsawFeature1171$FeatureStart	hand
+net/minecraft/world/level/levelgen/feature/OceanMonumentFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/OceanMonumentFeature1171	hand
+net/minecraft/world/level/levelgen/feature/OceanMonumentFeature$OceanMonumentStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/OceanMonumentFeature1171$OceanMonumentStart	hand
+net/minecraft/world/level/levelgen/feature/SwamplandHutFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171	hand
+net/minecraft/world/level/levelgen/feature/SwamplandHutFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171$FeatureStart	hand
+net/minecraft/world/level/levelgen/feature/WoodlandMansionFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/WoodlandMansionFeature1171	hand
+net/minecraft/world/level/levelgen/feature/WoodlandMansionFeature$WoodlandMansionStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/WoodlandMansionFeature1171$WoodlandMansionStart	hand
+net/minecraft/world/level/levelgen/feature/NetherFortressFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/NetherFortressFeature1171	hand
+net/minecraft/world/level/levelgen/feature/NetherFortressFeature$NetherBridgeStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/NetherFortressFeature1171$NetherBridgeStart	hand
+net/minecraft/world/level/levelgen/feature/StrongholdFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdFeature1171	hand
+net/minecraft/world/level/levelgen/feature/StrongholdFeature$StrongholdStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdFeature1171$StrongholdStart	hand
+net/minecraft/world/level/levelgen/feature/DesertPyramidFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/DesertPyramidFeature1171	hand
+net/minecraft/world/level/levelgen/feature/DesertPyramidFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/DesertPyramidFeature1171$FeatureStart	hand
+net/minecraft/world/level/levelgen/feature/JunglePyramidFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JunglePyramidFeature1171	hand
+net/minecraft/world/level/levelgen/feature/JunglePyramidFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JunglePyramidFeature1171$FeatureStart	hand
+net/minecraft/world/level/levelgen/feature/EndCityFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/EndCityFeature1171	hand
+net/minecraft/world/level/levelgen/feature/EndCityFeature$EndCityStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/EndCityFeature1171$EndCityStart	hand

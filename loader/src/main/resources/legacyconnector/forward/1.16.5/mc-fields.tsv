@@ -161,3 +161,5 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_END	Lnet/minecraft/wor
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 # 1.16's NoiseGeneratorSettings.BUILTIN_OVERWORLD: the game's overworld settings
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	BUILTIN_OVERWORLD	Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165.builtinOverworld
+# round 10 worldgen: 1.16's Structure.SWAMP_HUT was typed as the hut's feature class (VanillaStructures1165.swampHut casts the layer's constant)
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171	SWAMP_HUT	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171;	-	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165.swampHut
