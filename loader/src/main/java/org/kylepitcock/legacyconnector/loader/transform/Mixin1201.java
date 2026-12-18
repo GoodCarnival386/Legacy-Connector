@@ -277,6 +277,7 @@ final class Mixin1201 {
             // config cannot be loaded at all (Mixin: "is in a defined mixin package ... and cannot be referenced directly"), and a cast to the accessor
             // (Botania's ((RecipeManagerAccessor) manager)) loads it, which stopped the game; with the interface mixed in the cast holds and only a call fails.
         }
+        st.shadowsRetargeted += renameShadowMembers(node, targets, t);
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         wrapShadowMapViews(node, targets, h, st.repair.notes);
@@ -2212,6 +2213,61 @@ final class Mixin1201 {
     static boolean enchantmentStandIn(String target) {
         String simple = target.substring(target.lastIndexOf('/') + 1);
         return simple.startsWith("Legacy") && simple.endsWith("Enchantment") && simple.indexOf('$') < 0;
+    }
+
+    /**
+     * A {@code @Shadow} of a target member that 1.21.1 renamed (mc-members.tsv: {@code MapItemSavedData.x} is {@code centerX}): the class remapper renames
+     * references by their owner, and a shadow's owner is the mixin, so the declaration and the mixin's own references keep the 1.20.1 name and the shadow
+     * would be missing. They follow the rename of the target's member. Returns the number renamed.
+     */
+    static int renameShadowMembers(ClassNode node, List<String> targets, Mc1201Tables t) {
+        if (t == null || targets.isEmpty()) return 0;
+        Map<String, String> fields = new java.util.HashMap<>();   // old name + desc -> new name
+        Map<String, String> methods = new java.util.HashMap<>();
+        for (org.objectweb.asm.tree.FieldNode f : node.fields) {
+            if (!hasAnnotation(f.visibleAnnotations, f.invisibleAnnotations, SHADOW_DESC) || f.name.indexOf('$') >= 0) continue;
+            for (String target : targets) {
+                String r = t.renamedMember(target, f.name, ":" + f.desc);
+                if (!r.equals(f.name)) {
+                    fields.put(f.name + ":" + f.desc, r);
+                    f.name = r;
+                    break;
+                }
+            }
+        }
+        for (MethodNode m : node.methods) {
+            if (!hasAnnotation(m.visibleAnnotations, m.invisibleAnnotations, SHADOW_DESC) || m.name.indexOf('$') >= 0 || m.name.startsWith("<")) continue;
+            for (String target : targets) {
+                String r = t.renamedMember(target, m.name, m.desc);
+                if (!r.equals(m.name)) {
+                    methods.put(m.name + m.desc, r);
+                    m.name = r;
+                    break;
+                }
+            }
+        }
+        if (fields.isEmpty() && methods.isEmpty()) return 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.owner.equals(node.name)) {
+                    String r = fields.get(fi.name + ":" + fi.desc);
+                    if (r != null) fi.name = r;
+                } else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name)) {
+                    String r = methods.get(mi.name + mi.desc);
+                    if (r != null) mi.name = r;
+                }
+            }
+        }
+        return fields.size() + methods.size();
+    }
+
+    private static final String SHADOW_DESC = "Lorg/spongepowered/asm/mixin/Shadow;";
+
+    private static boolean hasAnnotation(List<AnnotationNode> visible, List<AnnotationNode> invisible, String desc) {
+        if (visible != null) for (AnnotationNode a : visible) if (a.desc.equals(desc)) return true;
+        if (invisible != null) for (AnnotationNode a : invisible) if (a.desc.equals(desc)) return true;
+        return false;
     }
 
     static boolean isMissing(String target, Mc1201Hierarchy h) {

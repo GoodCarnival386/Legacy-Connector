@@ -27,6 +27,7 @@ final class Forge1201Client {
     }
 
     static void init(IEventBus modBus) {
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMapDecorationRenderers::register);
         boolean flightDiagnosticsEnabled = PalladiumFlightDebugCompat.isEnabled();
         if (flightDiagnosticsEnabled) {
             // This observer is owned by Legacy Connector, not by PalladiumCore's translated nested jar.
