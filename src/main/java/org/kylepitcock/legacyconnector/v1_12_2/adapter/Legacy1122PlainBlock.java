@@ -76,6 +76,12 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
+    public net.minecraft.network.chat.MutableComponent getName() {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getName() : c.getName();
+    }
+
+    @Override
     public boolean addLandingEffects(BlockState state, ServerLevel level, BlockPos pos, BlockState entityState, LivingEntity entity, int particles) {
         Legacy1122BlockCore c = core;
         return c == null ? super.addLandingEffects(state, level, pos, entityState, entity, particles) : c.addLandingEffects(state, level, pos, entityState, entity, particles);
@@ -356,6 +362,18 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
+    public BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.rotate(state, rotation) : c.rotate(state, rotation);
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.mirror(state, mirror) : c.mirror(state, mirror);
+    }
+
+    @Override
     public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
         Legacy1122BlockCore c = core;
         return c == null ? super.rotate(state, level, pos, rotation) : c.rotate(state, level, pos, rotation);
@@ -492,6 +510,11 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public String mcc$super$getDescriptionId() {
         return super.getDescriptionId();
+    }
+
+    @Override
+    public net.minecraft.network.chat.MutableComponent mcc$super$getName() {
+        return super.getName();
     }
 
     @Override
@@ -692,6 +715,16 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public boolean mcc$super$canConnectRedstone(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.core.Direction direction) {
         return super.canConnectRedstone(state, level, pos, direction);
+    }
+
+    @Override
+    public BlockState mcc$super$rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return super.rotate(state, rotation);
+    }
+
+    @Override
+    public BlockState mcc$super$mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return super.mirror(state, mirror);
     }
 
     @Override
