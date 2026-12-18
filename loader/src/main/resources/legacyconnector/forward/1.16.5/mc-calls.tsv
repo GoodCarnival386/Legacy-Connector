@@ -474,6 +474,7 @@ net/neoforged/neoforge/client/event/sound/PlaySoundEvent	getSound	()Lnet/minecra
 net/neoforged/neoforge/client/event/sound/PlaySoundEvent	getResultSound	()Lnet/minecraft/client/resources/sounds/SoundInstance;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	resultSound	-
 net/neoforged/neoforge/client/event/sound/PlaySoundEvent	setResultSound	(Lnet/minecraft/client/resources/sounds/SoundInstance;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	setResultSound	-
 net/neoforged/neoforge/client/event/ClientChatReceivedEvent	getSenderUUID	()Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	chatSender	-
+net/neoforged/neoforge/client/event/ClientChatReceivedEvent	getType	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	chatType	-
 net/neoforged/neoforge/client/event/ClientPlayerNetworkEvent	getNetworkManager	()Lnet/minecraft/network/Connection;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	networkManager	-
 net/neoforged/neoforge/client/event/RenderTooltipEvent$Pre	getMaxWidth	()I	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	maxWidth	-
 net/neoforged/neoforge/client/event/RenderTooltipEvent$Pre	setMaxWidth	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	setMaxWidth	-

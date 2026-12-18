@@ -210,6 +210,10 @@ public final class TargetRemap {
                     CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null));
                     continue;
                 }
+                if (f[0].equals("T") && f.length >= 6) {
+                    STAND_IN_CALLS.put(f[1] + "." + f[2] + f[3], "L" + f[4] + ";" + f[5].trim() + f[3]);
+                    continue;
+                }
                 if (f[0].equals("E") && f.length >= 4) {
                     EMULATED.computeIfAbsent(f[1] + "." + f[2], k -> new ArrayList<>()).add(f[3].trim() + (f.length > 4 && f[4].trim().equals("static") ? " static" : ""));
                     continue;
@@ -314,6 +318,20 @@ public final class TargetRemap {
     public static synchronized CallShape1201.Row callShape(String owner, String name, String oldDesc) {
         load();
         return CALLS.get(owner + "." + name + oldDesc);
+    }
+
+    /** {@code T} rows (see {@link #standInCall}). */
+    private static final Map<String, String> STAND_IN_CALLS = new HashMap<>();
+
+    /**
+     * A {@code T} row: a call 1.21.1 no longer makes ({@code owner.name+desc}) that a layer stand-in makes in its place, at the same point of the
+     * stand-in's copy of the old target method, as a static call {@code newOwner.newName} with the same arguments (the receiver dropped). Answers the
+     * {@code @At(target)} string of that call, or null. 1.16's {@code DataPackRegistries.loadResources} passing the data packs to
+     * {@code resourceManager.reload(..)}: {@code ServerResources1165.reload}.
+     */
+    public static synchronized String standInCall(String owner, String name, String desc) {
+        load();
+        return STAND_IN_CALLS.get(owner + "." + name + desc);
     }
 
     /** The new "name+descriptor" of a called method an {@code @At(target)} names, or null. */
