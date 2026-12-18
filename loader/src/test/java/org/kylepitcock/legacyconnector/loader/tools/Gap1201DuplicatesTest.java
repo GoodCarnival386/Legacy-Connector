@@ -98,6 +98,34 @@ class Gap1201DuplicatesTest {
         assertEquals(List.of(content), Gap1201.dropEngineMods(List.of(engine, content)));
     }
 
+    /** A 1.20.1 mod whose native build the game runs (a mod the layer requires, on the runtime class path) is left out like the loader leaves it out. */
+    @Test
+    void aModWhoseNativeBuildRunsIsLeftOut() throws IOException {
+        // a mod, and a library of the table (replaced by its native build, as the loader does) that is not marked to run beside it
+        String library = org.kylepitcock.legacyconnector.loader.NativeLibraries1201.table().values().stream().filter(l -> !l.preferSideBySide())
+                .map(l -> l.modId()).findFirst().orElseThrow();
+        Path legacy = jar("biomeapi-1.20.1.jar", "somebiomeapi", "3.0");
+        Path legacyLibrary = jar("library-1.20.1.jar", library, "3.0");
+        Path content = jar("content.jar", "somecontentmod", "1.0");
+        Path nativeBuild = dir.resolve("biomeapi-neoforge-1.21.1.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(nativeBuild))) {
+            z.putNextEntry(new ZipEntry("META-INF/neoforge.mods.toml"));
+            z.write(("modLoader=\"javafml\"\n[[mods]]\nmodId=\"somebiomeapi\"\nversion=\"4.1\"\n[[mods]]\nmodId=\"" + library + "\"\nversion=\"4.1\"\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            z.closeEntry();
+        }
+        Path list = dir.resolve("runtime.txt");
+        Files.writeString(list, nativeBuild + "\n");
+        String before = System.getProperty("gap.runtimeClasspath");
+        System.setProperty("gap.runtimeClasspath", list.toString());
+        try {
+            assertEquals(List.of(content), Gap1201.dropNativeWins(List.of(legacy, legacyLibrary, content)));
+        } finally {
+            if (before == null) System.clearProperty("gap.runtimeClasspath");
+            else System.setProperty("gap.runtimeClasspath", before);
+        }
+    }
+
     /** A member a set class inherits from a mod that is not in the set counts with that mod (Flux Networks' widgets extend Modern UI's View). */
     @Test
     void aMemberInheritedFromAnAbsentModCountsWithThatMod() {

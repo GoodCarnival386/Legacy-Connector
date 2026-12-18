@@ -654,6 +654,46 @@ public final class Gap1201 {
         return out;
     }
 
+    /**
+     * A 1.20.1 jar whose every mod has a native 1.21.1 build in the game (beside the set, or a mod the layer itself requires, on the runtime class path:
+     * TerraBlender) is left out by the loader (a mod: SideBySidePlanner.nativeWins; a library of the table: NativeLibraries1201, unless it is marked to run
+     * side by side): the native build runs and the other mods link against it. The survey leaves it out too, so its own references to its 1.20.1 members do not count as gaps (TerraBlender's calls
+     * of its own config methods, which the translator resolves against the native build). The mods that call it are still checked against the native build.
+     */
+    static List<Path> dropNativeWins(List<Path> mods) {
+        Set<String> natives = new TreeSet<>();
+        Set<String> beside = nativeModIds();
+        if (beside != null) natives.addAll(beside);
+        String runtime = LoaderFlags.GAP_RUNTIME_CLASSPATH.get();
+        if (runtime != null && Files.isRegularFile(Path.of(runtime))) {
+            try {
+                for (String l : Files.readAllLines(Path.of(runtime))) {
+                    Path j = Path.of(l.trim());
+                    if (!l.isBlank() && l.trim().endsWith(".jar") && Files.isRegularFile(j) && isNeoForgeJar(j)) natives.addAll(tomlModIds(j));
+                }
+            } catch (IOException e) {
+                // unreadable list: nothing more is known to be installed
+            }
+        }
+        natives.removeAll(Set.of("forge", "minecraft", "neoforge"));
+        if (natives.isEmpty()) return mods;
+        List<Path> out = new ArrayList<>();
+        for (Path m : mods) {
+            Set<String> ids = tomlModIds(m);
+            ids.removeAll(Set.of("forge", "minecraft", "neoforge"));
+            // a library of the table is replaced by its native build too (NativeLibraries1201), unless it is marked to run beside it
+            if (!isNeoForgeJar(m) && !ids.isEmpty() && natives.containsAll(ids) && ids.stream().noneMatch(id -> {
+                var lib = org.kylepitcock.legacyconnector.loader.NativeLibraries1201.table().get(id);
+                return lib != null && lib.preferSideBySide();
+            })) {
+                System.out.println("left out (its native 1.21.1 build is installed and runs instead): " + m.getFileName() + " " + ids);
+                continue;
+            }
+            out.add(m);
+        }
+        return out;
+    }
+
     /** The jar's declared version: the literal version of its mods.toml, else the version in its file name. */
     static String declaredVersion(Path jar) {
         try (ZipFile zip = new ZipFile(jar.toFile())) {
@@ -720,6 +760,7 @@ public final class Gap1201 {
     private void run(List<Path> mods, Path report) throws IOException {
         mods = dropEngineMods(mods);
         mods = dropOlderDuplicates(mods);
+        mods = dropNativeWins(mods);
         // the class headers of the jars as written: the translator empties data generators and drops their interfaces, so whether a class is one is read here
         originalSupers = classHeaders(mods);
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
