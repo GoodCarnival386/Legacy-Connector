@@ -29,4 +29,15 @@ public final class CrashReportExtender1165 {
     public static void registerCrashCallable(String label, Supplier<String> text) {
         CrashReportCallables.registerCrashCallable(label, text);
     }
+
+    /** Forge 36's {@code registerCrashCallable(label, Callable)}. */
+    public static void registerCrashCallable(String label, java.util.concurrent.Callable<String> text) {
+        CrashReportCallables.registerCrashCallable(label, () -> {
+            try {
+                return text.call();
+            } catch (Exception e) {
+                return "ERROR: " + e;
+            }
+        });
+    }
 }
