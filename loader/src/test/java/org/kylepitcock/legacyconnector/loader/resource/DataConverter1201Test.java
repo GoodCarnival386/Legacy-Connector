@@ -363,6 +363,17 @@ class DataConverter1201Test {
                 r.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("a").getAsJsonObject("conditions").getAsJsonObject("damage").get("type"));
     }
 
+    /** An item predicate of a type a mod registered with Forge (its own fields): kept whole as the layer's sub-predicate, which asks the mod's factory. */
+    @Test
+    void customItemPredicateTypeIsKeptForItsFactory() {
+        JsonElement r = one("data/m/advancements/c.json", """
+                {"criteria":{"a":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"type":"m:tool","materials":["m:iron"],"item":"m:pick"}]}}}}""",
+                "data/m/advancement/c.json");
+        same("""
+                [{"predicates":{"legacyconnector:legacy_item_predicate":{"type":"m:tool","materials":["m:iron"],"item":"m:pick"}}}]""",
+                r.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("a").getAsJsonObject("conditions").get("items"));
+    }
+
     @Test
     void lootTableFunctionsAndConditions() {
         JsonElement r = one("data/m/loot_tables/blocks/b.json", """

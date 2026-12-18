@@ -110,6 +110,8 @@ public final class DataConverter1201 {
     private static final Map<String, String> TAG_PATHS = Map.of(
             "tools/shields", "tools/shield", "tools/bows", "tools/bow", "tools/crossbows", "tools/crossbow",
             "tools/fishing_rods", "tools/fishing_rod", "tools/tridents", "tools/spear", "tools/shears", "tools/shear");
+    /** The layer's item sub-predicate type that keeps a custom (Forge-registered) item predicate's JSON (runtime LegacyItemSubPredicate). */
+    static final String LEGACY_ITEM_PREDICATE = "legacyconnector:legacy_item_predicate";
     private static final Set<String> ITEM_PRED_HOLDERS = Set.of("item", "tool", "weapon", "mainhand", "offhand", "head", "chest", "legs", "feet", "held_item");
     private static final JsonPrimitive PATCHOULI_GUIDE = new JsonPrimitive("patchouli:guide_book");
 
@@ -1965,6 +1967,17 @@ public final class DataConverter1201 {
     /** 1.20.1 {@code {items, tag, nbt, enchantments, potion, durability}} to 1.21: {@code items} holder set and {@code predicates} (sub-predicates by component). */
     private static void itemPredicate(JsonObject o, Ctx c) {
         boolean changed = false;
+        if (isString(o.get("type")) && !o.has("predicates")) {
+            // a type a mod registered with Forge's ItemPredicate.register (1.16 to 1.20.1): its factory reads the whole JSON. 1.21.1 data cannot name it and
+            // ignored the keys (the predicate matched any item), so the JSON is kept as the layer's sub-predicate, which asks the registered factory
+            JsonObject original = o.deepCopy();
+            for (String k : new ArrayList<>(o.keySet())) o.remove(k);
+            JsonObject sub = new JsonObject();
+            sub.add(LEGACY_ITEM_PREDICATE, original);
+            o.add("predicates", sub);
+            c.hit("legacy_item_predicate_type");
+            return;
+        }
         JsonObject preds = o.has("predicates") && o.get("predicates").isJsonObject() ? o.getAsJsonObject("predicates") : new JsonObject();
         // 1.16 named one item ("item"); 1.17 made it the list "items". 1.21.1 ignores the old key, and a predicate without items matches every stack
         if (o.has("item") && o.get("item").isJsonPrimitive() && o.get("item").getAsJsonPrimitive().isString()) {
