@@ -384,6 +384,11 @@ public final class Misc1165 {
         level.setBlockEntity(be);
     }
 
+    /** {@code new BoundingBox()} (1.16's {@code MutableBoundingBox()}, gone since 1.17): every coordinate 0, as the empty constructor left it. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox emptyBox() {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 0, 0, 0);
+    }
+
     /** {@code new BoundingBox(a, b)} (1.16): the box spanning both corners. */
     public static net.minecraft.world.level.levelgen.structure.BoundingBox box(Vec3i a, Vec3i b) {
         return net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b);

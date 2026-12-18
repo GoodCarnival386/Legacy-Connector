@@ -219,8 +219,8 @@ def diff_members(a, b, cmap):
                 same_name = [x for x in added if x[0] == n]
                 same_desc = [x for x in added if x[1] == nd and x not in used]
                 if same_desc and len([g for g in gone if ren(g[1]) == nd]) == 1 and len(same_desc) == 1:
-                    if n.startswith("lambda$"):
-                        continue
+                    if n.startswith("lambda$") or n in ("<init>", "<clinit>") or same_desc[0][0] in ("<init>", "<clinit>"):
+                        continue  # a constructor or static initializer is never renamed (both are ()V: they paired up with each other or a method)
                     used.add(same_desc[0])
                     sim = difflib.SequenceMatcher(None, n, same_desc[0][0]).ratio()
                     only = len(gone) == 1 and len(added) == 1

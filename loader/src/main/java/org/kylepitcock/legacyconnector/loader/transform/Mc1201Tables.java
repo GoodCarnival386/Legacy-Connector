@@ -224,6 +224,10 @@ public final class Mc1201Tables {
         return out;
     }
 
+    static boolean isInitializer(String name) {
+        return name.equals("<init>") || name.equals("<clinit>");
+    }
+
     /** The tables of one stage (engine entry point: the stage is the only thing that differs between 1.20.1 and later stages). */
     static Mc1201Tables load(ForwardStage stage) {
         Mc1201Tables t = new Mc1201Tables();
@@ -235,7 +239,11 @@ public final class Mc1201Tables {
             t.classes.put(f[0], f[1]);
             if (!generated) handClasses.add(f[0]);
         }
-        for (String[] f : rows(stage, "mc-members.tsv", 4)) t.members.put(f[0] + "." + f[1] + f[2], f[3]);
+        for (String[] f : rows(stage, "mc-members.tsv", 4)) {
+            // a constructor or static initializer is never renamed (renaming one to the other writes a call the JVM rejects: "Bad method name")
+            if (isInitializer(f[1]) || isInitializer(f[3])) continue;
+            t.members.put(f[0] + "." + f[1] + f[2], f[3]);
+        }
         for (String[] f : rows(stage, "mc-calls.tsv", 5)) {
             String helper = f[3].contains("/") || f[3].startsWith("=") ? f[3] : stage.helperPackage() + f[3];
             String hdesc = f.length > 5 && !f[5].equals("-") ? f[5] : null;
