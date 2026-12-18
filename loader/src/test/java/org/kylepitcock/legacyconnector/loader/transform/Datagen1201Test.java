@@ -773,4 +773,50 @@ class Datagen1201Test implements Opcodes {
         assertTrue(serverKept);
         assertTrue(stats.emptied.contains("m/TemplateManager.gen()Ljava/lang/Object;"), "an unguarded use is still data generation");
     }
+
+    private static boolean calls(MethodNode m, String owner) {
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c && c.owner.equals(owner)) return true;
+        return false;
+    }
+
+    /**
+     * A family of plain builders the jar wrote for itself (HammerLib's run-time recipe adapters: SmeltingRecipeBuilder extends its CookingRecipeBuilder
+     * extends its RecipeBuilder, up to Object) is run-time code: no class of it is shelled, and the recipe event's method that makes one keeps its body.
+     * The same family in a datagen package is still data generation.
+     */
+    @Test
+    void aPlainBuilderFamilyOfTheJarIsKept() {
+        ClassNode root = cls("a/recipe/RecipeBuilder", "java/lang/Object");
+        ClassNode cooking = cls("a/recipe/CookingRecipeBuilder", "a/recipe/RecipeBuilder");
+        ClassNode smelting = cls("a/recipe/SmeltingRecipeBuilder", "a/recipe/CookingRecipeBuilder");
+        MethodNode register = method(smelting, ACC_PUBLIC, "register", "()V", "a/Registry", "add");
+        ClassNode event = cls("a/event/RegisterRecipesEvent", "java/lang/Object");
+        MethodNode make = method(event, ACC_PUBLIC, "smelting", "()V", "a/recipe/SmeltingRecipeBuilder", "of");
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(root, cooking, smelting, event));
+        assertTrue(stats.shells.isEmpty(), "no shell: " + stats.shells);
+        assertTrue(calls(register, "a/Registry"));
+        assertTrue(calls(make, "a/recipe/SmeltingRecipeBuilder"));
+        assertFalse(stats.emptied.contains("a/event/RegisterRecipesEvent.smelting()V"));
+
+        ClassNode dRoot = cls("b/datagen/RecipeBuilder", "java/lang/Object");
+        ClassNode dSmelting = cls("b/datagen/SmeltingRecipeBuilder", "b/datagen/RecipeBuilder");
+        method(dSmelting, ACC_PUBLIC, "register", "()V", "b/Registry", "add");
+        Datagen1201.Stats datagen = Datagen1201.apply(List.of(dRoot, dSmelting));
+        assertTrue(datagen.shells.contains("b/datagen/SmeltingRecipeBuilder"), "a datagen package stays data generation");
+    }
+
+    /** A builder of another jar that is a plain builder family there (Solar Flux calling HammerLib's ShapedRecipeBuilder) does not empty the caller. */
+    @Test
+    void aCallOfAnotherJarsPlainBuilderIsKept() {
+        ClassNode recipes = cls("s/RecipesSF", "java/lang/Object");
+        MethodNode add = method(recipes, ACC_PUBLIC, "addRecipes", "()V", "h/recipe/ShapedRecipeBuilder", "shaped");
+        Datagen1201.apply(List.of(recipes), name -> false, name -> false, name -> false, name -> name.equals("h/recipe/ShapedRecipeBuilder"));
+        assertTrue(calls(add, "h/recipe/ShapedRecipeBuilder"));
+
+        ClassNode other = cls("s/OtherRecipes", "java/lang/Object");
+        MethodNode gen = method(other, ACC_PUBLIC, "addRecipes", "()V", "h/recipe/ShapedRecipeBuilder", "shaped");
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(other), name -> false, name -> false, name -> false);
+        assertFalse(calls(gen, "h/recipe/ShapedRecipeBuilder"), "unknown to the set: judged by its name as before");
+        assertTrue(stats.emptied.contains("s/OtherRecipes.addRecipes()V"));
+    }
 }

@@ -1365,15 +1365,14 @@ final class Mixin1201 {
      * constructor. The legacy game's classes were Java 8 class files, where the JVM let any method of the class write its own final field, so the write
      * landed (FTB Library's {@code Item.craftingRemainingItem} setter); 1.21.1's are Java 21 class files, where it throws IllegalAccessError ("Update to
      * non-static final field ... attempted from a different method"). Mixin's own answer is {@code @Mutable}, which takes ACC_FINAL off the target field:
-     * the setter or shadow gets it. Only private and package-private fields are known final here (the index of hidden members); a public final field is
-     * left as it is. Returns how many were marked.
+     * the setter or shadow gets it. A field's finality comes from the index of hidden members (private, package-private and protected, finals marked
+     * {@code #f}) and the index of public final fields. Returns how many were marked.
      */
     static int markFinalWritesMutable(ClassNode node, List<String> targets) {
         if (targets.size() != 1 || !targets.get(0).startsWith("net/minecraft/")) return 0;
         McMembers1201.Members hidden = McMembers1201.hidden(targets.get(0));
-        if (hidden == null) return 0;
-        Set<String> finals = new java.util.HashSet<>();
-        for (String f : hidden.fields()) if (f.endsWith("#f")) finals.add(f.substring(0, f.length() - 2));
+        Set<String> finals = new java.util.HashSet<>(McMembers1201.publicFinalFields(targets.get(0)));
+        if (hidden != null) for (String f : hidden.fields()) if (f.endsWith("#f")) finals.add(f.substring(0, f.length() - 2));
         if (finals.isEmpty()) return 0;
         int marked = 0;
         for (MethodNode m : node.methods) {
