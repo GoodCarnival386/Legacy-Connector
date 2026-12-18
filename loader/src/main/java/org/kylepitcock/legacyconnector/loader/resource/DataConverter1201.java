@@ -76,7 +76,9 @@ public final class DataConverter1201 {
             "functions", "function");
     /** Ids that were renamed between 1.20.1 and 1.21.1 and appear in data (JSON data is not run through the data fixers). */
     private static final Map<String, String> RENAMED_IDS = Map.of(
-            "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute");
+            "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute",
+            // 1.17 renamed the grass path (block and item); 1.16 data names the old id
+            "minecraft:grass_path", "minecraft:dirt_path");
     /** Attribute ids whose identifiers changed after Forge 1.20.1 / Minecraft 1.20.1. */
     private static final Map<String, String> ATTRIBUTE_IDS = Map.ofEntries(
             Map.entry("forge:step_height_addition", "minecraft:generic.step_height"),
@@ -391,6 +393,7 @@ public final class DataConverter1201 {
         if (model) {
             if (root.isJsonObject()) vanillaTextureRenames(root.getAsJsonObject(), c);
             if (root.isJsonObject()) multiLayerToComposite(root.getAsJsonObject(), c);
+            if (root.isJsonObject()) compositeParts(root.getAsJsonObject(), c);
             generic(root, c, true);
             outs.add(new Out(np, bytes(root)));
         } else if (patchouli) {
@@ -994,6 +997,20 @@ public final class DataConverter1201 {
         model.remove("layers");
         model.addProperty("loader", "neoforge:composite");
         model.add("children", children);
+        c.hit("model_loader");
+    }
+
+    /**
+     * Forge 1.16 to 1.18's {@code forge:composite} model named its sub-models {@code parts}; Forge 1.19 and NeoForge call them {@code children} (the
+     * loader id itself is renamed by the generic pass). A composite with parts and no children gets them as its children.
+     */
+    static void compositeParts(JsonObject model, Ctx c) {
+        if (!(model.get("loader") instanceof JsonPrimitive p) || !p.isString()) return;
+        String loader = p.getAsString();
+        if (!loader.equals("forge:composite") && !loader.equals("neoforge:composite")) return;
+        if (!(model.get("parts") instanceof JsonObject parts) || model.has("children")) return;
+        model.remove("parts");
+        model.add("children", parts);
         c.hit("model_loader");
     }
 
