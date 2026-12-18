@@ -110,6 +110,31 @@ class Stage1165TablesTest {
     }
 
     @Test
+    void otherMinecraftMembersCompose() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        String menu = "net/minecraft/world/inventory/AbstractContainerMenu";
+        assertEquals("=args", t.calls.get(menu + ".setItem(ILnet/minecraft/world/item/ItemStack;)V").helper());
+        assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals(menu) && b.oldName().equals("setItem") && b.newDesc().equals("(IILnet/minecraft/world/item/ItemStack;)V")));
+        String bucket = "net/minecraft/world/item/BucketItem";
+        assertEquals("=args", t.calls.get(bucket + ".checkExtraContent(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;)V").helper());
+        assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals(bucket) && b.oldName().equals("checkExtraContent") && b.args().equals(List.of("1", "2", "3"))));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/FishBucketItem1165", t.classes.get("net/minecraft/world/item/FishBucketItem"));
+        assertEquals("changedDurability", t.calls.get("net/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance.changedDurability("
+                + "Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;"
+                + "Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)Lnet/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance;").helperName());
+        assertEquals("rotLerp", t.calls.get("net/minecraft/util/Mth.rotlerp(FFF)F").helperName());
+        assertEquals("predicateOf", t.calls.get("net/minecraft/advancements/critereon/ItemPredicate$Builder.of(Lnet/minecraft/world/level/ItemLike;)"
+                + "Lnet/minecraft/advancements/critereon/ItemPredicate$Builder;").helperName());
+        assertEquals("=args", t.calls.get("net/minecraft/world/item/BannerPatternItem.<init>(Lnet/minecraft/world/level/block/entity/BannerPattern;"
+                + "Lnet/minecraft/world/item/Item$Properties;)V").helper());
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/ProcessorLists1165.lazy", t.fields.get("net/minecraft/data/worldgen/ProcessorLists.ZOMBIE_PLAINS:"
+                + "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;").post());
+        Mc1201Tables a2 = Mc1201Tables.forSource("1.17.1");
+        assertEquals("tagValue", a2.calls.get("net/minecraft/world/item/crafting/Ingredient$TagValue.<init>("
+                + "Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)V").helperName());
+    }
+
+    @Test
     void tablesParse() throws IOException {
         assertTrue(rows("mc-calls.tsv").stream().allMatch(r -> r.length >= 5), "mc-calls.tsv rows need five columns");
         assertTrue(rows("mc-bridges.tsv").stream().allMatch(r -> r.length == 8), "mc-bridges.tsv rows need eight columns");

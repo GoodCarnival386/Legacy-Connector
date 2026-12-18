@@ -34,17 +34,6 @@ public final class LevelCalls1165 {
         return LecternBlock.tryPlaceBook(null, level, pos, state, book);
     }
 
-    /** 1.16's {@code Entity.setPosAndOldPos(x, y, z)} (gone in 1.17): the position, and the previous-tick and old positions set to it (no interpolation). */
-    public static void setPosAndOldPos(Entity entity, double x, double y, double z) {
-        entity.setPos(x, y, z);
-        entity.xo = x;
-        entity.yo = y;
-        entity.zo = z;
-        entity.xOld = x;
-        entity.yOld = y;
-        entity.zOld = z;
-    }
-
     /** 1.16's spawn packet answered its yaw as the packed byte angle (0-255 per turn); 1.19 answers degrees. */
     public static int packedYRot(ClientboundAddEntityPacket packet) {
         return Mth.floor(packet.getYRot() * 256.0F / 360.0F);

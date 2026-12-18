@@ -953,6 +953,42 @@ net/minecraft/world/level/chunk/ChunkSource	isEntityTickingChunk	(Lnet/minecraft
 net/minecraft/server/level/ServerChunkCache	isEntityTickingChunk	(Lnet/minecraft/world/entity/Entity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelCalls1165	isEntityTickingChunk	(Lnet/minecraft/world/level/chunk/ChunkSource;Lnet/minecraft/world/entity/Entity;)Z
 net/minecraft/client/multiplayer/ClientChunkCache	isEntityTickingChunk	(Lnet/minecraft/world/entity/Entity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelCalls1165	isEntityTickingChunk	(Lnet/minecraft/world/level/chunk/ChunkSource;Lnet/minecraft/world/entity/Entity;)Z
 net/minecraft/world/level/block/LecternBlock	tryPlaceBook	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelCalls1165	tryPlaceBook	-
-net/minecraft/world/entity/Entity	setPosAndOldPos	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelCalls1165	setPosAndOldPos	(Lnet/minecraft/world/entity/Entity;DDD)V
 net/minecraft/network/protocol/game/ClientboundAddEntityPacket	getyRot	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelCalls1165	packedYRot	(Lnet/minecraft/network/protocol/game/ClientboundAddEntityPacket;)I
 net/minecraft/network/protocol/game/ClientboundAddEntityPacket	getxRot	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelCalls1165	packedXRot	(Lnet/minecraft/network/protocol/game/ClientboundAddEntityPacket;)I
+# batch other-mc-members (2026-12-17, round 3): 1.17 menu state ids (setItem, setAll, backup, the sync flags, the quick-craft count), the
+# player 1.17 gave BucketItem.checkExtraContent, Forge 36's FishBucketItem (mc-classes.tsv: FishBucketItem1165), item predicates
+# of one item, recipe builders without a category (MISC), tag appenders adding values, renamed or moved entity, effect and Mth members
+net/minecraft/world/inventory/AbstractContainerMenu	setItem	(ILnet/minecraft/world/item/ItemStack;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Menus1165.stateId@this:net/minecraft/world/inventory/AbstractContainerMenu,1	(IILnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/inventory/AbstractContainerMenu	setAll	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Menus1165	setAll
+net/minecraft/world/inventory/AbstractContainerMenu	backup	(Lnet/minecraft/world/entity/player/Inventory;)S	org/kylepitcock/legacyconnector/v1_16_5/migrate/Menus1165	backup
+net/minecraft/world/inventory/AbstractContainerMenu	isSynched	(Lnet/minecraft/world/entity/player/Player;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Menus1165	isSynched
+net/minecraft/world/inventory/AbstractContainerMenu	setSynched	(Lnet/minecraft/world/entity/player/Player;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Menus1165	setSynched
+net/minecraft/world/inventory/AbstractContainerMenu	getQuickCraftSlotCount	(Ljava/util/Set;ILnet/minecraft/world/item/ItemStack;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Menus1165	getQuickCraftSlotCount
+net/minecraft/world/item/BucketItem	checkExtraContent	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.noPlayer@,0,1,2	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;)V
+net/minecraft/advancements/critereon/ItemPredicate$Builder	of	(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/advancements/critereon/ItemPredicate$Builder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	predicateOf
+net/minecraft/data/recipes/ShapedRecipeBuilder	shaped	(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165.misc@,0	(Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;
+net/minecraft/data/recipes/ShapedRecipeBuilder	shaped	(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165.misc@,0,1	(Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;
+net/minecraft/data/recipes/ShapedRecipeBuilder	<init>	(Lnet/minecraft/world/level/ItemLike;I)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165.misc@,0,1	(Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/level/ItemLike;I)V
+net/minecraft/data/tags/TagsProvider$TagAppender	add	([Ljava/lang/Object;)Lnet/minecraft/data/tags/TagsProvider$TagAppender;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	add
+net/minecraft/util/Mth	rotlerp	(FFF)F	=	rotLerp	(FFF)F
+net/minecraft/util/Mth	rotWrap	(D)F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	rotWrap
+net/minecraft/util/Mth	average	([J)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	average
+net/minecraft/world/entity/Entity	isGlowing	()Z	=	isCurrentlyGlowing	()Z
+net/minecraft/world/entity/Entity	outOfWorld	()V	=	onBelowWorld	()V
+net/minecraft/world/entity/Entity	setPosAndOldPos	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setPosAndOldPos
+net/minecraft/world/entity/Entity	getAllSlots	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	getAllSlots
+net/minecraft/world/entity/Entity	getEntity	()Lnet/minecraft/world/entity/Entity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	self
+net/minecraft/world/entity/Entity	canBeRiddenInWater	(Lnet/minecraft/world/entity/Entity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	canBeRiddenInWater
+net/minecraft/world/entity/LivingEntity	onEffectAdded	(Lnet/minecraft/world/effect/MobEffectInstance;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.noEntity@	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)V
+net/minecraft/world/entity/LivingEntity	onEffectUpdated	(Lnet/minecraft/world/effect/MobEffectInstance;Z)V	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.noEntity@	(Lnet/minecraft/world/effect/MobEffectInstance;ZLnet/minecraft/world/entity/Entity;)V
+net/minecraft/world/entity/LivingEntity	canStandOnFluid	(Lnet/minecraft/world/level/material/Fluid;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	canStandOnFluid
+net/minecraft/world/entity/LivingEntity	$get$hurtDir	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	hurtDir
+net/minecraft/world/effect/MobEffect	getEffect	()Lnet/minecraft/world/effect/MobEffect;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	self
+net/minecraft/world/effect/MobEffect	shouldRender	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	shouldRender
+net/minecraft/world/effect/MobEffect	shouldRenderHUD	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	shouldRenderHUD
+net/minecraft/world/entity/player/Player	createPlayerUUID	(Ljava/lang/String;)Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	offlineUuid
+# the 1.17-1.20.1 durability trigger factory of a player predicate, an item predicate and the durability range (1.20.2 took optionals)
+net/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance	changedDurability	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)Lnet/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	changedDurability
+# batch other-mc-members (2026-12-17, round 3), second part: 1.16's BannerPatternItem named one pattern, 1.19's names its item tag (BannerItems1165)
+net/minecraft/world/item/BannerPatternItem	<init>	(Lnet/minecraft/world/level/block/entity/BannerPattern;Lnet/minecraft/world/item/Item$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerItems1165.patternTag@0,1	(Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/item/Item$Properties;)V
+net/minecraft/world/item/BannerPatternItem	getBannerPattern	()Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerItems1165	getBannerPattern
