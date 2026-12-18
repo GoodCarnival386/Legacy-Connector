@@ -105,9 +105,9 @@ public final class Biomes1165 {
         return data.getWeight().asInt();
     }
 
-    /** 1.16 {@code builder.setPlayerCanSpawn()}: gone in 1.18 (players spawn anywhere suitable); the builder. */
+    /** 1.16 {@code builder.setPlayerCanSpawn()}: gone in 1.18 (players spawn where the climate's spawn target says); remembered for 1.16's question. */
     public static MobSpawnSettings.Builder setPlayerCanSpawn(MobSpawnSettings.Builder builder) {
-        return builder;
+        return BiomeMembers1165.setPlayerCanSpawn(builder);
     }
 
     /** 1.16 {@code level.getBiomeName(pos)}: the key of the biome there. */
