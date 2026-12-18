@@ -269,6 +269,23 @@ tasks.matching { it.name in ['runClientTest', 'runScreenshotTest'] }.configureEa
         if (!(opts =~ /(?m)^onboardAccessibility:/)) options.setText(opts + (opts.isEmpty() || opts.endsWith('\n') ? '' : '\n') + 'onboardAccessibility:false\n', 'UTF-8')
     }
 }
+// Unattended test clients are silent (CLAUDE.md: headless graphical tests must be silent): OpenAL Soft's null backend, the master volume at zero, no
+// narrator, and no pause when the hidden window has no focus. Only the test game directory's options.txt changes; -PtestSound=true keeps the sound.
+tasks.matching { it.name in ['runClientTest', 'runScreenshotTest'] }.configureEach { t ->
+    if (project.findProperty('testSound') == 'true') return
+    t.environment('ALSOFT_DRIVERS', 'null')
+    t.doFirst {
+        def dir = project.file(t.name == 'runClientTest' ? 'run-clienttest' : (project.findProperty('shotDir') ?: 'run-screenshots'))
+        def options = new File(dir, 'options.txt')
+        options.parentFile.mkdirs()
+        def opts = options.exists() ? options.getText('UTF-8') : ''
+        ['soundCategory_master': '0.0', 'narrator': '0', 'pauseOnLostFocus': 'false'].each { k, v ->
+            if (opts =~ /(?m)^${k}:/) opts = opts.replaceAll(/(?m)^(${k}):.*$/, '$1:' + v)
+            else opts = opts + (opts.isEmpty() || opts.endsWith('\n') ? '' : '\n') + k + ':' + v + '\n'
+        }
+        options.setText(opts, 'UTF-8')
+    }
+}
 
 configurations {
     // The legacy-era libraries embedded as resources of the distributable jar (see the comment at their declaration).
