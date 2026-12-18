@@ -53,6 +53,8 @@ M	net/minecraft/world/inventory/GrindstoneMenu	removeNonCurses	(Lnet/minecraft/w
 R	net/minecraft/world/level/block/FireBlock	tryCatchFire	checkBurnOut
 R	net/minecraft/world/entity/Entity	getMountedHeightOffset	getPassengerAttachmentPoint
 R	net/minecraft/world/entity/Entity	getPassengersRidingOffset	getPassengerAttachmentPoint
+# the per-tick portal step of baseTick (1.20.1 nether portals only; 1.21.1 runs every portal kind through it)
+R	net/minecraft/world/entity/Entity	handleNetherPortal	handlePortal
 M	net/minecraft/world/entity/Entity	getMountedHeightOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
 M	net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
 R	net/minecraft/client/multiplayer/PlayerInfo	getCapeLocation	getSkin
