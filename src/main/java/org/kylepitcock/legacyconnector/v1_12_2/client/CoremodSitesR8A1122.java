@@ -77,6 +77,11 @@ public final class CoremodSitesR8A1122 {
     public static final Site NAUSEA = CoremodSites.site("world pass camera transform (1.12.2)", new Class<?>[] {ENTITY_RENDERER, float.class},
             ER + "func_175068_a(IFJ)V#after:aload 0");
     /**
+     * EntityRenderer.orientCamera, last thing: the hooks turn the finished camera with GL calls (a view rolled with the player's own gravity). Applied
+     * to the same 1.21 view matrix as {@link #NAUSEA}, before it. Values: the partial tick.
+     */
+    public static final Site CAMERA_END = CoremodSites.site("camera orientation (end, 1.12.2)", new Class<?>[] {float.class}, ER + "func_78467_g(F)V#tail");
+    /**
      * EntityRenderer.getMouseOver, the end of the entity pick ray (Vec3d.addVector): the hook answers the ray's start and end (a Map.Entry) for the
      * entity search. Values: the reach.
      */
@@ -88,6 +93,19 @@ public final class CoremodSitesR8A1122 {
      */
     public static final Site CAMERA_TRANSLATE = CoremodSites.site("third person camera offset (1.12.2)",
             new Class<?>[] {float.class, float.class, float.class, float.class, float.class}, ER + "func_78467_g(F)V#replace:func_179109_b(FFF)V").plain();
+
+    /** GuiSleepMP.wakeFromSleep, last thing (the leave-bed request was sent): the hooks run. No values. */
+    public static final Site SLEEP_CANCELLED = CoremodSites.site("leave bed button (1.12.2)", new Class<?>[0], MC + "client/gui/GuiSleepMP.func_146418_g()V#tail");
+
+    /** InBedChatScreen.sendWakeUp, after the request: the leave-bed hooks. */
+    public static void sleepCancelled() {
+        if (!SLEEP_CANCELLED.active()) return;
+        try {
+            SLEEP_CANCELLED.fire();
+        } catch (RuntimeException | LinkageError e) {
+            failed("leave bed button", e);
+        }
+    }
 
     /** Loads the class, so its sites are registered. */
     public static void touch() {
@@ -169,7 +187,7 @@ public final class CoremodSitesR8A1122 {
      * or null when no hook ran.
      */
     public static Matrix4f worldPassTransform(Matrix4fc view, float partialTicks, int ticks) {
-        if (!NAUSEA.active()) return null;
+        if (!NAUSEA.active() && !CAMERA_END.active()) return null;
         try {
             var renderer = legacyconnector.v1_12_2.net.minecraft.client.renderer.EntityRenderer.mcc$instance();
             renderer.rendererUpdateCount = ticks;
@@ -178,7 +196,8 @@ public final class CoremodSitesR8A1122 {
             RenderContext.beginWorld(pose, net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource(), LightTexture.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY);
             try {
-                NAUSEA.fire(renderer, partialTicks);
+                if (CAMERA_END.active()) CAMERA_END.fire(partialTicks);
+                if (NAUSEA.active()) NAUSEA.fire(renderer, partialTicks);
             } finally {
                 RenderContext.end();
             }
