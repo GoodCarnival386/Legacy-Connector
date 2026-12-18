@@ -37,16 +37,15 @@ public final class Client1165 {
         java.util.Map<Item, java.lang.reflect.Method> armorModels = armorModels();
         items.addAll(armorModels.keySet());
         for (Item item : items) {
-            Supplier<Callable<?>> ister = isters.get(item);
+            boolean ownRenderer = isters.containsKey(item);
             java.lang.reflect.Method armorModel = armorModels.get(item);
             try {
                 e.registerItem(new IClientItemExtensions() {
-                    private BlockEntityWithoutLevelRenderer renderer;
                     private boolean armorFailed;
 
                     @Override
                     public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                        if (renderer == null && ister != null) renderer = make(ister);
+                        BlockEntityWithoutLevelRenderer renderer = ownRenderer ? ownRenderer(item) : null;
                         return renderer != null ? renderer : IClientItemExtensions.super.getCustomRenderer();
                     }
 
@@ -194,8 +193,26 @@ public final class Client1165 {
         }
     }
 
-    /** Forge 36 {@code Item.getItemStackTileEntityRenderer()}: the item's renderer (the vanilla one when it has none of its own). */
+    /** The renderers made of the items' own suppliers, one per item (the extensions and Forge 36's getter answer the same instance). */
+    private static final java.util.Map<Item, java.util.Optional<BlockEntityWithoutLevelRenderer>> OWN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The renderer the item was built with ({@code Item.Properties.setISTER}), made once; null when it has none or it could not be made. */
+    static BlockEntityWithoutLevelRenderer ownRenderer(Item item) {
+        Supplier<Callable<?>> ister = Isters1165.of(item);
+        if (ister == null) return null;
+        return OWN.computeIfAbsent(item, i -> java.util.Optional.ofNullable(make(ister))).orElse(null);
+    }
+
+    /**
+     * Forge 36 {@code Item.getItemStackTileEntityRenderer()}: the renderer the item was built with, else the one its client extensions give (the vanilla
+     * one when it has none). Forge 36 answered from the item itself, so mods asked while their items registered (Create files the items whose renderer is
+     * its own type); NeoForge's default asks the item renderer, which does not exist yet then: null until it does.
+     */
     public static BlockEntityWithoutLevelRenderer getItemStackTileEntityRenderer(Item item) {
+        BlockEntityWithoutLevelRenderer own = ownRenderer(item);
+        if (own != null) return own;
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.getItemRenderer() == null) return null;
         return IClientItemExtensions.of(item).getCustomRenderer();
     }
 }

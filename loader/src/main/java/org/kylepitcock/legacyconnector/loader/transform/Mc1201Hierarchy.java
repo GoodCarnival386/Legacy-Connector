@@ -150,6 +150,24 @@ public final class Mc1201Hierarchy {
         return mod.containsKey(name);
     }
 
+    /**
+     * Whether a class of this jar declares {@code name desc} abstract on the way up from {@code owner} (its own interface method, which {@link #declaredIn}
+     * leaves out: an abstract redeclaration of a Minecraft method does not stop that method's row).
+     */
+    public boolean modDeclaresAbstract(String owner, String name, String desc) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(owner));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            ClassNode n = mod.get(c);
+            if (n == null) continue;
+            for (MethodNode m : n.methods) if (m.name.equals(name) && m.desc.equals(desc) && (m.access & Opcodes.ACC_ABSTRACT) != 0) return true;
+            todo.addAll(supers(c));
+        }
+        return false;
+    }
+
     /** A non-final class of another mod jar (a peer, not a game class): a class of this jar may keep it as its super class. */
     /**
      * True when {@code name} is a class of another jar of the set whose super classes are all classes of the set up to {@code Object} or {@code Record},
