@@ -181,8 +181,9 @@ public final class ClientCompat {
 
         @Override
         public void translate(double x, double y, double z) {
-            super.translate(x, y, z);
-            target.translate((float) x, (float) y, (float) z);
+            // 1.21.1's PoseStack.translate(double...) calls translate(float...), whose override below mirrors it: mirroring here too moved the
+            // model-view matrix twice (a screen centred through the model-view stack drew at twice its offset)
+            translate((float) x, (float) y, (float) z);
         }
 
         @Override

@@ -1295,3 +1295,14 @@ net/neoforged/neoforge/client/event/RegisterShadersEvent	getResourceManager	()Ln
 
 # Screen.itemRenderer (1.16 to 1.19.x, gone in 1.20: items are drawn through GuiGraphics): the game's item renderer (session mc1165-render, 2026-12-17)
 net/minecraft/client/gui/screens/Screen	$get$itemRenderer	()Lnet/minecraft/client/renderer/entity/ItemRenderer;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	itemRenderer	(Ljava/lang/Object;)Lnet/minecraft/client/renderer/entity/ItemRenderer;
+# 1.19.2 recipe builder factories without the RecipeCategory 1.19.3 added (Recipes1192: "misc")
+net/minecraft/data/recipes/ShapedRecipeBuilder	shaped	(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shaped	-
+net/minecraft/data/recipes/ShapedRecipeBuilder	shaped	(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shaped	-
+net/minecraft/data/recipes/ShapelessRecipeBuilder	shapeless	(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/data/recipes/ShapelessRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shapeless	-
+net/minecraft/data/recipes/ShapelessRecipeBuilder	shapeless	(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/ShapelessRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shapeless	-
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	smelting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;FI)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	smelting	-
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	blasting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;FI)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	blasting	-
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	cooking	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;FILnet/minecraft/world/item/crafting/SimpleCookingSerializer;)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	cooking	-
+# stack frames of GuiGraphics read as the GUI helper class 1.19.2 code compares them with (GuiComponent; Frames1192)
+java/lang/StackWalker$StackFrame	getClassName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Frames1192	className	(Ljava/lang/StackWalker$StackFrame;)Ljava/lang/String;
+java/lang/StackTraceElement	getClassName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Frames1192	className	(Ljava/lang/StackTraceElement;)Ljava/lang/String;
