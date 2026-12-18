@@ -87,6 +87,29 @@ class Stage1165TablesTest {
     }
 
     @Test
+    void blockAndItemMembersCompose() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        String state = "net/minecraft/world/level/block/state/BlockState";
+        String blocks = "org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165";
+        assertEquals(blocks, t.calls.get(state + ".getExpDrop(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;II)I").helper());
+        assertEquals("canBeReplacedByLeaves", t.calls.get(state + ".canBeReplacedByLeaves(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z").helperName());
+        assertEquals("onCaughtFire", t.calls.get(state + ".catchFire(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;"
+                + "Lnet/minecraft/world/entity/LivingEntity;)V").helperName());
+        String block = "net/minecraft/world/level/block/Block";
+        String expDrop = block + ".getExpDrop(L" + state + ";Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;II)I";
+        assertEquals("expDrop", t.calls.get(expDrop).helperName());
+        assertEquals("expDropDefault", t.calls.get(expDrop + "@special").helperName());
+        assertEquals("=args", t.calls.get(block + ".spawnAfterBreak(L" + state + ";Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/world/item/ItemStack;)V@special").helper());
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165",
+                t.calls.get("net/minecraft/world/item/ItemStack.isShield(Lnet/minecraft/world/entity/LivingEntity;)Z").helper());
+        assertEquals("level", t.calls.get("net/minecraft/world/level/BaseSpawner.getLevel()Lnet/minecraft/world/level/Level;").helperName());
+        assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals(block) && b.oldName().equals("catchFire") && b.newName().equals("onCaughtFire")));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165.random",
+                t.fields.get("net/minecraft/world/item/Item.random:Ljava/util/Random;").post());
+    }
+
+    @Test
     void tablesParse() throws IOException {
         assertTrue(rows("mc-calls.tsv").stream().allMatch(r -> r.length >= 5), "mc-calls.tsv rows need five columns");
         assertTrue(rows("mc-bridges.tsv").stream().allMatch(r -> r.length == 8), "mc-bridges.tsv rows need eight columns");

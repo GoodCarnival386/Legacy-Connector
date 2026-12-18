@@ -60,3 +60,5 @@ legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	SURFACE_BU
 # worldgen gaps of 2026-12-17, server run 3: 1.16's surface builder registries (Registries1165)
 net/minecraft/data/BuiltinRegistries	CONFIGURED_SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.configuredSurfaceBuilders
 net/minecraft/core/Registry	SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilderRegistry
+# batch block-item-members (2026-12-17): 1.16's shared Item.random (Items1165)
+net/minecraft/world/item/Item	random	Ljava/util/Random;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165.random
