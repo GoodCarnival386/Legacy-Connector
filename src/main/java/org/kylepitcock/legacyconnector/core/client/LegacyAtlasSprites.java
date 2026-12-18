@@ -25,7 +25,8 @@ import org.slf4j.LoggerFactory;
 /**
  * --- ATM8 client gaps
  * The sprites a 1.19.2 {@code TextureAtlasHolder} subclass lists. Until 1.19.2 a holder named its sprites by overriding {@code getResourcesToLoad()}
- * (each id read from {@code textures/<id>.png}); 1.19.3 reads them from the atlas definition file {@code atlases/<info>.json} only and never calls that
+ * (each id read from {@code textures/<prefix>/<id>.png}, the prefix being the holder's constructor argument, which stage C passes on as the path of
+ * the atlas info location); 1.19.3 reads them from the atlas definition file {@code atlases/<info>.json} only and never calls that
  * method, so a translated holder's atlas came out empty and every sprite it hands out was the missing texture (an item list's GUI atlas, pack client
  * run 42: "Created: 16x16x0 ...gui.png-atlas"). A holder whose class still declares {@code getResourcesToLoad()} gets those sprites added to what its
  * atlas definition gives ({@code TextureAtlasHolderLegacySpritesMixin}); every other holder loads exactly as before.
@@ -78,9 +79,14 @@ public final class LegacyAtlasSprites {
         return new ArrayList<>(out);
     }
 
-    /** The file 1.19.2 read a listed sprite from: {@code <ns>:textures/<path>.png}. */
-    public static ResourceLocation textureFile(ResourceLocation id) {
-        return id.withPath(p -> "textures/" + p + ".png");
+    /**
+     * The file 1.19.2 read a listed sprite from: {@code <ns>:textures/<prefix>/<path>.png}, the prefix being the path of the holder's atlas info location
+     * (1.19.2 passed the prefix where 1.19.3 passes that location; an item list's {@code jei:slot} is {@code textures/gui/slot.png}). The sprite keeps the
+     * id as its name: 1.21.1 looks a holder's sprites up by the id itself.
+     */
+    public static ResourceLocation textureFile(ResourceLocation id, ResourceLocation info) {
+        String prefix = info == null ? "" : info.getPath();
+        return id.withPath(p -> "textures/" + (prefix.isEmpty() ? "" : prefix + "/") + p + ".png");
     }
 
     /**
@@ -92,7 +98,7 @@ public final class LegacyAtlasSprites {
         return CompletableFuture.supplyAsync(() -> {
             List<Function<SpriteResourceLoader, SpriteContents>> suppliers = new ArrayList<>(SpriteSourceList.load(rm, info).list(rm));
             for (ResourceLocation id : listed) {
-                rm.getResource(textureFile(id)).ifPresent(res -> suppliers.add(l -> l.loadSprite(id, res)));
+                rm.getResource(textureFile(id, info)).ifPresent(res -> suppliers.add(l -> l.loadSprite(id, res)));
             }
             return suppliers;
         }, executor).thenCompose(suppliers -> SpriteLoader.runSpriteSuppliers(SpriteResourceLoader.create(sections), suppliers, executor))
