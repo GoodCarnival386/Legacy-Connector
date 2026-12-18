@@ -5,6 +5,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.Supplier;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
@@ -12,8 +15,12 @@ import org.lwjgl.opengl.GL14;
  * The rest of 1.16's fixed-function {@code RenderSystem} / {@code GlStateManager} calls (forward stage A1, 1.16.5 -> 1.17.1), next to the colour,
  * matrix and texture calls of {@code migrate/Render1165}:
  * <ul>
- *   <li><b>fog</b>: 1.17 made fog shader state. {@code fogStart}/{@code fogEnd}/{@code fog(GL_FOG_COLOR, ...)} set the shader fog; the fog equation
- *       ({@code fogMode}, {@code fogDensity}) and NVIDIA's eye-radial distance have no counterpart (the core shaders use linear fog): remembered, not applied;</li>
+ *   <li><b>fog</b>: 1.17 made fog shader state, and the core shaders draw linear fog only. {@code fogStart}/{@code fogEnd}/{@code fog(GL_FOG_COLOR, ...)}
+ *       set the shader fog; exponential fog ({@code fogMode(EXP|EXP2)} with {@code fogDensity}) is drawn as the linear fog that looks like it: from the camera
+ *       to where the exponential fog is nearly opaque ({@code 2 / density} for {@code EXP2}, {@code 3 / density} for {@code EXP}, as the 1.7.10 layer does;
+ *       a density of 0 or less: no fog). Inside NeoForge's {@code ViewportEvent.RenderFog} (Forge 36's {@code RenderFogEvent}, whose listeners set fog with
+ *       these calls after vanilla had set its own) the result goes into the event, which vanilla applies after its listeners (setting the shader fog
+ *       there would be overwritten); every frame starts in linear mode, as 1.16's {@code setupFog} set it. NVIDIA's eye-radial distance has no counterpart;</li>
  *   <li><b>attribute stack</b> ({@code pushLightingAttributes}, {@code pushTextureAttributes}, {@code popAttributes}): {@code glPushAttrib} does not exist in
  *       the core profile. The state a 1.16 mod changes between push and pop that 1.21.1 still has is saved and restored: shader colour, shader fog
  *       (start, end, colour) and the blend, depth test and cull switches;</li>
@@ -31,28 +38,101 @@ public final class GlState1165 {
     /** The fog equation last asked for ({@code GL_LINEAR} by default); kept so code that reads it back sees its own value. */
     private static int fogMode = FogMode1165.LINEAR.value;
     private static float fogDensity = 1.0F;
+    /** The linear range last asked for (NaN: none yet), applied again when the mode goes back to linear. */
+    private static float linearStart = Float.NaN;
+    private static float linearEnd = Float.NaN;
+    /** True while the fog event is posted, and whether a listener set fog during it. */
+    private static boolean inFogEvent;
+    private static boolean fogTouched;
+    private static boolean installed;
 
-    // ------------------------------------------------------------------ fog
+    private static final int GL_EXP = 0x0800;
+    private static final int GL_EXP2 = 0x0801;
+
+    /** Hooks the fog event (once, from the client runtime): see the class comment. */
+    public static synchronized void install() {
+        if (installed) return;
+        installed = true;
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ViewportEvent.RenderFog.class, GlState1165::fogEventStart);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, ViewportEvent.RenderFog.class, GlState1165::fogEventEnd);
+    }
+
+    private static void fogEventStart(ViewportEvent.RenderFog event) {
+        beginFog(event.getNearPlaneDistance(), event.getFarPlaneDistance());
+    }
+
+    private static void fogEventEnd(ViewportEvent.RenderFog event) {
+        float[] range = endFog();
+        if (range == null) return;
+        event.setNearPlaneDistance(range[0]);
+        event.setFarPlaneDistance(range[1]);
+        event.setCanceled(true);
+    }
+
+    /** A fog event starts with vanilla's linear range: 1.16's setupFog set linear fog before its listeners ran. */
+    static void beginFog(float near, float far) {
+        inFogEvent = true;
+        fogTouched = false;
+        fogMode = FogMode1165.LINEAR.value;
+        linearStart = near;
+        linearEnd = far;
+    }
+
+    /** The end of the fog event: the range a listener set during it (the event then carries it), or null when none touched fog. */
+    static float[] endFog() {
+        try {
+            return inFogEvent && fogTouched ? range() : null;
+        } finally {
+            inFogEvent = false;
+            fogTouched = false;
+        }
+    }
+
+    /** The linear range the current state draws: {start, end}, or null when the linear range was never given. */
+    static float[] range() {
+        if (fogMode == GL_EXP || fogMode == GL_EXP2) {
+            if (fogDensity <= 0.0F) return new float[] {1.0E6F, 1.0E6F + 1.0F};
+            return new float[] {0.0F, (fogMode == GL_EXP2 ? 2.0F : 3.0F) / fogDensity};
+        }
+        if (Float.isNaN(linearStart) && Float.isNaN(linearEnd)) return null;
+        return new float[] {Float.isNaN(linearStart) ? RenderSystem.getShaderFogStart() : linearStart, Float.isNaN(linearEnd) ? RenderSystem.getShaderFogEnd() : linearEnd};
+    }
+
+    /** Puts the state into the fog event being posted, or straight into the shader fog outside it. */
+    private static void applyFog() {
+        if (inFogEvent) {
+            fogTouched = true;
+            return;
+        }
+        float[] range = range();
+        if (range == null) return;
+        RenderSystem.setShaderFogStart(range[0]);
+        RenderSystem.setShaderFogEnd(range[1]);
+    }
 
     public static void fogStart(float start) {
-        RenderSystem.setShaderFogStart(start);
+        linearStart = start;
+        applyFog();
     }
 
     public static void fogEnd(float end) {
-        RenderSystem.setShaderFogEnd(end);
+        linearEnd = end;
+        applyFog();
     }
 
-    /** {@code fogDensity(d)}: exponential fog has no shader counterpart; remembered only. */
+    /** {@code fogDensity(d)}: the density of exponential fog (drawn as linear fog, see the class comment). */
     public static void fogDensity(float density) {
         fogDensity = density;
+        if (fogMode == GL_EXP || fogMode == GL_EXP2) applyFog();
     }
 
     public static void fogMode(int mode) {
         fogMode = mode;
+        applyFog();
     }
 
     public static void fogMode(FogMode1165 mode) {
-        if (mode != null) fogMode = mode.value;
+        if (mode != null) fogMode(mode.value);
     }
 
     /** {@code fog(pname, params)}: the fog colour (and start/end given this way) become shader fog; other parameters had no state to keep. */
@@ -63,8 +143,9 @@ public final class GlState1165 {
                 if (params.length >= 4) RenderSystem.setShaderFogColor(params[0], params[1], params[2], params[3]);
                 else if (params.length >= 3) RenderSystem.setShaderFogColor(params[0], params[1], params[2]);
             }
-            case GL_FOG_START -> RenderSystem.setShaderFogStart(params[0]);
-            case GL_FOG_END -> RenderSystem.setShaderFogEnd(params[0]);
+            case GL_FOG_START -> fogStart(params[0]);
+            case GL_FOG_END -> fogEnd(params[0]);
+            case 0x0B62 -> fogDensity(params[0]); // GL_FOG_DENSITY
             default -> {
             }
         }
@@ -77,7 +158,7 @@ public final class GlState1165 {
 
     /** {@code fogi(pname, value)}: integer fog parameters (the mode, NVIDIA's distance mode); nothing in the core profile reads them. */
     public static void fogi(int pname, int value) {
-        if (pname == 0x0B65) fogMode = value; // GL_FOG_MODE
+        if (pname == 0x0B65) fogMode(value); // GL_FOG_MODE
     }
 
     /** {@code setupNvFogDistance()}: NVIDIA's eye-radial fog distance extension; the core shaders compute their own distance. */
