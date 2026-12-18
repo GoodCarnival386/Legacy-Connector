@@ -922,3 +922,6 @@ net/minecraft/client/renderer/entity/ParrotRenderer	PARROT_LOCATIONS	[Lnet/minec
 # 1.19.2 ModelBakery.UNREFERENCED_TEXTURES (materials to stitch; 1.19.3 atlas definitions replaced it): a set whose materials join their atlas
 net/minecraft/client/resources/model/ModelBakery	UNREFERENCED_TEXTURES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/UnreferencedTextures1192.unreferencedTextures
 net/minecraft/client/resources/metadata/language/LanguageMetadataSection	SERIALIZER	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192.instance
+# the two default skins until 1.19.2 (1.19.3 added seven more and moved the textures)
+net/minecraft/client/resources/DefaultPlayerSkin	STEVE_SKIN_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/DefaultSkins1192.steve
+net/minecraft/client/resources/DefaultPlayerSkin	ALEX_SKIN_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/DefaultSkins1192.alex

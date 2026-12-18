@@ -1005,6 +1005,8 @@ net/minecraft/client/resources/language/ClientLanguage	loadFrom	(Lnet/minecraft/
 net/minecraft/client/resources/metadata/language/LanguageMetadataSection	getLanguages	()Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Languages1192	sectionLanguages	-
 # SplashManager.getSplash() answered the String until 1.19.2 (1.20.1: a SplashRenderer the title screen draws)
 net/minecraft/client/resources/SplashManager	getSplash	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Splashes1192	splash	-
+# the two default skins until 1.19.2 (1.19.3 added seven more and moved the textures)
+net/minecraft/client/resources/DefaultPlayerSkin	isAlexDefault	(Ljava/util/UUID;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DefaultSkins1192	isAlexDefault	-
 # --- END stage 3 hand rows
 # --- ATM8 client gaps (1.19.2 calls the ATM 8 survey found unlinked after stage C; helpers v1_19_2/migrate/ClientGaps1192)
 # drawInBatch with the see-through flag and the bidirectional flag (the other old shapes are the Calls1182 rows at the end of this file)

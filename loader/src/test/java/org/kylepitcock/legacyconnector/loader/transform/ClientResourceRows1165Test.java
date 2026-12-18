@@ -107,4 +107,14 @@ class ClientResourceRows1165Test {
         assertEquals(List.of(STAGE_C + "Splashes1192.splash(L" + s + ";)Ljava/lang/String;"),
                 migrated(call(Opcodes.INVOKEVIRTUAL, s, "getSplash", "()Ljava/lang/String;")));
     }
+
+    @Test
+    void defaultSkinsReachTheHelpers() {
+        String d = "net/minecraft/client/resources/DefaultPlayerSkin";
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        assertEquals(List.of(STAGE_C + "DefaultSkins1192.steve()" + rl, STAGE_C + "DefaultSkins1192.alex()" + rl,
+                        STAGE_C + "DefaultSkins1192.isAlexDefault(Ljava/util/UUID;)Z"),
+                migrated(new FieldInsnNode(Opcodes.GETSTATIC, d, "STEVE_SKIN_LOCATION", rl), new FieldInsnNode(Opcodes.GETSTATIC, d, "ALEX_SKIN_LOCATION", rl),
+                        call(Opcodes.INVOKESTATIC, d, "isAlexDefault", "(Ljava/util/UUID;)Z")));
+    }
 }
