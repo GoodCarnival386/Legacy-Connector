@@ -423,9 +423,13 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
     restores the old behaviour.
   - Server runs: Apotheosis + Placebo take 18 blocks and items in 1.18.2, 1.19.2 and 1.20.1, plus the 5 colliding enchantments with Ensorcellation
     (1.18.2, 1.19.2). CoFH Core 1.16.5 takes the shield and horse armours, Amendments 1.20.1 the leatherworker POI. Every set reached the self test.
-  - Not run: Apotheosis 1.16.5 stops at bootstrap on its own coremod patch of `AttributeModifier.load` (VerifyError). Quark 1.16.5 is client-only on a
-    server. First Aid 1.16.5 fails before registering. Not tested in a game client, so client sync of the replaced ids is unverified (ids and keys do
-    not change).
+  - Apotheosis 1.16.5 (after the coremod guard below lets it boot) takes 20: its blocks, their items, the enchanting table's block entity type and
+    shears. Supplementaries 1.19.2 takes the shulker shell.
+  - Client scenarios `overrides1165` (CoFH Core + Ensorcellation: shield) and `overrides1192` (Apotheosis + Placebo: cactus, anvil) pass in a
+    singleplayer client: the registry entry, the `Blocks`/`Items` constant, a placed block and the item in the hand are the mod's, under the
+    vanilla name; the replaced blocks render with the vanilla models. Singleplayer shares the registries with its server, so a dedicated server
+    sending ids to a separate client is not tested (ids and keys do not change).
+  - Not run: Quark 1.16.5 is client-only on a server. First Aid 1.16.5 fails before registering.
 - **`Codec.partialDispatch` (2026-12-13).** Its subtype function answers a `DataResult` of a `MapCodec` in DFU 8 (a `Codec` before): wrapped like the other
   dispatch forms, also when the call names `PrimitiveCodec` as the owner (a dispatch on `Codec.STRING`).
 - **Citadel 2.6 to 2.7 (2026-12-13).** `CustomArmorMaterial` (gone in 2.7) is a stand-in base class for mods' armour materials (same numbers: one
@@ -1053,7 +1057,10 @@ A legacy JS coremod inserts calls to the mod's static hooks into vanilla classes
 code (`Enchantment` became `LegacyEnchantment`), the loader gives the hook a vanilla-typed overload (`CoremodHookBridges1201`: converts the
 arguments with `LegacyEnchantments.legacyOf`, calls the hook, converts the result back with `vanillaOf`), and the coremod guard
 (`JsCoremods1201.GUARD`) points the call the script inserts at it. A hook naming a layer type without a two-way conversion is still skipped and
-logged ("skipped the legacy coremod patch"). The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
+logged ("skipped the legacy coremod patch"). The guard also skips a static hook the patch puts right after an original instruction when the hook
+wants a final JDK class (`UUID`, `String`, a boxed number) and the instruction yields another type, which would be a VerifyError: Apotheosis 1.16.5
+canonicalises the UUID `AttributeModifier.load` read from the tag (so 1.16's identity checks against `Item.BASE_ATTACK_DAMAGE_UUID` match), where
+1.21.1 holds a `DataResult` and ids are `ResourceLocation`s compared by equality, so vanilla already does what the patch added. The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
 
 ## Pack-run fixes (2026-12-14)
 
