@@ -83,3 +83,11 @@ Not verified in a client yet: every row. Rows 1-2 are confirmed from resources/b
   hidden client with a scripted legacy draw (Tessellator quad, plane set before a 45 degree `glRotatef`): clipped at the plane, plane not
   turned with the geometry, `glDisable` restores the full quad; same with the perf mods. Not checked with Fisk's Superheroes itself (needs a
   suit mid-fabrication or hologram interference). Not done: under an Iris pack; 1.16.5+ code calling LWJGL 3's `glClipPlane` (Mahou Tsukai).
+- **1.12.2: capitals in shader JSON** (loader, `LegacyShaderConverter.lowercaseShaderRefs`): Thaumcraft's `sunscorned` chain failed
+  (`"vertex": "bloomVertexBase"`, `rl` null); now loads and draws (client, Thaumcraft 6.1.BETA26). Loader test covers programs, post
+  passes and texture targets.
+- **Batch 3, row 3: `GL_POINTS` / `glPointSize`** (1.7.10 shim, inherited by 1.12.2/1.6.4 and older): screen-facing squares of the point
+  size in window pixels (`LegacyVertices.Points`). Checked in hidden clients with scripted draws, world (4 px and 16 px measured exactly)
+  and GUI at scale 2 (6 px, and 1.3 px drawn 1 px wide as GL rounds it); same with the perf mods. Not checked with JER's graph itself.
+  Seen on the way: scripted legacy world draws did not show in a client with the 1.12.2 test mods loaded (state left by the mods:
+  fog and lighting on); the mods' own rendering drew. Not followed up.

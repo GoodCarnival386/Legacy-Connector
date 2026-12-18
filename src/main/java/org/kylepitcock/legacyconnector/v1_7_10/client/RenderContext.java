@@ -112,6 +112,8 @@ public final class RenderContext {
         int lineBufferProgram;
         /** glLineWidth as the mod last set it, 0 if it set none. */
         float lineWidth;
+        /** glPointSize, in window pixels (GL_POINTS draw as squares that wide, see LegacyVertices.Points). */
+        float pointSize = 1.0F;
         final Deque<Frame> frames = new ArrayDeque<>();
         final Deque<GuiMatrices> guiMatrices = new ArrayDeque<>();
         Capture capture;
@@ -1303,6 +1305,14 @@ public final class RenderContext {
         return blendRgb(st().blendDst);
     }
 
+    public static void setPointSize(float size) {
+        if (size > 0.0F) st().pointSize = size;
+    }
+
+    public static float pointSize() {
+        return st().pointSize;
+    }
+
     public static void setLineWidth(float width) {
         st().lineWidth = width;
         if (RenderSystem.isOnRenderThread()) RenderSystem.lineWidth(width);
@@ -2012,6 +2022,7 @@ public final class RenderContext {
         if (RenderSystem.isOnRenderThread()) LegacyFog.resetWorld();
         s.clipMask = 0;
         s.clip = null;
+        s.pointSize = 1.0F;
         s.attribs.clear();
     }
 
