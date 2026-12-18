@@ -91,6 +91,10 @@ net/neoforged/neoforge/registries/DeferredHolder	createOptional	(Lnet/minecraft/
 net/neoforged/bus/EventBus	<init>	(Lnet/neoforged/bus/api/BusBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	newBus	(Lnet/neoforged/bus/api/BusBuilder;)Lnet/neoforged/bus/EventBus;
 net/minecraft/network/FriendlyByteBuf	writeRegistryId	(Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	writeRegistryId	-
 net/minecraft/commands/synchronization/ArgumentTypes	register	(Ljava/lang/String;Ljava/lang/Class;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/ArgumentSerializer1182;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	register	-
+# 1.16 to 1.18's static ArgumentTypes.serialize/deserialize (an argument holding another argument: CC: Tweaked's RepeatArgumentType) and isTypeRegistered
+net/minecraft/commands/synchronization/ArgumentTypes	serialize	(Lnet/minecraft/network/FriendlyByteBuf;Lcom/mojang/brigadier/arguments/ArgumentType;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	serialize	-
+net/minecraft/commands/synchronization/ArgumentTypes	deserialize	(Lnet/minecraft/network/FriendlyByteBuf;)Lcom/mojang/brigadier/arguments/ArgumentType;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	deserialize	-
+net/minecraft/commands/synchronization/ArgumentTypes	isTypeRegistered	(Lcom/mojang/brigadier/arguments/ArgumentType;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	isTypeRegistered	-
 # 1.19: item and block command arguments take the build context of the command registration (ContextArguments1182)
 net/minecraft/commands/arguments/item/ItemArgument	item	()Lnet/minecraft/commands/arguments/item/ItemArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182	item	-
 net/minecraft/commands/arguments/item/ItemPredicateArgument	itemPredicate	()Lnet/minecraft/commands/arguments/item/ItemPredicateArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182	itemPredicate	-

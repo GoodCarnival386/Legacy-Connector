@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
-    "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "ServerAdvancementLegacy1201Mixin",
+    "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "EnchantmentViewsCombat1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin",
     "LegacyMerchantOffersMethodsMixin",
     "VillagerOffersNbt1201Mixin",
     "LegacyBeehiveMethodsMixin",

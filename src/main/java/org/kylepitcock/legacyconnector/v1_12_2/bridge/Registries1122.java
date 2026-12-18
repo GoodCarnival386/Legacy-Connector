@@ -141,6 +141,11 @@ public final class Registries1122 {
     public static final Reg VILLAGER_PROFESSIONS = new Reg(null, o -> {});
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static final Reg POTION_TYPES = new Reg(null, o -> {});
+
+    static {
+        // the one registry GameData.init built with disableOverrides()
+        VILLAGER_PROFESSIONS.allowOverrides = false;
+    }
     public static final Reg<legacyconnector.v1_12_2.net.minecraft.potion.Potion> POTIONS = new Reg<>(legacyconnector.v1_12_2.net.minecraft.potion.Potion.class, org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122::register);
     public static final Reg<legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment> ENCHANTMENTS =
             new Reg<>(legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.class, e -> {});
@@ -254,6 +259,14 @@ public final class Registries1122 {
         private final Consumer<V> onRegister;
         /** Adds the vanilla entries on first read, for registries whose vanilla objects nobody names through a constant. */
         Consumer<Reg<V>> vanilla;
+        /** RegistryBuilder's allowOverrides (true unless the registry was built with disableOverrides()). */
+        boolean allowOverrides = true;
+
+        /** {@code RegistryBuilder.disableOverrides()}: a later registration under a taken name is refused (warned about) again. */
+        public void mcc$disableOverrides() {
+            allowOverrides = false;
+        }
+
         /** An entry that only a walk of the registry sees, after the registered ones; null from the supplier for none. */
         java.util.function.Supplier<V> trailing;
 
@@ -444,10 +457,23 @@ public final class Registries1122 {
                 byId = null;
                 valuesSnapshot = null;
                 if (first instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> old) replaced(old, value);
-                // the modern block or item made for the first object now runs the later one (no second modern entry under the id)
+                // the modern block, item, effect or entity type made for the first object now runs the later one (no second modern entry
+                // under the id); registries whose bridge reads the registry later (recipes, biomes, sounds, enchantments, mods' own) take it as
+                // a new registration, the first one is no longer in the registry
                 if (value instanceof legacyconnector.v1_12_2.net.minecraft.block.Block b) BlockBridge1122.adoptOverride((legacyconnector.v1_12_2.net.minecraft.block.Block) first, b);
-                else ItemBridge1122.adoptOverride((Item) first, (Item) value);
+                else if (value instanceof Item i) ItemBridge1122.adoptOverride((Item) first, i);
+                else if (value instanceof legacyconnector.v1_12_2.net.minecraft.potion.Potion p) {
+                    org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.adoptOverride((legacyconnector.v1_12_2.net.minecraft.potion.Potion) first, p);
+                } else if (value instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry e) {
+                    org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.adoptOverride((legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry) first, e);
+                } else {
+                    LOG.info("Registry override: {} {} now {} in place of {} (by {})", type == null ? "entry" : type.getSimpleName(), name,
+                            value.getClass().getName(), first.getClass().getName(),
+                            legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId());
+                    onRegister.accept(value);
+                }
                 mcc$added(value);
+                if (value instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry entry) entry.mcc$registered();
                 return;
             }
             if (!replacesStandIn && byName.containsKey(name)) {
@@ -465,17 +491,17 @@ public final class Registries1122 {
         }
 
         /**
-         * Whether {@code value} replaces {@code first} under {@code name}: Forge's registries allowed overrides (RegistryBuilder's default),
-         * the layer follows them on the block and item registries, whose modern entries can be rebound. A mod's object never replaces the
-         * game's own (the vanilla-name rule above), and the same object again is a no-op.
+         * Whether {@code value} replaces {@code first} under {@code name}: Forge's registries allowed overrides (RegistryBuilder's default;
+         * GameData built only the villager professions with disableOverrides()). A mod's object never replaces the game's own (the
+         * vanilla-name rule above), and the same object again is a no-op.
          */
         private boolean overrides(V first, V value, ResourceLocation name) {
             if (first == value || "minecraft".equals(name.getNamespace())) return false;
             // a vanilla stand-in or a modern item's view: nothing of a mod's to rebind
             if (first instanceof Vanilla1122.VanillaBlock || first instanceof Item i && i.mcc$vanillaModern != null) return false;
-            return type == legacyconnector.v1_12_2.net.minecraft.block.Block.class && value instanceof legacyconnector.v1_12_2.net.minecraft.block.Block
-                    && first instanceof legacyconnector.v1_12_2.net.minecraft.block.Block
-                    || type == Item.class && value instanceof Item && first instanceof Item;
+            if (!allowOverrides) return false;
+            // both of the registry's type (a block and an item never replace each other)
+            return type == null || type.isInstance(first) && type.isInstance(value);
         }
 
         @SuppressWarnings({"unchecked", "rawtypes"})

@@ -148,7 +148,18 @@ public class LegacyEnchantment {
 
     /** A stand-in for an enchantment that is known by id only (no registry yet): equal to every other stand-in and wrapper of the id. */
     public static LegacyEnchantment ofId(ResourceLocation id) {
-        return new ById(id);
+        return BY_ID.computeIfAbsent(id, ById::new);
+    }
+
+    /**
+     * One stand-in per id: a mod that writes {@code Enchantments.X.rarity} or {@code slots} while it loads writes to this object, and the generated data
+     * reads it back ({@link VanillaEnchantmentSetup}).
+     */
+    private static final java.util.Map<ResourceLocation, ById> BY_ID = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The stand-ins handed out so far (the generated data pack reads their written rarity and slots). */
+    static Iterable<LegacyEnchantment> standIns() {
+        return new java.util.ArrayList<>(BY_ID.values());
     }
 
     /**
@@ -165,6 +176,12 @@ public class LegacyEnchantment {
             super(Rarity.COMMON, categoryOf(id), new EquipmentSlot[0]);
             this.id = id;
             this.key = ResourceKey.create(Registries.ENCHANTMENT, id);
+            // a vanilla id starts with vanilla's rarity and slots, so a mod's read sees them and only a real write changes the generated data
+            Holder.Reference<Enchantment> v = VanillaEnchantmentSetup.vanilla(id);
+            if (v != null) {
+                this.rarity = LegacyEnchantmentViews.rarityOf(v.value().definition().weight());
+                this.slots = VanillaEnchantmentSetup.slotsOf(v.value().definition()).toArray(new EquipmentSlot[0]);
+            }
         }
 
         /** The entry of the running game's registry, or null (no world yet, or none of this id). */
@@ -354,19 +371,35 @@ public class LegacyEnchantment {
     }
 
     public boolean isTreasureOnly() {
-        return vanilla != null && vanilla.is(net.minecraft.tags.EnchantmentTags.TREASURE);
+        return vanilla != null && tagged(net.minecraft.tags.EnchantmentTags.TREASURE);
     }
 
     public boolean isCurse() {
-        return vanilla != null && vanilla.is(net.minecraft.tags.EnchantmentTags.CURSE);
+        return vanilla != null && tagged(net.minecraft.tags.EnchantmentTags.CURSE);
     }
 
     public boolean isTradeable() {
-        return vanilla == null || vanilla.is(net.minecraft.tags.EnchantmentTags.TRADEABLE);
+        return vanilla == null || tagged(net.minecraft.tags.EnchantmentTags.TRADEABLE);
     }
 
     public boolean isDiscoverable() {
-        return vanilla == null || vanilla.is(net.minecraft.tags.EnchantmentTags.ON_RANDOM_LOOT);
+        return vanilla == null || tagged(net.minecraft.tags.EnchantmentTags.ON_RANDOM_LOOT);
+    }
+
+    /** While the generated pack is built ({@link LegacyEnchantments#contribute}): no world has bound tags yet, a view answers from vanilla's own tag files. */
+    static final ThreadLocal<Boolean> PACK_BUILD = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    private boolean tagged(net.minecraft.tags.TagKey<Enchantment> tag) {
+        if (PACK_BUILD.get()) {
+            ResourceLocation id = vanilla.unwrapKey().map(ResourceKey::location).orElse(null);
+            return id != null && VanillaEnchantmentTags.contains(tag.location().getPath(), id.toString());
+        }
+        return vanilla.is(tag);
+    }
+
+    /** The holders of vanilla's own enchantment entries, without a world ({@link LegacyEnchantments#contribute}). */
+    static net.minecraft.core.HolderLookup.RegistryLookup<Enchantment> builtInEnchantments() {
+        return net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.ENCHANTMENT);
     }
 
     public boolean isAllowedOnBooks() {
