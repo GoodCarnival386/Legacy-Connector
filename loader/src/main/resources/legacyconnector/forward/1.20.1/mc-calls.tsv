@@ -2029,3 +2029,8 @@ net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft
 # Mth.average(long[]) (gone in 1.20.3): the mean of the values (mods average the server tick times with it)
 net/minecraft/util/Mth	average	([J)D	Round7Compat	average
 # --- END ATM8 client gaps
+# wide rows round 5 (2026-12-18): Forge's coremod ASMAPI.mapField/mapMethod(String) called from mod code at run time (SRG literals are already the
+# Mojang names the game runs with: the name is the answer; Apotheosis 1.16.5's Gson field naming)
+net/neoforged/neoforge/coremod/api/ASMAPI	mapField	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapField	(Ljava/lang/String;)Ljava/lang/String;
+net/neoforged/neoforge/coremod/api/ASMAPI	mapMethod	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapMethod	(Ljava/lang/String;)Ljava/lang/String;
+# --- END wide rows round 5
