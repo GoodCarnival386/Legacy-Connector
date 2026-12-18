@@ -103,8 +103,10 @@ Pack authors must convert the book, its task and reward definitions, and histori
 When an addon needs original Java classes that a native mod no longer ships, place a personal copy of the original Forge jar in `mods/1.12.2/api/`. If the native mod has a different ID, set `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties`. The native provider must be installed and side-by-side libraries enabled. Keep the original jar out of the regular mod folders.
 
 A 1.12.2 mod jar whose mod id a native mod of the pack already holds (the same mod, ported: Twilight Forest 1.12.2 beside Twilight Forest
-1.21.1) is moved there by itself (loader `NativeSuccessorApis1122`), since both copies cannot hold one mod id; jars a library bridge
-replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar where it is.
+1.21.1) is not run: it serves its 1.12.2 add-ons as the native mod's API library from where it is (loader `NativeSuccessorApis1122`,
+switch `experimental.nativeApiLibraries`, on by default); the jar is not moved, renamed or written. With the switch `false` both copies are
+left as they are and the log names the clash. Jars a library bridge replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar running as a mod. The 1.12.2 Tinkers' Construct
+and Mantle jars beside Modern Foundry or a modern Mantle also serve in place.
 
 ### Providers that take classes from your own copy (`legacy-classes.txt`)
 
@@ -123,7 +125,8 @@ same name (`v1_12_2/bridge/ApiLibraryHolders1122`, run with every holder pass); 
 `frosted`). A holder typed with the original mod's own class (`BlockTFPortal`) stays null. APIs that rely on the old mod's startup callbacks or register data in an old registry still need an adapter. For example, an original Mantle jar supplies Pulsar classes to Natura beside modern Mantle, while Tinkers material addons are read from the old material registry and written as native data (`FoundryTinkers1122`, see the Tinkers row above).
 
 Twilight Forest 1.12.2 beside Twilight Forest 1.21.1 has such an adapter, for add-ons like Electroblob's Wizardry's Twilight Forest Spell
-Pack (`transform/compat/TwilightForestApi1122`, runtime `compat/twilightforest/TwilightForestNative1122`):
+Pack (`transform/compat/TwilightForestApi1122`, runtime `compat/twilightforest/TwilightForestNative1122`; not with
+`experimental.nativeApiLibraries = false`, where the add-on runs on the original Twilight Forest 1.12.2 jar):
 
 - its proxy is a common proxy whose `spawnParticle` spawns the native particle of the same name on the client;
 - `TFConfig.dimension.dimensionID` is the 1.12 id of the native dimension;
