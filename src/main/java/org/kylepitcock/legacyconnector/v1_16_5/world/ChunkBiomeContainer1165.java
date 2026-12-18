@@ -1,13 +1,17 @@
 package org.kylepitcock.legacyconnector.v1_16_5.world;
 
 import net.minecraft.core.IdMap;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 /**
  * 1.16's {@code ChunkBiomeContainer} (forward stage A1, mc-classes.tsv): a chunk's biomes as 4x64x4 quarter cells, index {@code y << 4 | z << 2 | x},
  * y 0 at block 0 (1.16's height range). 1.18 moved biomes into the chunk sections; this class is a copy of a chunk's biomes in the 1.16 layout, made
- * by {@code chunk.getBiomes()} (mc-calls.tsv), so mods read biomes as before. Writes to {@link #biomes} change this copy only, not the chunk.
+ * by {@code chunk.getBiomes()} (mc-calls.tsv), so mods read biomes as before. Writes to {@link #biomes} change this copy only, not the chunk, until
+ * the container is given back to a proto chunk ({@code setBiomes}, {@link Chunks1165#setBiomes}).
  */
 public class ChunkBiomeContainer1165 {
     public static final int WIDTH_BITS = 2;
@@ -30,6 +34,46 @@ public class ChunkBiomeContainer1165 {
         this.registry = registry;
         this.biomes = new Biome[ids.length];
         for (int i = 0; i < ids.length; i++) biomes[i] = registry.byId(ids[i]);
+    }
+
+    /**
+     * 1.16's {@code new ChunkBiomeContainer(registry, pos, source)}: the chunk's biomes as the biome source places them (the sampler of the server level
+     * generating with that source; none when no level does).
+     */
+    public ChunkBiomeContainer1165(IdMap<Biome> registry, ChunkPos pos, BiomeSource source) {
+        this(registry, pos, source, null);
+    }
+
+    /** 1.16's {@code new ChunkBiomeContainer(registry, pos, source, ids)}: the biomes of the ids, the source's where an id is unknown or there are none. */
+    public ChunkBiomeContainer1165(IdMap<Biome> registry, ChunkPos pos, BiomeSource source, int[] ids) {
+        this.registry = registry;
+        this.biomes = new Biome[BIOMES_SIZE];
+        int x0 = pos.getMinBlockX() >> 2;
+        int z0 = pos.getMinBlockZ() >> 2;
+        Climate.Sampler sampler = null;
+        for (int i = 0; i < BIOMES_SIZE; i++) {
+            Biome biome = ids != null && i < ids.length && registry != null ? registry.byId(ids[i]) : null;
+            if (biome == null && source != null) {
+                if (sampler == null) sampler = samplerFor(source);
+                int dx = i & HORIZONTAL_MASK;
+                int dy = i >> (WIDTH_BITS + WIDTH_BITS) & VERTICAL_MASK;
+                int dz = i >> WIDTH_BITS & HORIZONTAL_MASK;
+                biome = source.getNoiseBiome(x0 + dx, dy, z0 + dz, sampler).value();
+            }
+            biomes[i] = biome;
+        }
+    }
+
+    /** The climate sampler of the server level whose generator uses {@code source}, else none (sources that ignore the climate need none). */
+    static Climate.Sampler samplerFor(BiomeSource source) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+                var cache = level.getChunkSource();
+                if (cache.getGenerator().getBiomeSource() == source) return cache.randomState().sampler();
+            }
+        }
+        return Climate.empty();
     }
 
     /** A copy of the chunk's biomes in 1.16's layout. */
