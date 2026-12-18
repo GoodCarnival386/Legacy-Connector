@@ -288,6 +288,7 @@ public final class LegacyConnector {
         });
         org.kylepitcock.legacyconnector.compat.Compat1710.register();
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710::contribute);
+        GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112::contribute);
         // library bridges under compat/ (generated pack parts, capabilities, client hooks)
         org.kylepitcock.legacyconnector.compat.LibraryCompat.init(modBus);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.register();
@@ -306,6 +307,8 @@ public final class LegacyConnector {
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.core.recipe.SameThings::contribute);
 
         IEventBus game = NeoForge.EVENT_BUS;
+        // a legacy item swapped after its default components were built: stacks made before answer its current modifiers (ItemBridge.adoptModItem)
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge::onAttributeModifiers);
         // translated 1.20.1 mods read enchantments in their tags-updated handlers: the registries of that reload are the ones to read from (before the server exists)
         game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistryAccess());

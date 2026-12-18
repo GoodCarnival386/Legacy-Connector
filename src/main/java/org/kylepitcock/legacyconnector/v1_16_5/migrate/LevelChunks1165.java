@@ -201,4 +201,26 @@ public final class LevelChunks1165 {
     public static CopyCustomDataFunction.Builder copyData(CopyNbtSource1165 source) {
         return CopyCustomDataFunction.copyData(source.provider());
     }
+
+    /**
+     * 1.16's {@code new LevelChunk(level, pos, biomes)} (a client chunk a mod builds from packet data): 1.21.1's chunk takes no biomes, so each section
+     * is filled from the 1.16 container afterwards (its 64 quarter-cell layers from y 0; above and below them the nearest layer, as 1.16 clamped).
+     */
+    public static net.minecraft.world.level.chunk.LevelChunk newChunk(Level level, net.minecraft.world.level.ChunkPos pos,
+            org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes) {
+        net.minecraft.world.level.chunk.LevelChunk chunk = new net.minecraft.world.level.chunk.LevelChunk(level, pos);
+        if (biomes == null) return chunk;
+        net.minecraft.core.Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> fallback = registry.getHolder(Biomes.PLAINS).map(h -> (Holder<Biome>) h).orElse(null);
+        try {
+            chunk.fillBiomesFromNoise((x, y, z, sampler) -> {
+                Biome biome = biomes.getNoiseBiome(x, y, z);
+                Holder<Biome> holder = biome == null ? null : registry.wrapAsHolder(biome);
+                return holder != null ? holder : fallback;
+            }, null);
+        } catch (RuntimeException e) {
+            // a biome the client registry lacks: the chunk keeps the default biomes the constructor gave it
+        }
+        return chunk;
+    }
 }

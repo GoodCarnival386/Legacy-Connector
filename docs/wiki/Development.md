@@ -140,6 +140,68 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   rebuild every jar of a big pack is published again, which took about a minute in line); a launch that ends first leaves only `.tmp-` folders, which readers ignore.
   The log has one line per hit and publish and a summary line (`shared cache ...: N hit(s), M miss(es), K published`, plus the count still publishing)
   after the translation. The directory only grows: delete it to reset. To measure the gain: run one suite in worktree A, then the same suite in worktree B (both with the variable set); B logs hits instead of `translated ...` lines.
+- **Class-only cache** (`perf.classOnlyCache`, on by default; `-Dlegacyconnector.classOnlyCache=false` or `-PclassOnlyCache=false` writes whole
+  jars). A translated jar in `.legacyconnector/cache` keeps what the layer wrote: every class (also the few it left unchanged, so the split
+  package resolver, the audits, coremod evidence and donors keep reading one file), every file it generated or changed, and all of `META-INF`.
+  The files it took over byte for byte from the user's jar are left out and listed in `META-INF/legacyconnector/original-files.tsv` (CRC, size,
+  name); `LegacyJarTransformer.write` decides while the bytes are in memory (`OverlayJars.servedByOriginal`). The game reads one mod from
+  both files: `OverlayJars.contents` builds FML's `JarContents` from the translated jar first and the user's jar second, with a union
+  filesystem filter that lets through only the listed files of the user's jar and their folders (two hash-set lookups); the translated jar is
+  the mod file's primary path. So the user's classes, manifest, signature files and anything the layer dropped stay hidden. The user's jar is
+  only read: never modified, moved or copied.
+  - Renamed files: a file the layer only renamed (1.7.10's asset folders and file names written in lower case) is matched by its bytes
+    (a same-named-but-for-case file first) and listed with the original's name (a fourth column in the index). `RenamedFiles`, a small
+    read-only filesystem, shows those files under their new names, read from the user's jar; it is the union's third base path. The old
+    name stays hidden.
+  - Kept whole: a jar whose code asks for its own file (`ModContainer.getSource`, `FMLPreInitializationEvent.getSourceFile`,
+    `ModCandidate.getModContainer`, `ProtectionDomain.getCodeSource`, `IModFile`/`ModFile.getFilePath`, `SecureJar.getPrimaryPath`, Guava
+    `ClassPath.from`): it may open the file as a zip and list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
+    folder mods, nested jars), and a jar that would save under 64 KiB. A file stays in the translated jar when it sits in a folder with
+    classes (data files move with their package), the original holds its name twice, or the zip filesystem would spell the name differently.
+  - Validity: the cache key already holds the jar's content digest. On top of that, each launch checks every listed file's CRC and size in
+    the user's jar's central directory (`OverlayJars.matches`); a missing or changed jar translates again ("files it reads from ... changed").
+    The pairing is taken from the jar found at launch, so a Prism instance copy, another drive or a shared-cache entry (hard links and pruning
+    unchanged) all work with their own copy. Turning the switch off translates the overlays again, whole; split copies are keyed on their
+    inputs' size and time, so they follow.
+  - Runtime code that opens a translated jar as a zip goes through `core/TranslatedJars.open` (a `ZipFile` that joins both, from
+    `legacyconnector.overlayOriginals` set by the loader): texture modernizer, modern leaves, the legacy `FileResourcePack`, 1.12.2 add-on
+    advancements. `LegacyMod.file()` (addon API) answers the installed jar for such a mod. Known limit: Guava `ClassPath.from` over the
+    legacy jars (`GuavaCompat`) lists the classes and changed files of other mods' class-only jars, not their unchanged resources (they
+    still load by name); the scanning jar itself is kept whole.
+  - Tests: `ClassOnlyTranslationTest` (loader: a texture from the original, a class from the translation, through the real union
+    filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime).
+  - Measured 2026-12-18 (compressed bytes in the cache; "overlay" is what the class-only cache keeps):
+
+    | Set | translated jars | unchanged resources | changed or generated resources | classes | overlay | saved |
+    |---|---|---|---|---|---|---|
+    | 1.7.10, 39 jars (Modrinth top content mods) | 211.2 MiB | 109.1 MiB | 61.8 MiB | 31.7 MiB | 93.6 MiB | 56 % |
+    | 1.12.2, 189-jar corpus | 530.7 MiB | 382.5 MiB | 24.2 MiB | 89.2 MiB | 116.3 MiB | 78 % |
+    | 1.19.2, ATM8 pack, 356 jars | 761.8 MiB | 495.1 MiB | 46.2 MiB | 125.3 MiB | 177.9 MiB | 77 % |
+    | 1.20.1, ATM9 slice, 132 jars | 357.4 MiB | 256.9 MiB | 13.8 MiB | 46.6 MiB | 64.7 MiB | 82 % |
+
+    Most of 1.7.10's "changed" resources were byte-identical files the layer only renamed (lower-cased asset folders); since the rename map
+    they are read from the user's jar too: the 1.7.10 set (42 jars matched) went from about 212 MiB whole to 66.4 MiB, 69 % saved instead of 56 %; 7148 renamed files, 44.9 MiB compressed, are no longer stored. Jars kept whole for asking for their own file: 18 of 189 in the 1.12.2 corpus, 10 of 43 in the 1.7.10 set.
+
+    Regression suites, whole cache folder after a fresh run, switch off then on (all verified counts equal between the two runs; Quark
+    asks for its own jar, so it stays whole):
+
+    | Suite | before | after | saved |
+    |---|---|---|---|
+    | bloodmagic1122 | 15.9 MiB | 6.3 MiB | 60 % |
+    | botania1122 | 28.4 MiB | 7.3 MiB | 74 % |
+    | cofh1201 | 1.5 MiB | 1.1 MiB | 26 % |
+    | erebus1122 | 23.8 MiB | 5.0 MiB | 79 % |
+    | hos1122-10 | 90.3 MiB | 33.2 MiB | 63 % |
+    | hos1122-14 | 194.1 MiB | 99.0 MiB | 49 % |
+    | mc1165 | 5.4 MiB | 3.0 MiB | 45 % |
+    | quark1122 | 8.0 MiB | 8.0 MiB | 0 % |
+    | smoke-small1201 | 6.3 MiB | 3.6 MiB | 44 % |
+    | tconstruct1122 | 9.9 MiB | 5.5 MiB | 45 % |
+    | thaumcraft1122 | 29.4 MiB | 14.2 MiB | 52 % |
+    | twilight1122 | 55.6 MiB | 6.0 MiB | 89 % |
+    | witherstorm1201 | 45.2 MiB | 4.2 MiB | 91 % |
+    | worldtypes1122-quark | 8.0 MiB | 8.0 MiB | 0 % |
+    | total, 14 suites | 521.9 MiB | 204.3 MiB | 61 % |
 - On a Windows desktop (no Docker) `tools/dev/quick-shots.sh` runs the graphical test directly in about a minute (superflat world, short render
   distance, a dozen blocks and items per mod); mods go in `run-screenshots/mods`.
 - **Pack mode (a whole modpack, one command).** `PACK=<mods folder or instance folder> tools/dev/pack-shots.sh` (Windows desktop, no Docker)
@@ -701,6 +763,8 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
   refreshed (a run of another mod set once overwrote about 150 entries).
 - **Jar sources.** `tools/compat/fetch_probe_mods.py <mc> <dir> [--limit N]` downloads the most downloaded Forge mods of a version from Modrinth's
   public API (SHA-1 checked). The jars are only for the probe: keep them in a gitignored or temporary folder, never commit or redistribute them.
+  Mods only on CurseForge: `tools/compat/fetch_curseforge.py <slug>[@fileId] ... --mc <version> --out <dir> [--all] [--list]` takes the
+  project's file list from cfwidget and the jar from CurseForge's CDN (no API key; size and zip checked). Same rule for the jars.
 - **CI.** `.github/workflows/probe.yml` runs fetch + probe for every supported version (1.2.5 in a separate, non-failing step: MCArchive jars, mapping download at build time) on every published release, weekly and on demand
   (`workflow_dispatch`, input `limit`), then commits `docs/data/mods.json` and `docs/data/probe.json`. The jars exist only on the runner.
   Local runs against your own corpus (`test-mods2`) work the same way, only the committed results matter.

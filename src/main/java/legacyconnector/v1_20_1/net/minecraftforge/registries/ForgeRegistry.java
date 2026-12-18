@@ -55,6 +55,9 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     // Forge's ForgeRegistry declares the queries itself: mixins that shadow or inject into them (getValues, getKey, isEmpty) look for them in this class
     public boolean containsKey(ResourceLocation k) {
         if (mcc$view() != null) return getValue(k) != null;
+        // enchantments: a vanilla or native one (data-driven in 1.21.1, never in the legacy registry) is known when getValue finds it, as on 1.20.1 where
+        // they shared one registry; a loot function checking containsKey before getValue rejected every vanilla enchantment
+        if (k != null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return getValue(k) != null;
         Registry<V> r = mcc$registryOrNull();
         // an alias (a Forge id NeoForge renamed, registered by ForgeIds1201) answers like the id it stands for, as Forge's registry did. Followed with
         // resolve, never get(k) != null: a defaulted registry (items, blocks, fluids, entity types) answers an unknown id with its default, and every
@@ -62,9 +65,14 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
         if (r == null) {
             // a data-driven world generation registry before any world (a mod checking a biome at registration): mods' entries so far and the game's own
             Boolean known = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.containsBeforeWorld(mcc$key(), k);
-            return known != null && known;
+            if (known != null && known) return true;
+        } else if (k != null && (r.containsKey(k) || r.containsKey(r.resolve(k)))) {
+            return true;
         }
-        return k != null && (r.containsKey(k) || r.containsKey(r.resolve(k)));
+        // a vanilla or native enchantment (data-driven in 1.21.1): known when the registries of the running reload or server have it, as getValue reads it
+        return k != null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY
+                && org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.lookupLegacy(
+                        (ResourceLocation) org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat.renamedEnchantmentId(k)) != null;
     }
 
     public boolean containsValue(V value) {

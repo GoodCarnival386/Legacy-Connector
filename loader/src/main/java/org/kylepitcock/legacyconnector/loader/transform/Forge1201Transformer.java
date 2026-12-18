@@ -738,7 +738,7 @@ public final class Forge1201Transformer {
             for (byte[] data : classes.values()) {
                 try {
                     var info = peerInfo(data, mapper, watched, this::peerMixinStandIns);
-                    out.putIfAbsent(info.name, info);
+                    if (!PeerClasses.renamedOntoJdk(info.name)) out.putIfAbsent(info.name, info);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
                 }
@@ -929,6 +929,14 @@ public final class Forge1201Transformer {
             }
         }
         return Datagen1201.facts(nodes);
+    }
+
+    /** The user's jar that serves the translation's unchanged files (class-only cache), or null to write the jar whole. */
+    private Path overlayOriginal;
+
+    public Forge1201Transformer overlayOriginal(Path original) {
+        this.overlayOriginal = original;
+        return this;
     }
 
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output) throws IOException {
@@ -1193,6 +1201,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
                 // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
+                // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += FrameNames1192Pass.apply(node, hierarchy);
                 // 1.18.2 / 1.19.2: a value type 1.19.4 widened to an interface (Behavior -> BehaviorControl: gates and BehaviorBuilder tasks are no Behavior)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += WidenedTypes.apply(node, source, hierarchy);
                 // 1.18.2: a WorldgenRandom (a Random in 1.18.2) where the mod's own code takes a Random
@@ -1563,6 +1573,7 @@ public final class Forge1201Transformer {
         nestedStandIns(other, mixinStats);
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        Mixin1201.droppedClassNames(nodes, mixinStats);
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
             Set<String> own = new HashSet<>(jarClasses);
@@ -1909,7 +1920,12 @@ public final class Forge1201Transformer {
                 continue;
             }
             if (name.equals("META-INF/accesstransformer.cfg")) data = accessTransformer(new String(data, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
-            else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
+            else if (ModelPaths1201.isModel(name)) {
+                // "mod:/blocks/x": Forge's path file system collapsed the empty segment, 1.21.1 refuses it (ModelPaths1201)
+                String json = new String(data, StandardCharsets.UTF_8);
+                String fixed = ModelPaths1201.normalize(json);
+                if (!fixed.equals(json)) data = fixed.getBytes(StandardCharsets.UTF_8);
+            } else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
                 String json = new String(data, StandardCharsets.UTF_8);
                 if (!plan.isEmpty()) json = relocateMixinConfig(json, ownUnit);
                 data = Mixin1201.config(json, mixinStats.droppedClasses, null).getBytes(StandardCharsets.UTF_8);
@@ -2060,7 +2076,7 @@ public final class Forge1201Transformer {
         // custom stat ids the mod makes with constant names: registered while the stat registry is open (runtime CustomStats1201)
         byte[] customStats = CustomStats1201.scan(nodes);
         if (customStats != null) outResources.put(CustomStats1201.RESOURCE, customStats);
-        LegacyJarTransformer.write(output, outManifest, outClasses, outResources);
+        LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }
 

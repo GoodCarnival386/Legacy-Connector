@@ -1,13 +1,25 @@
 # Resolved: a mod block replaced by a subclass instance through the registry tables (1.7.10)
 
-**Status (2026-12-17): done.** `ObjectIntIdentityMap` has live `field_148749_a` / `field_148748_b`, `RegistryNamespaced` a live `field_148758_b`; a write that
-puts a new object at an occupied id or name goes to `RegistryNamespaced.recordSwap`, then `VanillaReplacement.adopt`, which for two mod blocks calls
-`BlockBridge.adoptModBlock`. When the replacement is an unregistered instance of the original's class, every core running the original is rebound
-(`LegacyBlockCore.rebind`: `legacy` and the class flags, cached shapes dropped) and the bridge tables point at it. Any other swap stays a name/id alias
-and logs a warning. Server-tested: the original block's slot runs the replacement, and a placed block gets the replacement's tile entity. Not tested in a
-game client. Kept below: the analysis that led to it.
+**Status (2026-12-18): resolved.** First pass on 2026-12-17: the three tables became live views, and a swap by an instance of the original's class
+rebound the cores (mutable flags). Redesign on 2026-12-18:
 
-Found 2026-12-17 on a server run with Thaumcraft 4, an add-on that extends its aura nodes, TC4 Tweaks and Thaumic Tinkerer (issues 654 and 655).
+- `LegacyBlockCore` keeps its legacy block plus a `Binding`, an immutable object holding everything read from the legacy class (the ~30 override
+  flags and the shapes cached from them). A rebind builds a new `Binding` from the replacement and publishes it in one write, so a reader never
+  sees a mix of two classes. Per-call reads stay field reads.
+- A registry of cores per legacy block (`BY_LEGACY`: base, flattened members, deepslate twin) replaces the scan over every adapter.
+- Swaps are detected on every table write: the id map's two tables, the inverse BiMap (`forcePut`), `putObject` over an existing name, and now
+  `addObject` over an existing name or id (it was dropped before).
+- `BlockBridge.adoptModBlock` adopts any replacement that did not register a modern block of its own, subclass or not. It repoints the name, id,
+  modern-wrapper, per-state and lookup-slot tables and the item (`ItemBridge.adoptBlock`; `ItemBlock.blockInstance` is no longer final), writes
+  the replacement's late properties, and after freeze rebuilds the state caches. A swap in postInit works. One log line per swap names the block,
+  both classes and the swapping mod; what the host's kind cannot follow (tile entities on a plain host, rail or not, material) is logged as a warning.
+
+Tested: `RegistrySwapRebindTest` (each table path, flags read again, item block repointed, members and twin following, a non-subclass swap, a
+second swap, the replacement's bounds, render type, hardness, tick and activation) and `RegistrySwapTablesTest`; a dedicated server with the
+fixture add-on `LegacyTestSwap` (in `testmods`, swaps `LegacyTest:machine` in postInit through the raw tables, the item block field and the static
+field): 9 of 9 checks pass, including the replacement's tile entity made by the modern block and a placement through the original object.
+Not tested in a game client. The Thaumcraft 4 + Gadomancy pair was server-tested with the first pass only (its jars are not on this machine).
+Kept below: the analysis that led to it.
 
 ## What the add-on does
 

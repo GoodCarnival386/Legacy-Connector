@@ -374,37 +374,74 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         else e.mcc$local_posZ = v;
     }
 
+    /*
+     * 1.12 set prevPos inside the base onEntityUpdate, so an override that reads it before calling super saw the position of the
+     * previous tick's update (0 on an entity's first tick after setPosition). The modern level sets xo = x before every tick, so a
+     * hosted entity remembers the 1.12 value here and answers it until the base update runs (projectiles that remove themselves
+     * when |pos - prevPos| is tiny would otherwise die on their first tick).
+     */
+    private double mcc$tickPrevX, mcc$tickPrevY, mcc$tickPrevZ;
+    private boolean mcc$beforeBase;
+
+    /** The host calls this before the legacy onUpdate: prevPos reads the remembered 1.12 value until the base update runs. */
+    public final void mcc$beginTick() {
+        mcc$beforeBase = true;
+    }
+
+    /** The host calls this after the legacy onUpdate: the start position of this tick is the next tick's 1.12 prevPos. */
+    public final void mcc$endTick() {
+        mcc$beforeBase = false;
+        var m = mcc$entity;
+        if (m != null) {
+            mcc$tickPrevX = m.xo;
+            mcc$tickPrevY = m.yo;
+            mcc$tickPrevZ = m.zo;
+        }
+    }
+
+    private void mcc$rememberPrev(double x, double y, double z) {
+        mcc$tickPrevX = x;
+        mcc$tickPrevY = y;
+        mcc$tickPrevZ = z;
+    }
+
     public static double mcc$get$prevPosX(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.xo : e.mcc$local_prevPosX;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevX : m.xo) : e.mcc$local_prevPosX;
     }
 
     public static void mcc$set$prevPosX(Entity e, double v) {
         var m = e.mcc$entity;
-        if (m != null) m.xo = v;
-        else e.mcc$local_prevPosX = v;
+        if (m != null) {
+            m.xo = v;
+            e.mcc$tickPrevX = v;
+        } else e.mcc$local_prevPosX = v;
     }
 
     public static double mcc$get$prevPosY(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.yo : e.mcc$local_prevPosY;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevY : m.yo) : e.mcc$local_prevPosY;
     }
 
     public static void mcc$set$prevPosY(Entity e, double v) {
         var m = e.mcc$entity;
-        if (m != null) m.yo = v;
-        else e.mcc$local_prevPosY = v;
+        if (m != null) {
+            m.yo = v;
+            e.mcc$tickPrevY = v;
+        } else e.mcc$local_prevPosY = v;
     }
 
     public static double mcc$get$prevPosZ(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.zo : e.mcc$local_prevPosZ;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevZ : m.zo) : e.mcc$local_prevPosZ;
     }
 
     public static void mcc$set$prevPosZ(Entity e, double v) {
         var m = e.mcc$entity;
-        if (m != null) m.zo = v;
-        else e.mcc$local_prevPosZ = v;
+        if (m != null) {
+            m.zo = v;
+            e.mcc$tickPrevZ = v;
+        } else e.mcc$local_prevPosZ = v;
     }
 
     public static double mcc$get$lastTickPosX(Entity e) {
@@ -1256,7 +1293,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$caps != null) return;
         mcc$caps = new java.util.LinkedHashMap<>();
         var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
-        if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.class)) return;
+        if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.Entity.class)) return;
         if (mcc$entity != null && mcc$entity.level() != null) {
             var actualSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide();
             var reported = mcc$entity instanceof net.minecraft.world.entity.player.Player ? MCC_PLAYER_CAP_SIDE_REPORTED : MCC_CAP_SIDE_REPORTED;
@@ -1272,7 +1309,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
                 : legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.SERVER;
         var previousSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$enterEffectiveSide(side);
         try {
-            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent<>(Entity.class, this);
+            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.Entity(this);
             bus.post(event);
             mcc$caps.putAll(event.getCapabilities());
         } catch (RuntimeException | LinkageError e) {
@@ -1357,6 +1394,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public void onEntityUpdate() {
+        mcc$beforeBase = false;
         var host = mcc$host();
         if (host != null) host.mcc$superBaseTick();
     }
@@ -1435,6 +1473,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         var m = mcc$entity;
         if (m != null) {
             m.moveTo(x, y, z, yaw, pitch);
+            mcc$rememberPrev(x, y, z);
         } else {
             mcc$local_posX = mcc$local_prevPosX = mcc$local_lastTickPosX = x;
             mcc$local_posY = mcc$local_prevPosY = mcc$local_lastTickPosY = y;
@@ -1450,8 +1489,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public void setPositionAndRotation(double x, double y, double z, float yaw, float pitch) {
         var m = mcc$entity;
-        if (m != null) m.absMoveTo(x, y, z, yaw, pitch);
-        else setLocationAndAngles(x, y, z, yaw, pitch);
+        if (m != null) {
+            m.absMoveTo(x, y, z, yaw, pitch);
+            mcc$rememberPrev(x, y, z);
+        } else setLocationAndAngles(x, y, z, yaw, pitch);
     }
 
     /** Client: the position and rotation from the server, reached over {@code increments} ticks (the modern lerpTo). */
@@ -2627,6 +2668,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** For the hosts (HostForwards1122): the protected methods a mod may override. */
+    public final boolean mcc$canBeRidden(Entity vehicle) {
+        return canBeRidden(vehicle);
+    }
+
     public final boolean mcc$canFitPassenger(Entity passenger) {
         return canFitPassenger(passenger);
     }

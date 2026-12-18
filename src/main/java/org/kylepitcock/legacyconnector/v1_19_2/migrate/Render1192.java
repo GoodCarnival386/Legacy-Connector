@@ -33,30 +33,6 @@ public final class Render1192 {
         com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(matrix, sortingFor(matrix));
     }
 
-    /**
-     * {@code ModelBakery.getAtlasSet()} (gone in 1.19.3): the game's atlases, which the model manager holds now. Mods read a sprite of it next
-     * ({@link #getSprite}).
-     */
-    public static net.minecraft.client.resources.model.AtlasSet getAtlasSet(net.minecraft.client.resources.model.ModelBakery bakery) {
-        try {
-            if (atlasesField == null) {
-                java.lang.reflect.Field f = ModelManager.class.getDeclaredField("atlases");
-                f.setAccessible(true);
-                atlasesField = f;
-            }
-            return (net.minecraft.client.resources.model.AtlasSet) atlasesField.get(Minecraft.getInstance().getModelManager());
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return null;
-        }
-    }
-
-    private static volatile java.lang.reflect.Field atlasesField;
-
-    /** {@code AtlasSet.getSprite(material)} (gone in 1.19.3): the material's sprite in its atlas, as the old method looked it up. */
-    public static TextureAtlasSprite getSprite(net.minecraft.client.resources.model.AtlasSet atlases, net.minecraft.client.resources.model.Material material) {
-        return material.sprite();
-    }
-
     static com.mojang.blaze3d.vertex.VertexSorting sortingFor(org.joml.Matrix4f m) {
         boolean orthographic = m.m03() == 0.0F && m.m13() == 0.0F && m.m23() == 0.0F && m.m33() == 1.0F;
         return orthographic ? com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z : com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN;

@@ -177,6 +177,42 @@ public final class CraftingHelper {
         return true;
     }
 
+    /** Ingredients whose own {@code toJson} is running ({@link #toLegacyJson}): a subclass calling {@code super.toJson()} must not land in itself again. */
+    private static final ThreadLocal<java.util.Set<net.minecraft.world.item.crafting.Ingredient>> WRITING_JSON =
+            ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * Forge 1.20.1's {@code Ingredient.toJson()} for an ingredient that is not vanilla (its serializer is not the vanilla one): the subclass's own
+     * {@code toJson}, which writes its {@code type} and its own fields; null for any other ingredient (the caller encodes it with the 1.21.1 codec). An
+     * ingredient class that extends {@code Ingredient} directly and is built in code (GregTech's sized ingredient in its recipe builder) is not custom on
+     * 1.21.1, so the codec saw an empty vanilla ingredient and wrote {@code []}: the recipe it was written into loaded with an empty input and never matched.
+     */
+    @SuppressWarnings("rawtypes")
+    public static JsonElement toLegacyJson(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        if (ingredient == null) return null;
+        AbstractIngredient.Bridge bridge = ingredient.getCustomIngredient() instanceof AbstractIngredient.Bridge b ? b : null;
+        net.minecraft.world.item.crafting.Ingredient owner = bridge != null && bridge.owner() != null ? bridge.owner() : ingredient;
+        if (owner.getClass() == net.minecraft.world.item.crafting.Ingredient.class) return null;
+        IIngredientSerializer serializer = bridge != null && bridge.serializer != null ? bridge.serializer : serializerOf(owner);
+        if (serializer == null || serializer instanceof VanillaIngredientSerializer) return null;
+        java.util.Set<net.minecraft.world.item.crafting.Ingredient> active = WRITING_JSON.get();
+        if (!active.add(owner)) return null;
+        try {
+            if (owner instanceof AbstractIngredient a) return a.toJson();
+            java.lang.reflect.Method m = owner.getClass().getMethod("toJson");
+            if (m.getParameterCount() != 0 || !JsonElement.class.isAssignableFrom(m.getReturnType())) return null;
+            return (JsonElement) m.invoke(owner);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+            return null;
+        } catch (ReflectiveOperationException e) {
+            return null;
+        } finally {
+            active.remove(owner);
+        }
+    }
+
     private static final Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> SERIALIZER_GETTERS = new ConcurrentHashMap<>();
 
     /** The 1.20.1 {@code getSerializer()} of an ingredient class (declared on {@code Ingredient} in 1.20.1, so subclasses that extend it directly have it). */

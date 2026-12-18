@@ -148,3 +148,7 @@ org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderAir	
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderExperiance	Z	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165.renderExperiance
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderJumpBar	Z	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165.renderJumpBar
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderObjective	Z	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165.renderObjective
+# world generation round 5 (2026-12-18): 1.16's registry file codecs decoded Suppliers (RegistrySuppliers1165)
+net/minecraft/world/level/levelgen/NoiseGeneratorSettings	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.noiseSettingsCodec
+net/minecraft/world/level/dimension/DimensionType	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionTypeCodec
+net/minecraft/world/level/biome/Biome	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.biomeCodec

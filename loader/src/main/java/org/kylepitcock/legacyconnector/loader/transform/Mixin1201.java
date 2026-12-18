@@ -300,6 +300,18 @@ final class Mixin1201 {
         // a class mixin extends its target's super class (to call its methods); a target that 1.21.1 reshaped (Forge's DifferenceIngredient, an
         // Ingredient subclass, is a NeoForge ICustomIngredient record) no longer has that super class, and Mixin refuses the whole mixin. Its members
         // were written against the old parent, so the mixin goes as a counted loss (re-parenting it could merge them over the target's own methods)
+        if (IngredientMixins1201.isIngredientBase(node.superName)) {
+            // a mixin of one of Forge's custom ingredients: onto the class that carries that ingredient in 1.21.1
+            List<String> before = targets;
+            String why = IngredientMixins1201.retarget(node, mixin, targets, h);
+            if (why == null) {
+                targets = targets(mixin);
+                st.repair.notes.add("Mixin " + node.name + ": Forge custom ingredient mixin moved from " + before + " onto " + targets + " (the 1.21.1 carriers), parent "
+                        + node.superName);
+            } else {
+                st.repair.notes.add("Mixin " + node.name + ": not moved onto a 1.21.1 custom ingredient: " + why);
+            }
+        }
         String lostParent = lostSuperClass(node, targets, h);
         if (lostParent != null) {
             st.dropped.add(node.name + " (its super class " + node.superName + " is not a super class of " + lostParent + " in 1.21.1)");
@@ -986,6 +998,34 @@ final class Mixin1201 {
                 n++;
             }
             c.methods.addAll(added);
+        }
+        return n;
+    }
+
+    /**
+     * The name of a mixin class that left its config, read from its class literal ({@code X.class.getName()}, a renderer library logs its accessor so): the literal
+     * would load a class of a mixin package that no config lists (Mixin's IllegalClassLoadError), the name is a constant.
+     */
+    static int droppedClassNames(Iterable<ClassNode> nodes, Stats st) {
+        if (st.droppedClasses.isEmpty()) return 0;
+        int n = 0;
+        for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.LdcInsnNode ldc) || !(ldc.cst instanceof org.objectweb.asm.Type type) || type.getSort() != org.objectweb.asm.Type.OBJECT
+                    || !st.droppedClasses.contains(type.getInternalName())) continue;
+            org.objectweb.asm.tree.AbstractInsnNode next = ldc.getNext();
+            while (next != null && next.getOpcode() < 0) next = next.getNext();
+            if (!(next instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !"java/lang/Class".equals(mi.owner) || !"()Ljava/lang/String;".equals(mi.desc)) continue;
+            String binary = type.getClassName();
+            String simple = binary.substring(binary.lastIndexOf('.') + 1);
+            String name = switch (mi.name) {
+                case "getName", "getTypeName", "getCanonicalName" -> binary.replace('$', mi.name.equals("getName") ? '$' : '.');
+                case "getSimpleName" -> simple.substring(simple.lastIndexOf('$') + 1);
+                default -> null;
+            };
+            if (name == null) continue;
+            m.instructions.remove(mi);
+            ldc.cst = name;
+            n++;
         }
         return n;
     }
@@ -2165,9 +2205,18 @@ final class Mixin1201 {
      */
     static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
 
+    /**
+     * The enchantment stand-ins ({@code Enchantment}, {@code DamageEnchantment}...: data in 1.21.1). A mixin into one applies to the stand-in, whose objects
+     * are the legacy views of the 1.21.1 entries; the engine asks a changed view at its work points (runtime {@code LegacyEnchantmentViews}).
+     */
+    static boolean enchantmentStandIn(String target) {
+        String simple = target.substring(target.lastIndexOf('/') + 1);
+        return simple.startsWith("Legacy") && simple.endsWith("Enchantment") && simple.indexOf('$') < 0;
+    }
+
     static boolean isMissing(String target, Mc1201Hierarchy h) {
         // a Minecraft class 1.21.1 removed that the class table already points at the layer's own stand-in (FrostWalkerEnchantment -> LegacyFrostWalker): nothing to mix into
-        if (target.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/")) return !MIXIN_TARGET_STAND_INS.contains(target);
+        if (target.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/")) return !MIXIN_TARGET_STAND_INS.contains(target) && !enchantmentStandIn(target);
         if (target.startsWith("net/minecraftforge/")) return true; // mapClass would have moved it to NeoForge or a facade
         if (target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/")
                 || target.startsWith("net/neoforged/neoforge/")) return !h.isMinecraft(target);

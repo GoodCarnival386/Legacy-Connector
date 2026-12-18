@@ -454,7 +454,7 @@ net/minecraft/client/resources/model/ModelBakery	addSpecialModel	(Lnet/minecraft
 net/minecraft/client/resources/model/ModelBakery	defaultTextureGetter	()Ljava/util/function/Function;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	defaultTextureGetter	-
 net/minecraft/client/resources/model/ModelBakery	defaultModelGetter	()Ljava/util/function/Function;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	defaultModelGetter	-
 net/minecraft/client/resources/model/ModelBakery	getInventoryVariant	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getInventoryVariant	-
-net/minecraft/client/resources/model/ModelBakery	getSpriteMap	()Lnet/minecraft/client/resources/model/AtlasSet;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	getAtlasSet	-
+net/minecraft/client/resources/model/ModelBakery	getSpriteMap	()Lnet/minecraft/client/resources/model/AtlasSet;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	getAtlasSet	-
 # 1.16 BannerPattern enum members (a data registry since 1.20.5): Banners1165 (session mc1165-forge-client, found by the first client start)
 net/minecraft/world/level/block/entity/BannerPattern	values	()[Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	values	-
 net/minecraft/world/level/block/entity/BannerPattern	getFilename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
@@ -1085,7 +1085,6 @@ net/minecraft/world/level/levelgen/structure/pools/FeaturePoolElement	$get$featu
 net/minecraft/server/packs/FilePackResources	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165	zip	-
 # level, chunk and server round 4 (2026-12-17): 1.16 chunk biome containers (ChunkBiomeContainer1165)
 net/minecraft/world/level/chunk/ChunkAccess	getBiomes	()Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165	of	(Lnet/minecraft/world/level/chunk/ChunkAccess;)Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;
-net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	=args	0,1	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;)V
 
 # shader programs of 1.16 mods (session mc1165-render, round 4 fix phase, 2026-12-18): ShaderLoader/ShaderLinkHelper programs and their uniforms become the
 # layer's virtual programs (GLSL 1.20 translated, drawn with the program's shader for the draw's vertex format); real programs of other code pass through
@@ -1201,3 +1200,6 @@ org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	$put$rende
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	$put$renderExperiance	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165	setRenderExperiance	-
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	$put$renderJumpBar	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165	setRenderJumpBar	-
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	$put$renderObjective	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165	setRenderObjective	-
+net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	newChunk
+# a mod's subclass of 1.16's RegistryReadOps (RegistryOps): its super call with (ops, resources, registries, cache) becomes 1.21.1's (ops, lookup) with the lookup of those registries (RegistryOps1165)
+net/minecraft/resources/RegistryOps	<init>	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/resources/RegistryReadOps$ResourceAccess;Lnet/minecraft/core/RegistryAccess;Ljava/util/IdentityHashMap;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/RegistryOps1165.lookup@2	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;)V

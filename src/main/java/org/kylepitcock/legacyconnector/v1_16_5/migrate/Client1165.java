@@ -22,6 +22,7 @@ public final class Client1165 {
         // materials mods add to 1.16's static ModelBakery.UNREFERENCED_TEXTURES (lexicon and block entity textures) join their atlas on the first load
         org.kylepitcock.legacyconnector.v1_16_5.client.RemovedFields1165.installAtlasSprites();
         modBus.addListener(Client1165::registerExtensions);
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165::register);
         // layers mods added to the player renderers before the game built any (getSkinMap() in a setup event)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PendingSkinRenderersClient::addLayers);
         // the mods' own skull types: a model and a skin each (Forge 36 had no registration for either)

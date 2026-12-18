@@ -32,6 +32,9 @@ public final class RegistryLookupCodec1171<E> extends MapCodec<Registry<E>> {
         Registry<E> r = server != null ? server.registryAccess().registry(key).orElse(null) : null;
         if (r == null) r = (Registry<E>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(((ResourceKey) key).location());
         if (r == null && ops instanceof net.minecraft.resources.RegistryOps<?> registryOps) r = fromOwner(registryOps.owner((ResourceKey) key).orElse(null));
+        if (r != null && net.minecraft.core.registries.Registries.BIOME.equals(key)) {
+            org.kylepitcock.legacyconnector.v1_16_5.newbiome.LegacyBiomeIds1165.loading((Registry<net.minecraft.world.level.biome.Biome>) (Registry<?>) r);
+        }
         return r != null ? DataResult.success(r) : DataResult.error(() -> "Legacy Connector: no registry " + key.location() + " to read yet");
     }
 

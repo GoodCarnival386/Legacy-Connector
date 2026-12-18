@@ -72,19 +72,29 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> TOP_SOLID_HEIGHTMAP = new FeatureDecorator1171<>("top_solid_heightmap");
 
     private final String name;
+    /** A mod decorator's own configuration codec (data packs name it with its configuration: {@code legacyconnector:mod_decorator_1171}). */
+    private final com.mojang.serialization.Codec<DC> codec;
 
     private FeatureDecorator1171(String name) {
         this.name = name;
+        this.codec = null;
+    }
+
+    /** The configuration codec of a mod's decorator (null for the built-in kinds). */
+    public com.mojang.serialization.Codec<DC> configCodec() {
+        return codec;
     }
 
     /** A vanilla kind a mod makes again with its own codec ({@code new CountDecorator(codec)}, registered under the mod's name): places as {@code name}. */
     protected FeatureDecorator1171(String name, com.mojang.serialization.Codec<DC> codec) {
         this.name = name;
+        this.codec = codec;
     }
 
     /** A mod's own decorator ({@code new FeatureDecorator(codec)} in a subclass). */
     protected FeatureDecorator1171(com.mojang.serialization.Codec<DC> codec) {
         this.name = null;
+        this.codec = codec;
     }
 
     /** A mod's decorator overrides this (1.16/1.17's {@code getPositions(context, random, config, pos)}); the built-in ones are placement modifiers. */
