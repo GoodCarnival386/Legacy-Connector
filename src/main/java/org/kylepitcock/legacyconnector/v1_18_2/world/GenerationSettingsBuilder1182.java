@@ -75,7 +75,17 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
     /** Forge's live feature list of a step (additions and removals change the biome). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public List<Holder<PlacedFeature>> getFeatures(GenerationStep.Decoration step) {
-        if (target instanceof BiomeGenerationSettingsBuilder forge) return (List) new FeatureList(forge.getFeatures(step));
+        if (target instanceof BiomeGenerationSettingsBuilder forge) return (List) new FeatureList(forge.getFeatures(step), false);
+        throw new UnsupportedOperationException("getFeatures of a plain generation builder");
+    }
+
+    /**
+     * 1.16/1.17 Forge's {@code getFeatures(step)} (stage A2 row): the same live list, whose entries read as {@code Supplier<ConfiguredFeature>}s
+     * ({@link FeatureEntry1182}), so {@code removeIf(s -> s.get() == Features.X)} finds them; 1.18.2 code gets the biome's own holders.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static List<Object> legacyFeatures(GenerationSettingsBuilder1182 builder, GenerationStep.Decoration step) {
+        if (builder.target instanceof BiomeGenerationSettingsBuilder forge) return new FeatureList(forge.getFeatures(step), true);
         throw new UnsupportedOperationException("getFeatures of a plain generation builder");
     }
 
@@ -86,9 +96,16 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
      */
     static final class FeatureList extends java.util.AbstractList<Object> implements java.util.RandomAccess {
         private final List<Holder<PlacedFeature>> list;
+        /** Entries read as suppliers of the configured feature (1.16/1.17 code), else as the biome's holders (1.18.2 code). */
+        private final boolean suppliers;
 
-        FeatureList(List<Holder<PlacedFeature>> list) {
+        FeatureList(List<Holder<PlacedFeature>> list, boolean suppliers) {
             this.list = list;
+            this.suppliers = suppliers;
+        }
+
+        private Object entry(Holder<PlacedFeature> h) {
+            return h == null || !suppliers ? h : new FeatureEntry1182(h);
         }
 
         @SuppressWarnings("unchecked")
@@ -105,15 +122,12 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
 
         @Override
         public Object get(int i) {
-            // a holder for 1.18.2 code, a supplier of the configured feature for 1.16/1.17 code (FeatureEntry1182)
-            Holder<PlacedFeature> h = list.get(i);
-            return h == null ? null : new FeatureEntry1182(h);
+            return entry(list.get(i));
         }
 
         @Override
         public Object remove(int i) {
-            Holder<PlacedFeature> h = list.remove(i);
-            return h == null ? null : new FeatureEntry1182(h);
+            return entry(list.remove(i));
         }
 
         @Override
@@ -123,7 +137,7 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
 
         @Override
         public Object set(int i, Object e) {
-            return list.set(i, holder(e));
+            return entry(list.set(i, holder(e)));
         }
 
         @Override
