@@ -258,6 +258,31 @@ public final class LevelRender1165 {
         return null;
     }
 
+    // ---- item model overrides (1.16: a map of property to minimum value)
+
+    /** 1.16 {@code new ItemOverride(model, predicates)}: the map's entries as 1.21.1's predicates, in the map's order. */
+    public static List<ItemOverride.Predicate> overridePredicates(Map<ResourceLocation, Float> predicates) {
+        List<ItemOverride.Predicate> out = new ArrayList<>();
+        if (predicates != null) for (Map.Entry<ResourceLocation, Float> e : predicates.entrySet()) out.add(new ItemOverride.Predicate(e.getKey(), e.getValue()));
+        return out;
+    }
+
+    /** 1.16 {@code ItemOverride.predicates} (read): property to minimum value. */
+    public static Map<ResourceLocation, Float> overrideMap(ItemOverride override) {
+        Map<ResourceLocation, Float> out = new LinkedHashMap<>();
+        override.getPredicates().forEach(p -> out.put(p.getProperty(), p.getValue()));
+        return out;
+    }
+
+    /** 1.16 {@code ItemOverride.test(stack, level, entity)}: every property of the item is at least its value (an unknown property fails). */
+    public static boolean overrideTest(ItemOverride override, ItemStack stack, ClientLevel level, LivingEntity entity) {
+        for (ItemOverride.Predicate p : (Iterable<ItemOverride.Predicate>) override.getPredicates()::iterator) {
+            ItemPropertyFunction property = ItemProperties.getProperty(stack, p.getProperty());
+            if (property == null || property.call(stack, level, entity, 0) < p.getValue()) return false;
+        }
+        return true;
+    }
+
     // ---- culling
 
     /**
@@ -275,4 +300,13 @@ public final class LevelRender1165 {
         return planes;
     }
 
+    // ---- loggers
+
+    private static final org.apache.logging.log4j.Logger BLOCK_MODEL_LOGGER =
+            org.apache.logging.log4j.LogManager.getLogger(net.minecraft.client.renderer.block.model.BlockModel.class);
+
+    /** 1.16 {@code BlockModel.LOGGER}: a log4j logger of the block model class (1.21.1's own is slf4j and private). */
+    public static org.apache.logging.log4j.Logger blockModelLogger() {
+        return BLOCK_MODEL_LOGGER;
+    }
 }

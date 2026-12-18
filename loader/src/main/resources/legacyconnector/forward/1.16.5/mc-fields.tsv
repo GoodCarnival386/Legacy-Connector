@@ -60,3 +60,5 @@ legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	SURFACE_BU
 # worldgen gaps of 2026-12-17, server run 3: 1.16's surface builder registries (Registries1165)
 net/minecraft/data/BuiltinRegistries	CONFIGURED_SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.configuredSurfaceBuilders
 net/minecraft/core/Registry	SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilderRegistry
+# rendering round 10 level (session mc1165-render): 1.16 BlockModel.LOGGER was a log4j logger (1.21.1's is slf4j and private)
+net/minecraft/client/renderer/block/model/BlockModel	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165.blockModelLogger
