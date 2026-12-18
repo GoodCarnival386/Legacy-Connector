@@ -41,12 +41,18 @@ class RegistryOverride1122Test {
         net.minecraft.server.Bootstrap.bootStrap();
         blockWasFrozen = frozen(BuiltInRegistries.BLOCK);
         itemWasFrozen = frozen(BuiltInRegistries.ITEM);
+        effectWasFrozen = frozen(BuiltInRegistries.MOB_EFFECT);
+        entityWasFrozen = frozen(BuiltInRegistries.ENTITY_TYPE);
         if (BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
         if (BuiltInRegistries.ITEM instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        if (BuiltInRegistries.MOB_EFFECT instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        if (BuiltInRegistries.ENTITY_TYPE instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
     }
 
     private static boolean blockWasFrozen;
     private static boolean itemWasFrozen;
+    private static boolean effectWasFrozen;
+    private static boolean entityWasFrozen;
 
     /** A frozen MappedRegistry has no map of unregistered intrusive holders (freeze() drops it, unfreeze() makes a new one). */
     private static boolean frozen(net.minecraft.core.Registry<?> registry) {
@@ -61,6 +67,8 @@ class RegistryOverride1122Test {
     static void freezeAgain() {
         restore(BuiltInRegistries.BLOCK, blockWasFrozen);
         restore(BuiltInRegistries.ITEM, itemWasFrozen);
+        restore(BuiltInRegistries.MOB_EFFECT, effectWasFrozen);
+        restore(BuiltInRegistries.ENTITY_TYPE, entityWasFrozen);
     }
 
     private static void restore(net.minecraft.core.Registry<?> registry, boolean wasFrozen) {
@@ -236,5 +244,118 @@ class RegistryOverride1122Test {
         item.setRegistryName(name);
         Registries1122.ITEMS.register(item);
         assertNotNull(ItemBridge1122.itemLimits(ItemBridge1122.modern(item, 0), new Item()));
+    }
+
+    // ------------------------------------------------------------------ the other registries
+
+    @Test
+    void aLaterRecipeReplacesTheFirst() {
+        var name = new ResourceLocation("lcoverride", "recipe");
+        var first = new legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes("", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY,
+                legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create());
+        first.setRegistryName(name);
+        Registries1122.RECIPES.register(first);
+        var second = new legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes("", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY,
+                legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create());
+        second.setRegistryName(name);
+        int id = Registries1122.RECIPES.getID(first);
+        Registries1122.RECIPES.register(second);
+        assertSame(second, Registries1122.RECIPES.getValue(name));
+        assertEquals(id, Registries1122.RECIPES.getID(second));
+        // recipe generation skips what the registry no longer holds: only the replacement becomes a data pack recipe
+        assertTrue(Registries1122.RECIPES.containsValue(second));
+        assertTrue(!Registries1122.RECIPES.containsValue(first));
+        assertSame(second, first.delegate.get());
+    }
+
+    static class Frailty extends legacyconnector.v1_12_2.net.minecraft.potion.Potion {
+        Frailty(int colour) {
+            super(true, colour);
+        }
+    }
+
+    @Test
+    void aLaterPotionRunsInTheFirstOnesEffect() {
+        var name = new ResourceLocation("lcoverride", "frailty");
+        var first = new Frailty(0x112233);
+        first.setRegistryName(name);
+        Registries1122.POTIONS.register(first);
+        var holder = org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.holder(first);
+        assertNotNull(holder);
+        int before = BuiltInRegistries.MOB_EFFECT.size();
+        var second = new Frailty(0x112233);
+        second.setRegistryName(name);
+        Registries1122.POTIONS.register(second);
+        assertSame(second, Registries1122.POTIONS.getValue(name));
+        assertEquals(before, BuiltInRegistries.MOB_EFFECT.size());
+        assertSame(holder, org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.holder(second));
+        assertSame(second, org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.legacy(holder.value()));
+    }
+
+    abstract static class Wisp extends legacyconnector.v1_12_2.net.minecraft.entity.Entity {
+        Wisp(World world) {
+            super(world);
+        }
+    }
+
+    abstract static class BrightWisp extends Wisp {
+        BrightWisp(World world) {
+            super(world);
+        }
+    }
+
+    abstract static class Ghoul extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityMob {
+        Ghoul(World world) {
+            super(world);
+        }
+    }
+
+    @Test
+    void aLaterEntityIsCreatedByTheFirstOnesTypeWhenItsKindMatches() {
+        var name = new ResourceLocation("lcoverride", "wisp");
+        var first = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry(Wisp.class, "wisp");
+        first.setRegistryName(name);
+        Registries1122.ENTITIES.register(first);
+        var info = org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.info(Wisp.class);
+        assertNotNull(info);
+        int before = BuiltInRegistries.ENTITY_TYPE.size();
+        var second = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry(BrightWisp.class, "wisp");
+        second.setRegistryName(name);
+        Registries1122.ENTITIES.register(second);
+        assertSame(second, Registries1122.ENTITIES.getValue(name));
+        assertEquals(before, BuiltInRegistries.ENTITY_TYPE.size());
+        assertSame(BrightWisp.class, org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.info(info.type()).legacyClass());
+
+        // a mob cannot be created by a type made for a plain entity: the type keeps the class it was made for
+        var third = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry(Ghoul.class, "wisp");
+        third.setRegistryName(name);
+        Registries1122.ENTITIES.register(third);
+        assertSame(third, Registries1122.ENTITIES.getValue(name));
+        assertSame(BrightWisp.class, org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.info(info.type()).legacyClass());
+    }
+
+    /** A mod's own registry entry. */
+    static class Rune extends legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<Rune> {
+    }
+
+    @Test
+    void aModsOwnRegistryAllowsOverridesUnlessItDisabledThem() {
+        var open = new legacyconnector.v1_12_2.net.minecraftforge.registries.RegistryBuilder<Rune>()
+                .setName(new ResourceLocation("lcoverride", "runes")).setType(Rune.class).create();
+        var name = new ResourceLocation("lcoverride", "fire");
+        Rune first = new Rune().setRegistryName(name);
+        Rune second = new Rune().setRegistryName(name);
+        open.register(first);
+        open.register(second);
+        assertSame(second, open.getValue(name));
+
+        var closed = new legacyconnector.v1_12_2.net.minecraftforge.registries.RegistryBuilder<Rune>()
+                .setName(new ResourceLocation("lcoverride", "sealed_runes")).setType(Rune.class).disableOverrides().create();
+        Rune kept = new Rune().setRegistryName(name);
+        Rune refused = new Rune().setRegistryName(name);
+        closed.register(kept);
+        closed.register(refused);
+        assertSame(kept, closed.getValue(name));
+        assertSame(kept, kept.delegate.get());
     }
 }
