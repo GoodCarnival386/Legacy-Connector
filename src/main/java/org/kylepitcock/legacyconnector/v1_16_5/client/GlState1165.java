@@ -17,7 +17,7 @@ import org.lwjgl.opengl.GL14;
  * <ul>
  *   <li><b>fog</b>: 1.17 made fog shader state, and the core shaders draw linear fog only. {@code fogStart}/{@code fogEnd}/{@code fog(GL_FOG_COLOR, ...)}
  *       set the shader fog; exponential fog ({@code fogMode(EXP|EXP2)} with {@code fogDensity}) is drawn as the linear fog that looks like it: from the camera
- *       to where the exponential fog is nearly opaque ({@code 2 / density} for {@code EXP2}, {@code 3 / density} for {@code EXP}, as the 1.7.10 layer does;
+ *       to where the exponential fog is nearly opaque ({@code 2 / density} for {@code EXP2}, {@code 3.9 / density} for {@code EXP}: both about 98% thick there, the rule {@code FogDensity1165} uses;
  *       a density of 0 or less: no fog). Inside NeoForge's {@code ViewportEvent.RenderFog} (Forge 36's {@code RenderFogEvent}, whose listeners set fog with
  *       these calls after vanilla had set its own) the result goes into the event, which vanilla applies after its listeners (setting the shader fog
  *       there would be overwritten); every frame starts in linear mode, as 1.16's {@code setupFog} set it. NVIDIA's eye-radial distance has no counterpart;</li>
@@ -92,7 +92,7 @@ public final class GlState1165 {
     static float[] range() {
         if (fogMode == GL_EXP || fogMode == GL_EXP2) {
             if (fogDensity <= 0.0F) return new float[] {1.0E6F, 1.0E6F + 1.0F};
-            return new float[] {0.0F, (fogMode == GL_EXP2 ? 2.0F : 3.0F) / fogDensity};
+            return new float[] {0.0F, (fogMode == GL_EXP2 ? 2.0F : 3.9F) / fogDensity};
         }
         if (Float.isNaN(linearStart) && Float.isNaN(linearEnd)) return null;
         return new float[] {Float.isNaN(linearStart) ? RenderSystem.getShaderFogStart() : linearStart, Float.isNaN(linearEnd) ? RenderSystem.getShaderFogEnd() : linearEnd};

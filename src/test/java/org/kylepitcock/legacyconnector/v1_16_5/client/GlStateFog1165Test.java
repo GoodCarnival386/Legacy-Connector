@@ -23,7 +23,7 @@ class GlStateFog1165Test {
         assertEquals(FogMode1165.LINEAR.value, GlState1165.fogModeForTest(), "every frame starts linear, as 1.16's setupFog set it");
         GlState1165.fogi(0x0B65, 0x0800); // GL_FOG_MODE, GL_EXP
         GlState1165.fog(0x0B62, new float[] {0.1F}); // GL_FOG_DENSITY
-        assertArrayEquals(new float[] {0.0F, 30.0F}, GlState1165.endFog(), 1.0E-4F);
+        assertArrayEquals(new float[] {0.0F, 39.0F}, GlState1165.endFog(), 1.0E-4F);
     }
 
     @Test
