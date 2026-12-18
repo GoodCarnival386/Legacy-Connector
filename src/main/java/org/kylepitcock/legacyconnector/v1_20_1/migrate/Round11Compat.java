@@ -446,6 +446,12 @@ public final class Round11Compat {
         return asEither(holder.getEntityTickingChunkFuture());
     }
 
+    /** {@code ServerChunkCache.getChunkFuture(x, z, status, load)}: the same Either (a machine mod's chunk check, pack client run 40). */
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.ChunkAccess, Object>> chunkCacheFuture(
+            net.minecraft.server.level.ServerChunkCache cache, int x, int z, net.minecraft.world.level.chunk.status.ChunkStatus status, boolean load) {
+        return asEither(cache.getChunkFuture(x, z, status, load));
+    }
+
     static <T> java.util.concurrent.CompletableFuture<Either<T, Object>> asEither(java.util.concurrent.CompletableFuture<net.minecraft.server.level.ChunkResult<T>> future) {
         return future.thenApply(Round11Compat::eitherOf);
     }

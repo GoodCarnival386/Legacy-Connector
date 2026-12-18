@@ -29,4 +29,16 @@ class ChunkFutureEitherTest {
         pending.complete(ChunkResult.of("later"));
         assertEquals("later", mapped.getNow(fallback).left().orElseThrow());
     }
+
+    /** The ServerChunkCache.getChunkFuture row: the helper takes the receiver first and calls the public 1.21.1 method of the same shape (run 40). */
+    @Test
+    void theChunkCacheFutureHelperLinks() throws Exception {
+        Class<?>[] args = {int.class, int.class, net.minecraft.world.level.chunk.status.ChunkStatus.class, boolean.class};
+        var host = net.minecraft.server.level.ServerChunkCache.class.getMethod("getChunkFuture", args);
+        assertEquals(CompletableFuture.class, host.getReturnType());
+        var helper = Round11Compat.class.getMethod("chunkCacheFuture", net.minecraft.server.level.ServerChunkCache.class, int.class, int.class,
+                net.minecraft.world.level.chunk.status.ChunkStatus.class, boolean.class);
+        assertTrue(java.lang.reflect.Modifier.isStatic(helper.getModifiers()));
+        assertEquals(CompletableFuture.class, helper.getReturnType());
+    }
 }
