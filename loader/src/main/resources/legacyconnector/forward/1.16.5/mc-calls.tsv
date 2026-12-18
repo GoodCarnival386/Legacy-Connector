@@ -1487,6 +1487,19 @@ net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPositio
 net/minecraft/world/level/block/entity/SignBlockEntity	$get$messages	()[Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SignText1165	messages	-
 net/minecraft/world/level/block/entity/SignBlockEntity	getMessage	(I)Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SignText1165	getMessage	-
 
+# advancements (round 10, fork C): 1.16's Advancement (AdvancementHolder) held its children; rewards kept arrays and builder lists; criteria and triggers took 1.16 arguments (Advancements1165)
+net/minecraft/advancements/AdvancementHolder	getChildren	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	getChildren	-
+net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancements/AdvancementHolder;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	addChild	-
+net/minecraft/advancements/AdvancementHolder	getMaxCriteraRequired	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	getMaxCriteraRequired	-
+net/minecraft/advancements/TreeNodePosition	run	(Lnet/minecraft/advancements/AdvancementHolder;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	runTreeLayout	-
+net/minecraft/advancements/AdvancementRewards	$get$loot	()[Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	rewardLoot	-
+net/minecraft/advancements/AdvancementRewards	$get$recipes	()[Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	rewardRecipes	-
+net/minecraft/advancements/AdvancementRewards$Builder	$get$loot	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	builderLoot	-
+net/minecraft/advancements/AdvancementRewards$Builder	$get$recipes	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	builderRecipes	-
+net/minecraft/advancements/Criterion	criteriaFromJson	(Lcom/google/gson/JsonObject;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	criteriaFromJson	-
+net/minecraft/advancements/critereon/EffectsChangedTrigger	trigger	(Lnet/minecraft/server/level/ServerPlayer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	effectsChanged	-
+net/minecraft/advancements/critereon/RecipeUnlockedTrigger	trigger	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	recipeUnlocked	-
+
 # NBT display and data fixing (round 10, fork C): 1.16's Tag.getPrettyDisplay is TextComponentTagVisitor, NbtUtils.update is DataFixTypes.updateToCurrentVersion (NbtDisplay1165)
 net/minecraft/nbt/Tag	getPrettyDisplay	()Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_16_5/migrate/NbtDisplay1165	getPrettyDisplay	-
 net/minecraft/nbt/Tag	getPrettyDisplay	(Ljava/lang/String;I)Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_16_5/migrate/NbtDisplay1165	getPrettyDisplay	-
