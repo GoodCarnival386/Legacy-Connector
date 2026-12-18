@@ -60,4 +60,14 @@ public enum LegacyMapDecorationType {
     public boolean hasMapColor() {
         return holder().value().mapColor() >= 0;
     }
+
+    /** The map item's tint for this decoration (1.20.1: {@code getMapColor()}, -1 without one). */
+    public int getMapColor() {
+        return holder().value().mapColor();
+    }
+
+    /** Whether the map counts decorations of this type (1.20.1: {@code shouldTrackCount()}; 1.21.1: {@code MapDecorationType.trackCount}). */
+    public boolean shouldTrackCount() {
+        return holder().value().trackCount();
+    }
 }
