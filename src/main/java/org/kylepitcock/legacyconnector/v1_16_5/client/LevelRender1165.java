@@ -258,4 +258,21 @@ public final class LevelRender1165 {
         return null;
     }
 
+    // ---- culling
+
+    /**
+     * 1.16 {@code ClippingHelper.frustumData}: the six planes 1.16 derived from the projection times the model view (left, right, bottom, top, near,
+     * far), each the transposed matrix applied to the axis vector and normalized as a 4-vector, the way 1.16's {@code getPlane} did.
+     */
+    public static Vector4f[] frustumData(Frustum frustum) {
+        float[][] axes = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
+        Vector4f[] planes = new Vector4f[axes.length];
+        for (int i = 0; i < axes.length; i++) {
+            Vector4f v = frustum.matrix.transformTranspose(new Vector4f(axes[i][0], axes[i][1], axes[i][2], 1.0F));
+            float length = v.length();
+            planes[i] = length < 1.0E-5F ? v : v.div(length);
+        }
+        return planes;
+    }
+
 }
