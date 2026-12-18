@@ -330,4 +330,36 @@ class RetypedCapture1201Test {
         for (var in : w.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
         assertEquals(List.of("localRecipe", "updateOutput", "localHolder"), calls);
     }
+
+    @Test
+    void anEnchantmentParameterGetsTheLayersViewOfTheHolder() {
+        // AE2's hook: @Inject(method = "getItemEnchantmentLevel", at = @At("HEAD"), cancellable = true) (Enchantment, ItemStack, CallbackInfoReturnable);
+        // 1.20.1's Enchantment is the layer's LegacyEnchantment, 1.21.1 passes a Holder<Enchantment>
+        String helper = "net/minecraft/world/item/enchantment/EnchantmentHelper";
+        String legacy = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;";
+        String newTarget = "(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemStack;)I";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return helper.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!helper.equals(owner)) return null;
+                return "getItemEnchantmentLevel".equals(name) ? new Lookup(List.of(newTarget), List.of(newTarget), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return helper.equals(owner) ? Boolean.TRUE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "hookLevel", "(" + legacy + "Lnet/minecraft/world/item/ItemStack;" + cir + ")V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getItemEnchantmentLevel")), "at", new ArrayList<>(List.of(at)), "cancellable", Boolean.TRUE));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 3;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(helper), idx, java.util.Map.of(), counts));
+        assertEquals("(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemStack;" + cir + ")V", h.desc);
+        var call = (org.objectweb.asm.tree.MethodInsnNode) h.instructions.getFirst().getNext();
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment.of", call.owner + "." + call.name);
+    }
 }

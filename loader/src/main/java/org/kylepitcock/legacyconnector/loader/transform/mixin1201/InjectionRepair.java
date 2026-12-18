@@ -939,10 +939,23 @@ public final class InjectionRepair {
         }
         if (now.getInternalName().equals("net/minecraft/core/Holder") && was.getSort() == Type.OBJECT && !was.getInternalName().equals("java/lang/Object")
                 && !was.getInternalName().equals("net/minecraft/core/Holder")) {
+            // a 1.20.1 type the layer stands in with a view of the registry entry (Enchantment is LegacyEnchantment, one view per entry, of the stand-in
+            // class 1.20.1 had for it): the view, never the entry's value, which is another class (ClassCastException in the handler: AE2's enchantment hook)
+            String w = was.getInternalName();
+            if (w.startsWith(MIGRATE) && w.endsWith("Enchantment") && w.substring(MIGRATE.length()).startsWith("Legacy")) {
+                return new MethodInsnNode(Opcodes.INVOKESTATIC, MIGRATE + "LegacyEnchantment", "of", "(Lnet/minecraft/core/Holder;)L" + MIGRATE + "LegacyEnchantment;", false);
+            }
+            if (w.equals(MIGRATE + "LegacyMapDecorationType")) {
+                return new MethodInsnNode(Opcodes.INVOKESTATIC, w, "of", "(Lnet/minecraft/core/Holder;)L" + w + ";", false);
+            }
+            // other layer types: no known view of a holder, so no conversion (the handler stays as it was)
+            if (w.startsWith("org/kylepitcock/") || w.startsWith("legacyconnector/")) return null;
             return new MethodInsnNode(Opcodes.INVOKEINTERFACE, now.getInternalName(), "value", "()Ljava/lang/Object;", true);
         }
         return null;
     }
+
+    private static final String MIGRATE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
 
     private static boolean hasParamAnnotations(MethodNode handler, int fromIndex, int count) {
         for (List<AnnotationNode>[] p : Arrays.asList(handler.visibleParameterAnnotations, handler.invisibleParameterAnnotations)) {
