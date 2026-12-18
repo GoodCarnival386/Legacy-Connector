@@ -1224,7 +1224,7 @@ public final class LegacyJarTransformer {
         classes = withoutMixinSynthetic(classes);
         resources = withoutMixinSynthetic(resources);
         Files.createDirectories(output.getParent());
-        Map<String, Long> served = original == null ? Map.of()
+        Map<String, org.kylepitcock.legacyconnector.loader.OverlayJars.Served> served = original == null ? Map.of()
                 : org.kylepitcock.legacyconnector.loader.OverlayJars.servedByOriginal(original, classes, resources);
         Path tmp = output.resolveSibling(output.getFileName() + ".tmp");
         try (OutputStream os = Files.newOutputStream(tmp); JarOutputStream jos = new JarOutputStream(os, manifest)) {

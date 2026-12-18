@@ -62,6 +62,29 @@ class TranslatedJarsTest {
     }
 
     @Test
+    void aRenamedFileIsSeenUnderItsNewName(@TempDir Path dir) throws Exception {
+        String oldName = "assets/ExampleMod/textures/items/Gem.png";
+        String newName = "assets/examplemod/textures/items/gem.png";
+        Path original = dir.resolve("mods/example.jar");
+        zip(original, Map.of(oldName, TEXTURE));
+        CRC32 crc = new CRC32();
+        crc.update(TEXTURE);
+        Path translated = dir.resolve(".legacyconnector/cache/example.jar");
+        zip(translated, Map.of(TranslatedJars.INDEX, bytes("legacyconnector-original-files\t2\n" + Long.toHexString(crc.getValue()) + "\t" + TEXTURE.length
+                + "\t" + newName + "\t" + oldName + "\n")));
+        Flags.OVERLAY_ORIGINALS.set(translated.toAbsolutePath().normalize() + "\t" + original.toAbsolutePath().normalize() + "\n");
+        TranslatedJars.forget();
+        try (ZipFile zip = TranslatedJars.open(translated)) {
+            assertArrayEquals(TEXTURE, read(zip, newName));
+            assertNull(zip.getEntry(oldName), "the old name stays hidden");
+            Set<String> names = new TreeSet<>();
+            zip.stream().forEach(e -> names.add(e.getName()));
+            assertEquals(Set.of(newName, TranslatedJars.INDEX), names);
+        }
+        assertArrayEquals(TEXTURE, Files.readAllBytes(TranslatedJars.entryPath(translated, newName)));
+    }
+
+    @Test
     void anyOtherJarOpensAsItIs(@TempDir Path dir) throws Exception {
         Path jar = dir.resolve("plain.jar");
         zip(jar, Map.of(TEXTURE_NAME, TEXTURE));

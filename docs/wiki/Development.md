@@ -149,6 +149,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   filesystem filter that lets through only the listed files of the user's jar and their folders (two hash-set lookups); the translated jar is
   the mod file's primary path. So the user's classes, manifest, signature files and anything the layer dropped stay hidden. The user's jar is
   only read: never modified, moved or copied.
+  - Renamed files: a file the layer only renamed (1.7.10's asset folders and file names written in lower case) is matched by its bytes
+    (a same-named-but-for-case file first) and listed with the original's name (a fourth column in the index). `RenamedFiles`, a small
+    read-only filesystem, shows those files under their new names, read from the user's jar; it is the union's third base path. The old
+    name stays hidden.
   - Kept whole: a jar whose code asks for its own file (`ModContainer.getSource`, `FMLPreInitializationEvent.getSourceFile`,
     `ModCandidate.getModContainer`, `ProtectionDomain.getCodeSource`, `IModFile`/`ModFile.getFilePath`, `SecureJar.getPrimaryPath`, Guava
     `ClassPath.from`): it may open the file as a zip and list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
@@ -175,20 +179,29 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     | 1.19.2, ATM8 pack, 356 jars | 761.8 MiB | 495.1 MiB | 46.2 MiB | 125.3 MiB | 177.9 MiB | 77 % |
     | 1.20.1, ATM9 slice, 132 jars | 357.4 MiB | 256.9 MiB | 13.8 MiB | 46.6 MiB | 64.7 MiB | 82 % |
 
-    Most of 1.7.10's "changed" resources are byte-identical files the layer only renamed (lower-cased asset folders); the union filesystem
-    cannot rename, so they stay. Jars kept whole for asking for their own file: 18 of 189 in the 1.12.2 corpus, 10 of 43 in the 1.7.10 set.
+    Most of 1.7.10's "changed" resources were byte-identical files the layer only renamed (lower-cased asset folders); since the rename map
+    they are read from the user's jar too: the 1.7.10 set (42 jars matched) went from about 212 MiB whole to 66.4 MiB, 69 % saved instead of 56 %; 7148 renamed files, 44.9 MiB compressed, are no longer stored. Jars kept whole for asking for their own file: 18 of 189 in the 1.12.2 corpus, 10 of 43 in the 1.7.10 set.
 
-    Regression suites, whole cache folder after a fresh run, switch off then on (all suite counts equal between the two runs):
+    Regression suites, whole cache folder after a fresh run, switch off then on (all verified counts equal between the two runs; Quark
+    asks for its own jar, so it stays whole):
 
     | Suite | before | after | saved |
     |---|---|---|---|
     | bloodmagic1122 | 15.9 MiB | 6.3 MiB | 60 % |
     | botania1122 | 28.4 MiB | 7.3 MiB | 74 % |
-    | erebus1122 | 23.8 MiB | 5.0 MiB | 79 % |
     | cofh1201 | 1.5 MiB | 1.1 MiB | 26 % |
+    | erebus1122 | 23.8 MiB | 5.0 MiB | 79 % |
+    | hos1122-10 | 90.3 MiB | 33.2 MiB | 63 % |
+    | hos1122-14 | 194.1 MiB | 99.0 MiB | 49 % |
     | mc1165 | 5.4 MiB | 3.0 MiB | 45 % |
-    | fam164ic2 (its one jar asks for its own file: kept whole) | 16.1 MiB | 16.1 MiB | 0 % |
-    | total | 91.2 MiB | 38.8 MiB | 57 % |
+    | quark1122 | 8.0 MiB | 8.0 MiB | 0 % |
+    | smoke-small1201 | 6.3 MiB | 3.6 MiB | 44 % |
+    | tconstruct1122 | 9.9 MiB | 5.5 MiB | 45 % |
+    | thaumcraft1122 | 29.4 MiB | 14.2 MiB | 52 % |
+    | twilight1122 | 55.6 MiB | 6.0 MiB | 89 % |
+    | witherstorm1201 | 45.2 MiB | 4.2 MiB | 91 % |
+    | worldtypes1122-quark | 8.0 MiB | 8.0 MiB | 0 % |
+    | total, 14 suites | 521.9 MiB | 204.3 MiB | 61 % |
 - On a Windows desktop (no Docker) `tools/dev/quick-shots.sh` runs the graphical test directly in about a minute (superflat world, short render
   distance, a dozen blocks and items per mod); mods go in `run-screenshots/mods`.
 - **Pack mode (a whole modpack, one command).** `PACK=<mods folder or instance folder> tools/dev/pack-shots.sh` (Windows desktop, no Docker)
