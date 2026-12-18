@@ -46,6 +46,12 @@ public final class InjectionRepair {
     /** Injectors whose handler does not mirror the parameters of the call an {@code @At(target)} names: the target descriptor can change alone. */
     private static final Set<String> AT_SELECTOR_ONLY = Set.of(INJECT, "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;",
             "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", MODIFY_VARIABLE);
+    /**
+     * Injectors that may follow a call to a layer stand-in's static copy of it ({@code T} rows of {@link TargetRemap#standInCall}): they see the
+     * arguments or the result, not the receiver (a {@code @Redirect} or {@code @WrapOperation} handler takes the receiver and cannot).
+     */
+    private static final Set<String> STAND_IN_CALL_OK = Set.of(INJECT, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;", "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;");
     private static final Set<String> INJECTORS = Set.of(INJECT, REDIRECT, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
             MODIFY_VARIABLE, "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;", "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;",
             "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", "Lcom/llamalad7/mixinextras/injector/ModifyReceiver;",
@@ -140,7 +146,7 @@ public final class InjectionRepair {
     public static boolean run(ClassNode node, List<String> targets, HostIndex idx, Map<AnnotationNode, List<String>> hints, Counts counts) {
         List<String> hosts = new ArrayList<>();
         for (String t : targets) if (idx.hasClass(t)) hosts.add(t);
-        if (hosts.isEmpty()) return false;
+        if (hosts.isEmpty()) return standInCalls(node, targets, counts);
         boolean changed = false;
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
@@ -151,6 +157,43 @@ public final class InjectionRepair {
                 if (injectors.isEmpty()) continue;
             }
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
+        }
+        return changed;
+    }
+
+    /**
+     * A mixin whose targets are only the layer's stand-ins of removed classes (1.16 {@code DataPackRegistries} is {@code ServerResources1165}): the
+     * stand-in has the old shape, so nothing is proven against 1.21.1; only the calls a {@code T} row moves into it ({@link TargetRemap#standInCall})
+     * are followed, by the injectors that may ({@link #STAND_IN_CALL_OK}).
+     */
+    private static boolean standInCalls(ClassNode node, List<String> targets, Counts counts) {
+        boolean layer = false;
+        for (String t : targets) layer |= t.startsWith("org/kylepitcock/legacyconnector/");
+        if (!layer) return false;
+        boolean changed = false;
+        for (MethodNode handler : node.methods) {
+            for (AnnotationNode injector : injectorAnnotations(handler)) {
+                if (injector.values == null || !STAND_IN_CALL_OK.contains(injector.desc)) continue;
+                for (int i = 0; i + 1 < injector.values.size(); i += 2) {
+                    if (!"at".equals(injector.values.get(i))) continue;
+                    Object v = injector.values.get(i + 1);
+                    List<Object> ats = v instanceof AnnotationNode single ? List.of(single) : v instanceof List<?> l ? castList(l) : List.of();
+                    for (Object o : ats) {
+                        if (!(o instanceof AnnotationNode at) || !AT.equals(at.desc)) continue;
+                        String kind = string(at, "value");
+                        String target = string(at, "target");
+                        if (target == null || !("INVOKE".equals(kind) || "INVOKE_ASSIGN".equals(kind))) continue;
+                        Matcher m = AT_TARGET.matcher(target);
+                        if (!m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) continue;
+                        String moved = TargetRemap.standInCall(m.group(1), m.group(2), m.group(3));
+                        if (moved == null) continue;
+                        setString(at, "target", moved);
+                        counts.atRepaired++;
+                        counts.notes.add("Mixin " + node.name + "." + handler.name + ": @At " + target + " follows the call to the stand-in: " + moved);
+                        changed = true;
+                    }
+                }
+            }
         }
         return changed;
     }
@@ -1318,6 +1361,11 @@ public final class InjectionRepair {
         String name = m.group(2);
         String rest = m.group(3);
         if (unmappedOrSynthetic(name)) return Outcome.KEEP;
+        String standIn = call && rest != null && rest.startsWith("(") ? TargetRemap.standInCall(owner, name, rest) : null;
+        if (standIn != null) {
+            return STAND_IN_CALL_OK.contains(injector) ? Outcome.repair(standIn, List.of())
+                    : Outcome.dead("call " + name + rest + " is made by the layer's stand-in as a static call (" + standIn + ") and this injector mirrors its receiver");
+        }
         boolean mc = owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/blaze3d/") || owner.startsWith("net/neoforged/neoforge/");
         if (!mc) return Outcome.KEEP;
         if (!idx.hasClass(owner)) return Outcome.dead("class " + owner.replace('/', '.') + " does not exist in 1.21.1 (@At target " + name + ")");

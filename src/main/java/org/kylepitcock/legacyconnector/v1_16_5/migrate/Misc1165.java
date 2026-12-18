@@ -639,12 +639,12 @@ public final class Misc1165 {
 
     /** Forge 36 {@code AddReloadListenerEvent.getDataPackRegistries()}. */
     public static ServerResources1165 serverResources(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
-        return new ServerResources1165(event.getServerResources(), null);
+        return ServerResources1165.current(event.getServerResources(), null);
     }
 
     /** Forge 36 {@code MinecraftServer.getDataPackRegistries()}. */
     public static ServerResources1165 serverResourcesOf(net.minecraft.server.MinecraftServer server) {
-        return new ServerResources1165(null, server);
+        return ServerResources1165.current(null, server);
     }
 
     /** 1.16 {@code WorldgenRandom.setBaseChunkSeed(x, z)}. */
