@@ -281,6 +281,17 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         return ItemCallbacks.entitySwing(binding.legacy(), stack, entity);
     }
 
+    /** Stack size and durability as the item holds them now (a stack made before a late registry swap keeps older defaults in its own map). */
+    @Override
+    public int getMaxStackSize(ItemStack stack) {
+        return org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.currentDefault(stack, net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
+    }
+
+    @Override
+    public int getMaxDamage(ItemStack stack) {
+        return org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.currentDefault(stack, net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0);
+    }
+
     /** Runs {@code replacement} from now on (a registry or id-table swap of the legacy item); the modern item and its stacks stay. */
     public void rebind(Item replacement) {
         binding = LegacyItemBinding.of(replacement);

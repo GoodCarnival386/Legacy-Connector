@@ -155,6 +155,56 @@ class ItemSwapRebindTest {
         assertEquals("Named slab", modern.getName(new net.minecraft.world.item.ItemStack(modern)).getString());
     }
 
+    /** A replacement whose constructor and modifiers differ: a smaller stack, and an attack damage modifier of its own. */
+    static class HeavyGem extends Gem {
+        HeavyGem() {
+            setMaxStackSize(16);
+        }
+
+        @Override
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        public com.google.common.collect.Multimap getAttributeModifiers(ItemStack stack) {
+            com.google.common.collect.Multimap map = com.google.common.collect.HashMultimap.create();
+            map.put(legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes.attackDamage.getAttributeUnlocalizedName(),
+                    new legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.AttributeModifier("Weapon modifier", 9.0, 0));
+            return map;
+        }
+    }
+
+    private static double attackDamage(net.minecraft.world.item.component.ItemAttributeModifiers modifiers) {
+        double sum = 0;
+        for (var e : modifiers.modifiers()) if (e.attribute().is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) sum += e.modifier().amount();
+        return sum;
+    }
+
+    @Test
+    void aSwapAfterTheDefaultsWereBuiltRebuildsThemAndOldStacksFollow() throws Exception {
+        var built = ItemBridge.class.getDeclaredField("defaultsBuilt");
+        built.setAccessible(true);
+        boolean was = built.getBoolean(null);
+        built.setBoolean(null, true); // NeoForge built the items' default components already (a loadComplete or in-game swap)
+        try {
+            Hosted h = hosted();
+            var old = new net.minecraft.world.item.ItemStack(h.meta0()); // made before the swap: its own map holds the old defaults
+            assertEquals(64, old.getMaxStackSize());
+            assertEquals(0.0, attackDamage(old.getAttributeModifiers()), 1e-9);
+            assertTrue(ItemBridge.adoptModItem(new HeavyGem(), h.original()));
+
+            var components = h.meta0().components();
+            assertEquals(16, components.get(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE));
+            assertEquals(9.0, attackDamage(components.get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS)), 1e-9);
+            assertEquals(16, new net.minecraft.world.item.ItemStack(h.meta1()).getMaxStackSize(), "new stacks");
+            assertEquals(16, old.getMaxStackSize(), "a stack made before the swap");
+
+            var event = new net.neoforged.neoforge.event.ItemAttributeModifierEvent(old,
+                    old.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY));
+            ItemBridge.onAttributeModifiers(event);
+            assertEquals(9.0, attackDamage(event.build()), 1e-9, "the old stack's modifiers are the replacement's");
+        } finally {
+            built.setBoolean(null, was);
+        }
+    }
+
     @Test
     void nothingToRebindIsNoSwap() {
         Gem unhosted = new Gem();

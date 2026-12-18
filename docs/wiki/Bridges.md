@@ -911,9 +911,14 @@ one write. A 1.7.10 write of another item object over a mod's item (the same reg
 item constructed on an id its mod cleared in `Item.itemsList` or stored there (BuildCraft 1.4.7 puts its own ItemBlock in place of the one its
 block got; `Ids.reconcileItems`, `ItemSwaps164`) call `ItemBridge.adoptModItem`: every modern item of the original is rebound, the name, id,
 block and lookup tables answer the replacement, and variants found later run it too. The modern items, their ids and every stack stay. The
-replacement's stack size and durability become the modern items' default components when the swap comes before NeoForge builds them (after
-common setup); a later swap, and the attack damage modifier, keep the original's, which the swap's log line says. A vanilla item replaced on its
-id stays `VanillaReplacements`' case (its recipes make the replacement) (`ItemSwapRebindTest`, `NumericIdItemSwapTest`).
+replacement's own properties (stack size, durability, attack and armor modifiers from its `getAttributeModifiers`) become the modern items'
+default components: through `ModifyDefaultComponentsEvent` for a swap while mods load (legacy postInit runs before NeoForge builds them), and
+for a later one (loadComplete, a postInit deferred for native callers, in game) by rebuilding the item's defaults as
+`Item.modifyDefaultComponentsFrom` does (access transformer on `Item.components`). Stacks made before a late swap keep the old defaults in their
+own component map, so the adapters answer stack size and durability from the item's current defaults (`getMaxStackSize`/`getMaxDamage` of
+`IItemExtension`) and `ItemBridge.onAttributeModifiers` (`ItemAttributeModifierEvent`) gives them the current modifiers. One thing stays: whether
+such an old stack wears by damage, which `ItemStack.isDamageableItem` reads from the stack's own map (logged with the swap when it differs). A
+vanilla item replaced on its id stays `VanillaReplacements`' case (its recipes make the replacement) (`ItemSwapRebindTest`, `NumericIdItemSwapTest`).
 
 **Beta 1.7.3.** ModLoader mods replace a block the same two ways through `Block.BLOCKS`. Mods load before the bridge registers anything
 (`BridgeB173.registerAll` runs after `ModsLoaded()`), so the block that holds an id then is the one that becomes the modern block and the replaced
