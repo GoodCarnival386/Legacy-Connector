@@ -193,6 +193,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   reflective `ClassLoader.defineClass` is not preloaded (`ClassDefiners1201`, marker `META-INF/legacyconnector/no-preload`); class names in pickled
   Scala signatures follow the class renames (`ScalaPickles`); the classes of a native language-provider library jar are known to frame
   computation (`LibraryBridges`). A jar whose `mods.toml` names only Minecraft 1.15.2 is not taken by the 1.16.5 chain.
+- Client run (2026-12-18, CB Multipart, ProjectRed Core + Transmission, CodeChicken Lib, native Scalable Cats Force): the world loads, a red alloy
+  wire and a stone cover place on both sides as trait-compiled tiles (`TileMultiPart_cmp$$n`, parts `Microblock_cmb$$n`). Needed for it, all generic:
+  modules of one mod that share a package (ProjectRed's main classes in `mrtjp/projectred`) keep their generated mod entries in their own jar
+  (`SplitPackageResolver.relocatedEntry`, package `legacyconnector_entry/...`); a register asked for by entry class before another mod makes that
+  registry in the NewRegistry event moves to it (`Registries1182.named`); the runtime knows a renamed mod id under both forms; 1.16's
+  `RenderType$Type` is `RenderType` (1.21.1's `CompositeRenderType` is package-private) and 1.16's `lines()` is a position-colour line type
+  (`RenderTypes1165.lines`: 1.17 added a normal 1.16 mods never write). Not drawn yet: multipart blocks in chunks (CodeChicken Lib's
+  `CCBlockRendererDispatcher` overrides 1.16's `renderModel(..., Random, IModelData)`, which 1.21.1's section compiler never calls).
 - Not adapted yet (offline survey of 2026-12-17): `ClientLevel.setScoreboard`, `MapRenderer.getData`/
   `getMapInstanceIfExists`, `ModelBakery.UNREFERENCED_TEXTURES`/`STATIC_DEFINITIONS`, `Minecraft.getClientPackSource`, `ConnectScreen(screen, mc, data)`,
   `ModelBakery.getBakedModel`, `ObjectSelectionList.renderListItems`, `TextureAtlasHolder.prepare`, `GlStateManager.TexGen`, `MemoryTracker` in jars of
