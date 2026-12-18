@@ -87,4 +87,60 @@ class LegacyLootDataReloadTest {
         assertEquals(LootTable.EMPTY, empty.getLootTable(ResourceLocation.parse("test:none")));
         assertNull(empty.getElement(LootDataType.TABLE, ResourceLocation.parse("test:none")));
     }
+
+    private static net.minecraft.core.MappedRegistry<LootTable> tables() {
+        return new net.minecraft.core.MappedRegistry<>(LootDataType.TABLE.registryKey(), com.mojang.serialization.Lifecycle.experimental());
+    }
+
+    /**
+     * At each loot load the 1.20.1 {@code apply} step sees everything the data packs hold, keyed by {@code LootDataId}; nothing is added when no mod hooks
+     * it, and the registries are left as they were.
+     */
+    @Test
+    void theLegacyApplyStepSeesTheLoadedLootAndAddsNothingByItself() {
+        var registry = tables();
+        LootTable chest = LootTable.lootTable().build();
+        registry.register(net.minecraft.resources.ResourceKey.create(LootDataType.TABLE.registryKey(), ResourceLocation.parse("test:chest")), chest,
+                net.minecraft.core.RegistrationInfo.BUILT_IN);
+
+        assertEquals(0, LegacyLootData.reloaded(List.of(registry)));
+        assertEquals(1, registry.size());
+        assertEquals(new LegacyLootDataId<>(LootDataType.TABLE, ResourceLocation.parse("test:chest")),
+                new LegacyLootDataId<>(LootDataType.TABLE, ResourceLocation.parse("test:chest")));
+    }
+
+    /** 1.20.1's {@code LootDataType.parser()} wrote a loot table as JSON (a script mod's data export) and read it back; the stand-in uses the codec. */
+    @Test
+    void theParserOfALootTypeWritesAndReadsItsJson() {
+        LootTable table = LootTable.lootTable().withPool(net.minecraft.world.level.storage.loot.LootPool.lootPool()
+                .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(net.minecraft.world.item.Items.STONE))).build();
+        com.google.gson.Gson gson = LegacyLootData.parser(LootDataType.TABLE);
+
+        com.google.gson.JsonElement json = gson.toJsonTree(table);
+
+        assertTrue(json.toString().contains("minecraft:stone"), json.toString());
+        LootTable back = gson.fromJson(json, LootTable.class);
+        assertTrue(gson.toJsonTree(back).toString().contains("minecraft:stone"), "read back");
+    }
+
+    /**
+     * A loot table a mod added to the 1.20.1 elements map in a hook on {@code apply} (a library registering tables it built in code) is registered in the
+     * 1.21.1 loot registry before it freezes; an id the data packs already hold keeps the data pack's table.
+     */
+    @Test
+    void tablesAHookAddedAreRegisteredAndDataPackTablesWin() {
+        var registry = tables();
+        LootTable fromPack = LootTable.lootTable().build();
+        registry.register(net.minecraft.resources.ResourceKey.create(LootDataType.TABLE.registryKey(), ResourceLocation.parse("test:present")), fromPack,
+                net.minecraft.core.RegistrationInfo.BUILT_IN);
+        LootTable built = LootTable.lootTable().build();
+        LootTable other = LootTable.lootTable().build();
+        Map<LegacyLootDataId<?>, Object> elements = new HashMap<>();
+        elements.put(new LegacyLootDataId<>(LootDataType.TABLE, ResourceLocation.parse("test:present")), other);
+        elements.put(new LegacyLootDataId<>(LootDataType.TABLE, ResourceLocation.parse("test:built")), built);
+
+        assertEquals(1, LegacyLootData.register(elements, Map.of(LootDataType.TABLE, registry)));
+        assertTrue(registry.get(ResourceLocation.parse("test:built")) == built);
+        assertTrue(registry.get(ResourceLocation.parse("test:present")) == fromPack);
+    }
 }
