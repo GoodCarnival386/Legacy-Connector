@@ -185,7 +185,8 @@ public final class Mc1201Hierarchy {
 
     /** Resolve a protected Entity data field without intercepting a hiding field declared by a mod. */
     boolean inheritsEntityData(String owner, String name, String desc) {
-        while (owner != null) {
+        // bounded like the other walks (see declaredByModOrPeer)
+        for (int guard = 0; guard < 64 && owner != null; guard++) {
             if (owner.equals("net/minecraft/world/entity/Entity")) return true;
             ClassNode local = mod.get(owner);
             if (local != null) {
@@ -207,7 +208,8 @@ public final class Mc1201Hierarchy {
 
     /** True when a class of the mod (or a peer jar) on the way up from {@code owner} declares the field itself: it is not Minecraft's. */
     boolean declaredByModOrPeer(String owner, String name, String desc) {
-        while (owner != null) {
+        // bounded like the other walks: a peer whose super class is itself (a class renamed onto a JDK class) spun this loop forever (gap1182 over ATM 7 hung)
+        for (int guard = 0; guard < 64 && owner != null; guard++) {
             ClassNode local = mod.get(owner);
             if (local != null) {
                 if (local.fields.stream().anyMatch(field -> field.name.equals(name) && field.desc.equals(desc))) return true;
@@ -223,6 +225,11 @@ public final class Mc1201Hierarchy {
             return false;
         }
         return false;
+    }
+
+    /** The classes of the jar being translated (and of the jars added with it). */
+    java.util.Collection<ClassNode> modClasses() {
+        return java.util.Collections.unmodifiableCollection(mod.values());
     }
 
     /** A class of the jar being translated (or of the jars added with it), or null. */
@@ -278,6 +285,8 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer", "com/mojang/blaze3d/vertex/VertexConsumer"),
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer$Buffered", MIG + "LegacyQuadBakingVertexConsumer"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
+            // the supplier mob bucket (a 1.20.1 MobBucketItem subclass, 1.16's FishBucketItem1165): calls on a mod's bucket reach the rules of BucketItem/Item
+            Map.entry(MIG + "LegacyMobBucketItem", "net/minecraft/world/item/MobBucketItem"),
             // item and block stand-ins: calls on a mod subclass (this.isEdible()) must reach the rules of Item/Block
             Map.entry(MIG + "LegacyBowlFoodItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "LegacyRecordItem", "net/minecraft/world/item/Item"),

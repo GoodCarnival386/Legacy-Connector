@@ -647,6 +647,22 @@ public final class LegacyConfig {
         return bool("oreDictionary.sameThings", false);
     }
 
+    /**
+     * {@code registry.overrides} (on): a legacy mod that registers its own object under a name vanilla holds (Forge 36-47 registry overrides, on by
+     * default there) takes that name and id, as on Forge (RegistryOverrides1201). Off: the vanilla entry stays and the mod's object is left out.
+     */
+    public static boolean registryOverrides() {
+        return bool("registry.overrides", true);
+    }
+
+    /**
+     * {@code registry.overrideStatics} (on): with an accepted block or item override, the {@code Blocks}/{@code Items} field that held the vanilla object
+     * holds the replacement, as Forge 43/47's vanilla object holders did. Off: the fields keep the vanilla object (it still answers its name and id).
+     */
+    public static boolean registryOverrideStatics() {
+        return bool("registry.overrideStatics", true);
+    }
+
     /** {@code combat.legacyArmor} (on): worn 1.7.10 armor pieces reduce damage by Forge 1.7.10's rule (see LegacyArmor1710). */
     public static boolean legacyArmor() {
         return bool("combat.legacyArmor", true);

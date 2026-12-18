@@ -738,7 +738,7 @@ public final class Forge1201Transformer {
             for (byte[] data : classes.values()) {
                 try {
                     var info = peerInfo(data, mapper, watched, this::peerMixinStandIns);
-                    out.putIfAbsent(info.name, info);
+                    if (!PeerClasses.renamedOntoJdk(info.name)) out.putIfAbsent(info.name, info);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
                 }
@@ -929,6 +929,14 @@ public final class Forge1201Transformer {
             }
         }
         return Datagen1201.facts(nodes);
+    }
+
+    /** The user's jar that serves the translation's unchanged files (class-only cache), or null to write the jar whole. */
+    private Path overlayOriginal;
+
+    public Forge1201Transformer overlayOriginal(Path original) {
+        this.overlayOriginal = original;
+        return this;
     }
 
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output) throws IOException {
@@ -1193,6 +1201,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
                 // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
+                // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += FrameNames1192Pass.apply(node, hierarchy);
                 // 1.18.2 / 1.19.2: a value type 1.19.4 widened to an interface (Behavior -> BehaviorControl: gates and BehaviorBuilder tasks are no Behavior)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += WidenedTypes.apply(node, source, hierarchy);
                 // 1.18.2: a WorldgenRandom (a Random in 1.18.2) where the mod's own code takes a Random
@@ -1563,6 +1573,7 @@ public final class Forge1201Transformer {
         nestedStandIns(other, mixinStats);
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        Mixin1201.droppedClassNames(nodes, mixinStats);
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
             Set<String> own = new HashSet<>(jarClasses);
@@ -1909,7 +1920,12 @@ public final class Forge1201Transformer {
                 continue;
             }
             if (name.equals("META-INF/accesstransformer.cfg")) data = accessTransformer(new String(data, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
-            else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
+            else if (ModelPaths1201.isModel(name)) {
+                // "mod:/blocks/x": Forge's path file system collapsed the empty segment, 1.21.1 refuses it (ModelPaths1201)
+                String json = new String(data, StandardCharsets.UTF_8);
+                String fixed = ModelPaths1201.normalize(json);
+                if (!fixed.equals(json)) data = fixed.getBytes(StandardCharsets.UTF_8);
+            } else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
                 String json = new String(data, StandardCharsets.UTF_8);
                 if (!plan.isEmpty()) json = relocateMixinConfig(json, ownUnit);
                 data = Mixin1201.config(json, mixinStats.droppedClasses, null).getBytes(StandardCharsets.UTF_8);
@@ -1997,6 +2013,12 @@ public final class Forge1201Transformer {
         if (AlienEvoResourceCompat1201.ensureAddonResourceRootMarker(outResources)) {
             result.notes.add("AlienEvo: added the 1.21.1 addon resource-root marker for its nonstandard addon/ asset tree");
         }
+        // a 1.16.5 jar (forward stage A1): model files of Forge 36's OBJ loader name their options as NeoForge's OBJ loader does (ObjModels1165)
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) {
+            DataConverter1201.Stats stats1165 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylepitcock.legacyconnector.loader.resource.ObjModels1165.convertAll(outResources, stats1165));
+            if (stats1165.total() > 0) result.notes.add("1.16.5 resources converted to the 1.19+ formats: " + stats1165);
+        }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
@@ -2006,6 +2028,9 @@ public final class Forge1201Transformer {
             byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
             if (registryTypes != null) outResources.put(RegistryTypes1182.RESOURCE, registryTypes);
         }
+        // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
+        byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());
+        if (mapDecorations != null) outResources.put(MapDecorations1201.RESOURCE, mapDecorations);
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
             DataConverter1201.Stats stats1192 = new DataConverter1201.Stats();
@@ -2051,7 +2076,10 @@ public final class Forge1201Transformer {
         // dropped mixin injections made visible at run time: the runtime notes one line per mod in the degraded-behaviour summary (LegacyMixinPlugin)
         String droppedMixins = mixinStats.droppedSummary();
         if (droppedMixins != null) outResources.put("META-INF/legacyconnector/mixin-dropped.txt", droppedMixins.getBytes(StandardCharsets.UTF_8));
-        LegacyJarTransformer.write(output, outManifest, outClasses, outResources);
+        // custom stat ids the mod makes with constant names: registered while the stat registry is open (runtime CustomStats1201)
+        byte[] customStats = CustomStats1201.scan(nodes);
+        if (customStats != null) outResources.put(CustomStats1201.RESOURCE, customStats);
+        LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }
 

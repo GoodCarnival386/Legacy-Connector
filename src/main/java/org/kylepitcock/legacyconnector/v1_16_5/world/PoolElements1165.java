@@ -57,4 +57,51 @@ public final class PoolElements1165 {
     private static Holder<StructureProcessorList> empty() {
         return Holder.direct(new StructureProcessorList(List.of()));
     }
+
+    // ---- feature pool elements (1.16: a Supplier<ConfiguredFeature>; 1.18+: a placed feature) --------------------------------------------------
+
+    /** A 1.16 configured feature supplier that keeps the holder it was decoded from (so it encodes back as the same reference). */
+    public record ConfiguredSupplier(Holder<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> holder)
+            implements Supplier<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> {
+        @Override
+        public net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> get() {
+            return holder.value();
+        }
+    }
+
+    private static volatile Codec<Supplier<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>> configuredSupplierCodec;
+
+    /**
+     * 1.16's {@code ConfiguredFeature.CODEC} (stage A1 field row): it decoded {@code Supplier<ConfiguredFeature>}s, which 1.16 code casts to; 1.21.1's
+     * decodes holders. The same references and inline features, as suppliers.
+     */
+    public static Codec<Supplier<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>> configuredSupplierCodec() {
+        Codec<Supplier<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>> c = configuredSupplierCodec;
+        if (c == null) {
+            c = net.minecraft.world.level.levelgen.feature.ConfiguredFeature.CODEC.xmap(ConfiguredSupplier::new, PoolElements1165::configuredHolder);
+            configuredSupplierCodec = c;
+        }
+        return c;
+    }
+
+    /** A 1.16 configured feature supplier as a holder: its own holder when it came from a codec, else a direct holder of what it supplies. */
+    @SuppressWarnings("unchecked")
+    public static Holder<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> configuredHolder(Supplier<?> supplier) {
+        if (supplier instanceof ConfiguredSupplier c) return c.holder();
+        Object v = supplier.get();
+        if (v instanceof Holder<?> h) return (Holder<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>) h;
+        return Holder.direct((net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>) v);
+    }
+
+    /** 1.16's {@code new FeaturePoolElement(supplier, projection)} (also a subclass's super call): the configured feature placed as it is, as 1.16 placed it. */
+    public static Holder<net.minecraft.world.level.levelgen.placement.PlacedFeature> featureHolder(Supplier<?> supplier) {
+        Object v = supplier instanceof ConfiguredSupplier ? null : supplier.get();
+        if (v instanceof net.minecraft.world.level.levelgen.placement.PlacedFeature placed) return Holder.direct(placed);
+        return Holder.direct(new net.minecraft.world.level.levelgen.placement.PlacedFeature(configuredHolder(supplier), List.of()));
+    }
+
+    /** 1.16's {@code FeaturePoolElement.feature} read by a subclass (its codec's getter): the configured feature as a supplier. */
+    public static Supplier<?> featureSupplier(net.minecraft.world.level.levelgen.structure.pools.FeaturePoolElement element) {
+        return new ConfiguredSupplier(element.feature.value().feature());
+    }
 }

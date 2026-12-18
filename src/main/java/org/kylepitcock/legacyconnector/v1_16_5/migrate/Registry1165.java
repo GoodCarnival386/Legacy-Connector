@@ -54,6 +54,8 @@ public final class Registry1165 {
             if (made instanceof ForgeRegistryWrapper w && builder.mcc$name() != null) {
                 MADE.put(builder.mcc$name(), w.mcc$registry());
                 if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.registryType(builder.mcc$type(), w.mcc$registry());
+                // the mod fills it in its RegistryEvent.Register<type> handler
+                org.kylepitcock.legacyconnector.v1_18_2.Registry1182.modRegistry(ResourceKey.createRegistryKey(builder.mcc$name()), builder.mcc$type());
             }
             return made;
         }
@@ -63,6 +65,7 @@ public final class Registry1165 {
         MADE.put(key.location(), registry);
         builder.mcc$runCreate(key);
         if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.registryType(builder.mcc$type(), registry);
+        org.kylepitcock.legacyconnector.v1_18_2.Registry1182.modRegistry(key, builder.mcc$type());
         ModContainer container = ModLoadingContext.get().getActiveContainer();
         IEventBus bus = container == null ? null : container.getEventBus();
         if (bus == null) LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());

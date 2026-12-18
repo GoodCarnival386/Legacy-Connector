@@ -808,6 +808,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public void addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatBase stat, int amount) {
+        // a 1.11.2 mod's achievement: recorded and its generated advancement awarded
+        if (stat instanceof legacyconnector.v1_12_2.net.minecraft.stats.Achievement achievement) {
+            org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112.earn(mcc$player(), achievement);
+            return;
+        }
         var modern = stat == null ? null : stat.mcc$modern();
         if (modern != null && mcc$player() != null) mcc$player().awardStat(modern, amount);
     }

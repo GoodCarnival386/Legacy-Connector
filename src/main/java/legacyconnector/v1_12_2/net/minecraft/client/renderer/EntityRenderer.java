@@ -125,7 +125,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         if (resourceLocationIn == null) return;
         if (!org.kylepitcock.legacyconnector.v1_12_2.client.PostShaders1122.usable(resourceLocationIn.mcc$modern())) return;
         try {
-            net.minecraft.client.Minecraft.getInstance().gameRenderer.loadEffect(resourceLocationIn.mcc$modern());
+            org.kylepitcock.legacyconnector.v1_12_2.client.PostShaders1122.load(resourceLocationIn.mcc$modern());
         } catch (RuntimeException e) {
             org.kylepitcock.legacyconnector.v1_12_2.client.RenderErrors1122.report("loading the shader " + resourceLocationIn, e);
         }

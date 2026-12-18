@@ -215,3 +215,22 @@ net/minecraftforge/fml/common/ICrashCallable	org/kylepitcock/legacyconnector/v1_
 net/minecraftforge/client/event/ModelBakeEvent	net/minecraftforge/client/event/ModelEvent$ModifyBakingResult	hand
 # batch wide-rows: Forge 38 renamed BasicTrade (villager trades) to BasicItemListing (same constructors)
 net/minecraftforge/common/BasicTrade	net/minecraftforge/common/BasicItemListing	hand
+# mixin round 3 (2026-12-17): Forge 36 animation clock (the animation state machine API went with Forge 37); only the clock is hosted
+net/minecraftforge/client/model/animation/Animation	org/kylepitcock/legacyconnector/v1_16_5/client/Animation1165	hand
+# Forge 36's OBJ loader (session mc1165-forge-client, round 4): read by NeoForge's ObjLoader, kept in Forge 36's shape (mods reflect into it); materials are NeoForge's
+net/minecraftforge/client/model/obj/OBJModel	org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165	hand
+net/minecraftforge/client/model/obj/OBJModel$ModelObject	org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165$ModelObject	hand
+net/minecraftforge/client/model/obj/OBJModel$ModelGroup	org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165$ModelGroup	hand
+net/minecraftforge/client/model/obj/OBJModel$ModelMesh	org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165$ModelMesh	hand
+net/minecraftforge/client/model/obj/OBJModel$ModelSettings	org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165$ModelSettings	hand
+net/minecraftforge/client/model/obj/OBJLoader	org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJLoader1165	hand
+net/minecraftforge/client/model/obj/MaterialLibrary	net/neoforged/neoforge/client/model/obj/ObjMaterialLibrary	hand
+net/minecraftforge/client/model/obj/MaterialLibrary$Material	net/neoforged/neoforge/client/model/obj/ObjMaterialLibrary$Material	hand
+net/minecraftforge/client/model/geometry/IMultipartModelGeometry	org/kylepitcock/legacyconnector/v1_16_5/client/model/IMultipartModelGeometry1165	hand
+# Forge 36 model loader members (session mc1165-forge-client, round 4): item layer models built in code, transformers, block model configurations, the vertex lighter
+net/minecraftforge/client/model/ItemLayerModel	org/kylepitcock/legacyconnector/v1_16_5/client/model/ItemLayerModel1165	hand
+net/minecraftforge/client/model/QuadTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/model/QuadTransformer1165	hand
+net/minecraftforge/client/model/BlockModelConfiguration	org/kylepitcock/legacyconnector/v1_16_5/client/model/BlockModelConfiguration1165	hand
+net/minecraftforge/client/model/pipeline/QuadGatheringTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165	hand
+net/minecraftforge/client/model/pipeline/VertexLighterFlat	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165	hand
+net/minecraftforge/client/model/pipeline/BlockInfo	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/BlockInfo1165	hand

@@ -7,7 +7,8 @@ usage: perfmods_filter.py [--skip-present] <perfmods-dir> [<game-mods-dir>]     
 --skip-present (whole-pack runs, tools/dev/pack-shots.sh): the game's mods folder is read with its sub folders, and a performance jar is also
 skipped when the pack already has one of its mods or a mod it cannot run beside (CONFLICTS: a pack on Embeddium keeps it, Sodium stays out).
 
-Some mods crash without a mod their toml only lists as optional because their mixin configs target it (Iris Veil Compat without Veil):
+Some mods crash without a mod their toml only lists as optional because their mixin configs or hooks need it (Iris Veil Compat without Veil,
+Colorwheel without Flywheel once a shaderpack loads):
 EXTRA_REQUIRES names those pairs.
 
 Test runs must not touch the desktop. NEEDS_SHADERPACK names mods that only act on one shaderpack and otherwise reach outside the game
@@ -28,7 +29,9 @@ except ImportError:  # Python < 3.11
 # Always provided by the platform.
 BUILTIN = {"minecraft", "neoforge", "forge", "javafml", "lowcodefml", "mixinextras", "mixin"}
 # mod id -> ids that must be present although the toml marks them optional (mixin-only hard dependencies)
-EXTRA_REQUIRES = {"irisveil": {"veil"}}
+# Colorwheel (Iris + Flywheel) marks Flywheel optional, but its pipeline hooks load Flywheel classes as soon as Iris loads any shaderpack
+# (NoClassDefFoundError dev/engine_room/flywheel/... from Iris.reload); its patcher only serves it.
+EXTRA_REQUIRES = {"irisveil": {"veil"}, "colorwheel": {"flywheel"}, "colorwheel_patcher": {"colorwheel"}}
 # performance mod id -> ids of mods doing the same job that a pack may bring instead (both in one game crash or fight over the same mixins)
 # mod id -> regular expression a file or folder name in the game's shaderpacks/ must match for the mod to be copied
 NEEDS_SHADERPACK = {"euphoria_patcher": re.compile(r"complementary", re.I)}

@@ -32,6 +32,15 @@ public final class Round7Compat {
     private Round7Compat() {
     }
 
+    // --- ATM8 client gaps
+    /** {@code Mth.average(long[])} (gone in 1.20.3), as 1.20.1 had it: the sum over the count (NaN for no values). */
+    public static double average(long[] values) {
+        long sum = 0L;
+        for (long v : values) sum += v;
+        return (double) sum / (double) values.length;
+    }
+    // --- END ATM8 client gaps
+
     /** {@code ObfuscationReflectionHelper.remapName(domain, name)}: names are Mojang names at run time, nothing to remap. */
     public static String remapName(Object domain, String name) {
         return name;

@@ -29,4 +29,23 @@ class Frames1192Test {
         Frames1192.class.getMethod("className", StackWalker.StackFrame.class);
         Frames1192.class.getMethod("className", StackTraceElement.class);
     }
+
+    @Test
+    void minecraftMethodNamesReadAsTheSrgIdTheModNames() throws Exception {
+        // renderHotbar had two 1.19.2 ids (Gui's and another class's); a mod's caller list names Gui's
+        Frames1192.useTable(new java.io.StringReader("m_93009_\trenderHotbar\nm_193837_\trenderHotbar\nm_93030_\trender\nf_1_\tx\n"));
+        String gui = "net.minecraft.client.gui.Gui";
+        assertEquals("m_93009_", Frames1192.srgName(gui, "renderHotbar", "Gui:m_93009_ Screen:m_7856_"));
+        // the mod names the id without a class: still one of the two
+        assertEquals("m_93009_", Frames1192.srgName(gui, "renderHotbar", "m_93009_"));
+        // both named, neither with this class: the constants cannot settle it, the name stays (a counted loss)
+        assertEquals("renderHotbar", Frames1192.srgName(gui, "renderHotbar", "m_93009_ m_193837_"));
+        assertEquals("renderHotbar", Frames1192.srgName(gui, "renderHotbar", ""));
+        // a name with one id needs nothing from the mod
+        assertEquals("m_93030_", Frames1192.srgName(gui, "render", ""));
+        // a mod class, and a method 1.19.2 did not have, keep their names
+        assertEquals("renderHotbar", Frames1192.srgName("com.example.Hud", "renderHotbar", "Gui:m_93009_"));
+        assertEquals("renderItemHotbar", Frames1192.srgName(gui, "renderItemHotbar", "Gui:m_93009_"));
+        assertEquals("m_93009_", Frames1192.methodName(new StackTraceElement(gui, "renderHotbar", null, 1), "Gui:m_93009_"));
+    }
 }
