@@ -30,6 +30,7 @@ public final class ClientEvents1165 {
 
     public static void install() {
         FogDensity1165.install();
+        GlState1165.install();
     }
 
     /** {@code FOVUpdateEvent.getEntity()}: the player. */

@@ -124,3 +124,20 @@ net/minecraft/server/level/ServerLevel	getLiquidTicks	()Lorg/kylepitcock/legacyc
 # worldgen gaps of 2026-12-17: 1.16/1.17 chunk generator constructors (biome sources, structure settings, seed): 1.21.1 takes the biome source
 net/minecraft/world/level/chunk/ChunkGenerator	<init>	(Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/world/level/biome/BiomeSource;Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureSettings1171;J)V	=args	0	(Lnet/minecraft/world/level/biome/BiomeSource;)V
 net/minecraft/world/level/chunk/ChunkGenerator	<init>	(Lnet/minecraft/world/level/biome/BiomeSource;Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureSettings1171;)V	=args	0	(Lnet/minecraft/world/level/biome/BiomeSource;)V
+# worldgen round 2 (2026-12-17): Forge 36/37's getFeatures(step) listed Supplier<ConfiguredFeature>s; 1.18.2 code keeps the biome's holders
+org/kylepitcock/legacyconnector/v1_18_2/world/GenerationSettingsBuilder1182	getFeatures	(Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/world/GenerationSettingsBuilder1182	legacyFeatures	(Lorg/kylepitcock/legacyconnector/v1_18_2/world/GenerationSettingsBuilder1182;Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;)Ljava/util/List;
+# batch other-mc-members (2026-12-17, round 3): ingredient tag values, shaped recipe keys and tag appender entries of a 1.17 Tag (Recipes1165)
+net/minecraft/world/item/crafting/Ingredient$TagValue	<init>	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	tagValue	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Lnet/minecraft/world/item/crafting/Ingredient$TagValue;
+net/minecraft/world/item/crafting/Ingredient$TagValue	$get$tag	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	tagValueTag
+net/minecraft/data/recipes/ShapedRecipeBuilder	define	(Ljava/lang/Character;Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	define
+net/minecraft/data/tags/TagsProvider$TagAppender	addTag	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named;)Lnet/minecraft/data/tags/TagsProvider$TagAppender;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	addTag
+net/minecraft/data/tags/TagsProvider$TagAppender	addTags	([Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named;)Lnet/minecraft/data/tags/TagsProvider$TagAppender;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	addTags
+
+# batch accessors-and-members (2026-12-18, round 4, wide rows): getWrappers() of 1.16/1.17's static tag helpers, the game's named tags of a kind
+# and those mods bound (bind, createOptional), as 1.17 named tags
+net/minecraft/tags/ItemTags	getWrappers	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	itemWrappers
+net/minecraft/tags/BlockTags	getWrappers	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	blockWrappers
+net/minecraft/tags/FluidTags	getWrappers	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	fluidWrappers
+net/minecraft/tags/EntityTypeTags	getWrappers	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	entityTypeWrappers
+# 1.16/1.17 new LeaveVineDecorator(): vines on one side in four, a probability since 1.18 (FeatureConfigs1165)
+net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	leaveVine

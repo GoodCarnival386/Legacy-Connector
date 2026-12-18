@@ -183,6 +183,33 @@ public final class HolderCompat {
         return out;
     }
 
+    /**
+     * Mixin value adapter ({@code retOld}, mixin-targets.tsv): 1.21.1's {@code EnchantmentHelper.getEnchantmentsForCrafting} answer ({@code ItemEnchantments})
+     * as the 1.20.1 {@code getEnchantments(ItemStack)} map an injection handler reads. Null (an {@code @Inject} at HEAD has no value yet) stays null.
+     */
+    public static Object enchantmentMapOf(Object enchantments) {
+        if (!(enchantments instanceof net.minecraft.world.item.enchantment.ItemEnchantments ie)) return null;
+        java.util.Map<LegacyEnchantment, Integer> out = new java.util.LinkedHashMap<>();
+        for (var e : ie.entrySet()) out.put(LegacyEnchantments.legacy(e.getKey()), e.getIntValue());
+        return out;
+    }
+
+    /**
+     * Mixin value adapter ({@code retNew}): the map a handler set as the result of 1.20.1's {@code getEnchantments(ItemStack)}, as 1.21.1's
+     * {@code ItemEnchantments}. Enchantments without a registered holder are left out, as {@link #setEnchantments} leaves them out.
+     */
+    public static Object itemEnchantmentsOf(Object map, Object original) {
+        if (!(map instanceof java.util.Map<?, ?> m)) return null;
+        net.minecraft.world.item.enchantment.ItemEnchantments.Mutable out = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(
+                net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+        for (var e : m.entrySet()) {
+            if (!(e.getKey() instanceof LegacyEnchantment le) || !(e.getValue() instanceof Number lvl)) continue;
+            Holder<Enchantment> h = stackHolder(le);
+            if (h != null) out.set(h, lvl.intValue());
+        }
+        return out.toImmutable();
+    }
+
     public static void setEnchantments(java.util.Map<LegacyEnchantment, Integer> map, ItemStack stack) {
         net.minecraft.world.item.enchantment.ItemEnchantments.Mutable m = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(
                 net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);

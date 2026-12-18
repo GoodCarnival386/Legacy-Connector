@@ -231,10 +231,10 @@ public final class LegacyConnector {
         modBus.addListener(org.kylepitcock.legacyconnector.core.LegacyChunkLoading::register);
         org.kylepitcock.legacyconnector.core.LegacyChunkLoading.init();
         // Optional: Create's contraption movement checks follow the legacy piston rules (also used by Create Aeronautics).
-        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("create")) org.kylepitcock.legacyconnector.compat.create.CreateCompat.init();
+        org.kylepitcock.legacyconnector.core.NativeMods.startOptional("create", () -> org.kylepitcock.legacyconnector.compat.create.CreateCompat.init());
         // Optional: the chunks of Sable / Create Aeronautics ships join the legacy lists of loaded chunks and tile entities.
-        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("sable")) org.kylepitcock.legacyconnector.compat.sable.SableCompat.init();
-        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("biolith")) org.kylepitcock.legacyconnector.compat.biolith.BiolithEnd.init();
+        org.kylepitcock.legacyconnector.core.NativeMods.startOptional("sable", () -> org.kylepitcock.legacyconnector.compat.sable.SableCompat.init());
+        org.kylepitcock.legacyconnector.core.NativeMods.startOptional("biolith", () -> org.kylepitcock.legacyconnector.compat.biolith.BiolithEnd.init());
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.StitchedAtlases.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.FrameStallLog.register();
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.client.Client1710.register(modBus);
@@ -242,6 +242,8 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.vb1_7_3.client.ClientB173.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.client.LegacyConnectorClient.register(container);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.pack.ModernizedTextures.register();
+        // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
+        if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.LegacyGuiIcons.register();
         // LOWEST: legacy loading runs after every modern mod registered its own entries for that registry.
         modBus.addListener(EventPriority.LOWEST, LegacyLifecycle::onRegister);
         modBus.addListener(LegacyLifecycle::onCommonSetup);
@@ -286,6 +288,7 @@ public final class LegacyConnector {
         });
         org.kylepitcock.legacyconnector.compat.Compat1710.register();
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710::contribute);
+        GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112::contribute);
         // library bridges under compat/ (generated pack parts, capabilities, client hooks)
         org.kylepitcock.legacyconnector.compat.LibraryCompat.init(modBus);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.register();
@@ -304,6 +307,8 @@ public final class LegacyConnector {
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.core.recipe.SameThings::contribute);
 
         IEventBus game = NeoForge.EVENT_BUS;
+        // a legacy item swapped after its default components were built: stacks made before answer its current modifiers (ItemBridge.adoptModItem)
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge::onAttributeModifiers);
         // translated 1.20.1 mods read enchantments in their tags-updated handlers: the registries of that reload are the ones to read from (before the server exists)
         game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistryAccess());

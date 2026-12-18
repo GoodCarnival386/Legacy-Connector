@@ -268,3 +268,28 @@ net/neoforged/neoforge/common/ModConfigSpec.correct(Lcom/electronwill/nightconfi
 net/neoforged/fml/config/ModConfig.acceptSyncedConfig([B)V	modConfigAcceptSynced
 java/lang/Class.forName(Ljava/lang/String;)Ljava/lang/Class;	Early.classForName
 net/neoforged/neoforge/common/conditions/ICondition.shouldRegisterEntry(Lcom/google/gson/JsonElement;)Z	conditionsShouldRegisterEntry
+# --- ATM8 client gaps
+# a ForgeConfigSpec read through UnmodifiableConfig (it was one; NeoForge's ModConfigSpec is not): its tree of value specs, ForgeConfigInternals1201
+com/electronwill/nightconfig/core/UnmodifiableConfig.get(Ljava/lang/String;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configGet
+com/electronwill/nightconfig/core/UnmodifiableConfig.get(Ljava/util/List;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configGet
+com/electronwill/nightconfig/core/UnmodifiableConfig.getRaw(Ljava/lang/String;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configGetRaw
+com/electronwill/nightconfig/core/UnmodifiableConfig.getRaw(Ljava/util/List;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configGetRaw
+com/electronwill/nightconfig/core/UnmodifiableConfig.getOptional(Ljava/lang/String;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configGetOptional
+com/electronwill/nightconfig/core/UnmodifiableConfig.getOptional(Ljava/util/List;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configGetOptional
+com/electronwill/nightconfig/core/UnmodifiableConfig.contains(Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configContains
+com/electronwill/nightconfig/core/UnmodifiableConfig.contains(Ljava/util/List;)Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configContains
+com/electronwill/nightconfig/core/UnmodifiableConfig.valueMap()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configValueMap
+com/electronwill/nightconfig/core/UnmodifiableConfig.entrySet()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configEntrySet
+com/electronwill/nightconfig/core/UnmodifiableConfig.size()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configSize
+com/electronwill/nightconfig/core/UnmodifiableConfig.isEmpty()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configIsEmpty
+# vanilla's static block entity renderer registration (a library's Forge side): guarded like the event's, a renderer that cannot be built draws nothing
+net/minecraft/client/renderer/blockentity/BlockEntityRenderers.register(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/client/renderer/blockentity/BlockEntityRendererProvider;)V	legacyconnector/v1_20_1/ForgeApiTailClient1201.registerBlockEntityRendererStatic
+# vanilla's static entity renderer registration: guarded like the event's, a renderer that cannot be built draws nothing
+net/minecraft/client/renderer/entity/EntityRenderers.register(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/client/renderer/entity/EntityRendererProvider;)V	legacyconnector/v1_20_1/ForgeApiTailClient1201.registerEntityRendererStatic
+# --- END ATM8 client gaps
+# mc1165-render: a mod file's locator (Forge 36-1.18 getLocator, 1.19-1.20 getProvider) and FML's naming function (names are translated before mods run)
+net/neoforged/fml/loading/moddiscovery/ModFile.getLocator()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModLocator;	Early.modFileLocator
+net/neoforged/neoforgespi/locating/IModFile.getLocator()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModLocator;	Early.modFileLocator
+net/neoforged/fml/loading/moddiscovery/ModFile.getProvider()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModProvider;	Early.modFileProvider
+net/neoforged/neoforgespi/locating/IModFile.getProvider()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModProvider;	Early.modFileProvider
+net/neoforged/fml/loading/FMLLoader.getNameFunction(Ljava/lang/String;)Ljava/util/Optional;	Early.nameFunction

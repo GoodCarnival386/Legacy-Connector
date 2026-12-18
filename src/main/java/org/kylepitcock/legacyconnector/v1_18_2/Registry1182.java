@@ -24,7 +24,7 @@ public final class Registry1182 {
     /** Forge 40's {@code forge:world_types} (entry class {@code ForgeWorldPreset}). */
     static final ResourceKey<Registry<Object>> WORLD_TYPES =
             ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "world_types"));
-    private static final Map<ResourceKey<?>, Class<?>> TYPES = new HashMap<>();
+    private static final Map<ResourceKey<?>, Class<?>> TYPES = new java.util.concurrent.ConcurrentHashMap<>();
 
     static {
         TYPES.put(Registries.BLOCK, net.minecraft.world.level.block.Block.class);
@@ -62,6 +62,10 @@ public final class Registry1182 {
         TYPES.put(WORLD_TYPES, org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class);
         // Forge 36's surface builder registry: no registry in 1.21.1, only its legacy event (SurfaceBuilders1165)
         TYPES.put(org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.KEY, org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.class);
+        // Forge 36/37's decorator registry (Features1171.DECORATOR_KEY, spelled out so this class does not initialize Features1171): mods filed their
+        // decorators in its legacy event, and data pack placements name them (Placements1171.ModDecorator)
+        TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "decorator_1171")),
+                org.kylepitcock.legacyconnector.v1_17_1.world.FeatureDecorator1171.class);
         // Keep this key independent of ForgeRegistries.Keys: initializing that nested class reaches
         // LegacyEnchantments.REGISTRY and creates its RegistryBuilder during this late registry
         // event, after NeoForge's NewRegistryEvent has already fired.
@@ -95,6 +99,14 @@ public final class Registry1182 {
         return TYPES.get(key);
     }
 
+    /**
+     * A registry a legacy mod made with {@code RegistryBuilder.setType(type)} (Forge 36-40): its {@code RegistryEvent.Register<type>} is posted during
+     * NeoForge's {@code RegisterEvent} of it like a built-in one's, so the mod's own handler fills it. A key already typed keeps its type.
+     */
+    public static void modRegistry(ResourceKey<?> key, Class<?> type) {
+        if (key != null && type != null) TYPES.putIfAbsent(key, type);
+    }
+
     /** The entry classes of the registries 1.18.2 had a Forge registry for. */
     public static Collection<Class<?>> registryTypes() {
         return java.util.Collections.unmodifiableCollection(TYPES.values());
@@ -121,6 +133,17 @@ public final class Registry1182 {
     private static final List<ResourceKey<? extends Registry<?>>> HELD = new ArrayList<>();
     private static boolean blocksPosted;
 
+    /**
+     * Registries NeoForge fires between blocks and items whose 1.16.5/1.18.2 event came after the item event (Forge 36 and 40: blocks, items, then
+     * the rest). A mod's entity type handler that reads one of its items ({@code RegistryObject.get()} of a deferred register: an entity's drop or
+     * a projectile's item) found it registered on Forge and an unbound value here. The legacy event goes out with the first register event after
+     * the item event, when every mod bus has had its items; deferred registers and native mods keep NeoForge's order.
+     */
+    static final List<ResourceKey<? extends Registry<?>>> AFTER_ITEMS_IN_FORGE_40 = List.of(Registries.ENTITY_TYPE);
+
+    private static final List<ResourceKey<? extends Registry<?>>> HELD_FOR_ITEMS = new ArrayList<>();
+    private static boolean itemsPosted;
+
     private static void post(RegisterEvent e, Collection<String> modIds) {
         // stairs whose base block and liquid blocks whose fluid was a supplier: written once what they wait for is registered
         if (!e.getRegistryKey().equals(Registries.BLOCK)) {
@@ -130,13 +153,29 @@ public final class Registry1182 {
         ResourceKey<? extends Registry<?>> key = e.getRegistryKey();
         if (typeOf(key) == null) return;
         List<ResourceKey<? extends Registry<?>>> release = null;
+        List<ResourceKey<? extends Registry<?>>> releaseAfterItems = null;
         synchronized (HELD) {
             if (!blocksPosted && AFTER_BLOCKS_IN_FORGE_40.contains(key)) {
                 HELD.add(key);
                 return;
             }
+            if (!itemsPosted && AFTER_ITEMS_IN_FORGE_40.contains(key)) {
+                HELD_FOR_ITEMS.add(key);
+                return;
+            }
+            if (itemsPosted && !key.equals(Registries.ITEM) && !HELD_FOR_ITEMS.isEmpty()) {
+                releaseAfterItems = new ArrayList<>(HELD_FOR_ITEMS);
+                HELD_FOR_ITEMS.clear();
+            }
         }
+        // the next event after the item event: every mod bus (deferred registers included) has had its items
+        if (releaseAfterItems != null) for (ResourceKey<? extends Registry<?>> held : releaseAfterItems) postLegacy(held, modIds);
         postLegacy(key, modIds);
+        if (key.equals(Registries.ITEM)) {
+            synchronized (HELD) {
+                itemsPosted = true;
+            }
+        }
         synchronized (HELD) {
             if (key.equals(Registries.BLOCK) && !blocksPosted) {
                 blocksPosted = true;
@@ -164,6 +203,12 @@ public final class Registry1182 {
             if (worldTypesPosted) return;
             worldTypesPosted = true;
         }
+        List<ResourceKey<? extends Registry<?>>> stillHeld;
+        synchronized (HELD) {
+            stillHeld = new ArrayList<>(HELD_FOR_ITEMS);
+            HELD_FOR_ITEMS.clear();
+        }
+        for (ResourceKey<? extends Registry<?>> held : stillHeld) postLegacy(held, modIds);
         // Forge 36's surface builders (no 1.21.1 registry): before the biomes that name them
         org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.post(modIds);
         postBiomes(modIds);

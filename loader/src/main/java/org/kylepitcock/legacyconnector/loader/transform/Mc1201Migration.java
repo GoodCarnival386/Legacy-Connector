@@ -37,6 +37,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * A call is only touched when no class of the mod declares the method on the way up from its receiver type: the mod's own methods keep their signatures.
  */
 public final class Mc1201Migration {
+    private static final String PACK_SERIALIZER_1192 = "org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192";
+
     private static final String CONTEXT = Mc1201Tables.HELPER_PACKAGE + "MigrateContext";
     private static final String PROVIDER = "net/minecraft/core/HolderLookup$Provider";
     private static final String HOLDER = "net/minecraft/core/Holder";
@@ -129,6 +131,8 @@ public final class Mc1201Migration {
         c.current = null;
         addBridges(node, h, t, c);
         addDefaults(node, h, t, c);
+        // an interface default that mixins of Forge custom ingredients override: a plain Ingredient asks its custom part first (IngredientMixins1201)
+        c.calls += IngredientMixins1201.dispatch(node, h);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
         // the 1.21.1 behaviour, so the members that give a legacy subclass that behaviour must not be added there (the background gate of a mixin
         // extending Screen was merged into AbstractContainerScreen: no container screen drew its panel, vanilla's creative inventory included)
@@ -909,6 +913,13 @@ public final class Mc1201Migration {
                 m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/HolderCompat",
                         cast ? "supplier" : "isSupplier", cast ? "(Ljava/lang/Object;)Ljava/util/function/Supplier;" : "(Ljava/lang/Object;)Z", false));
                 c.calls++;
+            } else if (in instanceof TypeInsnNode ti && (ti.getOpcode() == Opcodes.CHECKCAST || ti.getOpcode() == Opcodes.INSTANCEOF)
+                    && ti.desc.equals(PACK_SERIALIZER_1192)) {
+                // 1.19.2's pack section serializer (a stand-in): the game's own PackMetadataSection.TYPE is one too, as 1.19.2's game passed its serializer
+                boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
+                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, PACK_SERIALIZER_1192, cast ? "cast" : "isInstance",
+                        cast ? "(Ljava/lang/Object;)L" + PACK_SERIALIZER_1192 + ";" : "(Ljava/lang/Object;)Z", false));
+                c.calls++;
             } else if (in instanceof MethodInsnNode call) {
                 if (sizesEquipmentSlotSwitchTable(m, call)) continue;
                 if (rewriteSelectionListPosition(call, h)) {
@@ -1143,7 +1154,14 @@ public final class Mc1201Migration {
      * was expected", which failed the first resource reload and made NeoForge run every mod's setup twice).
      */
     static boolean isClassNow(String owner, Mc1201Hierarchy h) {
-        return CLASSES_THAT_WERE_INTERFACES.contains(owner) && !Boolean.TRUE.equals(h.isInterface(owner));
+        if (Boolean.TRUE.equals(h.isInterface(owner))) return false;
+        if (CLASSES_THAT_WERE_INTERFACES.contains(owner)) return true;
+        // any other library interface whose installed 1.21.1 build declares a class under that name (a library-table rename onto a class: Jade 11's
+        // IProgressStyle is Jade 15's abstract class ProgressStyle): an interface call there fails when it runs ("Found class ..., but interface was
+        // expected"; GTCEu's Jade provider crashed the client when a machine was looked at), and linking alone never notices
+        if (owner.startsWith("java/") || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/")) return false;
+        NativeClasses1201.Info info = NativeClasses1201.info(owner);
+        return info != null && !info.isInterface();
     }
 
     /**
@@ -1346,14 +1364,14 @@ public final class Mc1201Migration {
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
                     // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
                     // with the old shape, whose call the rule rewrites like a direct call (not for super::m: a static method cannot make that super call)
-                    d.bsmArgs[i] = trampoline(c, hd, tag);
+                    d.bsmArgs[i] = trampoline(c, hd, tag, trampolineReceiver(d, i, hd, tag, c.current, h));
                     c.calls++;
                 }
                 continue;
             }
             if (rule.helper().startsWith("=")) {
                 if (c.current != null && !(tag != Opcodes.H_INVOKESTATIC && !ctor && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
-                    d.bsmArgs[i] = trampoline(c, hd, tag);
+                    d.bsmArgs[i] = trampoline(c, hd, tag, trampolineReceiver(d, i, hd, tag, c.current, h));
                     c.calls++;
                 }
                 continue;
@@ -1402,17 +1420,44 @@ public final class Mc1201Migration {
     }
 
     /**
+     * The receiver type of a trampoline for an instance handle, or null for the handle's owner. A method reference to a protected method a class
+     * inherits from another package ({@code this::addButton} in a {@code Screen} subclass) was legal because its receiver is that class: the static
+     * trampoline that now makes the call must take the receiver as that class too, or the verifier refuses the protected call on a receiver of the
+     * owner's type ("Bad access to protected data in invokevirtual"). The call site says which receiver the lambda holds: the bound receiver (first
+     * captured value) or, for an unbound reference, the first parameter of the instantiated method type. When that is the calling class or a subclass of
+     * it, the trampoline takes the calling class, whatever the method's access (a public method accepts that receiver as well).
+     */
+    static String trampolineReceiver(org.objectweb.asm.tree.InvokeDynamicInsnNode d, int i, org.objectweb.asm.Handle hd, int tag, ClassNode node,
+            Mc1201Hierarchy h) {
+        if (node == null || (tag != Opcodes.H_INVOKEVIRTUAL && tag != Opcodes.H_INVOKESPECIAL) || hd.getOwner().equals(node.name)) return null;
+        if (packageOf(hd.getOwner()).equals(packageOf(node.name)) || !h.isSubclassOf(node.name, hd.getOwner())) return null;
+        if (i != 1 || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || d.bsmArgs.length < 3) return null;
+        Type[] captured = Type.getArgumentTypes(d.desc);
+        Type receiver = null;
+        if (captured.length > 0) receiver = captured[0];
+        else if (d.bsmArgs[2] instanceof Type inst && inst.getSort() == Type.METHOD && inst.getArgumentTypes().length > 0) receiver = inst.getArgumentTypes()[0];
+        if (receiver == null || receiver.getSort() != Type.OBJECT) return null;
+        String r = receiver.getInternalName();
+        return r.equals(node.name) || h.isSubclassOf(r, node.name) ? node.name : null;
+    }
+
+    private static String packageOf(String internalName) {
+        int slash = internalName.lastIndexOf('/');
+        return slash < 0 ? "" : internalName.substring(0, slash);
+    }
+
+    /**
      * A handle whose call the tables rewrite in place (a {@code =args} constructor row: {@code BucketItem::new}) cannot name a helper: the handle goes to a
      * generated static method of the class that makes the call the handle stood for, and the normal rewrite then changes that call.
      */
-    private static org.objectweb.asm.Handle trampoline(Counts c, org.objectweb.asm.Handle hd, int tag) {
+    static org.objectweb.asm.Handle trampoline(Counts c, org.objectweb.asm.Handle hd, int tag, String receiver) {
         ClassNode node = c.current;
         Type[] args = Type.getArgumentTypes(hd.getDesc());
         Type ret = Type.getReturnType(hd.getDesc());
         boolean ctor = tag == Opcodes.H_NEWINVOKESPECIAL;
         boolean isStatic = tag == Opcodes.H_INVOKESTATIC;
         StringBuilder desc = new StringBuilder("(");
-        if (!ctor && !isStatic) desc.append('L').append(hd.getOwner()).append(';');
+        if (!ctor && !isStatic) desc.append('L').append(receiver != null ? receiver : hd.getOwner()).append(';');
         for (Type a : args) desc.append(a.getDescriptor());
         desc.append(')').append(ctor ? "L" + hd.getOwner() + ";" : ret.getDescriptor());
         String name = "lambda$mcc1201$" + (node.methods.size() + c.trampolines.size());
@@ -1629,21 +1674,45 @@ public final class Mc1201Migration {
      * supertype: the verifier loads the client class to check that, and a dedicated server refuses to load it (RuntimeDistCleaner) while the class is
      * linked. A CHECKCAST in front of the call (after parking the arguments) types the value as the supertype without loading anything.
      */
-    private static void castClientReceiver(MethodNode m, MethodInsnNode call, String target) {
+    static void castClientReceiver(MethodNode m, MethodInsnNode call, String target) {
+        // the call's own owner is the helper's receiver type: the old call made the verifier check the same assignment, so the cast links nothing new.
+        // Leaving it out keeps big methods (1.16 model constructors with thousands of part calls) under the JVM's 64 KB code limit
+        if (call.owner.equals(target)) return;
         Type[] args = Type.getArgumentTypes(call.desc);
-        int base = m.maxLocals;
+        int need = 0;
+        for (Type a : args) need += a.getSize();
+        int base = spillBase(m, need);
         int[] slot = new int[args.length];
         int next = base;
         for (int i = 0; i < args.length; i++) {
             slot[i] = next;
             next += args[i].getSize();
         }
-        m.maxLocals = next;
         org.objectweb.asm.tree.InsnList il = new org.objectweb.asm.tree.InsnList();
         for (int i = args.length - 1; i >= 0; i--) il.add(new org.objectweb.asm.tree.VarInsnNode(args[i].getOpcode(Opcodes.ISTORE), slot[i]));
         il.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, target));
         for (int i = 0; i < args.length; i++) il.add(new org.objectweb.asm.tree.VarInsnNode(args[i].getOpcode(Opcodes.ILOAD), slot[i]));
         m.instructions.insertBefore(call, il);
+    }
+
+    /** Spill areas handed out per method: {base, end}. Weak keys: a method node is dropped with its class. */
+    private static final java.util.Map<MethodNode, int[]> SPILLS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * First local of a spill area of {@code need} slots for arguments parked around one call. The values live only between their store and their load
+     * right in front of the call (straight-line code), so every call site of a method shares one area, as long as nothing else took locals after it
+     * (then a new area starts at the end). A fresh area per call site pushed big methods past local 255, where every load and store takes the four-byte
+     * wide form.
+     */
+    static int spillBase(MethodNode m, int need) {
+        int[] area = SPILLS.get(m);
+        if (area == null || area[1] != m.maxLocals) {
+            area = new int[] {m.maxLocals, m.maxLocals};
+            SPILLS.put(m, area);
+        }
+        area[1] = Math.max(area[1], area[0] + need);
+        m.maxLocals = area[1];
+        return area[0];
     }
 
     /**
@@ -2008,6 +2077,9 @@ public final class Mc1201Migration {
             }
             MethodNode old = declared(node, b.oldName(), b.oldDesc());
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
+            // a private method overrides nothing: 1.20.1 never called it in place of the vanilla one (an override of a private vanilla method, such as
+            // AbstractWidget.updateTooltip, was widened by the mod's access transformer)
+            if ((old.access & Opcodes.ACC_PRIVATE) != 0) continue;
             if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.mayInherit(node.name, b.owner())) continue;
@@ -2053,6 +2125,12 @@ public final class Mc1201Migration {
                 if (below == null || below) continue;
             } else if (h.reachesUnknown(node.name) || h.implementedBelow(node.name, d.owner(), d.name() + d.desc())) continue;
             if (d.requires() != null && !declaresConcrete(node, d.requires()) && !h.implementedBelow(node.name, d.owner(), d.requires())) continue;
+            if (d.also() != null) {
+                // a second ancestor class that inherits a default of the same method from its own interfaces: the class would inherit two
+                if (!h.isSubclassOf(node.name, d.also())) continue;
+                Boolean alsoBelow = h.implementedBelowInClasses(node.name, d.also(), d.name() + d.desc());
+                if (alsoBelow == null || alsoBelow) continue;
+            }
             node.methods.add(defaultMethod(d));
             c.bridges++;
         }

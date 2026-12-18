@@ -9,13 +9,24 @@ import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
  * A 1.19.2 jar's {@code PackMetadataSection.SERIALIZER} reads {@link #INSTANCE}; every answer is the 1.21.1 type's, so a pack asked
  * for this section answers as if asked for {@code PackMetadataSection.TYPE}.
  *
- * <p>Loss: a mod pack that tests {@code serializer instanceof PackMetadataSectionSerializer} matches the serializer a 1.19.2 mod
- * passes, not the 1.21.1 game's own {@code PackMetadataSection.TYPE}.
+ * <p>A mod pack that tests {@code serializer instanceof PackMetadataSectionSerializer} (and casts it) is asked with the game's own
+ * {@code PackMetadataSection.TYPE} on 1.21.1: the loader turns such checks and casts into {@link #isInstance} and {@link #cast}, which take the
+ * game's type as this serializer, as 1.19.2's game passed its own serializer.
  */
 public class PackMetadataSectionSerializer1192 implements MetadataSectionType<PackMetadataSection> {
     public static final PackMetadataSectionSerializer1192 INSTANCE = new PackMetadataSectionSerializer1192();
 
     public PackMetadataSectionSerializer1192() {
+    }
+
+    /** {@code o instanceof PackMetadataSectionSerializer}: this serializer, or the game's pack section type (1.19.2's game passed its serializer). */
+    public static boolean isInstance(Object o) {
+        return o instanceof PackMetadataSectionSerializer1192 || o == PackMetadataSection.TYPE;
+    }
+
+    /** {@code (PackMetadataSectionSerializer) o}: the game's pack section type is this serializer; anything else casts as before. */
+    public static PackMetadataSectionSerializer1192 cast(Object o) {
+        return o == PackMetadataSection.TYPE ? INSTANCE : (PackMetadataSectionSerializer1192) o;
     }
 
     /** {@code PackMetadataSection.SERIALIZER}. */

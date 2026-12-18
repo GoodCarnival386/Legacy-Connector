@@ -444,6 +444,28 @@ public final class Misc1165 {
         return level.getBlockState(pos);
     }
 
+    /** 1.16's {@code StructureTemplate.getSize()}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos templateSize(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template) {
+        return new net.minecraft.core.BlockPos(template.getSize());
+    }
+
+    /** 1.16's {@code StructureTemplate.getSize(rotation)}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos templateSize(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template,
+            net.minecraft.world.level.block.Rotation rotation) {
+        return new net.minecraft.core.BlockPos(template.getSize(rotation));
+    }
+
+    /** 1.16's {@code StructurePoolElement.getSize(manager, rotation)}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos poolElementSize(net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement element,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager manager, net.minecraft.world.level.block.Rotation rotation) {
+        return new net.minecraft.core.BlockPos(element.getSize(manager, rotation));
+    }
+
+    /** 1.16's {@code UniformInt.of(base, spread)} (MCP {@code FeatureSpread}): the range {@code [base, base + spread]}. */
+    public static net.minecraft.util.valueproviders.UniformInt uniformInt(int base, int spread) {
+        return net.minecraft.util.valueproviders.UniformInt.of(base, base + Math.max(0, spread));
+    }
+
     /** {@code UniformInt.fixed(value)}: a range of one value. */
     public static net.minecraft.util.valueproviders.UniformInt fixed(int value) {
         return net.minecraft.util.valueproviders.UniformInt.of(value, value);
@@ -786,10 +808,9 @@ public final class Misc1165 {
     /**
      * Forge 36's {@code BannerPattern.create(enumName, fileName, hashName, hasPatternItem)}: a pattern whose asset is 1.16's texture name (1.16 read
      * {@code textures/entity/banner/<fileName>.png} in the minecraft namespace) and whose translation key is 1.16's
-     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: this one is not in the banner pattern registry, so it is not offered on looms.
+     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: {@link BannerData1165} puts it in the generated pack.
      */
     public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, boolean hasPatternItem) {
-        return new net.minecraft.world.level.block.entity.BannerPattern(net.minecraft.resources.ResourceLocation.withDefaultNamespace(fileName),
-                "block.minecraft.banner." + fileName);
+        return BannerData1165.create(enumName, fileName, hashName, hasPatternItem);
     }
 }
