@@ -32,6 +32,18 @@ public class HookEntity extends legacyconnector.v1_12_2.net.minecraft.entity.Ent
     }
 
     public boolean ridesNothing;
+    public boolean steersHere;
+    public legacyconnector.v1_12_2.net.minecraft.entity.Entity part;
+
+    @Override
+    public boolean canPassengerSteer() {
+        return steersHere;
+    }
+
+    @Override
+    public boolean isEntityEqual(legacyconnector.v1_12_2.net.minecraft.entity.Entity other) {
+        return other == part || super.isEntityEqual(other);
+    }
 
     @Override
     public boolean canBeRidden(legacyconnector.v1_12_2.net.minecraft.entity.Entity vehicle) {

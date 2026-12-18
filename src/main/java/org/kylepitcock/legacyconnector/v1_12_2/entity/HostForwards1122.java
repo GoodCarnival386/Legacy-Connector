@@ -160,6 +160,18 @@ public final class HostForwards1122 {
         return declares(legacy, "isImmuneToExplosions") ? (Boolean) guarded(legacy, "isImmuneToExplosions", legacy::isImmuneToExplosions) : null;
     }
 
+    /** {@code canPassengerSteer}: this side moves the entity (its rider steers it here); the modern {@code isControlledByLocalInstance}. */
+    public static Boolean steeredHere(Entity legacy) {
+        return declares(legacy, "canPassengerSteer") ? (Boolean) guarded(legacy, "canPassengerSteer", legacy::canPassengerSteer) : null;
+    }
+
+    /** {@code isEntityEqual(other)}: a part of a multi-part entity counts as the entity (the modern {@code is}); true or null. */
+    public static boolean sameEntity(Entity legacy, net.minecraft.world.entity.Entity other) {
+        if (other == null || !declares(legacy, "isEntityEqual", Entity.class)) return false;
+        Entity wrapped = EntityBridge1122.wrap(other);
+        return wrapped != null && Boolean.TRUE.equals(guarded(legacy, "isEntityEqual", () -> legacy.isEntityEqual(wrapped)));
+    }
+
     /** {@code getIsInvulnerable}: the entity's own invulnerable flag (the modern {@code isInvulnerable}). */
     public static Boolean invulnerableFlag(Entity legacy) {
         return declares(legacy, "getIsInvulnerable") ? (Boolean) guarded(legacy, "getIsInvulnerable", legacy::getIsInvulnerable) : null;
