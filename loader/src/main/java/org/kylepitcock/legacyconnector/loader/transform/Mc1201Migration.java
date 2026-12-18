@@ -1633,7 +1633,7 @@ public final class Mc1201Migration {
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && call.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";")) {
             castClientReceiver(m, call, rule.owner());
         }
-        if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;") && call.desc.startsWith("()")) dropReceiverCast(m, call);
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;")) dropReceiverCast(m, call);
         MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
         m.instructions.set(call, replaced);
         // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
@@ -1647,13 +1647,27 @@ public final class Mc1201Migration {
     /**
      * A helper that takes the receiver as Object makes the receiver's own type unnecessary: {@code ((SomeAccessor) Minecraft.getInstance()).getX()}
      * with a row for {@code SomeAccessor.getX} keeps its {@code CHECKCAST SomeAccessor} otherwise, and the JVM links that class when the cast runs
-     * (NoClassDefFoundError when the library class is absent, as Better Combat's mixin accessor is: a mixin interface is never loadable). The cast in
-     * front of a call without arguments (the receiver is the top of the stack) is dropped.
+     * (NoClassDefFoundError when the library class is absent, as Better Combat's mixin accessor is: a mixin interface is never loadable), and a
+     * stand-in interface the value does not implement fails the cast (Scala casts {@code feature.squared()} to 1.16's {@code Decoratable} before
+     * {@code .count(n)}; the value is a 1.21.1 configured feature). The cast in front of the call is dropped when each argument after the receiver
+     * is pushed by one plain instruction (a local, a constant), so the receiver is right under them.
      */
     private static void dropReceiverCast(MethodNode m, MethodInsnNode call) {
+        int args = Type.getArgumentTypes(call.desc).length;
         AbstractInsnNode prev = call.getPrevious();
-        while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
+        for (int i = 0; ; i++) {
+            while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
+            if (i == args || prev == null) break;
+            if (!plainPush(prev)) return;
+            prev = prev.getPrevious();
+        }
         if (prev instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST && cast.desc.equals(call.owner)) m.instructions.remove(cast);
+    }
+
+    /** One instruction that pushes one value and reads nothing from the stack: a local or a constant. */
+    private static boolean plainPush(AbstractInsnNode in) {
+        int op = in.getOpcode();
+        return (op >= Opcodes.ACONST_NULL && op <= Opcodes.LDC) || (op >= Opcodes.ILOAD && op <= Opcodes.ALOAD);
     }
 
     /**

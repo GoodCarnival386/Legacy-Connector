@@ -76,3 +76,7 @@ net/minecraft/world/level/TickNextTickData	org/kylepitcock/legacyconnector/v1_17
 net/minecraft/world/level/levelgen/feature/configurations/StrongholdConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdConfiguration1171	hand
 # worldgen gaps of 2026-12-17, server run 2: a vanilla count decorator a mod makes with its own codec
 net/minecraft/world/level/levelgen/placement/CountDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/CountDecorator1171	hand
+net/minecraft/world/level/levelgen/feature/configurations/NoiseDependantDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/NoiseDependantDecoratorConfiguration1171	hand
+net/minecraft/world/level/levelgen/placement/NoiseCountFactorDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/NoiseCountFactorDecoratorConfiguration1171	hand
+net/minecraft/world/level/levelgen/feature/configurations/DecoratedFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	hand
+net/minecraft/world/level/levelgen/feature/DefaultFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/DefaultFlowerFeature1171	hand

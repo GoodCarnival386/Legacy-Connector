@@ -53,8 +53,8 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> END_GATEWAY = new FeatureDecorator1171<>("end_gateway");
     public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> CHANCE = new FeatureDecorator1171<>("chance");
     public static final FeatureDecorator1171<DecoratorConfiguration1171> COUNT = new FeatureDecorator1171<>("count");
-    public static final FeatureDecorator1171<DecoratorConfiguration1171> COUNT_NOISE = new FeatureDecorator1171<>("count_noise");
-    public static final FeatureDecorator1171<DecoratorConfiguration1171> COUNT_NOISE_BIASED = new FeatureDecorator1171<>("count_noise_biased");
+    public static final FeatureDecorator1171<NoiseDependantDecoratorConfiguration1171> COUNT_NOISE = new FeatureDecorator1171<>("count_noise");
+    public static final FeatureDecorator1171<NoiseCountFactorDecoratorConfiguration1171> COUNT_NOISE_BIASED = new FeatureDecorator1171<>("count_noise_biased");
     public static final FeatureDecorator1171<FrequencyWithExtraChanceDecoratorConfiguration1171> COUNT_EXTRA = new FeatureDecorator1171<>("count_extra");
     public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> LAVA_LAKE = new FeatureDecorator1171<>("lava_lake");
     public static final FeatureDecorator1171<DecoratorConfiguration1171> DECORATED = new FeatureDecorator1171<>("decorated");
@@ -151,6 +151,14 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
                 return List.of(new Placements1171.HeightmapSpreadDouble(heightmapOf(c)));
             case "spread_32_above":
                 return List.of(Placements1171.Spread32Above.INSTANCE);
+            case "count_noise": {
+                NoiseDependantDecoratorConfiguration1171 n = (NoiseDependantDecoratorConfiguration1171) c;
+                return List.of(net.minecraft.world.level.levelgen.placement.NoiseThresholdCountPlacement.of(n.noiseLevel, n.belowNoise, n.aboveNoise));
+            }
+            case "count_noise_biased": {
+                NoiseCountFactorDecoratorConfiguration1171 n = (NoiseCountFactorDecoratorConfiguration1171) c;
+                return List.of(net.minecraft.world.level.levelgen.placement.NoiseBasedCountPlacement.of(n.noiseToCountRatio, n.noiseFactor, n.noiseOffset));
+            }
             case "count_extra":
                 return List.of(countExtra((FrequencyWithExtraChanceDecoratorConfiguration1171) c));
             case "cave_surface": {

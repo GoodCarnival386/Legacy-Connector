@@ -54,6 +54,17 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
     /** 1.16's {@code genHeight}: the top of what the carver carves (256 for the overworld carvers). */
     protected final int genHeight;
 
+    /**
+     * 1.16's {@code replaceableBlocks}: the blocks {@link #canReplaceBlock(BlockState)} carves, set in the constructor and changed by mods (add
+     * their stone, or put a copy back). 1.16's list, plus deepslate and tuff: 1.21.1 puts them where 1.16 had stone (y 0 to 8).
+     */
+    protected java.util.Set<Block> replaceableBlocks = new java.util.HashSet<>(java.util.List.of(Blocks.STONE, Blocks.GRANITE, Blocks.DIORITE,
+            Blocks.ANDESITE, Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.GRASS_BLOCK, Blocks.TERRACOTTA, Blocks.WHITE_TERRACOTTA,
+            Blocks.ORANGE_TERRACOTTA, Blocks.MAGENTA_TERRACOTTA, Blocks.LIGHT_BLUE_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.LIME_TERRACOTTA,
+            Blocks.PINK_TERRACOTTA, Blocks.GRAY_TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.CYAN_TERRACOTTA, Blocks.PURPLE_TERRACOTTA,
+            Blocks.BLUE_TERRACOTTA, Blocks.BROWN_TERRACOTTA, Blocks.GREEN_TERRACOTTA, Blocks.RED_TERRACOTTA, Blocks.BLACK_TERRACOTTA, Blocks.SANDSTONE,
+            Blocks.RED_SANDSTONE, Blocks.MYCELIUM, Blocks.SNOW, Blocks.PACKED_ICE, Blocks.DEEPSLATE, Blocks.TUFF));
+
     /** The 1.16 constructor's codec (of the mod's configuration) is not the configured carver's: 1.21's configuration is. */
     public WorldCarver1165(Codec<?> legacyCodec) {
         this(legacyCodec, 256);
@@ -179,9 +190,9 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
         return true;
     }
 
-    /** 1.16's {@code canReplaceBlock(state)}: the overworld carver's replaceable blocks. */
+    /** 1.16's {@code canReplaceBlock(state)}: one of the carver's {@link #replaceableBlocks}. */
     protected boolean canReplaceBlock(BlockState state) {
-        return state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES);
+        return replaceableBlocks.contains(state.getBlock());
     }
 
     /** 1.16's {@code canReplaceBlock(state, above)}: also sand and gravel with no water above. */

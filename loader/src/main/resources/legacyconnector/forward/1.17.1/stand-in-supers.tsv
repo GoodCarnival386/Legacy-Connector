@@ -45,3 +45,6 @@ org/kylepitcock/legacyconnector/v1_17_1/migrate/TickNextTickData1171	java/lang/O
 org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdConfiguration1171	java/lang/Object
 # worldgen gaps of 2026-12-17, server run 2
 org/kylepitcock/legacyconnector/v1_17_1/world/CountDecorator1171	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171
+org/kylepitcock/legacyconnector/v1_17_1/world/NoiseDependantDecoratorConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/NoiseCountFactorDecoratorConfiguration1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/DefaultFlowerFeature1171	org/kylepitcock/legacyconnector/v1_17_1/world/AbstractFlowerFeature1171
