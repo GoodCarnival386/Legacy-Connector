@@ -336,6 +336,7 @@
     "BlockEntityTypeNoBlocks1165Mixin",
     "ItemToolTypes1165Mixin",
     "BowItemLegacyLooseMixin",
+    "ProjectileWeaponLegacyArrow1122Mixin",
     "CollisionContextOfNullMixin",
     "LevelChunkHeldFluidHook1122r9DMixin",
     "CommandsValidateWindowMixin",
