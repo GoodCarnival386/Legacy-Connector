@@ -88,20 +88,37 @@ public final class RecipeCompat {
 
     /** The id a 1.20.1 recipe class reports itself (its own {@code getId()} method, which 1.21.1's {@code Recipe} no longer declares). */
     private static net.minecraft.resources.ResourceLocation ownId(Recipe<?> recipe) {
-        for (Class<?> c = recipe.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            try {
-                java.lang.reflect.Method m = c.getDeclaredMethod("getId");
-                if (!net.minecraft.resources.ResourceLocation.class.isAssignableFrom(m.getReturnType())) return null;
-                m.setAccessible(true);
-                return (net.minecraft.resources.ResourceLocation) m.invoke(recipe);
-            } catch (NoSuchMethodException e) {
-                // look in the superclass
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                return null;
-            }
+        java.lang.reflect.Method m = OWN_ID.get(recipe.getClass()).orElse(null);
+        if (m == null) return null;
+        try {
+            return (net.minecraft.resources.ResourceLocation) m.invoke(recipe);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
         }
-        return null;
     }
+
+    /**
+     * The {@code getId()} a recipe class declares or inherits, looked up once per class: logging in asks for the ids of every recipe the player knows, and a
+     * reflective search per call made that take seconds with a large pack.
+     */
+    private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> OWN_ID = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("getId");
+                    if (!net.minecraft.resources.ResourceLocation.class.isAssignableFrom(m.getReturnType())) return java.util.Optional.empty();
+                    m.setAccessible(true);
+                    return java.util.Optional.of(m);
+                } catch (NoSuchMethodException e) {
+                    // look in the superclass
+                } catch (RuntimeException e) {
+                    return java.util.Optional.empty();
+                }
+            }
+            return java.util.Optional.empty();
+        }
+    };
 
     /**
      * {@code Player.awardRecipes(Collection<Recipe>)}: 1.21.1 awards {@code RecipeHolder}s (same erased type, so 1.20.1 recipes, e.g. from
