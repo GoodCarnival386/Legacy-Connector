@@ -300,6 +300,18 @@ final class Mixin1201 {
         // a class mixin extends its target's super class (to call its methods); a target that 1.21.1 reshaped (Forge's DifferenceIngredient, an
         // Ingredient subclass, is a NeoForge ICustomIngredient record) no longer has that super class, and Mixin refuses the whole mixin. Its members
         // were written against the old parent, so the mixin goes as a counted loss (re-parenting it could merge them over the target's own methods)
+        if (IngredientMixins1201.isIngredientBase(node.superName)) {
+            // a mixin of one of Forge's custom ingredients: onto the class that carries that ingredient in 1.21.1
+            List<String> before = targets;
+            String why = IngredientMixins1201.retarget(node, mixin, targets, h);
+            if (why == null) {
+                targets = targets(mixin);
+                st.repair.notes.add("Mixin " + node.name + ": Forge custom ingredient mixin moved from " + before + " onto " + targets + " (the 1.21.1 carriers), parent "
+                        + node.superName);
+            } else {
+                st.repair.notes.add("Mixin " + node.name + ": not moved onto a 1.21.1 custom ingredient: " + why);
+            }
+        }
         String lostParent = lostSuperClass(node, targets, h);
         if (lostParent != null) {
             st.dropped.add(node.name + " (its super class " + node.superName + " is not a super class of " + lostParent + " in 1.21.1)");
