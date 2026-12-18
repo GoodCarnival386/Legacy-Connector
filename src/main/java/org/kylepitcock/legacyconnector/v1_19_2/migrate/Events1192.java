@@ -36,4 +36,19 @@ public final class Events1192 {
         if (server == null) throw new IllegalArgumentException("a spawn check needs a server level, got " + level);
         return new MobSpawnEvent.PositionCheck(mob, server, reason, spawner);
     }
+
+    /**
+     * {@code ForgeEventFactory.doSpecialSpawn(mob, level, x, y, z, spawner, reason)}: Forge 1.19.2 posted {@code SpecialSpawn} (now
+     * {@code FinalizeSpawnEvent}) and answered whether it was cancelled; the caller finalized the mob itself when it was not. Only the event is posted
+     * here too (NeoForge finalizes in {@code EventHooks.finalizeMobSpawn}, which this does not call), so nothing is finalized twice. A level that is
+     * no server level posts nothing, as the spawn event needs one.
+     */
+    public static boolean doSpecialSpawn(Mob mob, LevelAccessor level, float x, float y, float z, BaseSpawner spawner, MobSpawnType reason) {
+        if (!(level instanceof ServerLevelAccessor server)) return false;
+        net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent event = new net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent(mob, server, x, y, z,
+                server.getCurrentDifficultyAt(mob.blockPosition()), reason, null,
+                spawner instanceof net.neoforged.neoforge.common.extensions.IOwnedSpawner owned ? owned.getOwner() : null);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        return event.isCanceled();
+    }
 }

@@ -29,6 +29,36 @@ public class LegacyLootContextBuilder1192 {
         this.params = params;
     }
 
+    /**
+     * Forge 1.16-1.19's copy constructor {@code new LootContext.Builder(context)} (a loot modifier rolling another table with the context it was given):
+     * the level, random, luck and the vanilla parameters of the context. A 1.21.1 context does not list its parameters, so mod-defined ones and the
+     * dynamic drops are not copied.
+     */
+    public LegacyLootContextBuilder1192(LootContext context) {
+        this(new LootParams.Builder(context.getLevel()));
+        withRandom(context.getRandom());
+        withLuck(context.getLuck());
+        for (LootContextParam<?> p : VANILLA_PARAMS) copy(context, p);
+    }
+
+    private static final java.util.List<LootContextParam<?>> VANILLA_PARAMS = java.util.List.of(
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.DIRECT_ATTACKING_ENTITY,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_STATE,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ENCHANTMENT_LEVEL,
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ENCHANTMENT_ACTIVE);
+
+    private <T> void copy(LootContext context, LootContextParam<T> param) {
+        params.withOptionalParameter(param, context.getParamOrNull(param));
+    }
+
     /** The 1.21.1 builder holding the parameters. */
     public LootParams.Builder params() {
         return params;

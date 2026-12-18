@@ -273,6 +273,134 @@ class Mc1201TablesAuditTest {
         assertTrue(bad.isEmpty(), "classes renamed by two rows of one table (the later row wins in the loader):\n" + String.join("\n", bad));
     }
 
+    private static final Path FORWARD = Path.of("src", "main", "resources", "legacyconnector", "forward");
+
+    /** The non-comment rows of one stage table, split on tabs and stripped; empty when the stage has no such table. */
+    private static List<String[]> stageRows(Path stage, String table) throws IOException {
+        Path file = stage.resolve(table);
+        List<String[]> out = new ArrayList<>();
+        if (!Files.isRegularFile(file)) return out;
+        for (String line : Files.readAllLines(file)) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            out.add(line.strip().split("\t", -1));
+        }
+        return out;
+    }
+
+    /** The target columns of a call row with trailing "-" placeholders dropped ("Helper name -" and "Helper name" are the same row). */
+    private static String callTarget(String[] row, int from) {
+        int end = row.length;
+        while (end > from && (row[end - 1].isEmpty() || row[end - 1].equals("-"))) end--;
+        return String.join("\t", java.util.Arrays.copyOfRange(row, from, end));
+    }
+
+    private static Set<String> auditList(String resource) throws IOException {
+        Set<String> out = new java.util.TreeSet<>();
+        try (InputStream in = Mc1201TablesAuditTest.class.getResourceAsStream(resource)) {
+            for (String l : lines(in)) out.add(l.strip());
+        }
+        return out;
+    }
+
+    /**
+     * Two rows of one call table for the same owner+name+desc that go to different helpers: the loader keeps the last ({@code Mc1201Tables} reads
+     * {@code mc-calls.tsv} then {@code lib-calls.tsv} into one map; {@code ForgeApiRewrites1201} reads {@code forge-call-rewrites.tsv} the same way), so the
+     * other is dead, and whoever wrote it believes a call works that the live row handles differently (two lanes fixing the same gap). The duplicates of
+     * 2026-12-18 are frozen in {@code legacyconnector/audit/call-row-duplicates-baseline.txt}; that list may only shrink.
+     */
+    @Test
+    void callRowsOfOneKeyGoToOneHelper() throws IOException {
+        Set<String> found = new java.util.TreeSet<>();
+        try (var stages = Files.list(FORWARD)) {
+            for (Path stage : stages.filter(Files::isDirectory).sorted().toList()) {
+                Map<String, Map<String, Set<String>>> mc = new HashMap<>();   // key -> target -> tables
+                for (String table : List.of("mc-calls.tsv", "lib-calls.tsv")) {
+                    for (String[] r : stageRows(stage, table)) {
+                        if (r.length < 4) continue;
+                        mc.computeIfAbsent(r[0] + " " + r[1] + " " + r[2], k -> new java.util.LinkedHashMap<>())
+                                .computeIfAbsent(callTarget(r, 3), k -> new java.util.TreeSet<>()).add(table);
+                    }
+                }
+                Map<String, Map<String, Set<String>>> forge = new HashMap<>();
+                for (String[] r : stageRows(stage, "forge-call-rewrites.tsv")) {
+                    if (r.length < 2) continue;
+                    forge.computeIfAbsent(r[0], k -> new java.util.LinkedHashMap<>()).computeIfAbsent(callTarget(r, 1), k -> new java.util.TreeSet<>())
+                            .add("forge-call-rewrites.tsv");
+                }
+                for (Map<String, Map<String, Set<String>>> keys : List.of(mc, forge)) {
+                    for (var e : keys.entrySet()) {
+                        if (e.getValue().size() < 2) continue;
+                        Set<String> tables = new java.util.TreeSet<>();
+                        e.getValue().values().forEach(tables::addAll);
+                        found.add(stage.getFileName() + "\t" + String.join("+", tables) + "\t" + e.getKey());
+                    }
+                }
+            }
+        }
+        Set<String> baseline = auditList("/legacyconnector/audit/call-row-duplicates-baseline.txt");
+        List<String> added = found.stream().filter(k -> !baseline.contains(k)).toList();
+        List<String> gone = baseline.stream().filter(k -> !found.contains(k)).toList();
+        assertTrue(added.isEmpty(), "call rows of one key that go to different helpers (the loader keeps the last; keep the better one, delete the other):\n"
+                + String.join("\n", added));
+        assertTrue(gone.isEmpty(), "fixed duplicates still listed in call-row-duplicates-baseline.txt (remove these lines):\n" + String.join("\n", gone));
+    }
+
+    /** The class renames of one stage over all its class tables (mc-, lib-, forge-classes.tsv): a hand row wins over a generated one, as in the loader. */
+    private static Map<String, String> stageClassRenames(Path stage, List<String> twice) throws IOException {
+        Map<String, String> out = new HashMap<>();
+        Map<String, String> fileOf = new HashMap<>();
+        Set<String> hand = new HashSet<>();
+        try (var tables = Files.list(stage)) {
+            for (Path table : tables.filter(t -> t.getFileName().toString().endsWith("-classes.tsv")).sorted().toList()) {
+                String name = table.getFileName().toString();
+                for (String[] r : stageRows(stage, name)) {
+                    if (r.length < 2) continue;
+                    String before = fileOf.putIfAbsent(r[0], name);
+                    if (twice != null && before != null && !before.equals(name)) twice.add(stage.getFileName() + ": " + r[0] + " in " + before + " and " + name);
+                    boolean generated = r.length > 2 && r[2].equals("gen");
+                    if (generated && hand.contains(r[0])) continue;
+                    out.put(r[0], r[1]);
+                    if (!generated) hand.add(r[0]);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** A class renamed in two class tables of one stage (mc- and forge-classes.tsv, or a lib- table): two writers of the same rename. */
+    @Test
+    void noClassIsRenamedInTwoTablesOfOneStage() throws IOException {
+        List<String> twice = new ArrayList<>();
+        try (var stages = Files.list(FORWARD)) {
+            for (Path stage : stages.filter(Files::isDirectory).sorted().toList()) stageClassRenames(stage, twice);
+        }
+        assertTrue(twice.isEmpty(), "classes renamed in two tables of one stage:\n" + String.join("\n", twice));
+    }
+
+    /**
+     * Stage A1 (1.16.5 jars) and stage A2 (1.17.1 jars) rename the same old class to different targets: one of them is usually stale (a generated A2
+     * row that A1 corrected by hand for 1.16.5 jars only, leaving 1.17.1 jars with the wrong class). A difference that is right (the two Forge versions
+     * differ) is listed with its reason in {@code legacyconnector/audit/class-row-stage-waivers.txt}.
+     */
+    @Test
+    void stagesA1AndA2RenameAClassAlike() throws IOException {
+        Map<String, String> a1 = stageClassRenames(FORWARD.resolve(ForwardStage.A1_1165.dir()), null);
+        Map<String, String> a2 = stageClassRenames(FORWARD.resolve(ForwardStage.A2_1171.dir()), null);
+        Set<String> waived = new HashSet<>();
+        for (String l : auditList("/legacyconnector/audit/class-row-stage-waivers.txt")) waived.add(l.split("\t")[0]);
+        List<String> bad = new ArrayList<>();
+        Set<String> differing = new HashSet<>();
+        for (var e : a1.entrySet()) {
+            String other = a2.get(e.getKey());
+            if (other == null || other.equals(e.getValue())) continue;
+            differing.add(e.getKey());
+            if (!waived.contains(e.getKey())) bad.add(e.getKey() + ": 1.16.5 -> " + e.getValue() + ", 1.17.1 -> " + other);
+        }
+        List<String> stale = waived.stream().filter(w -> !differing.contains(w)).sorted().toList();
+        assertTrue(bad.isEmpty(), "classes stages A1 and A2 rename differently (fix the stale row or waive it with a reason):\n" + String.join("\n", bad));
+        assertTrue(stale.isEmpty(), "waivers in class-row-stage-waivers.txt that no longer differ (remove them):\n" + String.join("\n", stale));
+    }
+
     @Test
     void standInSupersMatchTheSources() throws java.io.IOException {
         List<String> bad = standInRowsWrong("1.20.1", List.of("mc-classes.tsv"), "org/kylepitcock/legacyconnector/v1_20_1/migrate/");

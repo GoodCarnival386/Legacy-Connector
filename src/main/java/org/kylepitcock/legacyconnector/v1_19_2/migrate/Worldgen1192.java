@@ -114,7 +114,8 @@ public final class Worldgen1192 {
 
     /** {@code Builder.build()} (now inherited from the plain builder). */
     public static BiomeGenerationSettings build(BiomeGenerationSettings.Builder builder) {
-        BiomeGenerationSettings settings = builder.build();
+        // features and carvers 1.16/1.17 code added as objects get ids, so the biome can be written as data (DirectHolders1192)
+        BiomeGenerationSettings settings = DirectHolders1192.named(builder.build());
         // a 1.16 biome's surface builder goes with its settings (BiomeTerrain1165)
         org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.settingsBuilt(builder, settings);
         return settings;

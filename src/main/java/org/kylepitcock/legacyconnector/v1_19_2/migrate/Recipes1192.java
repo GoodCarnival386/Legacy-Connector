@@ -2,6 +2,10 @@ package org.kylepitcock.legacyconnector.v1_19_2.migrate;
 
 import java.util.function.Function;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.ShapelessRecipeBuilder;
+import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
@@ -11,7 +15,10 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.SimpleCookingSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import net.minecraft.world.level.ItemLike;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeBuilders1201;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat;
 
@@ -96,5 +103,44 @@ public final class Recipes1192 {
     /** {@code new CraftingContainer(menu, width, height)}: 1.20 made CraftingContainer an interface; the 1.19.2 class is TransientCraftingContainer. */
     public static net.minecraft.world.inventory.CraftingContainer craftingContainer(net.minecraft.world.inventory.AbstractContainerMenu menu, int width, int height) {
         return new net.minecraft.world.inventory.TransientCraftingContainer(menu, width, height);
+    }
+
+    // ---- recipe builders (data generation and code-built recipes) ------------------------------------------------------------------------------
+    // 1.19.3 gave every recipe builder factory a RecipeCategory first (it picks the recipe book tab and the advancement folder). A 1.19.2 recipe had none:
+    // "misc", the category 1.20.1 itself reads when a recipe names none. Recipe, result, ingredients, experience and time are unchanged.
+
+    /** 1.19.2 {@code ShapedRecipeBuilder.shaped(ItemLike)}. */
+    public static ShapedRecipeBuilder shaped(ItemLike result) {
+        return ShapedRecipeBuilder.shaped(RecipeCategory.MISC, result);
+    }
+
+    /** 1.19.2 {@code ShapedRecipeBuilder.shaped(ItemLike, int)}. */
+    public static ShapedRecipeBuilder shaped(ItemLike result, int count) {
+        return ShapedRecipeBuilder.shaped(RecipeCategory.MISC, result, count);
+    }
+
+    /** 1.19.2 {@code ShapelessRecipeBuilder.shapeless(ItemLike)}. */
+    public static ShapelessRecipeBuilder shapeless(ItemLike result) {
+        return ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result);
+    }
+
+    /** 1.19.2 {@code ShapelessRecipeBuilder.shapeless(ItemLike, int)}. */
+    public static ShapelessRecipeBuilder shapeless(ItemLike result, int count) {
+        return ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result, count);
+    }
+
+    /** 1.19.2 {@code SimpleCookingRecipeBuilder.smelting(Ingredient, ItemLike, float, int)}. */
+    public static SimpleCookingRecipeBuilder smelting(Ingredient ingredient, ItemLike result, float experience, int time) {
+        return SimpleCookingRecipeBuilder.smelting(ingredient, RecipeCategory.MISC, result, experience, time);
+    }
+
+    /** 1.19.2 {@code SimpleCookingRecipeBuilder.blasting(Ingredient, ItemLike, float, int)}. */
+    public static SimpleCookingRecipeBuilder blasting(Ingredient ingredient, ItemLike result, float experience, int time) {
+        return SimpleCookingRecipeBuilder.blasting(ingredient, RecipeCategory.MISC, result, experience, time);
+    }
+
+    /** 1.19.2 {@code SimpleCookingRecipeBuilder.cooking(Ingredient, ItemLike, float, int, SimpleCookingSerializer)} (1.19.3 named it {@code generic}). */
+    public static SimpleCookingRecipeBuilder cooking(Ingredient ingredient, ItemLike result, float experience, int time, SimpleCookingSerializer<?> serializer) {
+        return RecipeBuilders1201.generic(ingredient, RecipeCategory.MISC, result, experience, time, serializer);
     }
 }

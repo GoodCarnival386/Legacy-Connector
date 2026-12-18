@@ -1,6 +1,5 @@
 # Class renames and moves (old TAB new TAB provenance). Provenance: gen = emitted by tools/dev/version_index.py emit (replaced on every run),
 # hand = curated; a hand row for the same old name wins over a generated one.
-net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAccess$RegistryEntry	gen
 net/minecraft/resources/RegistryReadOps	net/minecraft/resources/RegistryOps	gen
 net/minecraft/resources/RegistryReadOps$ReadCache	net/minecraft/resources/RegistryLoader$ReadCache	gen
 net/minecraft/util/datafix/fixes/BedBlockEntityInjecter	net/minecraft/util/datafix/fixes/ChunkBedBlockEntityInjecterFix	gen
@@ -21,6 +20,9 @@ net/minecraft/world/level/levelgen/feature/structures/StructurePoolElement	net/m
 net/minecraft/world/level/levelgen/feature/structures/StructurePoolElementType	net/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType	gen
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePool	net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	gen
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePool$Projection	net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection	gen
+# the registry holder of 1.16/1.17 (RegistryAccess.builtin(), registryOrThrow) is a registry access, as stage A1 renames it for 1.16.5 jars; the generated
+# row named RegistryAccess$RegistryEntry, which on 1.21.1 is an unrelated (key, registry) record (Mc1201TablesAuditTest.stagesA1AndA2RenameAClassAlike)
+net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAccess	hand
 # tags (Tags1171): 1.18 replaced Tag by TagKey; 1.17's tag types become layer stand-ins over the host registries' tags
 net/minecraft/tags/Tag	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171	hand
 net/minecraft/tags/Tag$Named	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named	hand
@@ -45,6 +47,7 @@ net/minecraft/world/level/levelgen/feature/blockplacers/BlockPlacer	org/kylepitc
 net/minecraft/world/level/levelgen/feature/blockplacers/SimpleBlockPlacer	org/kylepitcock/legacyconnector/v1_17_1/world/SimpleBlockPlacer1171	hand
 net/minecraft/world/level/levelgen/feature/blockplacers/DoublePlantPlacer	org/kylepitcock/legacyconnector/v1_17_1/world/DoublePlantPlacer1171	hand
 net/minecraft/world/level/levelgen/feature/blockplacers/ColumnPlacer	org/kylepitcock/legacyconnector/v1_17_1/world/ColumnPlacer1171	hand
+net/minecraft/world/level/levelgen/feature/blockplacers/BlockPlacerType	org/kylepitcock/legacyconnector/v1_17_1/world/BlockPlacerType1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/RandomPatchConfiguration1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/RandomPatchConfiguration$GrassConfigurationBuilder	org/kylepitcock/legacyconnector/v1_17_1/world/RandomPatchConfiguration1171$GrassConfigurationBuilder	hand
 net/minecraft/world/level/levelgen/feature/AbstractFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/AbstractFlowerFeature1171	hand
@@ -74,3 +77,7 @@ net/minecraft/world/level/TickNextTickData	org/kylepitcock/legacyconnector/v1_17
 net/minecraft/world/level/levelgen/feature/configurations/StrongholdConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdConfiguration1171	hand
 # worldgen gaps of 2026-12-17, server run 2: a vanilla count decorator a mod makes with its own codec
 net/minecraft/world/level/levelgen/placement/CountDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/CountDecorator1171	hand
+net/minecraft/world/level/levelgen/feature/configurations/NoiseDependantDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/NoiseDependantDecoratorConfiguration1171	hand
+net/minecraft/world/level/levelgen/placement/NoiseCountFactorDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/NoiseCountFactorDecoratorConfiguration1171	hand
+net/minecraft/world/level/levelgen/feature/configurations/DecoratedFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	hand
+net/minecraft/world/level/levelgen/feature/DefaultFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/DefaultFlowerFeature1171	hand

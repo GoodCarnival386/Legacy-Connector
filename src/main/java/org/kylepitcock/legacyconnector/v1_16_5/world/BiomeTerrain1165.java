@@ -21,6 +21,10 @@ public final class BiomeTerrain1165 {
     private static final Map<Object, Object> SETTINGS_SURFACE = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Biome, Object> BUILT_SURFACE = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<String, Object> SURFACE_BY_ID = new ConcurrentHashMap<>();
+    /** 1.16 {@code StructureFeatures} constants a biome built in code was given (their 1.21.1 structure ids), until the biome has its id. */
+    private static final Map<Object, java.util.List<ResourceLocation>> PENDING_STARTS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, java.util.List<ResourceLocation>> SETTINGS_STARTS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Biome, java.util.List<ResourceLocation>> BUILT_STARTS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private BiomeTerrain1165() {}
 
@@ -43,6 +47,8 @@ public final class BiomeTerrain1165 {
         if (terrain != null) BUILT.put(biome, terrain.clone());
         Object surface = SETTINGS_SURFACE.get(biome.getGenerationSettings());
         if (surface != null) BUILT_SURFACE.put(biome, surface);
+        java.util.List<ResourceLocation> starts = SETTINGS_STARTS.get(biome.getGenerationSettings());
+        if (starts != null) BUILT_STARTS.put(biome, starts);
         return biome;
     }
 
@@ -55,9 +61,21 @@ public final class BiomeTerrain1165 {
     public static void settingsBuilt(Object generationBuilder, Object settings) {
         Object surface = PENDING_SURFACE.get(generationBuilder);
         if (surface != null) SETTINGS_SURFACE.put(settings, surface);
+        java.util.List<ResourceLocation> starts = PENDING_STARTS.get(generationBuilder);
+        if (starts != null) SETTINGS_STARTS.put(settings, starts);
+    }
+
+    /** A vanilla structure (1.16 {@code StructureFeatures}) added to a biome built in code: it joins the structure's biome tag once the biome has an id. */
+    public static void structureStart(Object generationBuilder, ResourceLocation structure) {
+        PENDING_STARTS.computeIfAbsent(generationBuilder, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(structure);
     }
 
     /** The configured surface builder (a {@code ConfiguredSurfaceBuilder1165}) the biome {@code id} was built with in code, or null. */
+    /** Whether any 1.16 biome brought its own surface builder. */
+    public static boolean hasSurfaces() {
+        return !SURFACE_BY_ID.isEmpty();
+    }
+
     public static Object surface(String id) {
         return SURFACE_BY_ID.get(id);
     }
@@ -69,6 +87,8 @@ public final class BiomeTerrain1165 {
         if (terrain != null) BY_ID.put(id.toString(), terrain);
         Object surface = BUILT_SURFACE.get(biome);
         if (surface != null) SURFACE_BY_ID.put(id.toString(), surface);
+        java.util.List<ResourceLocation> starts = BUILT_STARTS.get(biome);
+        if (starts != null) for (ResourceLocation s : starts) StructureFeatures1165.addBiome(s, id);
     }
 
     public static float depth(String id) {

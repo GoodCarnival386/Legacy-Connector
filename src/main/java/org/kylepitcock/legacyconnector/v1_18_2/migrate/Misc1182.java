@@ -70,10 +70,11 @@ public final class Misc1182 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void writeRegistryId(net.minecraft.network.FriendlyByteBuf buf, Object entry) {
         net.minecraft.core.Registry registry = REGISTRY_OF.get(entry.getClass());
-        if (registry == null || registry.getKey(entry) == null) {
+        // getResourceKey, not getKey: a defaulted registry (game events, items) answers its default name for any object it does not hold
+        if (registry == null || registry.getResourceKey(entry).isEmpty()) {
             registry = null;
             for (net.minecraft.core.Registry<?> r : net.minecraft.core.registries.BuiltInRegistries.REGISTRY) {
-                if (((net.minecraft.core.Registry) r).getKey(entry) != null) {
+                if (((net.minecraft.core.Registry) r).getResourceKey(entry).isPresent()) {
                     registry = r;
                     break;
                 }

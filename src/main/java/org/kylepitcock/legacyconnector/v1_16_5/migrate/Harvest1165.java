@@ -245,6 +245,32 @@ public final class Harvest1165 {
         return m != null ? (Integer) invoke(m, item, stack, tool, player, state) : baseHarvestLevel(item, stack, tool, player, state);
     }
 
+    /**
+     * NeoForge's {@code item.canPerformAction(stack, ability)} for an item Forge 36 code gave tool types (its properties' {@code addToolType}, or its own
+     * {@code getToolTypes(stack)} override): a dig ability whose tool type the stack has. 1.21.1 decides shears drops (leaves, grass, cobwebs, vines)
+     * by {@code shears_dig}, where 1.16 matched the shears item, and a 1.16 mod with its own tool type {@code "shears"} (a multi-tool's shearing
+     * mode) made such tables accept its items through that type. Other items, and every other ability, answer as NeoForge's default (false).
+     */
+    public static boolean canPerformAction(Item item, ItemStack stack, net.neoforged.neoforge.common.ItemAbility ability) {
+        ToolType1165 type = digType(ability);
+        if (type == null) return false;
+        Method own = override(item.getClass(), "getToolTypes", ItemStack.class);
+        if (own != null && !Set.class.isAssignableFrom(own.getReturnType())) own = null;
+        if (own == null && !ITEMS.containsKey(item)) return false;
+        Set<?> types = own != null ? (Set<?>) invoke(own, item, stack) : baseToolTypes(item, stack);
+        return types != null && types.contains(type);
+    }
+
+    /** The Forge 36 tool type a NeoForge dig ability stands for, or null. */
+    static ToolType1165 digType(net.neoforged.neoforge.common.ItemAbility ability) {
+        if (ability == net.neoforged.neoforge.common.ItemAbilities.SHEARS_DIG) return ToolType1165.get("shears");
+        if (ability == net.neoforged.neoforge.common.ItemAbilities.PICKAXE_DIG) return ToolType1165.PICKAXE;
+        if (ability == net.neoforged.neoforge.common.ItemAbilities.AXE_DIG) return ToolType1165.AXE;
+        if (ability == net.neoforged.neoforge.common.ItemAbilities.SHOVEL_DIG) return ToolType1165.SHOVEL;
+        if (ability == net.neoforged.neoforge.common.ItemAbilities.HOE_DIG) return ToolType1165.HOE;
+        return null;
+    }
+
     public static Set<ToolType1165> getToolTypes(ItemStack stack) {
         return getToolTypes(stack.getItem(), stack);
     }

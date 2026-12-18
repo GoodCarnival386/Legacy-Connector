@@ -43,7 +43,8 @@ public final class Mc1201Tables {
      * answered by {@code helper} (static, receiver as Object first, then the parameters). {@code requires}: a method ({@code name+desc}) the class or a
      * mod ancestor must declare for the default to apply (the helper calls it), or null.
      */
-    record Default(String owner, String name, String desc, String helper, String requires) {}
+    /** {@code also}: a second type the class must extend, whose own chain must not implement the method either (null: none); see mc-defaults.tsv. */
+    record Default(String owner, String name, String desc, String helper, String requires, String also) {}
 
     final Map<String, String> classes = new HashMap<>();
     /** key: owner.name+desc (desc "*" for any) to the new name. */
@@ -248,7 +249,7 @@ public final class Mc1201Tables {
             t.bridges.add(new Bridge(f[0], f[1], f[2], f[3], f[4], args, f[6].equals("-") ? null : f[6], f[7].equals("-") ? -1 : Integer.parseInt(f[7])));
         }
         for (String[] f : rows(stage, "mc-defaults.tsv", 4)) {
-            t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null));
+            t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null, f.length > 5 && !f[5].equals("-") ? f[5] : null));
         }
         return t;
     }
