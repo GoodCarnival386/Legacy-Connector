@@ -1552,3 +1552,7 @@ net/minecraft/world/level/storage/WorldData	getDataPackConfig	()Lnet/minecraft/w
 net/minecraft/world/level/storage/PrimaryLevelData	setXSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setXSpawn	-
 net/minecraft/world/level/storage/PrimaryLevelData	setYSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setYSpawn	-
 net/minecraft/world/level/storage/PrimaryLevelData	setZSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setZSpawn	-
+
+# commands (round 10, fork B): 1.16's locate result and item input (LocateBiomeCommand1165)
+net/minecraft/server/commands/LocateCommand	showLocateResult	(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Ljava/lang/String;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	showLocateResult	-
+net/minecraft/commands/arguments/item/ItemInput	<init>	(Lnet/minecraft/world/item/Item;Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	itemInput	-
