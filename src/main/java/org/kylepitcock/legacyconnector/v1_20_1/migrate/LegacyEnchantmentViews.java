@@ -202,13 +202,15 @@ public final class LegacyEnchantmentViews {
         }
     }
 
-    /** The enchanting table's candidates ({@code ItemStack.isPrimaryItemFor}): Forge 1.20.1 asked {@code canApplyAtEnchantingTable}. */
+    /** The enchanting table's candidates ({@code ItemStack.isPrimaryItemFor}): Forge 1.20.1 asked {@code canApplyAtEnchantingTable}, and {@code isAllowedOnBooks} for a book. */
     public static boolean primary(ItemStack stack, Holder<Enchantment> holder, boolean original) {
-        if (stack.getItem() == net.minecraft.world.item.Items.BOOK) return original; // 1.20.1 asked books nothing either (isAllowedOnBooks aside)
+        boolean book = stack.getItem() == net.minecraft.world.item.Items.BOOK;
         LegacyEnchantment view = mixedView(holder);
         if (view == null) return original;
         ASKING.set(Boolean.TRUE);
         try {
+            // Forge 1.20.1: canApplyAtEnchantingTable(stack) || (isBook && isAllowedOnBooks())
+            if (book) return original && view.isAllowedOnBooks();
             return view.canApplyAtEnchantingTable(stack);
         } catch (RuntimeException e) {
             return original;
@@ -216,6 +218,60 @@ public final class LegacyEnchantmentViews {
             ASKING.set(Boolean.FALSE);
         }
     }
+
+    /**
+     * {@code Enchantment.modifyDamage}: 1.20.1 added {@code getDamageBonus(level, mobType, stack)} per enchantment. For an entry a mixin changed, the
+     * view's answer replaces what the entry's own effects added. 1.21.1's value effects see no target, so no data route can ask the mob type.
+     */
+    public static void damage(Enchantment value, int level, ItemStack tool, net.minecraft.world.entity.Entity target, org.apache.commons.lang3.mutable.MutableFloat damage, float before) {
+        LegacyEnchantment view = mixedView(value);
+        if (view == null) return;
+        ASKING.set(Boolean.TRUE);
+        try {
+            LegacyMobType type = target instanceof net.minecraft.world.entity.LivingEntity living ? MiscCompat.getMobType(living) : LegacyMobType.UNDEFINED;
+            damage.setValue(before + view.getDamageBonus(level, type, tool));
+        } catch (RuntimeException e) {
+            // the entry's own effects stay
+        } finally {
+            ASKING.set(Boolean.FALSE);
+        }
+    }
+
+    /** {@code Enchantment.modifyDamageProtection}: 1.20.1 added {@code getDamageProtection(level, source)}; as {@link #damage}. */
+    public static void protection(Enchantment value, int level, net.minecraft.world.damagesource.DamageSource source, org.apache.commons.lang3.mutable.MutableFloat protection, float before) {
+        LegacyEnchantment view = mixedView(value);
+        if (view == null) return;
+        ASKING.set(Boolean.TRUE);
+        try {
+            protection.setValue(before + view.getDamageProtection(level, source));
+        } catch (RuntimeException e) {
+            // the entry's own effects stay
+        } finally {
+            ASKING.set(Boolean.FALSE);
+        }
+    }
+
+    /**
+     * {@code Enchantment.doPostAttack}: 1.20.1 called {@code doPostAttack(attacker, target, level)} for the attacker's enchantments and
+     * {@code doPostHurt(victim, attacker, level)} for the victim's. The stand-in classes do nothing there, so only what a mixin added runs, after the
+     * entry's own effects.
+     */
+    public static void postAttack(Enchantment value, int level, net.minecraft.world.entity.LivingEntity owner, boolean victimSide, net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.damagesource.DamageSource source) {
+        LegacyEnchantment view = mixedView(value);
+        if (view == null || owner == null) return;
+        ASKING.set(Boolean.TRUE);
+        try {
+            if (victimSide) view.doPostHurt(owner, source.getEntity(), level);
+            else view.doPostAttack(owner, entity, level);
+        } catch (RuntimeException e) {
+            LOG_ONCE.warn("a legacy enchantment hook failed after an attack: {}", e.toString());
+        } finally {
+            ASKING.set(Boolean.FALSE);
+        }
+    }
+
+    private static final org.slf4j.Logger LOG_ONCE = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Enchantments");
 
     /** {@code Enchantment.areCompatible}: 1.20.1 asked both enchantments' {@code checkCompatibility}. */
     public static boolean compatible(Holder<Enchantment> first, Holder<Enchantment> second, boolean original) {
