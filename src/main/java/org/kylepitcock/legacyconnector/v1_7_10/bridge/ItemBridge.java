@@ -1902,6 +1902,20 @@ public final class ItemBridge {
         }
     }
 
+    /**
+     * A registry swap put {@code replacement} in {@code original}'s place: the original's item (its modern item unchanged) is the
+     * replacement's, and its item block points at the replacement unless the mod already pointed it elsewhere. Answers the item, or null.
+     */
+    public static synchronized Item adoptBlock(Block original, Block replacement) {
+        Item item = BLOCK_ITEMS.get(original);
+        if (item == null) return null;
+        BLOCK_ITEMS.put(replacement, item);
+        if (ITEM_BLOCKS.get(item) == original) ITEM_BLOCKS.put(item, replacement);
+        if (item instanceof ItemBlock ib && ib.mcc$block() == original) ib.mcc$setBlock(replacement);
+        cacheGeneration++;
+        return item;
+    }
+
     public static synchronized Block blockOf(Item item) {
         return ITEM_BLOCKS.get(item);
     }

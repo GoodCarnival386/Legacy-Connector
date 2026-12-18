@@ -876,6 +876,22 @@ the track (a vanilla rail connecting to it) is written back to the metadata.
 interface all of them share (`block()` is the host as a block). The two hosts and `LegacyBlockHostBase` are generated: after changing a
 `@HostOverride` method of the core run `py -3 tools/dev/gen_block_hosts.py` (`LegacyBlockHostsTest` fails until then).
 
+**Registry swaps.** A host is bound to its legacy block, not built into it: 1.7.10 add-ons extended another mod's block by writing their own
+block object (usually an instance of a subclass) into the registry's raw tables, and the game then ran the new object everywhere. Each core
+holds its legacy block and a `LegacyBlockCore.Binding`: what that block's class overrides (harvest, ray trace, bounds, collision, light,
+explosions, ...) and the shapes cached from it, immutable and replaced in one write. `LegacyBlockCore` keeps the cores of each legacy block
+(base, flattened members, deepslate twin). A write that puts another object at a name or id one already holds is a swap: the id map's
+object -> id and id -> object tables (`ObjectIntIdentityMap.field_148749_a`, `field_148748_b`), the registry's object -> name view
+(`RegistryNamespaced.field_148758_b`, `forcePut` included), `putObject` and `addObject` over an existing name. `RegistryNamespaced.recordSwap`
+then calls `BlockBridge.adoptModBlock`, which rebinds every core of the original (a new `Binding` read from the replacement's class, cached
+shapes and answers dropped), points the name, id, modern-block, per-state and lookup-slot tables at the replacement, makes the original's item
+block place it (`ItemBridge.adoptBlock`) and writes what the replacement's constructor set (hardness, sound, light, ...) into the modern block;
+after the registries are frozen (add-ons swap in postInit) it also rebuilds the states' shape caches. The modern block, its states, its id
+and its item stay the same, so worlds are unaffected. A replacement of an unrelated class is adopted the same way; what the modern block's kind
+fixed at registration stays (a tile entity on a host without block entities, a rail, the material's properties) and is logged with the swap.
+A replacement that registered a modern block of its own stays a name/id alias. The log line names the block, both classes and the mod that
+swapped (`RegistrySwapRebindTest`; the fixture add-on `LegacyTestSwap` swaps `LegacyTest:machine` in postInit).
+
 **Not waterlogged.** `BaseRailBlock` is a `SimpleWaterloggedBlock`, whose methods read a `waterlogged` property that legacy tracks do not have
 (water flowing onto a track threw). The rail hosts answer for it instead: flowing water and dispensed fluids wash the track away and drop it, as
 legacy fluids did (lava without a drop), a player's bucket pours beside it, and an empty bucket takes nothing from it.
