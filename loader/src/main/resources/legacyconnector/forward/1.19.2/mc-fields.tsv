@@ -916,3 +916,6 @@ net/minecraft/core/RegistryAccess	BUILTIN	Ljava/util/function/Supplier;	-	none	o
 net/minecraft/world/item/crafting/RecipeSerializer	SMITHING	Lnet/minecraft/world/item/crafting/RecipeSerializer;	SMITHING_TRANSFORM	-	-
 # the pack section serializer: a stand-in that answers as PackMetadataSection.TYPE (mc-classes.tsv names the class)
 net/minecraft/server/packs/metadata/pack/PackMetadataSection	SERIALIZER	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192.instance
+# variant tables that were static arrays until 1.19.3 (an IntFunction / a renderer method since): the same array, built from the 1.21.1 answers
+net/minecraft/world/entity/animal/axolotl/Axolotl$Variant	BY_ID	[Lnet/minecraft/world/entity/animal/axolotl/Axolotl$Variant;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.axolotlVariantsById
+net/minecraft/client/renderer/entity/ParrotRenderer	PARROT_LOCATIONS	[Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192.parrotLocations

@@ -41,4 +41,23 @@ public final class ClientMisc1192 {
     public static String languageRegion(LanguageInfo info) {
         return info.region();
     }
+
+    private static net.minecraft.resources.ResourceLocation[] parrotLocations;
+
+    /**
+     * {@code ParrotRenderer.PARROT_LOCATIONS} (forward/1.19.2/mc-fields.tsv): the textures indexed by parrot variant id in 1.19.2; since
+     * 1.19.3 {@code ParrotRenderer.getVariantTexture(Parrot.Variant)} answers them. One array, as the 1.19.2 field was one.
+     */
+    public static net.minecraft.resources.ResourceLocation[] parrotLocations() {
+        var a = parrotLocations;
+        if (a == null) {
+            var variants = net.minecraft.world.entity.animal.Parrot.Variant.values();
+            int size = 0;
+            for (var v : variants) size = Math.max(size, v.getId() + 1);
+            a = new net.minecraft.resources.ResourceLocation[size];
+            for (var v : variants) a[v.getId()] = net.minecraft.client.renderer.entity.ParrotRenderer.getVariantTexture(v);
+            parrotLocations = a;
+        }
+        return a;
+    }
 }
