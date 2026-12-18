@@ -1829,6 +1829,9 @@ public final class Forge1201Transformer {
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;
         }
+        for (var standIn : mc.recordStandIns.entrySet()) {
+            if (outClasses.putIfAbsent(standIn.getKey() + ".class", RecordStandIns1165.generate(standIn.getKey(), standIn.getValue())) == null) result.classes++;
+        }
         if (alienEvoMolangCompatChanges > 0) {
             for (var helperClass : AlienEvoMolang1201.generateHelperClasses().entrySet()) {
                 outClasses.put(helperClass.getKey(), helperClass.getValue());

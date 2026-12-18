@@ -100,3 +100,8 @@ net/minecraft/world/level/levelgen/feature/JunglePyramidFeature	org/kylepitcock/
 net/minecraft/world/level/levelgen/feature/JunglePyramidFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JunglePyramidFeature1171$FeatureStart	hand
 net/minecraft/world/level/levelgen/feature/EndCityFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/EndCityFeature1171	hand
 net/minecraft/world/level/levelgen/feature/EndCityFeature$EndCityStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/EndCityFeature1171$EndCityStart	hand
+# 1.16/1.17 biome zoomers (1.18: BiomeManager always zooms with the fuzzy offset): stand-ins answering as 1.16's did (BiomeZoomer1171)
+net/minecraft/world/level/biome/BiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/BiomeZoomer1171	hand
+net/minecraft/world/level/biome/FuzzyOffsetBiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/FuzzyOffsetBiomeZoomer1171	hand
+net/minecraft/world/level/biome/FuzzyOffsetConstantColumnBiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/FuzzyOffsetConstantColumnBiomeZoomer1171	hand
+net/minecraft/world/level/biome/NearestNeighborBiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/NearestNeighborBiomeZoomer1171	hand

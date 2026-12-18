@@ -60,6 +60,8 @@ public final class Mc1201Migration {
         int widgetNarrationOverrides;
         /** Classes (names in this jar) generated as the 1.20.1-shaped {@code ItemPredicate} base of the jar's subclasses of it. */
         final java.util.Set<String> itemPredicateStandIns = new java.util.TreeSet<>();
+        /** Classes (names in this jar) generated as the base of the jar's subclasses of 1.21.1 records ({@link RecordStandIns1165}), with the record. */
+        final java.util.Map<String, String> recordStandIns = new java.util.TreeMap<>();
         /** The class being migrated and the static methods generated for method handles whose call rule rewrites the call in place (see redirectHandles). */
         ClassNode current;
         final java.util.List<MethodNode> trampolines = new java.util.ArrayList<>();
@@ -78,6 +80,7 @@ public final class Mc1201Migration {
             selectionListPositionCalls += o.selectionListPositionCalls;
             widgetNarrationOverrides += o.widgetNarrationOverrides;
             itemPredicateStandIns.addAll(o.itemPredicateStandIns);
+            recordStandIns.putAll(o.recordStandIns);
         }
 
         @Override
@@ -108,6 +111,9 @@ public final class Mc1201Migration {
         swapBiomeSourceSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
+        String recordHost = node.superName;
+        String recordStandIn = RecordStandIns1165.swapSuper(node);
+        if (recordStandIn != null) c.recordStandIns.put(recordStandIn, recordHost);
         swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
         keepAbstractOnlyInMethods(node);

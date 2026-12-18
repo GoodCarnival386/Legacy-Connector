@@ -59,3 +59,7 @@ org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdFeature1171	or
 org/kylepitcock/legacyconnector/v1_17_1/world/structure/DesertPyramidFeature1171	org/kylepitcock/legacyconnector/v1_17_1/world/structure/VanillaStructureFeature1171
 org/kylepitcock/legacyconnector/v1_17_1/world/structure/JunglePyramidFeature1171	org/kylepitcock/legacyconnector/v1_17_1/world/structure/VanillaStructureFeature1171
 org/kylepitcock/legacyconnector/v1_17_1/world/structure/EndCityFeature1171	org/kylepitcock/legacyconnector/v1_17_1/world/structure/VanillaStructureFeature1171
+org/kylepitcock/legacyconnector/v1_17_1/world/BiomeZoomer1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/FuzzyOffsetBiomeZoomer1171	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_17_1/world/FuzzyOffsetConstantColumnBiomeZoomer1171	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_17_1/world/NearestNeighborBiomeZoomer1171	java/lang/Enum
