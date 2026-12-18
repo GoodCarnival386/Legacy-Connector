@@ -89,5 +89,10 @@ Not verified in a client yet: every row. Rows 1-2 are confirmed from resources/b
 - **Batch 3, row 3: `GL_POINTS` / `glPointSize`** (1.7.10 shim, inherited by 1.12.2/1.6.4 and older): screen-facing squares of the point
   size in window pixels (`LegacyVertices.Points`). Checked in hidden clients with scripted draws, world (4 px and 16 px measured exactly)
   and GUI at scale 2 (6 px, and 1.3 px drawn 1 px wide as GL rounds it); same with the perf mods. Not checked with JER's graph itself.
-  Seen on the way: scripted legacy world draws did not show in a client with the 1.12.2 test mods loaded (state left by the mods:
-  fog and lighting on); the mods' own rendering drew. Not followed up.
+  (Probe scripts: GL11 constants do not resolve through the shim class in the script engine (`GL11.GL_QUADS` is undefined, so 0 =
+  points); write the numbers.)
+- **1.12.2 GLSL mods checked in a client** (hidden, no perf mods): The Betweenlands 3.9.6, all 12 post-processing programs link and run,
+  the night sky shows its shader starfield (gone with `useShader` off); the "uniform does not exist" degraded lines for `s_diffuse`,
+  `u_oneTexel`, `u_msTime` are its base class asking every program for them (not declared there, -1 on real GL too). Thaumic
+  Augmentation 2.0.8: emptiness sky program draws (its background colour and star layers); ender/fracture/mirror programs link, not seen
+  in use. Not checked: Blood Magic beam (needs a ritual), Embers, PortalGun, MistyWorld fog.
