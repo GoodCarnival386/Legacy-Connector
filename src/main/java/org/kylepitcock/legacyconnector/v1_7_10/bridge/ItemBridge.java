@@ -1048,17 +1048,14 @@ public final class ItemBridge {
             swapped = new ArrayList<>(SWAPPED_DEFAULTS.entrySet());
             SWAPPED_DEFAULTS.clear();
         }
-        // a swapped item's stack size and durability are the replacement's, as its constructor set them (adoptModItem)
+        // a swapped item's stack size, durability and attribute modifiers are the replacement's, as its own properties give them (adoptModItem)
         for (var e : swapped) {
             Item original = e.getKey(), replacement = RUNS_AS.getOrDefault(e.getKey(), e.getValue());
-            boolean worn = wornByDamage(replacement);
-            int max = worn ? replacement.getMaxDamage() : 0;
-            int stack = worn ? 1 : Math.max(1, Math.min(99, replacement.getItemStackLimit()));
+            var own = ownComponents(replacement);
+            if (own == null) continue;
             for (var modern : new java.util.LinkedHashSet<>(original.mcc$variants.values())) {
                 event.modify(modern, b -> {
-                    b.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, stack);
-                    if (worn) b.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, max).set(net.minecraft.core.component.DataComponents.DAMAGE, 0);
-                    else b.remove(net.minecraft.core.component.DataComponents.MAX_DAMAGE).remove(net.minecraft.core.component.DataComponents.DAMAGE);
+                    for (var type : SWAPPED_COMPONENTS) setOrRemove(b, type, own);
                 });
             }
         }
@@ -1071,6 +1068,14 @@ public final class ItemBridge {
                     .set(net.minecraft.core.component.DataComponents.DAMAGE, 0)
                     .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1));
         }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void setOrRemove(net.minecraft.core.component.DataComponentPatch.Builder b, net.minecraft.core.component.DataComponentType type,
+            net.minecraft.core.component.DataComponentMap own) {
+        Object value = own.get(type);
+        if (value != null) b.set(type, value);
+        else b.remove(type);
     }
 
     private static boolean damageCounter(Item item, java.util.Set<Integer> metas) {
@@ -1998,7 +2003,14 @@ public final class ItemBridge {
             }
             Runnable grow = GROWERS.get(original);
             if (grow != null) GROWERS.put(replacement, grow);
-            if (!defaultsBuilt) SWAPPED_DEFAULTS.put(original, replacement);
+            if (!defaultsBuilt) {
+                SWAPPED_DEFAULTS.put(original, replacement);
+            } else {
+                // NeoForge built the defaults already: rebuild them as Item.modifyDefaultComponentsFrom does; stacks made before read the item's
+                // current defaults through the adapters (ItemCallbacks.currentDefault, onAttributeModifiers)
+                for (var modern : hosts) modern.components = swappedDefaults(modern.components(), replacement);
+                lateSwaps = true;
+            }
             LEGACY_OF_MODERN.clear();
             cacheGeneration++;
             IdCache.invalidate();
@@ -2008,22 +2020,64 @@ public final class ItemBridge {
         LOG.info("Registry swap: item {} now runs {} in place of {} (by {}; {} modern item(s){})", name != null ? name : "(unnamed)",
                 replacement.getClass().getName(), original.getClass().getName(), by, hosts.size(),
                 original.getClass().isInstance(replacement) ? "" : "; not a subclass: every hook was read again from its class");
-        List<String> lost = new ArrayList<>();
-        if (defaultsBuilt && (wornByDamage(original) != wornByDamage(replacement) || original.getMaxDamage() != replacement.getMaxDamage()
-                || original.getItemStackLimit() != replacement.getItemStackLimit())) {
-            lost.add("its stack size and durability stay the original's (the swap came after the items' components were built)");
+        if (defaultsBuilt && wornByDamage(original) != wornByDamage(replacement)) {
+            // ItemStack.isDamageableItem reads the stack's own component map, whose defaults are fixed when the stack is made
+            LOG.warn("Registry swap of item {}: stacks made before the swap keep whether they wear by damage (the swap came after the items' default"
+                    + " components were built)", name != null ? name : original.getClass().getName());
         }
-        if (Float.compare(attackDamageOf(original), attackDamageOf(replacement)) != 0) lost.add("its attack damage modifier stays the original's");
-        if (!lost.isEmpty()) LOG.warn("Registry swap of item {}: {}", name != null ? name : original.getClass().getName(), String.join("; ", lost));
         return true;
     }
 
-    private static float attackDamageOf(Item item) {
+    /** The default components a swap moves: what {@link #properties} derives from the legacy item itself. */
+    private static final List<net.minecraft.core.component.DataComponentType<?>> SWAPPED_COMPONENTS = List.of(DataComponents.MAX_STACK_SIZE,
+            DataComponents.MAX_DAMAGE, DataComponents.DAMAGE, DataComponents.ATTRIBUTE_MODIFIERS);
+    /** Set by a swap after the default components were built: stacks made before it answer from the item's current defaults. */
+    private static volatile boolean lateSwaps;
+
+    /** The components {@code replacement}'s own properties give, or null when they cannot be read (the defaults then stay). */
+    private static net.minecraft.core.component.DataComponentMap ownComponents(Item replacement) {
         try {
-            return item.mcc$attackDamage();
+            return properties(replacement).buildAndValidateComponents();
         } catch (RuntimeException | LinkageError e) {
-            return 0;
+            LOG.warn("Registry swap: the default components of {} could not be read: {}", replacement.getClass().getName(), e.toString());
+            return null;
         }
+    }
+
+    /** {@code current} with the stack size, durability and attribute modifiers {@code replacement}'s properties give. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static net.minecraft.core.component.DataComponentMap swappedDefaults(net.minecraft.core.component.DataComponentMap current, Item replacement) {
+        var own = ownComponents(replacement);
+        if (own == null) return current;
+        var b = net.minecraft.core.component.DataComponentMap.builder().addAll(current);
+        for (var type : SWAPPED_COMPONENTS) b.set((net.minecraft.core.component.DataComponentType) type, own.get(type)); // null removes
+        return net.minecraft.world.item.Item.Properties.validateComponents(b.build());
+    }
+
+    /**
+     * A default component of a legacy item's stack as the item holds it now: a stack made before a late swap ({@link #adoptModItem}) keeps the
+     * defaults of its time in its own map, so what the stack itself does not set is read from the item. Before any late swap, the stack's own answer.
+     */
+    public static <T> T currentDefault(net.minecraft.world.item.ItemStack stack, net.minecraft.core.component.DataComponentType<T> type, T fallback) {
+        if (!lateSwaps) return stack.getOrDefault(type, fallback);
+        var patched = stack.getComponentsPatch().get(type);
+        if (patched != null) return patched.isPresent() ? patched.get() : fallback;
+        return stack.getItem().components().getOrDefault(type, fallback);
+    }
+
+    /**
+     * Game bus: a stack of a legacy item made before a late swap still holds the original's attack and armor modifiers in its own map; it answers
+     * the item's current defaults, unless the stack sets modifiers of its own.
+     */
+    public static void onAttributeModifiers(net.neoforged.neoforge.event.ItemAttributeModifierEvent event) {
+        if (!lateSwaps) return;
+        var stack = event.getItemStack();
+        if (!(stack.getItem() instanceof LegacyItemHolder) || stack.getComponentsPatch().get(DataComponents.ATTRIBUTE_MODIFIERS) != null) return;
+        var now = stack.getItem().components().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,
+                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        if (now.equals(stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY))) return;
+        event.clearModifiers();
+        for (var entry : now.modifiers()) event.addModifier(entry.attribute(), entry.modifier(), entry.slot());
     }
 
     /** The item running in place of {@code item} after swaps ({@link #adoptModItem}), or {@code item} itself. */
