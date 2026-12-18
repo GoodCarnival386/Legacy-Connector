@@ -252,9 +252,15 @@ public final class Ids {
     }
 
     private static int claimBlockInternal(Block block, int requested) {
-        // a mod that cleared the entry (to replace a vanilla block) frees its id
-        if (requested > 0 && requested < blocks.length && blocks[requested] == null && registry.release(IdRegistry.Kind.BLOCK, requested)) {
-            items[requested] = null; // its ItemBlock leaves with it
+        // a mod that cleared the entry (to replace a vanilla block or another mod's) frees its id; the block it then constructs there
+        // takes the cleared block's place (BlockSwaps164)
+        Object cleared = null;
+        if (requested > 0 && requested < blocks.length && blocks[requested] == null) {
+            Object held = registry.get(IdRegistry.Kind.BLOCK, requested);
+            if (registry.release(IdRegistry.Kind.BLOCK, requested)) {
+                items[requested] = null; // its ItemBlock leaves with it
+                cleared = held;
+            }
         }
         String owner = ownerLabel(block);
         String holder = requested > 0 ? registry.holderOf(IdRegistry.Kind.BLOCK, requested) : null;
@@ -263,8 +269,36 @@ public final class Ids {
         if (id >= 0) {
             blocks[id] = block;
             pendingItemBlocks.add(id);
+            if (id == requested && cleared instanceof Block original && original != block) {
+                org.kylepitcock.legacyconnector.v1_6_4.bridge.BlockSwaps164.replaced(original, block);
+            }
         }
         return id;
+    }
+
+    /**
+     * Brings the id table in step with {@code Block.blocksList} where a mod stored a block object into the mirror itself ({@code blocksList[id] =
+     * block}, an array store the table never sees): the stored block takes the id, and the block that held it is replaced by it. Returns how many
+     * entries moved. Entries a mod only cleared stay as they are (the next claim of that id replaces the block, see {@link #claimBlock}).
+     */
+    public static synchronized int reconcileBlocks() {
+        reg();
+        int moved = 0;
+        for (int id = 1; id < blocks.length; id++) {
+            Block stored = blocks[id];
+            if (stored == null) continue;
+            Object held = registry.get(IdRegistry.Kind.BLOCK, id);
+            if (held == stored) continue;
+            int had = registry.blockId(stored);
+            if (had >= 0 && had != id) continue; // the same block at two ids (a mod's alias): the table keeps its own id
+            if (held != null) registry.release(IdRegistry.Kind.BLOCK, id);
+            if (!registry.isFreeId(IdRegistry.Kind.BLOCK, id)) continue; // a reserved vanilla id without an object: nothing to take over
+            registry.claimBlock(stored, id, ownerLabel(stored));
+            pendingItemBlocks.add(id);
+            if (held instanceof Block original && original != stored) org.kylepitcock.legacyconnector.v1_6_4.bridge.BlockSwaps164.replaced(original, stored);
+            moved++;
+        }
+        return moved;
     }
 
     // ------------------------------------------------------------------ items

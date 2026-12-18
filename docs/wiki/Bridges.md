@@ -892,6 +892,22 @@ fixed at registration stays (a tile entity on a host without block entities, a r
 A replacement that registered a modern block of its own stays a name/id alias. The log line names the block, both classes and the mod that
 swapped (`RegistrySwapRebindTest`; the fixture add-on `LegacyTestSwap` swaps `LegacyTest:machine` in postInit).
 
+**Swaps of the numeric-id versions (1.2.5 to 1.6.4).** These mods replaced a block through `Block.blocksList`: they cleared the id
+(`blocksList[id] = null`) and constructed their own block on it (Timber's logs, ChiselRetro's carvable stone; an offline scan of the 1.2.5 to 1.6.4
+corpora found only this form in mods), more rarely they stored a block object there. The id table (`Ids`) sees the first at the replacement's id
+claim and the second when it compares `blocksList` with itself (`Ids.reconcileBlocks`, after postInit), and reports both to `BlockSwaps164`. The
+replacement takes the replaced block's place when its mod registers it (`BlockBridge.register` then registers no block of its own) or, if it is
+never registered, after postInit: a vanilla block lends it its name, id and world reads (`adoptVanilla`), another mod's block its hosts
+(`adoptModBlock`, as above). A block constructed on an id that is taken without being cleared is no replacement (1.6.4 threw; here it moves to a
+free id and the conflict is logged). Items are not swapped this way: a vanilla item replaced on its id is handled by `VanillaReplacements` (its
+recipes make the replacement), an ItemBlock a mod puts on its block's id is that block's item (`NumericIdBlockSwapTest`).
+
+**Beta 1.7.3.** ModLoader mods replace a block the same two ways through `Block.BLOCKS`. Mods load before the bridge registers anything
+(`BridgeB173.registerAll` runs after `ModsLoaded()`), so the block that holds an id then is the one that becomes the modern block and the replaced
+one is left out (`BridgeB173.holdsItsId`, `BlockSwapB173Test`); a replaced vanilla block stays the vanilla modern block, and mods' reads of the id
+answer the replacement. Constructing on a taken id throws, as in Beta. A replacement made after registration (in game) is not followed; no mod
+in the Beta corpus makes one (SinglePlayerCommands only clears ids at run time).
+
 **Not waterlogged.** `BaseRailBlock` is a `SimpleWaterloggedBlock`, whose methods read a `waterlogged` property that legacy tracks do not have
 (water flowing onto a track threw). The rail hosts answer for it instead: flowing water and dispensed fluids wash the track away and drop it, as
 legacy fluids did (lava without a drop), a player's bucket pours beside it, and an empty bucket takes nothing from it.
