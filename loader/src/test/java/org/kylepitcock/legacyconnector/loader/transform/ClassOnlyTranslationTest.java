@@ -97,6 +97,59 @@ class ClassOnlyTranslationTest {
     }
 
     @Test
+    void aFileTheTranslationOnlyRenamedIsReadFromTheOriginalUnderItsNewName(@TempDir Path dir) throws Exception {
+        String oldName = "assets/ExampleMod/textures/items/Gem.png";
+        String newName = "assets/examplemod/textures/items/gem.png";
+        byte[] gem = bytes(90_000, 11);
+        Path original = dir.resolve("mods/example.jar");
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("examplemod/ExampleMod.class", clazz("examplemod/ExampleMod", "legacy"));
+        entries.put(oldName, gem);
+        entries.put(TEXTURE_NAME, TEXTURE);
+        writeZip(original, entries);
+        byte[] originalBytes = Files.readAllBytes(original);
+        Path translated = dir.resolve("cache/example.jar");
+        Map<String, byte[]> resources = new LinkedHashMap<>();
+        resources.put(newName, gem);           // lower-cased by the layer, bytes unchanged
+        resources.put(TEXTURE_NAME, TEXTURE);  // unchanged, same name
+        LegacyJarTransformer.write(translated, new Manifest(), Map.of("examplemod/ExampleMod.class", clazz("examplemod/ExampleMod", "x")), resources, original);
+
+        assertArrayEquals(originalBytes, Files.readAllBytes(original), "the user's jar is untouched");
+        try (ZipFile zip = new ZipFile(translated.toFile())) {
+            assertNull(zip.getEntry(newName), "the renamed file is not stored twice");
+        }
+        Map<String, OverlayJars.Listed> served = OverlayJars.served(translated);
+        assertEquals(oldName, served.get(newName).source());
+        assertEquals(TEXTURE_NAME, served.get(TEXTURE_NAME).source());
+        assertTrue(OverlayJars.matches(translated, original));
+        try (JarContents contents = OverlayJars.contents(translated, original)) {
+            assertEquals(translated, contents.getPrimaryPath(), "the mod's file stays the translation");
+            assertArrayEquals(gem, read(contents, newName), "the renamed texture, read from the user's jar");
+            assertArrayEquals(TEXTURE, read(contents, TEXTURE_NAME));
+            assertTrue(contents.findFile(oldName).isEmpty(), "the old name stays hidden");
+            Path root = SecureJar.from(contents).getRootPath();
+            assertArrayEquals(gem, Files.readAllBytes(root.resolve(newName)));
+            Set<String> listed = new TreeSet<>();
+            try (var files = Files.list(root.resolve("assets/examplemod/textures"))) {
+                files.forEach(p -> listed.add(p.getFileName().toString().replace("/", "")));
+            }
+            assertEquals(Set.of("blocks", "items"), listed, "folders of renamed and unchanged files are listed together");
+            Set<String> walked = new TreeSet<>();
+            try (var files = Files.walk(root.resolve("assets"))) {
+                files.filter(Files::isRegularFile).forEach(p -> walked.add(root.relativize(p).toString()));
+            }
+            assertEquals(Set.of(newName, TEXTURE_NAME), walked);
+        } finally {
+            org.kylepitcock.legacyconnector.loader.RenamedFiles.closeAll();
+        }
+        // the renamed file changed in the user's jar: stale
+        Files.delete(original);
+        entries.put(oldName, bytes(90_000, 12));
+        writeZip(original, entries);
+        assertFalse(OverlayJars.matches(translated, original));
+    }
+
+    @Test
     void anOriginalThatChangedMakesTheEntryStale(@TempDir Path dir) throws Exception {
         Path original = original(dir.resolve("mods/example.jar"));
         Path translated = dir.resolve("cache/example.jar");
