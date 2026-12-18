@@ -85,11 +85,15 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
             if (!level().isClientSide()) discard();
             return;
         }
+        var ticking = legacy;
+        ticking.mcc$beginTick();
         try {
             legacy.onUpdate();
             failedTicks = 0;
         } catch (RuntimeException | LinkageError e) {
             if (Hosts1122.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
+        } finally {
+            ticking.mcc$endTick();
         }
         parts.follow();
         syncData();

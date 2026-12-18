@@ -266,11 +266,15 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (!level().isClientSide()) discard();
             return;
         }
+        var ticking = legacy;
+        ticking.mcc$beginTick();
         try {
             legacy.onUpdate();
             failedTicks = 0;
         } catch (RuntimeException | LinkageError e) {
             if (Hosts1122.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
+        } finally {
+            ticking.mcc$endTick();
         }
         parts.follow();
         if (!level().isClientSide()) {
@@ -749,6 +753,52 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     public int mcc$superArmorValue() {
         return super.getArmorValue();
     }
+
+    /**
+     * A legacy entity that keeps its equipment itself (overrides {@code getItemStackFromSlot}, e.g. a mannequin holding a suit in its own
+     * list) answers for its slots: vanilla's equipment sync to the clients, the armour value and the armour layers read getItemBySlot,
+     * as 1.12's EntityLivingBase.onUpdate read getItemStackFromSlot to send SPacketEntityEquipment. Without this the client copy never
+     * got the stacks and drew the entity bare.
+     */
+    @Override
+    public net.minecraft.world.item.ItemStack getItemBySlot(net.minecraft.world.entity.EquipmentSlot slot) {
+        EntityLivingBase l = living();
+        if (l != null && !inEquipment && slot != net.minecraft.world.entity.EquipmentSlot.BODY
+                && Hosts1122.overrides(legacy.getClass(), "getItemStackFromSlot", legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.class)) {
+            inEquipment = true;
+            try {
+                return org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(l.getItemStackFromSlot(EntityLivingBase.mcc$slot(slot)));
+            } catch (RuntimeException e) {
+                Hosts1122.failed(legacy.getClass(), "getItemStackFromSlot", e);
+            } finally {
+                inEquipment = false;
+            }
+        }
+        return super.getItemBySlot(slot);
+    }
+
+    /** The other half: equipment set by vanilla (the client's equipment packet, commands, dispensers) goes to a legacy setItemStackToSlot override. */
+    @Override
+    public void setItemSlot(net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.world.item.ItemStack stack) {
+        EntityLivingBase l = living();
+        if (l != null && !inEquipment && slot != net.minecraft.world.entity.EquipmentSlot.BODY
+                && Hosts1122.overrides(legacy.getClass(), "setItemStackToSlot", legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.class,
+                        legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class)) {
+            inEquipment = true;
+            try {
+                l.setItemStackToSlot(EntityLivingBase.mcc$slot(slot), org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack));
+                return;
+            } catch (RuntimeException e) {
+                Hosts1122.failed(legacy.getClass(), "setItemStackToSlot", e);
+            } finally {
+                inEquipment = false;
+            }
+        }
+        super.setItemSlot(slot, stack);
+    }
+
+    /** Set while a legacy equipment override runs: its super call (the shim's slot view) reaches the host's own slots. */
+    private boolean inEquipment;
 
     @Override
     protected int decreaseAirSupply(int air) {
