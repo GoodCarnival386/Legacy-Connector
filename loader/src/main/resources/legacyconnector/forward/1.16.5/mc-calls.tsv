@@ -1540,3 +1540,15 @@ net/minecraft/world/level/chunk/ChunkAccess	getLights	()Ljava/util/stream/Stream
 net/minecraft/world/level/chunk/ImposterProtoChunk	<init>	(Lnet/minecraft/world/level/chunk/LevelChunk;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkQueries1165	imposter	-
 net/minecraft/world/level/LevelAccessor	getLoadedEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;	=	getEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;
 net/minecraft/world/level/LevelAccessor	getLoadedEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;	=	getEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;
+
+# level storage (round 10, fork B): files became paths, chunk reads futures, the dragon fight a record (LevelStorage1165)
+net/minecraft/world/level/chunk/storage/ChunkStorage	read	(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	read	-
+net/minecraft/server/level/ChunkMap	read	(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	read	(Lnet/minecraft/world/level/chunk/storage/ChunkStorage;Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;
+net/minecraft/world/level/storage/LevelStorageSource	getLevelList	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	getLevelList	-
+net/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess	getDimensionPath	(Lnet/minecraft/resources/ResourceKey;)Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	getDimensionPath	-
+net/minecraft/world/level/storage/LevelSummary	getIcon	()Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	getIcon	-
+net/minecraft/world/level/storage/WorldData	endDragonFightData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	endDragonFightData	-
+net/minecraft/world/level/storage/WorldData	getDataPackConfig	()Lnet/minecraft/world/level/DataPackConfig;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	getDataPackConfig	-
+net/minecraft/world/level/storage/PrimaryLevelData	setXSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setXSpawn	-
+net/minecraft/world/level/storage/PrimaryLevelData	setYSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setYSpawn	-
+net/minecraft/world/level/storage/PrimaryLevelData	setZSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setZSpawn	-
