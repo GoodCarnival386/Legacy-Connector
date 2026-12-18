@@ -64,6 +64,19 @@ class DataConverter1201Test {
         assertEquals("m:b", out.getAsJsonObject().getAsJsonObject("gog").getAsJsonObject("result").get("id").getAsString());
     }
 
+    /** Botania's water rod: a key of the mod's own fuzzy NBT type keeps its "nbt" (the mod's serializer reads it); a plain item key loses it. */
+    @Test
+    void aModIngredientTypeKeepsItsNbt() {
+        JsonElement out = one("data/m/recipes/rod.json", """
+                {"type":"minecraft:crafting_shaped","pattern":["B","T"],
+                 "key":{"B":{"type":"m:fuzzy_nbt","item":"minecraft:potion","nbt":"{Potion:\\"minecraft:water\\"}"},
+                        "T":{"item":"minecraft:stick","nbt":"{a:1b}"}},"result":{"item":"m:rod"}}
+                """, "data/m/recipe/rod.json");
+        JsonObject key = out.getAsJsonObject().getAsJsonObject("key");
+        assertEquals("{Potion:\"minecraft:water\"}", key.getAsJsonObject("B").get("nbt").getAsString());
+        assertFalse(key.getAsJsonObject("T").has("nbt"));
+    }
+
     @Test
     void pathsBecomeSingular() {
         assertEquals("data/m/recipe/a.json", DataConverter1201.mapPath("data/m/recipes/a.json"));

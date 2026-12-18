@@ -51,23 +51,44 @@ public final class Blocks1165 {
         return block instanceof EntityBlock;
     }
 
-    /** {@code state.canBeReplacedByLeaves(world, pos)}: what a tree may grow its leaves into (1.20's {@code replaceable_by_trees} tag, air). */
+    /** {@code state.canBeReplacedByLeaves(world, pos)}: the block's own 1.16 override, else what a tree may grow its leaves into (the tag, air). */
     public static boolean canBeReplacedByLeaves(BlockState state, LevelReader level, BlockPos pos) {
+        if (state.getBlock() instanceof Hooks1165.LeavesReplaceable own) return own.canBeReplacedByLeaves(state, level, pos);
+        return leavesDefault(state);
+    }
+
+    /** {@code state.canBeReplacedByLogs(world, pos)}: the block's own 1.16 override, else Forge 36's answer (leaves and the ground a trunk grows through too). */
+    public static boolean canBeReplacedByLogs(BlockState state, LevelReader level, BlockPos pos) {
+        if (state.getBlock() instanceof Hooks1165.LogsReplaceable own) return own.canBeReplacedByLogs(state, level, pos);
+        return logsDefault(state);
+    }
+
+    private static boolean leavesDefault(BlockState state) {
         return state.isAir() || state.is(BlockTags.REPLACEABLE_BY_TREES);
     }
 
-    /** {@code state.canBeReplacedByLogs(world, pos)}: Forge 36's answer, leaves and the ground a trunk grows through as well. */
-    public static boolean canBeReplacedByLogs(BlockState state, LevelReader level, BlockPos pos) {
-        return canBeReplacedByLeaves(state, level, pos) || state.is(BlockTags.LEAVES) || state.is(BlockTags.DIRT);
+    private static boolean logsDefault(BlockState state) {
+        return leavesDefault(state) || state.is(BlockTags.LEAVES) || state.is(BlockTags.DIRT);
     }
 
-    /** Block forms of the two (a call on a block, or {@code super.canBeReplacedByLeaves(...)}). */
+    /** Block forms of the two (a call on a block). */
     public static boolean canBeReplacedByLeaves(Block block, BlockState state, LevelReader level, BlockPos pos) {
-        return canBeReplacedByLeaves(state, level, pos);
+        if (block instanceof Hooks1165.LeavesReplaceable own) return own.canBeReplacedByLeaves(state, level, pos);
+        return leavesDefault(state);
     }
 
     public static boolean canBeReplacedByLogs(Block block, BlockState state, LevelReader level, BlockPos pos) {
-        return canBeReplacedByLogs(state, level, pos);
+        if (block instanceof Hooks1165.LogsReplaceable own) return own.canBeReplacedByLogs(state, level, pos);
+        return logsDefault(state);
+    }
+
+    /** {@code super.canBeReplacedByLeaves(...)} / {@code super.canBeReplacedByLogs(...)} inside an override: Forge 36's defaults. */
+    public static boolean canBeReplacedByLeavesDefault(Block block, BlockState state, LevelReader level, BlockPos pos) {
+        return leavesDefault(state);
+    }
+
+    public static boolean canBeReplacedByLogsDefault(Block block, BlockState state, LevelReader level, BlockPos pos) {
+        return logsDefault(state);
     }
 
     /** {@code state.canConnectRedstone(world, pos, side)}: NeoForge keeps it on the block only. */

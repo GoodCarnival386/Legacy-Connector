@@ -2057,6 +2057,9 @@ public final class Forge1201Transformer {
         // dropped mixin injections made visible at run time: the runtime notes one line per mod in the degraded-behaviour summary (LegacyMixinPlugin)
         String droppedMixins = mixinStats.droppedSummary();
         if (droppedMixins != null) outResources.put("META-INF/legacyconnector/mixin-dropped.txt", droppedMixins.getBytes(StandardCharsets.UTF_8));
+        // custom stat ids the mod makes with constant names: registered while the stat registry is open (runtime CustomStats1201)
+        byte[] customStats = CustomStats1201.scan(nodes);
+        if (customStats != null) outResources.put(CustomStats1201.RESOURCE, customStats);
         LegacyJarTransformer.write(output, outManifest, outClasses, outResources);
         return result;
     }

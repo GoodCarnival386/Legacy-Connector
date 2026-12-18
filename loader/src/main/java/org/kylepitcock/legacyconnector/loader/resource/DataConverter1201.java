@@ -1509,7 +1509,9 @@ public final class DataConverter1201 {
             }
             return r;
         }
-        if (o.has("nbt") && (o.has("item") || o.has("id"))) {
+        // an ingredient of a mod's own type (CraftingHelper.register, e.g. a fuzzy NBT match) is read by the mod's serializer, which needs its "nbt"
+        boolean modType = type.indexOf(':') > 0 && !type.startsWith("minecraft:") && !type.startsWith("forge:") && !type.startsWith("neoforge:");
+        if (!modType && o.has("nbt") && (o.has("item") || o.has("id"))) {
             o.remove("nbt");
             c.hit("recipe_nbt");
         }
