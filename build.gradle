@@ -67,6 +67,19 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaExec).configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
+// -PlcTmp=<dir> (or the environment variable LEGACYCONNECTOR_TMP): the temporary files of tools, game runs and tests go there instead of java.io.tmpdir
+// (e.g. H:\legacyconnector-temp, to keep the system drive free); the offline tools delete their folders when they end (wiki Development)
+def lcTmp = project.findProperty('lcTmp') ?: System.getenv('LEGACYCONNECTOR_TMP')
+if (lcTmp) {
+    def lcTmpDir = file(lcTmp.toString())
+    [JavaExec, Test].each { type ->
+        tasks.withType(type).configureEach {
+            doFirst { lcTmpDir.mkdirs() }
+            systemProperty 'legacyconnector.tmp', lcTmpDir.absolutePath
+            systemProperty 'java.io.tmpdir', lcTmpDir.absolutePath
+        }
+    }
+}
 
 def shimIndexFile = layout.buildDirectory.file('generated/shimIndex/legacyconnector/shim-index.txt')
 
