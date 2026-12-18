@@ -472,8 +472,9 @@ public final class DataConverter1201 {
     /** Converts a whole set of entries (a jar's resources);{@code pack.mcmeta} is brought to the 1.21.1 formats, using what the set contains. */
     public static Map<String, byte[]> convertAll(Map<String, byte[]> entries, Stats stats) {
         entries = applyOverlays(entries, stats);
-        // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201)
-        entries = PatchouliBooks1201.apply(entries, stats);
+        // Patchouli books in the pre-1.20 layout (contents in data/, extension books): Patchouli 1.20+ throws on them (PatchouliBooks1201). Only for
+        // the native Patchouli: a hosted legacy Patchouli (no native build installed) reads its own era's layout, a 1.16 one only data/ in the jar
+        if (nativeBuild.test("patchouli")) entries = PatchouliBooks1201.apply(entries, stats);
         // 1.16 noise settings with the biomes of the dimensions that use them (an approximation: NoiseSettings1165)
         entries = NoiseSettings1165.applyAll(entries, stats);
         // 1.16 configured features (decorated chains) as configured + placed features, biomes listing placed ones
