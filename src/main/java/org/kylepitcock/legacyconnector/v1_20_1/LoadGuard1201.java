@@ -199,6 +199,8 @@ public final class LoadGuard1201 {
         return false;
     }
 
+    private static final String BAKE_EVENT = "net.neoforged.neoforge.client.event.ModelEvent$ModifyBakingResult";
+
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
         return legacyListener(modId, listener, containLoadFailures, () -> loadingDone, LoadGuard1201::additiveModEvent);
     }
@@ -216,6 +218,9 @@ public final class LoadGuard1201 {
                     if (org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable()) > before) {
                         org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.noteAdder(loot.getName(), modId);
                     }
+                } else if (event.getClass().getName().equals(BAKE_EVENT)) {
+                    // the bake's own sprites while a legacy handler runs (atlases are installed after the bake; see BakeTextures)
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.during(event, () -> listener.accept(event));
                 } else {
                     listener.accept(event);
                 }

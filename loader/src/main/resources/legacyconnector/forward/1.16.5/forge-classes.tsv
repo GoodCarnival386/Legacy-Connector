@@ -234,3 +234,5 @@ net/minecraftforge/client/model/BlockModelConfiguration	org/kylepitcock/legacyco
 net/minecraftforge/client/model/pipeline/QuadGatheringTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165	hand
 net/minecraftforge/client/model/pipeline/VertexLighterFlat	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165	hand
 net/minecraftforge/client/model/pipeline/BlockInfo	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/BlockInfo1165	hand
+# rendering round 8 (session mc1165-render, 2026-12-18): Forge 36's item model mesher is the game's ItemModelShaper in NeoForge (its locations map: ReflectedFields1165)
+net/minecraftforge/client/ItemModelMesherForge	net/minecraft/client/renderer/ItemModelShaper	hand
