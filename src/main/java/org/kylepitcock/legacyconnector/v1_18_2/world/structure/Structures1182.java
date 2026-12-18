@@ -103,4 +103,15 @@ public final class Structures1182 {
     public static ConfiguredStructureFeature1182<?> getFeature(StructureStart start) {
         return start.getStructure() instanceof ConfiguredStructureFeature1182<?> c ? c : null;
     }
+
+    /**
+     * 1.18.2's {@code StructureFeatures.register(key, structure)}: the structure goes into the built-in structure registry, the way 1.18.2's
+     * {@code BuiltinRegistries.register} put it there.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.core.Holder<ConfiguredStructureFeature1182<?>> register(net.minecraft.resources.ResourceKey key,
+            ConfiguredStructureFeature1182 structure) {
+        net.minecraft.core.Registry registry = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("STRUCTURES");
+        return (net.minecraft.core.Holder) org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.register(registry, key, structure);
+    }
 }

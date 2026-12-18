@@ -30,6 +30,7 @@ public final class CustomStats1201 {
     public static void onRegister(RegisterEvent event) {
         if (!event.getRegistryKey().equals(Registries.CUSTOM_STAT)) return;
         int n = 0;
+        Set<ResourceLocation> seen = new java.util.HashSet<>();
         for (var info : net.neoforged.fml.ModList.get().getModFiles()) {
             Path list;
             try {
@@ -42,6 +43,8 @@ public final class CustomStats1201 {
                 for (String line : new String(Files.readAllBytes(list), StandardCharsets.UTF_8).split("\\R")) {
                     ResourceLocation id = ResourceLocation.tryParse(line.strip());
                     if (id == null || line.isBlank()) continue;
+                    // one id in two jars' lists (a library and its add-on both make it), or registered already: once
+                    if (!seen.add(id) || net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT.containsKey(id)) continue;
                     event.register(Registries.CUSTOM_STAT, id, () -> id);
                     n++;
                 }

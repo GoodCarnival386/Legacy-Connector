@@ -86,3 +86,7 @@ net/minecraft/world/level/gameevent/GameEvent	BLOCK_SWITCH	:Lnet/minecraft/world
 net/minecraft/world/level/gameevent/GameEvent	BLOCK_UNSWITCH	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_DEACTIVATE	hand
 net/minecraft/world/level/gameevent/GameEvent	DISPENSE_FAIL	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_ACTIVATE	hand
 net/minecraft/world/level/gameevent/GameEvent	MOB_INTERACT	:Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_INTERACT	hand
+# ATM 7 lane (2026-12-18): 1.18 materialColor of block properties and states is the game's mapColor
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	materialColor	:Ljava/util/function/Function;	mapColor	hand
+net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	materialColor	:Lnet/minecraft/world/level/material/MapColor;	mapColor	hand
+net/minecraft/world/level/block/state/BlockState	materialColor	:Lnet/minecraft/world/level/material/MapColor;	mapColor	hand

@@ -138,3 +138,13 @@ net/minecraft/advancements/critereon/ItemUsedOnBlockTrigger	net/minecraft/advanc
 net/minecraft/advancements/critereon/ItemUsedOnBlockTrigger$TriggerInstance	net/minecraft/advancements/critereon/ItemInteractWithBlockTrigger$TriggerInstance	hand
 # 1.19 made the location trigger (CriteriaTriggers.LOCATION) a PlayerTrigger; its instance class already maps there
 net/minecraft/advancements/critereon/LocationTrigger	net/minecraft/advancements/critereon/PlayerTrigger	hand
+# ATM 7 lane (2026-12-18): 1.16 to 1.18 client classes 1.19 removed (the option family, the chat narrator, memory tracker, folder packs); same layer
+# classes as stage A1 (forward/1.16.5/mc-classes.tsv)
+com/mojang/blaze3d/platform/MemoryTracker	org/kylepitcock/legacyconnector/v1_16_5/migrate/MemoryTracker1165	hand
+net/minecraft/client/CycleOption	org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165	hand
+net/minecraft/client/Option	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	hand
+net/minecraft/client/ProgressOption	org/kylepitcock/legacyconnector/v1_16_5/client/ProgressOption1165	hand
+net/minecraft/client/gui/chat/NarratorChatListener	org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	hand
+net/minecraft/client/gui/components/SliderButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	hand
+net/minecraft/server/packs/FolderPackResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	hand
+net/minecraft/server/packs/ResourcePackFileNotFoundException	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourcePackFileNotFound1165	hand

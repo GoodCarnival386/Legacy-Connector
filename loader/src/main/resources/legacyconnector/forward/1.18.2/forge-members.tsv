@@ -323,3 +323,5 @@ net/minecraftforge/registries/RegistryObject	ofOptional	createOptional	hand
 net/minecraftforge/event/entity/player/AnvilRepairEvent	getItemResult()Lnet/minecraft/world/item/ItemStack;	getOutput	hand
 net/minecraftforge/event/entity/player/AnvilRepairEvent	getItemInput()Lnet/minecraft/world/item/ItemStack;	getLeft	hand
 net/minecraftforge/event/entity/player/AnvilRepairEvent	getIngredientInput()Lnet/minecraft/world/item/ItemStack;	getRight	hand
+# ATM 7 lane (2026-12-18): IItemRenderProperties.DUMMY is IClientItemExtensions.DEFAULT (Forge 41 renamed it with the interface)
+net/minecraftforge/client/IItemRenderProperties	DUMMY	DEFAULT	hand

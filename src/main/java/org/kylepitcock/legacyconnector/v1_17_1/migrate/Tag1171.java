@@ -20,6 +20,11 @@ public interface Tag1171<T> {
         return values.get(random.nextInt(values.size()));
     }
 
+    /** 1.17 and 1.18's {@code Tag.empty()}: a tag without values. */
+    static <T> Tag1171<T> empty() {
+        return fromSet(Set.of());
+    }
+
     /** 1.17's {@code Tag.fromSet}: a tag of exactly these values. */
     static <T> Tag1171<T> fromSet(Set<T> values) {
         List<T> list = List.copyOf(values);
