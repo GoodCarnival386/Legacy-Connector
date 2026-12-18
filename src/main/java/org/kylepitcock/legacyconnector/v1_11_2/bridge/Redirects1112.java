@@ -84,7 +84,7 @@ public final class Redirects1112 {
     /** {@code GameRegistry.addShapedRecipe(ItemStack, Object...)}. */
     public static IRecipe addShapedRecipe(ItemStack output, Object[] params) {
         ResourceLocation name = nameFor(output);
-        ShapedOreRecipe recipe = new ShapedOreRecipe(null, output, params);
+        ShapedOreRecipe recipe = new ShapedOreRecipe((ResourceLocation) null, output, params);
         recipe.setRegistryName(name);
         addRecipe(recipe);
         return recipe;
@@ -92,7 +92,7 @@ public final class Redirects1112 {
 
     /** {@code GameRegistry.addShapelessRecipe(ItemStack, Object...)}. */
     public static void addShapelessRecipe0(ItemStack output, Object[] params) {
-        ShapelessOreRecipe recipe = new ShapelessOreRecipe(null, output, params);
+        ShapelessOreRecipe recipe = new ShapelessOreRecipe((ResourceLocation) null, output, params);
         recipe.setRegistryName(nameFor(output));
         addRecipe(recipe);
     }
@@ -159,6 +159,41 @@ public final class Redirects1112 {
     /** {@code super.getSubItems(item, tab, list)} of a 1.11 item that overrides it: what the item does without the override. */
     public static void superSubItems(Object item, Item ignoredItem, CreativeTabs tab, NonNullList<ItemStack> list) {
         ((Item) item).mcc$defaultSubItems(tab, list);
+    }
+
+    /**
+     * A call of 1.11's {@code renderTileEntityAt(te, x, y, z, partialTicks, destroyStage)} on a tile renderer or the dispatcher: 1.12's
+     * {@code render} with the full alpha 1.12's own dispatcher passes (a 1.11 renderer's bridge drops it again).
+     */
+    public static void renderTileEntityAt(Object renderer, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, double x, double y, double z,
+            float partialTicks, int destroyStage) {
+        if (renderer instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer<?> tesr) {
+            @SuppressWarnings("unchecked")
+            var r = (legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer<legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity>) tesr;
+            r.render(te, x, y, z, partialTicks, destroyStage, 1.0F);
+        } else if (renderer instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher d) {
+            d.render(te, x, y, z, partialTicks, destroyStage, 1.0F);
+        }
+    }
+
+    /** {@code super.renderTileEntityAt(...)} of a 1.11 renderer: 1.11's base method drew nothing. */
+    public static void superRenderTileEntityAt(Object renderer, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, double x, double y, double z,
+            float partialTicks, int destroyStage) {
+    }
+
+    /** A call of 1.11's {@code renderTileEntityFast(te, x, y, z, partialTicks, destroyStage, buffer)}: 1.12's form with full alpha. */
+    public static void renderTileEntityFast(Object renderer, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, double x, double y, double z,
+            float partialTicks, int destroyStage, legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder buffer) {
+        if (renderer instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer<?> tesr) {
+            @SuppressWarnings("unchecked")
+            var r = (legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer<legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity>) tesr;
+            r.renderTileEntityFast(te, x, y, z, partialTicks, destroyStage, 1.0F, buffer);
+        }
+    }
+
+    /** {@code super.renderTileEntityFast(...)} of a 1.11 renderer: the base method drew nothing. */
+    public static void superRenderTileEntityFast(Object renderer, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, double x, double y, double z,
+            float partialTicks, int destroyStage, legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder buffer) {
     }
 
     /** {@code super.getSubBlocks(item, tab, list)}. */
