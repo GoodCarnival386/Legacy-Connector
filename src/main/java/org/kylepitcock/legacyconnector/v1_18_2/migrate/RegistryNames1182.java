@@ -124,11 +124,18 @@ public final class RegistryNames1182 {
     /**
      * {@code entry.getRegistryType()}: the class the entry's registry was declared for ({@code Block} for every block: Forge's
      * {@code ForgeRegistryEntry<Block>}), which mods compare with {@code IForgeRegistry.getRegistrySuperType()} to pick a registry for an entry
-     * (LibX's registration registers only entries whose type equals the event's registry type). The most specific 1.18.2 registry class the object
-     * is an instance of; the object's own class when it belongs to none.
+     * (LibX's registration registers only entries whose type equals the event's registry type). The type argument of the {@code ForgeRegistryEntry<V>}
+     * the class extends, as Forge read it with a {@code TypeToken} (a mod's own registry type: Astral Sorcery 1.16's constellations are
+     * {@code ForgeRegistryEntry<IConstellation>}, and its registration primer files and fills them under that type); else the most specific 1.18.2
+     * registry class the object is an instance of; the object's own class when it belongs to none.
      */
     public static Class<?> getRegistryType(Object entry) {
         return registryTypeOf(entry.getClass());
+    }
+
+    /** {@link #registryTypeOf} for the {@code ForgeRegistryEntry} facade. */
+    public static Class<?> registryTypeOfPublic(Class<?> type) {
+        return REGISTRY_TYPE.get(type);
     }
 
     static Class<?> registryTypeOf(Class<?> type) {
@@ -138,6 +145,9 @@ public final class RegistryNames1182 {
     private static final ClassValue<Class<?>> REGISTRY_TYPE = new ClassValue<>() {
         @Override
         protected Class<?> computeValue(Class<?> type) {
+            Class<?> declared = recordedType(type);
+            if (declared == null) declared = entryTypeArgument(type);
+            if (declared != null) return declared;
             Class<?> best = null;
             for (Class<?> candidate : org.kylepitcock.legacyconnector.v1_18_2.Registry1182.registryTypes()) {
                 if (candidate.isAssignableFrom(type) && (best == null || best.isAssignableFrom(candidate))) best = candidate;
@@ -145,6 +155,68 @@ public final class RegistryNames1182 {
             return best != null ? best : type;
         }
     };
+
+    /**
+     * The registry type the loader recorded on a class that extended Forge's {@code ForgeRegistryEntry<V>} (its synthetic static
+     * {@code mcc$registryType()}, RegistryEntry1182Pass), on the class or a superclass; null when none did.
+     */
+    static Class<?> recordedType(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Method m = c.getDeclaredMethod("mcc$registryType");
+                if (m.isSynthetic() && java.lang.reflect.Modifier.isStatic(m.getModifiers()) && m.getReturnType() == Class.class) {
+                    m.setAccessible(true);
+                    return (Class<?>) m.invoke(null);
+                }
+            } catch (NoSuchMethodException e) {
+                // not on this class: its superclass may have it
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static final String FORGE_ENTRY = "legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryEntry";
+
+    /**
+     * The class {@code V} of the {@code ForgeRegistryEntry<V>} that {@code type} extends, following type variables bound by its subclasses
+     * ({@code class Base<T extends IConstellation> extends ForgeRegistryEntry<T>}, {@code class Major extends Base<IMajorConstellation>}); null when the
+     * class extends none or the argument cannot be read.
+     */
+    static Class<?> entryTypeArgument(Class<?> type) {
+        try {
+            java.util.Map<java.lang.reflect.TypeVariable<?>, java.lang.reflect.Type> bound = new java.util.HashMap<>();
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                java.lang.reflect.Type g = c.getGenericSuperclass();
+                if (!(g instanceof java.lang.reflect.ParameterizedType p) || !(p.getRawType() instanceof Class<?> raw)) continue;
+                java.lang.reflect.Type[] args = p.getActualTypeArguments();
+                if (raw.getName().equals(FORGE_ENTRY)) return rawClass(args.length == 1 ? args[0] : null, bound);
+                java.lang.reflect.TypeVariable<?>[] vars = raw.getTypeParameters();
+                for (int i = 0; i < vars.length && i < args.length; i++) {
+                    java.lang.reflect.Type a = args[i];
+                    bound.put(vars[i], a instanceof java.lang.reflect.TypeVariable<?> v && bound.containsKey(v) ? bound.get(v) : a);
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // a generic signature naming a class this side cannot load: no declared type
+        }
+        return null;
+    }
+
+    private static Class<?> rawClass(java.lang.reflect.Type t, java.util.Map<java.lang.reflect.TypeVariable<?>, java.lang.reflect.Type> bound) {
+        for (int i = 0; i < 8 && t != null; i++) {
+            if (t instanceof Class<?> c) return c;
+            if (t instanceof java.lang.reflect.ParameterizedType p) return p.getRawType() instanceof Class<?> c ? c : null;
+            if (t instanceof java.lang.reflect.TypeVariable<?> v) {
+                java.lang.reflect.Type b = bound.get(v);
+                t = b != null && b != v ? b : (v.getBounds().length > 0 ? v.getBounds()[0] : null);
+            } else {
+                return null;
+            }
+        }
+        return null;
+    }
 
     /** {@code ResourceKey.getRegistryName()}: the name of the registry the key belongs to ({@code registry()} since 1.19). */
     public static ResourceLocation keyRegistryName(ResourceKey<?> key) {
