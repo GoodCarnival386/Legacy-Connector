@@ -179,6 +179,31 @@ class Client1165Round3Test {
     }
 
     @Test
+    void itemPropertyCallsGetASeedAndKnownStateIsABlockChange() {
+        String fn = "net/minecraft/client/renderer/item/ItemPropertyFunction";
+        String desc = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;)F";
+        ClassNode node = modClass("mod/Props");
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "run", "(L" + fn + ";" + desc.substring(1), null, null);
+        for (int i = 0; i < 4; i++) m.instructions.add(new VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, fn, "call", desc, true));
+        m.instructions.add(new InsnNode(Opcodes.FRETURN));
+        m.maxStack = 4;
+        m.maxLocals = 4;
+        node.methods.add(m);
+        String level = "net/minecraft/client/multiplayer/ClientLevel";
+        MethodNode known = forward(level, Opcodes.INVOKEVIRTUAL, level, "setKnownState",
+                "(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V", Opcodes.RETURN);
+        known.name = "known";
+        node.methods.add(known);
+        migrate(node);
+        MethodInsnNode call = calls(m).stream().filter(x -> x.name.equals("call")).findFirst().orElseThrow();
+        assertEquals(desc.replace(";)F", ";I)F"), call.desc);
+        assertTrue(call.itf && call.getOpcode() == Opcodes.INVOKEINTERFACE, "still the interface call");
+        assertTrue(calls(m).stream().anyMatch(x -> x.name.equals("noSeed")), "the seed comes from the helper");
+        assertEquals(MIGRATE + "ClientWorld1165", calls(known).get(0).owner);
+    }
+
+    @Test
     void inventoryClickKeepsItsResultAndRenamedForgeMembersResolve() {
         String gameMode = "net/minecraft/client/multiplayer/MultiPlayerGameMode";
         String desc = "(IIILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;";

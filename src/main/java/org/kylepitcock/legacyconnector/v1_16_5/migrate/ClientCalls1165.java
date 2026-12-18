@@ -97,6 +97,16 @@ public final class ClientCalls1165 {
         return 0xFF000000;
     }
 
+    /** {@code =args} token of 1.16's {@code ItemPropertyFunction.call(stack, level, entity)}: 1.17 added the seed; 0 is what vanilla passes for none. */
+    public static int noSeed() {
+        return 0;
+    }
+
+    /** {@code =args} token: a 1.16 {@code double} parameter that 1.17 made a {@code float} (the ash particle's gravity). */
+    public static float narrow(double value) {
+        return (float) value;
+    }
+
     // ---- ClientLevel, LanguageInfo
 
     /** {@code ClientLevel.onChunkLoaded(x, z)}: 1.17 takes a {@code ChunkPos}. */
