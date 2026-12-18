@@ -93,6 +93,7 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
 
         @SuppressWarnings("unchecked")
         static Holder<PlacedFeature> holder(Object o) {
+            o = FeatureEntry1182.unwrap(o);
             Object v = o instanceof Holder<?> ? o : o instanceof java.util.function.Supplier<?> s ? s.get() : o;
             if (v instanceof Holder<?> h) return (Holder<PlacedFeature>) h;
             if (v instanceof PlacedFeature p) return Holder.direct(p);
@@ -104,7 +105,15 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
 
         @Override
         public Object get(int i) {
-            return list.get(i);
+            // a holder for 1.18.2 code, a supplier of the configured feature for 1.16/1.17 code (FeatureEntry1182)
+            Holder<PlacedFeature> h = list.get(i);
+            return h == null ? null : new FeatureEntry1182(h);
+        }
+
+        @Override
+        public Object remove(int i) {
+            Holder<PlacedFeature> h = list.remove(i);
+            return h == null ? null : new FeatureEntry1182(h);
         }
 
         @Override
@@ -122,10 +131,6 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
             list.add(i, holder(e));
         }
 
-        @Override
-        public Object remove(int i) {
-            return list.remove(i);
-        }
     }
 
     /** Forge's live carver list of a step. */

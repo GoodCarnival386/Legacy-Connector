@@ -68,3 +68,5 @@ net/minecraft/world/level/levelgen/structure/BeardedStructureStart	org/kylepitco
 net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAccess	hand
 # worldgen gaps of 2026-12-17, server run 2: the nether surface builder base mods extend
 net/minecraft/world/level/levelgen/surfacebuilders/NetherCappedSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/NetherCappedSurfaceBuilder1165	hand
+# worldgen round 2 (2026-12-17): a mod carver extending the 1.16 cave carver (ProbabilityFeatureConfiguration codec, 1.16 hooks) gets 1.16's cave carver
+net/minecraft/world/level/levelgen/carver/CaveWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165	hand
