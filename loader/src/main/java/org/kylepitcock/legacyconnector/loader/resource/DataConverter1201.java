@@ -76,7 +76,9 @@ public final class DataConverter1201 {
             "functions", "function");
     /** Ids that were renamed between 1.20.1 and 1.21.1 and appear in data (JSON data is not run through the data fixers). */
     private static final Map<String, String> RENAMED_IDS = Map.of(
-            "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute");
+            "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute",
+            // 1.17 renamed the grass path (block and item); 1.16 data names the old id
+            "minecraft:grass_path", "minecraft:dirt_path");
     /** Attribute ids whose identifiers changed after Forge 1.20.1 / Minecraft 1.20.1. */
     private static final Map<String, String> ATTRIBUTE_IDS = Map.ofEntries(
             Map.entry("forge:step_height_addition", "minecraft:generic.step_height"),
@@ -391,6 +393,7 @@ public final class DataConverter1201 {
         if (model) {
             if (root.isJsonObject()) vanillaTextureRenames(root.getAsJsonObject(), c);
             if (root.isJsonObject()) multiLayerToComposite(root.getAsJsonObject(), c);
+            if (root.isJsonObject()) compositeParts(root.getAsJsonObject(), c);
             generic(root, c, true);
             outs.add(new Out(np, bytes(root)));
         } else if (patchouli) {
@@ -925,6 +928,14 @@ public final class DataConverter1201 {
         c.hit("unknown_blocks");
     }
 
+    /**
+     * Vanilla parent models a 1.13 to 1.19.2 model may name that 1.19.3 split: the door templates became per-hinge ones (the old {@code door_bottom}
+     * is {@code door_bottom_left}'s geometry, {@code _rh} the right hinge), with the same {@code bottom}/{@code top} texture slots; the mod's
+     * blockstate keeps choosing the hinge and rotation as before.
+     */
+    private static final Map<String, String> VANILLA_PARENTS = Map.of("block/door_bottom", "block/door_bottom_left", "block/door_bottom_rh",
+            "block/door_bottom_right", "block/door_top", "block/door_top_left", "block/door_top_rh", "block/door_top_right");
+
     /** Vanilla textures a model may name that 1.20.3 to 1.21.1 renamed (1.21.1 has no texture under the old name); keys are paths without namespace. */
     private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass");
 
@@ -997,6 +1008,20 @@ public final class DataConverter1201 {
         c.hit("model_loader");
     }
 
+    /**
+     * Forge 1.16 to 1.18's {@code forge:composite} model named its sub-models {@code parts}; Forge 1.19 and NeoForge call them {@code children} (the
+     * loader id itself is renamed by the generic pass). A composite with parts and no children gets them as its children.
+     */
+    static void compositeParts(JsonObject model, Ctx c) {
+        if (!(model.get("loader") instanceof JsonPrimitive p) || !p.isString()) return;
+        String loader = p.getAsString();
+        if (!loader.equals("forge:composite") && !loader.equals("neoforge:composite")) return;
+        if (!(model.get("parts") instanceof JsonObject parts) || model.has("children")) return;
+        model.remove("parts");
+        model.add("children", parts);
+        c.hit("model_loader");
+    }
+
     /** Walks any JSON: {@code forge:} type/loader/condition ids, {@code forge:} tags, renamed ids, {@code forge_data}, model parents. */
     private static void generic(JsonElement e, Ctx c, boolean model) {
         if (e.isJsonObject()) {
@@ -1018,6 +1043,9 @@ public final class DataConverter1201 {
                     } else if (k.equals("parent") && model && s.startsWith("forge:")) {
                         r = "neoforge:" + s.substring(6);
                         c.hit("model_loader");
+                    } else if (k.equals("parent") && model && VANILLA_PARENTS.containsKey(s.startsWith("minecraft:") ? s.substring(10) : s)) {
+                        r = "minecraft:" + VANILLA_PARENTS.get(s.startsWith("minecraft:") ? s.substring(10) : s);
+                        c.hit("vanilla_parent");
                     } else if (k.equals("tag") && (s.startsWith("forge:") || s.startsWith("#forge:"))) {
                         r = mapTag(s);
                         c.hit("forge_tags");

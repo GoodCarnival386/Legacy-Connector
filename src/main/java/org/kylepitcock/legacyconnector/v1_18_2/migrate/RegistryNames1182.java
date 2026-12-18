@@ -50,7 +50,45 @@ public final class RegistryNames1182 {
         }
     };
 
+    /**
+     * A public {@code setRegistryName(ResourceLocation)} the entry's class declares itself (a mod's own registry entry type implementing Forge's
+     * {@code IForgeRegistryEntry}, with its own name field), or none: not a bridge, not an interface default, not one of the layer's classes.
+     */
+    private static final ClassValue<Optional<Method>> OWN_SETTER = new ClassValue<>() {
+        @Override
+        protected Optional<Method> computeValue(Class<?> type) {
+            try {
+                for (Method m : type.getMethods()) {
+                    if (!m.getName().equals("setRegistryName") || m.getParameterCount() != 1 || m.getParameterTypes()[0] != ResourceLocation.class) continue;
+                    if (Modifier.isStatic(m.getModifiers()) || m.isSynthetic() || m.isBridge() || m.getDeclaringClass().isInterface()) continue;
+                    String owner = m.getDeclaringClass().getName();
+                    if (owner.startsWith("legacyconnector.") || owner.startsWith("org.kylepitcock.legacyconnector.")) continue;
+                    return Optional.of(m);
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // a class with a method of another dist cannot be looked at here; it is named through the registry then
+            }
+            return Optional.empty();
+        }
+    };
+
     private RegistryNames1182() {}
+
+    /**
+     * Forge 36 to 40's {@code DeferredRegister.register(name, supplier)} named each new entry ({@code entry.setRegistryName(id)}) before registering
+     * it. Entries of the game's types are named by their registry here; a mod's own entry type that keeps its name in a field of its own (and reads that
+     * field, not {@code getRegistryName()}) is named through its own setter, once, as Forge did. A setter that refuses (a name already set) is left alone.
+     */
+    public static void nameDeferredEntry(Object entry, ResourceLocation id) {
+        if (entry == null || id == null) return;
+        Optional<Method> setter = OWN_SETTER.get(entry.getClass());
+        if (setter.isEmpty()) return;
+        try {
+            setter.get().invoke(entry, id);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // Forge refused a second name too ("Attempted to set registry name with existing registry name!"): the first one stays
+        }
+    }
 
     /** {@code entry.delegate} (Forge 40's field of every registry entry): the entry's one delegate. */
     public static RegistryDelegate1182<?> delegate(Object entry) {

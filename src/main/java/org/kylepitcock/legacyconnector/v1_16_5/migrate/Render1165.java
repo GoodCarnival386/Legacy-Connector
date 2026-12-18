@@ -391,9 +391,33 @@ public final class Render1165 {
         return net.minecraft.client.model.BookModel.createBodyLayer().bakeRoot();
     }
 
-    /** The baked entity model layers, for layers 1.17 gave them ({@code new ElytraLayer(parent)}). */
+    /**
+     * The baked entity model layers, for layers 1.17 gave them ({@code new ElytraLayer(parent)}). 1.16 mods build their layers and renderers during
+     * client setup, before the game's first resource reload has filled its set; until then they get a set loaded on the spot from the same layer
+     * definitions (vanilla's and the ones mods registered), so a layer built that early bakes the parts the game's own would.
+     */
     public static net.minecraft.client.model.geom.EntityModelSet entityModels() {
-        return Minecraft.getInstance().getEntityModels();
+        net.minecraft.client.model.geom.EntityModelSet game = Minecraft.getInstance().getEntityModels();
+        if (loaded(game)) return game;
+        net.minecraft.client.model.geom.EntityModelSet early = earlyModels;
+        if (early == null) {
+            early = new net.minecraft.client.model.geom.EntityModelSet();
+            early.onResourceManagerReload(Minecraft.getInstance().getResourceManager());
+            earlyModels = early;
+        }
+        return early;
+    }
+
+    private static volatile net.minecraft.client.model.geom.EntityModelSet earlyModels;
+
+    /** Whether the game's set has its layers (the leash knot: one small cube). */
+    private static boolean loaded(net.minecraft.client.model.geom.EntityModelSet set) {
+        try {
+            set.bakeLayer(net.minecraft.client.model.geom.ModelLayers.LEASH_KNOT);
+            return true;
+        } catch (IllegalArgumentException notYet) {
+            return false;
+        }
     }
 
     /** The held-item renderer, for {@code new ItemInHandLayer(parent)}. */
