@@ -603,4 +603,8 @@ public final class ClientCalls1165 {
         return Minecraft.getInstance().getTextureManager();
     }
 
+    /** 1.16's {@code RenderType.asOptional()}: the type itself, wrapped (1.17 dropped the cached optional). */
+    public static java.util.Optional<net.minecraft.client.renderer.RenderType> renderTypeAsOptional(net.minecraft.client.renderer.RenderType type) {
+        return java.util.Optional.of(type);
+    }
 }
