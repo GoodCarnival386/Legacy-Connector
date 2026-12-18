@@ -347,8 +347,74 @@ public final class Forge1201Transformer {
         return map;
     }
 
-    /** A Forge member rename for {@code owner.name}: the one for this exact descriptor first, then the one for every descriptor. */
+    /**
+     * A Forge member rename for {@code owner.name}: the owner's own row, else (a class of the jar or of another jar of the set extending a Forge class, such as
+     * a mod's own {@code LivingEvent} subclass whose call {@code getEntityLiving()} names the subclass) the row of the nearest Forge supertype that has one.
+     * The table's generator writes a row per Forge subclass; a mod's subclasses are known only here. Declarations go through the same lookup, so a mod's
+     * override of a renamed Forge method is renamed with it.
+     */
     private String forgeMember(String owner, String name, String descriptor) {
+        String r = forgeMemberOf(owner, name, descriptor);
+        if (r != null || (!ownSupers.containsKey(owner) && (peerInfo == null || !peerInfo.containsKey(owner)))) return r;
+        String key = owner + "." + name + (descriptor == null ? "" : descriptor);
+        String cached = inheritedMembers.get(key);
+        if (cached != null) return cached.isEmpty() ? null : cached;
+        r = inheritedForgeMember(owner, name, descriptor, new HashSet<>());
+        inheritedMembers.put(key, r == null ? "" : r);
+        return r;
+    }
+
+    private String inheritedForgeMember(String owner, String name, String descriptor, Set<String> seen) {
+        if (!seen.add(owner) || seen.size() > 64) return null;
+        String[] own = ownSupers.get(owner);
+        if (own != null) {
+            // a class of this jar: its supertypes in the jar's own names, as the rows are keyed
+            for (String sup : own) {
+                String r = forgeMemberOf(sup, name, descriptor);
+                if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+                if (r != null) return r;
+            }
+            return null;
+        }
+        var info = peerInfo == null ? null : peerInfo.get(owner);
+        if (info == null) return null;
+        // a class of another jar of the set: its supertypes are recorded after the Forge renames, so the rows are looked up by their renamed owner
+        List<String> sups = new ArrayList<>();
+        if (info.superName != null) sups.add(info.superName);
+        sups.addAll(info.interfaces);
+        for (String sup : sups) {
+            String r = forgeMembersByRenamedOwner().get(sup + "." + name + (descriptor == null ? "" : descriptor));
+            if (r == null) r = forgeMembersByRenamedOwner().get(sup + "." + name);
+            if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    /** The jar's own classes (names after the MCP rename of a 1.16.5 jar) to their super class and interfaces, in the jar's own names. */
+    private Map<String, String[]> ownSupers = Map.of();
+    /** The other jars' classes of the set (names after the Forge renames), for {@link #inheritedForgeMember}. */
+    private Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peerInfo;
+    private final Map<String, String> inheritedMembers = new HashMap<>();
+    private Map<String, String> byRenamedOwner;
+
+    /** {@link #forgeMembers} keyed by the owner's name after the Forge renames (how another jar's classes name their supertypes). */
+    private Map<String, String> forgeMembersByRenamedOwner() {
+        if (byRenamedOwner != null) return byRenamedOwner;
+        Map<String, String> out = new HashMap<>();
+        for (Map.Entry<String, String> e : forgeMembers(source).entrySet()) {
+            int dot = e.getKey().indexOf('.');
+            String owner = e.getKey().substring(0, dot);
+            String renamed = mapClass(owner);
+            out.putIfAbsent(renamed + e.getKey().substring(dot), e.getValue());
+            String mc = tables().classes.get(renamed);
+            if (mc != null) out.putIfAbsent(mc + e.getKey().substring(dot), e.getValue());
+        }
+        return byRenamedOwner = out;
+    }
+
+    /** A Forge member rename for {@code owner.name} by the owner's own rows: the one for this exact descriptor first, then the one for every descriptor. */
+    private String forgeMemberOf(String owner, String name, String descriptor) {
         Map<String, String> members = forgeMembers(source);
         String r = descriptor != null ? members.get(owner + "." + name + descriptor) : null;
         if (r == null) r = members.get(owner + "." + name);
@@ -356,7 +422,7 @@ public final class Forge1201Transformer {
         // an older Forge's class (1.18.2 event.world.BlockEvent): the rows of the later stages name its Forge 1.20.1 class (event.level.BlockEvent)
         String renamed = olderForgeClass(owner);
         if (renamed.equals(owner)) return null;
-        return forgeMember(renamed, name, descriptor);
+        return forgeMemberOf(renamed, name, descriptor);
     }
 
     /** {@code experimental.forge1201.softlink} (default on; the loader sets the system property from the config). */
@@ -988,6 +1054,24 @@ public final class Forge1201Transformer {
             result.notes.add("Minecraft 1.16.5: MCP and SRG names renamed to Mojang's 1.16.5 names in " + renamed + " files");
         }
         ownClasses = new HashSet<>(classes.keySet());
+        Map<String, String[]> supers = new HashMap<>();
+        for (Map.Entry<String, byte[]> c : classes.entrySet()) {
+            try {
+                org.objectweb.asm.ClassReader cr = new org.objectweb.asm.ClassReader(c.getValue());
+                String sup = cr.getSuperName();
+                String[] ifs = cr.getInterfaces();
+                String[] all = new String[ifs.length + (sup == null ? 0 : 1)];
+                int i = 0;
+                if (sup != null) all[i++] = sup;
+                for (String f : ifs) all[i++] = f;
+                supers.put(c.getKey(), all);
+            } catch (RuntimeException ignored) {
+                // an unreadable class is reported where it is read for translation
+            }
+        }
+        ownSupers = supers;
+        peerInfo = peers;
+        inheritedMembers.clear();
         usedAsInterface.clear();
         kindChanged.clear();
         for (byte[] b : classes.values()) {

@@ -150,6 +150,7 @@
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",
     "TranslatableArgumentsMixin",
+    "ServerDataPacks1165Mixin",
     "TranslatablePrintfMixin",
     "MappedRegistryLazyViewMixin",
     "MappedRegistryNullTagMixin",
