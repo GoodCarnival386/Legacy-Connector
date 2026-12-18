@@ -1842,7 +1842,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Whether any mod added a world listener (until then joining entities are not reported). */
     public static volatile boolean mcc$anyListener;
 
-    /** One tick of the entity now (vanilla: updateEntityWithOptionalForce(entity, true)); see {@link org.kylepitcock.legacyconnector.core.EntityUpdates}. */
+    /** The legacy entity update (vanilla: updateEntityWithOptionalForce(entity, true)); see {@link org.kylepitcock.legacyconnector.core.EntityUpdates}. */
     public void updateEntity(Entity entity) {
         updateEntityWithOptionalForce(entity, true);
     }

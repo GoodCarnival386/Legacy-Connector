@@ -124,6 +124,50 @@ Server boots (dedicated server self test, not a game client):
   its parts without EnderCore, an add-on without Farmer's Delight). The remaining errors are the placement self test's fake-player uses
   (a chiseled block item without its data, a staff without NBT) and an add-on's network removal message.
 
+### Rescan after the merge into integration/all-lanes (3116a5a2b, 2026-12-17)
+
+Same scan over 189 jars (the 188 plus EnderCore 1.12.2-0.5.78 from Modrinth; Farmer's Delight Legacy is not on Modrinth and was not added):
+
+| | Fourth round (188 jars) | After the merge (189 jars) |
+|---|---:|---:|
+| link | 166 | 169 (Ender IO's two jars and EnderCore itself) |
+| obsolete engine mods | 9 | 9 |
+| unresolved (other library version in the set) | 4 | 4 |
+| missing dependency | 3 | 1 (the Farmer's Delight add-on) |
+| call-to-stub members | 47 | 47 |
+| call-to-constant-stub | 40 | 39 |
+| field-read-never-updated | 28 | 27 |
+| field-write-never-read | 43 | 40 |
+| override-never-called | 159 | 162 (EnderCore's and Ender IO's overrides join) |
+| override-shim-only | 95 | 95 |
+
+Every member fixed on this branch is gone from the gap kinds; the three reflection targets made virtual fields now show as
+`reflection-phantom-field` (routed to their accessors). The merged audit has two new kinds: `vfield-write-dropped` (20 members whose setter
+does nothing; most used: `Entity.collided` 5 jars, `GameSettings.guiScale` 4, `Minecraft.inGameHasFocus` 4,
+`EntityXPOrb.delayBeforeCanPickup` 3, `EntityPlayerMP.invulnerableDimensionChange` 2) and `vfield-read-constant` (`maxHurtResistantTime`
+answers 20 for 7 jars, `delayBeforeCanPickup` 0). These are the next candidates.
+
+Upstream's versions kept at the merge, against this branch's:
+- `World.updateEntity` / `updateEntityWithOptionalForce` (core `EntityUpdates`): an entity of the level gets a second tick through the
+  level's own `tickNonPassenger` (1.12 did tick it again; this branch skipped it). Passengers are skipped (1.12 ran `updateRidden`), a legacy
+  entity without a modern entity is not ticked (this branch ran its `onUpdate`), and without `force` only the entity's own chunk must be
+  loaded (this branch asked for 32 blocks around, as 1.12). Client levels are ticked on the render thread too. A mod would notice: an extra
+  tick for a level entity (as on 1.12), and a ridden preview entity not moving.
+- `World.checkLight` / `checkLightFor`: also run on a generation region's light engine and also tell clients to recheck the position two
+  ticks later (`LightRecheck`), so a lamp whose emission changed without a state change updates on the client; this branch only checked
+  the live level, server-side. Upstream is the better version.
+- `setSkylightSubtracted` (core `SkyDarken`, a VarHandle), `resetUpdateEntityTick` and the flying-kick fields: same behaviour as this
+  branch.
+
+Client check (Windows dev client, `SCENARIO=control tools/dev/quick-shots.sh`, muted, no performance mods; bundle from `make_batch_1201.py`:
+KleeSlabs, Guide-API, Electroblob's Wizardry 4.2.11, Earthworks, CTM): the mods load (307 Earthworks blocks, 18 Wizardry blocks, 62 Wizardry
+entities); twelve Earthworks blocks placed with `/setblock` render with their textures, a summoned Wizardry ice giant renders and answers
+`isAttackable` true, `ignoreExplosion` false, `isAffectedByPotions` true through the new forwards; a survival fall onto an Earthworks block and a
+sprint across them log no error. The plain `full` screenshot scenario only walks 1.7.10 content (`ItemBridge.modItems`), so it takes no 1.12.2
+block shots; use the control scenario for 1.12.2. Not exercised in the client: the link confirmation screen, toasts and the other client fields
+read by reflection, beacon colours, landing particles of a mod that overrides `addLandingEffects`. The only error in the run is Earthworks'
+own malformed `block_mud.json` model.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla

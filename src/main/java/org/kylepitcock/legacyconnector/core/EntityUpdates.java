@@ -1,40 +1,53 @@
 package org.kylepitcock.legacyconnector.core;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 /**
- * Legacy {@code World.updateEntity} / {@code updateEntityWithOptionalForce}: one tick of the entity, now, as the legacy world ran it.
- * Mods call it to tick an entity the world does not (a preview or menu entity that was never added, an entity they hold apart) and to give
- * an entity of the world an extra tick. An entity of the level gets the level's own tick of a non-passenger (passengers tick with their
- * vehicle); one that is in no level gets the same steps directly. Only on its level's own thread: elsewhere it does nothing.
+ * Legacy {@code World.updateEntity} / {@code updateEntityWithOptionalForce}, as 1.7.10 and 1.12.2 ran it:
+ * <ul>
+ * <li>With {@code force}, a non-player needs the area 32 blocks around it loaded (only its own chunk when that chunk is force-loaded);
+ * otherwise nothing happens.</li>
+ * <li>The old position and rotation are kept (what renderers interpolate from).</li>
+ * <li>Only with {@code force} and only for an entity in its level (the legacy {@code addedToChunk}): one tick ({@code updateRidden} for a
+ * passenger, {@code onUpdate} otherwise), then each passenger still riding it gets the same update in turn.</li>
+ * </ul>
+ * An entity that no level holds (a preview or menu entity that was never spawned) only has its old position kept, as in the legacy game:
+ * mods that animate such an entity call its own update method. Only on its level's own thread: elsewhere it does nothing.
  */
 public final class EntityUpdates {
     private EntityUpdates() {
     }
 
-    /** {@code force} false: only when the entity's chunk is loaded, as the legacy world asked for the area around it. */
     public static void tick(Entity entity, boolean force) {
-        if (entity == null || entity.isRemoved() || entity.isPassenger()) return;
+        if (entity == null || entity.isRemoved()) return;
         Level level = entity.level();
         if (level == null || !onOwnThread(level)) return;
-        if (!force && !level.hasChunkAt(entity.blockPosition())) return;
-        boolean inLevel = level.getEntity(entity.getId()) == entity;
-        if (inLevel && level instanceof ServerLevel server) {
-            server.guardEntityTick(server::tickNonPassenger, entity);
-        } else if (inLevel && level.isClientSide()) {
-            Client.tickInLevel(level, entity);
-        } else if (!inLevel) {
-            level.guardEntityTick(EntityUpdates::tickDetached, entity);
+        if (force && !(entity instanceof Player) && !areaLoaded(level, entity)) return;
+        entity.setOldPosAndRot();
+        if (!force || level.getEntity(entity.getId()) != entity) return;
+        level.guardEntityTick(EntityUpdates::tickOnce, entity);
+        for (Entity passenger : java.util.List.copyOf(entity.getPassengers())) {
+            if (!passenger.isRemoved() && passenger.getVehicle() == entity) tick(passenger, true);
+            else passenger.stopRiding();
         }
     }
 
-    /** The steps of the level's tick of a non-passenger, for an entity that no level holds. */
-    private static void tickDetached(Entity entity) {
-        entity.setOldPosAndRot();
+    /** One tick of the entity alone (as the level ticks one): its passengers get theirs from {@link #tick}, one by one. */
+    private static void tickOnce(Entity entity) {
         entity.tickCount++;
-        entity.tick();
+        if (entity.isPassenger()) entity.rideTick();
+        else entity.tick();
+    }
+
+    private static boolean areaLoaded(Level level, Entity entity) {
+        int x = Mth.floor(entity.getX()), z = Mth.floor(entity.getZ());
+        int r = level instanceof ServerLevel server && server.getForcedChunks().contains(ChunkPos.asLong(x >> 4, z >> 4)) ? 0 : 32;
+        return level.hasChunksAt(x - r, z - r, x + r, z + r);
     }
 
     private static boolean onOwnThread(Level level) {
@@ -46,10 +59,6 @@ public final class EntityUpdates {
     private static final class Client {
         static boolean onRenderThread() {
             return net.minecraft.client.Minecraft.getInstance().isSameThread();
-        }
-
-        static void tickInLevel(Level level, Entity entity) {
-            if (level instanceof net.minecraft.client.multiplayer.ClientLevel client) client.guardEntityTick(client::tickNonPassenger, entity);
         }
     }
 }

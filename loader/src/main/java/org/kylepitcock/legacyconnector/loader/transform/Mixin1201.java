@@ -285,6 +285,16 @@ final class Mixin1201 {
             st.droppedClasses.add(node.name);
             return 0;
         }
+        // a class mixin extends its target's super class (to call its methods); a target that 1.21.1 reshaped (Forge's DifferenceIngredient, an
+        // Ingredient subclass, is a NeoForge ICustomIngredient record) no longer has that super class, and Mixin refuses the whole mixin. Its members
+        // were written against the old parent, so the mixin goes as a counted loss (re-parenting it could merge them over the target's own methods)
+        String lostParent = lostSuperClass(node, targets, h);
+        if (lostParent != null) {
+            st.dropped.add(node.name + " (its super class " + node.superName + " is not a super class of " + lostParent + " in 1.21.1)");
+            st.droppedClasses.add(node.name);
+            stripMixinMarker(node);
+            return 0;
+        }
         // a mixin whose targets are all gone from 1.21.1 cannot apply
         if (!targets.isEmpty()) {
             boolean anyPresent = false;
@@ -1856,6 +1866,53 @@ final class Mixin1201 {
         }
     }
 
+    /**
+     * Whether a library class the index does not hold (netty, Guava, ...) or one above it declares the method, by reflection without initializing it;
+     * null when the loader cannot see the class (then nothing is claimed).
+     */
+    static Boolean libraryHasMethod(String owner, String key) {
+        int paren = key.indexOf('(');
+        if (paren <= 0) return null;
+        List<String> descs = libraryMethodsNamed(owner, key.substring(0, paren));
+        return descs == null ? null : descs.contains(key.substring(paren));
+    }
+
+    /**
+     * The descriptors of the methods called {@code name} on a library class the index does not hold or on any class above it, by reflection without
+     * initializing anything; null when the loader cannot see the class.
+     */
+    static List<String> libraryMethodsNamed(String owner, String name) {
+        Class<?> k = null;
+        for (ClassLoader loader : new ClassLoader[] {Mixin1201.class.getClassLoader(), Thread.currentThread().getContextClassLoader()}) {
+            if (loader == null) continue;
+            try {
+                k = Class.forName(owner.replace('/', '.'), false, loader);
+                break;
+            } catch (ClassNotFoundException | LinkageError e) {
+                // try the next loader
+            }
+        }
+        if (k == null) return null;
+        try {
+            List<String> out = new java.util.ArrayList<>();
+            java.util.ArrayDeque<Class<?>> todo = new java.util.ArrayDeque<>(java.util.List.of(k));
+            java.util.Set<Class<?>> seen = new java.util.HashSet<>();
+            while (!todo.isEmpty()) {
+                Class<?> c = todo.pop();
+                if (!seen.add(c)) continue;
+                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                    String d = Type.getMethodDescriptor(m);
+                    if (m.getName().equals(name) && !out.contains(d)) out.add(d);
+                }
+                if (c.getSuperclass() != null) todo.push(c.getSuperclass());
+                for (Class<?> i : c.getInterfaces()) todo.push(i);
+            }
+            return out;
+        } catch (LinkageError | SecurityException e) {
+            return null;
+        }
+    }
+
     /** True/false when the class chain is known, null when it leaves into classes the index does not know (then nothing is claimed). */
     private static Boolean hasMember(String owner, String key, boolean method, Mc1201Hierarchy h, java.util.Set<String> seen) {
         // Record declares nothing else: without it every member a record lacks (MapDecoration.getType) was "unknown" and the shadow stayed
@@ -1866,6 +1923,8 @@ final class Mixin1201 {
         if (mm == null) {
             // a JDK interface above the target (MobEffectInstance implements Comparable): its methods are known by reflection, so the answer stays definite
             if (method && owner.startsWith("java/")) return jdkHasMethod(owner, key);
+            // a library class above the target (FriendlyByteBuf extends netty's ByteBuf): known by reflection when the loader sees the library
+            if (method) return libraryHasMethod(owner, key);
             return null;
         }
         if ((method ? mm.methods() : mm.fields()).contains(key)) return true;
@@ -1978,6 +2037,36 @@ final class Mixin1201 {
                 String rest = method.substring(p.length());
                 return inflect(rest);
             }
+        }
+        return null;
+    }
+
+    /**
+     * The first target of a class mixin whose 1.21.1 super class chain is fully known and does not contain the mixin's super class, or null (every
+     * target keeps it, the mixin extends Object, or a chain leaves the classes the hierarchy knows, so nothing is proven).
+     */
+    static String lostSuperClass(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.superName == null || node.superName.equals("java/lang/Object") || targets.isEmpty()) return null;
+        for (String target : targets) {
+            if (!h.isMinecraft(target)) return null;
+        }
+        for (String target : targets) {
+            Boolean keeps = superClassChainHas(target, node.superName, h);
+            if (keeps == null || keeps) return null;
+        }
+        return targets.get(0);
+    }
+
+    /** Whether {@code wanted} is on the super class chain of {@code type} (true/false when the chain is known to its end, null when it leaves the index). */
+    private static Boolean superClassChainHas(String type, String wanted, Mc1201Hierarchy h) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String c = type; c != null && seen.add(c); ) {
+            if (c.equals(wanted)) return true;
+            if (c.equals("java/lang/Object") || c.equals("java/lang/Record") || c.equals("java/lang/Enum")) return false;
+            if (!h.isMinecraft(c)) return null;
+            List<String> supers = h.supers(c);
+            if (supers.isEmpty()) return null;
+            c = supers.get(0);
         }
         return null;
     }

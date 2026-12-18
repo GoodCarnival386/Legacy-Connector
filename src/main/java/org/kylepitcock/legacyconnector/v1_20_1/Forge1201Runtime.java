@@ -119,6 +119,9 @@ public final class Forge1201Runtime {
         // loot tables are parsed before the server exists: the handlers of legacy mods read enchantments through the registries of this reload
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.LootTableLoadEvent e) ->
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistries()));
+        // enchantments legacy code looked up while mods loaded: the ids this world lacks are reported as losses
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) ->
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.reportUnresolved());
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPre);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onLevelTickPre);

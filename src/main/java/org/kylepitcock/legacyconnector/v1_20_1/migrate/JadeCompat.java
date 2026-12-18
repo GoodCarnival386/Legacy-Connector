@@ -313,11 +313,12 @@ public final class JadeCompat {
 
     /**
      * Jade 15's {@code IServerExtensionProvider.getGroups(accessor)} for a plugin written against Jade 11: its own {@code getGroups(player, level, target,
-     * showDetails)}, with the accessor remembered for the plugin's calls of Jade's default providers.
+     * showDetails)}, with the accessor remembered for the plugin's calls of Jade's default providers. The accessor comes as Object: the {@code self:}
+     * bridge passes types of the library itself that way.
      */
     @SuppressWarnings("rawtypes")
-    public static List serverGroups(Object self, Object asked) {
-        Accessor<?> accessor = (Accessor<?>) asked;   // the bridge passes library types as Object (Mc1201Migration)
+    public static List serverGroups(Object self, Object accessorObject) {
+        Accessor<?> accessor = (Accessor<?>) accessorObject;
         Accessor<?> before = SERVER_ACCESSOR.get();
         SERVER_ACCESSOR.set(accessor);
         try {

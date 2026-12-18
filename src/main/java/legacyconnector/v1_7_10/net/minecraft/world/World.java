@@ -3174,7 +3174,7 @@ public class World implements IBlockAccess {
         return level.addFreshEntity(bolt);
     }
 
-    /** One tick of the entity now; see {@link org.kylepitcock.legacyconnector.core.EntityUpdates}. */
+    /** The legacy entity update; see {@link org.kylepitcock.legacyconnector.core.EntityUpdates}. */
     public void updateEntityWithOptionalForce(Entity entity, boolean force) {
         if (entity != null) org.kylepitcock.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, force);
     }
