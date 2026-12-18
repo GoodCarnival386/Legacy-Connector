@@ -640,6 +640,7 @@ net/minecraft/world/entity/ai/attributes/AttributeInstance	<init>	(Lnet/minecraf
 net/minecraft/world/scores/Scoreboard	getOrCreatePlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyScore;	MiddleCompat	playerScore
 net/minecraft/world/scores/Scoreboard	hasPlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)Z	MiddleCompat	hasPlayerScore
 net/minecraft/world/scores/Scoreboard	getPlayerScores	(Ljava/lang/String;)Ljava/util/Map;	MiddleCompat	playerScores
+net/minecraft/world/scores/Scoreboard	getPlayerScores	(Lnet/minecraft/world/scores/Objective;)Ljava/util/Collection;	MiddleCompat	sortedScores
 net/minecraft/world/level/storage/loot/LootContext$Builder	create	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootContext;	=args	MiddleCompat.optionalId@0	(Ljava/util/Optional;)Lnet/minecraft/world/level/storage/loot/LootContext;
 net/minecraft/world/level/storage/loot/LootContext	getLootingModifier	()I	MiddleCompat	getLootingModifier
 net/minecraft/util/KeyDispatchDataCodec	of	(Lcom/mojang/serialization/Codec;)Lnet/minecraft/util/KeyDispatchDataCodec;	MiddleCompat	keyDispatchOf	(Lcom/mojang/serialization/Codec;)Lnet/minecraft/util/KeyDispatchDataCodec;
@@ -1171,6 +1172,11 @@ net/neoforged/neoforge/common/extensions/IMenuTypeExtension	create	(ILnet/minecr
 net/minecraft/server/level/ChunkHolder	getOrScheduleFuture	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;Lnet/minecraft/server/level/ChunkMap;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkScheduleFuture	-
 net/minecraft/server/level/ChunkHolder	getFutureIfPresent	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkFutureIfPresent	-
 net/minecraft/server/level/ChunkHolder	getChunkToSave	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkToSave	-
+# ATM8 client gaps: 1.20.1 read these futures as Either<LevelChunk, ChunkLoadingFailure>; 1.21.1 holds ChunkResult (Round11Compat.asEither)
+net/minecraft/server/level/ChunkHolder	getFullChunkFuture	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	fullChunkFuture	-
+net/minecraft/server/level/ChunkHolder	getTickingChunkFuture	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	tickingChunkFuture	-
+net/minecraft/server/level/ChunkHolder	getEntityTickingChunkFuture	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	entityTickingChunkFuture	-
+net/minecraft/server/level/ServerChunkCache	getChunkFuture	(IILnet/minecraft/world/level/chunk/status/ChunkStatus;Z)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkCacheFuture	-
 net/minecraft/client/renderer/blockentity/BeaconRenderer	renderBeaconBeam	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/resources/ResourceLocation;FFJII[FFF)V	Round11ClientCompat	beaconBeam	-
 net/minecraft/advancements/critereon/StatePropertiesPredicate$Builder	build	()Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;	Round11Compat	statePropertiesBuild	-
 net/minecraft/advancements/critereon/BlockPredicate$Builder	setProperties	(Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)Lnet/minecraft/advancements/critereon/BlockPredicate$Builder;	Round11Compat	blockPredicateProperties	-
@@ -1286,6 +1292,8 @@ net/minecraft/client/particle/ParticleEngine	render	(Lcom/mojang/blaze3d/vertex/
 # BufferUploader.drawWithShader/draw of a mesh the 1.20.1 builder's end() answered: 1.21.1's build() answers null for a builder that got no vertex (the 1.20.1 RenderedBuffer was empty and drawing it did nothing)
 com/mojang/blaze3d/vertex/BufferUploader	drawWithShader	(Lcom/mojang/blaze3d/vertex/MeshData;)V	MixinTargetCompat	uploadShader
 com/mojang/blaze3d/vertex/BufferUploader	draw	(Lcom/mojang/blaze3d/vertex/MeshData;)V	MixinTargetCompat	upload
+# RenderedBuffer.indexBuffer(): an empty buffer for a mesh on the shared sequential index (1.21.1's MeshData answers null)
+com/mojang/blaze3d/vertex/MeshData	indexBuffer	()Ljava/nio/ByteBuffer;	MixinTargetCompat	meshIndexBuffer	-
 # --- round 15 client: gui/blaze3d members that changed shape (helpers in Round15ClientCompat)
 net/minecraft/client/gui/Gui$HeartType	getX	(ZZ)I	Round15ClientCompat	heartTypeX	-
 net/minecraft/client/renderer/MultiBufferSource$BufferSource	$get$fixedBuffers	()Ljava/util/Map;	Round15ClientCompat	bufferSourceFixed	-
@@ -1545,6 +1553,7 @@ net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world
 net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world/level/Level;DDD)V	=args	0,1,2,3,Round19Compat.spectralArrowStack@0,MiddleCompat.noWeapon@0	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/advancements/critereon/KilledTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newKilledTrigger
 net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newItemUsedOnLocationTrigger
+net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/LocationPredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;)V	Round19Compat	newItemUsedOnBlockInstance
 # ATM 9 deep dive: AbstractWidget.renderTexture is gone in 1.21.1 (Forge sliders and mod widgets call it)
 net/minecraft/client/gui/components/AbstractWidget	renderTexture	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;IIIIIIIII)V	Round7ClientCompat	widgetRenderTexture
 net/minecraft/world/item/alchemy/PotionBrewing	<init>	()V	LegacyBrewing	newBrewing	-
@@ -1999,10 +2008,8 @@ net/minecraft/advancements/Advancement$Builder	getCriteria	()Ljava/util/Map;	Adv
 net/minecraft/world/entity/npc/VillagerTrades$ItemListing	getOffer	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/item/trading/MerchantOffer;	LegacyTradeOffers	getOffer	-
 # 1.20.1 conditions wrote their own JSON; 1.21.1 writes them through the trigger's codec (a mod's resource generator writing advancements)
 net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySerializationContext;)Lcom/google/gson/JsonObject;	CritCompat	conditionsToJson	-
-# getClass() of legacy code: a plain Ingredient carrying a custom ingredient answers the custom part's class, as the Forge subclass it was did
-# (code told vanilla ingredients apart with getClass() == Ingredient.class); every other object answers its own class (IngredientClasses1201)
-java/lang/Object	getClass	()Ljava/lang/Class;	IngredientClasses1201	classOf	(Ljava/lang/Object;)Ljava/lang/Class;
-net/minecraft/world/item/crafting/Ingredient	getClass	()Ljava/lang/Class;	IngredientClasses1201	classOf	(Ljava/lang/Object;)Ljava/lang/Class;
+# getClass() == Ingredient.class (code telling a vanilla ingredient apart) is redirected by the loader pass IngredientClassCompare1201 only: every
+# other getClass() keeps the object's own class, so it agrees with a cast to that class
 # writes of the title panorama and the menu background tile (constants mods' access transformers made writable): MenuBackgrounds1201, drawn by its mixins
 net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
 net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
@@ -2035,6 +2042,8 @@ java/util/jar/JarFile	<init>	(Ljava/io/File;ZILjava/lang/Runtime$Version;)V	org/
 # Mojang names the game runs with: the name is the answer; Apotheosis 1.16.5's Gson field naming)
 net/neoforged/neoforge/coremod/api/ASMAPI	mapField	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapField	(Ljava/lang/String;)Ljava/lang/String;
 net/neoforged/neoforge/coremod/api/ASMAPI	mapMethod	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapMethod	(Ljava/lang/String;)Ljava/lang/String;
+# loot function types registered by name with a legacy JSON serializer, as conditions above (Astral Sorcery 1.16's loot functions)
+net/minecraft/world/level/storage/loot/functions/LootItemFunctions	register	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	LootCompat	registerFunction	-
 # --- END wide rows round 5
 net/neoforged/neoforge/client/model/generators/CustomLoaderBuilder	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/neoforged/neoforge/client/model/generators/ModelBuilder;Lnet/neoforged/neoforge/common/data/ExistingFileHelper;)V	=args	0,1,2,false	(Lnet/minecraft/resources/ResourceLocation;Lnet/neoforged/neoforge/client/model/generators/ModelBuilder;Lnet/neoforged/neoforge/common/data/ExistingFileHelper;Z)V
 net/minecraft/client/gui/components/AbstractWidget	updateTooltip	()V	Members1201ClientCompat	updateTooltip

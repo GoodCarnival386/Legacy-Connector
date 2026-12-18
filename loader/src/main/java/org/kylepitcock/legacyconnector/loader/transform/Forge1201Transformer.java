@@ -347,8 +347,74 @@ public final class Forge1201Transformer {
         return map;
     }
 
-    /** A Forge member rename for {@code owner.name}: the one for this exact descriptor first, then the one for every descriptor. */
+    /**
+     * A Forge member rename for {@code owner.name}: the owner's own row, else (a class of the jar or of another jar of the set extending a Forge class, such as
+     * a mod's own {@code LivingEvent} subclass whose call {@code getEntityLiving()} names the subclass) the row of the nearest Forge supertype that has one.
+     * The table's generator writes a row per Forge subclass; a mod's subclasses are known only here. Declarations go through the same lookup, so a mod's
+     * override of a renamed Forge method is renamed with it.
+     */
     private String forgeMember(String owner, String name, String descriptor) {
+        String r = forgeMemberOf(owner, name, descriptor);
+        if (r != null || (!ownSupers.containsKey(owner) && (peerInfo == null || !peerInfo.containsKey(owner)))) return r;
+        String key = owner + "." + name + (descriptor == null ? "" : descriptor);
+        String cached = inheritedMembers.get(key);
+        if (cached != null) return cached.isEmpty() ? null : cached;
+        r = inheritedForgeMember(owner, name, descriptor, new HashSet<>());
+        inheritedMembers.put(key, r == null ? "" : r);
+        return r;
+    }
+
+    private String inheritedForgeMember(String owner, String name, String descriptor, Set<String> seen) {
+        if (!seen.add(owner) || seen.size() > 64) return null;
+        String[] own = ownSupers.get(owner);
+        if (own != null) {
+            // a class of this jar: its supertypes in the jar's own names, as the rows are keyed
+            for (String sup : own) {
+                String r = forgeMemberOf(sup, name, descriptor);
+                if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+                if (r != null) return r;
+            }
+            return null;
+        }
+        var info = peerInfo == null ? null : peerInfo.get(owner);
+        if (info == null) return null;
+        // a class of another jar of the set: its supertypes are recorded after the Forge renames, so the rows are looked up by their renamed owner
+        List<String> sups = new ArrayList<>();
+        if (info.superName != null) sups.add(info.superName);
+        sups.addAll(info.interfaces);
+        for (String sup : sups) {
+            String r = forgeMembersByRenamedOwner().get(sup + "." + name + (descriptor == null ? "" : descriptor));
+            if (r == null) r = forgeMembersByRenamedOwner().get(sup + "." + name);
+            if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    /** The jar's own classes (names after the MCP rename of a 1.16.5 jar) to their super class and interfaces, in the jar's own names. */
+    private Map<String, String[]> ownSupers = Map.of();
+    /** The other jars' classes of the set (names after the Forge renames), for {@link #inheritedForgeMember}. */
+    private Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peerInfo;
+    private final Map<String, String> inheritedMembers = new HashMap<>();
+    private Map<String, String> byRenamedOwner;
+
+    /** {@link #forgeMembers} keyed by the owner's name after the Forge renames (how another jar's classes name their supertypes). */
+    private Map<String, String> forgeMembersByRenamedOwner() {
+        if (byRenamedOwner != null) return byRenamedOwner;
+        Map<String, String> out = new HashMap<>();
+        for (Map.Entry<String, String> e : forgeMembers(source).entrySet()) {
+            int dot = e.getKey().indexOf('.');
+            String owner = e.getKey().substring(0, dot);
+            String renamed = mapClass(owner);
+            out.putIfAbsent(renamed + e.getKey().substring(dot), e.getValue());
+            String mc = tables().classes.get(renamed);
+            if (mc != null) out.putIfAbsent(mc + e.getKey().substring(dot), e.getValue());
+        }
+        return byRenamedOwner = out;
+    }
+
+    /** A Forge member rename for {@code owner.name} by the owner's own rows: the one for this exact descriptor first, then the one for every descriptor. */
+    private String forgeMemberOf(String owner, String name, String descriptor) {
         Map<String, String> members = forgeMembers(source);
         String r = descriptor != null ? members.get(owner + "." + name + descriptor) : null;
         if (r == null) r = members.get(owner + "." + name);
@@ -356,7 +422,7 @@ public final class Forge1201Transformer {
         // an older Forge's class (1.18.2 event.world.BlockEvent): the rows of the later stages name its Forge 1.20.1 class (event.level.BlockEvent)
         String renamed = olderForgeClass(owner);
         if (renamed.equals(owner)) return null;
-        return forgeMember(renamed, name, descriptor);
+        return forgeMemberOf(renamed, name, descriptor);
     }
 
     /** {@code experimental.forge1201.softlink} (default on; the loader sets the system property from the config). */
@@ -988,6 +1054,24 @@ public final class Forge1201Transformer {
             result.notes.add("Minecraft 1.16.5: MCP and SRG names renamed to Mojang's 1.16.5 names in " + renamed + " files");
         }
         ownClasses = new HashSet<>(classes.keySet());
+        Map<String, String[]> supers = new HashMap<>();
+        for (Map.Entry<String, byte[]> c : classes.entrySet()) {
+            try {
+                org.objectweb.asm.ClassReader cr = new org.objectweb.asm.ClassReader(c.getValue());
+                String sup = cr.getSuperName();
+                String[] ifs = cr.getInterfaces();
+                String[] all = new String[ifs.length + (sup == null ? 0 : 1)];
+                int i = 0;
+                if (sup != null) all[i++] = sup;
+                for (String f : ifs) all[i++] = f;
+                supers.put(c.getKey(), all);
+            } catch (RuntimeException ignored) {
+                // an unreadable class is reported where it is read for translation
+            }
+        }
+        ownSupers = supers;
+        peerInfo = peers;
+        inheritedMembers.clear();
         usedAsInterface.clear();
         kindChanged.clear();
         for (byte[] b : classes.values()) {
@@ -1023,22 +1107,36 @@ public final class Forge1201Transformer {
             }
             ClassNode node = new ClassNode();
             boolean registryEntry;
+            String entryType = null;
             try {
                 ClassReader reader = new ClassReader(e.getValue());
                 // the superclass before the rename: Forge 40's ForgeRegistryEntry becomes Object (RegistryEntry1182Pass)
                 registryEntry = RegistryEntry1182Pass.ENTRY.equals(reader.getSuperName());
+                if (registryEntry) {
+                    // and its type argument, which the rename drops with it (Forge's getRegistryType: ForgeRegistryEntry<IConstellation>)
+                    String[] sig = new String[1];
+                    reader.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        @Override
+                        public void visit(int v, int a, String n, String signature, String s, String[] i) {
+                            sig[0] = signature;
+                        }
+                    }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                    String arg = RegistryEntry1182Pass.entryTypeArgument(sig[0]);
+                    if (arg != null) entryType = mapper.map(arg);
+                }
                 reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new ClassRemapper(node, mapper))), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
             }
-            if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node);
+            if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node, entryType);
             hierarchy.add(node);
             nodes.add(node);
         }
         // a class whose super class is in another jar of the set: the hierarchy (peers) says whether that one is a world generation class
         Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
-                name -> hierarchy.minecraftAncestors(name).stream().anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")));
+                name -> hierarchy.minecraftAncestors(name).stream().anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")),
+                hierarchy::plainPeerFamily);
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
         // every method taken away is named: one judged data generation code by mistake (a guide book's advancement sync message) is a loss the report must show
         for (var e : datagen.lost.entrySet()) {
@@ -1203,6 +1301,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += FrameNames1192Pass.apply(node, hierarchy);
+                // 1.18.2 / 1.19.2: a sprite class built with 1.19.2's constructor (sprite contents were split off in 1.19.3)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += OldSprite1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: a value type 1.19.4 widened to an interface (Behavior -> BehaviorControl: gates and BehaviorBuilder tasks are no Behavior)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += WidenedTypes.apply(node, source, hierarchy);
                 // 1.18.2: a WorldgenRandom (a Random in 1.18.2) where the mod's own code takes a Random
@@ -2034,6 +2134,9 @@ public final class Forge1201Transformer {
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());
         if (mapDecorations != null) outResources.put(MapDecorations1201.RESOURCE, mapDecorations);
+        // shape methods of the jar's blocks asked without a real level (a culling cache built for every state): an unloaded block's shape, not a failed reload
+        java.util.List<String> shapeGuarded = ShapeGuard1201.apply(outClasses);
+        if (!shapeGuarded.isEmpty()) result.notes.add("Shape guard: " + shapeGuarded.size() + " class(es) answer an unloaded block's shape when a shape method fails without a level");
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
             DataConverter1201.Stats stats1192 = new DataConverter1201.Stats();

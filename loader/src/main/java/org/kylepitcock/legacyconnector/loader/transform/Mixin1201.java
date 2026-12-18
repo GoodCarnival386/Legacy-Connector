@@ -261,6 +261,9 @@ final class Mixin1201 {
             stripMixinMarker(node);
             return 0;
         }
+        // an abstract @Accessor in a mixin CLASS (it implements the mod's own duck interface, which callers use) of a field the call tables emulate: a body
+        // calling the helper, as a plain read or write of the field is rewritten (an interface accessor's callers are redirected instead, above)
+        for (String done : classAccessorBodies(node, targets, t)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done + " reads the field through its helper");
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
         if (unresolvable.contains(STATIC_INIT_CALLS_REMOVED)) {
@@ -291,6 +294,9 @@ final class Mixin1201 {
             stripMixinMarker(node);
             return 0;
         }
+        int mutable = markFinalWritesMutable(node, targets);
+        if (mutable > 0) st.repair.notes.add("Mixin " + node.name + ": " + mutable + " write(s) of a field that is final in 1.21.1 marked @Mutable (the legacy game's"
+                + " Java 8 classes let them through)");
         // a class mixin cannot target a Minecraft class that is an interface in 1.21.1 (SpriteResourceLoader): Mixin refuses it at config load
         if (!targets.isEmpty() && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0
                 && targets.stream().allMatch(Mc1201Migration.CLASSES_THAT_BECAME_INTERFACES::contains)) {
@@ -1350,6 +1356,111 @@ final class Mixin1201 {
             if (!host.methods().contains(ctor)) return ctor;
         }
         return null;
+    }
+
+    static final String MUTABLE = "Lorg/spongepowered/asm/mixin/Mutable;";
+
+    /**
+     * A legacy mixin that writes a field the 1.21.1 target declares final: an {@code @Accessor} setter, or a {@code @Shadow} field assigned outside a
+     * constructor. The legacy game's classes were Java 8 class files, where the JVM let any method of the class write its own final field, so the write
+     * landed (FTB Library's {@code Item.craftingRemainingItem} setter); 1.21.1's are Java 21 class files, where it throws IllegalAccessError ("Update to
+     * non-static final field ... attempted from a different method"). Mixin's own answer is {@code @Mutable}, which takes ACC_FINAL off the target field:
+     * the setter or shadow gets it. A field's finality comes from the index of hidden members (private, package-private and protected, finals marked
+     * {@code #f}) and the index of public final fields. Returns how many were marked.
+     */
+    static int markFinalWritesMutable(ClassNode node, List<String> targets) {
+        if (targets.size() != 1 || !targets.get(0).startsWith("net/minecraft/")) return 0;
+        McMembers1201.Members hidden = McMembers1201.hidden(targets.get(0));
+        Set<String> finals = new java.util.HashSet<>(McMembers1201.publicFinalFields(targets.get(0)));
+        if (hidden != null) for (String f : hidden.fields()) if (f.endsWith("#f")) finals.add(f.substring(0, f.length() - 2));
+        if (finals.isEmpty()) return 0;
+        int marked = 0;
+        for (MethodNode m : node.methods) {
+            AnnotationNode acc = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null) acc = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null || hasAnnotation(m.invisibleAnnotations, m.visibleAnnotations, MUTABLE)) continue;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            if (args.length != 1 || Type.getReturnType(m.desc).getSort() != Type.VOID) continue;
+            String name = null;
+            if (acc.values != null) for (int i = 0; i + 1 < acc.values.size(); i += 2) if ("value".equals(acc.values.get(i)) && acc.values.get(i + 1) instanceof String v) name = v;
+            if (name == null && m.name.startsWith("set") && m.name.length() > 3) name = inflect(m.name.substring(3));
+            if (name == null || !finals.contains(name + ":" + args[0].getDescriptor())) continue;
+            // Mixin reads @Mutable from the runtime-visible annotations only (ClassInfo: Annotations.getVisible)
+            if (m.visibleAnnotations == null) m.visibleAnnotations = new ArrayList<>();
+            m.visibleAnnotations.add(new AnnotationNode(MUTABLE));
+            marked++;
+        }
+        for (FieldNode f : node.fields) {
+            if (!hasAnnotation(f.invisibleAnnotations, f.visibleAnnotations, "Lorg/spongepowered/asm/mixin/Shadow;")
+                    || hasAnnotation(f.invisibleAnnotations, f.visibleAnnotations, MUTABLE) || !finals.contains(f.name + ":" + f.desc)) continue;
+            boolean written = false;
+            for (MethodNode m : node.methods) {
+                if (m.name.equals("<init>") || m.name.equals("<clinit>") || m.instructions == null) continue;
+                for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                    if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && (fi.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD || fi.getOpcode() == org.objectweb.asm.Opcodes.PUTSTATIC)
+                            && fi.owner.equals(node.name) && fi.name.equals(f.name) && fi.desc.equals(f.desc)) { written = true; break; }
+                }
+                if (written) break;
+            }
+            if (!written) continue;
+            if (f.visibleAnnotations == null) f.visibleAnnotations = new ArrayList<>();
+            f.visibleAnnotations.add(new AnnotationNode(MUTABLE));
+            marked++;
+        }
+        return marked;
+    }
+
+    /**
+     * The abstract instance {@code @Accessor} methods of a mixin class (not an interface) whose field 1.21.1 lacks under that name and type, where the call
+     * tables have a {@code $get$}/{@code $set$} row for it (1.16's {@code RecipeManager.recipes}, a map by type and id, kept as a view by
+     * {@code Round6Compat.recipes}): the method gets a body calling that helper with {@code this} (the target once merged) and is no longer an accessor.
+     * Such a mixin implements its mod's interface through these methods, so its callers cannot be redirected one by one; without the body the
+     * accessor was removed and every call through the interface failed with AbstractMethodError. Returns the methods given a body.
+     */
+    static List<String> classAccessorBodies(ClassNode node, List<String> targets, Mc1201Tables tables) {
+        List<String> out = new ArrayList<>();
+        if (tables == null || targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return out;
+        String target = targets.get(0);
+        McMembers1201.Members host = McMembers1201.get(target);
+        if (host == null) return out;
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            boolean setter = m.desc.endsWith(")V") && Type.getArgumentTypes(m.desc).length == 1;
+            if (!m.desc.startsWith("()") && !setter) continue;
+            List<AnnotationNode> owner = m.invisibleAnnotations;
+            AnnotationNode a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (a == null) { owner = m.visibleAnnotations; a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Accessor;"); }
+            if (a == null) continue;
+            String name = null;
+            if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
+            if (name == null) {
+                String n = m.name.startsWith("get") || m.name.startsWith("set") ? m.name.substring(3) : m.name.startsWith("is") ? m.name.substring(2) : "";
+                if (!n.isEmpty()) name = inflect(n);
+            }
+            if (name == null) continue;
+            String fieldDesc = setter ? Type.getArgumentTypes(m.desc)[0].getDescriptor() : Type.getReturnType(m.desc).getDescriptor();
+            if (host.fields().contains(name + ":" + fieldDesc)) continue; // the field is there: the accessor applies as it is
+            Mc1201Tables.Call rule = tables.calls.get(target + (setter ? ".$set$" : ".$get$") + name + m.desc);
+            if (rule == null || rule.helper().startsWith("=")) continue;
+            String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
+            String helperDesc = rule.helperDesc() != null ? rule.helperDesc() : "(L" + target + ";" + m.desc.substring(1);
+            owner.remove(a);
+            m.access &= ~org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+            m.instructions.clear();
+            m.tryCatchBlocks = new ArrayList<>();
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
+            if (setter) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Type.getArgumentTypes(m.desc)[0].getOpcode(org.objectweb.asm.Opcodes.ILOAD), 1));
+            m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner, rule.helperName(), helperDesc, false));
+            Type ret = Type.getReturnType(m.desc);
+            Type helperRet = Type.getReturnType(helperDesc);
+            if (ret.getSort() >= Type.ARRAY && !ret.equals(helperRet)) m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, ret.getInternalName()));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(ret.getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+            m.maxStack = 3;
+            m.maxLocals = Math.max(m.maxLocals, setter ? 1 + Type.getArgumentTypes(m.desc)[0].getSize() : 1);
+            out.add(m.name + m.desc);
+        }
+        return out;
     }
 
     static List<String> removeUnresolvableAccessors(ClassNode node, List<String> targets, Mc1201Hierarchy h) {

@@ -58,6 +58,19 @@ public final class ClientEvents1165 {
         return event.getSender();
     }
 
+    /**
+     * {@code ClientChatReceivedEvent.getType()} of Forge 36 to 40 (the old {@code ChatType} enum, {@code LegacyChatType1182} here): a system message is
+     * {@code GAME_INFO} when it goes to the action bar, else {@code SYSTEM}; a player's message is {@code CHAT}.
+     */
+    public static org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182 chatType(ClientChatReceivedEvent event) {
+        if (event instanceof ClientChatReceivedEvent.System system) {
+            return system.isOverlay() ? org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182.GAME_INFO
+                    : org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182.SYSTEM;
+        }
+        return event.isSystem() ? org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182.SYSTEM
+                : org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182.CHAT;
+    }
+
     /** {@code ClientPlayerNetworkEvent.LoggedInEvent.getNetworkManager()}: the connection. */
     public static Connection networkManager(ClientPlayerNetworkEvent event) {
         return event.getConnection();

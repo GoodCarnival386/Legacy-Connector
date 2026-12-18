@@ -773,4 +773,108 @@ class Datagen1201Test implements Opcodes {
         assertTrue(serverKept);
         assertTrue(stats.emptied.contains("m/TemplateManager.gen()Ljava/lang/Object;"), "an unguarded use is still data generation");
     }
+
+    private static boolean calls(MethodNode m, String owner) {
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c && c.owner.equals(owner)) return true;
+        return false;
+    }
+
+    /**
+     * A family of plain builders the jar wrote for itself (HammerLib's run-time recipe adapters: SmeltingRecipeBuilder extends its CookingRecipeBuilder
+     * extends its RecipeBuilder, up to Object) is run-time code: no class of it is shelled, and the recipe event's method that makes one keeps its body.
+     * The same family in a datagen package is still data generation.
+     */
+    @Test
+    void aPlainBuilderFamilyOfTheJarIsKept() {
+        ClassNode root = cls("a/recipe/RecipeBuilder", "java/lang/Object");
+        ClassNode cooking = cls("a/recipe/CookingRecipeBuilder", "a/recipe/RecipeBuilder");
+        ClassNode smelting = cls("a/recipe/SmeltingRecipeBuilder", "a/recipe/CookingRecipeBuilder");
+        MethodNode register = method(smelting, ACC_PUBLIC, "register", "()V", "a/Registry", "add");
+        ClassNode event = cls("a/event/RegisterRecipesEvent", "java/lang/Object");
+        MethodNode make = method(event, ACC_PUBLIC, "smelting", "()V", "a/recipe/SmeltingRecipeBuilder", "of");
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(root, cooking, smelting, event));
+        assertTrue(stats.shells.isEmpty(), "no shell: " + stats.shells);
+        assertTrue(calls(register, "a/Registry"));
+        assertTrue(calls(make, "a/recipe/SmeltingRecipeBuilder"));
+        assertFalse(stats.emptied.contains("a/event/RegisterRecipesEvent.smelting()V"));
+
+        ClassNode dRoot = cls("b/datagen/RecipeBuilder", "java/lang/Object");
+        ClassNode dSmelting = cls("b/datagen/SmeltingRecipeBuilder", "b/datagen/RecipeBuilder");
+        method(dSmelting, ACC_PUBLIC, "register", "()V", "b/Registry", "add");
+        Datagen1201.Stats datagen = Datagen1201.apply(List.of(dRoot, dSmelting));
+        assertTrue(datagen.shells.contains("b/datagen/SmeltingRecipeBuilder"), "a datagen package stays data generation");
+    }
+
+    /** A builder of another jar that is a plain builder family there (Solar Flux calling HammerLib's ShapedRecipeBuilder) does not empty the caller. */
+    @Test
+    void aCallOfAnotherJarsPlainBuilderIsKept() {
+        ClassNode recipes = cls("s/RecipesSF", "java/lang/Object");
+        MethodNode add = method(recipes, ACC_PUBLIC, "addRecipes", "()V", "h/recipe/ShapedRecipeBuilder", "shaped");
+        Datagen1201.apply(List.of(recipes), name -> false, name -> false, name -> false, name -> name.equals("h/recipe/ShapedRecipeBuilder"));
+        assertTrue(calls(add, "h/recipe/ShapedRecipeBuilder"));
+
+        ClassNode other = cls("s/OtherRecipes", "java/lang/Object");
+        MethodNode gen = method(other, ACC_PUBLIC, "addRecipes", "()V", "h/recipe/ShapedRecipeBuilder", "shaped");
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(other), name -> false, name -> false, name -> false);
+        assertFalse(calls(gen, "h/recipe/ShapedRecipeBuilder"), "unknown to the set: judged by its name as before");
+        assertTrue(stats.emptied.contains("s/OtherRecipes.addRecipes()V"));
+    }
+
+    /**
+     * A run-time init method that registers a JSON deserializer and then hands a callback to the jar's texture generator (a data provider) keeps the
+     * registration: only the void call of the data generation class goes, its argument popped. Emptied whole, the deserializer was never registered.
+     */
+    @Test
+    void aRunTimeInitDropsOnlyItsDataGenerationCall() {
+        ClassNode gen = cls("m/data/PartTextureGenerator", "java/lang/Object");
+        gen.interfaces = new ArrayList<>(List.of("net/minecraft/data/DataProvider"));
+        MethodNode register = new MethodNode(ACC_PUBLIC | ACC_STATIC, "registerCallback", "(Lm/data/PartTextureGenerator$Callback;)V", null, null);
+        register.instructions.add(new InsnNode(RETURN));
+        gen.methods.add(register);
+        ClassNode callbackType = cls("m/data/PartTextureGenerator$Callback", "java/lang/Object");
+        callbackType.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        ClassNode transformer = cls("m/sprite/GreyTransformer", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_PUBLIC | ACC_STATIC, "init", "()V", null, null);
+        init.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/util/Serializers", "registerDeserializer", "()V", false));
+        init.instructions.add(new InsnNode(ACONST_NULL));
+        init.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/data/PartTextureGenerator", "registerCallback", "(Lm/data/PartTextureGenerator$Callback;)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 1;
+        transformer.methods.add(init);
+
+        var stats = Datagen1201.apply(List.of(gen, callbackType, transformer));
+
+        boolean registered = false, callback = false, popped = false;
+        for (var in : init.instructions) {
+            if (in instanceof MethodInsnNode c && c.name.equals("registerDeserializer")) registered = true;
+            if (in instanceof MethodInsnNode c && c.name.equals("registerCallback")) callback = true;
+            if (in.getOpcode() == POP) popped = true;
+        }
+        assertTrue(registered, "the run-time registration stays");
+        assertFalse(callback, "the data generation call goes");
+        assertTrue(popped, "its argument is popped");
+        assertFalse(stats.emptied.contains("m/sprite/GreyTransformer.init()V"));
+    }
+
+    /** A method whose only call is to data generation code is still emptied. */
+    @Test
+    void aMethodOnlyFeedingDataGenerationIsStillEmptied() {
+        ClassNode gen = cls("m/data/PartTextureGenerator", "java/lang/Object");
+        gen.interfaces = new ArrayList<>(List.of("net/minecraft/data/DataProvider"));
+        MethodNode register = new MethodNode(ACC_PUBLIC | ACC_STATIC, "registerCallback", "(Lm/data/PartTextureGenerator$Callback;)V", null, null);
+        register.instructions.add(new InsnNode(RETURN));
+        gen.methods.add(register);
+        ClassNode callbackType = cls("m/data/PartTextureGenerator$Callback", "java/lang/Object");
+        callbackType.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        ClassNode user = cls("m/sprite/Other", "java/lang/Object");
+        MethodNode hook = new MethodNode(ACC_PUBLIC | ACC_STATIC, "hook", "()V", null, null);
+        hook.instructions.add(new InsnNode(ACONST_NULL));
+        hook.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/data/PartTextureGenerator", "registerCallback", "(Lm/data/PartTextureGenerator$Callback;)V", false));
+        hook.instructions.add(new InsnNode(RETURN));
+        user.methods.add(hook);
+
+        var stats = Datagen1201.apply(List.of(gen, callbackType, user));
+
+        assertTrue(stats.emptied.contains("m/sprite/Other.hook()V"));
+    }
 }

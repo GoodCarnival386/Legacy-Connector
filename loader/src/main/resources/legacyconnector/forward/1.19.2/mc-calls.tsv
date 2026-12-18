@@ -62,8 +62,16 @@ net/minecraft/core/BlockPos	<init>	(DDD)V	net/minecraft/core/BlockPos	containing
 net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/world/phys/Vec3;)V	net/minecraft/core/BlockPos	containing	(Lnet/minecraft/core/Position;)Lnet/minecraft/core/BlockPos;
 net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/core/Position;)V	net/minecraft/core/BlockPos	containing	-
 net/minecraft/core/Vec3i	<init>	(DDD)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	newVec3i	-
+# --- ATM8 client gaps: a subclass's super(x, y, z) of the floating-point constructors (no factory can stand in for a super call): floored ints
+net/minecraft/core/Vec3i	<init>	(DDD)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@2	(III)V
+net/minecraft/core/BlockPos	<init>	(DDD)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@2	(III)V
+# --- END ATM8 client gaps
 net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	net/minecraft/sounds/SoundEvent	createVariableRangeEvent	-
 net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;F)V	net/minecraft/sounds/SoundEvent	createFixedRangeEvent	-
+# a mod's own SoundEvent subclass (Astral Sorcery 1.16's CategorizedSoundEvent): its super call is the private constructor the two factories use
+# (16 blocks scaled by volume, or a fixed range), which the layer's access transformer opens
+net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;)V@special	=args	0,16.0F,false	(Lnet/minecraft/resources/ResourceLocation;FZ)V
+net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;F)V@special	=args	0,1,true	(Lnet/minecraft/resources/ResourceLocation;FZ)V
 net/minecraft/core/BlockPos	offset	(DDD)Lnet/minecraft/core/BlockPos;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	offset	-
 # Level and entities. ServerPlayer.getLevel() arrives as level() (1.20.1 gave its SRG id to Entity.level()); Entity.level and onGround are private since 1.20
 net/minecraft/server/level/ServerPlayer	level	()Lnet/minecraft/server/level/ServerLevel;	=	serverLevel	-
@@ -88,6 +96,8 @@ net/minecraft/world/item/ItemStack	tagMatches	(Lnet/minecraft/world/item/ItemSta
 # Blocks: signs have two sides since 1.20 (a 1.19.2 sign is the front side); jukebox items
 net/minecraft/world/level/block/entity/SignBlockEntity	setMessage	(ILnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setMessage	-
 net/minecraft/world/level/block/entity/SignBlockEntity	getMessage	(IZ)Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getMessage	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getRenderMessages	(ZLjava/util/function/Function;)[Lnet/minecraft/util/FormattedCharSequence;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getRenderMessages	-
+net/minecraft/world/level/block/entity/SignBlockEntity	setEditable	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setEditable	-
 net/minecraft/world/level/block/entity/SignBlockEntity	setColor	(Lnet/minecraft/world/item/DyeColor;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setColor	-
 net/minecraft/world/level/block/entity/SignBlockEntity	getColor	()Lnet/minecraft/world/item/DyeColor;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getColor	-
 net/minecraft/world/level/block/entity/SignBlockEntity	hasGlowingText	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	hasGlowingText	-
@@ -1100,6 +1110,9 @@ net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	matchesBlock	(
 net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	matchesFluid	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockPredicates1192	matchesFluid
 
 # ==================================================================================================== end
+# --- ATM8 client gaps: 1.19.2 code sees only the smithing recipes 1.19.2 had (it casts each to the upgrade recipe); trim recipes are left out
+net/minecraft/world/item/crafting/RecipeManager	getAllRecipesFor	(Lnet/minecraft/world/item/crafting/RecipeType;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	allRecipesFor	-
+# --- END ATM8 client gaps
 # UpgradeRecipe(id, base, addition, result) (renamed in mc-classes.tsv) -> SmithingTransformRecipe(template = empty, base, addition, result)
 net/minecraft/world/item/crafting/SmithingTransformRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.noTemplate@0,1,2,3	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V
 # 1.19.3 moved structure sets out of chunk generators (ChunkGenerators1192: the codec part reads nothing, the overrides go to createState)

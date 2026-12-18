@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_20_1;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.Map;
@@ -9,14 +10,19 @@ import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_20_1.net.minecraftforge.client.textures.ForgeTextureMetadata;
 import legacyconnector.v1_20_1.net.minecraftforge.client.textures.ITextureAtlasSpriteLoader;
 import legacyconnector.v1_20_1.net.minecraftforge.client.textures.TextureAtlasSpriteLoaderManager;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.atlas.SpriteResourceLoader;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
+import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.neoforged.neoforge.client.textures.SpriteContentsConstructor;
 import org.kylepitcock.legacyconnector.core.problems.LegacyProblems;
+import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyAtlasSprite1192;
+import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacySpriteInfo1192;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,6 +41,8 @@ public final class ForgeSpriteLoaders1201 {
     private static final Map<SpriteContents, ITextureAtlasSpriteLoader> MADE = Collections.synchronizedMap(new WeakHashMap<>());
     private static final ThreadLocal<Integer> MIP = ThreadLocal.withInitial(() -> 0);
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
+    /** Contents of a Forge 1.19.2 loader's sprite, and that sprite (its {@code upload} writes the images). */
+    private static final Map<SpriteContents, LegacyAtlasSprite1192> SPRITES_1192 = Collections.synchronizedMap(new WeakHashMap<>());
 
     private ForgeSpriteLoaders1201() {}
 
@@ -51,6 +59,13 @@ public final class ForgeSpriteLoaders1201 {
                     AnimationMetadataSection animation = metadata.getSection(AnimationMetadataSection.SERIALIZER).orElse(AnimationMetadataSection.EMPTY);
                     SpriteContents made;
                     try {
+                        LegacyAtlasSprite1192 sprite1192 = loadWith1192(loader, id, Minecraft.getInstance().getResourceManager(), resource, frameSize, image,
+                                animation);
+                        if (sprite1192 != null) {
+                            SpriteContents contents = constructor.create(id, frameSize, image, metadata);
+                            if (contents != null) SPRITES_1192.put(contents, sprite1192);
+                            return contents;
+                        }
                         made = loader.loadContents(id, resource, frameSize, image, animation, forge);
                     } catch (RuntimeException | LinkageError e) {
                         failed(id, loader, e);
@@ -61,6 +76,40 @@ public final class ForgeSpriteLoaders1201 {
                 });
             }
         };
+    }
+
+    /**
+     * A Forge 1.19.2 loader ({@code load(...)} built the sprite, a class of the mod on {@code LegacyAtlasSprite1192}): that sprite, or null for a 1.20.1
+     * loader. The atlas, its size and the sprite's place in it are not known yet while sprites load: the loader gets no atlas, the frame size as the atlas
+     * size and 0, 0 as the place (what a loader passes on to the sprite constructor, which keeps none of them). The texture's image stays the contents'
+     * image; the sprite's {@code upload} writes it at each upload ({@link #uploading}).
+     */
+    static LegacyAtlasSprite1192 loadWith1192(ITextureAtlasSpriteLoader loader, ResourceLocation id, ResourceManager resources, Resource resource,
+            FrameSize frameSize, NativeImage image, AnimationMetadataSection animation) {
+        LegacySpriteInfo1192 info = new LegacySpriteInfo1192(id, frameSize.width(), frameSize.height(), animation);
+        TextureAtlasSprite sprite = loader.load(null, resources, info, resource, frameSize.width(), frameSize.height(), 0, 0, 0, image);
+        return sprite instanceof LegacyAtlasSprite1192 old ? old : null;
+    }
+
+    /**
+     * The contents are uploaded to the atlas (the first frame, or a frame change of the animation): a 1.19.2 sprite's {@code upload} writes the images
+     * first, as 1.19.2 called it at each upload ({@code frameX, frameY}: the frame's place in the image, as 1.19.2 passed it). A sprite that throws is
+     * reported once and not asked again.
+     */
+    public static void uploading(SpriteContents contents, int frameX, int frameY, NativeImage[] images) {
+        if (SPRITES_1192.isEmpty()) return;
+        LegacyAtlasSprite1192 sprite = SPRITES_1192.get(contents);
+        if (sprite == null) return;
+        try {
+            sprite.uploadImages(frameX, frameY, images);
+        } catch (RuntimeException | LinkageError e) {
+            SPRITES_1192.remove(contents);
+            String key = sprite.getClass().getName();
+            if (FAILED.add(key)) {
+                LOG.error("Legacy sprite {} failed to write {} (logged once; the texture stays as it was)", key, contents.name(), e);
+                LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, contents.name().getNamespace(), "sprite " + key, e.toString());
+            }
+        }
     }
 
     private static ForgeTextureMetadata forgeMetadata(ResourceLocation location, Resource resource) {

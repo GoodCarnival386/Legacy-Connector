@@ -1,0 +1,6 @@
+# 1.16.5 -> 1.18.2 (forward stage A1). Methods 1.21.1 declares abstract that a 1.16.5 class never had to write; columns as in
+# forward/1.20.1/mc-defaults.tsv (owner, name, descriptor, static helper taking the receiver as Object then the parameters, requires). A method with a
+# 1.16.5 form goes in mc-bridges.tsv instead: never list one method in both files. Keep rows under a section header of their own (parallel work merges).
+
+# --- 1.17 made widget narration abstract (helpers in org/kylepitcock/legacyconnector/v1_16_5/client/gui/Narration1165)
+net/minecraft/client/gui/components/AbstractWidget	updateWidgetNarration	(Lnet/minecraft/client/gui/narration/NarrationElementOutput;)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Narration1165.updateWidgetNarration	-

@@ -298,12 +298,30 @@ final class Datagen1201 {
      */
     static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso,
             java.util.function.Predicate<String> levelgenOutside) {
+        return apply(nodes, peerSuper, keepAlso, levelgenOutside, name -> false);
+    }
+
+    /** {@code plainPeer} answers whether a class of another jar is a plain builder family there ({@link Mc1201Hierarchy#plainPeerFamily}). */
+    static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso,
+            java.util.function.Predicate<String> levelgenOutside, java.util.function.Predicate<String> plainPeer) {
         LEVELGEN_OUTSIDE.set(levelgenOutside);
+        PLAIN_PEER.set(plainPeer);
         try {
             return applyWith(nodes, peerSuper, keepAlso);
         } finally {
             LEVELGEN_OUTSIDE.remove();
+            PLAIN_PEER.remove();
         }
+    }
+
+    /**
+     * For classes of other jars: a plain builder family there (HammerLib's recipe adapters, called by Solar Flux's recipe event handler) is run-time code
+     * whatever its name says. Asked outside the name cache, which is shared by all jars.
+     */
+    private static final ThreadLocal<java.util.function.Predicate<String>> PLAIN_PEER = ThreadLocal.withInitial(() -> name -> false);
+
+    private static boolean datagenElsewhere(String owner) {
+        return datagenName(owner) && !PLAIN_PEER.get().test(owner);
     }
 
     /** For {@link #isDatagenClass}: the current {@code apply}'s answer for classes outside the jar (none outside an {@code apply}). */
@@ -705,7 +723,7 @@ final class Datagen1201 {
         // by name alone only a class that has a super class to be a provider of (a plain builder or record is used at run time too: AE2's EntropyRecipeBuilder)
         if ((n.access & Opcodes.ACC_INTERFACE) == 0 && nameMatches(n.name)
                 && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName)
-                && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName)) return true;
+                && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName) && !plainBuilderFamily(n, byName)) return true;
         if (datagenSuper(n.superName, known, byName) && !extendsLevelgen(n, byName, levelgenOutside)) return true;
         if (LEGACY_RECIPE_RESULT.equals(n.superName)) return true;
         if (advancementTab(n)) return true;
@@ -719,6 +737,31 @@ final class Datagen1201 {
         // generates its JSON is registered and run in the game
         if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return !runtimeGameSuper(n.superName);
         return false;
+    }
+
+    /**
+     * A builder whose super classes are all the jar's own, up to {@code Object} or {@code Record}, outside a datagen package: a family of plain builders the
+     * jar wrote for itself, like the single plain builder the name rule already spares (AE2's EntropyRecipeBuilder). HammerLib's run-time recipe adapters
+     * ({@code core/adapter/recipe}: {@code SmeltingRecipeBuilder} extends its {@code AbstractCookingRecipeBuilder} extends its {@code RecipeBuilder}) build
+     * recipes on every reload ({@code RegisterRecipesEvent}); shelled by their names, the recipes of the mods using them (Solar Flux) were gone. Data generation
+     * code in such a family is still found method by method (a method using only data generation types is emptied); a family that reaches a class of
+     * another jar or of the game, or an interface of data generation, is judged as before.
+     */
+    static boolean plainBuilderFamily(ClassNode n, Map<String, ClassNode> byName) {
+        if (n.name.toLowerCase(java.util.Locale.ROOT).matches(".*/datagens?/.*")) return false;
+        ClassNode c = n;
+        for (int depth = 0; c != null && depth < 32; depth++) {
+            if (c.interfaces != null) for (String i : c.interfaces) if (datagenName(i) || nameMatchesProvider(i)) return false;
+            if ("java/lang/Object".equals(c.superName) || "java/lang/Record".equals(c.superName)) return true;
+            c = c.superName == null ? null : byName.get(c.superName);
+        }
+        return false;
+    }
+
+    /** An interface whose name says data provider (a mod's own {@code IRecipeProvider}): a family implementing one is data generation. */
+    private static boolean nameMatchesProvider(String name) {
+        String simple = name.substring(name.lastIndexOf('/') + 1);
+        return simple.contains("Provider") || simple.contains("FinishedRecipe") || simple.contains("Datagen");
     }
 
     /**
@@ -963,6 +1006,7 @@ final class Datagen1201 {
             if (cause != null && buildsRunTimeObject(m, jar, datagenClasses)) cause = null;
             if (cause != null && nullGuardedDatagen(m)) cause = null;
         }
+        if (cause != null && !datagenClasses.contains(owner.name) && descriptorDatagenType(m.desc) == null && dropDatagenCalls(m, jar, datagenClasses)) return null;
         if (cause == null && datagenClasses.contains(owner.name)) cause = providerRecipeHelper(m);
         if (cause == null && datagenClasses.contains(owner.name)) cause = callsRemovedShellMember(owner, m, byName);
         if (cause == null) return null;
@@ -1070,7 +1114,7 @@ final class Datagen1201 {
         if (t.getSort() != Type.OBJECT) return false;
         JarView v = VIEW.get();
         if (v != null && v.jar.contains(t.getInternalName())) return v.datagen.contains(t.getInternalName());
-        return datagenName(t.getInternalName());
+        return datagenElsewhere(t.getInternalName());
     }
 
     private static final java.util.regex.Pattern DATAGEN_ROLE = java.util.regex.Pattern.compile("(?i).*(Provider|Builder|Generator|Datagen|Recipe|Loot|Advancement|Language|Model|State|Output).*");
@@ -1078,36 +1122,73 @@ final class Datagen1201 {
     /** The data generation class a method's body uses (the method uses no other code of note), or null. */
     private static String usesDatagenOnly(MethodNode m, Set<String> jar, Set<String> datagenClasses) {
         for (AbstractInsnNode in : m.instructions) {
-            if (in instanceof TypeInsnNode made && made.getOpcode() == Opcodes.NEW && LEGACY_RECIPE_RESULT.equals(made.desc)) return LEGACY_RECIPE_RESULT;
-            // Runtime initialization may query this mode before doing optional datagen bookkeeping.
-            if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESTATIC
-                    && DATAGEN_LOADER.equals(call.owner) && "isRunningDataGen".equals(call.name) && "()Z".equals(call.desc)) continue;
-            if (in instanceof MethodInsnNode helper && runtimeJsonHelper(helper)) continue;
-            if (runtimeStaticMember(in)) continue;
-            String owner = null;
-            if (in instanceof MethodInsnNode mi) owner = mi.owner;
-            else if (in instanceof FieldInsnNode fi) owner = fi.owner;
-            else if (in instanceof TypeInsnNode ti) owner = ti.desc;
-            else if (in instanceof MultiANewArrayInsnNode) continue;
-            // a static member of the jar's own class in a package called datagen is a plain utility the shell keeps (a mod's tag-key factory used at run time)
-            // a static constant of a provider class of the jar (Ars Nouveau BlockTagProvider.FLOURISHING_LOGS): the shell keeps its static fields
-            if (in instanceof FieldInsnNode sf && sf.getOpcode() == Opcodes.GETSTATIC && jar.contains(sf.owner) && !datagenType(Type.getType(sf.desc))) continue;
-            // so is a constant of another mod's class in a datagen package (Mantle's MantleTags.Blocks, its tag keys: a smeltery channel's use() reads one; the
-            // other jar's shell keeps its static fields too); vanilla and NeoForge classes are judged by their own lists
-            if (in instanceof FieldInsnNode cf && cf.getOpcode() == Opcodes.GETSTATIC && !cf.owner.startsWith("net/minecraft/") && !cf.owner.startsWith("net/neoforged/")
-                    && !cf.owner.startsWith("com/mojang/") && !datagenType(Type.getType(cf.desc))) continue;
-            if (owner != null && jar.contains(owner) && !datagenRole(owner) && (in.getOpcode() == Opcodes.INVOKESTATIC || in.getOpcode() == Opcodes.GETSTATIC)) continue;
-            // a static helper of the jar's own provider class whose signature names no data generation type: the shell keeps its static methods, so a
-            // run-time caller still reaches it (Registrate's creative tab supplier names the tab with RegistrateLangProvider.toEnglishName; emptied, the
-            // supplier returned null and the tab's registration failed)
-            if (in instanceof MethodInsnNode sm && sm.getOpcode() == Opcodes.INVOKESTATIC && jar.contains(sm.owner) && !descriptorUsesDatagen(sm.desc)) continue;
-            // a class of the jar is judged by the verdict on the class (not by its name): AE2's EntropyRecipeBuilder is also what its recipe serializer reads JSON with
-            if (owner != null && jar.contains(owner)) {
-                if (datagenClasses.contains(owner)) return owner;
-                continue;
-            }
-            if (owner != null && datagenName(owner)) return owner;
+            String owner = datagenRef(in, jar, datagenClasses);
+            if (owner != null) return owner;
         }
         return null;
+    }
+
+    /** The data generation class one instruction uses, or null (see {@link #usesDatagenOnly}). */
+    private static String datagenRef(AbstractInsnNode in, Set<String> jar, Set<String> datagenClasses) {
+        if (in instanceof TypeInsnNode made && made.getOpcode() == Opcodes.NEW && LEGACY_RECIPE_RESULT.equals(made.desc)) return LEGACY_RECIPE_RESULT;
+        // Runtime initialization may query this mode before doing optional datagen bookkeeping.
+        if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESTATIC
+                && DATAGEN_LOADER.equals(call.owner) && "isRunningDataGen".equals(call.name) && "()Z".equals(call.desc)) return null;
+        if (in instanceof MethodInsnNode helper && runtimeJsonHelper(helper)) return null;
+        if (runtimeStaticMember(in)) return null;
+        String owner = null;
+        if (in instanceof MethodInsnNode mi) owner = mi.owner;
+        else if (in instanceof FieldInsnNode fi) owner = fi.owner;
+        else if (in instanceof TypeInsnNode ti) owner = ti.desc;
+        else if (in instanceof MultiANewArrayInsnNode) return null;
+        // a static member of the jar's own class in a package called datagen is a plain utility the shell keeps (a mod's tag-key factory used at run time)
+        // a static constant of a provider class of the jar (Ars Nouveau BlockTagProvider.FLOURISHING_LOGS): the shell keeps its static fields
+        if (in instanceof FieldInsnNode sf && sf.getOpcode() == Opcodes.GETSTATIC && jar.contains(sf.owner) && !datagenType(Type.getType(sf.desc))) return null;
+        // so is a constant of another mod's class in a datagen package (Mantle's MantleTags.Blocks, its tag keys: a smeltery channel's use() reads one; the
+        // other jar's shell keeps its static fields too); vanilla and NeoForge classes are judged by their own lists
+        if (in instanceof FieldInsnNode cf && cf.getOpcode() == Opcodes.GETSTATIC && !cf.owner.startsWith("net/minecraft/") && !cf.owner.startsWith("net/neoforged/")
+                && !cf.owner.startsWith("com/mojang/") && !datagenType(Type.getType(cf.desc))) return null;
+        if (owner != null && jar.contains(owner) && !datagenRole(owner) && (in.getOpcode() == Opcodes.INVOKESTATIC || in.getOpcode() == Opcodes.GETSTATIC)) return null;
+        // a static helper of the jar's own provider class whose signature names no data generation type: the shell keeps its static methods, so a
+        // run-time caller still reaches it (Registrate's creative tab supplier names the tab with RegistrateLangProvider.toEnglishName; emptied, the
+        // supplier returned null and the tab's registration failed)
+        if (in instanceof MethodInsnNode sm && sm.getOpcode() == Opcodes.INVOKESTATIC && jar.contains(sm.owner) && !descriptorUsesDatagen(sm.desc)) return null;
+        // a class of the jar is judged by the verdict on the class (not by its name): AE2's EntropyRecipeBuilder is also what its recipe serializer reads JSON with
+        if (owner != null && jar.contains(owner)) {
+            if (datagenClasses.contains(owner)) return owner;
+            return null;
+        }
+        if (owner != null && datagenElsewhere(owner)) return owner;
+        return null;
+    }
+
+    /**
+     * A void method that does run-time work and, on the way, hands something to the jar's data generation code in a statement of its own (a void static call
+     * of a data generation class: a sprite transformer's {@code init()} registers its JSON deserializer, then registers a texture callback with the mod's
+     * texture generator). Emptied as a whole, the deserializer was never registered and the material textures that use it failed to load. Only those
+     * calls go (their arguments are popped); everything else in the method names no data generation class, so it links and runs as written. Answers
+     * whether the method was kept so.
+     */
+    static boolean dropDatagenCalls(MethodNode m, Set<String> jar, Set<String> datagenClasses) {
+        if (Type.getReturnType(m.desc).getSort() != Type.VOID) return false;
+        List<MethodInsnNode> drop = new ArrayList<>();
+        boolean runtimeCall = false;
+        for (AbstractInsnNode in : m.instructions) {
+            String owner = datagenRef(in, jar, datagenClasses);
+            if (owner == null) {
+                if (in instanceof MethodInsnNode call && !call.name.equals("<init>")) runtimeCall = true;
+                continue;
+            }
+            if (!(in instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESTATIC || !datagenClasses.contains(call.owner)
+                    || Type.getReturnType(call.desc).getSort() != Type.VOID) return false;
+            drop.add(call);
+        }
+        if (drop.isEmpty() || !runtimeCall) return false;
+        for (MethodInsnNode call : drop) {
+            Type[] args = Type.getArgumentTypes(call.desc);
+            for (int i = args.length - 1; i >= 0; i--) m.instructions.insertBefore(call, new InsnNode(args[i].getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+            m.instructions.remove(call);
+        }
+        return true;
     }
 }

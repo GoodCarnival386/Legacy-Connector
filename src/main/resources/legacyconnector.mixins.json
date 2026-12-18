@@ -150,6 +150,7 @@
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",
     "TranslatableArgumentsMixin",
+    "ServerDataPacks1165Mixin",
     "TranslatablePrintfMixin",
     "MappedRegistryLazyViewMixin",
     "MappedRegistryNullTagMixin",
@@ -376,6 +377,10 @@
   ],
   "client": [
     "LocalPlayerCommands1192Mixin",
+    "BlockEntityRenderGuardMixin",
+    "BufferBuilderStaleForwardMixin",
+    "BufferSourceSuccessorMixin",
+    "TextureAtlasHolderLegacySpritesMixin",
     "ClientPacketListenerCommands1192Mixin",
     "PanoramaRenderer1201Mixin",
     "LegacyJukeboxStreaming1201Mixin",
@@ -384,6 +389,7 @@
     "ButtonToolTip1192Mixin",
     "AbstractWidgetLegacyTooltipMixin",
     "SpriteLoaderForgeLoader1201Mixin",
+    "SpriteContentsUpload1192Mixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
@@ -542,6 +548,7 @@
     "SoundEngineWrappedSoundMixin",
     "RenderChunkRegionHeldFluidHook1122r9DMixin",
     "SectionCompilerHeldFluidHook1122r9DMixin",
+    "BlockModelShaperRebuild1201Mixin",
     "VanillaSwapAnimate1122Mixin"
   ],
   "legacyconnector_guarded": [

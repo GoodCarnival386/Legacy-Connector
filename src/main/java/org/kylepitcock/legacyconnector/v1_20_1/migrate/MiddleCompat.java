@@ -923,6 +923,21 @@ public final class MiddleCompat {
         return result;
     }
 
+    /**
+     * 1.20.1's {@code scoreboard.getPlayerScores(Objective)} (1.16's {@code getSortedScores}): the objective's scores, lowest first, equal scores by owner
+     * name in reverse ({@code Score.SCORE_COMPARATOR}), each a live {@link LegacyScore} of the 1.21.1 score. A new list per call, like the old one (typed
+     * {@code Collection}, the old return type the call site names).
+     */
+    public static java.util.Collection<LegacyScore> sortedScores(net.minecraft.world.scores.Scoreboard scoreboard, net.minecraft.world.scores.Objective objective) {
+        java.util.List<net.minecraft.world.scores.PlayerScoreEntry> entries = new java.util.ArrayList<>(scoreboard.listPlayerScores(objective));
+        entries.sort((a, b) -> a.value() != b.value() ? Integer.compare(a.value(), b.value()) : b.owner().compareToIgnoreCase(a.owner()));
+        java.util.List<LegacyScore> out = new java.util.ArrayList<>(entries.size());
+        for (var e : entries) {
+            out.add(new LegacyScore(scoreboard.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(e.owner()), objective), e.owner()));
+        }
+        return out;
+    }
+
     /** The queried table id a 1.20.1 {@code LootContext.Builder.create(ResourceLocation)} passes. */
     public static java.util.Optional<net.minecraft.resources.ResourceLocation> optionalId(net.minecraft.resources.ResourceLocation id) {
         return java.util.Optional.ofNullable(id);

@@ -474,6 +474,7 @@ net/neoforged/neoforge/client/event/sound/PlaySoundEvent	getSound	()Lnet/minecra
 net/neoforged/neoforge/client/event/sound/PlaySoundEvent	getResultSound	()Lnet/minecraft/client/resources/sounds/SoundInstance;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	resultSound	-
 net/neoforged/neoforge/client/event/sound/PlaySoundEvent	setResultSound	(Lnet/minecraft/client/resources/sounds/SoundInstance;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	setResultSound	-
 net/neoforged/neoforge/client/event/ClientChatReceivedEvent	getSenderUUID	()Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	chatSender	-
+net/neoforged/neoforge/client/event/ClientChatReceivedEvent	getType	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	chatType	-
 net/neoforged/neoforge/client/event/ClientPlayerNetworkEvent	getNetworkManager	()Lnet/minecraft/network/Connection;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	networkManager	-
 net/neoforged/neoforge/client/event/RenderTooltipEvent$Pre	getMaxWidth	()I	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	maxWidth	-
 net/neoforged/neoforge/client/event/RenderTooltipEvent$Pre	setMaxWidth	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	setMaxWidth	-
@@ -1313,3 +1314,46 @@ net/minecraft/core/Registry	registerSimple	(Lnet/minecraft/resources/ResourceKey
 net/minecraft/core/Registry	registerDefaulted	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/minecraft/core/DefaultedRegistry;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryStatics1165	registerDefaulted	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/minecraft/core/DefaultedRegistry;
 net/minecraft/core/Registry	registerDefaulted	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;Lcom/mojang/serialization/Lifecycle;Ljava/util/function/Supplier;)Lnet/minecraft/core/DefaultedRegistry;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryStatics1165	registerDefaulted	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;Lcom/mojang/serialization/Lifecycle;Ljava/util/function/Supplier;)Lnet/minecraft/core/DefaultedRegistry;
 # --- END wide rows round 5
+# rendering, round 5 (session mc1165-render, 2026-12-18): 1.16 entity model constructors mods call or subclass (vanilla's layer baked with the 1.16 arguments)
+net/minecraft/client/model/ZombieModel	<init>	(FZ)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.zombieRoot@0+1	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ZombieModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.zombieRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/QuadrupedModel	<init>	(IFZFFFFI)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.quadrupedRoot@0+1,2,3,4,5,6,7	(Lnet/minecraft/client/model/geom/ModelPart;ZFFFFI)V
+net/minecraft/client/model/SheepModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.sheepRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/SheepFurModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.sheepFurRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/SilverfishModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.silverfishRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/WitherBossModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.witherRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ArmorStandArmorModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.armorStandArmorRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/CatModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.catRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/LavaSlimeModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.lavaSlimeRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ShieldModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.shieldRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ShulkerModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.shulkerRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/TropicalFishModelB	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.tropicalFishBRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/renderer/block/BlockRenderDispatcher	<init>	(Lnet/minecraft/client/renderer/block/BlockModelShaper;Lnet/minecraft/client/color/block/BlockColors;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.blockEntityItemRenderer@,1	(Lnet/minecraft/client/renderer/block/BlockModelShaper;Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;Lnet/minecraft/client/color/block/BlockColors;)V
+net/minecraft/client/renderer/entity/layers/SheepFurLayer	<init>	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.entityModels@	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)V
+# rendering round 7 (session mc1165-render, 2026-12-18): the model of a weighted model's entry (WeightedBakedModel$WeightedModel.model of 1.16)
+net/minecraft/util/random/WeightedEntry$Wrapper	$get$model	()Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	weightedEntryModel
+# rendering round 7: Forge 36's block render layers could be set at any time (a connected textures library resets them on every resource reload);
+# NeoForge's setters refuse after client loading. The layer writes the same per-block set itself (ClientCalls1165.setBlockRenderLayer)
+net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Predicate;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setBlockRenderLayer	-
+net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/client/renderer/RenderType;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setBlockRenderLayer	-
+# link gaps (tooling lane, 2026-12-18; the ranking of symbols that block the most ATM6 + Modrinth jars): LinkGaps1165
+# Forge's HitResult.subHit / hitInfo (NeoForge dropped both; multi-part ray tracers of CodeChicken Lib, CoFH, Titanium): kept per result
+net/minecraft/world/phys/HitResult	$get$subHit	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	subHit	-
+net/minecraft/world/phys/HitResult	$set$subHit	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setSubHit	-
+net/minecraft/world/phys/HitResult	$get$hitInfo	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hitInfo	-
+net/minecraft/world/phys/HitResult	$set$hitInfo	(Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setHitInfo	-
+# 1.16's LargeFireball(level, owner, ax, ay, az): 1.19 took the acceleration as a Vec3 and the power as an argument (1.16's default 1)
+net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	=args	0,1,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.vec3@2+3+4,org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165.fireballPower@0	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;I)V
+# FallingBlockEntity.setHurtsEntities(boolean) (1.17: (damage per block, max)); Painting.motive (1.19: a variant holder); ForgeHooks.canEntitySpawn's int answer
+net/minecraft/world/entity/item/FallingBlockEntity	setHurtsEntities	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setHurtsEntities	-
+net/minecraft/world/entity/decoration/Painting	$get$motive	()Lnet/minecraft/world/entity/decoration/PaintingVariant;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	motive	-
+net/minecraft/world/entity/decoration/Painting	$set$motive	(Lnet/minecraft/world/entity/decoration/PaintingVariant;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setMotive	-
+net/neoforged/neoforge/common/CommonHooks	canEntitySpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	canEntitySpawn	-
+# the sound packet without a seed (1.19 added it), AABB.ofSize around the origin (1.17 added the center), DiscreteVoxelShape.setFull (1.17: fill),
+# MapItem.getOrCreateSavedData (1.17: getSavedData only), CraftingContainer.items (1.16 CraftingInventory.stackList)
+net/minecraft/network/protocol/game/ClientboundSoundPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;DDDFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	soundPacket	-
+net/minecraft/world/phys/AABB	ofSize	(DDD)Lnet/minecraft/world/phys/AABB;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	aabbOfSize	-
+net/minecraft/world/phys/shapes/DiscreteVoxelShape	setFull	(IIIZZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setFull	-
+net/minecraft/world/item/MapItem	getOrCreateSavedData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	getOrCreateSavedData	-
+net/minecraft/world/inventory/CraftingContainer	$get$items	()Lnet/minecraft/core/NonNullList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	craftingItems	-
+# --- END link gaps

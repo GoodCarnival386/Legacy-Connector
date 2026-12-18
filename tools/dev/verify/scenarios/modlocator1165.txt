@@ -24,3 +24,6 @@ logabsent NoSuchMethodError
 logabsent getNameFunction
 logabsent getLocator
 logabsent ExceptionInInitializerError
+logabsent renderer factory for
+logabsent No model for layer
+logabsent cannot take 1.16 boxes
