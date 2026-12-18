@@ -142,12 +142,12 @@ public final class UnbakedModels1192 {
     /** {@code new ItemOverrides(bakery, model, modelGetter, overrides)}: 1.19.3 asks the baker for the override models. */
     public static ItemOverrides itemOverrides(ModelBakery bakery, BlockModel model, Function<ResourceLocation, UnbakedModel> modelGetter,
             List<ItemOverride> overrides) {
-        return new ItemOverrides(Bakery1192.baker(), model, overrides);
+        return new ItemOverrides(Bakery1192.baker(bakery), model, overrides);
     }
 
     /** Forge 40-43's {@code new ItemOverrides(bakery, model, modelGetter, spriteGetter, overrides)}. */
     public static ItemOverrides itemOverrides(ModelBakery bakery, UnbakedModel model, Function<ResourceLocation, UnbakedModel> modelGetter,
             Function<Material, TextureAtlasSprite> spriteGetter, List<ItemOverride> overrides) {
-        return new ItemOverrides(Bakery1192.baker(), model, overrides, spriteGetter);
+        return new ItemOverrides(Bakery1192.baker(bakery), model, overrides, spriteGetter);
     }
 }

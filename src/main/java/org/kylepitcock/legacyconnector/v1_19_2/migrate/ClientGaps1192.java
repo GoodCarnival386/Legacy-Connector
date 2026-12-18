@@ -112,16 +112,30 @@ public final class ClientGaps1192 {
     }
 
     /**
-     * {@code =args} token of {@code super(bakery, model, ...)} in a 1.19.2 {@code ItemOverrides} subclass: the baker of the bake in progress, or none
-     * (a subclass made outside baking passes no overrides, and 1.21.1 only asks the baker for them).
+     * {@code =args} token of {@code super(bakery, model, ...)} in a 1.19.2 {@code ItemOverrides} subclass: the baker of the bake in progress, else one over
+     * the bakery the mod passed (a model built in a baking event handler), else {@link #SPRITES_ONLY}: 1.21.1's constructor always reads the baker's
+     * sprite getter, also with no overrides (null failed the first client resource reload, ATM8 client run 21).
      */
-    public static ModelBaker baker(ModelBakery ignored) {
+    public static ModelBaker baker(ModelBakery bakery) {
         try {
-            return Bakery1192.baker();
+            return Bakery1192.baker(bakery);
         } catch (IllegalStateException e) {
-            return null;
+            return SPRITES_ONLY;
         }
     }
+
+    // --- ATM8 client gaps
+    /** A baker with nothing to bake: sprites from the stitched atlases; no models (an override asked of it bakes to none). */
+    static final ModelBaker SPRITES_ONLY = (ModelBaker) java.lang.reflect.Proxy.newProxyInstance(ModelBaker.class.getClassLoader(),
+            new Class<?>[] {ModelBaker.class}, (proxy, method, args) -> switch (method.getName()) {
+                case "getModelTextureGetter" -> (java.util.function.Function<net.minecraft.client.resources.model.Material,
+                        net.minecraft.client.renderer.texture.TextureAtlasSprite>) net.minecraft.client.resources.model.Material::sprite;
+                case "hashCode" -> System.identityHashCode(proxy);
+                case "equals" -> proxy == args[0];
+                case "toString" -> "ModelBaker(sprites only)";
+                default -> null;
+            });
+    // --- END ATM8 client gaps
 
     // ------------------------------------------------------------------ screens and widgets
 
@@ -328,4 +342,35 @@ public final class ClientGaps1192 {
     public static void startConnecting(Screen parent, Minecraft mc, ServerAddress address, ServerData data) {
         ConnectionCompat.startConnecting(parent, mc, address, data, false);
     }
+    // --- ATM8 client gaps: the level-less renderStatic, drawInBatch with a see-through flag and RegisterShadersEvent.getResourceManager also reach
+    // 1.19.2 jars; stage C rows name helpers of this package, so these hand over to the 1.18.2 ones (stage B, which 1.19.2 jars never pass)
+    public static void renderStatic(net.minecraft.client.renderer.entity.ItemRenderer renderer, net.minecraft.world.item.ItemStack stack,
+            net.minecraft.world.item.ItemDisplayContext context, int light, int overlay, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int seed) {
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.renderStatic(renderer, stack, context, light, overlay, pose, buffers, seed);
+    }
+
+    public static int drawInBatch(net.minecraft.client.gui.Font font, String text, float x, float y, int color, boolean shadow, org.joml.Matrix4f matrix, net.minecraft.client.renderer.MultiBufferSource buffers,
+            boolean seeThrough, int background, int light) {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light);
+    }
+
+    public static int drawInBatch(net.minecraft.client.gui.Font font, net.minecraft.network.chat.Component text, float x, float y, int color, boolean shadow, org.joml.Matrix4f matrix, net.minecraft.client.renderer.MultiBufferSource buffers,
+            boolean seeThrough, int background, int light) {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light);
+    }
+
+    public static int drawInBatch(net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, float x, float y, int color, boolean shadow, org.joml.Matrix4f matrix, net.minecraft.client.renderer.MultiBufferSource buffers,
+            boolean seeThrough, int background, int light) {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light);
+    }
+
+    public static int drawInBatch(net.minecraft.client.gui.Font font, String text, float x, float y, int color, boolean shadow, org.joml.Matrix4f matrix, net.minecraft.client.renderer.MultiBufferSource buffers,
+            boolean seeThrough, int background, int light, boolean bidi) {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light, bidi);
+    }
+
+    public static net.minecraft.server.packs.resources.ResourceManager shaderResources(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Calls1182.shaderResources(event);
+    }
+    // --- END ATM8 client gaps
 }

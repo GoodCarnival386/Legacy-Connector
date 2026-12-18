@@ -47,7 +47,9 @@ class Client1192HelpersTest {
                     int at = tokens[j].indexOf('@');
                     if (at < 0) continue;
                     StringBuilder d = new StringBuilder("(");
-                    for (String a : tokens[j].substring(at + 1).split("\\+")) d.append(old[Integer.parseInt(a)].getDescriptor());
+                    // "Class.method@" with nothing after the @: a helper without arguments (as Mc1201Migration reads =args)
+                    String from = tokens[j].substring(at + 1);
+                    for (String a : from.isEmpty() ? new String[0] : from.split("\\+")) d.append(old[Integer.parseInt(a)].getDescriptor());
                     d.append(')').append(now[j].getDescriptor());
                     check(tokens[j].substring(0, at), d.toString(), f);
                     checked++;
