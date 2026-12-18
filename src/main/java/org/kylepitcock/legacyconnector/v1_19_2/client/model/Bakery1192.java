@@ -63,6 +63,12 @@ public final class Bakery1192 {
 
     /** {@code bakery.getModel(location)}. */
     public static UnbakedModel getModel(ModelBakery bakery, ResourceLocation location) {
+        // a block state variant or item model location (1.20.1 and older: a ModelResourceLocation was a ResourceLocation and the bakery answered its
+        // top-level model); 1.21.1 keeps those apart from the model files
+        if (bakery != null && location instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModelResourceLocation) {
+            UnbakedModel top = bakery.topLevelModels.get(org.kylepitcock.legacyconnector.v1_20_1.migrate.ModelLocationCompat.modern(location));
+            if (top != null) return top;
+        }
         return baker(bakery).getModel(location);
     }
 
