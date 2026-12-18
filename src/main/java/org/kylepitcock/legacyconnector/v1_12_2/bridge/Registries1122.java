@@ -434,6 +434,22 @@ public final class Registries1122 {
                     }
                 }
             }
+            if (!replacesStandIn && byName.containsKey(name) && overrides(byName.get(name), value, name)) {
+                V first = byName.get(name);
+                // Forge 1.12's ForgeRegistry.add on a registry that allows overrides (blocks and items): the later object takes the name and
+                // the first one's numeric id (byName keeps the key's place, so the numbering does not move); the first one's delegate follows
+                byName.put(name, value);
+                byValue.remove(first);
+                byValue.put(value, name);
+                byId = null;
+                valuesSnapshot = null;
+                if (first instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> old) replaced(old, value);
+                // the modern block or item made for the first object now runs the later one (no second modern entry under the id)
+                if (value instanceof legacyconnector.v1_12_2.net.minecraft.block.Block b) BlockBridge1122.adoptOverride((legacyconnector.v1_12_2.net.minecraft.block.Block) first, b);
+                else ItemBridge1122.adoptOverride((Item) first, (Item) value);
+                mcc$added(value);
+                return;
+            }
             if (!replacesStandIn && byName.containsKey(name)) {
                 V first = byName.get(name);
                 // the same object registered again (a mod that fills the event from two paths) is a no-op, as in Forge
@@ -446,6 +462,25 @@ public final class Registries1122 {
             onRegister.accept(value);
             mcc$added(value);
             if (value instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry entry) entry.mcc$registered();
+        }
+
+        /**
+         * Whether {@code value} replaces {@code first} under {@code name}: Forge's registries allowed overrides (RegistryBuilder's default),
+         * the layer follows them on the block and item registries, whose modern entries can be rebound. A mod's object never replaces the
+         * game's own (the vanilla-name rule above), and the same object again is a no-op.
+         */
+        private boolean overrides(V first, V value, ResourceLocation name) {
+            if (first == value || "minecraft".equals(name.getNamespace())) return false;
+            // a vanilla stand-in or a modern item's view: nothing of a mod's to rebind
+            if (first instanceof Vanilla1122.VanillaBlock || first instanceof Item i && i.mcc$vanillaModern != null) return false;
+            return type == legacyconnector.v1_12_2.net.minecraft.block.Block.class && value instanceof legacyconnector.v1_12_2.net.minecraft.block.Block
+                    && first instanceof legacyconnector.v1_12_2.net.minecraft.block.Block
+                    || type == Item.class && value instanceof Item && first instanceof Item;
+        }
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private static void replaced(legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> old, legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry<?> value) {
+            ((legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl) old).mcc$replacedBy(value);
         }
 
         @SafeVarargs
