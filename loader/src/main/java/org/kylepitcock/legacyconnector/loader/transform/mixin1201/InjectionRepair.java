@@ -153,7 +153,8 @@ public final class InjectionRepair {
     private static boolean repairHandler(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
             Map<AnnotationNode, List<String>> hints, Counts counts) {
         String id = node.name + "." + handler.name + simple(handler.desc);
-        boolean trimmed = trimUnreadCaptures(handler, injectors, hosts, idx, id, counts);
+        boolean trimmed = scopedRetarget(handler, injectors, hosts, id, counts);
+        trimmed |= trimUnreadCaptures(handler, injectors, hosts, idx, id, counts);
         // pass 1: judge every selector and @At; the handler is re-signed once, so all repairs of it must agree on the inserted parameters
         record Item(AnnotationNode a, List<Object> methods, List<Outcome> outcomes) {}
         List<Item> items = new ArrayList<>();
@@ -266,6 +267,64 @@ public final class InjectionRepair {
         }
         if (!dead.isEmpty() && !hasMixinAnnotation(handler) && !referenced(node, handler)) node.methods.remove(handler);
         return changed || trimmed;
+    }
+
+    // ---- S rows: a @ModifyArg whose method and call both moved -----------------------------------------------------------------
+
+    private static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
+
+    /**
+     * A {@code @ModifyArg} into a method that 1.21.1 replaced by an overload of another name doing the same call ({@code S} rows of mixin-targets.tsv):
+     * the selector and the {@code @At} target move together. Only with an explicit {@code index} whose argument in the new call has the handler's type,
+     * so the handler still modifies the same value.
+     */
+    static boolean scopedRetarget(MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, String id, Counts counts) {
+        boolean changed = false;
+        Type modified = Type.getReturnType(handler.desc);
+        for (AnnotationNode a : injectors) {
+            if (!MODIFY_ARG.equals(a.desc)) continue;
+            List<Object> methods = stringList(a, "method");
+            if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) continue;
+            AnnotationNode at = singleAt(a);
+            Integer index = intValue(a, "index");
+            if (at == null || index == null) continue;
+            String target = string(at, "target");
+            Matcher m = SELECTOR.matcher(sel);
+            if (target == null || !m.matches() || m.group(3) == null) continue;
+            List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+            for (String owner : owners) {
+                TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), m.group(3), target);
+                if (s == null) continue;
+                int open = s.atNew().indexOf('(');
+                if (open < 0) continue;
+                Type[] args = Type.getArgumentTypes(s.atNew().substring(open));
+                if (index < 0 || index >= args.length || !args[index].equals(modified)) continue;
+                String prefix = m.group(1) == null ? "" : m.group(1);
+                setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+                setString(at, "target", s.atNew());
+                counts.notes.add("Mixin " + id + ": @ModifyArg into " + sel + " moved with its call to " + s.newName() + s.newDesc() + " at " + s.atNew());
+                changed = true;
+                break;
+            }
+        }
+        return changed;
+    }
+
+    private static AnnotationNode singleAt(AnnotationNode a) {
+        if (a.values == null) return null;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if (!"at".equals(a.values.get(i))) continue;
+            Object v = a.values.get(i + 1);
+            if (v instanceof AnnotationNode n && AT.equals(n.desc)) return n;
+            if (v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode n && AT.equals(n.desc)) return n;
+        }
+        return null;
+    }
+
+    private static Integer intValue(AnnotationNode a, String key) {
+        if (a.values == null) return null;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n) return n;
+        return null;
     }
 
     // ---- handlers of targets that became static ------------------------------------------------------------------------------

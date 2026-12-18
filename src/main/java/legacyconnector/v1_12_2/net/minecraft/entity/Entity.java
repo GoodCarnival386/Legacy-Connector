@@ -2627,6 +2627,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** For the hosts (HostForwards1122): the protected methods a mod may override. */
+    public final boolean mcc$canBeRidden(Entity vehicle) {
+        return canBeRidden(vehicle);
+    }
+
     public final boolean mcc$canFitPassenger(Entity passenger) {
         return canFitPassenger(passenger);
     }

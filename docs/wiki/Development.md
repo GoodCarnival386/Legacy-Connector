@@ -140,6 +140,55 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   rebuild every jar of a big pack is published again, which took about a minute in line); a launch that ends first leaves only `.tmp-` folders, which readers ignore.
   The log has one line per hit and publish and a summary line (`shared cache ...: N hit(s), M miss(es), K published`, plus the count still publishing)
   after the translation. The directory only grows: delete it to reset. To measure the gain: run one suite in worktree A, then the same suite in worktree B (both with the variable set); B logs hits instead of `translated ...` lines.
+- **Class-only cache** (`perf.classOnlyCache`, on by default; `-Dlegacyconnector.classOnlyCache=false` or `-PclassOnlyCache=false` writes whole
+  jars). A translated jar in `.legacyconnector/cache` keeps what the layer wrote: every class (also the few it left unchanged, so the split
+  package resolver, the audits, coremod evidence and donors keep reading one file), every file it generated or changed, and all of `META-INF`.
+  The files it took over byte for byte from the user's jar are left out and listed in `META-INF/legacyconnector/original-files.tsv` (CRC, size,
+  name); `LegacyJarTransformer.write` decides while the bytes are in memory (`OverlayJars.servedByOriginal`). The game reads one mod from
+  both files: `OverlayJars.contents` builds FML's `JarContents` from the translated jar first and the user's jar second, with a union
+  filesystem filter that lets through only the listed files of the user's jar and their folders (two hash-set lookups); the translated jar is
+  the mod file's primary path. So the user's classes, manifest, signature files and anything the layer dropped stay hidden. The user's jar is
+  only read: never modified, moved or copied.
+  - Kept whole: a jar whose code asks for its own file (`ModContainer.getSource`, `FMLPreInitializationEvent.getSourceFile`,
+    `ModCandidate.getModContainer`, `ProtectionDomain.getCodeSource`, `IModFile`/`ModFile.getFilePath`, `SecureJar.getPrimaryPath`, Guava
+    `ClassPath.from`): it may open the file as a zip and list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
+    folder mods, nested jars), and a jar that would save under 64 KiB. A file stays in the translated jar when it sits in a folder with
+    classes (data files move with their package), the original holds its name twice, or the zip filesystem would spell the name differently.
+  - Validity: the cache key already holds the jar's content digest. On top of that, each launch checks every listed file's CRC and size in
+    the user's jar's central directory (`OverlayJars.matches`); a missing or changed jar translates again ("files it reads from ... changed").
+    The pairing is taken from the jar found at launch, so a Prism instance copy, another drive or a shared-cache entry (hard links and pruning
+    unchanged) all work with their own copy. Turning the switch off translates the overlays again, whole; split copies are keyed on their
+    inputs' size and time, so they follow.
+  - Runtime code that opens a translated jar as a zip goes through `core/TranslatedJars.open` (a `ZipFile` that joins both, from
+    `legacyconnector.overlayOriginals` set by the loader): texture modernizer, modern leaves, the legacy `FileResourcePack`, 1.12.2 add-on
+    advancements. `LegacyMod.file()` (addon API) answers the installed jar for such a mod. Known limit: Guava `ClassPath.from` over the
+    legacy jars (`GuavaCompat`) lists the classes and changed files of other mods' class-only jars, not their unchanged resources (they
+    still load by name); the scanning jar itself is kept whole.
+  - Tests: `ClassOnlyTranslationTest` (loader: a texture from the original, a class from the translation, through the real union
+    filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime).
+  - Measured 2026-12-18 (compressed bytes in the cache; "overlay" is what the class-only cache keeps):
+
+    | Set | translated jars | unchanged resources | changed or generated resources | classes | overlay | saved |
+    |---|---|---|---|---|---|---|
+    | 1.7.10, 39 jars (Modrinth top content mods) | 211.2 MiB | 109.1 MiB | 61.8 MiB | 31.7 MiB | 93.6 MiB | 56 % |
+    | 1.12.2, 189-jar corpus | 530.7 MiB | 382.5 MiB | 24.2 MiB | 89.2 MiB | 116.3 MiB | 78 % |
+    | 1.19.2, ATM8 pack, 356 jars | 761.8 MiB | 495.1 MiB | 46.2 MiB | 125.3 MiB | 177.9 MiB | 77 % |
+    | 1.20.1, ATM9 slice, 132 jars | 357.4 MiB | 256.9 MiB | 13.8 MiB | 46.6 MiB | 64.7 MiB | 82 % |
+
+    Most of 1.7.10's "changed" resources are byte-identical files the layer only renamed (lower-cased asset folders); the union filesystem
+    cannot rename, so they stay. Jars kept whole for asking for their own file: 18 of 189 in the 1.12.2 corpus, 10 of 43 in the 1.7.10 set.
+
+    Regression suites, whole cache folder after a fresh run, switch off then on (all suite counts equal between the two runs):
+
+    | Suite | before | after | saved |
+    |---|---|---|---|
+    | bloodmagic1122 | 15.9 MiB | 6.3 MiB | 60 % |
+    | botania1122 | 28.4 MiB | 7.3 MiB | 74 % |
+    | erebus1122 | 23.8 MiB | 5.0 MiB | 79 % |
+    | cofh1201 | 1.5 MiB | 1.1 MiB | 26 % |
+    | mc1165 | 5.4 MiB | 3.0 MiB | 45 % |
+    | fam164ic2 (its one jar asks for its own file: kept whole) | 16.1 MiB | 16.1 MiB | 0 % |
+    | total | 91.2 MiB | 38.8 MiB | 57 % |
 - On a Windows desktop (no Docker) `tools/dev/quick-shots.sh` runs the graphical test directly in about a minute (superflat world, short render
   distance, a dozen blocks and items per mod); mods go in `run-screenshots/mods`.
 - **Pack mode (a whole modpack, one command).** `PACK=<mods folder or instance folder> tools/dev/pack-shots.sh` (Windows desktop, no Docker)
@@ -709,6 +758,18 @@ python -I tools/compat/mixin_check_summary.py ATM6=<abs>/atm6-mixins.txt
 
 `<targets.txt>`: Minecraft 1.21.1 + NeoForge + the game's libraries, one path per line, from `tools/compat/probe.py` `gap1201_targets()`; keep ONE NeoForge version in it
 (`build/moddev/artifacts` may hold several).
+
+**Temporary folders.** Without `-Pgap.translated.dir` the gap tools translate into a temporary folder (`gap1201-*`), and the offline check (`checkLegacyMod`, `probe.py`)
+into `legacyconnector-check*` folders; a run over a few hundred jars fills gigabytes. The tools (`loader/.../tools/ToolTemp`) delete these folders when they end, after a
+failure or `System.exit` too; `-Dlegacyconnector.tmp.keep=true` keeps them. To keep them off the system drive, give every tool, game run and test one temporary root:
+`-PlcTmp=<dir>` on the Gradle command line, or the environment variable `LEGACYCONNECTOR_TMP` once for the shell (on this project's Windows machines
+`H:\legacyconnector-temp`). It sets `legacyconnector.tmp` (the tools' folders) and `java.io.tmpdir` (everything else the JVM writes to the temp folder) for every
+`JavaExec` and `Test` task of both builds. Test: `ToolTempTest` (the folder is gone after a tool ends normally, with an exception and with `System.exit`).
+
+```
+$env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: export LEGACYCONNECTOR_TMP=/h/legacyconnector-temp
+./gradlew gap1165 -Pgap.translate=true ... -PlcTmp=H:/legacyconnector-temp                    # or per command
+```
 
 - **`tools/compat/link_rate_1192.py`**: a jar links when no Minecraft/Forge symbol is unresolved, "fully" when nothing is. Since 2026-12-17 a missing member of the layer's own
   stand-ins and facades (`legacyconnector/...`, `org/kylepitcock/...`) blocks linking (it was counted as "other mods"; the line says how many jars that moves), and Fabric

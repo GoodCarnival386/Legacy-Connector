@@ -110,6 +110,23 @@ public final class TargetRemap {
     private static final Map<String, Entry> METHODS = new HashMap<>();
     private static final Map<String, String[]> AT = new HashMap<>();
     private static final Map<String, String> RENAMED = new HashMap<>();
+    /** {@code S} rows (see {@link #scoped}). */
+    private static final List<Scoped> SCOPED = new ArrayList<>();
+
+    /**
+     * An {@code S} row: an injection into {@code owner.name+oldDesc} whose {@code @At} target starts with {@code atPrefix} moves, selector and
+     * injection point together, to {@code newName+newDesc} at {@code atNew}. For a method 1.21.1 replaced by another overload of a different name
+     * where the same call (with the same argument at the same index) happens: one injection at a time, so the other overloads of the old name keep
+     * their own proof.
+     */
+    public record Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew) {}
+
+    /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
+    public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget) {
+        load();
+        for (Scoped s : SCOPED) if (s.owner.equals(owner) && s.name.equals(name) && s.oldDesc.equals(desc) && atTarget != null && atTarget.startsWith(s.atPrefix)) return s;
+        return null;
+    }
     /** {@code E} rows: methods the layer's own mixins put back on a 1.21.1 class ("owner.name" to "desc" or "desc static"). */
     private static final Map<String, List<String>> EMULATED = new HashMap<>();
 
@@ -163,6 +180,10 @@ public final class TargetRemap {
             for (String line; (line = r.readLine()) != null; ) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] f = line.split("\t", -1);
+                if (f[0].equals("S") && f.length >= 8) {
+                    SCOPED.add(new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim()));
+                    continue;
+                }
                 if (f[0].equals("R") && f.length >= 4) {
                     RENAMED.put(f[1] + "." + f[2], f[3].trim());
                     continue;

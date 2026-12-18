@@ -101,8 +101,9 @@ target proof of `Mixin1201` removed because the 1.21.1 target is gone or changed
 
 Findings:
 
-- **1.16 refmaps are read through the 1.16.5 table.** The name step renames the refmaps' SRG ids, and the annotations of mods written with MCP names resolve: only 1 unresolved
-  name in both samples is one the refmap would fix. Most translated jars keep their refmap file (77 of 84 ATM 6 jars with a mixin config), the config no longer names it.
+- **1.16 refmaps were not applied** (corrected in the third round, below). The name step renames the refmaps' SRG ids, but the annotations still carry the MCP names
+  (`@Inject(method = "livingTick")`) and the later stages drop the refmap from the config, as they do for 1.17+ mods whose annotations already carry Mojang names. The
+  target proof then dropped those injections as targets that do not exist, so the check above never saw them; "the refmap would resolve" counted only what was left.
 - **`@At` targets kept MCP class names** (fixed the same day, below). `@At(target = "Lnet/minecraft/entity/LivingEntity;stopRiding()V")` (Cold Sweat) left the translation with the
   member renamed but the class still MCP's: `Mcp1165Names` found class tokens only when no letter preceded them, and a descriptor's `L` is a letter. 23 of the 39 ATM 6 and 81 of
   the 142 Modrinth unresolved names were this; for 10 and 15 jars it was the only gap. The same applied to descriptors inside refmaps, access transformers and other strings.
@@ -132,6 +133,36 @@ More names are checked because injection points that used to be dropped for an u
 3 Modrinth jars that were blocked before as well (`LecternBlock.tryPlaceBook`, `ServerChunkCache`/`ClientChunkCache.isEntityTickingChunk`, the Forge `Animation` class).
 Access transformer lines with descriptors now keep their member (`EndDragonFight.findExitPortal` was dropped before). The 3 MCP names left are mixin target classes of
 one jar (Armourer's Workshop) (not looked into yet).
+
+#### Third round: refmaps, feature targets, exposed members (2026-12-17)
+
+- **Refmaps applied.** `Mcp1165Names.applyRefmaps` (run by `renameJar` after the refmaps are renamed) puts each refmap value into the mixin's annotation string, as Mixin did
+  when it loaded the mod in Forge 1.16.5: a `method` selector takes the value without its owner, an `@Accessor`/`@Invoker` value only the member name, an `@At` target the
+  whole value (`Mcp1165RefmapTest`). Of the dropped injections of the baseline, 172 of 187 (ATM 6) and 405 of 459 (Modrinth) named a member the jar's refmap maps.
+- **Feature targets.** 1.16 `Feature.place(ISeedReader, ChunkGenerator, Random, BlockPos, config)` is `place(FeaturePlaceContext)` since 1.17; `M` rows of
+  `forward/1.20.1/mixin-targets.tsv` (group "1.16.5 mixin round 3") give the `@Inject` handlers of lakes, deltas, springs, trees, chorus plants and huge mushrooms a wrapper
+  that reads the old arguments from the context (`MixinTargets1165`; a lake's single fluid comes from 1.18's fluid provider at the origin). 1.16 `renderSky(MatrixStack, float)`
+  gets the view matrix as its stack. Botania's and MythicBotany's `@ModifyConstant`s in `renderSky` stay dropped (the wrapper serves `@Inject` handlers only).
+- **Members the kept handlers use:** `LecternBlock.tryPlaceBook` without the entity, `isEntityTickingChunk` (asked of the level since 1.17), `Entity.setPosAndOldPos`, the
+  spawn packet's packed `getyRot`/`getxRot`, Forge 36's `Animation` clock (`Animation1165`), Forge 36 `ScreenEvent.Render.Pre/Post(Screen, PoseStack, ...)` constructors
+  (stage C rows, the graphics of the pose). A mixin accessor of a hand-listed stand-in field whose 1.21.1 type is the accessor's own (Forge 36's `List` of a loot pool's
+  entries; 1.20.1 had an array) keeps the native field.
+
+Measured on the integration branch (f644241ce) with the same jars (ATM 6: 343 with code; Modrinth `--limit 400 --content`, re-fetched: 441 with code), `-Pgap.heap=6g`:
+
+| | ATM 6 before | ATM 6 after | Modrinth before | Modrinth after |
+|---|---|---|---|---|
+| Link, strict (fully + but for other mods) | 135 (114 + 21) | 135 (114 + 21) | 215 (188 + 27) | **217 (190 + 27)** |
+| Names checked | 634 | 704 | 1,985 | 2,187 |
+| Unresolved in 1.21.1 | 19 | 13 | 87 | 69 |
+| Jars with every name resolved | 72 | 74 | 129 | 133 |
+| Dropped by the transformer: injections / injection points / classes | 199 / 12 / 42 | **139 / 9 / 42** | 486 / 37 / 178 | **341 / 34 / 177** |
+| Jars with drops | 64 | 54 | 115 | 110 |
+
+No jar stops linking (Modrinth gains Netherite Horse Armor and WATUT). One symbol is new in both samples: Immersive Engineering's accessor of the hero gift map
+(`HeroGiftsTask.GIFTS`, profession to a loot table id in 1.16, to a loot table key in 1.21.1) is dropped now that its target resolves, and its call site is left; the jar was
+blocked before as well. The drops left are real signature changes spread thin (the top one, `renderLevel`, 5 jars, is hooked by `@Redirect`/`@ModifyVariable`, which the
+wrapper does not serve; `ServerLevel.<init>` selected by name only, 4 jars; `ClientRecipeBook.getCategory`, 4 jars). Nothing was run in a game.
 
 ### Gap list by area
 

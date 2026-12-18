@@ -341,6 +341,7 @@
     "ItemStackShareTag1122Mixin",
     "BeaconBaseLegacy1122Mixin",
     "DamageSourceDeathMessage1122Mixin",
+    "EntityLeashHook1122Mixin",
     "CollisionContextOfNullMixin",
     "LevelChunkHeldFluidHook1122r9DMixin",
     "CommandsValidateWindowMixin",

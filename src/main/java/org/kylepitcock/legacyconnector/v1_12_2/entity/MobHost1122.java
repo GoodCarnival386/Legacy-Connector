@@ -1122,6 +1122,23 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     @Override
+    public boolean isControlledByLocalInstance() {
+        Boolean here = HostForwards1122.steeredHere(legacy);
+        return here != null ? here : super.isControlledByLocalInstance();
+    }
+
+    @Override
+    public boolean is(net.minecraft.world.entity.Entity other) {
+        return super.is(other) || HostForwards1122.sameEntity(legacy, other);
+    }
+
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        Boolean rides = HostForwards1122.canRide(legacy, vehicle);
+        return rides != null ? rides && super.canRide(vehicle) : super.canRide(vehicle);
+    }
+
+    @Override
     protected boolean canAddPassenger(net.minecraft.world.entity.Entity passenger) {
         Boolean fits = HostForwards1122.canFit(legacy, passenger);
         return fits != null ? fits : super.canAddPassenger(passenger);

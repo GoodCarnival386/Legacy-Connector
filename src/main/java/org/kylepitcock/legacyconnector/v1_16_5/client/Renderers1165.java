@@ -4,7 +4,6 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,11 +21,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
 
@@ -120,11 +117,6 @@ public final class Renderers1165 {
     /** 1.16 {@code getSkyColor(pos, partialTick)}: 1.17 takes the camera position. */
     public static Vec3 getSkyColor(ClientLevel level, BlockPos pos, float partialTick) {
         return level.getSkyColor(Vec3.atCenterOf(pos), partialTick);
-    }
-
-    /** 1.16 {@code getBiomeName(pos)}: the key of the biome there. */
-    public static Optional<ResourceKey<Biome>> getBiomeName(net.minecraft.world.level.LevelReader level, BlockPos pos) {
-        return level.getBiome(pos).unwrapKey();
     }
 
     /** 1.16 {@code addPlayer(id, player)}: players are added like any entity since 1.17 (the id is the player's own). */
