@@ -145,3 +145,6 @@ net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyc
 net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand
 # round 10 worldgen: 1.16's badlands surface builder (a port of 1.16's, SurfaceBuilder.BADLANDS)
 net/minecraft/world/level/levelgen/surfacebuilders/BadlandsSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/BadlandsSurfaceBuilder1165	hand
+# round 10 worldgen: 1.16 multi-noise climate point (1.18: Climate.ParameterPoint) and noise parameters (1.18: NormalNoise.NoiseParameters)
+net/minecraft/world/level/biome/Biome$ClimateParameters	org/kylepitcock/legacyconnector/v1_16_5/world/ClimateParameters1165	hand
+net/minecraft/world/level/biome/MultiNoiseBiomeSource$NoiseParameters	net/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters	hand
