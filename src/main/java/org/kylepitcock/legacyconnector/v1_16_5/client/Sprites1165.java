@@ -8,6 +8,7 @@ import java.lang.reflect.Modifier;
 import java.util.AbstractList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.client.renderer.texture.MipmapGenerator;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -194,5 +195,13 @@ public final class Sprites1165 {
         } catch (Throwable t) {
             throw new IllegalStateException(t);
         }
+    }
+
+    /**
+     * 1.16's {@code MipmapGenerator.generateMipLevels(image, mipLevels)}: the image and its smaller levels. 1.19.3 takes the levels made so far (the
+     * image alone here) and returns the same array of {@code mipLevels + 1} images.
+     */
+    public static NativeImage[] generateMipLevels(NativeImage image, int mipLevels) {
+        return MipmapGenerator.generateMipLevels(new NativeImage[] {image}, mipLevels);
     }
 }

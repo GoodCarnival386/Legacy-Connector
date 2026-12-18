@@ -81,4 +81,14 @@ class Sprites1165Test {
             contents.close();
         }
     }
+
+    @Test
+    void theMipLevelsOfOneImageStartWithIt() {
+        NativeImage image = new NativeImage(16, 16, false);
+        NativeImage[] levels = Sprites1165.generateMipLevels(image, 2);
+        assertEquals(3, levels.length);
+        assertSame(image, levels[0]);
+        assertEquals(8, levels[1].getWidth());
+        assertEquals(4, levels[2].getHeight());
+    }
 }
