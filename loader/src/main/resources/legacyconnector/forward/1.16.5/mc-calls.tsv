@@ -1358,3 +1358,10 @@ net/minecraft/world/phys/shapes/DiscreteVoxelShape	setFull	(IIIZZ)V	org/kylepitc
 net/minecraft/world/item/MapItem	getOrCreateSavedData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	getOrCreateSavedData	-
 net/minecraft/world/inventory/CraftingContainer	$get$items	()Lnet/minecraft/core/NonNullList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	craftingItems	-
 # --- END link gaps
+# 1.16 GUI calls (GuiLists1165): an options row list built with its own size, the recipe book of 1.16 (narrow flag, removed(), PoseStack rendering)
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	initVisuals	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	initVisuals	-
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	removed	()V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	removed	-
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	renderGhostRecipe	(Lcom/mojang/blaze3d/vertex/PoseStack;IIZF)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4	(Lnet/minecraft/client/gui/GuiGraphics;IIZF)V
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	renderTooltip	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4	(Lnet/minecraft/client/gui/GuiGraphics;IIII)V
+net/minecraft/client/gui/screens/options/OptionsSubScreen	tooltipAt	(Lnet/minecraft/client/gui/components/OptionsList;II)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltipAt	-
+net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderBg	-

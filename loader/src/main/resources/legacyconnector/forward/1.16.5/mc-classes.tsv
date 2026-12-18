@@ -131,3 +131,6 @@ net/minecraft/client/model/ColorableListModel	org/kylepitcock/legacyconnector/v1
 net/minecraft/client/renderer/entity/layers/StrayClothingLayer	org/kylepitcock/legacyconnector/v1_16_5/client/StrayClothingLayer1165	hand
 # rendering round 7 (session mc1165-render, 2026-12-18): 1.17 replaced a weighted model's entry class with the generic weighted wrapper (its model is data())
 net/minecraft/client/resources/model/WeightedBakedModel$WeightedModel	net/minecraft/util/random/WeightedEntry$Wrapper	hand
+# 1.16 option widgets (1.19 dropped them with the option family): SliderButton1165, OptionButton1165
+net/minecraft/client/gui/components/SliderButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	hand
+net/minecraft/client/gui/components/OptionButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	hand

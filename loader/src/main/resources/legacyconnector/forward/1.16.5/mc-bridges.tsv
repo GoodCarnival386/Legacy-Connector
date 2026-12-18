@@ -86,3 +86,6 @@ net/minecraft/world/entity/LivingEntity	forceAddEffect	(Lnet/minecraft/world/eff
 
 # batch tempt-and-effect-colour (2026-12-18, round 4, wide rows): a 1.16 goal's shouldFollowItem override is asked by 1.17's shouldFollow
 net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/world/item/ItemStack;)Z	shouldFollowItem	(Lnet/minecraft/world/item/ItemStack;)Z	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165$TemptFollow	-
+# 1.16 AbstractSelectionList.renderList(pose, x, y, mouseX, mouseY, partialTick), overridden by mods' lists: 1.21.1 calls renderListItems(graphics,
+# mouseX, mouseY, partialTick); x and y are what 1.16 handed it (the rows' left edge, the scrolled top) (GuiLists1165)
+net/minecraft/client/gui/components/AbstractSelectionList	renderList	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIF)V	renderListItems	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.rowLeft@this,org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.listTop@this,1,2,3	-	-

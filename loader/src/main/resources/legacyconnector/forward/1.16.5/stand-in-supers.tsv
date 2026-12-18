@@ -155,3 +155,5 @@ org/kylepitcock/legacyconnector/v1_16_5/permission/context/IContext	java/lang/Ob
 org/kylepitcock/legacyconnector/v1_16_5/permission/context/PlayerContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/Context
 org/kylepitcock/legacyconnector/v1_16_5/permission/context/TargetContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/PlayerContext
 org/kylepitcock/legacyconnector/v1_16_5/permission/context/WorldContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/Context
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	net/minecraft/client/gui/components/AbstractSliderButton
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	net/minecraft/client/gui/components/Button
