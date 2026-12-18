@@ -381,10 +381,16 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", color);
             EnumBind.set(declared, "styleModifier", (java.util.function.UnaryOperator<net.minecraft.network.chat.Style>) style -> style.withColor(color));
-            LEGACY_RARITY_NAMES.put(declared, name);
+            LEGACY_RARITY_NAMES.put(declared, legacyRarityName(name));
             return declared;
         }
         return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(color));
+    }
+
+    /** The name the mod passed to {@code create}: the loader rewrote it to the declared field (MODID_name), which the call now hands over. */
+    private static String legacyRarityName(String field) {
+        String original = EnumBind.originalName(net.minecraft.world.item.Rarity.class, field);
+        return original != null ? original : field;
     }
 
     /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
@@ -645,6 +651,7 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", net.minecraft.ChatFormatting.BLACK);
             EnumBind.set(declared, "styleModifier", modifier);
+            LEGACY_RARITY_NAMES.put(declared, legacyRarityName(name));
             return declared;
         }
         net.minecraft.network.chat.TextColor color = modifier.apply(net.minecraft.network.chat.Style.EMPTY).getColor();
