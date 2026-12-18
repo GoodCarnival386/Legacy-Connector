@@ -413,6 +413,20 @@ class DataConverter1201Test {
     }
 
     @Test
+    void setLootTableWithoutATypeGetsTheChest() {
+        String s = one("data/m/loot_tables/chests/c.json", "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:chest\","
+                + "\"functions\":[{\"function\":\"minecraft:set_loot_table\",\"name\":\"minecraft:chests/end_city_treasure\"}]}]}]}",
+                "data/m/loot_table/chests/c.json").toString();
+        assertTrue(s.contains("\"type\":\"minecraft:chest\"") && s.contains("\"name\":\"minecraft:chests/end_city_treasure\""), s);
+    }
+
+    @Test
+    void lootModifierWithoutATypeNamesItsOwnId() {
+        String s = one("data/m/loot_modifiers/fiery_pick.json", "{\"conditions\":[]}", "data/m/loot_modifiers/fiery_pick.json").toString();
+        assertTrue(s.contains("\"type\":\"m:fiery_pick\""), s);
+    }
+
+    @Test
     void oldDimensionTypeGetsHeightAndATagInfiniburn() {
         JsonObject o = one("data/m/dimension_type/d.json", "{\"logical_height\":128,\"infiniburn\":\"minecraft:infiniburn_overworld\"}", "data/m/dimension_type/d.json")
                 .getAsJsonObject();

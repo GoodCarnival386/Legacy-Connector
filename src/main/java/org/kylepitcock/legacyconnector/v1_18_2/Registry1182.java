@@ -62,6 +62,10 @@ public final class Registry1182 {
         TYPES.put(WORLD_TYPES, org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class);
         // Forge 36's surface builder registry: no registry in 1.21.1, only its legacy event (SurfaceBuilders1165)
         TYPES.put(org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.KEY, org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.class);
+        // Forge 36/37's decorator registry (Features1171.DECORATOR_KEY, spelled out so this class does not initialize Features1171): mods filed their
+        // decorators in its legacy event, and data pack placements name them (Placements1171.ModDecorator)
+        TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "decorator_1171")),
+                org.kylepitcock.legacyconnector.v1_17_1.world.FeatureDecorator1171.class);
         // Keep this key independent of ForgeRegistries.Keys: initializing that nested class reaches
         // LegacyEnchantments.REGISTRY and creates its RegistryBuilder during this late registry
         // event, after NeoForge's NewRegistryEvent has already fired.

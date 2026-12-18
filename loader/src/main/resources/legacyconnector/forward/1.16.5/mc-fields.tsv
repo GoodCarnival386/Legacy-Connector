@@ -120,3 +120,7 @@ net/minecraft/data/worldgen/SnowyVillagePools	START	Lnet/minecraft/world/level/l
 net/minecraft/data/worldgen/TaigaVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.taigaStart
 # world generation data round 3 (2026-12-17): 1.16's ConfiguredFeature.CODEC decoded Supplier<ConfiguredFeature>s (PoolElements1165)
 net/minecraft/world/level/levelgen/feature/ConfiguredFeature	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165.configuredSupplierCodec
+# world generation round 5 (2026-12-18): 1.16's registry file codecs decoded Suppliers (RegistrySuppliers1165)
+net/minecraft/world/level/levelgen/NoiseGeneratorSettings	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.noiseSettingsCodec
+net/minecraft/world/level/dimension/DimensionType	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionTypeCodec
+net/minecraft/world/level/biome/Biome	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.biomeCodec

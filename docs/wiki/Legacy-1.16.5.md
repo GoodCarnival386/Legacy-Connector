@@ -154,11 +154,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Surface builders: a 1.16 biome's surface builder (`Builder.surfaceBuilder`, `ConfiguredSurfaceBuilders`) does not change the biome. Since 1.18 the
   dimension's surface rules give the surface; a modern overworld gives every biome the grass and dirt of 1.16's default builder, so sand, gravel or
   mycelium surfaces of mod biomes are lost.
-- A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) cannot be converted; the dimension that uses it is left out
-  (Blood Magic's dungeon dimension). Its dimension type loads (height 256 from y 0 when it names none).
-- 1.16 biome layers (`newbiome.area`, `newbiome.layer`, `newbiome.context`: `AreaTransformer`, `ZoomLayer`, `LazyAreaContext`, `Layer`) are not
-  supported: 1.18 replaced them with the multi-noise climate, and a mod's layered biome source cannot be expressed through the biome placement API a pack
-  uses. Every layer symbol a mod touches is a soft link (one report line each); a dimension or world type built on it is left out, its biomes still register.
+- A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) is converted to an approximation (`NoiseSettings1165`: 1.16's
+  height formula from the biomes' depth and scale, the surface builders as surface rules, the structures list as biome tags); simplex surface noise,
+  the random density offset and spacing other than vanilla's are not carried.
+- 1.16 biome layers (`newbiome.area`, `newbiome.layer`, `newbiome.context`) are stand-ins with 1.16's algorithms (round 5), so a mod's own layer
+  stack runs as it did. In a mod dimension its biome source answers from it; in the overworld a 1.16 world type's biomes join through the climate-based
+  biome placement (each next to its nearest vanilla climate), not by the mod's layer layout.
 - A 1.16 mod's own chunk generator (a `ChunkGenerator` subclass) constructs, but its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`,
   `getBaseHeight` without the height accessor) are not bridged to 1.21.1's methods.
 - Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome is empty

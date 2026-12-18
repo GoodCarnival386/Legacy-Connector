@@ -58,6 +58,11 @@ public final class BiomeTerrain1165 {
     }
 
     /** The configured surface builder (a {@code ConfiguredSurfaceBuilder1165}) the biome {@code id} was built with in code, or null. */
+    /** Whether any 1.16 biome brought its own surface builder. */
+    public static boolean hasSurfaces() {
+        return !SURFACE_BY_ID.isEmpty();
+    }
+
     public static Object surface(String id) {
         return SURFACE_BY_ID.get(id);
     }

@@ -378,6 +378,13 @@ public final class DataConverter1201 {
                 palladiumPower(root.getAsJsonObject(), c);
             }
             if (np.contains("/modifiers/advancements/") && root.isJsonObject()) advancementModifierGroup(root.getAsJsonObject(), c);
+            if (dir.equals("loot_modifiers") && root.isJsonObject() && !root.getAsJsonObject().has("type") && !root.getAsJsonObject().has("entries")) {
+                // Forge 36 (1.16) read a modifier without a type with the serializer registered under the modifier's own id; NeoForge requires the type
+                if (parts.length == 4 && parts[3].endsWith(".json")) {
+                    root.getAsJsonObject().addProperty("type", parts[1] + ":" + parts[3].substring(0, parts[3].length() - 5));
+                    c.hit("loot_modifier_type");
+                }
+            }
             if (dir.equals("loot_table") || dir.equals("loot_modifiers") || dir.equals("predicate")) loot(root, c);
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
             if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
@@ -2095,6 +2102,14 @@ public final class DataConverter1201 {
                     } else if (options.isJsonPrimitive() && options.getAsJsonPrimitive().isString()) {
                         o.addProperty("options", enchantId(options.getAsString(), c));
                     }
+                }
+            }
+            case "minecraft:set_loot_table" -> {
+                // 1.16 to 1.19 named only the table (and seed); 1.20 added the block entity type, which 1.20.5+ requires (it only validates: the
+                // item gets the container_loot component either way). 1.16 wrote the table for any container block: the chest, the common case
+                if (!o.has("type")) {
+                    o.addProperty("type", "minecraft:chest");
+                    c.hit("loot_function");
                 }
             }
             case "minecraft:set_contents" -> {
