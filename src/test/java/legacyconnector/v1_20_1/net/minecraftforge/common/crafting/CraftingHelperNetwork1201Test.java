@@ -58,6 +58,19 @@ class CraftingHelperNetwork1201Test {
 
     private static final Serializer SERIALIZER = new Serializer();
 
+    /**
+     * An ingredient of a tag no item is in (a recipe for an optional mod's tag): Forge sent its "Empty Tag" barrier, so the reader got an ingredient that
+     * is not empty; a reader that refuses an empty ingredient must not get one.
+     */
+    @Test
+    void anEmptyTagIngredientIsNotEmptyOnTheOtherSide() {
+        Ingredient tag = Ingredient.of(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.fromNamespaceAndPath("lctest", "nothing")));
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        MiscCompat.ingredientToNetwork(tag, buf);
+        Ingredient read = MiscCompat.ingredientFromNetwork(buf);
+        org.junit.jupiter.api.Assertions.assertFalse(read.isEmpty(), "items read: " + java.util.Arrays.toString(read.getItems()));
+    }
+
     @Test
     void aCustomIngredientIsWrittenAsMarkerKeyAndItsSerializersData() {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
