@@ -2199,6 +2199,9 @@ public final class Forge1201Transformer {
         // custom stat ids the mod makes with constant names: registered while the stat registry is open (runtime CustomStats1201)
         byte[] customStats = CustomStats1201.scan(nodes);
         if (customStats != null) outResources.put(CustomStats1201.RESOURCE, customStats);
+        // the jar names the milk fluid: the runtime enables NeoForge's milk fluid for it (runtime MilkFluid1201)
+        byte[] milk = MilkFluid1201.scan(nodes, outResources);
+        if (milk != null) outResources.put(MilkFluid1201.RESOURCE, milk);
         LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }

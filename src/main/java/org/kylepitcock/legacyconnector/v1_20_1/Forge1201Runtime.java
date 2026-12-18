@@ -42,6 +42,8 @@ public final class Forge1201Runtime {
         Set<String> modIds = modIds();
         LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
+        // NeoForge's milk fluid exists only when a mod enables it: a legacy mod whose data or code names it (MilkFluid1201)
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.MilkFluid1201.enableIfNamed();
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
