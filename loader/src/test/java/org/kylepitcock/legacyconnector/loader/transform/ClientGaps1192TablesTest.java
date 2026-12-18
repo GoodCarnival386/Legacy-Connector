@@ -38,4 +38,11 @@ class ClientGaps1192TablesTest {
         assertTrue(Mc1201Tables.get().defaults.stream().noneMatch(d -> d.helper().startsWith(CG)));
     }
 
+    @Test
+    void doSpecialSpawnOfForge43PostsTheFinalizeEvent() {
+        Mc1201Tables.Call c = Mc1201Tables.forSource("1.19.2").calls.get("net/neoforged/neoforge/event/EventHooks.doSpecialSpawn(Lnet/minecraft/world/entity/Mob;"
+                + "Lnet/minecraft/world/level/LevelAccessor;FFFLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)Z");
+        org.junit.jupiter.api.Assertions.assertNotNull(c);
+        assertEquals("doSpecialSpawn", c.helperName());
+    }
 }

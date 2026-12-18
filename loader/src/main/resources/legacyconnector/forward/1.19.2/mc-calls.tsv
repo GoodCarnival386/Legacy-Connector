@@ -185,6 +185,8 @@ net/neoforged/neoforge/event/entity/living/MobSpawnEvent	getEntity	()Lnet/minecr
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getEntity	()Lnet/minecraft/world/entity/LivingEntity;	=	-	()Lnet/minecraft/world/entity/Mob;
 net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent	getEntity	()Lnet/minecraft/world/entity/LivingEntity;	=	-	()Lnet/minecraft/world/entity/Mob;
 net/neoforged/neoforge/event/entity/living/MobDespawnEvent	getEntity	()Lnet/minecraft/world/entity/LivingEntity;	=	-	()Lnet/minecraft/world/entity/Mob;
+# ForgeEventFactory.doSpecialSpawn: posts the finalize event and answers whether it was cancelled (the caller finalizes when it was not), as Forge 43 did
+net/neoforged/neoforge/event/EventHooks	doSpecialSpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;FFFLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Events1192	doSpecialSpawn	-
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	isSpawner	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Events1192	isSpawner	-
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Events1192	newPositionCheck	-
 # menus: 1.19.3 gave MenuType a FeatureFlagSet (a 1.19.2 menu type was always enabled)
