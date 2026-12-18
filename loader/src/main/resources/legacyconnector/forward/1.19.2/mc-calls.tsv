@@ -88,6 +88,8 @@ net/minecraft/world/item/ItemStack	tagMatches	(Lnet/minecraft/world/item/ItemSta
 # Blocks: signs have two sides since 1.20 (a 1.19.2 sign is the front side); jukebox items
 net/minecraft/world/level/block/entity/SignBlockEntity	setMessage	(ILnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setMessage	-
 net/minecraft/world/level/block/entity/SignBlockEntity	getMessage	(IZ)Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getMessage	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getRenderMessages	(ZLjava/util/function/Function;)[Lnet/minecraft/util/FormattedCharSequence;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getRenderMessages	-
+net/minecraft/world/level/block/entity/SignBlockEntity	setEditable	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setEditable	-
 net/minecraft/world/level/block/entity/SignBlockEntity	setColor	(Lnet/minecraft/world/item/DyeColor;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setColor	-
 net/minecraft/world/level/block/entity/SignBlockEntity	getColor	()Lnet/minecraft/world/item/DyeColor;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getColor	-
 net/minecraft/world/level/block/entity/SignBlockEntity	hasGlowingText	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	hasGlowingText	-
