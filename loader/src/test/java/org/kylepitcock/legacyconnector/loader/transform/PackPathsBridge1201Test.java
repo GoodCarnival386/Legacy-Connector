@@ -11,7 +11,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
-/** A mod's pack class gets the 1.20.1 folder-name bridges also when it reaches PackResources through the mod's own types (KubeJS's packs). */
+/** A mod's pack class gets the 1.20.1 folder-name bridges also when it reaches PackResources through the mod's own types (a scripting mod's data packs). */
 class PackPathsBridge1201Test implements Opcodes {
     private static ClassNode pack(String name, int access, String superName, String... interfaces) {
         ClassNode n = new ClassNode();
@@ -35,9 +35,9 @@ class PackPathsBridge1201Test implements Opcodes {
 
     @Test
     void anAbstractPackBehindTheModsOwnInterfaceIsBridged() {
-        // GeneratedResourcePack (abstract) implements ExportablePackResources, which extends PackResources
-        Map<String, String[]> own = Map.of("m/ExportablePackResources", new String[] {"java/lang/Object", PackPaths1201.PACK});
-        ClassNode n = pack("m/GeneratedResourcePack", ACC_PUBLIC | ACC_ABSTRACT, "java/lang/Object", "m/ExportablePackResources");
+        // an abstract generated pack implements the mod's own pack interface, which extends PackResources
+        Map<String, String[]> own = Map.of("m/OwnPackInterface", new String[] {"java/lang/Object", PackPaths1201.PACK});
+        ClassNode n = pack("m/GeneratedPack", ACC_PUBLIC | ACC_ABSTRACT, "java/lang/Object", "m/OwnPackInterface");
         assertEquals(2, PackPaths1201.apply(n, own));
         assertTrue(names(n).containsAll(List.of("mcc$getResource0", "mcc$listResources0", "getResource", "listResources")), names(n).toString());
     }

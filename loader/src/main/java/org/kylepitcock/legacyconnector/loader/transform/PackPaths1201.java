@@ -27,8 +27,8 @@ final class PackPaths1201 {
 
     /**
      * {@code ownSupers}: the jar's own classes to their super class and interfaces. A pack reaches {@code PackResources} through the mod's own types too
-     * (KubeJS: the abstract {@code GeneratedResourcePack} implements its {@code ExportablePackResources}, which extends {@code PackResources}; it serves
-     * the pack's {@code kubejs/data} folder in the 1.20.1 layout, so a recipe the pack empties to remove it stayed, and its recipes were not seen).
+     * (a scripting mod: its abstract generated pack implements the mod's own pack interface, which extends {@code PackResources}; it serves
+     * a modpack's data folder in the 1.20.1 layout, so a recipe the pack empties to remove it stayed, and its recipes were not seen).
      * Vanilla pack classes above a mod's class are not followed: a mod pack over its own (translated) jar keeps its answers.
      */
     static int apply(ClassNode node, java.util.Map<String, String[]> ownSupers) {
