@@ -146,7 +146,6 @@ public final class RemovedFields1165 {
 
     // ------------------------------------------------------------------ ModelRenderer.cubeList
 
-    private static final Field PART_CUBES = field(net.minecraft.client.model.geom.ModelPart.class, "cubes");
 
     /**
      * {@code ModelPart.cubes}: a mutable {@code ObjectList} in 1.16 (mods emptied the parts of a model they built on, an armor model clearing the
@@ -154,20 +153,10 @@ public final class RemovedFields1165 {
      * fastutil list (once) and is returned live, so changes reach what the part draws.
      */
     public static synchronized it.unimi.dsi.fastutil.objects.ObjectList<net.minecraft.client.model.geom.ModelPart.Cube> partCubes(net.minecraft.client.model.geom.ModelPart part) {
-        Object current = read(PART_CUBES, part);
-        if (current instanceof it.unimi.dsi.fastutil.objects.ObjectList<?> list) {
-            @SuppressWarnings("unchecked")
-            var cubes = (it.unimi.dsi.fastutil.objects.ObjectList<net.minecraft.client.model.geom.ModelPart.Cube>) list;
-            return cubes;
-        }
-        @SuppressWarnings("unchecked")
-        var cubes = new it.unimi.dsi.fastutil.objects.ObjectArrayList<net.minecraft.client.model.geom.ModelPart.Cube>(
-                current instanceof List<?> l ? (List<net.minecraft.client.model.geom.ModelPart.Cube>) l : List.of());
-        try {
-            if (PART_CUBES != null && part != null) PART_CUBES.set(part, cubes);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            LOG.warn("1.16.5 stand-in: the cubes of a model part cannot be replaced ({}); changes to them are not drawn", e.toString());
-        }
+        if (part == null) return new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
+        if (part.cubes instanceof it.unimi.dsi.fastutil.objects.ObjectList<net.minecraft.client.model.geom.ModelPart.Cube> list) return list;
+        var cubes = new it.unimi.dsi.fastutil.objects.ObjectArrayList<net.minecraft.client.model.geom.ModelPart.Cube>(part.cubes);
+        part.cubes = cubes; // not final through the access transformer (rendering round 5)
         return cubes;
     }
 

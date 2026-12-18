@@ -229,4 +229,83 @@ public final class ClientCalls1165 {
     public static ModelPart villagerRoot(float inflate) {
         return LayerDefinition.create(VillagerModel.createBodyModel(), 64, 64).bakeRoot();
     }
+
+    // ---- 1.16 entity model constructors (session mc1165-render, 2026-12-18): 1.17 bakes them from layer definitions; each root below is vanilla's
+    // layer with the 1.16 constructor's inflation and texture size, so a mod's renderer (or its model subclass's super call) gets the same geometry.
+
+    /** {@code new ZombieModel(inflate, armor)}: the humanoid mesh, 64 x 32 for armor, else 64 x 64 (1.16's {@code this(inflate, 0, 64, armor ? 32 : 64)}). */
+    public static ModelPart zombieRoot(float inflate, boolean armor) {
+        return zombieRoot(inflate, 0.0F, 64, armor ? 32 : 64);
+    }
+
+    /** {@code ZombieModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call). */
+    public static ModelPart zombieRoot(float inflate, float yOffset, int texWidth, int texHeight) {
+        return LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(inflate), yOffset), texWidth, texHeight).bakeRoot();
+    }
+
+    /**
+     * {@code QuadrupedModel(legHeight, inflate, ...)}: vanilla's four-legged body mesh with that leg height and inflation on 1.16's default 64 x 32
+     * texture; the baby-head arguments pass on to 1.21.1's constructor unchanged.
+     */
+    public static ModelPart quadrupedRoot(int legHeight, float inflate) {
+        return LayerDefinition.create(net.minecraft.client.model.QuadrupedModel.createBodyMesh(legHeight, new CubeDeformation(inflate)), 64, 32).bakeRoot();
+    }
+
+    /** {@code new SheepModel()}. */
+    public static ModelPart sheepRoot() {
+        return net.minecraft.client.model.SheepModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new SheepWoolModel()} (Mojang: {@code SheepFurModel}). */
+    public static ModelPart sheepFurRoot() {
+        return net.minecraft.client.model.SheepFurModel.createFurLayer().bakeRoot();
+    }
+
+    /** {@code new SilverfishModel()}. */
+    public static ModelPart silverfishRoot() {
+        return net.minecraft.client.model.SilverfishModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new WitherModel(inflate)} (Mojang: {@code WitherBossModel}; 0.5 is the armor overlay). */
+    public static ModelPart witherRoot(float inflate) {
+        return net.minecraft.client.model.WitherBossModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    /** {@code new ArmorStandArmorModel(inflate)}. */
+    public static ModelPart armorStandArmorRoot(float inflate) {
+        return net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    /** {@code new CatModel(inflate)}: the ocelot mesh with the inflation (64 x 32; 0.01 is the collar). */
+    public static ModelPart catRoot(float inflate) {
+        return LayerDefinition.create(net.minecraft.client.model.OcelotModel.createBodyMesh(new CubeDeformation(inflate)), 64, 32).bakeRoot();
+    }
+
+    /** {@code new MagmaCubeModel()} (Mojang: {@code LavaSlimeModel}). */
+    public static ModelPart lavaSlimeRoot() {
+        return net.minecraft.client.model.LavaSlimeModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new ShieldModel()}. */
+    public static ModelPart shieldRoot() {
+        return net.minecraft.client.model.ShieldModel.createLayer().bakeRoot();
+    }
+
+    /** {@code new ShulkerModel()}. */
+    public static ModelPart shulkerRoot() {
+        return net.minecraft.client.model.ShulkerModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new TropicalFishBModel(inflate)} (Mojang: {@code TropicalFishModelB}; 0.008 is the pattern layer). */
+    public static ModelPart tropicalFishBRoot(float inflate) {
+        return net.minecraft.client.model.TropicalFishModelB.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    /**
+     * The block entity item renderer 1.17 added to {@code BlockRenderDispatcher(shaper, colors)}: the game's own (the item renderer's), so a 1.16
+     * dispatcher a mod builds or subclasses draws block entity items as the game's does.
+     */
+    public static net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer blockEntityItemRenderer() {
+        return Minecraft.getInstance().getItemRenderer().getBlockEntityRenderer();
+    }
 }
