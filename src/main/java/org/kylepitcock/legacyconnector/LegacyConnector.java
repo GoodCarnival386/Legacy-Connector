@@ -126,6 +126,15 @@ public final class LegacyConnector {
 
     private static final DeferredRegister<net.minecraft.advancements.CriterionTrigger<?>> TRIGGERS = DeferredRegister.create(Registries.TRIGGER_TYPE, MOD_ID);
 
+    /** Item predicates of types mods registered with Forge's ItemPredicate.register, in the data of legacy jars (v1_20_1.migrate.LegacyItemSubPredicate). */
+    private static final DeferredRegister<net.minecraft.advancements.critereon.ItemSubPredicate.Type<?>> ITEM_SUB_PREDICATES =
+            DeferredRegister.create(Registries.ITEM_SUB_PREDICATE_TYPE, MOD_ID);
+
+    static {
+        ITEM_SUB_PREDICATES.register(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyItemSubPredicate.NAME,
+                () -> org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyItemSubPredicate.TYPE);
+    }
+
     static {
         // The criteria of 1.12.2 advancements that use a trigger a mod registered itself (v1_12_2.advancement.LegacyTrigger1122).
         TRIGGERS.register("legacy", () -> org.kylepitcock.legacyconnector.v1_12_2.advancement.LegacyTrigger1122.INSTANCE);
@@ -212,6 +221,7 @@ public final class LegacyConnector {
         STRUCTURE_TYPES.register(modBus);
         STRUCTURE_PIECES.register(modBus);
         TRIGGERS.register(modBus);
+        ITEM_SUB_PREDICATES.register(modBus);
         modBus.addListener(org.kylepitcock.legacyconnector.core.worldgen.BiomePlacement::onCommonSetup);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts::onAttributeCreation);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge::onModifyDefaultComponents);
