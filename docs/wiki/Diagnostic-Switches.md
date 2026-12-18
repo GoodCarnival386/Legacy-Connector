@@ -184,7 +184,7 @@ How they behave:
 | `legacyconnector.noLoadContainment` | flag | `false` | runtime | 1.20.1: do not contain exceptions of a translated mod's load-phase handlers (let FML stop the start as NeoForge does). |
 | `legacyconnector.renderLock` | flag | `unset` | both | true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). |
 
-### Tool (34)
+### Tool (36)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -220,6 +220,8 @@ How they behave:
 | `legacyconnector.machineAuditTicks` | int | `240` | runtime | Machine audit: client ticks each batch of machines runs for. |
 | `legacyconnector.probe.sites` | flag | `false` | loader | Coremod hook probe prints only the hook sites, one line each. |
 | `legacyconnector.targetNeoForgeVersion` | string | `unknown` | loader | NeoForge version the 1.20.1 API verifier reports against. |
+| `legacyconnector.tmp` | path | `unset` | loader | Offline tools (gap analyzers, offline check): folder their temporary folders go in (default java.io.tmpdir; the Gradle property -PlcTmp or the environment variable LEGACYCONNECTOR_TMP sets it and java.io.tmpdir). |
+| `legacyconnector.tmp.keep` | flag | `false` | loader | Offline tools: keep their temporary folders when they finish (by default they are deleted, on success and on failure). |
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |
 | `triage.tables` | path | `unset` | loader | 1.20.1 mixin triage: directory with the rename tables. |
 

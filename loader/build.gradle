@@ -18,6 +18,18 @@ tasks.withType(JavaExec).configureEach {
 tasks.withType(Test).configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
+// -PlcTmp=<dir> / LEGACYCONNECTOR_TMP: temporary files of the loader's tools and tests go there (as in the root build)
+def lcTmp = project.findProperty('lcTmp') ?: System.getenv('LEGACYCONNECTOR_TMP')
+if (lcTmp) {
+    def lcTmpDir = file(lcTmp.toString())
+    [JavaExec, Test].each { type ->
+        tasks.withType(type).configureEach {
+            doFirst { lcTmpDir.mkdirs() }
+            systemProperty 'legacyconnector.tmp', lcTmpDir.absolutePath
+            systemProperty 'java.io.tmpdir', lcTmpDir.absolutePath
+        }
+    }
+}
 
 repositories {
     mavenCentral()
