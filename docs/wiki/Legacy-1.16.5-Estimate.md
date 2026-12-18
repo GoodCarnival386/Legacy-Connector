@@ -39,6 +39,8 @@ Update (all five fix branches of 2026-12-17 merged: wide rows, Forge client, wor
 106 / 132, level/chunk/server 105 / 126, Forge API 71 / 58, layer stand-ins 61 / 81, world generation 42 / 68. Top owner classes: `BlockState`
 (26 / 22 jars), `MissingMappings1182` (10 / 21), `Block` (12 / 18), `Item` (13 / 14), `ItemStack` (8 / 15). Still offline only: no client run.
 
+Update (round 2 of the fix branches merged on top of `integration/all-lanes`; same counting): ATM 6 **134 of 343 (39.1%)**, Modrinth top 400 **214 of 441 (48.5%)**, no jar lost. The client with Botania, Patchouli and Curios reaches a world and crashes on Botania's end-portal render-type accessor mixin (removed list in 1.17). Mixin names left unresolved: 19 / 87 (37 / 137 before the descriptor fix). Details and the per-branch rows are on [Legacy-1.16.5](Legacy-1.16.5.md).
+
 Update (descriptor class names and `MissingMappings1182`, see "Mixin targets" below; same jars and counting): ATM 6 **129 of 342** before and after (the re-run of
 f857ae44f gave 129 here, not 128), Modrinth **201 to 205 of 439 (46.7%)**. No jar stops linking. The `MissingMappings1182` gaps are gone (10 ATM 6 and 21 Modrinth
 jar x symbol); the 10 ATM 6 jars that used it are still blocked by other symbols, 4 Modrinth jars link now.
