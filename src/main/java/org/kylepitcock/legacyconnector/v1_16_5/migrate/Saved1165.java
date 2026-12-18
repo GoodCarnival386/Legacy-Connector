@@ -53,6 +53,52 @@ public final class Saved1165 {
         };
     }
 
+    /**
+     * {@code data.load(tag)} called on a saved data (1.16's {@code WorldSavedData.load}, which 1.21.1's {@code SavedData} lacks): the data's own
+     * {@code load} (mods reload their data from a sync packet or an import).
+     */
+    public static void loadData(SavedData data, CompoundTag tag) {
+        load(data, tag);
+    }
+
+    /**
+     * {@code data.getId()}: the name the data is saved under. A mod's data was built with it ({@link #named}); data the game made (maps, raids) is
+     * looked up by its value in the server's storages, as 1.16 kept the name in the data itself. Null when no storage holds it (1.16 had no such data).
+     */
+    public static String getId(SavedData data) {
+        String name = NAMES.get(data);
+        if (name != null) return name;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        for (var level : server.getAllLevels()) {
+            for (Map.Entry<String, SavedData> e : cache(level.getDataStorage()).entrySet()) {
+                if (e.getValue() == data) return e.getKey();
+            }
+        }
+        return null;
+    }
+
+    private static volatile java.lang.reflect.Field cacheField;
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, SavedData> cache(DimensionDataStorage storage) {
+        try {
+            java.lang.reflect.Field f = cacheField;
+            if (f == null) {
+                for (java.lang.reflect.Field c : DimensionDataStorage.class.getDeclaredFields()) {
+                    if (Map.class.isAssignableFrom(c.getType()) && !java.lang.reflect.Modifier.isStatic(c.getModifiers())) {
+                        c.setAccessible(true);
+                        f = cacheField = c;
+                        break;
+                    }
+                }
+            }
+            return f == null ? Map.of() : (Map<String, SavedData>) f.get(storage);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return Map.of();
+        }
+    }
+
     /** The mod's {@code load(CompoundTag)} (1.16's abstract {@code WorldSavedData.load}; 1.21.1's {@code SavedData} has no such method). */
     private static void load(Object data, CompoundTag tag) {
         Method m = LOADS.computeIfAbsent(data.getClass(), c -> {

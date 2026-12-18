@@ -1490,3 +1490,8 @@ net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	getBiom
 
 # chunk entity sections (round 10, wide rows): 1.17 moved entities out of the chunk; 1.16's 16 clamped sections, built from the level (ChunkEntities1165)
 net/minecraft/world/level/chunk/LevelChunk	getEntitySections	()[Lnet/minecraft/util/ClassInstanceMultiMap;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkEntities1165	getEntitySections	-
+
+# saved data (round 10, wide rows): 1.16's load(tag) and getId() of WorldSavedData (Saved1165)
+net/minecraft/world/level/saveddata/SavedData	load	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165	loadData	-
+net/minecraft/world/level/saveddata/SavedData	getId	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165	getId	-
+net/minecraft/world/level/saveddata/maps/MapItemSavedData	getId	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165	getId	(Lnet/minecraft/world/level/saveddata/SavedData;)Ljava/lang/String;
