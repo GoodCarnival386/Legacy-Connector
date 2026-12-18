@@ -30,6 +30,12 @@ public final class LegacyJukeboxSongs {
 
     private LegacyJukeboxSongs() {}
 
+    /** The legacy disc whose song this is (the song is named after the item), or null. */
+    public static LegacyRecordItem discOf(net.minecraft.core.Holder<JukeboxSong> song) {
+        if (song == null) return null;
+        return song.unwrapKey().map(k -> BuiltInRegistries.ITEM.get(k.location()) instanceof LegacyRecordItem disc ? disc : null).orElse(null);
+    }
+
     /** Mod bus listener of the runtime: the default {@code jukebox_playable} component of every legacy disc. */
     public static void onModifyDefaultComponents(ModifyDefaultComponentsEvent event) {
         for (Item item : event.getAllItems().toList()) {
