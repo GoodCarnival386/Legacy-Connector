@@ -349,8 +349,10 @@ public final class DataConverter1201 {
         List<Out> outs = new ArrayList<>();
         String[] parts = np.split("/", 4);
         String dir = parts.length > 2 ? parts[2] : "";
+        if (!model && np.startsWith("data/") && root.isJsonObject()) globalConditions(root.getAsJsonObject(), c);
         if (model) {
             if (root.isJsonObject()) vanillaTextureRenames(root.getAsJsonObject(), c);
+            if (root.isJsonObject()) multiLayerToComposite(root.getAsJsonObject(), c);
             generic(root, c, true);
             outs.add(new Out(np, bytes(root)));
         } else if (patchouli) {
@@ -913,6 +915,37 @@ public final class DataConverter1201 {
         return o;
     }
 
+    /**
+     * Forge's {@code forge:multi-layer} model loader drew each of its {@code layers} (render layer name -> model) in that render layer; NeoForge 1.21.1
+     * has no such loader. Since Forge 1.19 a model may name its own render type, so the same model is a {@code neoforge:composite} whose children are
+     * the layers, each with {@code render_type} set to the layer's name. A layer that already names its own render type keeps it.
+     */
+    static void multiLayerToComposite(JsonObject model, Ctx c) {
+        if (!(model.get("loader") instanceof JsonPrimitive p) || !p.isString()) return;
+        String loader = p.getAsString();
+        if (!loader.equals("forge:multi-layer") && !loader.equals("neoforge:multi-layer")) return;
+        if (!(model.get("layers") instanceof JsonObject layers)) return;
+        JsonObject children = new JsonObject();
+        for (Map.Entry<String, JsonElement> layer : layers.entrySet()) {
+            JsonObject child;
+            if (layer.getValue() instanceof JsonObject o) {
+                child = o;
+            } else if (layer.getValue() instanceof JsonPrimitive s && s.isString()) {
+                child = new JsonObject();
+                child.addProperty("parent", s.getAsString());
+            } else {
+                continue;
+            }
+            String name = layer.getKey().toLowerCase(java.util.Locale.ROOT);
+            if (!child.has("render_type")) child.addProperty("render_type", name.contains(":") ? name : "minecraft:" + name);
+            children.add(layer.getKey(), child);
+        }
+        model.remove("layers");
+        model.addProperty("loader", "neoforge:composite");
+        model.add("children", children);
+        c.hit("model_loader");
+    }
+
     /** Walks any JSON: {@code forge:} type/loader/condition ids, {@code forge:} tags, renamed ids, {@code forge_data}, model parents. */
     private static void generic(JsonElement e, Ctx c, boolean model) {
         if (e.isJsonObject()) {
@@ -1147,6 +1180,24 @@ public final class DataConverter1201 {
             o.add("neoforge:conditions", v);
             c.hit("recipe_conditions");
         }
+    }
+
+    /**
+     * A top-level {@code global_conditions} list: a library format that skipped any data JSON (loot tables, recipes...) whose Forge conditions fail. The
+     * library applied it in a hook on {@code SimplePreparableReloadListener}, which 1.21.1 no longer uses for loot tables (they load as a registry), so a
+     * loot table of an absent mod fails to decode instead of being skipped. NeoForge's {@code neoforge:conditions} does the same for every data file; the
+     * entries join it (all must pass, as before). Only a list of condition objects (each with a {@code type}) counts.
+     */
+    static void globalConditions(JsonObject o, Ctx c) {
+        if (!(o.get("global_conditions") instanceof JsonArray list) || list.isEmpty()) return;
+        for (JsonElement e : list) {
+            if (!(e instanceof JsonObject cond) || !(cond.get("type") instanceof JsonPrimitive t) || !t.isString()) return;
+        }
+        o.remove("global_conditions");
+        JsonArray conditions = o.get("neoforge:conditions") instanceof JsonArray existing ? existing : new JsonArray();
+        conditions.addAll(list);
+        o.add("neoforge:conditions", conditions);
+        c.hit("forge_conditions");
     }
 
     // ---- recipes ------------------------------------------------------------------------------------------------------------------

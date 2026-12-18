@@ -257,6 +257,14 @@ public final class AbstractGaps1201 {
         return new AABB(x - dx, y - dy, z - dz, x + dx, y + dy, z + dz);
     }
 
+    /**
+     * {@code getMaxStackSize(ItemStack)} of an item that is also a {@code Container}: the answer of NeoForge's item extension (the stack's max stack size
+     * component), which was the only default of that method in 1.20.1; Container's would ask the stack again, which asks the item.
+     */
+    public static int itemMaxStackSize(Object self, ItemStack stack) {
+        return stack.getOrDefault(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
+    }
+
     /** {@code ContainerSingleItem.getTheItem()}: 1.20.1 single-item containers implemented {@code getItem(0)}. */
     public static ItemStack getTheItem(Object container) {
         return ((Container) container).getItem(0);

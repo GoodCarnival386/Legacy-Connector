@@ -29,7 +29,12 @@ import org.slf4j.LoggerFactory;
 public final class LegacyEnchantments {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Enchantments1201");
     public static final ResourceKey<Registry<LegacyEnchantment>> KEY = ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_enchantment"));
-    public static final Registry<LegacyEnchantment> REGISTRY = new RegistryBuilder<>(KEY).sync(false).create();
+    /**
+     * Registered by the runtime's own NewRegistryEvent listener ({@link #onNewRegistry}). NeoForge's registration check is off: with it, making the
+     * registry records the key in RegistryManager's global list of pending registries, which throws when this class is first loaded after that event
+     * has fired (a world-less tool or a test JVM whose earlier test fired it), and every class that touches the registry then fails to load.
+     */
+    public static final Registry<LegacyEnchantment> REGISTRY = new RegistryBuilder<>(KEY).sync(false).disableRegistrationCheck().create();
 
     private static boolean traced;
 
