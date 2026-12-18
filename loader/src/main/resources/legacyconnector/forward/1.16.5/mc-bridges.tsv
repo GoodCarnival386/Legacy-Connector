@@ -50,3 +50,5 @@ net/minecraft/world/inventory/AbstractContainerMenu	setItem	(ILnet/minecraft/wor
 net/minecraft/world/entity/Entity	outOfWorld	()V	onBelowWorld	()V	-	-	-
 net/minecraft/world/entity/LivingEntity	onEffectAdded	(Lnet/minecraft/world/effect/MobEffectInstance;)V	onEffectAdded	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)V	0	-	-
 net/minecraft/world/entity/LivingEntity	onEffectUpdated	(Lnet/minecraft/world/effect/MobEffectInstance;Z)V	onEffectUpdated	(Lnet/minecraft/world/effect/MobEffectInstance;ZLnet/minecraft/world/entity/Entity;)V	0,1	-	-
+# ItemPropertyFunction.call gained the random seed in 1.17: a mod's own implementing class answers the 1.21.1 call (session mc1165-forge-client)
+net/minecraft/client/renderer/item/ItemPropertyFunction	call	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;)F	call	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;I)F	0,1,2	-	-

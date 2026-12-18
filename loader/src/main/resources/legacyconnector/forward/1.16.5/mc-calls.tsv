@@ -990,7 +990,6 @@ net/minecraft/world/item/BannerPatternItem	getBannerPattern	()Lnet/minecraft/wor
 # calls, Minecraft members, the game mode's inventory click, vanilla models built in code (elytra, boat, villager, skull, spider, pig,
 # cow, minecart, leash knot, enderman, slime, skeleton, horse), LanguageInfo's locale,
 # model boxes, sound instances without a random source, chat messages by id, Forge 36's main menu hook
-net/minecraft/client/model/geom/ModelPart	$get$cubes	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	cubes
 net/minecraft/client/model/geom/ModelPart	$get$children	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	children
 net/minecraft/client/multiplayer/ClientLevel	<init>	(Lnet/minecraft/client/multiplayer/ClientPacketListener;Lnet/minecraft/client/multiplayer/ClientLevel$ClientLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/dimension/DimensionType;ILjava/util/function/Supplier;Lnet/minecraft/client/renderer/LevelRenderer;ZJ)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165.dimensionHolder@0+3,4,4,5,6,7,8	(Lnet/minecraft/client/multiplayer/ClientPacketListener;Lnet/minecraft/client/multiplayer/ClientLevel$ClientLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;IILjava/util/function/Supplier;Lnet/minecraft/client/renderer/LevelRenderer;ZJ)V
 net/minecraft/client/multiplayer/ClientLevel	onChunkLoaded	(II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	onChunkLoaded	-
@@ -1037,3 +1036,7 @@ net/minecraft/client/particle/BaseAshSmokeParticle	<init>	(Lnet/minecraft/client
 net/minecraft/client/multiplayer/ClientLevel	setKnownState	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165	setKnownState	-
 net/minecraft/client/multiplayer/ClientLevel	$get$entitiesById	()Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165	entitiesById
 net/minecraft/client/multiplayer/ClientLevel	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165	setMapData	-
+# ItemOverrides.overrideModels (1.21.1 keeps each model in its BakedOverride), read directly or by an instance mixin accessor (session mc1165-forge-client)
+net/minecraft/client/renderer/block/model/ItemOverrides	$get$overrideModels	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	overrideModels	-
+# ModelRenderer.cubeList (ModelPart.cubes): a mutable ObjectList in 1.16, an immutable List since 1.17; read directly or by a mixin accessor (session mc1165-forge-client)
+net/minecraft/client/model/geom/ModelPart	$get$cubes	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	partCubes	-

@@ -2063,6 +2063,7 @@ final class Mixin1201 {
      * An {@code @Accessor}/{@code @Invoker} without a value takes its target name from the method name ({@code callPutOption} to {@code putOption}), and the
      * refmap (dropped from the config: 1.21.1 runs with Mojang names) is what turned that implied name into the SRG one. Multi-loader mods (Pehkui) write the
      * Yarn-style name there, so without the refmap it names nothing in the target: the invoker is written into the annotation as the Mojang name.
+     * Also an explicit value that names nothing in the target, through its refmap entry (see the body).
      */
     private static void nameImpliedAccessor(MethodNode m, Map<String, String> names, Ctx ctx) {
         if (names == null || names.isEmpty()) return;
@@ -2071,7 +2072,25 @@ final class Mixin1201 {
             for (AnnotationNode a : list) {
                 boolean invoker = "Lorg/spongepowered/asm/mixin/gen/Invoker;".equals(a.desc);
                 if (!invoker && !"Lorg/spongepowered/asm/mixin/gen/Accessor;".equals(a.desc)) continue;
-                if (a.values != null) { boolean has = false; for (int i = 0; i < a.values.size(); i += 2) has |= "value".equals(a.values.get(i)); if (has) continue; }
+                int valueAt = -1;
+                if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i))) valueAt = i + 1;
+                if (valueAt >= 0) {
+                    // an explicit value that names nothing in the 1.21.1 target: a 1.16.5 jar's MCP name (Forge 36 ran with SRG names, and MCP names are not
+                    // Mojang's: setFireInfo is setFlammable), which only the refmap tied to the member. Written as the refmap's name (its SRG id, or the
+                    // Mojang name Mcp1165Names already put there) after the stages' renames; a value the target has is left alone
+                    if (!(a.values.get(valueAt) instanceof String value) || ctx.targets.size() != 1) continue;
+                    String ref = names.get(value);
+                    if (ref == null || namesMember(ctx.targets.get(0), value)) continue;
+                    String mapped = mapMember(ref, ctx);
+                    int p = mapped.indexOf('('), c = mapped.indexOf(':');
+                    int e = p >= 0 ? p : c >= 0 ? c : mapped.length();
+                    int sc = mapped.startsWith("L") ? mapped.indexOf(';') : -1;
+                    String name = mapped.substring(sc >= 0 && sc < e ? sc + 1 : 0, e);
+                    if (name.isEmpty() || name.equals(value) || name.startsWith("func_") || name.startsWith("field_")) continue;
+                    a.values.set(valueAt, name);
+                    ctx.st.membersRenamed++;
+                    continue;
+                }
                 String implied = impliedName(m.name, invoker);
                 String ref = implied == null ? null : names.get(implied);
                 if (ref == null) continue;
@@ -2088,6 +2107,15 @@ final class Mixin1201 {
                 ctx.st.membersRenamed++;
             }
         }
+    }
+
+    /** Whether the 1.21.1 class declares a method or field of that name (unknown classes count as having it: nothing is rewritten). */
+    private static boolean namesMember(String owner, String name) {
+        McMembers1201.Members host = McMembers1201.get(owner);
+        if (host == null) return true;
+        for (String m : host.methods()) if (m.startsWith(name + "(")) return true;
+        for (String f : host.fields()) if (f.startsWith(name + ":")) return true;
+        return false;
     }
 
     private static String impliedName(String method, boolean invoker) {
@@ -2362,7 +2390,8 @@ final class Mixin1201 {
         String rest = m.group(3) == null ? "" : m.group(3);
         String owner = ownerPart == null ? null : ownerPart.substring(1, ownerPart.length() - 1);
         String origName = name;
-        if (name.length() > 3 && name.charAt(1) == '_') {
+        // SRG names: 1.17+ m_123_ / f_123_, and 1.16's func_123_a / field_123_a (a 1.16.5 jar's refmap)
+        if (name.length() > 3 && (name.charAt(1) == '_' || name.startsWith("func_") || name.startsWith("field_"))) {
             String mojang = ctx.srg.get(name);
             if (mojang != null) name = mojang;
         }

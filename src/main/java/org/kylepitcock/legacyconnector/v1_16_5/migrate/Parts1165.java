@@ -58,8 +58,45 @@ public final class Parts1165 {
 
     private static Data data(ModelPart part) {
         Data d = PARTS.get(part);
+        if (d == null) d = adoptBaked(part);
         if (d == null) throw new IllegalStateException("A baked 1.17+ model part cannot take 1.16 boxes");
         return d;
+    }
+
+    private static final java.lang.reflect.Field CUBES = partField("cubes");
+    private static final java.lang.reflect.Field CHILDREN = partField("children");
+
+    private static java.lang.reflect.Field partField(String name) {
+        try {
+            java.lang.reflect.Field f = ModelPart.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * A part 1.21.1 baked from a layer definition (a humanoid model's head, which a 1.16 armor model empties and hangs its own boxes under): its cube list
+     * and child map become mutable copies, so the 1.16 builder calls work on it as on a part built with {@code new} (texture size 64 x 32, 1.16's default).
+     */
+    @SuppressWarnings("unchecked")
+    private static synchronized Data adoptBaked(ModelPart part) {
+        Data d = PARTS.get(part);
+        if (d != null || part == null || CUBES == null || CHILDREN == null) return d;
+        try {
+            Object cubes = CUBES.get(part);
+            List<ModelPart.Cube> ownCubes = cubes instanceof ArrayList<?> || cubes instanceof it.unimi.dsi.fastutil.objects.ObjectArrayList<?>
+                    ? (List<ModelPart.Cube>) cubes : new it.unimi.dsi.fastutil.objects.ObjectArrayList<>((List<ModelPart.Cube>) cubes);
+            Map<String, ModelPart> ownChildren = new LinkedHashMap<>((Map<String, ModelPart>) CHILDREN.get(part));
+            CUBES.set(part, ownCubes);
+            CHILDREN.set(part, ownChildren);
+            d = new Data(ownCubes, ownChildren);
+            PARTS.put(part, d);
+            return d;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     // ---- constructors
@@ -242,33 +279,13 @@ public final class Parts1165 {
         return copy;
     }
 
-    // ---- ModelRenderer.cubes / children (round 3): 1.16 kept them as ObjectLists; 1.21.1 keeps a List and a name -> part Map (opened by the access
-    // transformer). The legacy field reads get a live list view of the same storage, so a mod that clears or walks a part's boxes or children sees and
-    // changes the real part. A baked vanilla part holds immutable collections: changing those throws, as it would for any mod on 1.21.1.
-
-    /** {@code part.cubes} of 1.16. */
-    public static ObjectList<ModelPart.Cube> cubes(ModelPart part) {
-        return new ListView<>(part.cubes);
-    }
+    // ---- ModelRenderer.children (round 3): 1.16 kept an ObjectList; 1.21.1 keeps a name -> part Map (opened by the access transformer). The legacy
+    // field read gets a live list view of the same storage, so a mod that walks or changes a part's children changes the real part. ModelRenderer.cubes
+    // is RemovedFields1165.partCubes: it swaps a baked part's immutable list for a mutable one once, so mods can edit vanilla parts' boxes too.
 
     /** {@code part.children} of 1.16: the child parts in order; an added child gets a generated name, as {@link #addChild} gives it. */
     public static ObjectList<ModelPart> children(ModelPart part) {
         return new ChildView(part.children);
-    }
-
-    static final class ListView<T> extends AbstractObjectList<T> {
-        private final List<T> list;
-
-        ListView(List<T> list) {
-            this.list = list;
-        }
-
-        @Override public T get(int index) { return list.get(index); }
-        @Override public int size() { return list.size(); }
-        @Override public void add(int index, T value) { list.add(index, value); }
-        @Override public T set(int index, T value) { return list.set(index, value); }
-        @Override public T remove(int index) { return list.remove(index); }
-        @Override public void clear() { list.clear(); }
     }
 
     static final class ChildView extends AbstractObjectList<ModelPart> {
