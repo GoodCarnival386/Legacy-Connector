@@ -2055,4 +2055,6 @@ java/util/jar/JarFile	<init>	(Ljava/io/File;ZILjava/lang/Runtime$Version;)V	org/
 # Mojang names the game runs with: the name is the answer; Apotheosis 1.16.5's Gson field naming)
 net/neoforged/neoforge/coremod/api/ASMAPI	mapField	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapField	(Ljava/lang/String;)Ljava/lang/String;
 net/neoforged/neoforge/coremod/api/ASMAPI	mapMethod	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapMethod	(Ljava/lang/String;)Ljava/lang/String;
+# loot function types registered by name with a legacy JSON serializer, as conditions above (Astral Sorcery 1.16's loot functions)
+net/minecraft/world/level/storage/loot/functions/LootItemFunctions	register	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	LootCompat	registerFunction	-
 # --- END wide rows round 5

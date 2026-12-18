@@ -1107,16 +1107,29 @@ public final class Forge1201Transformer {
             }
             ClassNode node = new ClassNode();
             boolean registryEntry;
+            String entryType = null;
             try {
                 ClassReader reader = new ClassReader(e.getValue());
                 // the superclass before the rename: Forge 40's ForgeRegistryEntry becomes Object (RegistryEntry1182Pass)
                 registryEntry = RegistryEntry1182Pass.ENTRY.equals(reader.getSuperName());
+                if (registryEntry) {
+                    // and its type argument, which the rename drops with it (Forge's getRegistryType: ForgeRegistryEntry<IConstellation>)
+                    String[] sig = new String[1];
+                    reader.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        @Override
+                        public void visit(int v, int a, String n, String signature, String s, String[] i) {
+                            sig[0] = signature;
+                        }
+                    }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                    String arg = RegistryEntry1182Pass.entryTypeArgument(sig[0]);
+                    if (arg != null) entryType = mapper.map(arg);
+                }
                 reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new ClassRemapper(node, mapper))), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
             }
-            if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node);
+            if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node, entryType);
             hierarchy.add(node);
             nodes.add(node);
         }
