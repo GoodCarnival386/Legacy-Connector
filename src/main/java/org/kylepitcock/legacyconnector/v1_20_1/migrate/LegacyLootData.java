@@ -101,11 +101,26 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
         }));
         this.elements = all.build();
         this.typeKeys = keys.build();
+        java.util.Map<ResourceLocation, net.minecraft.world.level.storage.loot.LootTable> tables = new java.util.HashMap<>();
+        collected.getOrDefault(net.minecraft.world.level.storage.loot.LootDataType.TABLE, java.util.Map.of())
+                .forEach((id, value) -> tables.put(id, (net.minecraft.world.level.storage.loot.LootTable) value));
+        this.tables = tables;
     }
 
-    /** 1.20.1's loaded loot data by key, as {@link #apply} and the hooks on it left it (package-private for tests). */
+    /**
+     * 1.16's {@code LootTableManager.tables} (the loot tables by id; mods read it through an access transformer, and libraries that build loot tables in
+     * code copy it, add theirs and set it back from a hook on the load): the loot tables of this load, filled by {@link #apply}; what it holds when the
+     * hooks are done is added to {@link #elements()} (a table in both: this map's).
+     */
+    public java.util.Map<ResourceLocation, net.minecraft.world.level.storage.loot.LootTable> tables;
+
+    /** 1.20.1's loaded loot data by key, as {@link #apply} and the hooks on it left it, with the 1.16 table map's changes (package-private for tests). */
     java.util.Map<LegacyLootDataId<?>, ?> elements() {
-        return elements;
+        if (tables == null) return elements;
+        // the 1.20.1 hooks' additions (to elements) and the 1.16 hooks' (to tables) both count; a table the 1.16 map holds wins
+        java.util.Map<LegacyLootDataId<?>, Object> merged = new java.util.LinkedHashMap<>(elements);
+        tables.forEach((id, table) -> merged.put(new LegacyLootDataId<>(net.minecraft.world.level.storage.loot.LootDataType.TABLE, id), table));
+        return merged;
     }
 
     /**
@@ -129,7 +144,7 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
         });
         LegacyLootData load = new LegacyLootData();
         load.apply(collected);
-        return register(load.elements, byType);
+        return register(load.elements(), byType);
     }
 
     /** Registers the entries of {@code elements} the registries of {@code byType} do not hold yet (package-private for tests). */

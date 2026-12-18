@@ -1518,3 +1518,12 @@ net/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder	legs	(Lnet
 net/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder	feet	(Lnet/minecraft/advancements/critereon/ItemPredicate;)Lnet/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	feet	-
 net/minecraft/advancements/critereon/BlockPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/BlockPredicate;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	blockFromJson	-
 net/minecraft/advancements/critereon/BlockPredicate	serializeToJson	()Lcom/google/gson/JsonElement;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	blockToJson	-
+
+# loot (round 10, fork C): 1.16's array constructors, stack splitter, validation context, tag expansion, binomial fields (Loot1165)
+net/minecraft/world/level/storage/loot/entries/EntryGroup	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	entryGroup	-
+net/minecraft/world/level/storage/loot/entries/SequentialEntry	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	sequentialEntry	-
+net/minecraft/world/level/storage/loot/LootTable	createStackSplitter	(Ljava/util/function/Consumer;)Ljava/util/function/Consumer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	createStackSplitter	-
+net/minecraft/world/level/storage/loot/ValidationContext	<init>	(Lnet/minecraft/world/level/storage/loot/parameters/LootContextParamSet;Ljava/util/function/Function;Ljava/util/function/Function;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	validationContext	-
+net/minecraft/world/level/storage/loot/entries/TagEntry	expandTag	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Lnet/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer$Builder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	expandTag	-
+net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator	$get$n	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	binomialN	-
+net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator	$get$p	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	binomialP	-
