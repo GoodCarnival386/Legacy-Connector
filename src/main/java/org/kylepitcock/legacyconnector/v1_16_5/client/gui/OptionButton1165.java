@@ -20,4 +20,11 @@ public class OptionButton1165 extends Button {
         return option;
     }
 
+    /**
+     * 1.16's {@code getTooltip()} of this widget ({@code TooltipAccessor}): its option's tooltip lines. 1.21.1's {@code AbstractWidget.getTooltip()}
+     * has the name, so the loader renames the 1.16 calls to {@code GuiLists1165.tooltip}, which asks this.
+     */
+    public java.util.Optional<java.util.List<net.minecraft.util.FormattedCharSequence>> legacyTooltip() {
+        return option.getTooltip();
+    }
 }

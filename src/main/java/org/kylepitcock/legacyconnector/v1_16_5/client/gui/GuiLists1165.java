@@ -96,11 +96,65 @@ public final class GuiLists1165 {
     };
 
     /**
-     * 1.16's {@code OptionsSubScreen.tooltipAt(list, mouseX, mouseY)}: the tooltip of the option widget under the mouse, which the screen then drew.
-     * 1.21.1 widgets draw their own tooltips, so there is none left for the screen to draw (null, as 1.16 answered for a widget without one).
+     * 1.16's {@code OptionsSubScreen.tooltipAt(list, mouseX, mouseY)}: the tooltip of the option widget under the mouse (a {@code TooltipAccessor}:
+     * an option button or slider, or a mod's widget with its own 1.16 {@code getTooltip()}), which the screen then draws itself; null without one.
      */
     public static java.util.List<net.minecraft.util.FormattedCharSequence> tooltipAt(OptionsList list, int mouseX, int mouseY) {
-        return null;
+        return list.getMouseOver(mouseX, mouseY).flatMap(GuiLists1165::tooltip).orElse(null);
+    }
+
+    /**
+     * 1.16's {@code TooltipAccessor.getTooltip()} (an {@code Optional} of lines) on {@code widget}: 1.21.1's {@code AbstractWidget.getTooltip()} has the
+     * name, so the layer's option button and slider answer it as {@code legacyTooltip()}, and calls of it are made here. A mod class that declares the
+     * 1.16 method itself (an override, or its own {@code TooltipAccessor}) is asked that; anything else has none.
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.Optional<java.util.List<net.minecraft.util.FormattedCharSequence>> tooltip(Object widget) {
+        if (widget == null) return java.util.Optional.empty();
+        java.lang.invoke.MethodHandle own = LEGACY_TOOLTIP.get(widget.getClass());
+        if (own != null) {
+            try {
+                Object answer = own.invoke(widget);
+                return answer == null ? java.util.Optional.empty() : (java.util.Optional<java.util.List<net.minecraft.util.FormattedCharSequence>>) answer;
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new IllegalStateException(t);
+            }
+        }
+        if (widget instanceof SliderButton1165 s) return s.legacyTooltip();
+        if (widget instanceof OptionButton1165 b) return b.legacyTooltip();
+        return java.util.Optional.empty();
+    }
+
+    /** Per class: a mod's own 1.16 {@code getTooltip()} returning {@code Optional} (unbound, receiver Object), or null. */
+    private static final ClassValue<java.lang.invoke.MethodHandle> LEGACY_TOOLTIP = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("net.minecraft.") && !c.getName().startsWith("java."); c = c.getSuperclass()) {
+                if (c == SliderButton1165.class || c == OptionButton1165.class) break;
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("getTooltip");
+                    if (m.getReturnType() != java.util.Optional.class) continue;
+                    GuiLists1165.class.getModule().addReads(c.getModule());
+                    return java.lang.invoke.MethodHandles.privateLookupIn(c, java.lang.invoke.MethodHandles.lookup()).unreflect(m)
+                            .asType(java.lang.invoke.MethodType.methodType(Object.class, Object.class));
+                } catch (NoSuchMethodException e) {
+                    // look further up
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
+
+    /**
+     * 1.16's {@code OptionsRowList.Row.big(options, guiWidth, option)}: a row holding the option's widget, 310 wide and centred on a {@code guiWidth}
+     * wide screen, as 1.16 built it.
+     */
+    public static OptionsList.Entry bigRow(Options options, int guiWidth, org.kylepitcock.legacyconnector.v1_16_5.client.Option1165 option) {
+        return OptionsList.Entry.big(java.util.List.of(option.createButton(options, guiWidth / 2 - 155, 0, 310)), Minecraft.getInstance().screen);
     }
 
     /**
@@ -109,6 +163,52 @@ public final class GuiLists1165 {
      */
     public static void renderBg(net.minecraft.client.gui.components.AbstractWidget widget, com.mojang.blaze3d.vertex.PoseStack pose, Minecraft minecraft,
             int mouseX, int mouseY) {}
+
+    /**
+     * Where 1.16's widgets called {@code renderBg(pose, minecraft, mouseX, mouseY)} (after the background, before the label; the render mixins of
+     * buttons, sliders and checkboxes): a legacy class's override of it. Its {@code PoseStack} is {@code graphics}'s, so the mod's drawing lands there.
+     */
+    public static void widgetBackground(net.minecraft.client.gui.components.AbstractWidget widget, net.minecraft.client.gui.GuiGraphics graphics, int mouseX,
+            int mouseY) {
+        if (RENDER_BG.get(widget.getClass()) == null) return;
+        callRenderBg(widget, org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.pose(graphics), Minecraft.getInstance(), mouseX, mouseY);
+    }
+
+    /** {@code widget}'s legacy {@code renderBg} override, if its class has one. */
+    static void callRenderBg(net.minecraft.client.gui.components.AbstractWidget widget, com.mojang.blaze3d.vertex.PoseStack pose, Minecraft minecraft,
+            int mouseX, int mouseY) {
+        java.lang.invoke.MethodHandle hook = RENDER_BG.get(widget.getClass());
+        if (hook == null) return;
+        try {
+            hook.invoke(widget, pose, minecraft, mouseX, mouseY);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** Per widget class: the nearest {@code renderBg(PoseStack, Minecraft, int, int)} a non-Minecraft class declares (unbound, receiver Object), or null. */
+    private static final ClassValue<java.lang.invoke.MethodHandle> RENDER_BG = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("net.minecraft.") && !c.getName().startsWith("java."); c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("renderBg", com.mojang.blaze3d.vertex.PoseStack.class, Minecraft.class, int.class, int.class);
+                    if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) || m.getReturnType() != void.class) return null;
+                    GuiLists1165.class.getModule().addReads(c.getModule());
+                    return java.lang.invoke.MethodHandles.privateLookupIn(c, java.lang.invoke.MethodHandles.lookup()).unreflect(m)
+                            .asType(java.lang.invoke.MethodType.methodType(void.class, Object.class, com.mojang.blaze3d.vertex.PoseStack.class, Minecraft.class,
+                                    int.class, int.class));
+                } catch (NoSuchMethodException e) {
+                    // look further up
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
 
     /** The {@code x} 1.16 handed a list's {@code renderList}: the left edge of its rows. */
     public static int rowLeft(Object list) {
