@@ -223,9 +223,7 @@ public final class MiddleClientCompat {
     public static net.minecraft.client.renderer.texture.SpriteContents newSpriteContents(ResourceLocation name,
             net.minecraft.client.resources.metadata.animation.FrameSize size, com.mojang.blaze3d.platform.NativeImage image,
             net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animation) {
-        var metadata = new net.minecraft.server.packs.resources.ResourceMetadata.Builder()
-                .put(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.SERIALIZER, animation).build();
-        return new net.minecraft.client.renderer.texture.SpriteContents(name, size, image, metadata);
+        return new net.minecraft.client.renderer.texture.SpriteContents(name, size, image, Round3ClientCompat.spriteMeta(animation));
     }
 
     /**

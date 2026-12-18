@@ -505,6 +505,8 @@ public final class Round11Compat {
     }
 
     public static com.google.gson.JsonElement intsToJson(net.minecraft.advancements.critereon.MinMaxBounds.Ints bounds) {
+        // 1.20.1 wrote an unbounded range as JSON null
+        if (bounds == null || bounds.isAny()) return com.google.gson.JsonNull.INSTANCE;
         return net.minecraft.advancements.critereon.MinMaxBounds.Ints.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, bounds).result()
                 .orElse(com.google.gson.JsonNull.INSTANCE);
     }
