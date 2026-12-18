@@ -224,6 +224,7 @@ Settings are in `config/legacyconnector.properties`. The file is created with co
 | `modernizeTextures` | `true` | Swaps old vanilla art inside legacy textures for the modern vanilla textures |
 | `combat.legacyAttacks` | `true` | 1.7.10 and older (plus Beta 1.7.3) weapons hit without the 1.9 attack cooldown (`items.modernCombat=true` restores the cooldown) |
 | `experimental.nativeApiLibraries` | `true` | A 1.12.2 mod that a native 1.21.1 build of the same mod replaces serves its 1.12.2 add-ons as an API library (the jar is not moved); `false` runs both copies ([details](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Bridges.md#original-1122-apis-alongside-a-native-replacement)) |
+| `perf.classOnlyCache` | `true` | The translation cache keeps only what the layer changed; unchanged textures, sounds and data are read from your installed jars (never modified or moved), so the cache takes 55 to 80 % less disk. `false` stores whole translated jars |
 | `quarantine.enabled` | `false` | `true`: automatically record failing 1.16.5–1.20.1 mods in `.legacyconnector/quarantine.tsv` and skip them on the next launch |
 
 Every key (textures, ore backgrounds, world height, coremods, energy rates, performance switches, ...) is on the [Configuration page](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Configuration.md).
