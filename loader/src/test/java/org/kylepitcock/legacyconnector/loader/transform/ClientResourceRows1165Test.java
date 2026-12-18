@@ -100,4 +100,11 @@ class ClientResourceRows1165Test {
                 migrated(new FieldInsnNode(Opcodes.GETSTATIC, meta + "LanguageMetadataSection", "SERIALIZER",
                         "L" + meta + "LanguageMetadataSectionSerializer;")));
     }
+
+    @Test
+    void splashTextReachesTheHelper() {
+        String s = "net/minecraft/client/resources/SplashManager";
+        assertEquals(List.of(STAGE_C + "Splashes1192.splash(L" + s + ";)Ljava/lang/String;"),
+                migrated(call(Opcodes.INVOKEVIRTUAL, s, "getSplash", "()Ljava/lang/String;")));
+    }
 }
