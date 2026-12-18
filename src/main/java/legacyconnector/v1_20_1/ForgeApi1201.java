@@ -1392,6 +1392,16 @@ public final class ForgeApi1201 {
         org.kylepitcock.legacyconnector.v1_20_1.AutoSubscribers1201.inject(entry);
     }
 
+    /** The first step of a translated mod's generated entry constructor: a mod of 1.16 to 1.19 waits for the translated mods it requires ({@code ConstructionOrder1201}). */
+    public static void awaitModDependencies(String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.ConstructionOrder1201.awaitDependencies(modId);
+    }
+
+    /** The last step of a translated mod's generated entry constructor: the mods waiting for it go on. */
+    public static void modConstructed(String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.ConstructionOrder1201.constructed(modId);
+    }
+
     public static void containModConstruction(Throwable failure, String modId) {
         org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containConstruction(modId, failure);
     }
