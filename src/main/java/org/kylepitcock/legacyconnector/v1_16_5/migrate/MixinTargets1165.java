@@ -78,4 +78,26 @@ public final class MixinTargets1165 {
         pose.mulPose(view);
         return pose;
     }
+
+    // ---- rendering targets (session mc1165-render, 2026-12-18)
+
+    /** 1.16 GUI draws took the pose stack; 1.20 hands a GuiGraphics, whose pose is that stack ({@code LoadingOverlay.drawProgressBar}). */
+    public static PoseStack poseOf(net.minecraft.client.gui.GuiGraphics graphics) {
+        return graphics.pose();
+    }
+
+    /** 1.16 {@code ClientWorld.animateTick(..., boolean holdingBarrier, ...)}: since 1.17 the marker block held is passed (null: none). */
+    public static boolean markerShown(net.minecraft.world.level.block.Block marker) {
+        return marker != null;
+    }
+
+    /** 1.16 {@code ServerWorld(..., DimensionType, IChunkStatusListener, ChunkGenerator, ...)}: since 1.18 one {@code LevelStem} holds the type and generator. */
+    public static net.minecraft.world.level.dimension.DimensionType stemType(net.minecraft.world.level.dimension.LevelStem stem) {
+        return stem == null ? null : stem.type().value();
+    }
+
+    /** The generator of the 1.16 {@code ServerWorld} constructor, from the 1.18+ {@code LevelStem}. */
+    public static ChunkGenerator stemGenerator(net.minecraft.world.level.dimension.LevelStem stem) {
+        return stem == null ? null : stem.generator();
+    }
 }
