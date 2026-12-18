@@ -81,3 +81,6 @@ net/minecraft/world/level/levelgen/feature/configurations/NoiseDependantDecorato
 net/minecraft/world/level/levelgen/placement/NoiseCountFactorDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/NoiseCountFactorDecoratorConfiguration1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/DecoratedFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	hand
 net/minecraft/world/level/levelgen/feature/DefaultFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/DefaultFlowerFeature1171	hand
+# static tag helpers (round 10, fork A): 1.16/1.17's StaticTagHelper (BlockTags.HELPER, ...) and StaticTags, gone in 1.18: stand-ins over the stage's named tags
+net/minecraft/tags/StaticTagHelper	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171	hand
+net/minecraft/tags/StaticTags	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171$All	hand
