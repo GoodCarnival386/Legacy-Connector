@@ -104,8 +104,15 @@ public final class Render1192 {
         return built != null ? built : ResourceLocation.withDefaultNamespace("blocks");
     }
 
-    /** {@code new BoatModel(root, hasChest)}: 1.19.3 made the chest boat its own model class. */
+    /**
+     * {@code new BoatModel(root, hasChest)}: 1.19.3 made the chest boat its own model class. A root without the boat's parts (a mod looping over every
+     * {@code Boat.Type} bakes the raft layer of the bamboo type 1.20 added) gets a boat built from vanilla's boat layer, so it still renders, with that
+     * type's texture; before, its renderer failed and the whole client resource reload with it (pack client run 25).
+     */
     public static BoatModel boatModel(ModelPart root, boolean chest) {
+        // --- ATM8 client gaps
+        if (root == null || !root.hasChild("water_patch")) root = boatBodyModel(chest).bakeRoot();
+        // --- END ATM8 client gaps
         return chest ? new ChestBoatModel(root) : new BoatModel(root);
     }
 
