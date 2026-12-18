@@ -35,4 +35,9 @@ class EntityModelRoots1165Test {
         Parts1165.addBox(body, 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
         assertTrue(body.cubes.size() == before + 1);
     }
+
+    @Test
+    void theHumanoidHeadHasItsHat() {
+        assertTrue(new org.kylepitcock.legacyconnector.v1_16_5.client.HumanoidHeadModel1165().hat.cubes.size() == 1);
+    }
 }
