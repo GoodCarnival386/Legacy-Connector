@@ -450,6 +450,7 @@
     "LegacyInsetFaceLightMixin",
     "MinecraftEarlyPackProgressMixin",
     "BlockColorsAccess",
+    "FontAccess",
     "ItemColorsAccess",
     "InventoryScreenLegacyLayoutMixin",
     "BetaEntityShadowMixin",

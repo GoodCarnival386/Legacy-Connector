@@ -188,6 +188,11 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem {
         return cb().highlightTip ? cb().highlightTip(stack, displayName) : super.getHighlightTip(stack, displayName);
     }
 
+    /** The legacy item's own font for this stack (Forge's getFontRenderer), or null for the game's. */
+    public legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer mcc$fontRenderer(ItemStack stack) {
+        return cb().fontRenderer ? cb().fontRenderer(stack) : null;
+    }
+
     @Override
     public String getCreatorModId(ItemStack stack) {
         String id = cb().creatorModId ? cb().creatorModId(stack) : null;

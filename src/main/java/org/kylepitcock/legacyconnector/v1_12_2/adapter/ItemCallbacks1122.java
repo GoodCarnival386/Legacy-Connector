@@ -65,6 +65,7 @@ final class ItemCallbacks1122 {
     final boolean bookEnchant;
     final boolean highlightTip;
     final boolean creatorModId;
+    final boolean fontRenderer;
     private int failures;
 
     ItemCallbacks1122(Item legacy) {
@@ -113,6 +114,17 @@ final class ItemCallbacks1122 {
         bookEnchant = o("isBookEnchantable", S, S);
         highlightTip = o("getHighlightTip", S, String.class);
         creatorModId = o("getCreatorModId", S);
+        fontRenderer = o("getFontRenderer", S);
+    }
+
+    /** Forge's Item.getFontRenderer: the stack's own font for its tooltip and count (null: the game's). */
+    legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer fontRenderer(net.minecraft.world.item.ItemStack stack) {
+        try {
+            return legacy.getFontRenderer(Stacks1122.fromModern(stack));
+        } catch (RuntimeException | LinkageError e) {
+            failure("getFontRenderer", e);
+            return null;
+        }
     }
 
     /** Forge's Item.getHighlightTip: the name shown above the hotbar when the stack is selected (the modern name, kept with its style, when unchanged). */
