@@ -85,6 +85,31 @@ class DataConverter1201Test {
                         "assets/m/models/block/x.json"));
     }
 
+    /** Shaped like a jar model with a solid cork and a translucent glass layer: Forge's multi-layer loader becomes NeoForge's composite. */
+    @Test
+    void multiLayerModelBecomesCompositeWithRenderTypes() {
+        same("{\"parent\":\"m:block/jar\",\"loader\":\"neoforge:composite\",\"textures\":{\"particle\":\"m:blocks/side\"},"
+                        + "\"children\":{\"solid\":{\"parent\":\"m:block/cork\",\"render_type\":\"minecraft:solid\"},"
+                        + "\"translucent\":{\"parent\":\"m:block/glass\",\"textures\":{\"0\":\"m:blocks/side\"},\"render_type\":\"minecraft:translucent\"}}}",
+                one("assets/m/models/block/jar_tinted.json",
+                        "{\"parent\":\"m:block/jar\",\"loader\":\"forge:multi-layer\",\"layers\":{\"solid\":{\"parent\":\"m:block/cork\"},"
+                                + "\"translucent\":{\"parent\":\"m:block/glass\",\"textures\":{\"0\":\"m:blocks/side\"}}},\"textures\":{\"particle\":\"m:blocks/side\"}}",
+                        "assets/m/models/block/jar_tinted.json"));
+    }
+
+    /** A loot table guarded by a library's top-level global_conditions (mod_loaded of another mod) is guarded by NeoForge's conditions instead. */
+    @Test
+    void globalConditionsBecomeNeoForgeConditions() {
+        JsonObject out = one("data/m/loot_tables/blocks/x.json",
+                "{\"global_conditions\":[{\"modid\":\"other\",\"type\":\"forge:mod_loaded\"}],\"type\":\"minecraft:block\",\"pools\":[]}",
+                "data/m/loot_table/blocks/x.json").getAsJsonObject();
+        assertFalse(out.has("global_conditions"));
+        JsonArray conds = out.getAsJsonArray("neoforge:conditions");
+        assertEquals(1, conds.size());
+        assertEquals("neoforge:mod_loaded", conds.get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals("other", conds.get(0).getAsJsonObject().get("modid").getAsString());
+    }
+
     @Test
     void forgeFoldersMoveToNeoForge() {
         assertEquals("data/m/neoforge/biome_modifier/x.json", DataConverter1201.mapPath("data/m/forge/biome_modifier/x.json"));
