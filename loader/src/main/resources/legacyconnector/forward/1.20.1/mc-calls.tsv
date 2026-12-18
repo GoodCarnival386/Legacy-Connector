@@ -2029,3 +2029,23 @@ net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft
 # Mth.average(long[]) (gone in 1.20.3): the mean of the values (mods average the server tick times with it)
 net/minecraft/util/Mth	average	([J)D	Round7Compat	average
 # --- END ATM8 client gaps
+# --- class-only cache: a hosted mod's file opened by path (getFilePath(), getPrimaryPath()) shows the files its original serves (ModJarFiles)
+java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;Ljava/lang/ClassLoader;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;Ljava/util/Map;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;Ljava/util/Map;Ljava/lang/ClassLoader;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/net/URI;Ljava/util/Map;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/net/URI;Ljava/util/Map;Ljava/lang/ClassLoader;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/util/zip/ZipFile	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/io/File;I)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/lang/String;Ljava/nio/charset/Charset;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/io/File;Ljava/nio/charset/Charset;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/io/File;ILjava/nio/charset/Charset;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/jar/JarFile	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/lang/String;Z)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/io/File;Z)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/io/File;ZI)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/io/File;ZILjava/lang/Runtime$Version;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+# --- END class-only cache
