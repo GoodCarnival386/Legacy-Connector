@@ -132,3 +132,5 @@ net/minecraft/world/item/crafting/Ingredient$TagValue	$get$tag	()Lorg/kylepitcoc
 net/minecraft/data/recipes/ShapedRecipeBuilder	define	(Ljava/lang/Character;Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	define
 net/minecraft/data/tags/TagsProvider$TagAppender	addTag	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named;)Lnet/minecraft/data/tags/TagsProvider$TagAppender;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	addTag
 net/minecraft/data/tags/TagsProvider$TagAppender	addTags	([Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named;)Lnet/minecraft/data/tags/TagsProvider$TagAppender;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	addTags
+# 1.16/1.17 new LeaveVineDecorator(): vines on one side in four, a probability since 1.18 (FeatureConfigs1165)
+net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	leaveVine
