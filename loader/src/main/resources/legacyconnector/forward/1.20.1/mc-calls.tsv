@@ -2048,3 +2048,5 @@ net/minecraft/world/level/storage/loot/functions/LootItemFunctions	register	(Lja
 net/neoforged/neoforge/client/model/generators/CustomLoaderBuilder	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/neoforged/neoforge/client/model/generators/ModelBuilder;Lnet/neoforged/neoforge/common/data/ExistingFileHelper;)V	=args	0,1,2,false	(Lnet/minecraft/resources/ResourceLocation;Lnet/neoforged/neoforge/client/model/generators/ModelBuilder;Lnet/neoforged/neoforge/common/data/ExistingFileHelper;Z)V
 net/minecraft/client/gui/components/AbstractWidget	updateTooltip	()V	Members1201ClientCompat	updateTooltip
 net/neoforged/fml/ModLoadingException	getErrors	()Ljava/util/List;	ApiCompat	loadingErrors
+# 1.16 list.renderList(pose, x, y, mouseX, mouseY, partialTick) on a class that does not declare it (renamed here by mc-members): Minecraft's rows
+net/minecraft/client/gui/components/AbstractSelectionList	renderListItems	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderList	-

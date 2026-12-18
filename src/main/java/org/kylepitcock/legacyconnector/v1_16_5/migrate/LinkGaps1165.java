@@ -135,4 +135,157 @@ public final class LinkGaps1165 {
         for (int i = 0; i < out.size(); i++) out.set(i, container.getItem(i));
         return out;
     }
+
+    // ---- batch 2 --------------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code Util.toStream(optional)} (1.17 dropped it for {@code Optional.stream()}). */
+    public static <T> java.util.stream.Stream<T> toStream(java.util.Optional<T> optional) {
+        return optional.stream();
+    }
+
+    /** {@code RecipeType.tryMatch(recipe, level, container)}: the recipe when it matches the container. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.Optional tryMatch(net.minecraft.world.item.crafting.RecipeType type, net.minecraft.world.item.crafting.Recipe recipe,
+                                              Level level, net.minecraft.world.Container container) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat.matches(recipe, container, level) ? java.util.Optional.of(recipe) : java.util.Optional.empty();
+    }
+
+    /**
+     * {@code ChestBlockEntity.getOpenCount(level, container, x, y, z)} (1.17 moved the count into ContainerOpenersCounter): the players within five
+     * blocks whose open chest menu shows this container (alone or as half of a double chest), as 1.16 counted them.
+     */
+    public static int chestOpenCount(Level level, net.minecraft.world.level.block.entity.BaseContainerBlockEntity container, int x, int y, int z) {
+        int n = 0;
+        AABB box = new AABB(x - 5.0, y - 5.0, z - 5.0, x + 6.0, y + 6.0, z + 6.0);
+        for (net.minecraft.world.entity.player.Player p : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, box)) {
+            if (p.containerMenu instanceof net.minecraft.world.inventory.ChestMenu menu) {
+                net.minecraft.world.Container c = menu.getContainer();
+                if (c == container || (c instanceof net.minecraft.world.CompoundContainer cc && cc.contains(container))) n++;
+            }
+        }
+        return n;
+    }
+
+    /** {@code registry.getKey(int id)} of Forge 36's ForgeRegistry, which answered with the entry's registry key. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static net.minecraft.resources.ResourceKey registryKeyById(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry registry, int id) {
+        net.minecraft.resources.ResourceLocation name = registry.getKey(id);
+        return name == null ? null : net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) registry.getRegistryKey(), name);
+    }
+
+    /**
+     * {@code orb.throwTime}, 1.16's pickup delay (1.17 dropped it): the delay the layer's orb mixin keeps for legacy mods (ExperienceOrbPickupDelay1122Mixin,
+     * shared with 1.12's delayBeforeCanPickup). It counts down each tick, and no player collects the orb while it is above 0, as in 1.16. An orb no
+     * legacy mod gave a delay keeps 0, the vanilla path.
+     */
+    public static int throwTime(net.minecraft.world.entity.ExperienceOrb orb) {
+        return ((org.kylepitcock.legacyconnector.v1_12_2.entity.XpOrbDelay1122) orb).legacyconnector$pickupDelay();
+    }
+
+    public static void setThrowTime(net.minecraft.world.entity.ExperienceOrb orb, int value) {
+        ((org.kylepitcock.legacyconnector.v1_12_2.entity.XpOrbDelay1122) orb).legacyconnector$setPickupDelay(value);
+    }
+
+    /** {@code mooshroom.getMushroomType()} (1.19: getVariant). */
+    public static net.minecraft.world.entity.animal.MushroomCow.MushroomType mushroomType(net.minecraft.world.entity.animal.MushroomCow cow) {
+        return cow.getVariant();
+    }
+
+    /** {@code tnt.getLife()} (1.17: getFuse). */
+    public static int tntLife(net.minecraft.world.entity.item.PrimedTnt tnt) {
+        return tnt.getFuse();
+    }
+
+    /** {@code EnchantmentHelper.hasSoulSpeed(entity)} (1.21 made enchantments data: the level of soul speed on the entity's gear). */
+    public static boolean hasSoulSpeed(LivingEntity entity) {
+        return entity.level().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(net.minecraft.world.item.enchantment.Enchantments.SOUL_SPEED)
+                .map(h -> net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(h, entity) > 0).orElse(false);
+    }
+
+    /** {@code gossips.store(ops)}: 1.16 wrapped the value in a Dynamic, 1.19 returns it bare. */
+    public static <T> com.mojang.serialization.Dynamic<T> storeGossips(net.minecraft.world.entity.ai.gossip.GossipContainer gossips, com.mojang.serialization.DynamicOps<T> ops) {
+        return new com.mojang.serialization.Dynamic<>(ops, gossips.store(ops));
+    }
+
+    // ---- batch 3 --------------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code LayerLightEngine.getLightBlockInto(...)} (1.20: LightEngine): how much light the side between the two states lets through. */
+    public static int lightBlockInto(net.minecraft.world.level.BlockGetter level, net.minecraft.world.level.block.state.BlockState from, net.minecraft.core.BlockPos fromPos,
+                                     net.minecraft.world.level.block.state.BlockState to, net.minecraft.core.BlockPos toPos, net.minecraft.core.Direction dir, int opacity) {
+        return net.minecraft.world.level.lighting.LightEngine.getLightBlockInto(level, from, fromPos, to, toPos, dir, opacity);
+    }
+
+    // ---- batch 4 --------------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code new SPlaySoundPacket(id, source, pos, volume, pitch)} (1.16's ClientboundCustomSoundPacket; 1.19.3 folded it into the sound packet). */
+    public static ClientboundSoundPacket customSoundPacket(net.minecraft.resources.ResourceLocation id, SoundSource source, net.minecraft.world.phys.Vec3 pos,
+                                                           float volume, float pitch) {
+        return soundPacket(SoundEvent.createVariableRangeEvent(id), source, pos.x, pos.y, pos.z, volume, pitch);
+    }
+
+    /** {@code server.ownerUUID} of a Realms server: a string in 1.16, a UUID since. */
+    public static String realmsOwnerUuid(com.mojang.realmsclient.dto.RealmsServer server) {
+        return server.ownerUUID == null ? null : server.ownerUUID.toString();
+    }
+
+    public static void setRealmsOwnerUuid(com.mojang.realmsclient.dto.RealmsServer server, String value) {
+        server.ownerUUID = value == null ? null : java.util.UUID.fromString(value);
+    }
+
+    /** Forge 36's {@code SaplingGrowTreeEvent.getRand()} (a java.util.Random; 1.19's event hands out a RandomSource). */
+    public static java.util.Random saplingRand(legacyconnector.v1_20_1.net.minecraftforge.event.level.SaplingGrowTreeEvent event) {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.random(event.getRandomSource());
+    }
+
+    /** {@code CrashReportCategory.populateBlockDetails(category, pos, state)} (1.17 added the level's height range): the overworld's. */
+    public static void populateBlockDetails(net.minecraft.CrashReportCategory category, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        net.minecraft.CrashReportCategory.populateBlockDetails(category, net.minecraft.world.level.LevelHeightAccessor.create(-64, 384), pos, state);
+    }
+
+    // ---- batch 4 (second part) ------------------------------------------------------------------------------------------------------------------
+
+    /** Forge's {@code TextComponentHelper.createComponentTranslation(source, key, args)}: the translated text, as a 1.16 component. */
+    public static org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyBaseComponent1182 componentTranslation(net.minecraft.commands.CommandSource source, String key, Object... args) {
+        return new org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyTranslatableComponent1182(key, args);
+    }
+
+    /** Forge's {@code IForgeKeybinding.getKeyBinding()}: the key mapping itself. */
+    public static net.minecraft.client.KeyMapping keyBinding(net.minecraft.client.KeyMapping key) {
+        return key;
+    }
+
+    /** {@code gameMode.hasFarPickRange()} (gone in 1.20.5): creative players reached farther. */
+    public static boolean hasFarPickRange(net.minecraft.client.multiplayer.MultiPlayerGameMode gameMode) {
+        return gameMode.getPlayerMode().isCreative();
+    }
+
+    /** {@code events.getSound()} (1.19 takes the random source). */
+    public static net.minecraft.client.resources.sounds.Sound weighedSound(net.minecraft.client.sounds.WeighedSoundEvents events) {
+        return events.getSound(net.minecraft.util.RandomSource.create());
+    }
+
+    /** {@code playerGameMode.setGameModeForPlayer(type)} (1.17: changeGameModeForPlayer, which also tells the client). */
+    public static void setGameMode(net.minecraft.server.level.ServerPlayerGameMode gameMode, net.minecraft.world.level.GameType type) {
+        gameMode.changeGameModeForPlayer(type);
+    }
+
+    private static volatile net.minecraft.core.HolderGetter<net.minecraft.world.level.block.entity.BannerPattern> vanillaPatterns;
+
+    /** {@code Raid.getLeaderBannerInstance()} (1.21 takes the banner patterns): the running server's, else the vanilla ones. */
+    public static ItemStack leaderBanner() {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        net.minecraft.core.HolderGetter<net.minecraft.world.level.block.entity.BannerPattern> patterns;
+        if (server != null) patterns = server.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+        else {
+            if (vanillaPatterns == null) vanillaPatterns = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.BANNER_PATTERN);
+            patterns = vanillaPatterns;
+        }
+        return net.minecraft.world.entity.raid.Raid.getLeaderBannerInstance(patterns);
+    }
+
+    /** {@code profession.getJobPoiType()} (1.19: a predicate over point-of-interest types): the first type the profession works at, null for none. */
+    public static net.minecraft.world.entity.ai.village.poi.PoiType jobPoiType(net.minecraft.world.entity.npc.VillagerProfession profession) {
+        return net.minecraft.core.registries.BuiltInRegistries.POINT_OF_INTEREST_TYPE.holders().filter(h -> profession.heldJobSite().test(h))
+                .findFirst().map(Holder::value).orElse(null);
+    }
 }

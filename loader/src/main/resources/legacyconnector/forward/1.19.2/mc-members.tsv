@@ -135,3 +135,5 @@ net/minecraft/world/level/pathfinder/BlockPathTypes	DANGER_CACTUS	:Lnet/minecraf
 net/minecraft/world/entity/item/ItemEntity	getOwner	()Ljava/util/UUID;	getTarget	hand
 # GameVersion.getWorldVersion() answered the world data version (3120 for 1.19.2), not the protocol: kept, Bridge1192.worldVersion answers it (mc-calls.tsv)
 net/minecraft/WorldVersion	getWorldVersion	()I	getWorldVersion	hand
+# Forge 36-43 exposed the face baking of BlockModel as the static makeBakedQuad; Forge 47 (1.20.1) named it bakeFace (same arguments)
+net/minecraft/client/renderer/block/model/BlockModel	makeBakedQuad	(Lnet/minecraft/client/renderer/block/model/BlockElement;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/block/model/BakedQuad;	bakeFace	hand

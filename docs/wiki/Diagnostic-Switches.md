@@ -13,14 +13,15 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-196 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+197 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (31)
+### Debug (32)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
 | `legacyconnector.audit` | toggle | `true` | loader | Toggle: the translation-time audit of each legacy jar against the shim's liveness index (report section and logs/legacyconnector-audit.json); false skips it. |
 | `legacyconnector.bufferDiag` | flag | `false` | runtime | 1.20.1: diagnostics in the compat buffer builder. |
+| `legacyconnector.constructionWaitMs` | int | `30000` | runtime | How many milliseconds a translated 1.16.5 to 1.19.2 Forge mod waits at most, at construction, for each required hosted dependency to finish its own (Forge constructed dependencies first; FML 4 runs them in parallel). |
 | `legacyconnector.coremodGuards` | toggle | `true` | runtime | false switches off the guards around coremod hook calls (for timing). |
 | `legacyconnector.coremodHooks.report` | string | `unset` | runtime | full: the coremod hook discovery prints every site instead of a summary. |
 | `legacyconnector.debug.palladiumFlight` | flag | `false` | runtime | 1.20.1 Palladium compat: logs the flight key handling. |

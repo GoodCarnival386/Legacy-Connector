@@ -177,6 +177,7 @@
     "ItemStackItemAccess",
     "AdvancementFieldsAccess",
     "OversizedCraftingMenuMixin",
+    "SlotSyncListsMixin",
     "PlayerStepSoundMixin",
     "PlayerWaterPredicateB173Mixin",
     "PlayerWaterTravelB173Mixin",
@@ -376,6 +377,10 @@
     "VanillaSwapEffectTick1122Mixin"
   ],
   "client": [
+    "SelectionListRenderAccess",
+    "ButtonRenderBg1165Mixin",
+    "SliderRenderBg1165Mixin",
+    "CheckboxRenderBg1165Mixin",
     "LocalPlayerCommands1192Mixin",
     "BlockEntityRenderGuardMixin",
     "BufferBuilderStaleForwardMixin",

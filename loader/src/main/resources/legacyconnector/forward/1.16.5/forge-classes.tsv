@@ -234,6 +234,8 @@ net/minecraftforge/client/model/BlockModelConfiguration	org/kylepitcock/legacyco
 net/minecraftforge/client/model/pipeline/QuadGatheringTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165	hand
 net/minecraftforge/client/model/pipeline/VertexLighterFlat	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165	hand
 net/minecraftforge/client/model/pipeline/BlockInfo	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/BlockInfo1165	hand
+# rendering round 8 (session mc1165-render, 2026-12-18): Forge 36's item model mesher is the game's ItemModelShaper in NeoForge (its locations map: ReflectedFields1165)
+net/minecraftforge/client/ItemModelMesherForge	net/minecraft/client/renderer/ItemModelShaper	hand
 # Forge 36 ingredient value of several stacks (Forge 37+: MultiItemValue, same constructor and getItems)
 net/minecraftforge/common/crafting/StackList	net/minecraftforge/common/crafting/MultiItemValue	hand
 # Forge 36's permission API (1.18 replaced it with typed PermissionNodes): the old classes, hosted by the layer (v1_16_5/permission; nodes of the
@@ -253,3 +255,8 @@ net/minecraftforge/server/permission/context/ContextKey	org/kylepitcock/legacyco
 net/minecraftforge/server/permission/context/ContextKeys	org/kylepitcock/legacyconnector/v1_16_5/permission/context/ContextKeys	hand
 # FML 4 dropped Forge 36's LogMarkers (mods log with LogMarkers.FORGEMOD)
 net/minecraftforge/fml/loading/LogMarkers	org/kylepitcock/legacyconnector/v1_16_5/migrate/LogMarkers1165	hand
+# link gaps batch 3 (tooling lane): IForgeEntityMinecart (Forge 37: IForgeAbstractMinecart)
+net/minecraftforge/common/extensions/IForgeEntityMinecart	net/minecraftforge/common/extensions/IForgeAbstractMinecart	gen
+# Scorge (the Scala loader of Forge 1.16; its mods are hosted by the Java loader, loader ScorgeEntries1201): its loading context is the Java one
+net/minecraftforge/scorge/lang/ScorgeModLoadingContext	net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext	gen
+net/minecraftforge/scorge/lang/ScorgeModLoadingContext$	org/kylepitcock/legacyconnector/v1_16_5/migrate/ScorgeContextModule1165	hand

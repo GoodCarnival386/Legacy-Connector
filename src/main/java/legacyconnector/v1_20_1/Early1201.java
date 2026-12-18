@@ -11,6 +11,13 @@ public final class Early1201 {
     private Early1201() {}
 
     private static final String LOOT_POOL = "net.minecraft.world.level.storage.loot.LootPool";
+    /**
+     * The loot classes whose lists were arrays in every Forge from 1.16.5 to 1.20.1 (Forge only patched {@code LootPool}'s): an entry's conditions, a
+     * composite entry's children, a composite condition's terms. A mod walking a table reads them as arrays; what it writes into such an array (a
+     * wrapped condition) does not reach the table.
+     */
+    private static final java.util.Set<String> LOOT_NESTED = java.util.Set.of("net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer",
+            "net.minecraft.world.level.storage.loot.entries.CompositeEntryBase", "net.minecraft.world.level.storage.loot.predicates.CompositeLootItemCondition");
     private static final String FLUID_STACK = "net.neoforged.neoforge.fluids.FluidStack";
     private static final String FLUID = "net.minecraft.world.level.material.Fluid";
 
@@ -53,9 +60,23 @@ public final class Early1201 {
             return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.childConfig(target);
         }
         Object value = field.get(target);
-        if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
+        if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
+            return !"functions".equals(field.getName()) && forgeLootListsCaller() ? value : LootPoolArrays1201.toArray(field.getName(), list, value);
+        }
+        if (value instanceof java.util.List<?> list && LOOT_NESTED.contains(field.getDeclaringClass().getName())) return LootPoolArrays1201.toArray(field.getName(), list, value);
         if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
         return value;
+    }
+
+    /**
+     * Whether the mod code that read a {@code LootPool} list was written for 1.16.5 to 1.18.2: Forge 36 to 40 had patched the pool's entries and
+     * conditions into lists, which their mods cast to (functions stayed an array). 1.20.1 code gets arrays.
+     */
+    private static boolean forgeLootListsCaller() {
+        Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
+                .walk(frames -> frames.map(StackWalker.StackFrame::getDeclaringClass).filter(c -> c != Early1201.class).findFirst().orElse(null));
+        String v = org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(caller);
+        return v.startsWith("1.16") || v.startsWith("1.17") || v.startsWith("1.18");
     }
 
     private static final String GUAVA_MEMOIZER = "com.google.common.base.Suppliers$";
@@ -85,7 +106,8 @@ public final class Early1201 {
             org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
-        if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
+        if (value instanceof Object[] array && field.getType() == java.util.List.class
+                && (field.getDeclaringClass().getName().equals(LOOT_POOL) || LOOT_NESTED.contains(field.getDeclaringClass().getName()))) {
             value = java.util.List.of(array);
         }
         // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField. Names only:

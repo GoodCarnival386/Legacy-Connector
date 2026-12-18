@@ -195,3 +195,6 @@ net/minecraftforge/resource/PathResourcePack	net/minecraftforge/resource/PathPac
 net/minecraftforge/event/world/StructureSpawnListGatherEvent	org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureSpawnListGatherEvent1182	hand
 # Forge 1.18.2's effect icon renderer (Forge 1.19: IClientMobEffectExtensions): a stand-in so effect classes holding one load on both sides
 net/minecraftforge/client/EffectRenderer	org/kylepitcock/legacyconnector/v1_18_2/client/EffectRenderer1182	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel	net/minecraftforge/client/model/SeparateTransformsModel	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel$BakedModel	net/minecraftforge/client/model/SeparateTransformsModel$Baked	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel$Loader	net/minecraftforge/client/model/SeparateTransformsModel$Loader	hand

@@ -142,6 +142,14 @@ public final class Structures1171 {
         return settings((ChunkGenerator) null);
     }
 
+    /**
+     * 1.16/1.17's {@code StructureSpawnListGatherEvent.getStructure()} (a 1.16/1.17 {@code Structure}): the structure whose spawns are gathered, or
+     * null for a structure of a 1.18 mod in the same pack (no 1.16 structure stands for it; 1.16 handlers compare it with their own).
+     */
+    public static StructureFeature1171<?> gatherStructure(org.kylepitcock.legacyconnector.v1_18_2.world.structure.StructureSpawnListGatherEvent1182 event) {
+        return event.getStructure() instanceof StructureFeature1171<?> f ? f : null;
+    }
+
     // ------------------------------------------------------------------ biomes
 
     /** {@code generation.getStructures()}: a list whose additions put the structure into the biome being loaded. */
@@ -158,12 +166,22 @@ public final class Structures1171 {
 
     /** {@code generation.addStructureStart(configuredStructure)}. */
     public static BiomeGenerationSettings.Builder addStructureStart(BiomeGenerationSettings.PlainBuilder builder, ConfiguredStructureFeature1182<?> structure) {
-        record(BiomeLoading1182.biomeOf(builder), structure);
+        ResourceLocation biome = BiomeLoading1182.biomeOf(builder);
+        ResourceLocation vanilla = org.kylepitcock.legacyconnector.v1_16_5.world.StructureFeatures1165.structureOf(structure);
+        // a biome built in code (not loading): the structure joins its biome tag once the biome is registered
+        if (biome == null && vanilla != null) org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.structureStart(builder, vanilla);
+        record(biome, structure);
         return builder instanceof BiomeGenerationSettings.Builder b ? b : null;
     }
 
     private static void record(ResourceLocation biome, Object structure) {
         if (biome == null || !(structure instanceof ConfiguredStructureFeature1182<?> c) || !(c.feature instanceof StructureFeature1171<?> f)) return;
+        // 1.16's StructureFeatures constants: the vanilla structure's biome tag gets the biome (StructureFeatures1165)
+        ResourceLocation vanilla = org.kylepitcock.legacyconnector.v1_16_5.world.StructureFeatures1165.structureOf(c);
+        if (vanilla != null) {
+            org.kylepitcock.legacyconnector.v1_16_5.world.StructureFeatures1165.addBiome(vanilla, biome);
+            return;
+        }
         BIOMES.computeIfAbsent(f, k -> ConcurrentHashMap.newKeySet()).add(biome);
         RESOLVED.remove(f);
     }

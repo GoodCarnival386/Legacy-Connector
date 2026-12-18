@@ -76,7 +76,29 @@ public final class UnbakedModels1192 {
         if (caller != null) return superGetMaterials(model, caller, modelGetter, missingTextureErrors);
         if (model instanceof Materials legacy) return legacy.getMaterials(modelGetter, missingTextureErrors);
         model.resolveParents(modelGetter);
-        return List.of();
+        if (model instanceof BlockModel block) return blockMaterials(block);
+        // a block state's variant list or multipart (1.19.2: the union of its models' materials)
+        Set<Material> out = new java.util.LinkedHashSet<>();
+        for (ResourceLocation dependency : model.getDependencies()) {
+            UnbakedModel part = modelGetter.apply(dependency);
+            if (part instanceof BlockModel block) out.addAll(blockMaterials(block));
+        }
+        return out;
+    }
+
+    /**
+     * The materials a 1.19.2 {@code BlockModel.getMaterials} answered: every texture slot of the model and its parents that resolves to a texture
+     * (1.19.3 moved texture collection into the atlases' sources). Mods scan them, e.g. for textures with their own metadata sections.
+     */
+    static Collection<Material> blockMaterials(BlockModel model) {
+        Set<String> slots = new java.util.LinkedHashSet<>();
+        for (BlockModel m = model; m != null; m = m.parent) slots.addAll(m.textureMap.keySet());
+        Set<Material> out = new java.util.LinkedHashSet<>();
+        for (String slot : slots) {
+            Material material = model.getMaterial(slot);
+            if (!material.texture().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation())) out.add(material);
+        }
+        return out;
     }
 
     // --- ATM8 client gaps
