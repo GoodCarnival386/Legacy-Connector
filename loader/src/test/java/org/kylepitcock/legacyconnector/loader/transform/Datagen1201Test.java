@@ -773,4 +773,62 @@ class Datagen1201Test implements Opcodes {
         assertTrue(serverKept);
         assertTrue(stats.emptied.contains("m/TemplateManager.gen()Ljava/lang/Object;"), "an unguarded use is still data generation");
     }
+
+    /**
+     * A run-time init method that registers a JSON deserializer and then hands a callback to the jar's texture generator (a data provider) keeps the
+     * registration: only the void call of the data generation class goes, its argument popped. Emptied whole, the deserializer was never registered.
+     */
+    @Test
+    void aRunTimeInitDropsOnlyItsDataGenerationCall() {
+        ClassNode gen = cls("m/data/PartTextureGenerator", "java/lang/Object");
+        gen.interfaces = new ArrayList<>(List.of("net/minecraft/data/DataProvider"));
+        MethodNode register = new MethodNode(ACC_PUBLIC | ACC_STATIC, "registerCallback", "(Lm/data/PartTextureGenerator$Callback;)V", null, null);
+        register.instructions.add(new InsnNode(RETURN));
+        gen.methods.add(register);
+        ClassNode callbackType = cls("m/data/PartTextureGenerator$Callback", "java/lang/Object");
+        callbackType.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        ClassNode transformer = cls("m/sprite/GreyTransformer", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_PUBLIC | ACC_STATIC, "init", "()V", null, null);
+        init.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/util/Serializers", "registerDeserializer", "()V", false));
+        init.instructions.add(new InsnNode(ACONST_NULL));
+        init.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/data/PartTextureGenerator", "registerCallback", "(Lm/data/PartTextureGenerator$Callback;)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 1;
+        transformer.methods.add(init);
+
+        var stats = Datagen1201.apply(List.of(gen, callbackType, transformer));
+
+        boolean registered = false, callback = false, popped = false;
+        for (var in : init.instructions) {
+            if (in instanceof MethodInsnNode c && c.name.equals("registerDeserializer")) registered = true;
+            if (in instanceof MethodInsnNode c && c.name.equals("registerCallback")) callback = true;
+            if (in.getOpcode() == POP) popped = true;
+        }
+        assertTrue(registered, "the run-time registration stays");
+        assertFalse(callback, "the data generation call goes");
+        assertTrue(popped, "its argument is popped");
+        assertFalse(stats.emptied.contains("m/sprite/GreyTransformer.init()V"));
+    }
+
+    /** A method whose only call is to data generation code is still emptied. */
+    @Test
+    void aMethodOnlyFeedingDataGenerationIsStillEmptied() {
+        ClassNode gen = cls("m/data/PartTextureGenerator", "java/lang/Object");
+        gen.interfaces = new ArrayList<>(List.of("net/minecraft/data/DataProvider"));
+        MethodNode register = new MethodNode(ACC_PUBLIC | ACC_STATIC, "registerCallback", "(Lm/data/PartTextureGenerator$Callback;)V", null, null);
+        register.instructions.add(new InsnNode(RETURN));
+        gen.methods.add(register);
+        ClassNode callbackType = cls("m/data/PartTextureGenerator$Callback", "java/lang/Object");
+        callbackType.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        ClassNode user = cls("m/sprite/Other", "java/lang/Object");
+        MethodNode hook = new MethodNode(ACC_PUBLIC | ACC_STATIC, "hook", "()V", null, null);
+        hook.instructions.add(new InsnNode(ACONST_NULL));
+        hook.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/data/PartTextureGenerator", "registerCallback", "(Lm/data/PartTextureGenerator$Callback;)V", false));
+        hook.instructions.add(new InsnNode(RETURN));
+        user.methods.add(hook);
+
+        var stats = Datagen1201.apply(List.of(gen, callbackType, user));
+
+        assertTrue(stats.emptied.contains("m/sprite/Other.hook()V"));
+    }
 }
