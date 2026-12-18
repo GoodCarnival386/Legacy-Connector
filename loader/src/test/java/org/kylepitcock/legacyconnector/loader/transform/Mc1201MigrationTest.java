@@ -3386,6 +3386,31 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("structureManager", call.name);
     }
 
+    /**
+     * ProjectRed exploration (Scala): {@code ((Decoratable) feature.squared()).count(n)}. A 1.21.1 configured feature is no {@code Decoratable}, so
+     * the interface cast in front of the call (its one argument a local) goes with the call to the helper that takes the receiver as Object.
+     */
+    @Test
+    void interfaceCastInFrontOfACallWithAPlainArgumentGoesWithTheHelperCall() {
+        String dec = "org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171";
+        ClassNode node = cls("mod/Ores", "java/lang/Object");
+        MethodNode m = method(node, ACC_STATIC, "ores", "(Ljava/lang/Object;I)Ljava/lang/Object;");
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, dec));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ILOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, dec, "count", "(I)Ljava/lang/Object;", true));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t) assertFalse(t.desc.equals(dec), "the interface cast is left in the method");
+        }
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165", call.owner);
+        assertEquals("(Ljava/lang/Object;I)Ljava/lang/Object;", call.desc);
+    }
+
     /** ATM7 run 106: a mod's trunk placer called 1.18.2's static TrunkPlacer.placeLog (an instance method since 1.19) through its own class. */
     @Test
     void the1182StaticPlaceLogCallGoesToTheHelper() {

@@ -86,7 +86,8 @@ public final class RemovedFields1165 {
      * per model set: a mod drawing a head with the player head model gets the 1.21.1 one.
      */
     public static synchronized java.util.Map<net.minecraft.world.level.block.SkullBlock.Type, net.minecraft.client.model.SkullModelBase> skullModels() {
-        var set = net.minecraft.client.Minecraft.getInstance().getEntityModels();
+        // mods fill their own head maps from this during client setup, before the game's model set is loaded: the layer's early set then
+        var set = org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.entityModels();
         if (skullModels == null || set != skullModelSet) {
             skullModels = new java.util.HashMap<>(net.minecraft.client.renderer.blockentity.SkullBlockRenderer.createSkullRenderers(set));
             skullModelSet = set;

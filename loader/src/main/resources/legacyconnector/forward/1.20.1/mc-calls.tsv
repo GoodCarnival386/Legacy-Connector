@@ -645,6 +645,7 @@ net/minecraft/world/entity/ai/attributes/AttributeInstance	<init>	(Lnet/minecraf
 net/minecraft/world/scores/Scoreboard	getOrCreatePlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyScore;	MiddleCompat	playerScore
 net/minecraft/world/scores/Scoreboard	hasPlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)Z	MiddleCompat	hasPlayerScore
 net/minecraft/world/scores/Scoreboard	getPlayerScores	(Ljava/lang/String;)Ljava/util/Map;	MiddleCompat	playerScores
+net/minecraft/world/scores/Scoreboard	getPlayerScores	(Lnet/minecraft/world/scores/Objective;)Ljava/util/Collection;	MiddleCompat	sortedScores
 net/minecraft/world/level/storage/loot/LootContext$Builder	create	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootContext;	=args	MiddleCompat.optionalId@0	(Ljava/util/Optional;)Lnet/minecraft/world/level/storage/loot/LootContext;
 net/minecraft/world/level/storage/loot/LootContext	getLootingModifier	()I	MiddleCompat	getLootingModifier
 net/minecraft/util/KeyDispatchDataCodec	of	(Lcom/mojang/serialization/Codec;)Lnet/minecraft/util/KeyDispatchDataCodec;	MiddleCompat	keyDispatchOf	(Lcom/mojang/serialization/Codec;)Lnet/minecraft/util/KeyDispatchDataCodec;
@@ -1557,6 +1558,7 @@ net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world
 net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world/level/Level;DDD)V	=args	0,1,2,3,Round19Compat.spectralArrowStack@0,MiddleCompat.noWeapon@0	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/advancements/critereon/KilledTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newKilledTrigger
 net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newItemUsedOnLocationTrigger
+net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/LocationPredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;)V	Round19Compat	newItemUsedOnBlockInstance
 # ATM 9 deep dive: AbstractWidget.renderTexture is gone in 1.21.1 (Forge sliders and mod widgets call it)
 net/minecraft/client/gui/components/AbstractWidget	renderTexture	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;IIIIIIIII)V	Round7ClientCompat	widgetRenderTexture
 net/minecraft/world/item/alchemy/PotionBrewing	<init>	()V	LegacyBrewing	newBrewing	-
@@ -2011,10 +2013,8 @@ net/minecraft/advancements/Advancement$Builder	getCriteria	()Ljava/util/Map;	Adv
 net/minecraft/world/entity/npc/VillagerTrades$ItemListing	getOffer	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/item/trading/MerchantOffer;	LegacyTradeOffers	getOffer	-
 # 1.20.1 conditions wrote their own JSON; 1.21.1 writes them through the trigger's codec (a mod's resource generator writing advancements)
 net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySerializationContext;)Lcom/google/gson/JsonObject;	CritCompat	conditionsToJson	-
-# getClass() of legacy code: a plain Ingredient carrying a custom ingredient answers the custom part's class, as the Forge subclass it was did
-# (code told vanilla ingredients apart with getClass() == Ingredient.class); every other object answers its own class (IngredientClasses1201)
-java/lang/Object	getClass	()Ljava/lang/Class;	IngredientClasses1201	classOf	(Ljava/lang/Object;)Ljava/lang/Class;
-net/minecraft/world/item/crafting/Ingredient	getClass	()Ljava/lang/Class;	IngredientClasses1201	classOf	(Ljava/lang/Object;)Ljava/lang/Class;
+# getClass() == Ingredient.class (code telling a vanilla ingredient apart) is redirected by the loader pass IngredientClassCompare1201 only: every
+# other getClass() keeps the object's own class, so it agrees with a cast to that class
 # writes of the title panorama and the menu background tile (constants mods' access transformers made writable): MenuBackgrounds1201, drawn by its mixins
 net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
 net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
@@ -2047,7 +2047,16 @@ java/util/jar/JarFile	<init>	(Ljava/io/File;ZILjava/lang/Runtime$Version;)V	org/
 # Mojang names the game runs with: the name is the answer; Apotheosis 1.16.5's Gson field naming)
 net/neoforged/neoforge/coremod/api/ASMAPI	mapField	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapField	(Ljava/lang/String;)Ljava/lang/String;
 net/neoforged/neoforge/coremod/api/ASMAPI	mapMethod	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapMethod	(Ljava/lang/String;)Ljava/lang/String;
+# loot function types registered by name with a legacy JSON serializer, as conditions above (Astral Sorcery 1.16's loot functions)
+net/minecraft/world/level/storage/loot/functions/LootItemFunctions	register	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	LootCompat	registerFunction	-
 # --- END wide rows round 5
 net/neoforged/neoforge/client/model/generators/CustomLoaderBuilder	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/neoforged/neoforge/client/model/generators/ModelBuilder;Lnet/neoforged/neoforge/common/data/ExistingFileHelper;)V	=args	0,1,2,false	(Lnet/minecraft/resources/ResourceLocation;Lnet/neoforged/neoforge/client/model/generators/ModelBuilder;Lnet/neoforged/neoforge/common/data/ExistingFileHelper;Z)V
 net/minecraft/client/gui/components/AbstractWidget	updateTooltip	()V	Members1201ClientCompat	updateTooltip
 net/neoforged/fml/ModLoadingException	getErrors	()Ljava/util/List;	ApiCompat	loadingErrors
+# 1.16 list.renderList(pose, x, y, mouseX, mouseY, partialTick) on a class that does not declare it (renamed here by mc-members): Minecraft's rows
+net/minecraft/client/gui/components/AbstractSelectionList	renderListItems	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderList	-
+# private methods reached through mixin invokers whose shape 1.21.1 changed: Forge's instance canBurn (1.21.1: static, recipe holder and furnace); clouds built on a Tesselator
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/core/NonNullList;I)Z	ReshapedInvokers1201	furnaceCanBurn	-
+net/minecraft/client/renderer/LevelRenderer	buildClouds	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;@virtual	=args	CompatBufferBuilder.tesselatorOf@0,1,2,3,4	(Lcom/mojang/blaze3d/vertex/Tesselator;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;
+# 1.20.1's RenderChunk.beginLayer started a chunk layer buffer (block quads); 1.21.1's section compiler starts its own and the section has no such method
+net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	beginLayer	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	ReshapedInvokers1201	beginLayer	-

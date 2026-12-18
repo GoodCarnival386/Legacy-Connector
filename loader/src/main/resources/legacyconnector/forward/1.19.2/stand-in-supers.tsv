@@ -26,3 +26,4 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192	java/lang/R
 org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAtlasSprite1192	net/minecraft/client/renderer/texture/TextureAtlasSprite
+org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockMaterialPredicate1192	java/lang/Object

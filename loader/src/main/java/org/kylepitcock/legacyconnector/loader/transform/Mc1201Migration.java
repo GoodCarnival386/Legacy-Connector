@@ -133,6 +133,8 @@ public final class Mc1201Migration {
         addDefaults(node, h, t, c);
         // an interface default that mixins of Forge custom ingredients override: a plain Ingredient asks its custom part first (IngredientMixins1201)
         c.calls += IngredientMixins1201.dispatch(node, h);
+        // getClass() == Ingredient.class (a vanilla ingredient): a plain Ingredient carrying a custom part answers the part's class there only
+        c.calls += IngredientClassCompare1201.apply(node);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
         // the 1.21.1 behaviour, so the members that give a legacy subclass that behaviour must not be added there (the background gate of a mixin
         // extending Screen was merged into AbstractContainerScreen: no container screen drew its panel, vanilla's creative inventory included)
@@ -967,21 +969,15 @@ public final class Mc1201Migration {
                             rule = more;
                             if (call.desc.equals(was)) break;
                         }
-                    } else if (made != null && rule != null && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
-                        m.instructions.remove(made.getNext());
-                        m.instructions.remove(made);
-                        String hd = rule.helperDesc() != null ? rule.helperDesc() : call.desc.substring(0, call.desc.length() - 1) + "L" + call.owner + ";";
-                        // "factory@this": the factory also gets the object whose method builds the value (null in a static method or a constructor, where
-                        // this may not be initialised yet), as a last Object argument (a 1.17 block entity data packet takes the type of the block entity building it)
-                        boolean withCaller = rule.helperName().endsWith("@this");
-                        String factory = withCaller ? rule.helperName().substring(0, rule.helperName().length() - "@this".length()) : rule.helperName();
-                        MethodInsnNode made2 = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), factory, hd, false);
-                        m.instructions.set(call, made2);
-                        if (withCaller) {
-                            boolean noThis = (m.access & Opcodes.ACC_STATIC) != 0 || m.name.equals("<init>");
-                            m.instructions.insertBefore(made2, noThis ? new InsnNode(Opcodes.ACONST_NULL) : new VarInsnNode(Opcodes.ALOAD, 0));
-                            m.maxStack++;
+                        // ... and the constructor the in-place rows gave may have a later stage's factory row: Forge 36's new ModConfig(type,
+                        // ForgeConfigSpec, container, file) is 1.20.1's ModConfig(type, IConfigSpec, ...) after stage A1, which stage D builds through
+                        // RoundCompat.newModConfig (1.21.1 has no such constructor). Only a built object (NEW, DUP) goes to a factory.
+                        Call last = made != null ? t.calls.get(call.owner + ".<init>" + call.desc) : null;
+                        if (last != null && !last.helper().startsWith("=") && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
+                            toFactory(m, call, made, last);
                         }
+                    } else if (made != null && rule != null && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
+                        toFactory(m, call, made, rule);
                         c.constructors++;
                     }
                 } else if (call.owner.startsWith("[")) {
@@ -1646,7 +1642,7 @@ public final class Mc1201Migration {
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && call.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";")) {
             castClientReceiver(m, call, rule.owner());
         }
-        if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;") && call.desc.startsWith("()")) dropReceiverCast(m, call);
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;")) dropReceiverCast(m, call);
         MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
         m.instructions.set(call, replaced);
         // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
@@ -1660,13 +1656,27 @@ public final class Mc1201Migration {
     /**
      * A helper that takes the receiver as Object makes the receiver's own type unnecessary: {@code ((SomeAccessor) Minecraft.getInstance()).getX()}
      * with a row for {@code SomeAccessor.getX} keeps its {@code CHECKCAST SomeAccessor} otherwise, and the JVM links that class when the cast runs
-     * (NoClassDefFoundError when the library class is absent, as Better Combat's mixin accessor is: a mixin interface is never loadable). The cast in
-     * front of a call without arguments (the receiver is the top of the stack) is dropped.
+     * (NoClassDefFoundError when the library class is absent, as Better Combat's mixin accessor is: a mixin interface is never loadable), and a
+     * stand-in interface the value does not implement fails the cast (Scala casts {@code feature.squared()} to 1.16's {@code Decoratable} before
+     * {@code .count(n)}; the value is a 1.21.1 configured feature). The cast in front of the call is dropped when each argument after the receiver
+     * is pushed by one plain instruction (a local, a constant), so the receiver is right under them.
      */
     private static void dropReceiverCast(MethodNode m, MethodInsnNode call) {
+        int args = Type.getArgumentTypes(call.desc).length;
         AbstractInsnNode prev = call.getPrevious();
-        while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
+        for (int i = 0; ; i++) {
+            while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
+            if (i == args || prev == null) break;
+            if (!plainPush(prev)) return;
+            prev = prev.getPrevious();
+        }
         if (prev instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST && cast.desc.equals(call.owner)) m.instructions.remove(cast);
+    }
+
+    /** One instruction that pushes one value and reads nothing from the stack: a local or a constant. */
+    private static boolean plainPush(AbstractInsnNode in) {
+        int op = in.getOpcode();
+        return (op >= Opcodes.ACONST_NULL && op <= Opcodes.LDC) || (op >= Opcodes.ILOAD && op <= Opcodes.ALOAD);
     }
 
     /**
@@ -1747,6 +1757,24 @@ public final class Mc1201Migration {
         String old = before.getInternalName();
         if (!h.isMinecraft(old) || !(h.isSubclassOf(after.getInternalName(), old) || h.isSubclassOf(old, after.getInternalName()))) return;
         m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, old));
+    }
+
+    /** {@code new X(...)} (NEW, DUP, the arguments, the constructor call) built by the static factory a call row names instead. */
+    private static void toFactory(MethodNode m, MethodInsnNode call, TypeInsnNode made, Call rule) {
+        m.instructions.remove(made.getNext());
+        m.instructions.remove(made);
+        String hd = rule.helperDesc() != null ? rule.helperDesc() : call.desc.substring(0, call.desc.length() - 1) + "L" + call.owner + ";";
+        // "factory@this": the factory also gets the object whose method builds the value (null in a static method or a constructor, where
+        // this may not be initialised yet), as a last Object argument (a 1.17 block entity data packet takes the type of the block entity building it)
+        boolean withCaller = rule.helperName().endsWith("@this");
+        String factory = withCaller ? rule.helperName().substring(0, rule.helperName().length() - "@this".length()) : rule.helperName();
+        MethodInsnNode made2 = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), factory, hd, false);
+        m.instructions.set(call, made2);
+        if (withCaller) {
+            boolean noThis = (m.access & Opcodes.ACC_STATIC) != 0 || m.name.equals("<init>");
+            m.instructions.insertBefore(made2, noThis ? new InsnNode(Opcodes.ACONST_NULL) : new VarInsnNode(Opcodes.ALOAD, 0));
+            m.maxStack++;
+        }
     }
 
     /**

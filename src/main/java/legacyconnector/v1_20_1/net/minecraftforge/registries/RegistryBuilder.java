@@ -105,6 +105,15 @@ public class RegistryBuilder<T> {
         return this;
     }
 
+    /** Forge 36-40's add callback (no ResourceKey; the loader renames it, AddCallback1182). */
+    public RegistryBuilder<T> add(org.kylepitcock.legacyconnector.v1_18_2.migrate.AddCallback1182<T> cb) {
+        return add((IForgeRegistry.AddCallback<T>) (owner, stage, id, key, obj, oldObj) -> cb.onAdd(owner, stage, id, obj, oldObj));
+    }
+
+    public RegistryBuilder<T> onAdd(org.kylepitcock.legacyconnector.v1_18_2.migrate.AddCallback1182<T> cb) {
+        return add(cb);
+    }
+
     public RegistryBuilder<T> add(IForgeRegistry.ClearCallback<T> cb) {
         clear.add(cb);
         return this;

@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_16_5.client;
 
 import net.minecraft.client.model.SkullModel;
+import net.minecraft.client.model.geom.ModelPart;
 
 /**
  * 1.16's {@code HumanoidHeadModel} (MCP {@code HumanoidHeadModel}): the player and zombie head block's model, a skull model with the hat layer over
@@ -8,7 +9,15 @@ import net.minecraft.client.model.SkullModel;
  * inflated by 0.25). Mods build it with {@code new} for their own head-shaped block entity renderers.
  */
 public class HumanoidHeadModel1165 extends SkullModel {
+    /** 1.16's {@code hat}: the overlay layer over the head (1.17's humanoid head layer has it as the head's child). */
+    public final ModelPart hat;
+
     public HumanoidHeadModel1165() {
-        super(SkullModel.createHumanoidHeadLayer().bakeRoot());
+        this(SkullModel.createHumanoidHeadLayer().bakeRoot());
+    }
+
+    private HumanoidHeadModel1165(ModelPart root) {
+        super(root);
+        this.hat = root.getChild("head").getChild("hat");
     }
 }

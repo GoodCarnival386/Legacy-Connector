@@ -36,6 +36,8 @@ import org.slf4j.LoggerFactory;
  */
 public final class ClassPreloader {
     private static final AtomicBoolean STARTED = new AtomicBoolean();
+    /** Marker resource of a translated jar whose classes are left to the mod (loader ClassDefiners1201). */
+    static final String NO_PRELOAD = "META-INF/legacyconnector/no-preload";
     private static final Pattern MIXIN_PACKAGE = Pattern.compile("\"package\"\\s*:\\s*\"([^\"]+)\"");
 
     private ClassPreloader() {}
@@ -257,6 +259,8 @@ public final class ClassPreloader {
                     }
                 } else if (Files.isRegularFile(root)) {
                     try (ZipFile zip = new ZipFile(root.toFile())) {
+                        // a mod that defines classes of its own jar itself (a trait compiler) must find them not loaded yet (loader ClassDefiners1201)
+                        if (!own && zip.getEntry(NO_PRELOAD) != null) continue;
                         Set<String> mixinPackages = own ? Set.of() : mixinPackages(zip);
                         var it = zip.entries();
                         while (it.hasMoreElements()) {

@@ -895,6 +895,8 @@ public final class ForgeApi1201 {
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
+                // Forge 36 to 40 named the entry here (setRegistryName); a mod's own entry type reads the name from its own field
+                org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.nameDeferredEntry(value, id);
                 failed = false;
             } catch (RuntimeException | LinkageError ex) {
                 org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, true);
@@ -1388,6 +1390,16 @@ public final class ForgeApi1201 {
      */
     public static void injectSubscribers(Class<?> entry) {
         org.kylepitcock.legacyconnector.v1_20_1.AutoSubscribers1201.inject(entry);
+    }
+
+    /** The first step of a translated mod's generated entry constructor: a mod of 1.16 to 1.19 waits for the translated mods it requires ({@code ConstructionOrder1201}). */
+    public static void awaitModDependencies(String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.ConstructionOrder1201.awaitDependencies(modId);
+    }
+
+    /** The last step of a translated mod's generated entry constructor: the mods waiting for it go on. */
+    public static void modConstructed(String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.ConstructionOrder1201.constructed(modId);
     }
 
     public static void containModConstruction(Throwable failure, String modId) {

@@ -124,6 +124,33 @@ public final class CritCompat {
         CUSTOM_ITEM_PREDICATES.put(id, factory);
     }
 
+    /** Built predicates of {@link #registeredItemPredicate}, by their JSON (a factory that failed is remembered as empty). */
+    private static final java.util.Map<JsonElement, java.util.Optional<ItemPredicate>> BUILT_CUSTOM = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> FAILED_TYPES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The predicate a mod's registered factory makes of {@code json} (whose {@code "type"} names it), built once per JSON; null when no factory of that type
+     * is registered (yet) or it failed (logged once per type). Used by the data of legacy jars ({@link LegacyItemSubPredicate}).
+     */
+    public static ItemPredicate registeredItemPredicate(JsonElement json) {
+        if (json == null || !json.isJsonObject() || !json.getAsJsonObject().has("type") || !json.getAsJsonObject().get("type").isJsonPrimitive()) return null;
+        java.util.Optional<ItemPredicate> built = BUILT_CUSTOM.get(json);
+        if (built != null) return built.orElse(null);
+        String name = json.getAsJsonObject().get("type").getAsString();
+        net.minecraft.resources.ResourceLocation type = net.minecraft.resources.ResourceLocation.tryParse(name);
+        var factory = type == null ? null : CUSTOM_ITEM_PREDICATES.get(type);
+        if (factory == null) return null;
+        ItemPredicate p;
+        try {
+            p = factory.apply(json.getAsJsonObject().deepCopy());
+        } catch (RuntimeException | LinkageError e) {
+            if (FAILED_TYPES.add(name)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/ItemPredicates").warn("Item predicate type {} failed on {}: {}", name, json, e.toString());
+            p = null;
+        }
+        BUILT_CUSTOM.put(json, java.util.Optional.ofNullable(p));
+        return p;
+    }
+
     public static ItemPredicate itemFromJson(JsonElement json) {
         if (json != null && json.isJsonObject() && json.getAsJsonObject().has("type") && json.getAsJsonObject().get("type").isJsonPrimitive()) {
             net.minecraft.resources.ResourceLocation type = net.minecraft.resources.ResourceLocation.tryParse(json.getAsJsonObject().get("type").getAsString());

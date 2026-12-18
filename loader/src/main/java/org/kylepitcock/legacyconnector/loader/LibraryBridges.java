@@ -373,6 +373,7 @@ public final class LibraryBridges {
         Set<String> ids = new HashSet<>();
         java.util.Map<String, Path> jarById = new java.util.HashMap<>();
         java.util.List<Path> nativeJars = new java.util.ArrayList<>();
+        java.util.List<Path> libraryJars = new java.util.ArrayList<>();
         if (!Files.isDirectory(modsDir)) return ids;
         try (Stream<Path> files = Files.list(modsDir)) {
             for (Path p : files.filter(f -> f.toString().endsWith(".jar")).toList()) {
@@ -381,7 +382,12 @@ public final class LibraryBridges {
                     if (LegacyApiProviders.keptOut(p)) continue;
                     if (e == null) {
                         // a native library jar without metadata of its own (Kotlin for Forge 5: its mod and language loader are nested jars)
-                        if (zip.getEntry("META-INF/mods.toml") == null) nestedModIds(zip, ids);
+                        if (zip.getEntry("META-INF/mods.toml") == null) {
+                            nestedModIds(zip, ids);
+                            // a NeoForge language provider that is a plain library jar (Scalable Cats Force: the Scala library itself): no mod ids, but
+                            // translated code links against its classes, and a frame merging two of them (Some and None$) needs their chain
+                            if (zip.getEntry(Forge1201Holdbacks.LANGUAGE_SERVICE) != null) libraryJars.add(p);
+                        }
                         continue;
                     }
                     nativeJars.add(p);
@@ -399,7 +405,9 @@ public final class LibraryBridges {
         } catch (IOException ignored) {
             // no mods folder access
         }
-        org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeJars);
+        java.util.List<Path> classJars = new java.util.ArrayList<>(nativeJars);
+        classJars.addAll(libraryJars);
+        org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(classJars);
         nativeJarById = java.util.Map.copyOf(jarById);
         NATIVE_ASSETS.clear();
         return ids;

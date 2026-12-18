@@ -79,6 +79,8 @@ final class Forge1201Client {
                 }
             });
         }
+        // vanilla overlays whose renderer a mod's mixin replaced wrap their NeoForge layer
+        legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.mcc$wrapReplaced(event);
     }
 
     /** Forge's sprite loader registration event goes to the mods that listen to it, on their own mod buses. */

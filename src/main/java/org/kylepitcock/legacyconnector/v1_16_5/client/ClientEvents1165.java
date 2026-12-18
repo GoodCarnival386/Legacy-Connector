@@ -59,6 +59,15 @@ public final class ClientEvents1165 {
     }
 
     /**
+     * 1.16's {@code ContainerScreen.inventory} (the player inventory handed to the screen's constructor, a screen's title of it): 1.21.1's screen keeps
+     * only that inventory's title. Container screens open for the local player, so it is that player's inventory.
+     */
+    public static net.minecraft.world.entity.player.Inventory containerScreenInventory(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player == null ? null : mc.player.getInventory();
+    }
+
+    /**
      * {@code ClientChatReceivedEvent.getType()} of Forge 36 to 40 (the old {@code ChatType} enum, {@code LegacyChatType1182} here): a system message is
      * {@code GAME_INFO} when it goes to the action bar, else {@code SYSTEM}; a player's message is {@code CHAT}.
      */

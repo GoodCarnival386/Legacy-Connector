@@ -308,4 +308,68 @@ public final class ClientCalls1165 {
     public static net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer blockEntityItemRenderer() {
         return Minecraft.getInstance().getItemRenderer().getBlockEntityRenderer();
     }
+
+    /** 1.16's {@code WeightedBakedModel.WeightedModel.model}: 1.17's weighted wrapper holds the model as its data. */
+    public static net.minecraft.client.resources.model.BakedModel weightedEntryModel(net.minecraft.util.random.WeightedEntry.Wrapper<?> entry) {
+        return entry.data() instanceof net.minecraft.client.resources.model.BakedModel model ? model : null;
+    }
+
+    /**
+     * Forge 36's {@code RenderTypeLookup.setRenderLayer(block, predicate)}: the chunk layers the predicate accepts become the block's render type set, as
+     * NeoForge's own setter does, but at any time (Forge 36 had no loading-phase check; mods reset layers in resource reload listeners).
+     */
+    public static void setBlockRenderLayer(net.minecraft.world.level.block.Block block, java.util.function.Predicate<net.minecraft.client.renderer.RenderType> predicate) {
+        net.minecraft.client.renderer.RenderType[] types = net.minecraft.client.renderer.RenderType.chunkBufferLayers().stream().filter(predicate)
+                .toArray(net.minecraft.client.renderer.RenderType[]::new);
+        net.neoforged.neoforge.client.ChunkRenderTypeSet set = net.neoforged.neoforge.client.ChunkRenderTypeSet.of(types);
+        synchronized (net.minecraft.client.renderer.ItemBlockRenderTypes.class) {
+            net.minecraft.client.renderer.ItemBlockRenderTypes.BLOCK_RENDER_TYPES.put(block, set);
+        }
+    }
+
+    /** Forge 36's {@code RenderTypeLookup.setRenderLayer(block, type)}, at any time. */
+    public static void setBlockRenderLayer(net.minecraft.world.level.block.Block block, net.minecraft.client.renderer.RenderType type) {
+        setBlockRenderLayer(block, type::equals);
+    }
+
+    /**
+     * Forge 36's {@code IForgeBakedModel.getBakedModel()} (Forge 37 made it private): the model itself, Forge 36's default, unless the model's class
+     * declares the method (a wrapper answering the model it wraps).
+     */
+    public static net.minecraft.client.resources.model.BakedModel getBakedModel(net.minecraft.client.resources.model.BakedModel model) {
+        java.lang.invoke.MethodHandle own = OWN_BAKED_MODEL.get(model.getClass());
+        if (own == null) return model;
+        try {
+            return (net.minecraft.client.resources.model.BakedModel) own.invoke(model);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** {@code super.getBakedModel()} of a model class: Forge 36's default, the model itself. */
+    public static net.minecraft.client.resources.model.BakedModel baseGetBakedModel(net.minecraft.client.resources.model.BakedModel model) {
+        return model;
+    }
+
+    private static final ClassValue<java.lang.invoke.MethodHandle> OWN_BAKED_MODEL = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = k.getDeclaredMethod("getBakedModel");
+                    if (java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                            || !net.minecraft.client.resources.model.BakedModel.class.isAssignableFrom(m.getReturnType())) continue;
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (NoSuchMethodException ignored) {
+                    // not on this class
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
 }

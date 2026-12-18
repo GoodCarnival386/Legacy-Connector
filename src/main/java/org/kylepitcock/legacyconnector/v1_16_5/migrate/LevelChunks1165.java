@@ -223,4 +223,76 @@ public final class LevelChunks1165 {
         }
         return chunk;
     }
+
+    /**
+     * 1.16's {@code protoChunk.addLight(pos)}: a light source placed during generation, for the light engine to start from. Since 1.20 the engine finds the
+     * light sources of a chunk in its blocks itself, so the block placed there is already one; nothing to record.
+     */
+    public static void addLight(net.minecraft.world.level.chunk.ProtoChunk chunk, net.minecraft.core.BlockPos pos) {
+    }
+    // ------------------------------------------------------------------ sections and their height (1.16 sections knew their bottom y)
+
+    /** The bottom y of each section a 1.16 mod was handed (1.21.1 sections do not know theirs): weak, by identity. */
+    private static final java.util.Map<LevelChunkSection, Integer> SECTION_BOTTOM = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static volatile boolean unknownSectionNoted;
+
+    private static LevelChunkSection noted(LevelChunkSection section, int bottomY) {
+        if (section != null) SECTION_BOTTOM.put(section, bottomY);
+        return section;
+    }
+
+    /**
+     * 1.16's {@code chunk.getSections()}: sixteen sections, section y 0 to 15 (1.16's world height), each knowing its bottom y; a section y outside
+     * the chunk's height is null (1.16's empty section).
+     */
+    public static LevelChunkSection[] sections(net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        LevelChunkSection[] out = new LevelChunkSection[16];
+        LevelChunkSection[] all = chunk.getSections();
+        for (int sy = 0; sy < 16; sy++) {
+            int index = chunk.getSectionIndexFromSectionY(sy);
+            if (index >= 0 && index < all.length) out[sy] = noted(all[index], sy << 4);
+        }
+        return out;
+    }
+
+    /** 1.16's {@code protoChunk.getOrCreateSection(sectionY)}: the section at that section y (1.17 took an index from the chunk's bottom instead). */
+    public static LevelChunkSection section(net.minecraft.world.level.chunk.ChunkAccess chunk, int sectionY) {
+        int index = chunk.getSectionIndexFromSectionY(sectionY);
+        LevelChunkSection[] all = chunk.getSections();
+        if (index >= 0 && index < all.length) return noted(all[index], sectionY << 4);
+        // outside the chunk's height: a detached section (the game discards blocks out of the world too)
+        return noted(new LevelChunkSection(biomeRegistry()), sectionY << 4);
+    }
+
+    /** 1.16's {@code chunk.getHighestSection()}: the highest section with blocks (null, 1.16's empty section, when there is none). */
+    public static LevelChunkSection highestSection(net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        LevelChunkSection[] view = sections(chunk);
+        for (int sy = view.length - 1; sy >= 0; sy--) {
+            if (view[sy] != null && !view[sy].hasOnlyAir()) return view[sy];
+        }
+        return null;
+    }
+
+    /** 1.16's {@code new ChunkSection(yBase)}: an empty section that knows its bottom y. */
+    public static LevelChunkSection newSection(int bottomY) {
+        return noted(new LevelChunkSection(biomeRegistry()), bottomY);
+    }
+
+    /** 1.16's {@code section.bottomBlockY()}: the bottom y it was handed out with (0 for a section the layer never handed to a 1.16 mod). */
+    public static int bottomBlockY(LevelChunkSection section) {
+        Integer y = SECTION_BOTTOM.get(section);
+        if (y != null) return y;
+        if (!unknownSectionNoted) {
+            unknownSectionNoted = true;
+            org.slf4j.LoggerFactory.getLogger(LevelChunks1165.class).warn("A 1.16 mod asked a chunk section for its height that it did not get from a chunk's"
+                    + " getSections() or getOrCreateSection(); 1.21.1 sections do not know theirs, it gets 0");
+        }
+        return 0;
+    }
+
+    private static net.minecraft.core.Registry<Biome> biomeRegistry() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.registryAccess().registryOrThrow(Registries.BIOME);
+        throw new IllegalStateException("A 1.16 chunk section made outside a running world (no biome registry yet)");
+    }
 }

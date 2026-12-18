@@ -144,4 +144,253 @@ class RetypedCapture1201Test {
         assertEquals(Opcodes.CHECKCAST, first.getNext().getNext().getOpcode());
         assertEquals(Opcodes.ASTORE, first.getNext().getNext().getNext().getOpcode());
     }
+
+    private static final String SKULL = "net/minecraft/client/renderer/blockentity/SkullBlockRenderer";
+    private static final String RENDER_TYPE = "net/minecraft/client/renderer/RenderType";
+    private static final String CUTOUT = "(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;";
+    private static final String SKULL_TYPE = "Lnet/minecraft/world/level/block/SkullBlock$Type;";
+    private static final String OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+
+    @Test
+    void aWrapOperationHandlerGetsAReadProfileCaptureBack() {
+        // 1.20.1: getRenderType(SkullBlock.Type, GameProfile); 1.21.1: getRenderType(SkullBlock.Type, ResolvableProfile). The handler wraps the
+        // entityCutoutNoCull call inside it and captures both target parameters (Amendments' dragon head eyes)
+        String newTarget = "(" + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return SKULL.equals(owner) || RENDER_TYPE.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (SKULL.equals(owner)) return "getRenderType".equals(name) ? new Lookup(List.of(newTarget), List.of(newTarget), true) : new Lookup(List.of(), List.of(), true);
+                if (RENDER_TYPE.equals(owner)) return "entityCutoutNoCull".equals(name) ? new Lookup(List.of(CUTOUT), List.of(CUTOUT), true) : new Lookup(List.of(), List.of(), true);
+                return null;
+            }
+            public Boolean isStatic(String owner, String name, String d) { return RENDER_TYPE.equals(owner) || SKULL.equals(owner) ? Boolean.TRUE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = skullHandler();
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(SKULL), idx, java.util.Map.of(), counts));
+        assertEquals("(Lnet/minecraft/resources/ResourceLocation;" + OPERATION + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;)"
+                + "Lnet/minecraft/client/renderer/RenderType;", h.desc);
+        var first = h.instructions.getFirst();
+        assertEquals(3, ((VarInsnNode) first).var);
+        assertEquals("gameProfile", ((org.objectweb.asm.tree.MethodInsnNode) first.getNext()).name);
+        assertEquals(Opcodes.ASTORE, first.getNext().getNext().getNext().getOpcode());
+        assertTrue(counts.notes.stream().anyMatch(n -> n.contains("converted back")), counts.notes.toString());
+    }
+
+    @Test
+    void theLayersOwnOverloadIsNotTheTargetAndTheSelectorIsPinned() {
+        // the real index also lists getRenderType(Type, GameProfile), put back by the layer for 1.16.5 mods (E row of mixin-targets.tsv)
+        String newTarget = "(" + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        String emulated = "(" + SKULL_TYPE + "Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        assertTrue(TargetRemap.emulated(SKULL, "getRenderType").contains(emulated), "the E row this test relies on");
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return SKULL.equals(owner) || RENDER_TYPE.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (SKULL.equals(owner)) return "getRenderType".equals(name) ? new Lookup(List.of(newTarget, emulated), List.of(newTarget, emulated), true) : new Lookup(List.of(), List.of(), true);
+                if (RENDER_TYPE.equals(owner)) return "entityCutoutNoCull".equals(name) ? new Lookup(List.of(CUTOUT), List.of(CUTOUT), true) : new Lookup(List.of(), List.of(), true);
+                return null;
+            }
+            public Boolean isStatic(String owner, String name, String d) { return RENDER_TYPE.equals(owner) || SKULL.equals(owner) ? Boolean.TRUE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = skullHandler();
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(SKULL), idx, java.util.Map.of(), counts));
+        assertEquals("getRenderType" + newTarget, ((List<?>) h.visibleAnnotations.get(0).values.get(1)).get(0), "only the 1.21.1 method is wrapped");
+        assertTrue(h.desc.contains("ResolvableProfile"), h.desc);
+    }
+
+    private static MethodNode skullHandler() {
+        String old = "(Lnet/minecraft/resources/ResourceLocation;" + OPERATION + SKULL_TYPE + "Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "overrideRenderType", old, null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + RENDER_TYPE + ";entityCutoutNoCull" + CUTOUT));
+        AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getRenderType")), "at", new ArrayList<>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 3));
+        h.instructions.add(new InsnNode(Opcodes.POP));
+        h.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        h.instructions.add(new InsnNode(Opcodes.ARETURN));
+        h.maxLocals = 4;
+        // the profile parameter is @Nullable (a plain annotation: it does not change what the parameter receives, unlike @Local)
+        @SuppressWarnings("unchecked")
+        List<AnnotationNode>[] params = new List[4];
+        params[3] = new ArrayList<>(List.of(new AnnotationNode("Lorg/jetbrains/annotations/Nullable;")));
+        h.invisibleParameterAnnotations = params;
+        h.invisibleAnnotableParameterCount = 4;
+        return h;
+    }
+
+    @Test
+    void anInjectHandlerGetsItsRetypedParameterBack() {
+        // Botania's hook: @Inject(method = "getRenderType", at = @At("HEAD"), cancellable = true) (SkullBlock.Type, GameProfile, CallbackInfoReturnable)
+        String newTarget = "(" + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        String emulated = "(" + SKULL_TYPE + "Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType;";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return SKULL.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!SKULL.equals(owner)) return null;
+                return "getRenderType".equals(name) ? new Lookup(List.of(newTarget, emulated), List.of(newTarget, emulated), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return SKULL.equals(owner) ? Boolean.TRUE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "hookGetRenderType", "(" + SKULL_TYPE + "Lcom/mojang/authlib/GameProfile;" + cir + ")V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getRenderType")), "at", new ArrayList<>(List.of(at)), "cancellable", Boolean.TRUE));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        h.instructions.add(new InsnNode(Opcodes.POP));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 3;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(SKULL), idx, java.util.Map.of(), counts));
+        assertEquals("(" + SKULL_TYPE + "Lnet/minecraft/world/item/component/ResolvableProfile;" + cir + ")V", h.desc);
+        assertEquals("getRenderType" + newTarget, ((List<?>) a.values.get(1)).get(0));
+        var first = h.instructions.getFirst();
+        assertEquals(1, ((VarInsnNode) first).var);
+        assertEquals("gameProfile", ((org.objectweb.asm.tree.MethodInsnNode) first.getNext()).name);
+    }
+
+    @Test
+    void aCapturedLocalTheTargetNoLongerStoresIsComputedOnEntry() {
+        // JourneyMap's hook: @Inject(method = "handleDisguisedChat(...)V", at = @At(INVOKE, ...), locals = CAPTURE_FAILSOFT) (packet, CallbackInfo, Optional)
+        String listener = "net/minecraft/client/multiplayer/ClientPacketListener";
+        String packet = "Lnet/minecraft/network/protocol/game/ClientboundDisguisedChatPacket;";
+        String target = "(" + packet + ")V";
+        String ci = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return listener.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!listener.equals(owner)) return null;
+                return "handleDisguisedChat".equals(name) ? new Lookup(List.of(target), List.of(target), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return listener.equals(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PUBLIC, "onChat", "(" + packet + ci + "Ljava/util/Optional;)V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("handleDisguisedChat" + target)), "at", new ArrayList<>(List.of(at)), "cancellable", Boolean.TRUE,
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILSOFT"}));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 3));
+        h.instructions.add(new InsnNode(Opcodes.POP));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 4;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(listener), idx, java.util.Map.of(), counts));
+        assertEquals("(" + packet + ci + ")V", h.desc);
+        assertTrue(!a.values.contains("locals"), "the injector captures no locals any more");
+        var first = h.instructions.getFirst();
+        assertEquals(1, ((VarInsnNode) first).var);
+        var call = (org.objectweb.asm.tree.MethodInsnNode) first.getNext();
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/MixinTargetCompat.disguisedChatType", call.owner + "." + call.name);
+        assertEquals(3, ((VarInsnNode) call.getNext()).var);
+    }
+
+    @Test
+    void aModifyVariableOfARetypedLocalGoesThroughAConvertingWrapper() {
+        // Polymorph's hook: @ModifyVariable(method = "createResult", at = @At(value = "INVOKE_ASSIGN", target = "List.get(I)Object")) (SmithingRecipe)SmithingRecipe
+        String menu = "net/minecraft/world/inventory/SmithingMenu";
+        String recipe = "Lnet/minecraft/world/item/crafting/SmithingRecipe;";
+        String holder = "Lnet/minecraft/world/item/crafting/RecipeHolder;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return menu.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!menu.equals(owner)) return null;
+                return "createResult".equals(name) ? new Lookup(List.of("()V"), List.of("()V"), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return menu.equals(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "updateOutput", "(" + recipe + ")" + recipe, null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE_ASSIGN", "target", "java/util/List.get(I)Ljava/lang/Object;"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;");
+        a.values = new ArrayList<>(List.of("at", at, "method", new ArrayList<>(List.of("createResult"))));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        h.instructions.add(new InsnNode(Opcodes.ARETURN));
+        h.maxLocals = 2;
+        ClassNode node = mixin(h);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(node, List.of(menu), idx, java.util.Map.of(), counts));
+        MethodNode w = node.methods.stream().filter(m -> m.name.equals("updateOutput$mcc1201local")).findFirst().orElseThrow();
+        assertEquals("(" + holder + ")" + holder, w.desc);
+        assertTrue(w.visibleAnnotations.contains(a), "the injector moved to the wrapper");
+        assertTrue(h.visibleAnnotations.stream().noneMatch(x -> x == a), "the handler keeps no injector");
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("localRecipe", "updateOutput", "localHolder"), calls);
+    }
+
+    @Test
+    void anEnchantmentParameterGetsTheLayersViewOfTheHolder() {
+        // AE2's hook: @Inject(method = "getItemEnchantmentLevel", at = @At("HEAD"), cancellable = true) (Enchantment, ItemStack, CallbackInfoReturnable);
+        // 1.20.1's Enchantment is the layer's LegacyEnchantment, 1.21.1 passes a Holder<Enchantment>
+        String helper = "net/minecraft/world/item/enchantment/EnchantmentHelper";
+        String legacy = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;";
+        String newTarget = "(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemStack;)I";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return helper.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!helper.equals(owner)) return null;
+                return "getItemEnchantmentLevel".equals(name) ? new Lookup(List.of(newTarget), List.of(newTarget), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return helper.equals(owner) ? Boolean.TRUE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "hookLevel", "(" + legacy + "Lnet/minecraft/world/item/ItemStack;" + cir + ")V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getItemEnchantmentLevel")), "at", new ArrayList<>(List.of(at)), "cancellable", Boolean.TRUE));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 3;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(helper), idx, java.util.Map.of(), counts));
+        assertEquals("(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemStack;" + cir + ")V", h.desc);
+        var call = (org.objectweb.asm.tree.MethodInsnNode) h.instructions.getFirst().getNext();
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment.of", call.owner + "." + call.name);
+    }
+
+    @Test
+    void anArmorMaterialParameterGetsTheLegacyMaterialOfTheHolder() {
+        // Create's hook: @Inject(method = "getColorPaletteSuffix", ...) (ArmorMaterial, CallbackInfoReturnable); 1.21.1 passes a Holder<ArmorMaterial>
+        String trim = "net/minecraft/world/item/armortrim/ArmorTrim";
+        String legacy = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;";
+        String newTarget = "(Lnet/minecraft/core/Holder;)Ljava/lang/String;";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return trim.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!trim.equals(owner)) return null;
+                return "getColorPaletteSuffix".equals(name) ? new Lookup(List.of(newTarget), List.of(newTarget), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return trim.equals(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "suffix", "(" + legacy + cir + ")V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getColorPaletteSuffix")), "at", new ArrayList<>(List.of(at)), "cancellable", Boolean.TRUE));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 3;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(trim), idx, java.util.Map.of(), counts));
+        assertEquals("(Lnet/minecraft/core/Holder;" + cir + ")V", h.desc);
+        var call = (org.objectweb.asm.tree.MethodInsnNode) h.instructions.getFirst().getNext();
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/ArmorCompat.material", call.owner + "." + call.name);
+    }
 }

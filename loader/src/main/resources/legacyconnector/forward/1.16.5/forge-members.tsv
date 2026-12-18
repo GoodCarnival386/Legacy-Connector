@@ -29,3 +29,10 @@ net/minecraftforge/client/event/GuiContainerEvent$DrawForeground	getGuiContainer
 net/minecraftforge/client/event/GuiContainerEvent$DrawBackground	getGuiContainer()Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;	getContainerScreen	hand
 net/minecraftforge/client/event/GuiContainerEvent$DrawForeground	getMatrixStack()Lcom/mojang/blaze3d/vertex/PoseStack;	getPoseStack	hand
 net/minecraftforge/client/event/GuiContainerEvent$DrawBackground	getMatrixStack()Lcom/mojang/blaze3d/vertex/PoseStack;	getPoseStack	hand
+net/minecraftforge/client/event/sound/SoundEvent	getManager	getEngine	hand
+net/minecraftforge/client/event/sound/SoundEvent$SoundSourceEvent	getManager	getEngine	hand
+net/minecraftforge/client/event/sound/SoundLoadEvent	getManager	getEngine	hand
+net/minecraftforge/client/event/sound/SoundSetupEvent	getManager	getEngine	hand
+net/minecraftforge/client/event/sound/PlaySoundEvent	getManager	getEngine	hand
+net/minecraftforge/client/event/sound/PlaySoundSourceEvent	getManager	getEngine	hand
+net/minecraftforge/client/event/sound/PlayStreamingSourceEvent	getManager	getEngine	hand

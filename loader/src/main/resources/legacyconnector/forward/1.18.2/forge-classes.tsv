@@ -179,6 +179,8 @@ net/minecraftforge/client/event/RenderGameOverlayEvent$BossInfo	org/kylepitcock/
 net/minecraftforge/client/event/RenderGameOverlayEvent$ElementType	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$ElementType	hand
 # Forge 40 registry delegates (entry.delegate): one delegate per entry
 net/minecraftforge/registries/IRegistryDelegate	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182	hand
+# Forge 36-40 registry add callback: onAdd without the entry's ResourceKey (Forge 41 added it)
+net/minecraftforge/registries/IForgeRegistry$AddCallback	org/kylepitcock/legacyconnector/v1_18_2/migrate/AddCallback1182	hand
 # Forge 40 model loader API (Forge 41: IGeometryLoader / IUnbakedGeometry / IGeometryBakingContext, registered in ModelEvent.RegisterGeometryLoaders)
 net/minecraftforge/client/model/ModelLoaderRegistry	org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoaderRegistry1182	hand
 net/minecraftforge/client/model/IModelLoader	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelLoader1182	hand
@@ -193,3 +195,8 @@ net/minecraftforge/resource/PathResourcePack	net/minecraftforge/resource/PathPac
 net/minecraftforge/event/world/StructureSpawnListGatherEvent	org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureSpawnListGatherEvent1182	hand
 # Forge 1.18.2's effect icon renderer (Forge 1.19: IClientMobEffectExtensions): a stand-in so effect classes holding one load on both sides
 net/minecraftforge/client/EffectRenderer	org/kylepitcock/legacyconnector/v1_18_2/client/EffectRenderer1182	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel	net/minecraftforge/client/model/SeparateTransformsModel	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel$BakedModel	net/minecraftforge/client/model/SeparateTransformsModel$Baked	hand
+net/minecraftforge/client/model/SeparatePerspectiveModel$Loader	net/minecraftforge/client/model/SeparateTransformsModel$Loader	hand
+# mc1165-tooling: Forge 36-40's unchecked registry entry base, like ForgeRegistryEntry itself (RegistryEntry1182Pass adds the entry methods)
+net/minecraftforge/registries/ForgeRegistryEntry$UncheckedRegistryEntry	java/lang/Object	hand

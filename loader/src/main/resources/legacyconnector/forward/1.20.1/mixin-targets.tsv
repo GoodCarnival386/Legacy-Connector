@@ -175,3 +175,17 @@ S	net/minecraft/client/gui/MapRenderer$MapInstance	draw	(Lcom/mojang/blaze3d/ver
 # --- 1.16 DataPackRegistries.loadResources (stand-in ServerResources1165, run per server data load) passed the selected data packs to its resource manager
 # here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
 T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/List;Ljava/util/concurrent/CompletableFuture;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	reload
+# --- 1.16 DataPackRegistries.loadResources (stand-in ServerResources1165, run per server data load) passed the selected data packs to its resource manager
+# here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
+# MapRenderer.MapInstance.draw: Forge 1.20.1 asked each decoration's render(int) before drawing its icon; 1.21.1 asks the NeoForge decoration renderers at
+# the same point (MapDecoration1201Mixin puts render(int) back and a renderer per legacy subclass type calls it)
+# L TAB owner TAB name TAB descriptor TAB local type TAB Helper.method: a local the 1.20.1 method stored that 1.21.1's does not, which a locals-capturing @Inject
+#   received; the helper takes the method's parameters and gives the value (InjectionRepair.restoreLostLocals). One row per local, in capture order.
+# 1.20.1 resolved the disguised chat type into an Optional (empty: unknown chat type); 1.21.1's packet carries it resolved
+L	net/minecraft/client/multiplayer/ClientPacketListener	handleDisguisedChat	(Lnet/minecraft/network/protocol/game/ClientboundDisguisedChatPacket;)V	Ljava/util/Optional;	MixinTargetCompat.disguisedChatType
+# V TAB owner TAB name TAB descriptor TAB old local type TAB new local type TAB toOld Helper.method (Object)Object TAB toNew Helper.method (Object old result, Object new original)Object:
+#   a local 1.21.1 holds as another type (or the same erased type with other contents); a @ModifyVariable of it goes through a converting wrapper
+#   (InjectionRepair.retypedLocal)
+# smithing keeps recipe holders where 1.20.1 kept the recipes
+V	net/minecraft/world/inventory/SmithingMenu	createResult	()V	Lnet/minecraft/world/item/crafting/SmithingRecipe;	Lnet/minecraft/world/item/crafting/RecipeHolder;	MixinTargetCompat.localRecipe	MixinTargetCompat.localHolder
+V	net/minecraft/world/inventory/SmithingMenu	createResult	()V	Ljava/util/List;	Ljava/util/List;	MixinTargetCompat.localRecipes	MixinTargetCompat.localHolders

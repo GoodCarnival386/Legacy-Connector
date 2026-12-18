@@ -395,7 +395,9 @@ final class Mixin1201 {
             // 1.21.1's realms player screen has no options background of its own; the constant is answered and can be set (Cumulus's menu themes)
             "com/mojang/realmsclient/gui/screens/RealmsPlayerScreen.OPTIONS_BACKGROUND", "realmsOptionsBackground",
             // a value with '#' names its own helper class
-            "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids");
+            "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids",
+            // 1.21.1's createNewSavedData returns the map id instead of writing it into the stack
+            "net/minecraft/world/item/MapItem.createAndStoreSavedData", "org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201#createAndStoreSavedData");
 
     /**
      * Static fields of Minecraft 1.20.1 that 1.21.1 removed, read and written by a static {@code @Accessor} pair: "owner.FIELD" to "helperClass#name". The getter
@@ -417,6 +419,8 @@ final class Mixin1201 {
             Map.entry("net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries"),
             Map.entry("net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "containerLootTableOf"),
             Map.entry("net/minecraft/world/item/ArmorItem.defaultModifiers", "armorDefaultModifiers"),
+            // Forge's chunk-keyed model data cache; NeoForge keys it by section (a read-only lookup view)
+            Map.entry("net/neoforged/neoforge/client/model/data/ModelDataManager.modelDataCache", "modelDataCacheOf"),
             // Forge's StrictNBTIngredient.stack (the class maps onto Ingredient): the stack of a LegacyStrictNBTIngredient subclass, else the ingredient's first item
             Map.entry("net/minecraft/world/item/crafting/Ingredient.stack", "strictIngredientStack"));
 
@@ -514,6 +518,12 @@ final class Mixin1201 {
             Type[] oldArgs = Type.getArgumentTypes(b.oldDesc()), newArgs = Type.getArgumentTypes(b.newDesc());
             int[] from = typed ? null : positionalMap(b, oldArgs, newArgs);
             String[] supply = new String[newArgs.length];
+            if (from == null && !typed) {
+                // a new parameter no old one carries, which the call table's own row for the method computes from an old argument
+                // ({@code LivingEntityRenderer.setupRotations} gained a scale: {@code RoundCompat.defaultScale@4})
+                Mc1201Tables.Call c = tables.calls.get(b.owner() + "." + name + b.oldDesc() + "@virtual");
+                if (c != null && "=args".equals(c.helper()) && b.newDesc().equals(c.helperDesc())) from = argsMap(c.helperName(), oldArgs, newArgs, supply);
+            }
             if (from == null && !typed) continue;
             if (from == null) {
                 from = typeMap(oldArgs, newArgs, supply);
@@ -558,6 +568,32 @@ final class Mixin1201 {
      * For each new parameter the old one the row gives it, or null when a row token is anything but a position, "null" or a helper computing the old
      * parameter from new ones ({@code Helper.method@N}), or a new parameter gets none.
      */
+    /**
+     * The argument map of an {@code =args} call row (one token per NEW parameter: an old index, or {@code Helper.method@N} computing it from old argument N):
+     * for each new parameter its old one, or -1 with {@code supply[j]} = "owner/Helper.method@N"; null when a token is anything else or a type differs.
+     */
+    static int[] argsMap(String row, Type[] oldArgs, Type[] newArgs, String[] supply) {
+        String[] tokens = row.split(",", -1);
+        if (tokens.length != newArgs.length) return null;
+        int[] from = new int[newArgs.length];
+        for (int j = 0; j < tokens.length; j++) {
+            String tok = tokens[j].trim();
+            if (tok.matches("\\d+")) {
+                int i = Integer.parseInt(tok);
+                if (i >= oldArgs.length || !oldArgs[i].equals(newArgs[j])) return null;
+                from[j] = i;
+                continue;
+            }
+            if (!tok.matches("[\\w$./]+\\.[\\w$]+@\\d+")) return null;
+            int at = tok.lastIndexOf('@');
+            if (Integer.parseInt(tok.substring(at + 1)) >= oldArgs.length) return null;
+            String cls = tok.substring(0, tok.lastIndexOf('.', at));
+            from[j] = -1;
+            supply[j] = (cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls) + tok.substring(tok.lastIndexOf('.', at));
+        }
+        return from;
+    }
+
     static int[] positionalMap(Mc1201Tables.Bridge b, Type[] oldArgs, Type[] newArgs) {
         List<String> tokens = b.args();
         if (tokens.isEmpty()) {
@@ -644,6 +680,7 @@ final class Mixin1201 {
         String name = null;
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s) name = s;
         if (name == null && invoker) name = invokerTargetName(m.name);
+        if (name == null && !invoker) name = accessorTargetName(m.name);
         if (name == null) return false;
         String field = invoker ? null : REMOVED_STATIC_FIELDS.get(target + "." + name);
         if (!invoker && field == null && tables != null && m.desc.startsWith("()")) {
@@ -943,6 +980,16 @@ final class Mixin1201 {
     }
 
     /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
+    /** The field an {@code @Accessor} without a value names, the way Mixin infers it: {@code getRecipes}, {@code isOpen}, {@code setRecipes} to the lower-camel rest. */
+    static String accessorTargetName(String method) {
+        for (String prefix : new String[] {"get", "is", "set"}) {
+            if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
+                return Character.toLowerCase(method.charAt(prefix.length())) + method.substring(prefix.length() + 1);
+            }
+        }
+        return null;
+    }
+
     private static String invokerTargetName(String method) {
         for (String prefix : new String[] {"invoke", "call"}) {
             if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
@@ -995,9 +1042,18 @@ final class Mixin1201 {
                         }
                         // a new parameter no old one carries: its supplier (Bakery1192.baker for the baker of the bake in progress)
                         String helper = r.supply()[k];
+                        String takes = "";
+                        int at = helper.lastIndexOf('@');
+                        if (at > 0) {
+                            // computed from an old argument (Helper.method@N)
+                            int i = Integer.parseInt(helper.substring(at + 1));
+                            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[i]));
+                            takes = oldArgs[i].getDescriptor();
+                            helper = helper.substring(0, at);
+                        }
                         int dot = helper.lastIndexOf('.');
                         b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helper.substring(0, dot),
-                                helper.substring(dot + 1), "()" + newArgs[k].getDescriptor(), false));
+                                helper.substring(dot + 1), "(" + takes + ")" + newArgs[k].getDescriptor(), false));
                     }
                     b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEINTERFACE, mi.owner, mi.name, r.newDesc(), true));
                     b.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(mi.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
@@ -1483,6 +1539,9 @@ final class Mixin1201 {
                 n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
                 if (!n.isEmpty()) name = inflect(n);
             }
+            // @Invoker without a value: Mixin takes the name from the method (callRenderSlot, invokeBeginLayer); left unknown, one gone invoker failed the
+            // whole accessor interface and took its working accessors with it (AbstractMethodError at their callers)
+            if (name == null && inv != null) name = invokerTargetName(m.name);
             if (inv != null && "<init>".equals(name)) {
                 // a constructor invoker (static, returns the target): constructors are not inherited, so only the target's own count
                 String ctor = "<init>" + Type.getMethodDescriptor(Type.VOID_TYPE, Type.getArgumentTypes(m.desc));
@@ -1664,7 +1723,10 @@ final class Mixin1201 {
     static int removeUnusedMissingShadows(ClassNode node, List<String> targets, Mc1201Hierarchy h, List<String> notes, Mc1201Tables t) {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        // NeoForge's classes are in the 1.21.1 index too (the targets that Forge's classes map onto: ModelDataManager's retyped cache)
+        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return 0;
+        // a mixin of one of Forge's custom ingredients goes through IngredientMixins1201, which decides about its missing shadows itself (not moved)
+        if (IngredientMixins1201.isIngredientBase(node.superName)) return 0;
         java.util.Map<String, Set<MethodNode>> users = new java.util.HashMap<>();
         for (MethodNode m : node.methods) {
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
