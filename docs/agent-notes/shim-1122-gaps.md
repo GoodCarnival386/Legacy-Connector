@@ -436,6 +436,55 @@ Hook places a 1.12.2 coremod patches into Minecraft, replayed at the 1.21 code t
 
 Follow-ups found on the way: EnderCore's own class patcher (its "SimpleMixin" `InternalPoweredItemMixin`) is not replayed, so Ender IO's
 powered items have no energy capability or bar; two stray `.orig` files are tracked under `v1_12_2/adapter` (from 4ae253964).
+## Fourteenth round: registry overrides (blocks and items)
+
+Forge 1.12.2's `ForgeRegistry.add` (read from the 14.23.5.2860 universal jar): a different object under a taken name on a registry that
+allows overrides replaces the entry. It takes the first entry's numeric id; `names`/`ids` answer it; the first entry's delegate is
+pointed at it (`changeReference`); and the add callbacks run with the old entry. `GameData.BlockCallbacks.onAdd` moves the old block's
+item to the new block (`blockToItem.forcePut(newBlock, oldItem)`). `ItemCallbacks.onAdd` takes the old ItemBlock's block off the map
+and puts the new ItemBlock's block on it. `RegistryBuilder` allows overrides by default; `GameData.init` disables them only on the
+villager-profession registry. The same object again is a warning and a no-op. Before this round the layer kept the first object and
+warned "registered twice".
+
+Now (`Registries1122.Reg.register`, blocks and items):
+- The later object takes the name and the first one's numeric id. `getValue(name)`, `getValue(id)`, `getKey` and
+  `GameRegistry.findRegistry` answer it, and object holders follow, because they read the registry by name at each injection. The first
+  object's delegate answers the replacement (`IForgeRegistryEntry.Impl.mcc$replacedBy`).
+- Blocks (`BlockBridge1122.adoptOverride`):
+  - No second modern block is registered. The modern block made for the first object (its id, states and saved chunks) runs the
+    replacement.
+  - The hosts' core is published again: `Legacy1122BlockCore.rebindAll` builds a new core from the replacement, so the override flags
+    are read again from its class. `BY_LEGACY` holds the hosts per legacy block, including subtype siblings.
+  - `refreshSwapped` writes the replacement's sound, hardness, resistance, slipperiness and light into the block and its states, and
+    rebuilds the state caches once the registry is frozen.
+  - The first block's item moves to the replacement.
+  - `hostLimits` warns when the host's kind cannot follow: tile entities, rail, liquid, material properties.
+  - One info line is logged per override.
+  - The hosts are generated: `tools/dev/gen_block_hosts.py` gives the 1.12.2 hosts a volatile core with `mcc$setCore`. The 1.7.10
+    output is unchanged.
+- Items (`ItemBridge1122.adoptOverride`):
+  - The modern items of every subtype run the replacement (`Legacy1122Item`/`Legacy1122BlockItem.mcc$rebind`, which drops the cached
+    callbacks).
+  - The block-to-item maps follow Forge's ItemCallbacks.
+  - `itemLimits` warns when a block item and a plain item swap kinds, or when the item places another block.
+- Stacks and states of the first object (a static field filled before the override) still convert to the same modern block and item,
+  which now run the replacement.
+- Not changed:
+  - A mod's block under a vanilla name keeps the alias rule; the game's own blocks are never replaced.
+  - Other registries still keep the first object and warn, although Forge allowed overrides there too. A real case from the client log:
+    Galacticraft registers its full oxygen-tank recipes twice under one name.
+- Lock order: the item bridge lock is never taken inside `BlockBridge1122.MODERN`.
+- 1.11.2 inherits all of this: its jars are hosted on the 1.12.2 shim.
+
+Tests: `RegistryOverride1122Test` (6 tests: the block override with name, id, delegate, findRegistry, one modern block, hardness and
+light; the same object again; the block's item moving over; the item override; the ItemBlock replacement; host limits).
+
+Corpus (189 jars, offline constant-pool scan for classes that call `setRegistryName` and name another jar's mod id): 3 jars name
+`othermod:path` strings and 18 use the two-argument form. Every hit read so far is a recipe, a compat lookup or an `isModLoaded` check,
+not a registration under another mod's name, so no corpus mod is known to override. Server check: Twilight Forest, Embers, Soot, Mystical Mechanics, Mystical Gears, Chest Transporter, Quark, Chisel, CTM and
+ArchitectureCraft (the scan's candidates) start and run the block self test (2126 placed, 2104 still there, 6 with problems), with no
+override among them. Quark's slime under `minecraft:slime` still falls under the vanilla-name rule. The only failure was Twilight Delight,
+whose dependency (Farmer's Delight) was left out of the group. Not tested in a game client.
 
 ## Template and PlacementSettings
 
