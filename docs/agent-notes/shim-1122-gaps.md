@@ -623,6 +623,41 @@ All 272 1.12.2 unit tests pass.
 Client check (`jer1122`): PASS. JER's villager tab lists the Farmer's trades for levels 1-4 (wheat, bread, apple, cake).
 Not checked in a client: a modern vanilla villager's offers (the unit test covers the event), a legacy villager subclass, treasure maps in a
 world.
+## Nineteenth round: the trade table checked, engine mods a mod requires
+
+**Trade table.** Round 18's table was diffed against `EntityVillager.DEFAULT_TRADE_LIST_MAP` of the 1.12.2 game jar already in the project's
+build cache. A small script evaluates the class's static initializer from `javap` output. One difference was found and fixed:
+- the cartographer has a level 3 empty map (`ListItemForEmeralds(MAP, 7-11)`);
+- both treasure maps (monument and mansion) are level 4.
+
+All other careers matched trade for trade, prices included. The table now holds 91 trade lists.
+
+**Engine mods a mod requires.** An engine mod (`engine-mods.tsv`) that a loading mod declares as a required dependency (`required-after:`)
+is now hosted as a library (`LibraryBridges.hostEngineLibraries`):
+- Its classes, API and `@Mod` load.
+- Its coremod plugin and transformers, mixin configs, tweaker and access transformer stay off.
+- The loop repeats, so a hosted library's own required dependencies count.
+- It is logged: "engine mod hosted as a library because a mod requires it ... (coremod ..., access transformer ...)".
+- Without such a dependent, the jar is skipped as before.
+
+The engine check now also covers a coremod with no `@Mod` class, by the mcmod.info ids FML gave its mod container. Before this,
+RandomPatches (built that way) was never matched by the list: it was translated and its coremod ran (330 classes transformed). Among the
+local test jars it is the only engine mod built that way.
+
+**RandomPortals.** Round 16 called it blocked by the skip list. That was wrong: the round-16 test set simply lacked RandomPatches. With both
+jars:
+- RandomPatches is hosted as a library with its coremod and access transformer off.
+- RandomPortals loads, and its fire, nether portal, end portal and end gateway blocks run in the vanilla entries.
+- Block self test: 70/70.
+
+The new client scenario `randomportals1122` passes:
+- Lighting a vertical obsidian frame runs RandomPortals' fire and builds a nether portal, which renders with its particles.
+- A horizontal frame lights into its own lateral portal block.
+
+Not tested: walking through a portal (dimension travel), and RandomPortals' vertical end portals.
+
+Tests: `EngineModsTest.anEngineModAModRequiresIsHostedAsALibraryWithoutItsPatches`, and `VanillaCareerTrades1122Test` updated to 91 trade
+lists.
 
 ## Template and PlacementSettings
 
