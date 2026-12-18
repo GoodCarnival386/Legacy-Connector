@@ -154,3 +154,7 @@ net/minecraft/client/gui/screens/worldselection/WorldPreset$PresetEditor	org/kyl
 net/minecraft/world/level/levelgen/placement/EdgeDecorator	org/kylepitcock/legacyconnector/v1_16_5/world/EdgeDecorator1165	hand
 # 1.16 DecoratedDecorator (gone in 1.17; ConfiguredDecorator.decorated nests decorators): what mods read through it are FeatureDecorator's constants (NOPE)
 net/minecraft/world/level/levelgen/placement/DecoratedDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171	hand
+# 1.16 underwater carvers and the empty carver configuration (gone in 1.17/1.18): 1.16's carving on WorldCarver1165
+net/minecraft/world/level/levelgen/carver/UnderwaterCanyonWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	hand
+net/minecraft/world/level/levelgen/carver/UnderwaterCaveWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	hand
+net/minecraft/world/level/levelgen/carver/NoneCarverConfiguration	org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	hand

@@ -168,3 +168,8 @@ org/kylepitcock/legacyconnector/v1_16_5/world/ClimateParameters1165	java/lang/Ob
 org/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165	java/lang/Object
 # 1.16 EdgeDecorator
 org/kylepitcock/legacyconnector/v1_16_5/world/EdgeDecorator1165	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171
+# 1.16 carvers and the empty carver configuration
+org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/WorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	net/minecraft/world/level/levelgen/carver/CarverConfiguration
