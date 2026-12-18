@@ -44,11 +44,14 @@ class ClientResourceRows1165Test {
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.maxStack = 10;
         m.maxLocals = 10;
-        ClassNode node = modClass(m);
+        // the class renames first (mc-classes.tsv, the transformer's remapper), then the member migration
+        Mc1201Tables tables = Mc1201Tables.forSource(source);
+        ClassNode node = new ClassNode();
+        modClass(m).accept(new org.objectweb.asm.commons.ClassRemapper(node, new org.objectweb.asm.commons.SimpleRemapper(tables.classes)));
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
-        return Arrays.stream(m.instructions.toArray()).map(in -> {
+        Mc1201Migration.apply(node, h, tables);
+        return Arrays.stream(node.methods.get(0).instructions.toArray()).map(in -> {
             if (in instanceof MethodInsnNode c) return c.owner + "." + c.name + c.desc;
             if (in instanceof FieldInsnNode f) return f.owner + "." + f.name + ":" + f.desc;
             return null;
