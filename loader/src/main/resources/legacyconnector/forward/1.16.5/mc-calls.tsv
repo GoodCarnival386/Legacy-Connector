@@ -1529,3 +1529,30 @@ net/minecraft/world/level/block/AttachedStemBlock	<init>	(Lnet/minecraft/world/l
 net/minecraft/world/level/block/StemBlock	getFruit	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	stemFruit	(Lnet/minecraft/world/level/block/StemBlock;)Lnet/minecraft/world/level/block/Block;
 # saplings: the grower field (a legacy grower, or a view of the game's)
 net/minecraft/world/level/block/SaplingBlock	$get$treeGrower	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	saplingGrower
+# items: book generation, charged crossbow projectiles, spawn egg colours, a tool's base attack damage, an item's durability field, item frames of 1.16
+net/minecraft/world/item/WrittenBookItem	getGeneration	(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	bookGeneration
+net/minecraft/world/item/CrossbowItem	addChargedProjectile	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	addChargedProjectile
+net/minecraft/world/item/SpawnEggItem	$get$color1	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	eggBackground
+net/minecraft/world/item/SpawnEggItem	$get$color2	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	eggHighlight
+net/minecraft/world/item/DiggerItem	$get$attackDamageBaseline	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	diggerAttackDamage
+net/minecraft/world/item/Item	$get$maxDamage	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemMaxDamage
+net/minecraft/world/item/Item	$set$maxDamage	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setItemMaxDamage
+net/minecraft/world/item/ItemFrameItem	<init>	(Lnet/minecraft/world/item/Item$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.itemFrameType@0,0	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/item/Item$Properties;)V
+# Item.Properties fields of 1.16 (1.20.5: default components of the properties; a mod's properties copy reads and writes them)
+net/minecraft/world/item/Item$Properties	$get$maxStackSize	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	propsMaxStackSize
+net/minecraft/world/item/Item$Properties	$set$maxStackSize	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setPropsMaxStackSize
+net/minecraft/world/item/Item$Properties	$get$maxDamage	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	propsMaxDamage
+net/minecraft/world/item/Item$Properties	$set$maxDamage	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setPropsMaxDamage
+net/minecraft/world/item/Item$Properties	$get$rarity	()Lnet/minecraft/world/item/Rarity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	propsRarity
+net/minecraft/world/item/Item$Properties	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setPropsRarity
+net/minecraft/world/item/Item$Properties	$get$foodProperties	()Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	propsFood
+net/minecraft/world/item/Item$Properties	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setPropsFood
+net/minecraft/world/item/Item$Properties	$get$isFireResistant	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	propsFireResistant
+net/minecraft/world/item/Item$Properties	$set$isFireResistant	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setPropsFireResistant
+net/minecraft/world/item/Item$Properties	$get$category	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	propsCategory
+net/minecraft/world/item/Item$Properties	$set$category	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setPropsCategory
+# recipes, ingredients and predicates: an item tag value from a Forge 36 tag, the 1.16 item predicate constructor, a repair recipe's super.matches
+net/minecraft/world/item/crafting/Ingredient$TagValue	<init>	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	ingredientTagValue
+net/minecraft/advancements/critereon/ItemPredicate	<init>	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;Lnet/minecraft/world/item/Item;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;Lnet/minecraft/world/item/alchemy/Potion;Lnet/minecraft/advancements/critereon/NbtPredicate;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	newItemPredicate
+net/minecraft/world/item/crafting/RepairItemRecipe	matches	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z@special	=args	org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.craftInput@0,1	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/level/Level;)Z
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDigDurabilityEnchantment	shouldIgnoreDurabilityDrop	(Lnet/minecraft/world/item/ItemStack;ILjava/util/Random;)Z	=args	0,1,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.source@2	(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/util/RandomSource;)Z

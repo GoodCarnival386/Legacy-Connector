@@ -159,3 +159,20 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD	Lnet/minecra
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_NETHER	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_END	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
+# r10-block-item (1.16.5 round 10): static fields 1.17-1.21 removed: the axe's materials, the skull's session service
+net/minecraft/world/item/AxeItem	DIGGABLE_MATERIALS	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.axeMaterials
+net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.skullSessionService
+# r10-block-item: 1.16's special recipe serializers (SpecialRecipeSerializer then, a LegacySimpleRecipeSerializer1192 after the 1.19.2 rename): typed RecipeSerializer since 1.20
+net/minecraft/world/item/crafting/RecipeSerializer	ARMOR_DYE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	BOOK_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	MAP_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	MAP_EXTENDING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_ROCKET	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR_FADE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	TIPPED_ARROW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	BANNER_DUPLICATE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SHIELD_DECORATION	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SHULKER_BOX_COLORING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SUSPICIOUS_STEW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	REPAIR_ITEM	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
