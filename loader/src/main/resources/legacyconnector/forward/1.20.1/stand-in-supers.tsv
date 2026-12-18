@@ -76,6 +76,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySerializationContext	java/
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySimpleCriterionTrigger	net/minecraft/advancements/critereon/SimpleCriterionTrigger
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySimpleFoiledItem	net/minecraft/world/item/Item
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySingleItemMaker	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkinTextureCallback	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySoulSpeedEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock	net/minecraft/world/level/block/Block
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySweepingEdgeEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment

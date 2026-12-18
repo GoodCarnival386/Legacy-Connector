@@ -117,4 +117,22 @@ class ClientResourceRows1165Test {
                 migrated(new FieldInsnNode(Opcodes.GETSTATIC, d, "STEVE_SKIN_LOCATION", rl), new FieldInsnNode(Opcodes.GETSTATIC, d, "ALEX_SKIN_LOCATION", rl),
                         call(Opcodes.INVOKESTATIC, d, "isAlexDefault", "(Ljava/util/UUID;)Z")));
     }
+
+    @Test
+    void skinCallbackApiReachesTheHelpers() {
+        String sm = "net/minecraft/client/resources/SkinManager";
+        String mpt = "com/mojang/authlib/minecraft/MinecraftProfileTexture";
+        String legacyCb = "L" + sm + "$SkinTextureCallback;";
+        String d = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+        String cb = "L" + d + "LegacySkinTextureCallback;";
+        for (String source : List.of("1.16.5", "1.19.2")) {
+            assertEquals(List.of(d + "LegacySkins.registerSkins(L" + sm + ";Lcom/mojang/authlib/GameProfile;" + cb + "Z)V",
+                            d + "LegacySkins.registerTexture(L" + sm + ";L" + mpt + ";L" + mpt + "$Type;" + cb + ")Lnet/minecraft/resources/ResourceLocation;",
+                            d + "LegacySkins.skinsDirectory(L" + sm + ";)Ljava/io/File;"),
+                    migrated(source, call(Opcodes.INVOKEVIRTUAL, sm, "registerSkins", "(Lcom/mojang/authlib/GameProfile;" + legacyCb + "Z)V"),
+                            call(Opcodes.INVOKEVIRTUAL, sm, "registerTexture", "(L" + mpt + ";L" + mpt + "$Type;" + legacyCb + ")Lnet/minecraft/resources/ResourceLocation;"),
+                            new FieldInsnNode(Opcodes.GETFIELD, sm, "skinsDirectory", "Ljava/io/File;")),
+                    source);
+        }
+    }
 }
