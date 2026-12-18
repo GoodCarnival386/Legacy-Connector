@@ -644,7 +644,6 @@ public final class InjectionRepair {
     }
 
     private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
-    private static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
     private static final String MODIFY_ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
     private static final String WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
@@ -696,17 +695,6 @@ public final class InjectionRepair {
     }
 
     /** The {@code @At} of an injector that takes one, else null. */
-    private static AnnotationNode singleAt(AnnotationNode a) {
-        if (a.values == null) return null;
-        for (int i = 0; i + 1 < a.values.size(); i += 2) {
-            if (!"at".equals(a.values.get(i))) continue;
-            Object v = a.values.get(i + 1);
-            if (v instanceof AnnotationNode n && AT.equals(n.desc)) return n;
-            if (v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode n && AT.equals(n.desc)) return n;
-        }
-        return null;
-    }
-
     /**
      * The parameters a handler gets from an {@code INVOKE} or {@code NEW} point without capturing anything: the call's arguments, plus its receiver for a
      * call of an instance method ({@code receiver}); -1 when the point is another kind or whether the called method is static is not known.
@@ -761,12 +749,6 @@ public final class InjectionRepair {
             n++;
         }
         return ordinal < 0 ? found : -1;
-    }
-
-    private static Integer intValue(AnnotationNode a, String key) {
-        if (a.values == null) return null;
-        for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n) return n;
-        return null;
     }
 
     /** A repair that changes neither the selector nor the handler is not a repair: the handler already fits (it captures a prefix of the new parameters). */
