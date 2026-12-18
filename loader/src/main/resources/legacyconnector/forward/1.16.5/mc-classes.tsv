@@ -143,3 +143,6 @@ net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconne
 # 1.16 noise sampling and slide settings (gone in 1.19): plain stand-ins a 1.16 mod builds and reads back (NoiseSettings1165)
 net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	hand
 net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand
+# packets (round 10, fork B): 1.17 dropped the container click confirmation (an empty bundle stands in, Packets1165) and made the interact action private
+net/minecraft/network/protocol/game/ClientboundContainerAckPacket	net/minecraft/network/protocol/game/ClientboundBundlePacket	hand
+net/minecraft/network/protocol/game/ServerboundInteractPacket$Action	org/kylepitcock/legacyconnector/v1_16_5/migrate/InteractAction1165	hand
