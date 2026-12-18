@@ -509,6 +509,90 @@ Server check: Galacticraft, Embers, Soot, Mystical Mechanics and Mystical Gears.
 first recipe now take the later one, as in 1.12: Galacticraft's three full oxygen tanks and Mystical Gears' aluminium gear. The block
 self test ran (718 placed, 701 still there, 20 with problems). The run had no block, item, potion or entity overrides. Not tested in a
 game client.
+## Sixteenth round: mods' objects under vanilla names (vanilla swap)
+
+In Forge 1.12.2 a mod could register its block, item or potion under a vanilla name (`minecraft:slime`, `minecraft:portal`,
+`minecraft:saturation`). That replaced the entry, so the block or effect the world held under the name ran the mod's code everywhere:
+world generation, saved worlds and other mods. The layer kept the vanilla object and gave the mod's block an alias in its own namespace.
+Now `VanillaSwap1122` does what Forge did, on the modern side:
+- **Blocks.** The vanilla modern block stays registered, with its states, loot, tags and recipes. A mixin field on `Block` holds the swap:
+  the mod's block and the hooks its own classes declare. The game's call sites forward those hooks to the mod's block:
+  - `BlockStateBase`: `entityInside`, `tick`, `randomTick`, `handleNeighborChanged`, `onPlace` and `onRemove`.
+  - `Entity`: `stepOn`, `updateEntityAfterFallOn` (onLanded) and `fallOn`.
+  - `ClientLevel.doAnimateTick`: `randomDisplayTick` particles.
+  - Hooks the mod does not declare stay vanilla's. A block's override that calls `super` into the shim base class runs the vanilla call
+    once (`superToVanilla`), so the mod's extra code and vanilla's behaviour both run.
+  - The legacy name, its numeric id, the delegate and the `Blocks` constant answer the mod's block. The world's block reads back as it
+    (`StatesBridge1122.toLegacy`/`legacyBlock`: the mod's state of the same metadata). The mod's states place the vanilla block.
+  - No second entry is made. Every other block pays one field read per hook call.
+- **Fallback.** The alias in the mod's namespace is kept only where the vanilla block cannot hold the mod's: its metadata has no state of the
+  vanilla block, or it has tile entities and the vanilla block has none. That case is logged as a loss.
+- **Potions.** The vanilla modern effect runs the mod's potion: `performEffect` and `isReady`, through a `LegacyEffect` that is never
+  registered, wrapped in `MobEffectInstance.tick`. The name and `MobEffects` constant answer the mod's potion.
+- **Items.** Legacy lookups and `Items` constants answer the mod's item, and its stacks are the vanilla item's. The vanilla modern item keeps
+  its own behaviour, logged as a loss.
+- A registration under a `minecraft:` name now loads the vanilla constants first (`Blocks`, `Items`, `MobEffects`). Before, a mod that
+  registered before anything read them took a name nothing ran: a potion under `minecraft:saturation` had no effect at all.
+- The 1.7.10 `BlockBridge.adoptVanilla` is legacy-side only: it repoints lookups and does not run the mod's code in the modern vanilla block.
+  1.12.2 now goes further.
+
+Tests: `VanillaSwap1122Test`, 5 tests:
+- a slime block under `minecraft:slime` (name, id, delegate, constant, state reads, forwarded hooks);
+- a `super` call runs the vanilla call once, and an override without one leaves it out;
+- a tile-entity block is not swapped into a vanilla block without one;
+- a potion under `minecraft:saturation` (constant, tick schedule);
+- an item under `minecraft:stick`.
+
+The ten override tests still pass. Mixins do not run in unit tests, so the swap falls back to a map there; in game every block and effect
+has the mixin field.
+
+Server check (Quark + AutoRegLib, PotionCore, RandomPortals; flat world, block self test):
+- `Registry override: minecraft:slime (minecraft:slime_block) now runs vazkii.quark.tweaks.block.BlockSpringySlime`. Quark had set
+  `Blocks.SLIME_BLOCK` to its block itself.
+- `Registry override: minecraft:saturation now runs com.tmtravlr.potioncore.PotionCoreEffects$1`, with `MobEffects.SATURATION` repointed.
+- Quark's flower pot has tile entities, so it falls back to `autoreglib:flower_pot` and is logged as a loss.
+- RandomPortals fails in preInit: it needs RandomPatches, which is on the engine-mods skip list. Its portal and end portal could not be
+  tested.
+- Content: 350 blocks, 382 items, 722 recipes. BLOCK SELF TEST: 888 placed, 886 still there, 0 with problems. No mixin errors.
+
+**Not tested in a game client:** bouncing on Quark's slime, Quark's collision code, particles, and PotionCore's saturation ticking on a
+player. The server check proves the swap is installed and the mixins apply, not the in-game behaviour.
+## Seventeenth round: GameData.getWrapper and the registry views
+
+`GameData.getWrapper(Class)` was missing from the shim, so a synthesized stub answered null. Just Enough Resources reads the villager
+professions through it (`VillagersHelper.initRegistry`), threw a NullPointerException, and added no JEI categories.
+- **`getWrapper` / `getWrapperDefaulted`** (`Registries1122.wrapper`): the registry of the type as a legacy numbered registry, Forge's
+  NamespacedWrapper.
+  - Vanilla registries answer the view their class already holds: `Block.REGISTRY`, `Item.REGISTRY`, `Potion.REGISTRY`,
+    `Enchantment.REGISTRY`, `SoundEvent.REGISTRY`, `Biome.REGISTRY`, `CraftingManager.REGISTRY` and `PotionType.REGISTRY`.
+  - Every other registry gets one live view: professions, entities, data serializers, mods' own registries.
+  - The profession wrapper registers the vanilla professions first, so a walk sees them.
+- **Defaults.** Every view used to fall back to a default entry for an unknown name. That is right for Forge's defaulted registries only:
+  blocks and items (`air`) and potion types (`empty`). Potions, enchantments, sounds, biomes and recipes now answer null, as Forge's
+  wrapper did. The layer's own callers already expected null: an unknown sound used to come back as the item pickup sound, and an unknown
+  enchantment in an advancement predicate as Protection.
+- **Also missing from `GameData`, now there:**
+  - `getEntityClassMap` and `getSerializerMap`, built from the entity and data serializer registries;
+  - Forge's lifecycle calls (`init`, `vanillaSnapshot`, `freezeData`, `revertToFrozen`, `fire*RegistryEvents`), as no-ops: the platform
+    runs that lifecycle itself.
+- **Still stubbed:** `revert`, `injectSnapshot` and `registerEntity` (Forge's internal save and network sync, which mods do not call).
+
+Tests: `GameDataWrapper1122Test`, 4 tests:
+- the vanilla views are the ones their classes hold;
+- only blocks, items and potion types have a default;
+- the profession wrapper walks vanilla and mod professions, with names and ids;
+- the serializer map follows its registry.
+
+All 268 1.12.2 unit tests pass.
+
+Client check (`tools/dev/verify-client.sh jer1122`, new scenario; JER 0.9.2.60 and JEI 1.12.2 4.16.1.301 through the bridge, with
+JEI 19.76.1.484 and MezzConfig 0.7.5 for NeoForge 1.21.1; no performance mods): PASS.
+- The bridge logs `1.12.2 JEI categories: [jeresources.plant (5), jeresources.worldgen (9), jeresources.mob (61), jeresources.enchantment
+  (71), jeresources.dungeon (12), jeresources.villager (13)]`.
+- The world generation tab draws its height graphs (emerald, coal; 5 pages).
+- The villager tab shows the Farmer with an empty trade list. The shim's vanilla careers carry no 1.12 trades, because vanilla villagers
+  trade natively, so JER finds nothing to list. Follow-up: give the vanilla careers 1.12's trade lists as `ITradeList`s.
+- Not checked: the world generation graph under shaders, which the shaders lane is to look at.
 
 ## Template and PlacementSettings
 

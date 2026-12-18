@@ -367,7 +367,12 @@
     "CollisionContextOfNullMixin",
     "LevelChunkHeldFluidHook1122r9DMixin",
     "CommandsValidateWindowMixin",
-    "ArgumentTypeInfosValidateMixin"
+    "ArgumentTypeInfosValidateMixin",
+    "VanillaSwapBlock1122Mixin",
+    "VanillaSwapEffect1122Mixin",
+    "VanillaSwapState1122Mixin",
+    "VanillaSwapEntity1122Mixin",
+    "VanillaSwapEffectTick1122Mixin"
   ],
   "client": [
     "LocalPlayerCommands1192Mixin",
@@ -536,7 +541,8 @@
     "LegacyGameTestGeneratorGuardMixin",
     "SoundEngineWrappedSoundMixin",
     "RenderChunkRegionHeldFluidHook1122r9DMixin",
-    "SectionCompilerHeldFluidHook1122r9DMixin"
+    "SectionCompilerHeldFluidHook1122r9DMixin",
+    "VanillaSwapAnimate1122Mixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",
