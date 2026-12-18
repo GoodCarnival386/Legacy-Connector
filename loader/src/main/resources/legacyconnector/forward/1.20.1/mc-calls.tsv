@@ -1286,6 +1286,8 @@ net/minecraft/client/particle/ParticleEngine	render	(Lcom/mojang/blaze3d/vertex/
 # BufferUploader.drawWithShader/draw of a mesh the 1.20.1 builder's end() answered: 1.21.1's build() answers null for a builder that got no vertex (the 1.20.1 RenderedBuffer was empty and drawing it did nothing)
 com/mojang/blaze3d/vertex/BufferUploader	drawWithShader	(Lcom/mojang/blaze3d/vertex/MeshData;)V	MixinTargetCompat	uploadShader
 com/mojang/blaze3d/vertex/BufferUploader	draw	(Lcom/mojang/blaze3d/vertex/MeshData;)V	MixinTargetCompat	upload
+# RenderedBuffer.indexBuffer(): an empty buffer for a mesh on the shared sequential index (1.21.1's MeshData answers null)
+com/mojang/blaze3d/vertex/MeshData	indexBuffer	()Ljava/nio/ByteBuffer;	MixinTargetCompat	meshIndexBuffer	-
 # --- round 15 client: gui/blaze3d members that changed shape (helpers in Round15ClientCompat)
 net/minecraft/client/gui/Gui$HeartType	getX	(ZZ)I	Round15ClientCompat	heartTypeX	-
 net/minecraft/client/renderer/MultiBufferSource$BufferSource	$get$fixedBuffers	()Ljava/util/Map;	Round15ClientCompat	bufferSourceFixed	-
