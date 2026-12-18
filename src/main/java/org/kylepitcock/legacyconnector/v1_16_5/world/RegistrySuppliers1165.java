@@ -40,6 +40,25 @@ public final class RegistrySuppliers1165 {
         return c;
     }
 
+    private static final java.util.Map<String, DimensionType> DIMENSION_TYPES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 1.16's {@code DimensionType.DEFAULT_OVERWORLD}, {@code DEFAULT_NETHER}, {@code DEFAULT_END}, {@code DEFAULT_OVERWORLD_CAVES}: the game's own dimension
+     * type of that kind (1.18 made them data; the values are the game's built-in ones).
+     */
+    public static DimensionType dimensionType(String field) {
+        return DIMENSION_TYPES.computeIfAbsent(field, f -> {
+            net.minecraft.resources.ResourceKey<DimensionType> key = switch (f) {
+                case "DEFAULT_NETHER" -> net.minecraft.world.level.dimension.BuiltinDimensionTypes.NETHER;
+                case "DEFAULT_END" -> net.minecraft.world.level.dimension.BuiltinDimensionTypes.END;
+                case "DEFAULT_OVERWORLD_CAVES" -> net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_CAVES;
+                default -> net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD;
+            };
+            return net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(net.minecraft.core.registries.Registries.DIMENSION_TYPE)
+                    .getOrThrow(key).value();
+        });
+    }
+
     public static Codec<Supplier<Biome>> biomeCodec() {
         Codec<Supplier<Biome>> c = biome;
         if (c == null) biome = c = suppliers(Biome.CODEC);
