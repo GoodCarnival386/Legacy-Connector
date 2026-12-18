@@ -171,3 +171,5 @@ net/minecraft/data/worldgen/ProcessorLists	ADD_GILDED_BLACKSTONE	Lnet/minecraft/
 net/minecraft/data/worldgen/ProcessorLists	REMOVE_GILDED_BLACKSTONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.removeGildedBlackstone
 net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.bastionStart
 net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.outpostStart
+# 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
+net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre
