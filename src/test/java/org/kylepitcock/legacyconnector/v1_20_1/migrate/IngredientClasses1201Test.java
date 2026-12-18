@@ -87,6 +87,26 @@ class IngredientClasses1201Test {
         assertFalse(DataComponentMap.EMPTY.has(DataComponents.CUSTOM_NAME));
     }
 
+    /**
+     * A class-keyed handler lookup: {@code handlers.get(x.getClass())}, then a cast to that class. Outside the vanilla test the loader leaves
+     * {@code getClass()} alone, so a wrapped custom ingredient answers {@code Ingredient} and the cast to it holds; the custom part's class (what
+     * {@code classOf} answers for the vanilla test) is not a class the wrapper can be cast to.
+     */
+    @Test
+    void getClassThenACastToItHoldsForAWrappedCustomIngredient() {
+        Ingredient compound = CompoundIngredient.of(Ingredient.of(Items.STONE), Ingredient.of(Items.DIRT));
+        Map<Class<?>, java.util.function.Function<Object, Object>> handlers = Map.of(
+                Ingredient.class, o -> ((Ingredient) o).getItems().length,
+                CompoundIngredient.class, o -> ((CompoundIngredient) o).children().size());
+        Class<?> own = compound.getClass();
+        assertSame(Ingredient.class, own);
+        assertSame(compound, own.cast(compound));
+        assertEquals(2, handlers.get(own).apply(compound));
+        Class<?> forTheVanillaTest = IngredientClasses1201.classOf(compound);
+        assertEquals(CompoundIngredient.class, forTheVanillaTest);
+        assertFalse(forTheVanillaTest.isInstance(compound), "why classOf must stay limited to the vanilla test");
+    }
+
     @Test
     void anyOtherObjectKeepsItsClass() {
         assertSame(String.class, IngredientClasses1201.classOf("x"));
