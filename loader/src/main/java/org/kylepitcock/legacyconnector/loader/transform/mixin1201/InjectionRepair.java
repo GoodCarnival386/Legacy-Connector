@@ -249,7 +249,8 @@ public final class InjectionRepair {
             if (atProof(it.a, handler, id, idx, counts, hosts)) changed = true;
             if (isDeadByAt(it.a)) dead.add(it.a);
             TargetRemap.Entry re = remaps.get(it.a);
-            if (re != null && !dead.contains(it.a) && (it.methods.size() != 1 || !TargetRemap.wrap(node, handler, it.a, re))) dead.add(it.a);
+            if (re != null && !dead.contains(it.a) && (it.methods.size() != 1
+                    || !(re.flags().contains("variable") ? TargetRemap.wrapVariable(node, handler, it.a, re) : TargetRemap.wrap(node, handler, it.a, re)))) dead.add(it.a);
         }
         if (resign && changed && HandlerResigner.resign(handler, handlerInserts)) counts.handlersChanged++;
         if (makeStatic) {
@@ -490,7 +491,11 @@ public final class InjectionRepair {
         if (!inject) {
             if (desc == null) return Outcome.EXACT;
             List<String> c = additions(desc, decl);
-            if (c.size() != 1) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no overload is the old one with parameters added");
+            if (c.size() != 1) {
+                Outcome moved = movedByTable(idx, injector, handler, a, owner, prefix, name, desc, lk);
+                if (moved != null) return moved;
+                return Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no overload is the old one with parameters added");
+            }
             List<ParamAlignment.Insert> ins = ParamAlignment.pureInsertions(desc, c.get(0));
             if (MODIFY_VARIABLE.equals(injector) && (has(a, "index") || mirrorsType(handler, ins))) return Outcome.dead("signature of " + name + desc + " changed (added parameter) and the local variable selection would move");
             if (!HandlerResigner.localsSurvive(handler, ins)) return Outcome.dead("signature of " + name + desc + " changed (added parameter) and a @Local capture would select another variable");
@@ -577,6 +582,132 @@ public final class InjectionRepair {
         }
         List<ParamAlignment.Insert> needed = leading(ParamAlignment.pureInsertions(old, c.get(0)), captured.size());
         return finish(original, desc != null || decl.size() > 1 ? prefix + name + c.get(0) : original, needed);
+    }
+
+    private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
+    private static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
+    private static final String MODIFY_ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
+    private static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
+    private static final String WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+
+    /**
+     * An injector without a callback ({@code @Redirect}, {@code @ModifyConstant}, {@code @ModifyArg}, MixinExtras' value and operation wrappers) into a vanilla
+     * method whose parameters 1.21.1 reshaped (an M row of mixin-targets.tsv): it acts inside the body and never sees the target's parameters, so when the
+     * handler takes only what its injection point hands it (no captured target arguments, no sugar) the selector just takes the new descriptor; the
+     * injection point is proven as for any other injector (and, as all injectors of a translated mixin, applies where it still exists: require 0).
+     * A {@code @ModifyVariable} at HEAD of a parameter keeps its selection when the parameter is still there with the same type order; one whose parameter
+     * the row rebuilds (a fresh PoseStack, the partial tick of a DeltaTracker) runs as a HEAD injection handed the rebuilt value (see
+     * {@link TargetRemap#wrapVariable}). Null when neither applies.
+     */
+    private static Outcome movedByTable(HostIndex idx, String injector, MethodNode handler, AnnotationNode a, String owner, String prefix, String name, String desc,
+            HostIndex.Lookup lk) {
+        TargetRemap.Entry re = TargetRemap.method(owner, name, desc, idx.allSupers(owner));
+        if (re == null || !lk.declared().contains(re.newDesc()) || re.instance() || re.argMap().size() != Type.getArgumentTypes(desc).length) return null;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        String selector = prefix + name + re.newDesc();
+        if (MODIFY_VARIABLE.equals(injector)) return variableMoved(handler, a, desc, re, selector);
+        if (!Type.getReturnType(desc).equals(Type.getReturnType(re.newDesc())) && MODIFY_RETURN.equals(injector)) return null;
+        AnnotationNode at = singleAt(a);
+        String gone = callGone(idx, at);
+        if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
+        int natural = switch (injector) {
+            case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
+            case MODIFY_ARG -> ha.length == 1 ? 1 : invokeNatural(idx, at, false);
+            case REDIRECT -> invokeNatural(idx, at, true);
+            case WRAP_OPERATION -> {
+                int n = invokeNatural(idx, at, true);
+                yield n < 0 ? -1 : n + 1;
+            }
+            default -> -1;
+        };
+        if (natural < 0 || ha.length != natural) return null;
+        return Outcome.repair(selector, List.of());
+    }
+
+    /** The target of an {@code INVOKE} point whose method is proven absent in 1.21.1 (no such descriptor on the owner or above), else null. */
+    private static String callGone(HostIndex idx, AnnotationNode at) {
+        if (at == null) return null;
+        String value = string(at, "value");
+        String target = string(at, "target");
+        if (target == null || !("INVOKE".equals(value) || "INVOKE_ASSIGN".equals(value))) return null;
+        Matcher m = AT_TARGET.matcher(target);
+        if (!m.matches() || m.group(3) == null || !m.group(3).startsWith("(") || !idx.hasClass(m.group(1))) return null;
+        HostIndex.Lookup l = idx.methods(m.group(1), m.group(2));
+        return l != null && l.chainComplete() && !l.chain().contains(m.group(3)) ? target : null;
+    }
+
+    /** The {@code @At} of an injector that takes one, else null. */
+    private static AnnotationNode singleAt(AnnotationNode a) {
+        if (a.values == null) return null;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if (!"at".equals(a.values.get(i))) continue;
+            Object v = a.values.get(i + 1);
+            if (v instanceof AnnotationNode n && AT.equals(n.desc)) return n;
+            if (v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode n && AT.equals(n.desc)) return n;
+        }
+        return null;
+    }
+
+    /**
+     * The parameters a handler gets from an {@code INVOKE} or {@code NEW} point without capturing anything: the call's arguments, plus its receiver for a
+     * call of an instance method ({@code receiver}); -1 when the point is another kind or whether the called method is static is not known.
+     */
+    private static int invokeNatural(HostIndex idx, AnnotationNode at, boolean receiver) {
+        if (at == null) return -1;
+        String value = string(at, "value");
+        String target = string(at, "target");
+        if (target == null) return -1;
+        Matcher m = AT_TARGET.matcher(target);
+        if (!m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return -1;
+        int args = Type.getArgumentTypes(m.group(3)).length;
+        if ("NEW".equals(value)) return args;
+        if (!"INVOKE".equals(value) && !"INVOKE_ASSIGN".equals(value)) return -1;
+        if (!receiver) return args;
+        Boolean st = idx.hasClass(m.group(1)) ? idx.isStatic(m.group(1), m.group(2), m.group(3)) : null;
+        if (st == null) return -1;
+        return st ? args : args + 1;
+    }
+
+    /** See {@link #movedByTable}: a {@code @ModifyVariable} at HEAD of a parameter of a reshaped method. */
+    private static Outcome variableMoved(MethodNode handler, AnnotationNode a, String oldDesc, TargetRemap.Entry re, String selector) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        AnnotationNode at = singleAt(a);
+        if (ha.length != 1 || !ha[0].equals(Type.getReturnType(handler.desc)) || at == null || !"HEAD".equals(string(at, "value")) || has(a, "index") || has(a, "name"))
+            return null;
+        Type t = ha[0];
+        Integer ordinal = intValue(a, "ordinal");
+        int p = nthOfType(Type.getArgumentTypes(oldDesc), t, ordinal == null ? -1 : ordinal);
+        if (p < 0) return null;
+        String tok = re.argMap().get(p).trim();
+        Type[] na = Type.getArgumentTypes(re.newDesc());
+        if (tok.indexOf('@') < 0) {
+            // the parameter is still there: the same selection picks it when the new parameters hold the type in the same order
+            int i = Integer.parseInt(tok);
+            if (i < 0 || i >= na.length || !na[i].equals(t) || nthOfType(na, t, ordinal == null ? -1 : ordinal) != i) return null;
+            return Outcome.repair(selector, List.of());
+        }
+        return Outcome.remap(selector, new TargetRemap.Entry(re.newDesc(), List.of(tok), "", List.of("variable")));
+    }
+
+    /** The index of the {@code ordinal}-th parameter of type {@code t} ({@code ordinal} -1: the only one), or -1. */
+    private static int nthOfType(Type[] params, Type t, int ordinal) {
+        int found = -1, n = 0;
+        for (int i = 0; i < params.length; i++) {
+            if (!params[i].equals(t)) continue;
+            if (ordinal >= 0 && n == ordinal) return i;
+            if (ordinal < 0) {
+                if (found >= 0) return -1;
+                found = i;
+            }
+            n++;
+        }
+        return ordinal < 0 ? found : -1;
+    }
+
+    private static Integer intValue(AnnotationNode a, String key) {
+        if (a.values == null) return null;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n) return n;
+        return null;
     }
 
     /** A repair that changes neither the selector nor the handler is not a repair: the handler already fits (it captures a prefix of the new parameters). */
