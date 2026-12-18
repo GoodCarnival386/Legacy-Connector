@@ -336,6 +336,10 @@ and a wrong rebuild leaves doorways open or broken; and flag 16 means "don't upd
 mods mean by it.
 
 ## Remaining gaps, ranked
+- Client checks, afterwards: a 1.12 damage source that overrides `getDeathMessage` (a grave mod's) killed the player, and the death screen
+  showed the mod's own message; a metal chest opened through `displayGUIChest` showed its `getDisplayName` ("Iron Chest") as the title.
+- `IRenderBauble.onPlayerBaubleRender` (3 jars): such items get a Curios renderer (`compat/curios/BaubleRender1122`) that runs the
+  1.12 bauble layer's body and head passes; checked in a client with Curios 9.5.1 (a worn pendant shows on the chest).
 
 ### High (many mods, wrong answer in play)
 
