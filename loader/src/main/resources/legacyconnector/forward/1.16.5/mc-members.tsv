@@ -103,3 +103,8 @@ net/minecraft/world/level/levelgen/structure/BoundingBox	z0	:I	minZ	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	x1	:I	maxX	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	y1	:I	maxY	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	z1	:I	maxZ	hand
+# world generation data round 3 (2026-12-17): 1.16's tree leaves provider is 1.17's foliage provider
+net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration	leavesProvider	:Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;	foliageProvider	hand
+# level, chunk and server round 3 (2026-12-17): 1.16's util IntRange getters (UniformInt)
+net/minecraft/util/valueproviders/UniformInt	getMinInclusive	()I	getMinValue	hand
+net/minecraft/util/valueproviders/UniformInt	getMaxInclusive	()I	getMaxValue	hand
