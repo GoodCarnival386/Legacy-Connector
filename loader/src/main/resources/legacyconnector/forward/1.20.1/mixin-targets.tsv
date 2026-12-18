@@ -95,3 +95,7 @@ O	net/minecraft/client/resources/language/ClientLanguage	loadFrom	Lcom/google/co
 # that gives its own renderer's model to the blocks and items it renders (ldlib, for GTCEu's pipes and cables) hooked loadModel at HEAD
 M	net/minecraft/client/resources/model/ModelBakery	loadModel	(Lnet/minecraft/resources/ResourceLocation;)V	(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelLocationCompat.legacy@0
 R	net/minecraft/client/resources/model/ModelBakery	loadModel	registerModel
+# 1.20.1 EnchantmentHelper.getEnchantments(ItemStack) (a map; stored enchantments for books) is getEnchantmentsForCrafting (ItemEnchantments, the same
+# choice of component) in 1.21.1: an injection there keeps its target, the handler sees and sets the old map
+R	net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	getEnchantmentsForCrafting
+M	net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/enchantment/ItemEnchantments;	0	Ljava/util/Map;	retOld=HolderCompat.enchantmentMapOf,retNew=HolderCompat.itemEnchantmentsOf
