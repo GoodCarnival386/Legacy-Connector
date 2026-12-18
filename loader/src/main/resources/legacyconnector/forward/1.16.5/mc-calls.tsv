@@ -1524,3 +1524,11 @@ net/minecraft/network/protocol/game/ServerboundInteractPacket	<init>	(Lnet/minec
 net/minecraft/network/protocol/game/ServerboundInteractPacket	getAction	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/InteractAction1165;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	getAction	-
 net/minecraft/network/protocol/game/ServerboundInteractPacket	getHand	()Lnet/minecraft/world/InteractionHand;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	getHand	-
 net/minecraft/network/protocol/game/ServerboundInteractPacket	getLocation	()Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	getLocation	-
+
+# entity data lists (round 10, fork B): 1.16's getAll / pack / unpack / copy / clearDirty / assignValues of DataItems (1.19.3 sends DataValues; SyncedData1165)
+net/minecraft/network/syncher/SynchedEntityData	getAll	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	getAll	-
+net/minecraft/network/syncher/SynchedEntityData	clearDirty	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	clearDirty	-
+net/minecraft/network/syncher/SynchedEntityData	pack	(Ljava/util/List;Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	pack	-
+net/minecraft/network/syncher/SynchedEntityData	unpack	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	unpack	-
+net/minecraft/network/syncher/SynchedEntityData	assignValues	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	assignValues	-
+net/minecraft/network/syncher/SynchedEntityData$DataItem	copy	()Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	copy	-
