@@ -140,6 +140,7 @@ public final class Legacy1122BlockCore {
     private final boolean neighborChange;
     private final boolean weakChanges;
     private final boolean beaconColor;
+    private final boolean selectedBox;
     private int failures;
     /** Set while legacy code computes a shape or breaking speed: the shim's defaults ask the modern block again, which must not recurse. */
     private static final ThreadLocal<boolean[]> IN_LEGACY_SHAPE = ThreadLocal.withInitial(() -> new boolean[1]);
@@ -219,6 +220,7 @@ public final class Legacy1122BlockCore {
         this.neighborChange = overrides(legacy, "onNeighborChange", A, P, P);
         this.weakChanges = overrides(legacy, "getWeakChanges", A, P);
         this.beaconColor = overrides(legacy, "getBeaconColorMultiplier", S, W, P, P);
+        this.selectedBox = overrides(legacy, "getSelectedBoundingBox", S, W, P);
         this.rainFill = overrides(legacy, "fillWithRain", W, P);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", W, P);
         this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
@@ -332,6 +334,21 @@ public final class Legacy1122BlockCore {
             }
         }
         return host.mcc$super$getBeaconColorMultiplier(state, level, pos, beaconPos);
+    }
+
+    /**
+     * The mod's {@code getSelectedBoundingBox} (world coordinates), when it has one: 1.12 drew the outline of the block under the cursor from
+     * it, while clicks used the block's own bounds. Null when the mod keeps the default (the modern outline shape is already that).
+     */
+    public net.minecraft.world.phys.AABB mcc$selectedBox(BlockState state, Level level, BlockPos pos) {
+        if (!selectedBox || level == null) return null;
+        try {
+            var box = legacy.getSelectedBoundingBox(state(state, level, pos), world(level), pos(pos));
+            return box == null ? null : new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        } catch (RuntimeException | LinkageError e) {
+            failure("getSelectedBoundingBox", e);
+            return null;
+        }
     }
 
     /** 1.12's beam colour (red, green, blue from 0 to 1) as the opaque ARGB colour 1.21 mixes. */
