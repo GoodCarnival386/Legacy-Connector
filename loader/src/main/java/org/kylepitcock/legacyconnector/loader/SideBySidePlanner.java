@@ -41,7 +41,7 @@ public final class SideBySidePlanner {
         Map<LegacyJar, String> notes = new IdentityHashMap<>();
         Set<String> include = SideBySide.idList(config, "include");
         NativeLibraries1201.setReplacedByNative(nativeWins(legacy, modernIds, include, notes));
-        List<SideBySide.Unit> reserved = reservedUnits(legacy, notes);
+        List<SideBySide.Unit> reserved = reservedUnits(legacy, modernIds, notes);
         if (!SideBySide.enabled(config)) return new Result(reserved.isEmpty() ? SideBySide.NONE : SideBySide.of(reserved), notes);
         Set<String> exclude = SideBySide.idList(config, "exclude");
         List<SideBySide.Unit> units = new ArrayList<>(crossVersion);
@@ -53,7 +53,7 @@ public final class SideBySidePlanner {
             // an engine mod (engine-mods.tsv: ModernFix, FerriteCore, Clumps of a 1.19.2 pack) is never loaded: its native build is the only copy, and
             // a hosted copy would answer the other mods' integration calls with classes the layer never loads
             if (LibraryBridges.obsoleteReason(jar) != null) continue;
-            String id = jar.mods.get(0).modernId();
+            String id = reservedOwnId(jar.mods.get(0)) != null ? reservedOwnId(jar.mods.get(0)) : jar.mods.get(0).modernId();
             if (exclude.contains(id) || !modernIds.contains(id) || NativeLibraries1201.replacedByNative(jar)) continue;
             NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
             String why = null;
@@ -102,16 +102,28 @@ public final class SideBySidePlanner {
      * integration), which a hosted legacy copy does not have. The mod loads as {@code <id>_legacy}: its mods.toml, {@code @Mod} and subscriber ids
      * are renamed, and every in-place jar's {@code ModList} calls with the old id (its own and its addons') ask for the new one, so legacy code still
      * sees it loaded and native code does not. Its packages and registry namespace stay. One unit per in-place version, so addons of any
-     * source version that ask for it are rewritten too. The shim versions rename such a mod in {@code LegacyModDecl.toModernId}.
+     * source version that ask for it are rewritten too. The shim versions rename such a mod in {@code LegacyModDecl.toModernId}. When the pack also
+     * has the mod's native build, no reserved unit is made: the native build answers native callers, and the rules for a mod the pack has twice
+     * decide the hosted copy (a mod: {@link #nativeWins} leaves it out, so legacy callers get the native build too; a library of {@code libraries.tsv}:
+     * bridged to the native build, or isolated as {@code <id>_l1201}, whose callers the side-by-side unit rewrites).
      */
-    static List<SideBySide.Unit> reservedUnits(List<LegacyJar> legacy, Map<LegacyJar, String> notes) {
+    /** The mod's own id when it is reserved ({@link LegacyModDecl#RESERVED}), else null. */
+    static String reservedOwnId(LegacyModDecl m) {
+        String own = m.ownId();
+        return own != null && LegacyModDecl.RESERVED.contains(own) ? own : null;
+    }
+
+    static List<SideBySide.Unit> reservedUnits(List<LegacyJar> legacy, Set<String> modernIds, Map<LegacyJar, String> notes) {
         List<SideBySide.Unit> out = new ArrayList<>();
         Set<String> done = new java.util.HashSet<>();
         for (LegacyJar jar : legacy) {
             if (jar.version != LegacyVersion.V1_20_1) continue;
+            // its native build is installed too: the jar is left out (nativeWins), and every caller, legacy or native, gets the native build
+            if (NativeLibraries1201.replacedByNative(jar)) continue;
             for (LegacyModDecl m : jar.mods) {
-                String own = m.ownId();
-                if (own == null || !LegacyModDecl.RESERVED.contains(own) || m.fmlIdOverride != null) continue;
+                String own = reservedOwnId(m);
+                // the native build is installed: it answers native callers itself, and the duplicate-mod / library rules decide what the hosted copy does
+                if (own == null || m.fmlIdOverride != null || modernIds.contains(own)) continue;
                 String newId = LegacyModDecl.reservedId(own);
                 m.fmlIdOverride = newId;
                 notes.put(jar, "  reserved id: " + own + " loads as " + newId + " (native mods that check for " + own + " do not see this copy; legacy"
@@ -140,7 +152,8 @@ public final class SideBySidePlanner {
             if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
             boolean all = true;
             for (LegacyModDecl m : jar.mods) {
-                String id = m.modernId();
+                // a reserved own id (computercraft) is its native build's id, while its modern id is already <id>_legacy
+                String id = reservedOwnId(m) != null ? reservedOwnId(m) : m.modernId();
                 all &= modernIds.contains(id) && !NativeLibraries1201.table().containsKey(id) && !include.contains(id);
             }
             if (!all) continue;

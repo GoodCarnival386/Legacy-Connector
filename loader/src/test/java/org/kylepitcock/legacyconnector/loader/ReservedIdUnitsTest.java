@@ -76,4 +76,40 @@ class ReservedIdUnitsTest {
         String out2 = r.plan().rewriteToml(LegacyVersion.V1_16_5, addon, Set.of("ccaddon"));
         assertTrue(out2.contains("modId=\"computercraft_legacy\"") && out2.contains("modId=\"ccaddon\""), out2);
     }
+
+    @Test
+    void oneRuleForEveryReservedIdAndNoOtherId() {
+        java.util.List<LegacyJar> jars = new java.util.ArrayList<>();
+        for (String id : LegacyModDecl.RESERVED) jars.add(jar(id + ".jar", LegacyVersion.V1_20_1, LegacyVersion.V1_16_5, id));
+        LegacyJar plain = jar("plain.jar", LegacyVersion.V1_20_1, LegacyVersion.V1_16_5, "plainmod");
+        jars.add(plain);
+        SideBySidePlanner.Result r = SideBySidePlanner.plan(jars, Set.of(), new Properties(), List.of());
+        for (String id : LegacyModDecl.RESERVED) {
+            SideBySide.Unit u = r.plan().unit(LegacyVersion.V1_16_5, id);
+            assertNotNull(u, id);
+            assertEquals(LegacyModDecl.reservedId(id), u.newId());
+        }
+        assertNull(r.plan().unit(LegacyVersion.V1_16_5, "plainmod"));
+        assertNull(plain.mods.get(0).fmlIdOverride);
+    }
+
+    @Test
+    void withTheNativeBuildInstalledTheNativeBuildAnswersNativeCallers() {
+        for (String id : LegacyModDecl.RESERVED) {
+            LegacyJar hosted = jar(id + "-1.16.5.jar", LegacyVersion.V1_20_1, LegacyVersion.V1_16_5, id);
+            // the native NeoForge build of the same mod is in the mods folder
+            SideBySidePlanner.Result r = SideBySidePlanner.plan(List.of(hosted), Set.of(id), new Properties(), List.of());
+            // no reserved rename: a native caller's isLoaded(id) finds the native container
+            for (LegacyVersion v : List.of(LegacyVersion.V1_16_5, LegacyVersion.V1_20_1)) {
+                SideBySide.Unit u = r.plan().unit(v, id);
+                assertTrue(u == null || !SideBySide.reserved(u), id + " " + v + ": " + u);
+            }
+            assertTrue(hosted.mods.get(0).fmlIdOverride == null || !hosted.mods.get(0).fmlIdOverride.equals(LegacyModDecl.reservedId(id)));
+            if (!NativeLibraries1201.table().containsKey(id)) {
+                // a mod (not a library): the pack has it twice, the hosted copy is left out, legacy callers get the native build too
+                assertTrue(NativeLibraries1201.replacedByNative(hosted), id + ": the hosted copy is left out");
+                assertTrue(r.notes().get(hosted).contains("left out"), r.notes().get(hosted));
+            }
+        }
+    }
 }
