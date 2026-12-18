@@ -331,6 +331,67 @@ No losses left from the seventh round. Seen in passing: MetalChests 6.1.0 fails 
 - Left: `Item.getFontRenderer` (6 jars): a mod's own legacy font for tooltips would need a modern `Font` that draws through the legacy
   renderer; not done.
 
+### Twelfth round: legacy fonts, placement side, selector commands, explosions, seeds, stubs (2026-12-18)
+
+- `Item.getFontRenderer` (6 jars): a stack whose item answers a legacy `FontRenderer` gets a modern `Font` (`client/LegacyFont1122`,
+  through `IClientItemExtensions.getFont`) that draws tooltip lines and the stack count through that renderer. The shim's `FontRenderer`
+  now runs 1.12's per-character path (`renderString` / `renderStringAtPos` / `renderChar` / `setColor` / `doDraw`) when a subclass
+  overrides one of them, so a mod renderer that reads its own colour markers works. Checked in a client with Tinkers' Construct: a
+  Steeleaf Pickaxe tooltip shows its trait lines in the trait colours from Tinkers' markers, no box glyphs, no font warnings; Electroblob's
+  Wizardry items answer null and keep the game font. Unit test `LegacyFont1122Test`.
+- Audit rows that were the liveness model, not gaps: `IRenderFactory.createRenderFor` (the shim's `RenderingRegistry` calls it),
+  `Item.getArmorTexture` / `getArmorModel` (called through `ForgeHooksClient` from the armour layer), `IBlockAccess.getBiome`
+  (`BiomeColorHelper` asks the access it is given), the JEI transfer registry (implemented in `Jei1122Transfer`).
+- `Block.getSelectedBoundingBox` (done in 20fa7e947): checked in a client against picking with Chisels & Bits 14.33. A stone block
+  chiseled through C&B's own bit API (top half carved) draws the half-height outline `[0,0,0]-[1,0.5,1]` that C&B's override answers,
+  and the client's pick hits the carved top face at y 0.49999, so outline and picking agree.
+- `ItemBlock.canPlaceBlockOnSide` (13 jars): asked before a legacy block item places (`Legacy1122BlockItem.useOn`; false fails the use,
+  as 1.12's `onItemUse` did). Checked in a client with Tinkers' Construct (Mantle's slab item): a slab placed on stone, a second one on
+  top merged into the double block.
+- `ICommand.isUsernameIndex` (8 jars): the command bridge follows 1.12's `CommandHandler`: a selector at the username index matching
+  several entities runs the command once per entity (with that entity's UUID in place), no match is "selector not found", and the count
+  of runs is the result. Checked in a client: Cosmetic Armor Reworked's `/clearcosarmor @a` cleared the player's cosmetic slots. Unit
+  test `CommandUsernameIndex1122Test`.
+- JEI `IRecipeWrapper.handleClick`: a mouse click in a legacy recipe reaches the wrapper (`IRecipeCategory.handleInput`). Unit test; not
+  clicked in a game.
+- 1.12's interpolation targets (`interpTargetX/Y/Z/Yaw/Pitch`, `newPosRotationIncrements`) follow the server position the client lerps
+  to, for mobs that read them in their own update. Unit test; not checked in a game.
+- `canExplosionDestroyBlock` / `getExplosionResistance` of an exploding legacy entity: the hosts forward the modern `shouldBlockExplode`
+  and `getBlockExplosionResistance`, passing the legacy view of the real modern explosion. `isImmuneToExplosions` and
+  `canBeHitWithPotion` were already forwarded (`ignoreExplosion`, `isAffectedByPotions`); the notes' Medium row was stale. Not checked in
+  a game.
+- `EntityPlayer.flyToggleTimer`: a virtual field on the modern player's `jumpTriggerTime` (accessor mixin `PlayerJumpTriggerAccess`;
+  the field is on the common player, so a dedicated server has it too). Not checked in a game.
+- `ForgeHooks.seedList` starts with wheat seeds at weight 10 as in Forge 1.12 (mods that list grass drops read it by reflection), and
+  `getGrassSeed` picks from the weighted list again. Checked in a client: the list holds `minecraft:wheat_seeds` at weight 10.
+- Synthesized stubs referenced by 2+ mods: `RealmsBridge` (3 jars: a menu's Realms button opens the modern Realms screen; the
+  notification screen answers null), `MovementInputFromOptions` (2: reads the movement keys like 1.12's), `GameSettings.chatLinks` (2:
+  the modern option). Not checked in a game. Left: `RenderGlobal.lastViewEntityYaw` / `viewFrustum` (render internals with no modern
+  counterpart), the Baubles network internals (Curios syncs itself), `FMLConfigGuiFactory` (FML's own config screen factory; not
+  looked into).
+- Corrections from an independent audit of these notes' loss claims (coordinator, 2026-12-18), all fixed here:
+  - `RenderGlobal.preRenderDamagedBlocks` / `postRenderDamagedBlocks` are vanilla 1.12 (private, reached by reflection or access
+    transformers for mods' own breaking cracks), not OptiFine-only: both exist now with 1.12's GL state. Not checked in a game.
+  - `EntityXPOrb.delayBeforeCanPickup` (5 jars): a per-orb delay on the modern orb (mixin `ExperienceOrbPickupDelay1122Mixin`),
+    counted down each tick; a player does not take the orb while it is above 0. Checked in a client: an orb with 40 left was not taken.
+  - `EntityPlayerMP.invulnerableDimensionChange` (6 jars): the setter sets the modern changing-dimension flag, which the movement checks
+    and fall damage read with 1.12's meaning. Checked in a client (set and cleared).
+  - `maxHurtResistantTime` (about 12 jars): the modern hurt compared the window with half of 20 and the old fix reset the window on the
+    partial-damage branch too. Now the second-hit test is past half of the entity's own value (mixin `LivingEntityHurtWindow1122Mixin`)
+    and the window is set only by a full hit (NeoForge's post-attack invulnerability ticks). Checked in a client with a zombie whose
+    window is 10: a hit at 8 ticks dealt only its excess, as in 1.12 (the modern rule would have dealt it in full).
+  - `Item.getFontRenderer`, finished: a renderer built on a font sheet of its own now draws that sheet's glyphs (1.12's quad, through
+    the modern text render type) and measures them as 1.12's `readFontTexture` did, and `Minecraft.standardGalacticFontRenderer` is
+    such a renderer on the game's own Standard Galactic sheet (it was the game font). Checked in a client: an undiscovered Electroblob's
+    Wizardry spell book shows its spell name in Standard Galactic glyphs in the spell colour.
+  - `EntityLiving.registerFixesMob` registers 1.12's walker (`ItemStackDataLists` over `ArmorItems` / `HandItems`) on the shim data
+    fixer. `registerFixesThrowable` stays empty, as in 1.12.
+  - `canExplosionDestroyBlock` / `getExplosionResistance` in the other direction: the shim's TNT cart (no resistance and no breaking
+    on or under a rail while lit) and wither skull (a dangerous skull caps breakable blocks at 0.8) have 1.12's overrides, and a game
+    entity's default asks its modern `shouldBlockExplode` / `getBlockExplosionResistance`. Not checked in a game.
+  - Note corrections: `EntityItem.skipPhysicRenderer` is ItemPhysic's field, not OptiFine's; `IBauble.willAutoSync` is unverified
+    (whether in-place NBT edits reach the modern stack before Curios compares was not checked).
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla
@@ -372,30 +433,21 @@ mods mean by it.
 
 ### High (many mods, wrong answer in play)
 
-- Overrides the modern game never asks (`override-shim-only` / `override-never-called`): `IRenderFactory.createRenderFor` (18 jars),
-  `Item.getArmorTexture` (14), `ItemBlock.canPlaceBlockOnSide` (13), `Block.getSelectedBoundingBox` (11), `IBlockAccess.getBiome` (9),
-  `ICommand.isUsernameIndex` (8). The shim's own code calls several of them (the render registry, the armour layer, the command tree),
-  so part of this may be the audit's liveness model; the rest are hooks. `getSelectedBoundingBox` was left alone on purpose: feeding it
-  into the modern outline shape would also change block picking (the modern game picks with the outline shape, 1.12 with the collision
-  ray trace), which needs a client check.
+- None left from the audit's override rows: `createRenderFor`, `getArmorTexture`, `getBiome` were the audit's liveness model;
+  `getSelectedBoundingBox`, `canPlaceBlockOnSide` and `isUsernameIndex` are wired (twelfth round).
 
 ### Medium
 
-- `EntityLiving.registerFixesMob` (3), `EntityThrowable.registerFixesThrowable` (2): data fixers have no modern counterpart; the empty
-  bodies are correct in effect.
-- `Entity.canExplosionDestroyBlock` returns true: the modern `shouldBlockExplode` needs the modern explosion, which the legacy
-  `Explosion` passed in does not always have.
-- A legacy entity that overrides `isImmuneToExplosions` or `canBeHitWithPotion` is not asked by the modern game (no host forwards these).
-- Reflection that still lands on the dummy field: `EntityPlayer.flyToggleTimer` (client double-jump timer, no modern field with a known
-  name), `RenderGlobal.pre/postRenderDamagedBlocks`, `BufferBuilder.quadSprites` and `EntityItem.skipPhysicRenderer` (OptiFine-only,
-  correct to miss), `ForgeHooks.seed` (the shim has `ForgeHooks.SeedEntry.seed`; the lookup's owner needs checking against the jar),
-  `BlockStateBase.getBlockId` and `GuiButton.selected` (not 1.12.2 vanilla members); one mod each.
+- Reflection that still lands on the dummy field: `BufferBuilder.quadSprites` (OptiFine's), `EntityItem.skipPhysicRenderer`
+  (ItemPhysic's), `BlockStateBase.getBlockId` and `GuiButton.selected` (not 1.12.2 vanilla members); one mod each.
+  `RenderGlobal.pre/postRenderDamagedBlocks` (vanilla), `flyToggleTimer` and the seed list are done (twelfth round).
+- `IBauble.willAutoSync`: unverified whether in-place NBT edits reach the modern stack before Curios compares.
 
 ### Low
 
 - 318 synthesized stubs referenced by the corpus (list below); 308 of them by one mod each (render-chunk internals, advancement
-  predicates, Realms, FML config GUI factory, network handler internals). `RealmsBridge` (3) is a menu button; `MovementInputFromOptions`
-  (2) is client input.
+  predicates, Realms, FML config GUI factory, network handler internals). Of the ten used by 2+ mods, `RealmsBridge`,
+  `MovementInputFromOptions` and `GameSettings.chatLinks` are hand-written now (twelfth round).
 - Notch-named references in one coremod-style client mod are not shim gaps.
 
 ## Audit tables (corpus run, before this branch)
