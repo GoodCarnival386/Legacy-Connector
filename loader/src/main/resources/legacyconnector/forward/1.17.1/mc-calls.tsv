@@ -153,3 +153,6 @@ net/minecraft/world/level/levelgen/feature/ConfiguredFeature	count	(Lnet/minecra
 
 # static tag helpers (round 10, fork A): FluidTags.getWrappers was renamed getStaticTags in 1.17 (stage A1 renames a 1.16 call to it), the others kept getWrappers
 net/minecraft/tags/FluidTags	getStaticTags	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	fluidWrappers
+
+# block predicate results (round 10, fork A): 1.16/1.17 resolved a parsed predicate's tags in a container; 1.18 results are the test (BlockPredicates1171)
+net/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result	create	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockPredicates1171	create
