@@ -68,3 +68,5 @@ net/minecraft/world/level/levelgen/structure/BeardedStructureStart	org/kylepitco
 net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAccess	hand
 # worldgen gaps of 2026-12-17, server run 2: the nether surface builder base mods extend
 net/minecraft/world/level/levelgen/surfacebuilders/NetherCappedSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/NetherCappedSurfaceBuilder1165	hand
+# rendering round 10 level (session mc1165-render): 1.16's area effect cloud renderer drew nothing but the name tag, as 1.17's NoopRenderer
+net/minecraft/client/renderer/entity/AreaEffectCloudRenderer	net/minecraft/client/renderer/entity/NoopRenderer	hand

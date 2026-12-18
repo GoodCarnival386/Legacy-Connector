@@ -144,6 +144,26 @@ public final class LevelRender1165 {
         return Minecraft.getInstance().getBlockEntityRenderDispatcher();
     }
 
+    // ---- block entity renderers registered as instances
+
+    /**
+     * Forge 36 {@code TileEntityRendererDispatcher.setSpecialRendererInternal(type, renderer)}: the renderer draws the type from now on. 1.21.1 builds
+     * its renderers from providers on every resource reload, so the instance becomes the type's provider, and the dispatcher's current set (if built)
+     * takes it at once.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void setSpecialRendererInternal(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher,
+            net.minecraft.world.level.block.entity.BlockEntityType<?> type, net.minecraft.client.renderer.blockentity.BlockEntityRenderer<?> renderer) {
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register((net.minecraft.world.level.block.entity.BlockEntityType) type,
+                context -> (net.minecraft.client.renderer.blockentity.BlockEntityRenderer) renderer);
+        if (dispatcher != null && dispatcher.renderers != null && !dispatcher.renderers.isEmpty()) {
+            Map<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.client.renderer.blockentity.BlockEntityRenderer<?>> now =
+                    new java.util.HashMap<>(dispatcher.renderers);
+            now.put(type, renderer);
+            dispatcher.renderers = now;
+        }
+    }
+
     // ---- record music (1.16 playingRecords and playRecord; 1.21 plays jukebox songs)
 
     /**
