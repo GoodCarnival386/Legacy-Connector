@@ -143,4 +143,12 @@ class LegacyLootDataReloadTest {
         assertTrue(registry.get(ResourceLocation.parse("test:built")) == built);
         assertTrue(registry.get(ResourceLocation.parse("test:present")) == fromPack);
     }
+
+    @Test
+    void theStandInKeepsTheMembersMixinsOfTheLootDataManagerUse() throws ReflectiveOperationException {
+        // Mixin1201 keeps mixins of LegacyLootData (MIXIN_TARGET_STAND_INS): their @Shadow fields and their injection point must exist under these names
+        assertEquals(Map.class, LegacyLootData.class.getDeclaredField("elements").getType());
+        assertEquals(com.google.common.collect.Multimap.class, LegacyLootData.class.getDeclaredField("typeKeys").getType());
+        assertEquals(void.class, LegacyLootData.class.getDeclaredMethod("apply", Map.class).getReturnType());
+    }
 }
