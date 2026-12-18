@@ -1157,6 +1157,9 @@ net/minecraft/commands/arguments/ResourceArgument	id	()Lnet/minecraft/commands/a
 net/minecraft/commands/arguments/ResourceArgument	getSummonableEntity	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192	getSummonableEntity
 net/minecraft/commands/CommandBuildContext	missingTagAccessPolicy	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/MissingTagAccessPolicy1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	missingTagAccessPolicy
 # translatable contents gained a fallback key (1.19.4)
+# a subclass's super(key) / super(key, args) (a factory cannot stand in for a super call): the same values, as the 1.21.1 constructor takes them
+net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192.noFallback@,org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192.noArgs@	(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;[Ljava/lang/Object;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192.noFallback@,1	(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
 net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	translatable	-
 net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;[Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	translatable	-
 # 1.19.2 formatted an effect duration as a String (the 1.20.1 Component form has its own stage D row)
