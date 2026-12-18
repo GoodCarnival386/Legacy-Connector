@@ -288,6 +288,20 @@ their feathers (switching self-drawing boxes off leaves only the bones). Not che
 of the loaded mods does), a real dedicated-server connection (the codec was exercised directly), Mantle's and McJtyLib's GUIs.
 No losses left from the seventh round. Seen in passing: MetalChests 6.1.0 fails at construction (not looked at).
 
+### Ninth round: Metal Chests, a real-level site, death messages, chest titles (2026-12-17)
+
+- Metal Chests 6.1.0 "failed at construction" only because its required library TBone was not in the test set (the report says so). With
+  TBone it loads; checked in a client: a gold chest places, opens its 80-slot GUI, keeps the diamonds put in it, and exposes them as an
+  item capability. No layer change.
+- Regression suite thaumcraft1122 reported `real_level_sites 1` (baseline 0): `MobSpawnerBaseLogic.setEntityId` (Thaumcraft's mounds set
+  their spawner's mob during generation) asked the world for its real level only to discard it off the server thread. It now recognises a
+  generation region by the world's block access. Suite rerun: 0 sites. Also seen in that suite, before and after this fix:
+  `content_items` 378 (baseline 413, November master) and `content_entities` 43 (baseline 47); not looked into, needs a bisect.
+- The audit, rerun on this branch: new top rows `DamageSource.getDeathMessage` (6 jars) and `TileEntity.getDisplayName` (5).
+  `getDeathMessage` of a mod's source is now the modern death message (unit test); `displayGUIChest` titles the menu with
+  `getDisplayName` as 1.12 did (not checked in a game; GUIs opened through `openGui` draw their own titles). Rows the audit still lists
+  that are already wired by reflective or forwarded calls: `canCreatureSpawn`, the entity collision/push/invulnerability forwards.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla

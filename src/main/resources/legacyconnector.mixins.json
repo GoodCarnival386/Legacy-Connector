@@ -340,6 +340,7 @@
     "ProjectileWeaponLegacyArrow1122Mixin",
     "ItemStackShareTag1122Mixin",
     "BeaconBaseLegacy1122Mixin",
+    "DamageSourceDeathMessage1122Mixin",
     "CollisionContextOfNullMixin",
     "LevelChunkHeldFluidHook1122r9DMixin",
     "CommandsValidateWindowMixin",
