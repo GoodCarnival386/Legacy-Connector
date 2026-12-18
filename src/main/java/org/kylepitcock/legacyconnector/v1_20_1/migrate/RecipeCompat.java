@@ -183,7 +183,8 @@ public final class RecipeCompat {
         }
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
-            for (net.minecraft.world.item.crafting.RecipeHolder<?> h : server.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
+            net.minecraft.resources.ResourceLocation found = indexedId(server.getRecipeManager(), recipe);
+            if (found != null) return found;
         }
         // a recipe the layer handed out or decoded under an id while the server was not current yet (a legacy mod rebuilding the manager's map: KubeJS)
         net.minecraft.resources.ResourceLocation known = KNOWN_IDS.get(recipe);
@@ -214,9 +215,32 @@ public final class RecipeCompat {
             // no game instance yet (a mod asking while the client still loads)
             net.minecraft.client.multiplayer.ClientLevel level = mc == null ? null : mc.level;
             if (level == null) return null;
-            for (net.minecraft.world.item.crafting.RecipeHolder<?> h : level.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
-            return null;
+            return indexedId(level.getRecipeManager(), recipe);
         }
+    }
+
+    /** The recipes of one manager by identity, with the collection and size it was built from. */
+    private record RecipeIndex(Object source, int size, java.util.Map<Object, net.minecraft.resources.ResourceLocation> ids) {}
+
+    private static final java.util.Map<net.minecraft.world.item.crafting.RecipeManager, RecipeIndex> RECIPE_INDEXES =
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * The id {@code manager} holds {@code recipe} under (by identity), or null. A mod asking for the ids of many recipes (CyclopsCore's info books, on the
+     * render thread when the recipes arrive) made one walk over all of the pack's recipes per question, and the client sat for minutes after joining (ATM9
+     * pack run). The index is rebuilt when the manager's recipe collection is another one (a reload, {@code replaceRecipes}) or changed size.
+     */
+    static net.minecraft.resources.ResourceLocation indexedId(net.minecraft.world.item.crafting.RecipeManager manager, Object recipe) {
+        if (manager == null || recipe == null) return null;
+        java.util.Collection<net.minecraft.world.item.crafting.RecipeHolder<?>> all = manager.getRecipes();
+        RecipeIndex index = RECIPE_INDEXES.get(manager);
+        if (index == null || index.source() != all || index.size() != all.size()) {
+            java.util.Map<Object, net.minecraft.resources.ResourceLocation> ids = new java.util.IdentityHashMap<>(all.size() * 2);
+            for (net.minecraft.world.item.crafting.RecipeHolder<?> h : all) ids.putIfAbsent(h.value(), h.id());
+            index = new RecipeIndex(all, all.size(), ids);
+            RECIPE_INDEXES.put(manager, index);
+        }
+        return index.ids().get(recipe);
     }
 
     // ---- recipe serializers: 1.20.1 JSON / FriendlyByteBuf form bridged to the codec pair of 1.21.1 -------------------------------
