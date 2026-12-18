@@ -197,6 +197,14 @@ their required dependencies, 12 jars): 727 blocks, 1372 items; 230 legacy entiti
 dedicated-server message "Attempted to load class net/minecraft/client/Options" also appears with this round's client setters reverted,
 so it does not come from them.
 
+Errors of the 189-jar boot, rechecked in a bundle (Chisels & Bits, LittleTiles, Arcane Essentials, Astral Sorcery, Wizardry 4.3.19,
+CreativeCore, Baubles): a chiseled block item used by a fake player on the server sends a packet to the server and then places the
+block itself; `LegacyClientPayloads.send` threw on a dedicated server, which skipped the placement. Serverbound sends are now dropped on a
+dedicated server, as on an unconnected client (core, so 1.7.10 mods too). The others are not gaps: Arcane Essentials was built
+against another Wizardry (`WizardryUtilities` missing in 4.3.19), LittleTiles' `getPickBlock` loads client classes (only the server
+self test calls it on a server) and its animation entity spawned bare has no origin, Astral Sorcery's altar is removed by the self test
+before its first tick adds the network node, chiseled block items without their voxel data refuse to place.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla
