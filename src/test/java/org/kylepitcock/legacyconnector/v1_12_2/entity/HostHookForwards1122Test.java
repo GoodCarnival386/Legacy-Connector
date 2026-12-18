@@ -61,5 +61,12 @@ class HostHookForwards1122Test {
         legacy.immune = true;
         assertTrue(host.ignoreExplosion(null));
         assertEquals(2, legacy.explosionCalls);
+        // the mod's answer, and the modern default through the mod's call of super (no endless loop)
+        assertFalse(host.isInvulnerable());
+        legacy.godMode = true;
+        assertTrue(host.isInvulnerable());
+        assertEquals(net.minecraft.world.level.material.PushReaction.NORMAL, host.getPistonPushReaction());
+        legacy.immovable = true;
+        assertEquals(net.minecraft.world.level.material.PushReaction.BLOCK, host.getPistonPushReaction());
     }
 }
