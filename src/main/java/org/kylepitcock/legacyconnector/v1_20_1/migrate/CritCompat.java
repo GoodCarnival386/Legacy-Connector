@@ -168,9 +168,15 @@ public final class CritCompat {
      */
     public static Codec directCodec(Object trigger) {
         java.lang.reflect.Method create = null;
-        for (java.lang.reflect.Method m : trigger.getClass().getMethods())
-            if (m.getName().equals("createInstance") && m.getParameterCount() == 2 && JsonObject.class.isAssignableFrom(m.getParameterTypes()[0])
-                    && !m.isBridge() && !m.isSynthetic()) create = m;
+        java.lang.reflect.Method bridge = null;
+        for (java.lang.reflect.Method m : trigger.getClass().getMethods()) {
+            if (!m.getName().equals("createInstance") || m.getParameterCount() != 2 || !JsonObject.class.isAssignableFrom(m.getParameterTypes()[0])) continue;
+            if (!m.isBridge() && !m.isSynthetic()) create = m;
+            else bridge = m;
+        }
+        // a mod whose own method kept another name (1.16 jars built against other mappings): only the compiler's bridge carries the interface name,
+        // and it calls the mod's method
+        if (create == null) create = bridge;
         final java.lang.reflect.Method createFinal = create;
         String id;
         try {

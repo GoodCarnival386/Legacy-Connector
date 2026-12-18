@@ -13,7 +13,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.stream.Stream;
 
-/** The two 1.17 decorators 1.18 dropped, as placement modifiers of the layer ({@code legacyconnector:heightmap_spread_double_1171}, {@code spread_32_above_1171}). */
+/** The two 1.17 decorators 1.18 dropped and mods' own decorators, as placement modifiers of the layer ({@code legacyconnector:heightmap_spread_double_1171}, {@code spread_32_above_1171}, {@code mod_decorator_1171}). */
 public final class Placements1171 {
     private Placements1171() {
     }
@@ -55,10 +55,43 @@ public final class Placements1171 {
 
     /**
      * A mod's own 1.16/1.17 decorator with its configuration: its {@code getPositions}, with the chunk's {@link DecorationContext1171} and the placement's
-     * random as a {@code java.util.Random}. Built in code only: its codec writes nothing and reads a modifier that keeps the position.
+     * random as a {@code java.util.Random}. Its codec names the decorator's registered id and its configuration in the decorator's own codec
+     * ({@code {"type": "legacyconnector:mod_decorator_1171", "decorator": "mod:id", "config": {...}}}); an unknown decorator keeps the position.
      */
     public static final class ModDecorator extends PlacementModifier {
-        static final MapCodec<ModDecorator> CODEC = MapCodec.unit(() -> new ModDecorator(null, null));
+        static final MapCodec<ModDecorator> CODEC = new MapCodec<>() {
+            @Override
+            public <T> Stream<T> keys(com.mojang.serialization.DynamicOps<T> ops) {
+                return Stream.of(ops.createString("decorator"), ops.createString("config"));
+            }
+
+            @Override
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            public <T> com.mojang.serialization.DataResult<ModDecorator> decode(com.mojang.serialization.DynamicOps<T> ops, com.mojang.serialization.MapLike<T> input) {
+                T idValue = input.get("decorator");
+                if (idValue == null) return com.mojang.serialization.DataResult.success(new ModDecorator(null, null));
+                return net.minecraft.resources.ResourceLocation.CODEC.parse(ops, idValue).flatMap(id -> {
+                    FeatureDecorator1171<?> decorator = Features1171.decorator(id);
+                    if (decorator == null || decorator.configCodec() == null) {
+                        return com.mojang.serialization.DataResult.error(() -> "Unknown 1.16/1.17 decorator " + id);
+                    }
+                    T config = input.get("config");
+                    return ((com.mojang.serialization.Codec) decorator.configCodec()).parse(ops, config == null ? ops.emptyMap() : config)
+                            .map(c -> new ModDecorator(decorator, (DecoratorConfiguration1171) c));
+                });
+            }
+
+            @Override
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            public <T> com.mojang.serialization.RecordBuilder<T> encode(ModDecorator input, com.mojang.serialization.DynamicOps<T> ops,
+                    com.mojang.serialization.RecordBuilder<T> prefix) {
+                net.minecraft.resources.ResourceLocation id = Features1171.decoratorId(input.decorator);
+                if (id == null || input.decorator.configCodec() == null) return prefix;
+                prefix.add("decorator", ops.createString(id.toString()));
+                prefix.add("config", ((com.mojang.serialization.Codec) input.decorator.configCodec()).encodeStart(ops, input.config));
+                return prefix;
+            }
+        };
         private final FeatureDecorator1171<?> decorator;
         private final DecoratorConfiguration1171 config;
 
