@@ -121,3 +121,5 @@ net/minecraft/client/model/QuadrupedModel	leg3	:Lnet/minecraft/client/model/geom
 net/minecraft/server/MinecraftServer	getAverageTickTime	()F	getCurrentSmoothedTickTime	hand
 net/minecraft/server/level/ServerLevel	loadFromChunk	(Lnet/minecraft/world/entity/Entity;)Z	addWithUUID	hand
 net/minecraft/server/players/PlayerList	setLevel	(Lnet/minecraft/server/level/ServerLevel;)V	addWorldborderListener	hand
+# chunk entity queries and chunk access (round 10, fork B): 1.18 renamed the chunk's addBlockEntity (it registers the ticker too, as 1.16's level did)
+net/minecraft/world/level/chunk/LevelChunk	addBlockEntity	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V	addAndRegisterBlockEntity	hand
