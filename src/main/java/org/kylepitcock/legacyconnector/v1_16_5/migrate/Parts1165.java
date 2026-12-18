@@ -63,6 +63,19 @@ public final class Parts1165 {
         return d;
     }
 
+    private static final java.lang.reflect.Field CUBES = partField("cubes");
+    private static final java.lang.reflect.Field CHILDREN = partField("children");
+
+    private static java.lang.reflect.Field partField(String name) {
+        try {
+            java.lang.reflect.Field f = ModelPart.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
     /**
      * A part 1.21.1 baked from a layer definition (a humanoid model's head, which a 1.16 armor model empties and hangs its own boxes under): its cube list
      * and child map become mutable copies, so the 1.16 builder calls work on it as on a part built with {@code new} (texture size 64 x 32, 1.16's default).
@@ -70,16 +83,20 @@ public final class Parts1165 {
     @SuppressWarnings("unchecked")
     private static synchronized Data adoptBaked(ModelPart part) {
         Data d = PARTS.get(part);
-        if (d != null || part == null) return d;
-        List<ModelPart.Cube> cubes = part.cubes;
-        List<ModelPart.Cube> ownCubes = cubes instanceof ArrayList<?> || cubes instanceof it.unimi.dsi.fastutil.objects.ObjectArrayList<?>
-                ? cubes : new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(cubes);
-        Map<String, ModelPart> ownChildren = new LinkedHashMap<>(part.children);
-        part.cubes = ownCubes;
-        part.children = ownChildren;
-        d = new Data(ownCubes, ownChildren);
-        PARTS.put(part, d);
-        return d;
+        if (d != null || part == null || CUBES == null || CHILDREN == null) return d;
+        try {
+            Object cubes = CUBES.get(part);
+            List<ModelPart.Cube> ownCubes = cubes instanceof ArrayList<?> || cubes instanceof it.unimi.dsi.fastutil.objects.ObjectArrayList<?>
+                    ? (List<ModelPart.Cube>) cubes : new it.unimi.dsi.fastutil.objects.ObjectArrayList<>((List<ModelPart.Cube>) cubes);
+            Map<String, ModelPart> ownChildren = new LinkedHashMap<>((Map<String, ModelPart>) CHILDREN.get(part));
+            CUBES.set(part, ownCubes);
+            CHILDREN.set(part, ownChildren);
+            d = new Data(ownCubes, ownChildren);
+            PARTS.put(part, d);
+            return d;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     // ---- constructors

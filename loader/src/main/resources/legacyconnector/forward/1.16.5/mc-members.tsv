@@ -112,8 +112,3 @@ net/minecraft/util/valueproviders/UniformInt	getMinInclusive	()I	getMinValue	han
 net/minecraft/util/valueproviders/UniformInt	getMaxInclusive	()I	getMaxValue	hand
 # level, chunk and server round 4 (2026-12-17): 1.16 Properties.materialColor read by mods is the game's mapColor
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	materialColor	:Ljava/util/function/Function;	mapColor	hand
-# rendering round 5 (session mc1165-render, 2026-12-18): 1.16 QuadrupedModel.leg0-3 are 1.17's named legs (same order as createBodyMesh)
-net/minecraft/client/model/QuadrupedModel	leg0	:Lnet/minecraft/client/model/geom/ModelPart;	rightHindLeg	hand
-net/minecraft/client/model/QuadrupedModel	leg1	:Lnet/minecraft/client/model/geom/ModelPart;	leftHindLeg	hand
-net/minecraft/client/model/QuadrupedModel	leg2	:Lnet/minecraft/client/model/geom/ModelPart;	rightFrontLeg	hand
-net/minecraft/client/model/QuadrupedModel	leg3	:Lnet/minecraft/client/model/geom/ModelPart;	leftFrontLeg	hand
