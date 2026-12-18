@@ -118,4 +118,22 @@ Ranked by jars (`tools/compat/gap_survey_rank.py`):
    `FriendlyByteBuf.writeCollection/readList` (8/7), `PlayerEvent$BreakSpeed.getPos` (8), `ICondition$IContext.getTag` (8).
 Full ranking: `gap_survey_rank.py` over the detail file (H:, not committed).
 
-(Survey results continue below.)
+Cause of many of these: 78 of the unresolved symbols (287 jar x symbol) already have exact rows in stage A1 (`forward/1.16.5/mc-calls.tsv`,
+`mc-bridges.tsv`): API that lasted from 1.16 to 1.18 and changed in 1.19 or later, which only 1.16.5 jars pass. Those rows (helpers of
+`v1_16_5`, host types only) are now in stage B too, with the `Options` field rows: **165 link (50.8%)**, all 78 resolved. Next: the Forge 40
+client model API (item 3), `Level.<init>`, `GameEvent`, `IClientItemExtensions.getItemStackRenderer`, `FriendlyByteBuf.writeCollection/readList`.
+`ItemUsedOnBlockTrigger` got a stage B rename (not measured yet). Follow-up for the 1.19.2 lane: rows such as `getRandomItems(LootContext)` are
+1.19.2 API too and may be missing from stage C.
+
+## Regression suites run on this branch (2026-12-18, `tools/dev/verify.sh`, one server at a time)
+
+| suite | result | notes |
+|---|---|---|
+| mc1112 | NEW (no baseline) | 8 mods, 0 failed, 449 blocks, 1544 items, 962/962 placed, 8/8 entities (before the IRecipe registry members: 2 failed) |
+| botania1122 | FAIL vs baseline | 713 items / 19 entities / 235 blocks against 751 / 23 / 236 of 2026-11-24; two other worktrees without this branch measured the same 713 / 19 / 235 today: baseline drift, not this branch |
+| mc125 | same counts as baseline | content 7 items, 15 entities, 15 alive |
+| fam147bc | PASS | |
+| fam164ae | FAIL vs baseline | the jar root here holds `appeng-rv12-a-mc162.zip` (the 1.6.2 build), not the baseline's jar: postInit NPE on `blkQuartzGlass`; no 1.6.4 code changed |
+| mc172, smoke-small1122, mekanism1122, fam152bc | SKIP | jars missing in the jar roots used (AltimitmineMod; CoFH/CCL 1.12.2; Mekanism 1.12.2; BuildCraft 1.5.2) |
+
+No baseline was written (mc1112 has none yet: `tools/dev/verify.sh --update mc1112` on master with the suite's jars).
