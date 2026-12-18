@@ -63,6 +63,8 @@ final class ItemCallbacks1122 {
     final boolean dropped;
     final boolean enchantTable;
     final boolean bookEnchant;
+    final boolean highlightTip;
+    final boolean creatorModId;
     private int failures;
 
     ItemCallbacks1122(Item legacy) {
@@ -109,6 +111,31 @@ final class ItemCallbacks1122 {
         dropped = o("onDroppedByPlayer", S, P);
         enchantTable = o("canApplyAtEnchantingTable", S, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.class);
         bookEnchant = o("isBookEnchantable", S, S);
+        highlightTip = o("getHighlightTip", S, String.class);
+        creatorModId = o("getCreatorModId", S);
+    }
+
+    /** Forge's Item.getHighlightTip: the name shown above the hotbar when the stack is selected (the modern name, kept with its style, when unchanged). */
+    net.minecraft.network.chat.Component highlightTip(net.minecraft.world.item.ItemStack stack, net.minecraft.network.chat.Component shown) {
+        try {
+            String name = shown.getString();
+            String tip = legacy.getHighlightTip(Stacks1122.fromModern(stack), name);
+            return tip == null || tip.equals(name) ? shown : net.minecraft.network.chat.Component.literal(tip);
+        } catch (RuntimeException | LinkageError e) {
+            failure("getHighlightTip", e);
+            return shown;
+        }
+    }
+
+    /** Forge's Item.getCreatorModId: the mod named as the stack's maker (in tooltips and JEI); null keeps the registry namespace. */
+    String creatorModId(net.minecraft.world.item.ItemStack stack) {
+        try {
+            String id = legacy.getCreatorModId(Stacks1122.fromModern(stack));
+            return id == null || id.isEmpty() ? null : id;
+        } catch (RuntimeException | LinkageError e) {
+            failure("getCreatorModId", e);
+            return null;
+        }
     }
 
     /** Forge's Item.getItemBurnTime: the item's own furnace burn time, -1 for the usual rules (fuel data maps, fuel handlers). */
