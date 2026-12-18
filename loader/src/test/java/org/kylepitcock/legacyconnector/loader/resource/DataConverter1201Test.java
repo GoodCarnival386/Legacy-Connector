@@ -318,6 +318,62 @@ class DataConverter1201Test {
                     "predicates":{"minecraft:enchantments":[{"enchantments":"minecraft:silk_touch","levels":{"min":1}}]}}}]}]}]}""", r);
     }
 
+    /** 1.16 location predicates in loot: "biome", "feature", a block's "block" and a fluid's "tag" are 1.17+ holder sets (1.21.1 ignored the old keys). */
+    @Test
+    void sixteenLocationPredicateKeys() {
+        JsonElement r = one("data/m/loot_tables/gameplay/fishing/junk.json", """
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[
+                  {"condition":"minecraft:location_check","predicate":{"biome":"minecraft:deep_frozen_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"feature":"Village","block":{"block":"m:b","state":{"half":"upper"}},"fluid":{"tag":"minecraft:water"}}},
+                  {"condition":"minecraft:location_check","predicate":{"feature":"m:tower"}}]}]}]}""",
+                "data/m/loot_table/gameplay/fishing/junk.json");
+        same("""
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[
+                  {"condition":"minecraft:location_check","predicate":{"biomes":"minecraft:deep_frozen_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"block":{"state":{"half":"upper"},"blocks":"m:b"},"fluid":{"fluids":"#minecraft:water"},"structures":"#minecraft:village"}},
+                  {"condition":"minecraft:location_check","predicate":{"structures":"m:tower"}}]}]}]}""", r);
+    }
+
+    /** 1.16 entity predicates: "player", "fishing_hook" and "catType" are type_specific sub-predicates; a game mode is a list. */
+    @Test
+    void sixteenEntityPredicateKeys() {
+        JsonElement r = one("data/m/advancements/a.json", """
+                {"criteria":{"a":{"trigger":"minecraft:tick","conditions":{"player":{"player":{"gamemode":"survival","stats":[{"type":"minecraft:used","stat":"m:x","value":{"min":115}}]}}}},
+                  "b":{"trigger":"minecraft:fishing_rod_hooked","conditions":{"entity":{"fishing_hook":{"in_open_water":true}}}},
+                  "c":{"trigger":"minecraft:tame_animal","conditions":{"entity":{"catType":"minecraft:textures/entity/cat/black.png"}}}}}""",
+                "data/m/advancement/a.json");
+        JsonObject crit = r.getAsJsonObject().getAsJsonObject("criteria");
+        same("""
+                {"type_specific":{"gamemode":["survival"],"stats":[{"type":"minecraft:used","stat":"m:x","value":{"min":115}}],"type":"minecraft:player"}}""",
+                crit.getAsJsonObject("a").getAsJsonObject("conditions").get("player"));
+        same("""
+                {"type_specific":{"in_open_water":true,"type":"minecraft:fishing_hook"}}""", crit.getAsJsonObject("b").getAsJsonObject("conditions").get("entity"));
+        same("""
+                {"type_specific":{"type":"minecraft:cat","variant":"minecraft:black"}}""", crit.getAsJsonObject("c").getAsJsonObject("conditions").get("entity"));
+    }
+
+    /** 1.16 damage source flags ("is_projectile"...) are 1.19.4's damage type tags; "is_magic" is the witch's resistance tag, "bypasses_magic" the effects one. */
+    @Test
+    void sixteenDamageSourceFlags() {
+        JsonElement r = one("data/m/advancements/d.json", """
+                {"criteria":{"a":{"trigger":"minecraft:player_hurt_entity","conditions":{"damage":{"type":{"is_projectile":true,"is_magic":false,
+                  "direct_entity":{"type":"m:trident"}}}}}}}""", "data/m/advancement/d.json");
+        same("""
+                {"direct_entity":{"type":"m:trident"},"tags":[{"id":"minecraft:is_projectile","expected":true},{"id":"minecraft:witch_resistant_to","expected":false}]}""",
+                r.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("a").getAsJsonObject("conditions").getAsJsonObject("damage").get("type"));
+    }
+
+    /** An item predicate of a type a mod registered with Forge (its own fields): kept whole as the layer's sub-predicate, which asks the mod's factory. */
+    @Test
+    void customItemPredicateTypeIsKeptForItsFactory() {
+        JsonElement r = one("data/m/advancements/c.json", """
+                {"criteria":{"a":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"type":"m:tool","materials":["m:iron"],"item":"m:pick"}]}}}}""",
+                "data/m/advancement/c.json");
+        same("""
+                [{"predicates":{"legacyconnector:legacy_item_predicate":{"type":"m:tool","materials":["m:iron"],"item":"m:pick"}}}]""",
+                r.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("a").getAsJsonObject("conditions").get("items"));
+    }
+
     @Test
     void lootTableFunctionsAndConditions() {
         JsonElement r = one("data/m/loot_tables/blocks/b.json", """
