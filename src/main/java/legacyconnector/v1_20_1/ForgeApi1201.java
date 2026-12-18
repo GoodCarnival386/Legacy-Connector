@@ -1225,7 +1225,8 @@ public final class ForgeApi1201 {
             // the attach event is generic too, but its type is the object's own class: filtered by the object, as Forge's type hierarchy did
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
                 if (!filter.isInstance(attach.getObject())) return;
-            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
+            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter
+                    && !sameGenericType(generic.getGenericType(), filter.getName())) return;
             handler.accept((T) event);
         });
     }
@@ -1239,7 +1240,20 @@ public final class ForgeApi1201 {
         if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
         // the attach event's type is the object's own class, not the declared one: its handlers have their own guard (AttachGuards1201)
         if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?>) return false;
-        return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName));
+        return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName)) && !sameGenericType(generic.getGenericType(), typeName);
+    }
+
+    /**
+     * Entry classes of one registry that older sources name differently after translation: 1.16/1.17's {@code Structure}/{@code StructureFeature} is
+     * the layer's 1.17 stand-in, whose registry event the layer posts typed with the 1.18.2 stand-in it extends (one event for every source). A handler
+     * filtered on the older name gets that event, as it got its own registry's on Forge. Keyed by the handler's class name, the event's type as value.
+     */
+    private static final java.util.Map<String, String> SAME_REGISTRY = java.util.Map.of(
+            "org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171",
+            "org.kylepitcock.legacyconnector.v1_18_2.world.structure.StructureFeature1182");
+
+    private static boolean sameGenericType(java.lang.reflect.Type eventType, String handlerTypeName) {
+        return eventType instanceof Class<?> c && c.getName().equals(SAME_REGISTRY.get(handlerTypeName));
     }
 
     // ---- items --------------------------------------------------------------------------------------------------------------

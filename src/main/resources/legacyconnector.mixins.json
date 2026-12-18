@@ -312,6 +312,7 @@
     "LivingEntityTravelMixin",
     "PlayerClassTravelB173Mixin",
     "PlacedFeatureOreGateMixin",
+    "LegacyFeatureGuardMixin",
     "TargetingConditionsMixin",
     "ItemStackLegacyNbtMixin",
     "BlockLootSupplierMixin",

@@ -164,6 +164,62 @@ public final class BuiltinRegistries1192 {
         return new java.util.TreeSet<>(local(key).keySet());
     }
 
+    private static volatile net.minecraft.core.HolderLookup.Provider vanilla;
+    private static volatile boolean vanillaFailed;
+
+    /**
+     * Whether a world generation id exists while no world is loaded (Forge's {@code ForgeRegistries.BIOMES.containsKey} at registration time, where
+     * 1.16-1.19 mods check a biome before naming it): an entry a mod registered in code so far, or one of the game's own (its worldgen bootstrap).
+     * Null for a registry that is not one of 1.19.2's built-in world generation registries.
+     */
+    public static Boolean containsBeforeWorld(ResourceKey<? extends Registry<?>> key, ResourceLocation id) {
+        if (id == null || !KEYS.containsValue(key)) return null;
+        if (local(key).containsKey(id)) return true;
+        net.minecraft.core.HolderLookup.Provider v = vanilla;
+        if (v == null && !vanillaFailed) {
+            synchronized (BuiltinRegistries1192.class) {
+                if (vanilla == null && !vanillaFailed) {
+                    try {
+                        vanilla = net.minecraft.data.registries.VanillaRegistries.createLookup();
+                    } catch (RuntimeException | LinkageError e) {
+                        vanillaFailed = true;
+                        LOG.warn("The game's own world generation entries could not be built; a registry query before the world answers only mods' entries", e);
+                    }
+                }
+                v = vanilla;
+            }
+        }
+        if (v == null) return false;
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        var lookup = v.lookup((ResourceKey) key);
+        return lookup.isPresent() && ((net.minecraft.core.HolderLookup.RegistryLookup<?>) lookup.get()).get(ResourceKey.create((ResourceKey) key, id)).isPresent();
+    }
+
+    /**
+     * A world generation entry by id while no world is loaded (Forge's {@code ForgeRegistries.BIOMES.getValue} at registration time): one a mod registered
+     * in code so far, else the game's own. Null when there is none, or for a registry that is not one of 1.19.2's built-in world generation registries.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object getBeforeWorld(ResourceKey<? extends Registry<?>> key, ResourceLocation id) {
+        if (id == null || !KEYS.containsValue(key)) return null;
+        Object own = local(key).get(id);
+        if (own != null) return own;
+        if (!Boolean.TRUE.equals(containsBeforeWorld(key, id))) return null;
+        var lookup = vanilla.lookup((ResourceKey) key);
+        return lookup.isPresent() ? ((net.minecraft.core.HolderLookup.RegistryLookup<?>) lookup.get()).get(ResourceKey.create((ResourceKey) key, id))
+                .map(h -> ((Holder<?>) h).value()).orElse(null) : null;
+    }
+
+    /**
+     * A world generation entry's number while no world is loaded (Forge's {@code getID} at registration time; 1.16 layers keyed biomes by it): its
+     * place in the mod entries registered so far, -1 for any other (the game's numbers come with the world).
+     */
+    @SuppressWarnings("unchecked")
+    public static int idBeforeWorld(ResourceKey<? extends Registry<?>> key, Object value) {
+        if (value == null || !KEYS.containsValue(key)) return -1;
+        return ((MappedRegistry<Object>) (MappedRegistry<?>) local(key)).getId(value);
+    }
+
     public static Map<ResourceKey<? extends Registry<?>>, Registry<?>> standIns() {
         Map<ResourceKey<? extends Registry<?>>, Registry<?>> all = new java.util.LinkedHashMap<>();
         for (ResourceKey<? extends Registry<?>> key : KEYS.values()) all.put(key, standIn(key));
