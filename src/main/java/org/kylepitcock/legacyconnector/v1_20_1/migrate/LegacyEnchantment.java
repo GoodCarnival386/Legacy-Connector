@@ -148,7 +148,18 @@ public class LegacyEnchantment {
 
     /** A stand-in for an enchantment that is known by id only (no registry yet): equal to every other stand-in and wrapper of the id. */
     public static LegacyEnchantment ofId(ResourceLocation id) {
-        return new ById(id);
+        return BY_ID.computeIfAbsent(id, ById::new);
+    }
+
+    /**
+     * One stand-in per id: a mod that writes {@code Enchantments.X.rarity} or {@code slots} while it loads writes to this object, and the generated data
+     * reads it back ({@link VanillaEnchantmentSetup}).
+     */
+    private static final java.util.Map<ResourceLocation, ById> BY_ID = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The stand-ins handed out so far (the generated data pack reads their written rarity and slots). */
+    static Iterable<LegacyEnchantment> standIns() {
+        return new java.util.ArrayList<>(BY_ID.values());
     }
 
     /**
@@ -165,6 +176,12 @@ public class LegacyEnchantment {
             super(Rarity.COMMON, categoryOf(id), new EquipmentSlot[0]);
             this.id = id;
             this.key = ResourceKey.create(Registries.ENCHANTMENT, id);
+            // a vanilla id starts with vanilla's rarity and slots, so a mod's read sees them and only a real write changes the generated data
+            Holder.Reference<Enchantment> v = VanillaEnchantmentSetup.vanilla(id);
+            if (v != null) {
+                this.rarity = LegacyEnchantmentViews.rarityOf(v.value().definition().weight());
+                this.slots = VanillaEnchantmentSetup.slotsOf(v.value().definition()).toArray(new EquipmentSlot[0]);
+            }
         }
 
         /** The entry of the running game's registry, or null (no world yet, or none of this id). */

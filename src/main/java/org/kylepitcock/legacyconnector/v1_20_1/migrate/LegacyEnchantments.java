@@ -123,6 +123,11 @@ public final class LegacyEnchantments {
         } catch (RuntimeException | LinkageError ex) {
             LOG.warn("legacy changes to vanilla enchantment tags could not be read: {}", ex.toString());
         }
+        try {
+            VanillaEnchantmentSetup.contribute(out, LegacyEnchantment.standIns());
+        } catch (RuntimeException | LinkageError ex) {
+            LOG.warn("rarity and slots written to vanilla enchantments could not be carried: {}", ex.toString());
+        }
         if (REGISTRY.size() == 0) {
             for (String name : List.of("in_enchanting_table", "tradeable", "treasure", "non_treasure", "curse", "on_random_loot")) tag(out, name, new JsonArray(), viewAdds, viewRemoves);
             return;

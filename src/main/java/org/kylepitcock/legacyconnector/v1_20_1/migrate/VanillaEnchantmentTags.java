@@ -55,7 +55,11 @@ final class VanillaEnchantmentTags {
 
     /** Every copy of the tag file (the game's and the mods' data, which a world merges), the game's first. */
     private static java.util.List<JsonObject> read(String tag) {
-        String path = "data/minecraft/tags/enchantment/" + tag + ".json";
+        return readAll("data/minecraft/tags/enchantment/" + tag + ".json");
+    }
+
+    /** Every copy of a data file on the game's and the mods' class path, the game's first. */
+    static java.util.List<JsonObject> readAll(String path) {
         java.util.List<JsonObject> out = new java.util.ArrayList<>();
         Set<String> urls = new HashSet<>();
         try {
