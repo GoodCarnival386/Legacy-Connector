@@ -64,7 +64,11 @@ Added by this audit (22 call rewrite rows and their helpers in `ForgeApiTailClie
    `loadContents`, and the stitched sprite of those contents from `makeSprite`. Forge's 5-argument `SpriteContents` constructor (a loader's own
    contents class calls it) takes the animation as resource metadata. Approximation: `makeSprite` is asked of the loader that made the contents (Forge
    asked the loader in the contents' metadata, the same one when the mod passes it on). A loader nobody registered leaves a plain sprite (Forge failed
-   the texture). Forge 1.19.2's older loader shape (`load(TextureAtlas, ResourceManager, Info, ...)`, XyCraft 0.5) is not bridged.
+   the texture). Forge 1.19.2's older loader shape (`load(TextureAtlas, ResourceManager, Info, ...)`, XyCraft 0.5) built the sprite itself: a mod
+   sprite class with 1.19.2's constructor extends the layer's `LegacyAtlasSprite1192` (loader `OldSprite1192Pass`; `Info` is `LegacySpriteInfo1192`),
+   the loader runs while sprites load (no atlas yet: it gets none, the frame size as atlas size, 0, 0 as place), and the sprite's `upload` writes the
+   contents' images at each upload, the first frame and every frame change of an animation (`SpriteContentsUpload1192Mixin`), as 1.19.2 called it;
+   XyCraft's procedural clouds evolve that way.
 3. **Constructors.** Mods that post these events themselves (rare: `RenderGuiEvent`, `RenderLevelStageEvent`, `ScreenEvent.MouseScrolled`, `InputEvent.MouseScrollingEvent`,
    `ViewportEvent.ComputeCameraAngles`, `ModelEvent.ModifyBakingResult`, `CustomizeGuiOverlayEvent`, `RenderHighlightEvent`) construct them with 1.20.1 argument lists; 1.21.1 takes a `DeltaTracker` instead
    of a float, two scroll axes, ... Proposal: `<init>` rewrite rows to static factories, only when a mod needs one.
