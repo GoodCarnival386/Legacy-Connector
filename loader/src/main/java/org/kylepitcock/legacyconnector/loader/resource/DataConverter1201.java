@@ -928,6 +928,14 @@ public final class DataConverter1201 {
         c.hit("unknown_blocks");
     }
 
+    /**
+     * Vanilla parent models a 1.13 to 1.19.2 model may name that 1.19.3 split: the door templates became per-hinge ones (the old {@code door_bottom}
+     * is {@code door_bottom_left}'s geometry, {@code _rh} the right hinge), with the same {@code bottom}/{@code top} texture slots; the mod's
+     * blockstate keeps choosing the hinge and rotation as before.
+     */
+    private static final Map<String, String> VANILLA_PARENTS = Map.of("block/door_bottom", "block/door_bottom_left", "block/door_bottom_rh",
+            "block/door_bottom_right", "block/door_top", "block/door_top_left", "block/door_top_rh", "block/door_top_right");
+
     /** Vanilla textures a model may name that 1.20.3 to 1.21.1 renamed (1.21.1 has no texture under the old name); keys are paths without namespace. */
     private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass");
 
@@ -1035,6 +1043,9 @@ public final class DataConverter1201 {
                     } else if (k.equals("parent") && model && s.startsWith("forge:")) {
                         r = "neoforge:" + s.substring(6);
                         c.hit("model_loader");
+                    } else if (k.equals("parent") && model && VANILLA_PARENTS.containsKey(s.startsWith("minecraft:") ? s.substring(10) : s)) {
+                        r = "minecraft:" + VANILLA_PARENTS.get(s.startsWith("minecraft:") ? s.substring(10) : s);
+                        c.hit("vanilla_parent");
                     } else if (k.equals("tag") && (s.startsWith("forge:") || s.startsWith("#forge:"))) {
                         r = mapTag(s);
                         c.hit("forge_tags");

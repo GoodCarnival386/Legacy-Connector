@@ -127,3 +127,5 @@ net/minecraft/world/level/newbiome/layer/Layers$Category	org/kylepitcock/legacyc
 net/minecraft/client/model/HumanoidHeadModel	org/kylepitcock/legacyconnector/v1_16_5/client/HumanoidHeadModel1165	hand
 net/minecraft/client/model/ColorableListModel	org/kylepitcock/legacyconnector/v1_16_5/client/ColorableListModel1165	hand
 net/minecraft/client/renderer/entity/layers/StrayClothingLayer	org/kylepitcock/legacyconnector/v1_16_5/client/StrayClothingLayer1165	hand
+# rendering round 7 (session mc1165-render, 2026-12-18): 1.17 replaced a weighted model's entry class with the generic weighted wrapper (its model is data())
+net/minecraft/client/resources/model/WeightedBakedModel$WeightedModel	net/minecraft/util/random/WeightedEntry$Wrapper	hand
