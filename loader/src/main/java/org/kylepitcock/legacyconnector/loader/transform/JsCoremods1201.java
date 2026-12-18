@@ -54,6 +54,8 @@ final class JsCoremods1201 {
               var lcArrayList = Java.type('java.util.ArrayList');
               var lcType = Java.type('org.objectweb.asm.Type');
               var lcIdentity = Java.type('java.util.IdentityHashMap');
+              var lcInsn = Java.type('org.objectweb.asm.tree.InsnNode');
+              var lcCall = Java.type('org.objectweb.asm.tree.MethodInsnNode');
               function lcLog(text) {
                 try { Java.type('net.neoforged.coremod.api.ASMAPI').log('WARN', text); } catch (e) { print(text); }
               }
@@ -125,6 +127,32 @@ final class JsCoremods1201 {
                   if (before.containsKey(n) || !lcIsCall(n.getOpcode())) continue;
                   if (String(n.desc).indexOf('Lorg/kylepitcock/legacyconnector/') >= 0 && lcRedirectable(n)) n.desc = lcVanillaDesc(n.desc);
                 }
+              }
+              // EntityModel.renderToBuffer took the colour as four floats in 1.20.1 and takes one packed ARGB int in 1.21.1; the converter points a
+              // patch's anchor at the 1.21.1 call. A static hook the patch put right before the call took the alpha float and answered a new one
+              // (fading an entity): it gets the packed colour's alpha and puts its answer back. Any other code the patch put there was written for
+              // the floats and cannot run on the int: the patch is undone (returns the reason).
+              var lcPackedRender = '(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V';
+              var lcPackedColor = 'org/kylepitcock/legacyconnector/v1_20_1/migrate/PackedColor1201';
+              function lcPackedAlpha(m, before, fix) {
+                var insns = m.instructions.toArray();
+                for (var i = 0; i < insns.length; i++) {
+                  var c = insns[i];
+                  if (!before.containsKey(c) || !lcIsCall(c.getOpcode()) || String(c.name) !== 'renderToBuffer' || String(c.desc) !== lcPackedRender) continue;
+                  var j = lcReal(insns, i - 1, -1);
+                  if (j < 0 || before.containsKey(insns[j])) continue;
+                  var h = insns[j];
+                  if (h.getOpcode() !== 184 || !(String(h.desc).indexOf('(F') === 0 && String(h.desc).slice(-2) === ')F')) {
+                    return 'it changes the colour floats renderToBuffer took in 1.20.1; 1.21.1 passes one packed int';
+                  }
+                  if (!fix) continue;
+                  var s = j;
+                  while (s - 1 >= 0 && !before.containsKey(insns[s - 1])) s--;
+                  m.instructions.insertBefore(insns[s], new lcInsn(89)); // DUP: the colour stays below for the repack
+                  m.instructions.insertBefore(insns[s], new lcCall(184, lcPackedColor, 'alpha', '(I)F', false));
+                  m.instructions.insert(h, new lcCall(184, lcPackedColor, 'withAlpha', '(IF)I', false));
+                }
+                return null;
               }
               function lcMark(methods) {
                 var before = new lcIdentity();
@@ -210,6 +238,7 @@ final class JsCoremods1201 {
                   try {
                     var why = lcMismatch(copy, before);
                     if (why === null) { var call = lcLayerCall(copy, before); if (call !== null) why = 'it adds a call to ' + call + ', a type vanilla code does not hold'; }
+                    if (why === null) why = lcPackedAlpha(copy, before, false);
                     if (why !== null) {
                       lcLog('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + target['class'] + '.' + method.name
                           + ': it was written for older vanilla bytecode (' + why + ')');
@@ -224,6 +253,7 @@ final class JsCoremods1201 {
                   for (var i = 0; i < real.length; i++) realBefore.put(real[i], true);
                   var out = transformer(method);
                   lcRedirect(out ? out : method, realBefore);
+                  lcPackedAlpha(out ? out : method, realBefore, true);
                   return out;
                 };
               }
@@ -326,8 +356,33 @@ final class JsCoremods1201 {
             m.appendTail(out);
             s = out.toString();
         }
+        s = packedColour(s);
         s = MAP_CALL.matcher(s).replaceAll(Matcher.quoteReplacement("(function (n) { return n; })("));
         return typeGuarded(s);
+    }
+
+    /** {@code EntityModel.renderToBuffer} of 1.20.1 (four colour floats) and of 1.21.1 (one packed ARGB int). */
+    static final String RENDER_FLOATS = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V";
+    static final String RENDER_PACKED = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V";
+
+    /**
+     * A patch that finds the {@code renderToBuffer} call by its 1.20.1 descriptor looks for the 1.21.1 one: the guard ({@link #GUARD},
+     * {@code lcPackedAlpha}) fits an alpha hook placed before it to the packed colour and undoes any other code placed there. A target's own
+     * {@code methodDesc} is left: a model's renderToBuffer patched as a target has other parameters now, which the patch's slot numbers do not know.
+     */
+    static String packedColour(String s) {
+        if (!s.contains(RENDER_FLOATS)) return s;
+        java.util.List<int[]> targets = new java.util.ArrayList<>();
+        for (Matcher t = TARGET_DESC.matcher(s); t.find();) targets.add(new int[] {t.start(1), t.end(1)});
+        StringBuilder out = new StringBuilder();
+        int from = 0;
+        for (int at = s.indexOf(RENDER_FLOATS); at >= 0; at = s.indexOf(RENDER_FLOATS, at + 1)) {
+            int here = at;
+            if (targets.stream().anyMatch(r -> here >= r[0] && here < r[1])) continue;
+            out.append(s, from, at).append(RENDER_PACKED);
+            from = at + RENDER_FLOATS.length();
+        }
+        return out.append(s.substring(from)).toString();
     }
 
     private static final Pattern GAME_DESC = Pattern.compile("L((?:net/minecraft|com/mojang)/[A-Za-z0-9_$/]+);");
