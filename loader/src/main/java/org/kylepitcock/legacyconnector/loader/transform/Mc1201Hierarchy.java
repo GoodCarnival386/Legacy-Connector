@@ -185,7 +185,8 @@ public final class Mc1201Hierarchy {
 
     /** Resolve a protected Entity data field without intercepting a hiding field declared by a mod. */
     boolean inheritsEntityData(String owner, String name, String desc) {
-        while (owner != null) {
+        // bounded like the other walks (see declaredByModOrPeer)
+        for (int guard = 0; guard < 64 && owner != null; guard++) {
             if (owner.equals("net/minecraft/world/entity/Entity")) return true;
             ClassNode local = mod.get(owner);
             if (local != null) {
@@ -207,7 +208,8 @@ public final class Mc1201Hierarchy {
 
     /** True when a class of the mod (or a peer jar) on the way up from {@code owner} declares the field itself: it is not Minecraft's. */
     boolean declaredByModOrPeer(String owner, String name, String desc) {
-        while (owner != null) {
+        // bounded like the other walks: a peer whose super class is itself (a class renamed onto a JDK class) spun this loop forever (gap1182 over ATM 7 hung)
+        for (int guard = 0; guard < 64 && owner != null; guard++) {
             ClassNode local = mod.get(owner);
             if (local != null) {
                 if (local.fields.stream().anyMatch(field -> field.name.equals(name) && field.desc.equals(desc))) return true;
