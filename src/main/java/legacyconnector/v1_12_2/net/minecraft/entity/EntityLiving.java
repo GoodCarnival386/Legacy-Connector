@@ -547,6 +547,23 @@ public abstract class EntityLiving extends EntityLivingBase {
     public double interpTargetZ;
     public double interpTargetYaw;
     public double interpTargetPitch;
+
+    /** 1.12's EntityLivingBase: the server's position and rotation become the interpolation targets, reached over {@code increments} ticks. */
+    @Override
+    public void setPositionAndRotationDirect(double x, double y, double z, float yaw, float pitch, int increments, boolean teleport) {
+        mcc$interpolateTo(x, y, z, yaw, pitch, increments);
+        super.setPositionAndRotationDirect(x, y, z, yaw, pitch, increments, teleport);
+    }
+
+    /** Sets the interpolation targets mods read in their own movement code (the modern entity interpolates itself). */
+    public final void mcc$interpolateTo(double x, double y, double z, float yaw, float pitch, int increments) {
+        interpTargetX = x;
+        interpTargetY = y;
+        interpTargetZ = z;
+        interpTargetYaw = yaw;
+        interpTargetPitch = pitch;
+        newPosRotationIncrements = increments;
+    }
     public float randomYawVelocity;
     public float movedDistance;
     public float prevMovedDistance;
