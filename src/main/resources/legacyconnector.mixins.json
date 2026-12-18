@@ -6,6 +6,7 @@
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "DimensionStorageFolderMixin",
+    "PlayerJumpTriggerAccess",
     "TagLoaderLegacyBuilderMixin",
     "TagLoaderForgeTagsMixin",
     "MappedRegistryUnregisteredReportMixin",

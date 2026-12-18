@@ -74,6 +74,18 @@ public abstract class EntityPlayer extends EntityLivingBase {
     private legacyconnector.v1_12_2.net.minecraft.util.FoodStats mcc$food;
     private legacyconnector.v1_12_2.net.minecraft.util.CooldownTracker mcc$cooldowns;
 
+    /** Phantom: 1.12's double-tap-jump window for toggling flight, the modern player's {@code jumpTriggerTime}. */
+    @Deprecated
+    private int flyToggleTimer;
+
+    public static int mcc$get$flyToggleTimer(EntityPlayer player) {
+        return player.mcc$entity instanceof org.kylepitcock.legacyconnector.mixin.PlayerJumpTriggerAccess p ? p.legacyconnector$jumpTriggerTime() : 0;
+    }
+
+    public static void mcc$set$flyToggleTimer(EntityPlayer player, int ticks) {
+        if (player.mcc$entity instanceof org.kylepitcock.legacyconnector.mixin.PlayerJumpTriggerAccess p) p.legacyconnector$setJumpTriggerTime(ticks);
+    }
+
     public EntityPlayer(World world, GameProfile profile) {
         super(world);
         mcc$standIn(world, profile);
