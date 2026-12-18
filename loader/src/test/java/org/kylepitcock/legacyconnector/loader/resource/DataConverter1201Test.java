@@ -123,6 +123,22 @@ class DataConverter1201Test {
                  "result":{"id":"m:thing","count":2},"neoforge:conditions":[{"type":"neoforge:mod_loaded","modid":"x"}]}""", r);
     }
 
+    /**
+     * A recipe a mod's own pack serves that is already in 1.21.1's shape (the layer's vanilla recipe builders write their results that way at run time)
+     * passes through unchanged.
+     */
+    @Test
+    void aRecipeAlreadyInTheNewShapeIsLeftAlone() {
+        String shaped = """
+                {"type":"minecraft:crafting_shaped","category":"building","key":{"#":{"item":"minecraft:oak_planks"}},"pattern":["#  ","## ","###"],
+                 "result":{"count":4,"id":"minecraft:oak_stairs"},"show_notification":true}""";
+        same(shaped, one("data/m/recipes/stairs.json", shaped, "data/m/recipe/stairs.json"));
+        String blasting = """
+                {"type":"minecraft:blasting","category":"misc","cookingtime":100,"experience":0.15,"ingredient":{"item":"minecraft:oak_log"},
+                 "result":{"count":1,"id":"minecraft:charcoal"}}""";
+        same(blasting, one("data/m/recipes/charcoal.json", blasting, "data/m/recipe/charcoal.json"));
+    }
+
     @Test
     void smeltingAndStonecuttingResults() {
         same("{\"type\":\"minecraft:smelting\",\"ingredient\":{\"item\":\"a:b\"},\"result\":{\"id\":\"c:d\"}}",

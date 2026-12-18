@@ -68,7 +68,7 @@ class Datagen1201Test implements Opcodes {
 
     /**
      * A run-time method that fills a generated resource pack with vanilla's JSON model builders (GTCEu's renderer {@code reinitModels}: a
-     * {@code DelegatedModel} per item, {@code BlockModelGenerators.createSimpleBlock} per block) keeps its body; a recipe builder still empties a method.
+     * {@code DelegatedModel} per item, {@code BlockModelGenerators.createSimpleBlock} per block) keeps its body; a recipe provider still empties a method.
      */
     @Test
     void aMethodBuildingModelJsonAtRunTimeIsKept() {
@@ -82,12 +82,12 @@ class Datagen1201Test implements Opcodes {
         reinit.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/pack/DynamicPack", "addItemModel", "()V", false));
         reinit.instructions.add(new InsnNode(RETURN));
         renderer.methods.add(reinit);
-        MethodNode recipes = method(renderer, ACC_PUBLIC | ACC_STATIC, "recipes", "()V", "net/minecraft/data/recipes/ShapedRecipeBuilder", "shaped");
+        MethodNode recipes = method(renderer, ACC_PUBLIC | ACC_STATIC, "recipes", "()V", "net/minecraft/data/recipes/RecipeProvider", "has");
 
         Datagen1201.apply(List.of(renderer));
 
         assertEquals(6, reinit.instructions.size(), "kept");
-        assertEquals(1, recipes.instructions.size(), "a recipe builder is still data generation");
+        assertEquals(1, recipes.instructions.size(), "a recipe provider is still data generation");
         assertTrue(Datagen1201.runtimeJsonBuilder("net/minecraft/data/models/blockstates/Variant"));
         assertTrue(!Datagen1201.runtimeJsonBuilder("net/minecraft/data/models/BlockModelGenerators"));
     }
@@ -99,7 +99,7 @@ class Datagen1201Test implements Opcodes {
         provider.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC, "TAG", "Ljava/lang/String;", null, null));
         method(provider, ACC_PUBLIC, "<init>", "(Lnet/minecraft/data/PackOutput;)V", "net/minecraft/data/recipes/RecipeProvider", "<init>");
         method(provider, ACC_PUBLIC, "<init>", "()V", "net/minecraft/data/recipes/RecipeProvider", "<init>");
-        method(provider, ACC_PUBLIC, "buildRecipes", "(Ljava/util/function/Consumer;)V", "net/minecraft/data/recipes/ShapedRecipeBuilder", "shaped");
+        method(provider, ACC_PUBLIC, "buildRecipes", "(Ljava/util/function/Consumer;)V", "net/minecraft/data/recipes/RecipeProvider", "has");
         method(provider, ACC_PUBLIC | ACC_STATIC, "<clinit>", "()V", null, null);
 
         Datagen1201.Stats stats = Datagen1201.apply(List.of(provider));
@@ -228,7 +228,7 @@ class Datagen1201Test implements Opcodes {
     void gatherDataHandlerAndDatagenOnlyHelpersReturnImmediately() {
         ClassNode mod = cls("m/Mod", "java/lang/Object");
         MethodNode gather = method(mod, ACC_PUBLIC | ACC_STATIC, "gather", "(Lnet/neoforged/neoforge/data/event/GatherDataEvent;)V", "m/Foo", "bar");
-        MethodNode helper = method(mod, ACC_PUBLIC | ACC_STATIC, "helper", "()V", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode helper = method(mod, ACC_PUBLIC | ACC_STATIC, "helper", "()V", "net/minecraft/data/recipes/RecipeProvider", "has");
         MethodNode normal = method(mod, ACC_PUBLIC | ACC_STATIC, "normal", "()V", "m/Foo", "bar");
 
         Datagen1201.Stats stats = Datagen1201.apply(List.of(mod));
@@ -249,10 +249,10 @@ class Datagen1201Test implements Opcodes {
     void anEmptiedBuilderStepReturnsItsBuilder() {
         ClassNode base = cls("m/AbstractBuilder", "java/lang/Object");
         ClassNode builder = cls("m/FluidBuilder", "m/AbstractBuilder");
-        MethodNode own = method(builder, ACC_PUBLIC, "defaultLang", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
-        MethodNode inherited = method(builder, ACC_PUBLIC, "lang", "()Lm/AbstractBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
-        MethodNode other = method(builder, ACC_PUBLIC, "name", "()Ljava/lang/String;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
-        MethodNode factory = method(builder, ACC_PUBLIC | ACC_STATIC, "make", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode own = method(builder, ACC_PUBLIC, "defaultLang", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/RecipeProvider", "has");
+        MethodNode inherited = method(builder, ACC_PUBLIC, "lang", "()Lm/AbstractBuilder;", "net/minecraft/data/recipes/RecipeProvider", "has");
+        MethodNode other = method(builder, ACC_PUBLIC, "name", "()Ljava/lang/String;", "net/minecraft/data/recipes/RecipeProvider", "has");
+        MethodNode factory = method(builder, ACC_PUBLIC | ACC_STATIC, "make", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/RecipeProvider", "has");
 
         Datagen1201.apply(List.of(base, builder));
 
@@ -268,10 +268,10 @@ class Datagen1201Test implements Opcodes {
         base.interfaces.add("m/Builder");
         ClassNode fluid = cls("m/FluidBuilder", "m/AbstractBuilder");
         // lang(...) records a lang provider callback: datagen only, but the chain continues on its result
-        MethodNode lang = method(base, ACC_PUBLIC, "lang", "(Ljava/lang/String;)Lm/AbstractBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
-        MethodNode setData = method(fluid, ACC_PUBLIC, "setData", "(Ljava/lang/String;)Lm/Builder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
-        MethodNode other = method(fluid, ACC_PUBLIC, "provider", "()Ljava/lang/String;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
-        MethodNode stat = method(fluid, ACC_PUBLIC | ACC_STATIC, "make", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode lang = method(base, ACC_PUBLIC, "lang", "(Ljava/lang/String;)Lm/AbstractBuilder;", "net/minecraft/data/recipes/RecipeProvider", "has");
+        MethodNode setData = method(fluid, ACC_PUBLIC, "setData", "(Ljava/lang/String;)Lm/Builder;", "net/minecraft/data/recipes/RecipeProvider", "has");
+        MethodNode other = method(fluid, ACC_PUBLIC, "provider", "()Ljava/lang/String;", "net/minecraft/data/recipes/RecipeProvider", "has");
+        MethodNode stat = method(fluid, ACC_PUBLIC | ACC_STATIC, "make", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/RecipeProvider", "has");
 
         Datagen1201.apply(List.of(base, fluid));
 
@@ -297,20 +297,97 @@ class Datagen1201Test implements Opcodes {
         assertTrue(factory.instructions.contains(query));
     }
 
+    /**
+     * Vanilla's recipe builders are run-time API (a dynamic pack building a recipe per wood type keeps that code), but a static helper of a recipe provider
+     * that builds recipes is data generation: it calls the provider's own helpers, which the shell no longer has.
+     */
     @Test
-    void helpersUsingLootDataIdAreEmptiedWithDatagenOnlyMethods() {
-        ClassNode mod = cls("m/PalladiumLootDataHelper", "java/lang/Object");
+    void recipeBuildersAreDatagenOnlyInsideAProvider() {
+        ClassNode provider = cls("m/gen/Recipes", "net/minecraft/data/recipes/RecipeProvider");
+        MethodNode planks = method(provider, ACC_PROTECTED | ACC_STATIC, "planksFromLogs", "(Ljava/util/function/Consumer;)V",
+                "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        ClassNode dynamic = cls("m/pack/WoodRecipes", "java/lang/Object");
+        MethodNode similar = method(dynamic, ACC_PUBLIC | ACC_STATIC, "createSimilar", "(Ljava/util/function/Consumer;)V",
+                "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+
+        Datagen1201.apply(List.of(provider, dynamic));
+
+        assertEquals(RETURN, planks.instructions.getFirst().getOpcode());
+        assertEquals(1, planks.instructions.size());
+        assertEquals(2, similar.instructions.size(), "kept");
+    }
+
+    /** A static accessor or lambda of a provider shell that calls one of the shell's instance methods (gone with the shell) is emptied too. */
+    @Test
+    void aShellsStaticAccessorToItsRemovedMethodsIsEmptied() {
+        ClassNode provider = cls("m/gen/Recipes", "net/minecraft/data/recipes/RecipeProvider");
+        method(provider, ACC_PRIVATE, "smithing", "()V", "m/Foo", "bar");
+        MethodNode access = new MethodNode(ACC_STATIC | ACC_SYNTHETIC, "access$000", "(Lm/gen/Recipes;)V", null, null);
+        access.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        access.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "m/gen/Recipes", "smithing", "()V", false));
+        access.instructions.add(new InsnNode(RETURN));
+        provider.methods.add(access);
+        MethodNode constant = method(provider, ACC_PUBLIC | ACC_STATIC, "tag", "()V", "m/Foo", "bar");
+
+        Datagen1201.apply(List.of(provider));
+
+        assertEquals(1, access.instructions.size());
+        assertEquals(2, constant.instructions.size(), "a static helper that calls nothing of the shell is kept");
+    }
+
+    /**
+     * A vanilla recipe result (the layer's stand-in) is held and returned at run time (a dynamic pack), but a class extending one, or code making one with
+     * 1.20.1's constructor, is data generation.
+     */
+    @Test
+    void makingOrExtendingAVanillaRecipeResultIsDatagen() {
+        String result = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult";
+        ClassNode own = cls("m/recipes/ClearRecipeBuilder$Result", result);
+        ClassNode wrapper = cls("m/recipes/Wrapper", "java/lang/Object");
+        MethodNode make = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", "()Ljava/lang/Object;", null, null);
+        make.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, result));
+        make.instructions.add(new InsnNode(ARETURN));
+        wrapper.methods.add(make);
+        MethodNode hold = new MethodNode(ACC_PUBLIC | ACC_STATIC, "hold", "(Ljava/lang/Object;)Ljava/lang/Object;", null, null);
+        hold.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        hold.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, result));
+        hold.instructions.add(new InsnNode(ARETURN));
+        wrapper.methods.add(hold);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(own, wrapper));
+
+        assertTrue(stats.shells.contains("m/recipes/ClearRecipeBuilder$Result"));
+        assertEquals(2, make.instructions.size(), "emptied: null returned");
+        assertEquals(ACONST_NULL, make.instructions.getFirst().getOpcode());
+        assertEquals(3, hold.instructions.size(), "kept");
+    }
+
+    /** A loot viewer reads which MISC entities still have a loot table from {@code EntityLootSubProvider.SPECIAL_LOOT_TABLE_TYPES}: kept. */
+    @Test
+    void readingTheSpecialLootEntityTypesIsKept() {
+        ClassNode mod = cls("m/MobTables", "java/lang/Object");
+        MethodNode check = new MethodNode(ACC_PRIVATE | ACC_STATIC, "isNonLiving", "(Lnet/minecraft/world/entity/EntityType;)Z", null, null);
+        check.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "net/minecraft/data/loot/EntityLootSubProvider", "SPECIAL_LOOT_TABLE_TYPES", "Ljava/util/Set;"));
+        check.instructions.add(new InsnNode(POP));
+        check.instructions.add(new InsnNode(ICONST_0));
+        check.instructions.add(new InsnNode(IRETURN));
+        mod.methods.add(check);
+
+        assertEquals(0, Datagen1201.apply(List.of(mod)).methods);
+        assertEquals(4, check.instructions.size());
+    }
+
+    /** 1.20.1's loot data key {@code LootDataId} is run-time API (the layer's stand-in): a helper using it is kept. */
+    @Test
+    void helpersUsingLootDataIdAreKept() {
+        ClassNode mod = cls("m/LootDataHelper", "java/lang/Object");
         MethodNode helper = method(mod, ACC_PUBLIC | ACC_STATIC, "validateLoot",
                 "(Ljava/lang/Object;)V", "net/minecraft/world/level/storage/loot/LootDataId", "toString");
-        MethodNode normal = method(mod, ACC_PUBLIC | ACC_STATIC, "normal", "()V", "m/Foo", "bar");
 
         Datagen1201.Stats stats = Datagen1201.apply(List.of(mod));
 
-        assertEquals(0, stats.classes);
-        assertEquals(1, stats.methods);
-        assertEquals(1, helper.instructions.size());
-        assertEquals(RETURN, helper.instructions.getFirst().getOpcode());
-        assertEquals(2, normal.instructions.size());
+        assertEquals(0, stats.methods);
+        assertEquals(2, helper.instructions.size());
     }
 
     @Test
