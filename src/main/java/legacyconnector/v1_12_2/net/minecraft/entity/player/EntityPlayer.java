@@ -205,8 +205,14 @@ public abstract class EntityPlayer extends EntityLivingBase {
         if (p.mcc$entity instanceof Player m) m.experienceProgress = v;
     }
 
+    /**
+     * 1.12.2's eyeHeight is the stored standing eye height that getEyeHeight() starts from (then lowers for sneaking and sleeping), not getEyeHeight()
+     * itself: player classes that override getEyeHeight read this field, so asking getEyeHeight() here would call them back without end.
+     */
     public static float mcc$get$eyeHeight(EntityPlayer p) {
-        return p.getEyeHeight();
+        if (p.mcc$entity == null) return p.getDefaultEyeHeight();
+        float stored = org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyEntitySize1122.storedEyeHeight(p.mcc$entity);
+        return Float.isNaN(stored) ? p.mcc$entity.getEyeHeight(net.minecraft.world.entity.Pose.STANDING) : stored;
     }
 
     public static void mcc$set$eyeHeight(EntityPlayer p, float v) {
