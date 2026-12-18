@@ -214,6 +214,10 @@ public final class LegacyConfig {
             # unit (own mod id, relocated packages) instead of being skipped. experimental.forge1201.sideBySideLibraries is an alias.
             # Per-library overrides: experimental.sideBySideLibraries.include / .exclude = comma separated mod ids (read by the loader at startup).
             experimental.sideBySideLibraries = true
+            # A 1.12.2 mod whose mod id a native 1.21.1 mod of the pack also holds (the same mod, ported) is not run and serves its 1.12.2 add-ons
+            # as the native mod's API library from where it is, answered with the native mod's content (native bridging; Twilight Forest has an
+            # adapter). false runs both copies and only reports the clash. The jar is not moved (read by the loader at startup).
+            experimental.nativeApiLibraries = true
 
             # Pack maker switches, read by the loader at startup.
             # Legacy mods to leave out entirely (their legacy ids, comma separated; the whole jar is skipped when all its mods are listed).

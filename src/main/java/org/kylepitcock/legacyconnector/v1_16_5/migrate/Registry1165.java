@@ -61,6 +61,7 @@ public final class Registry1165 {
         ResourceKey key = ResourceKey.createRegistryKey(builder.mcc$name());
         Registry registry = builder.mcc$toNeo(key).create();
         MADE.put(key.location(), registry);
+        builder.mcc$runCreate(key);
         if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.registryType(builder.mcc$type(), registry);
         ModContainer container = ModLoadingContext.get().getActiveContainer();
         IEventBus bus = container == null ? null : container.getEventBus();

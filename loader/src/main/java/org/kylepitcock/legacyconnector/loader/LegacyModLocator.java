@@ -627,8 +627,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // active() first (it records the native mods), then the relocation before duplicates are resolved: a 1.12.2 Tinkers beside
             // Tinkers 1.7.10 is an API library, not a second copy loaded side by side
             List<LibraryBridges.Bridge> bridges = LibraryBridges.active(modsDir);
+            LegacyApiLibraries1122.clearInPlace();
             org.kylepitcock.legacyconnector.loader.compat.TinkersApiRelocation1122.apply(modsDir, legacy, LibraryBridges.seenModernIds());
-            // a 1.12.2 mod a native mod of the same id replaces: its jar is that mod's API library for the 1.12.2 add-ons
+            // a 1.12.2 mod a native mod of the same id replaces (experimental.nativeApiLibraries, on by default): its jar is that mod's API library
             NativeSuccessorApis1122.apply(modsDir, legacy, LibraryBridges.seenModernIds(), bridges);
             List<SideBySide.Unit> crossVersionUnits = dropDuplicateMods(legacy, SideBySide.enabled(LibraryBridges.readConfig(modsDir)));
             boolean tinkersReplaced = org.kylepitcock.legacyconnector.loader.compat.TinkersReplaced1710.apply(legacy, LibraryBridges.seenModernIds());
@@ -1116,6 +1117,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     Path riskFile = out.resolveSibling(out.getFileName() + ".risk.txt");
                     if (!cachedOk.test(jar, out)) {
                         translating = true;
+                        if (jar.version == LegacyVersion.V1_20_1) {
+                            // flagged only (a client convenience must load): named so that the engine list can take it; checked when the jar is translated
+                            String suspect = EngineSignature.note(jar.path);
+                            if (suspect != null) LOG.info("Legacy Connector: {} {}", jar.fileName(), suspect);
+                        }
                         if (!peers.containsKey(jar.version)) progress.step("reading all legacy jars");
                         Map<String, ClassInfo> jarPeers = peers.computeIfAbsent(jar.version, v -> scanPeers(transformer, legacy, v, bridges));
                         progress.starting(jar.fileName());

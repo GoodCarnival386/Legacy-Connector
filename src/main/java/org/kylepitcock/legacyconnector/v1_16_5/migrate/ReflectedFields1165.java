@@ -17,6 +17,10 @@ public final class ReflectedFields1165 {
     public static Object legacy$serverResources;
     /** Forge's {@code ItemStack.capNBT}; never holds a value. */
     public static Object capNBT;
+    // --- ATM8 client gaps
+    /** Forge 1.17-1.19.2's {@code Screen.tooltipFont} (the font of the tooltip being drawn); reads as the game's font. Never holds a value. */
+    public static Object tooltipFont;
+    // --- END ATM8 client gaps
 
     private ReflectedFields1165() {}
 
@@ -25,7 +29,8 @@ public final class ReflectedFields1165 {
         if (owner == null) return null;
         boolean server = "legacy$serverResources".equals(name) && MinecraftServer.class.isAssignableFrom(owner);
         boolean capNbt = "capNBT".equals(name) && net.minecraft.world.item.ItemStack.class.isAssignableFrom(owner);
-        if (!server && !capNbt) return null;
+        boolean tooltip = "tooltipFont".equals(name) && extendsClass(owner, "net.minecraft.client.gui.screens.Screen");
+        if (!server && !capNbt && !tooltip) return null;
         try {
             return ReflectedFields1165.class.getField(name);
         } catch (NoSuchFieldException e) {
@@ -33,9 +38,24 @@ public final class ReflectedFields1165 {
         }
     }
 
+    /** Whether {@code type} is or extends the class named, without loading that class (client classes on a server). */
+    static boolean extendsClass(Class<?> type, String name) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) if (c.getName().equals(name)) return true;
+        return false;
+    }
+
     public static Object get(Field field, Object target) {
         if (field.getName().equals("capNBT")) return null;
+        if (field.getName().equals("tooltipFont")) return ClientFont.font();
         return target instanceof MinecraftServer server ? Misc1165.serverResourcesOf(server) : null;
+    }
+
+    /** The client's font; its own class so a server never loads client classes. */
+    private static final class ClientFont {
+        static Object font() {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            return mc != null ? mc.font : null;
+        }
     }
 
     /** 1.16 mods only read these; a write has nothing to change. */
