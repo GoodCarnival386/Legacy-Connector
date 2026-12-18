@@ -244,6 +244,30 @@ later Chisels & Bits):
   shape matches; the outline drawing itself was not caught in a screenshot.
 Not checked in a client: the entity overrides (unit test only), `runningEffects` (no block in the bundle overrides it).
 
+### Seventh round: arrows, beacon bases, spawn checks, potions (2026-12-17)
+
+| Member (jars) | Now |
+|---|---|
+| `ItemArrow.createArrow` (4; 11 jars of the corpus have an arrow item) | mods' arrow items join `#minecraft:arrows`; the vanilla bow and crossbow fire the arrow the mod's `createArrow` makes, with 1.12's bow rules (critical at full draw, Power, Punch, Flame, creative-only pickup); `isInfinite` is honoured. Dispensers: unchanged, as in 1.12 (only when the mod registers a dispense behaviour) |
+| `Block.isBeaconBase` (6; 17 jars override it) | the block joins `#minecraft:beacon_base_blocks` when every one of its states says yes. Loss: a block that answers per state or by its surroundings stays out, since a tag names the whole block |
+| `Block.canCreatureSpawn` (6) | already native: `BlockBridge1122` gives an overriding block an `isValidSpawn` predicate that asks it (natural spawning asks that predicate). The audit flags it because the call is reflective |
+| `Potion.applyAttributesModifiersToEntity` / `removeAttributesModifiersFromEntity` (2 each) | the modern effect's attribute hooks run them when the potion overrides either (the entity comes from the `MobEffectEvent` posted just before); before, an overriding potion changed no attributes |
+| `CreativeTabs.getIcon` (3) | the tab icon is asked through `getIcon` |
+| `Particle.shouldDisableDepth` (5) | drawn without writing depth, as 1.12 drew that queue |
+
+Left, with reasons: the probe mod's `getID` (10), `getArmorModel` (8) and JEI `handleClick` / `IDrawable.draw(mc)` are other mods' APIs or convenience overloads; `getFontRenderer` (6), null is right;
+`getShareTag` / `getNBTShareTag` / `readNBTShareTag` (4, 3, 3), the modern game syncs every item component and has no share-tag hook (a
+mod that sends less or other data than it stores does not); `GuiContainer.drawSlot` (4) was private in 1.12 (only an access transformer
+made it overridable); `TileEntity.getDisplayName` (4) is asked where the layer opens vanilla-style containers already;
+`getValidRotations` (4) has no caller in vanilla 1.12; `setSwingingArms`, `setTranslationKey`, `getGuiLeft/Top` are called by mods,
+not the game; `Block.getLocalizedName` (3) is not asked by the modern game (Jade asks `getName`); `ModelBox.render` (3, none of them
+render mods) would draw through the legacy tessellator in the middle of a modern model.
+
+Checked in a client (control scenario, NOPERF; bundle: Quark + AutoRegLib, Aether, Twilight Forest): a vanilla bow fires Quark's torch
+arrow (Quark's own entity at full-draw speed, owner set; it placed its torch on the wall it hit); a beacon on 3x3 zanite is active
+(level 1), one on stone is not; Twilight Forest's storage block answers yes in all five states and is in the tag. Not checked in a
+game: potion attribute changes (unit test), tab icons, particle depth.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla
