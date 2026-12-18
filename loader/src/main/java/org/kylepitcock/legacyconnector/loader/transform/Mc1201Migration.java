@@ -2053,6 +2053,12 @@ public final class Mc1201Migration {
                 if (below == null || below) continue;
             } else if (h.reachesUnknown(node.name) || h.implementedBelow(node.name, d.owner(), d.name() + d.desc())) continue;
             if (d.requires() != null && !declaresConcrete(node, d.requires()) && !h.implementedBelow(node.name, d.owner(), d.requires())) continue;
+            if (d.also() != null) {
+                // a second ancestor class that inherits a default of the same method from its own interfaces: the class would inherit two
+                if (!h.isSubclassOf(node.name, d.also())) continue;
+                Boolean alsoBelow = h.implementedBelowInClasses(node.name, d.also(), d.name() + d.desc());
+                if (alsoBelow == null || alsoBelow) continue;
+            }
             node.methods.add(defaultMethod(d));
             c.bridges++;
         }
