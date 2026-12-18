@@ -1919,7 +1919,12 @@ public final class Forge1201Transformer {
                 continue;
             }
             if (name.equals("META-INF/accesstransformer.cfg")) data = accessTransformer(new String(data, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
-            else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
+            else if (ModelPaths1201.isModel(name)) {
+                // "mod:/blocks/x": Forge's path file system collapsed the empty segment, 1.21.1 refuses it (ModelPaths1201)
+                String json = new String(data, StandardCharsets.UTF_8);
+                String fixed = ModelPaths1201.normalize(json);
+                if (!fixed.equals(json)) data = fixed.getBytes(StandardCharsets.UTF_8);
+            } else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
                 String json = new String(data, StandardCharsets.UTF_8);
                 if (!plan.isEmpty()) json = relocateMixinConfig(json, ownUnit);
                 data = Mixin1201.config(json, mixinStats.droppedClasses, null).getBytes(StandardCharsets.UTF_8);

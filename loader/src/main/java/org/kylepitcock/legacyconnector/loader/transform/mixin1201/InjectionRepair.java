@@ -712,6 +712,15 @@ public final class InjectionRepair {
                 for (int i = 0; i < oldArgs.length; i++) identity.add(Integer.toString(i));
                 return Outcome.remap(prefix + name + narrowed, new TargetRemap.Entry(narrowed, identity, "", List.of("narrowed")));
             }
+            // 1.19.2's GUI methods drew with a PoseStack where 1.20.1+ hands a GuiGraphics (BossHealthOverlay.render, Screen.render...): the old handler
+            // gets the graphics object's pose stack, bound as the current graphics so the mod's legacy GUI calls draw into it
+            String graphics = graphicsOverload(old, decl, voidCb);
+            if (graphics != null) {
+                Type[] na = Type.getArgumentTypes(graphics);
+                List<String> args = new ArrayList<>();
+                for (int i = 0; i < oldArgs.length; i++) args.add(na[i].equals(oldArgs[i]) ? Integer.toString(i) : POSE_OF + "@" + i);
+                return Outcome.remap(prefix + name + graphics, new TargetRemap.Entry(graphics, args, "", List.of("graphics")));
+            }
             return Outcome.dead("signature of " + name + old + " changed in 1.21.1 and is not the old one with parameters added");
         }
         List<ParamAlignment.Insert> needed = leading(ParamAlignment.pureInsertions(old, c.get(0)), captured.size());
@@ -746,6 +755,33 @@ public final class InjectionRepair {
                 if (n[i].equals(o[i])) continue;
                 changed = true;
                 ok = n[i].getSort() == Type.OBJECT && o[i].getSort() == Type.OBJECT && idx.allSupers(n[i].getInternalName()).contains(o[i].getInternalName());
+            }
+            if (!ok || !changed) continue;
+            if (found != null) return null;
+            found = d;
+        }
+        return found;
+    }
+
+    static final String POSE_STACK = "com/mojang/blaze3d/vertex/PoseStack";
+    static final String GUI_GRAPHICS = "net/minecraft/client/gui/GuiGraphics";
+    /** The pose stack of a {@code GuiGraphics}, made the current graphics of the 1.19.2 GUI helpers. */
+    static final String POSE_OF = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose";
+
+    /** The one overload that is {@code oldDesc} with some {@code PoseStack} parameters now {@code GuiGraphics}, or null. */
+    static String graphicsOverload(String oldDesc, List<String> candidates, boolean voidCb) {
+        Type[] o = Type.getArgumentTypes(oldDesc);
+        String found = null;
+        for (String d : candidates) {
+            if (!callbackFits(voidCb, d) || !Type.getReturnType(d).equals(Type.getReturnType(oldDesc))) continue;
+            Type[] n = Type.getArgumentTypes(d);
+            if (n.length != o.length) continue;
+            boolean ok = true, changed = false;
+            for (int i = 0; i < n.length && ok; i++) {
+                if (n[i].equals(o[i])) continue;
+                changed = true;
+                ok = o[i].getSort() == Type.OBJECT && n[i].getSort() == Type.OBJECT && o[i].getInternalName().equals(POSE_STACK)
+                        && n[i].getInternalName().equals(GUI_GRAPHICS);
             }
             if (!ok || !changed) continue;
             if (found != null) return null;

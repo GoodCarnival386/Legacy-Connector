@@ -53,6 +53,10 @@ M	net/minecraft/world/inventory/GrindstoneMenu	removeNonCurses	(Lnet/minecraft/w
 R	net/minecraft/world/level/block/FireBlock	tryCatchFire	checkBurnOut
 R	net/minecraft/world/entity/Entity	getMountedHeightOffset	getPassengerAttachmentPoint
 R	net/minecraft/world/entity/Entity	getPassengersRidingOffset	getPassengerAttachmentPoint
+# the per-tick portal step of baseTick (1.20.1 nether portals only; 1.21.1 runs every portal kind through it)
+R	net/minecraft/world/entity/Entity	handleNetherPortal	handlePortal
+# a block entity reads its NBT in loadAdditional(tag, registries) (1.20.1: load(tag)); the added parameter is aligned as usual
+R	net/minecraft/world/level/block/entity/BlockEntity	load	loadAdditional
 M	net/minecraft/world/entity/Entity	getMountedHeightOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
 M	net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
 R	net/minecraft/client/multiplayer/PlayerInfo	getCapeLocation	getSkin
@@ -76,6 +80,8 @@ R	net/minecraft/world/item/ItemStack	hurt	hurtAndBreak
 M	net/minecraft/world/item/ItemStack	hurt	(ILnet/minecraft/util/RandomSource;Lnet/minecraft/server/level/ServerPlayer;)Z	(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V	0,MixinTargetCompat.levelRandom@1,MixinTargetCompat.serverPlayerOf@2	Z	breakAt=Lnet/minecraft/world/item/ItemStack;shrink(I)V
 M	net/minecraft/client/multiplayer/ClientLevel	addEntity	(ILnet/minecraft/world/entity/Entity;)V	(Lnet/minecraft/world/entity/Entity;)V	MixinTargetCompat.entityId@0,0
 M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V	(Lnet/minecraft/server/level/ServerPlayer;Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;)V	0,MixinTargetCompat.packetSink@1
+# 1.19.2 had no player parameter
+M	net/minecraft/server/level/ServerEntity	sendPairingData	(Ljava/util/function/Consumer;)V	(Lnet/minecraft/server/level/ServerPlayer;Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;)V	MixinTargetCompat.packetSink@1
 # E TAB owner TAB name TAB descriptor [TAB static]: a 1.20.1 method 1.21.1 removed that the layer's mixin (LegacyQueryMethodsMixin) puts back, asked where 1.20.1 asked it (LegacyQueries1201)
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
