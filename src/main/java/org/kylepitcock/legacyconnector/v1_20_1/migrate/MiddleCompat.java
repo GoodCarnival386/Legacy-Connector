@@ -733,6 +733,11 @@ public final class MiddleCompat {
         INGREDIENT_GENERATION.incrementAndGet();
     }
 
+    /** How many times tags were updated: ingredient caches filled under an older count are stale ({@code IngredientCacheGeneration1201Mixin}). */
+    public static int ingredientGeneration() {
+        return INGREDIENT_GENERATION.get();
+    }
+
     /** {@code Ingredient.merge(Collection)}: one ingredient accepting what any of them accepts. */
     public static net.minecraft.world.item.crafting.Ingredient merge(java.util.Collection<net.minecraft.world.item.crafting.Ingredient> ingredients) {
         return net.minecraft.world.item.crafting.Ingredient.of(ingredients.stream().flatMap(i -> java.util.Arrays.stream(i.getItems())));

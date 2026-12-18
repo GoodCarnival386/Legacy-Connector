@@ -10,6 +10,7 @@
     "VillagerOffersNbt1201Mixin",
     "LegacyBeehiveMethodsMixin",
     "BeehiveOccupant1201Mixin",
+    "IngredientCacheGeneration1201Mixin",
     "LegacyEnchantedBookFillMixin",
     "AdvancementHook1122Mixin",
     "ItemStackSameComponentsHook1122Mixin",
