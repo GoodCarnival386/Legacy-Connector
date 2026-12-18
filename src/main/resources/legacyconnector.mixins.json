@@ -356,6 +356,8 @@
   "client": [
     "LocalPlayerCommands1192Mixin",
     "BlockEntityRenderGuardMixin",
+    "BufferBuilderStaleForwardMixin",
+    "BufferSourceSuccessorMixin",
     "ClientPacketListenerCommands1192Mixin",
     "PanoramaRenderer1201Mixin",
     "LegacyJukeboxStreaming1201Mixin",
