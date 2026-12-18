@@ -738,7 +738,7 @@ public final class Forge1201Transformer {
             for (byte[] data : classes.values()) {
                 try {
                     var info = peerInfo(data, mapper, watched, this::peerMixinStandIns);
-                    out.putIfAbsent(info.name, info);
+                    if (!PeerClasses.renamedOntoJdk(info.name)) out.putIfAbsent(info.name, info);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
                 }

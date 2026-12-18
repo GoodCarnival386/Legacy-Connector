@@ -161,3 +161,166 @@ net/minecraft/world/level/levelgen/feature/TreeFeature	isFree	(Lnet/minecraft/wo
 # FallbackResourceManager.fallbacks held the packs up to 1.18.2; 1.19 made it a list of its pack entries, as 1.21.1 still has (so 1.19.2 code
 # reads it as it is): plain reads and @Accessors of 1.18.2 code read the packs
 net/minecraft/server/packs/resources/FallbackResourceManager	$get$fallbacks	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackResources1192	fallbacks
+
+# Options: 1.19 turned the 1.18 GameSettings fields into OptionInstance getters; field reads and writes go through helpers. 1.18 kept the field
+# types of 1.16, so the 1.16.5 helpers serve them (Options1165, same rows as forward/1.16.5/mc-calls.tsv); the fields 1.17 and 1.18 added, and
+# setSoundCategoryVolume, go to v1_18_2/client/Options1182.
+net/minecraft/client/Options	$get$renderDistance	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	renderDistance	-
+net/minecraft/client/Options	$set$renderDistance	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setRenderDistance	-
+net/minecraft/client/Options	$get$guiScale	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	guiScale	-
+net/minecraft/client/Options	$set$guiScale	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setGuiScale	-
+net/minecraft/client/Options	$get$framerateLimit	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	framerateLimit	-
+net/minecraft/client/Options	$set$framerateLimit	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setFramerateLimit	-
+net/minecraft/client/Options	$get$mipmapLevels	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	mipmapLevels	-
+net/minecraft/client/Options	$set$mipmapLevels	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setMipmapLevels	-
+net/minecraft/client/Options	$get$biomeBlendRadius	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	biomeBlendRadius	-
+net/minecraft/client/Options	$set$biomeBlendRadius	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setBiomeBlendRadius	-
+net/minecraft/client/Options	$get$fov	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	fov	-
+net/minecraft/client/Options	$set$fov	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setFov	-
+net/minecraft/client/Options	$get$gamma	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	gamma	-
+net/minecraft/client/Options	$set$gamma	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setGamma	-
+net/minecraft/client/Options	$get$sensitivity	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	sensitivity	-
+net/minecraft/client/Options	$set$sensitivity	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setSensitivity	-
+net/minecraft/client/Options	$get$chatOpacity	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatOpacity	-
+net/minecraft/client/Options	$set$chatOpacity	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatOpacity	-
+net/minecraft/client/Options	$get$chatLineSpacing	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatLineSpacing	-
+net/minecraft/client/Options	$set$chatLineSpacing	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatLineSpacing	-
+net/minecraft/client/Options	$get$textBackgroundOpacity	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	textBackgroundOpacity	-
+net/minecraft/client/Options	$set$textBackgroundOpacity	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setTextBackgroundOpacity	-
+net/minecraft/client/Options	$get$chatScale	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatScale	-
+net/minecraft/client/Options	$set$chatScale	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatScale	-
+net/minecraft/client/Options	$get$chatWidth	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatWidth	-
+net/minecraft/client/Options	$set$chatWidth	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatWidth	-
+net/minecraft/client/Options	$get$chatHeightUnfocused	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatHeightUnfocused	-
+net/minecraft/client/Options	$set$chatHeightUnfocused	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatHeightUnfocused	-
+net/minecraft/client/Options	$get$chatHeightFocused	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatHeightFocused	-
+net/minecraft/client/Options	$set$chatHeightFocused	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatHeightFocused	-
+net/minecraft/client/Options	$get$chatDelay	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatDelay	-
+net/minecraft/client/Options	$set$chatDelay	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatDelay	-
+net/minecraft/client/Options	$get$mouseWheelSensitivity	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	mouseWheelSensitivity	-
+net/minecraft/client/Options	$set$mouseWheelSensitivity	(D)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setMouseWheelSensitivity	-
+net/minecraft/client/Options	$get$fovEffectScale	()F	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	fovEffectScale	-
+net/minecraft/client/Options	$set$fovEffectScale	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setFovEffectScale	-
+net/minecraft/client/Options	$get$screenEffectScale	()F	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	screenEffectScale	-
+net/minecraft/client/Options	$set$screenEffectScale	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setScreenEffectScale	-
+net/minecraft/client/Options	$get$entityDistanceScaling	()F	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	entityDistanceScaling	-
+net/minecraft/client/Options	$set$entityDistanceScaling	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setEntityDistanceScaling	-
+net/minecraft/client/Options	$get$showSubtitles	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	showSubtitles	-
+net/minecraft/client/Options	$set$showSubtitles	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setShowSubtitles	-
+net/minecraft/client/Options	$get$bobView	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	bobView	-
+net/minecraft/client/Options	$set$bobView	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setBobView	-
+net/minecraft/client/Options	$get$reducedDebugInfo	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	reducedDebugInfo	-
+net/minecraft/client/Options	$set$reducedDebugInfo	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setReducedDebugInfo	-
+net/minecraft/client/Options	$get$touchscreen	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	touchscreen	-
+net/minecraft/client/Options	$set$touchscreen	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setTouchscreen	-
+net/minecraft/client/Options	$get$forceUnicodeFont	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	forceUnicodeFont	-
+net/minecraft/client/Options	$set$forceUnicodeFont	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setForceUnicodeFont	-
+net/minecraft/client/Options	$get$chatLinksPrompt	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatLinksPrompt	-
+net/minecraft/client/Options	$set$chatLinksPrompt	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatLinksPrompt	-
+net/minecraft/client/Options	$get$chatLinks	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatLinks	-
+net/minecraft/client/Options	$set$chatLinks	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatLinks	-
+net/minecraft/client/Options	$get$chatColors	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatColors	-
+net/minecraft/client/Options	$set$chatColors	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatColors	-
+net/minecraft/client/Options	$get$autoJump	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	autoJump	-
+net/minecraft/client/Options	$set$autoJump	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setAutoJump	-
+net/minecraft/client/Options	$get$autoSuggestions	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	autoSuggestions	-
+net/minecraft/client/Options	$set$autoSuggestions	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setAutoSuggestions	-
+net/minecraft/client/Options	$get$enableVsync	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	enableVsync	-
+net/minecraft/client/Options	$set$enableVsync	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setEnableVsync	-
+net/minecraft/client/Options	$get$entityShadows	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	entityShadows	-
+net/minecraft/client/Options	$set$entityShadows	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setEntityShadows	-
+net/minecraft/client/Options	$get$invertYMouse	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	invertYMouse	-
+net/minecraft/client/Options	$set$invertYMouse	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setInvertYMouse	-
+net/minecraft/client/Options	$get$discreteMouseScroll	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	discreteMouseScroll	-
+net/minecraft/client/Options	$set$discreteMouseScroll	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setDiscreteMouseScroll	-
+net/minecraft/client/Options	$get$realmsNotifications	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	realmsNotifications	-
+net/minecraft/client/Options	$set$realmsNotifications	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setRealmsNotifications	-
+net/minecraft/client/Options	$get$backgroundForChatOnly	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	backgroundForChatOnly	-
+net/minecraft/client/Options	$set$backgroundForChatOnly	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setBackgroundForChatOnly	-
+net/minecraft/client/Options	$get$fullscreen	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	fullscreen	-
+net/minecraft/client/Options	$set$fullscreen	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setFullscreen	-
+net/minecraft/client/Options	$get$rawMouseInput	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	rawMouseInput	-
+net/minecraft/client/Options	$set$rawMouseInput	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setRawMouseInput	-
+net/minecraft/client/Options	$get$toggleCrouch	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	toggleCrouch	-
+net/minecraft/client/Options	$set$toggleCrouch	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setToggleCrouch	-
+net/minecraft/client/Options	$get$toggleSprint	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	toggleSprint	-
+net/minecraft/client/Options	$set$toggleSprint	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setToggleSprint	-
+net/minecraft/client/Options	$get$hideMatchedNames	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	hideMatchedNames	-
+net/minecraft/client/Options	$set$hideMatchedNames	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setHideMatchedNames	-
+net/minecraft/client/Options	$get$particles	()Lnet/minecraft/client/ParticleStatus;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	particles	-
+net/minecraft/client/Options	$set$particles	(Lnet/minecraft/client/ParticleStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setParticles	-
+net/minecraft/client/Options	$get$graphicsMode	()Lnet/minecraft/client/GraphicsStatus;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	graphicsMode	-
+net/minecraft/client/Options	$set$graphicsMode	(Lnet/minecraft/client/GraphicsStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setGraphicsMode	-
+net/minecraft/client/Options	$get$mainHand	()Lnet/minecraft/world/entity/HumanoidArm;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	mainHand	-
+net/minecraft/client/Options	$set$mainHand	(Lnet/minecraft/world/entity/HumanoidArm;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setMainHand	-
+net/minecraft/client/Options	$get$attackIndicator	()Lnet/minecraft/client/AttackIndicatorStatus;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	attackIndicator	-
+net/minecraft/client/Options	$set$attackIndicator	(Lnet/minecraft/client/AttackIndicatorStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setAttackIndicator	-
+net/minecraft/client/Options	$get$renderClouds	()Lnet/minecraft/client/CloudStatus;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	renderClouds	-
+net/minecraft/client/Options	$set$renderClouds	(Lnet/minecraft/client/CloudStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setRenderClouds	-
+net/minecraft/client/Options	$get$chatVisibility	()Lnet/minecraft/world/entity/player/ChatVisiblity;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	chatVisibility	-
+net/minecraft/client/Options	$set$chatVisibility	(Lnet/minecraft/world/entity/player/ChatVisiblity;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatVisibility	-
+net/minecraft/client/Options	$get$narratorStatus	()Lnet/minecraft/client/NarratorStatus;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	narratorStatus	-
+net/minecraft/client/Options	$set$narratorStatus	(Lnet/minecraft/client/NarratorStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setNarratorStatus	-
+net/minecraft/client/Options	$get$simulationDistance	()I	org/kylepitcock/legacyconnector/v1_18_2/client/Options1182	simulationDistance	-
+net/minecraft/client/Options	$set$simulationDistance	(I)V	org/kylepitcock/legacyconnector/v1_18_2/client/Options1182	setSimulationDistance	-
+net/minecraft/client/Options	setSoundCategoryVolume	(Lnet/minecraft/sounds/SoundSource;F)V	org/kylepitcock/legacyconnector/v1_18_2/client/Options1182	setSoundCategoryVolume	-
+
+# API that lasted from 1.16 to 1.18 and changed in 1.19 or later: the same rows (and helpers) as stage A1 (forward/1.16.5/mc-calls.tsv), which
+# 1.17.1 and 1.18.2 jars do not pass. Picked by the 1.18.2 link survey (ATM 7): only rows whose call a 1.18.2 jar left unresolved.
+net/minecraft/client/Minecraft	getItemInHandRenderer	()Lnet/minecraft/client/renderer/ItemInHandRenderer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	itemInHandRenderer
+net/minecraft/client/resources/model/BakedModel	handlePerspective	(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;)Lnet/minecraft/client/resources/model/BakedModel;	=args:applyTransform	0,1,false	(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Z)Lnet/minecraft/client/resources/model/BakedModel;
+net/minecraft/world/level/storage/loot/LootTable	getRandomItems	(Lnet/minecraft/world/level/storage/loot/LootContext;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	randomItems	(Lnet/minecraft/world/level/storage/loot/LootTable;Lnet/minecraft/world/level/storage/loot/LootContext;)Ljava/util/List;
+net/minecraft/world/level/block/state/BlockState	spawnAfterBreak	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V	=args	0,1,2,true	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;Z)V
+net/minecraft/world/item/Item	getItemStackLimit	(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	stackLimit	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)I
+net/minecraft/world/entity/player/Player	createPlayerUUID	(Lcom/mojang/authlib/GameProfile;)Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	playerUuid	(Lcom/mojang/authlib/GameProfile;)Ljava/util/UUID;
+net/minecraft/client/player/LocalPlayer	chat	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	chat	(Lnet/minecraft/client/player/LocalPlayer;Ljava/lang/String;)V
+net/neoforged/neoforge/event/entity/player/PlayerEvent$BreakSpeed	getPos	()Lnet/minecraft/core/BlockPos;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	breakSpeedPos	(Lnet/neoforged/neoforge/event/entity/player/PlayerEvent$BreakSpeed;)Lnet/minecraft/core/BlockPos;
+net/minecraft/client/renderer/entity/layers/ItemInHandLayer	<init>	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.itemInHandRenderer@	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/renderer/ItemInHandRenderer;)V
+net/minecraft/client/resources/sounds/AbstractTickableSoundInstance	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.soundRandom@	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;Lnet/minecraft/util/RandomSource;)V
+net/minecraft/client/resources/sounds/SimpleSoundInstance	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FFLnet/minecraft/core/BlockPos;)V	=args	0,1,2,3,org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.soundRandom@,4	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FFLnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V
+net/minecraft/client/resources/sounds/SimpleSoundInstance	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/sounds/SoundSource;FFZILnet/minecraft/client/resources/sounds/SoundInstance$Attenuation;DDDZ)V	=args	0,1,2,3,org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.soundRandom@,4,5,6,7,8,9,10	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/sounds/SoundSource;FFLnet/minecraft/util/RandomSource;ZILnet/minecraft/client/resources/sounds/SoundInstance$Attenuation;DDDZ)V
+net/minecraft/world/level/block/entity/BannerPattern	create	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	bannerPattern
+net/neoforged/neoforge/client/model/ItemLayerModel	getQuadsForSprite	(ILnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lcom/mojang/math/Transformation;)Lcom/google/common/collect/ImmutableList;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getQuadsForSprite	-
+net/neoforged/neoforge/client/model/data/ModelDataManager	getModelData	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/neoforged/neoforge/client/model/data/ModelData;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getModelData	-
+net/neoforged/neoforge/client/ClientHooks	drawItemLayered	(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IIZ)V	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	drawItemLayered	-
+net/minecraft/client/resources/model/ModelBakery	getSpriteMap	()Lnet/minecraft/client/resources/model/AtlasSet;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	getAtlasSet	-
+net/minecraft/world/level/block/entity/BannerPattern	values	()[Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	values	-
+net/minecraft/world/level/block/entity/BannerPattern	getFilename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
+net/minecraft/world/level/block/entity/BannerPattern	location	(Z)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	location	-
+net/minecraft/client/resources/model/ModelState	getPartTransformation	(Ljava/lang/Object;)Lcom/mojang/math/Transformation;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getPartTransformation	-
+net/neoforged/neoforge/client/gui/ScreenUtils	drawContinuousTexturedBox	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/resources/ResourceLocation;IIIIIIIIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawContinuousTexturedBox	-
+net/neoforged/neoforge/client/gui/ScreenUtils	drawContinuousTexturedBox	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIIIIIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawContinuousTexturedBox	-
+net/neoforged/neoforge/client/event/ComputeFovModifierEvent	getEntity	()Lnet/minecraft/world/entity/player/Player;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	fovEntity	-
+net/neoforged/neoforge/client/event/ClientChatReceivedEvent	getSenderUUID	()Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	chatSender	-
+net/neoforged/neoforge/event/EventHooks	doSpecialSpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/Level;FFFLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Events1165	doSpecialSpawn	-
+net/neoforged/neoforge/event/EventHooks	canEntitySpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Events1165	canEntitySpawn	-
+net/neoforged/neoforge/event/EventHooks	saplingGrowTree	(Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Events1165	saplingGrowTree	-
+net/neoforged/neoforge/event/EventHooks	onItemTooltip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)Lnet/neoforged/neoforge/event/entity/player/ItemTooltipEvent;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Events1165	onItemTooltip	-
+net/neoforged/neoforge/event/EventHooks	onEnderPearlLand	(Lnet/minecraft/server/level/ServerPlayer;DDDLnet/minecraft/world/entity/projectile/ThrownEnderpearl;F)Lnet/neoforged/neoforge/event/entity/EntityTeleportEvent$EnderPearl;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Events1165	onEnderPearlLand	-
+net/minecraft/world/level/Level	getBrightness	(Lnet/minecraft/core/BlockPos;)F	=	getLightLevelDependentMagicValue	(Lnet/minecraft/core/BlockPos;)F
+net/minecraft/world/level/dimension/DimensionType	brightness	(I)F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Level1165	brightness	-
+net/minecraft/world/entity/Entity	getBrightness	()F	=	getLightLevelDependentMagicValue	()F
+net/minecraft/world/entity/LivingEntity	getBrightness	()F	=	getLightLevelDependentMagicValue	()F
+net/minecraft/server/level/ServerPlayer	getBrightness	()F	=	getLightLevelDependentMagicValue	()F
+net/minecraft/network/chat/Style	setUnderlined	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;	=	withUnderlined	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;
+net/minecraft/network/chat/Style	setStrikethrough	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;	=	withStrikethrough	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;
+net/minecraft/network/chat/Style	setObfuscated	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;	=	withObfuscated	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;
+net/minecraft/world/level/LevelReader	getBrightness	(Lnet/minecraft/core/BlockPos;)F	=	getLightLevelDependentMagicValue	(Lnet/minecraft/core/BlockPos;)F
+net/minecraft/world/level/LevelAccessor	getBrightness	(Lnet/minecraft/core/BlockPos;)F	=	getLightLevelDependentMagicValue	(Lnet/minecraft/core/BlockPos;)F
+net/minecraft/client/renderer/block/ModelBlockRenderer	tesselateBlock	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLjava/util/Random;JI)Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	tesselateBlock	-
+net/minecraft/client/renderer/block/BlockRenderDispatcher	renderBatched	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLjava/util/Random;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	renderBatched	-
+net/minecraft/client/renderer/entity/TntMinecartRenderer	renderWhiteSolidBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IZ)V	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	renderWhiteSolidBlock	-
+net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/material/Fluid;Ljava/util/function/Predicate;)V	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	setRenderLayer	-
+net/minecraft/client/resources/model/BakedModel	isLayered	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	isLayered	-
+net/minecraft/client/resources/model/BakedModel	doesHandlePerspectives	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	doesHandlePerspectives	-
+net/minecraft/client/resources/model/BakedModel	getLayerModels	(Lnet/minecraft/world/item/ItemStack;Z)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	getLayerModels	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	popNextBuffer	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	popNextBuffer	-
+net/minecraft/client/renderer/RenderType	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	end	-
+net/minecraft/client/gui/Font	<init>	(Ljava/util/function/Function;)V	=args	0,false	(Ljava/util/function/Function;Z)V
+net/minecraft/client/renderer/entity/layers/CrossedArmsItemLayer	<init>	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.itemInHandRenderer@	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/renderer/ItemInHandRenderer;)V
+net/minecraft/world/level/biome/BiomeSource	withSeed	(J)Lnet/minecraft/world/level/biome/BiomeSource;	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	withSeed
+net/minecraft/world/level/biome/Biome	isHumid	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	isHumid
+net/minecraft/world/level/block/state/BlockState	getExpDrop	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;II)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	expDrop
+net/minecraft/world/level/block/Block	getExpDrop	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;II)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	expDrop
+net/minecraft/world/item/Item	onUsingTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	usingTick
+net/minecraft/world/item/ItemStack	getItemEnchantability	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	enchantability

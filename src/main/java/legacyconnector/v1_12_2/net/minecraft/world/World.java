@@ -2619,9 +2619,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             caps = new java.util.LinkedHashMap<>();
             mcc$worldCaps = caps; // set first: a handler asking for a capability of its own world must not recurse
             var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
-            if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.class)) return caps;
+            if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.World.class)) return caps;
             try {
-                var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent<World>(World.class, this);
+                var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.World(this);
                 bus.post(event);
                 caps.putAll(event.getCapabilities());
             } catch (RuntimeException | LinkageError e) {

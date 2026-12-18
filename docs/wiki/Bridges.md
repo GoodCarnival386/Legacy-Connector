@@ -604,7 +604,7 @@ once started, `1.12.2 advancements loaded by the server: X of N`.
   modern server's.
 - **Not done:** 1.12 `.mcfunction` rewards, `killing_blow` and damage-type conditions, item/entity NBT conditions.
 
-## 1.7.10 achievements
+## 1.7.10 and 1.11.2 achievements
 
 1.7.10 mods' achievements (`new Achievement(...).registerStat()`) and `AchievementPage`s are written to the generated data pack as advancements
 (`Achievements1710`): each page is a tab (a generated root named after the page; achievements of no page, or hung off vanilla ones, are in a
@@ -614,6 +614,10 @@ recorded), so the advancements screen shows what the legacy record says. Earning
 1.7.10's wording: the toast says "Achievement get!" (`AdvancementToastAchievementMixin`) and chat says "%s has just earned the achievement %s"
 (`AdvancementAnnouncementAchievementMixin`, with a fallback text for clients without the layer). The tab roots unlock silently. Vanilla
 achievements earned by legacy code add nothing: the game's own advancements stand for them.
+
+1.11.2 mods (hosted on the 1.12.2 shim, which has the 1.11.2 achievement API: `Achievement`, `AchievementList` with its UPPER_CASE tree,
+`AchievementPage`) go through the same generator and player record (`Achievements1112`, one advancement namespace for both versions); see
+[Legacy 1.11.2](Legacy-1.11.2.md).
 
 ## Possible book bridges
 
