@@ -69,7 +69,11 @@ final class BundledLibraries {
             new Group("argo", "argo JSON parser (a Minecraft 1.6.4 launcher library)", List.of("argo-"), List.of("argo/"), false, true),
             // The 1.7.10 / 1.12.2 dedicated servers had commons-codec as well as the clients; the 1.21.1 client still does, its dedicated
             // server does not: a legacy mod's Base64 / DigestUtils failed with NoClassDefFoundError only there. Loaded where the game lacks it.
-            new Group("codec", "commons-codec", List.of("commons-codec-"), List.of("org/apache/commons/codec/"), false, true));
+            new Group("codec", "commons-codec", List.of("commons-codec-"), List.of("org/apache/commons/codec/"), false, true),
+            // Minecraft 1.12.2 to 1.16.5 shipped netty-all, whose HTTP codec mods use (CC: Tweaked's HTTP API and websockets); 1.21.1 ships netty's
+            // modules without netty-codec-http. The game's own version; a pack or host that ships the codec serves the legacy mods instead.
+            new Group("nettyhttp", "netty HTTP codec (part of the netty-all that Minecraft 1.12.2 to 1.16.5 shipped)", List.of("netty-codec-http-"),
+                    List.of("io/netty/handler/codec/http/"), false, true));
 
     /** What was decided, for the log and the report. */
     record Result(Map<LegacyJar, String> unsupported, List<String> notes) {

@@ -545,9 +545,17 @@ public final class Round11Compat {
         net.minecraft.sounds.SoundEvent.DIRECT_STREAM_CODEC.encode(buffer, event);
     }
 
-    /** {@code EnchantRandomlyFunction.randomApplicableEnchantment()}: needs the registries in 1.21.1. */
+    /**
+     * {@code EnchantRandomlyFunction.randomApplicableEnchantment()}: needs the registries in 1.21.1. Before a world exists (a mod building loot entries
+     * in common setup: Placebo 1.16's ChestBuilder) there is no enchantment registry: the tag is looked up when the loot rolls instead
+     * ({@link RollTimeEnchantRandomly1201}), so the same enchantments roll as in 1.16.
+     */
     public static net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction.Builder randomApplicableEnchantment() {
-        return net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction.randomApplicableEnchantment(MigrateContext.provider());
+        var provider = MigrateContext.provider();
+        if (provider == null || provider.lookup(net.minecraft.core.registries.Registries.ENCHANTMENT).isEmpty()) {
+            return new RollTimeEnchantRandomly1201.Builder();
+        }
+        return net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction.randomApplicableEnchantment(provider);
     }
 
     /** {@code predicate.checkState(definition, onInvalid)}: 1.21.1 answers the problem as an optional string. */

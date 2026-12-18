@@ -42,7 +42,9 @@ final class JsCoremods1201 {
      * (logged) when the copy shows the classic break of a coremod written against older vanilla bytecode: a local slot it loads by number and hands
      * straight to its own call holds another type in this version (Twilight Forest 1.19.2's book title hook loaded the book's CompoundTag from slot 2,
      * where 1.21.1 keeps a WrittenBookContent: the VerifyError stopped the vanilla bootstrap of the whole pack). Only a mismatch the method itself
-     * proves (every store to the slot has a known, different type) skips a transformer; anything else, or a failing check, runs it as before. The
+     * proves (every store to the slot has a known, different type) skips a transformer; so does a static call the patch adds right after an original
+     * instruction whose value it takes, when the call wants a final JDK class and the instruction yields another type (Apotheosis 1.16.5's UUID hook in
+     * {@code AttributeModifier.load}, where 1.21.1 has a DataResult). Anything else, or a failing check, runs it as before. The
      * coremod sandbox has no ASM analysis package, hence this narrow check in the script itself.
      */
     static final String GUARD = """
@@ -74,6 +76,35 @@ final class JsCoremods1201 {
                   if (out.indexOf(t) < 0) out.push(t);
                 }
                 return out;
+              }
+              // the type an original instruction leaves on the stack (a call's return, a cast, a field read), or null when it is not that simple
+              function lcProduced(p) {
+                var op = p.getOpcode();
+                if (op === 192) return String(p.desc);
+                if (lcIsCall(op)) { var r = lcType.getReturnType(p.desc); return r.getSort() === lcType.OBJECT ? r.getInternalName() : null; }
+                if (op === 180 || op === 178) { var f = lcType.getType(p.desc); return f.getSort() === lcType.OBJECT ? f.getInternalName() : null; }
+                return null;
+              }
+              // final JDK classes: no other type can stand for them, so a different value type proves the mismatch
+              var lcFinal = ['java/util/UUID', 'java/lang/String', 'java/lang/Integer', 'java/lang/Long', 'java/lang/Float', 'java/lang/Double',
+                             'java/lang/Boolean', 'java/lang/Short', 'java/lang/Byte', 'java/lang/Character'];
+              // a call the patch added right after an original instruction, taking that instruction's value as its only argument: in 1.21.1 the value
+              // is another type (Apotheosis 1.16.5 wraps the UUID AttributeModifier.load read from the tag; 1.21.1 stores a DataResult there)
+              function lcStackMismatch(m, before) {
+                var insns = m.instructions.toArray();
+                for (var i = 0; i < insns.length; i++) {
+                  var n = insns[i];
+                  if (before.containsKey(n) || !lcIsCall(n.getOpcode()) || n.getOpcode() !== 184) continue;
+                  var args = lcType.getArgumentTypes(n.desc);
+                  if (args.length !== 1 || args[0].getSort() !== lcType.OBJECT) continue;
+                  var want = args[0].getInternalName();
+                  if (lcFinal.indexOf(want) < 0) continue;
+                  var j = lcReal(insns, i - 1, -1);
+                  if (j < 0 || !before.containsKey(insns[j])) continue;
+                  var got = lcProduced(insns[j]);
+                  if (got !== null && got !== want) return 'the value it passes to ' + n.owner + '.' + n.name + ' is a ' + got + ' here, not a ' + want;
+                }
+                return null;
               }
               function lcMismatch(m, before) {
                 var params = (lcType.getArgumentsAndReturnSizes(m.desc) >> 2) - ((m.access & 8) !== 0 ? 1 : 0);
@@ -209,6 +240,7 @@ final class JsCoremods1201 {
                   }
                   try {
                     var why = lcMismatch(copy, before);
+                    if (why === null) why = lcStackMismatch(copy, before);
                     if (why === null) { var call = lcLayerCall(copy, before); if (call !== null) why = 'it adds a call to ' + call + ', a type vanilla code does not hold'; }
                     if (why !== null) {
                       lcLog('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + target['class'] + '.' + method.name

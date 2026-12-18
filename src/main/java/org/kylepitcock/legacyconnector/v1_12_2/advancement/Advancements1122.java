@@ -386,8 +386,15 @@ public final class Advancements1122 {
                 continue;
             }
             if (!file.isFile() || !seenJars.add(file.getPath())) continue;
-            try (java.util.jar.JarFile jar = new java.util.jar.JarFile(file)) {
-                var manifest = jar.getManifest();
+            // a class-only translation lists and reads its unchanged files from the installed jar
+            try (java.util.zip.ZipFile jar = org.kylepitcock.legacyconnector.core.TranslatedJars.open(file)) {
+                java.util.zip.ZipEntry manifestEntry = jar.getEntry(java.util.jar.JarFile.MANIFEST_NAME);
+                java.util.jar.Manifest manifest = null;
+                if (manifestEntry != null) {
+                    try (var in = jar.getInputStream(manifestEntry)) {
+                        manifest = new java.util.jar.Manifest(in);
+                    }
+                }
                 if (manifest == null || !"GAMELIBRARY".equals(manifest.getMainAttributes().getValue("FMLModType"))
                         || !"1.12.2".equals(manifest.getMainAttributes().getValue("LegacyConnector-Legacy-Version"))) continue;
                 List<String> names = new ArrayList<>();
@@ -399,29 +406,19 @@ public final class Advancements1122 {
                             && LegacyMods.find(parts[2]) != null) names.add(n);
                 }
                 if (names.isEmpty()) continue;
-                java.nio.file.FileSystem fs = FS_CACHE.computeIfAbsent(file.getPath(), k -> {
-                    try {
-                        return java.nio.file.FileSystems.newFileSystem(file.toPath());
-                    } catch (IOException | RuntimeException e) {
-                        return null;
-                    }
-                });
-                if (fs == null) continue;
                 java.util.Collections.sort(names);
                 for (String n : names) {
                     String[] parts = n.split("/", 5);
                     String name = Ids.normalizePath(parts[4].substring(0, parts[4].length() - ".json".length()));
                     if (name.startsWith("_") || name.contains("/_")) continue;
                     String key = Ids.normalizePath(parts[2]) + ":" + name;
-                    if (out.stream().noneMatch(e -> e.key.equals(key))) out.add(new Entry(key, fs.getPath(n)));
+                    if (out.stream().noneMatch(e -> e.key.equals(key))) out.add(new Entry(key, org.kylepitcock.legacyconnector.core.TranslatedJars.entryPath(file.toPath(), n)));
                 }
             } catch (IOException | RuntimeException e) {
                 LOG.warn("Cannot read the addon advancements of {}: {}", file.getName(), e.toString());
             }
         }
     }
-
-    private static final Map<String, java.nio.file.FileSystem> FS_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Whether the {@code conditions} array of a file holds (only a missing mod fails it; unknown condition types hold). */
     private static boolean conditionsHold(JsonElement conditions) {

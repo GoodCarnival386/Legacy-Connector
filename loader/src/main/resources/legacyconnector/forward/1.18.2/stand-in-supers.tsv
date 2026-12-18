@@ -22,6 +22,7 @@ org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyKeybindComponent1182	org/k
 org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTextComponent1182	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyBaseComponent1182
 org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTranslatableComponent1182	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyBaseComponent1182
 org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/migrate/AddCallback1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/world/BiomeLoading1182	net/neoforged/bus/api/Event

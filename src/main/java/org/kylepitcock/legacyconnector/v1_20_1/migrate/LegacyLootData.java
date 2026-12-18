@@ -26,6 +26,13 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
     /** What {@link #reload} loaded, by loot data type (null until a reload finished). */
     private volatile java.util.Map<net.minecraft.world.level.storage.loot.LootDataType<?>, java.util.Map<ResourceLocation, Object>> loaded;
 
+    /**
+     * 1.20.1's map of the loaded loot data ({@code elements}) and its ids by type ({@code typeKeys}), filled by {@link #apply} on each loot load. Mods
+     * hook {@code apply} and add entries of their own (a library registering loot tables it built in code); {@link #reloaded} registers what they added.
+     */
+    private java.util.Map<LegacyLootDataId<?>, ?> elements = java.util.Map.of();
+    private com.google.common.collect.Multimap<net.minecraft.world.level.storage.loot.LootDataType<?>, ResourceLocation> typeKeys = com.google.common.collect.ImmutableMultimap.of();
+
     /** {@code new LootDataManager()}: an empty one that nothing loads into (mods make it where there is no server, on a remote client). */
     public LegacyLootData() {
         this.registries = null;
@@ -79,6 +86,112 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
         return java.util.concurrent.CompletableFuture.supplyAsync(() -> load(resources, MigrateContext.registries()), background)
                 .thenCompose(barrier::wait)
                 .thenAcceptAsync(data -> this.loaded = data, game);
+    }
+
+    /**
+     * 1.20.1 {@code apply(collected)}: the loot data of one load, keyed by type and id, becomes {@link #elements} and {@link #typeKeys}. Mods inject
+     * into this method (at its end) to add loot tables of their own; it runs once per 1.21.1 loot load, from {@link #reloaded}.
+     */
+    private void apply(java.util.Map<net.minecraft.world.level.storage.loot.LootDataType<?>, java.util.Map<ResourceLocation, ?>> collected) {
+        com.google.common.collect.ImmutableMap.Builder<LegacyLootDataId<?>, Object> all = com.google.common.collect.ImmutableMap.builder();
+        com.google.common.collect.ImmutableMultimap.Builder<net.minecraft.world.level.storage.loot.LootDataType<?>, ResourceLocation> keys = com.google.common.collect.ImmutableMultimap.builder();
+        collected.forEach((type, values) -> values.forEach((id, value) -> {
+            all.put(new LegacyLootDataId<>(type, id), value);
+            keys.put(type, id);
+        }));
+        this.elements = all.build();
+        this.typeKeys = keys.build();
+    }
+
+    /** 1.20.1's loaded loot data by key, as {@link #apply} and the hooks on it left it (package-private for tests). */
+    java.util.Map<LegacyLootDataId<?>, ?> elements() {
+        return elements;
+    }
+
+    /**
+     * Called by the layer at the start of 1.21.1's loot load, with the loot registries just parsed and not yet frozen: runs the 1.20.1 {@code apply} step
+     * (and with it every mod's hook on it), then registers each loot table, predicate or item modifier a hook added, as a data pack entry of that id
+     * would be. Entries the data packs already hold keep the data pack's value, as in 1.20.1, where such hooks skipped ids that were present. Returns how
+     * many entries were added.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static int reloaded(java.util.List<? extends net.minecraft.core.WritableRegistry<?>> registries) {
+        java.util.Map<net.minecraft.world.level.storage.loot.LootDataType<?>, net.minecraft.core.WritableRegistry<?>> byType = new java.util.HashMap<>();
+        java.util.Map<net.minecraft.world.level.storage.loot.LootDataType<?>, java.util.Map<ResourceLocation, ?>> collected = new java.util.LinkedHashMap<>();
+        net.minecraft.world.level.storage.loot.LootDataType.values().forEach(type -> {
+            for (net.minecraft.core.WritableRegistry<?> r : registries) {
+                if (!r.key().equals(type.registryKey())) continue;
+                byType.put(type, r);
+                java.util.Map<ResourceLocation, Object> values = new java.util.HashMap<>();
+                for (var e : r.entrySet()) values.put(e.getKey().location(), e.getValue());
+                collected.put(type, values);
+            }
+        });
+        LegacyLootData load = new LegacyLootData();
+        load.apply(collected);
+        return register(load.elements, byType);
+    }
+
+    /** Registers the entries of {@code elements} the registries of {@code byType} do not hold yet (package-private for tests). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static int register(java.util.Map<LegacyLootDataId<?>, ?> elements,
+            java.util.Map<net.minecraft.world.level.storage.loot.LootDataType<?>, net.minecraft.core.WritableRegistry<?>> byType) {
+        int added = 0;
+        for (var e : elements.entrySet()) {
+            LegacyLootDataId<?> id = e.getKey();
+            net.minecraft.core.WritableRegistry registry = byType.get(id.type());
+            if (registry == null || e.getValue() == null) continue;
+            ResourceKey key = ResourceKey.create(id.type().registryKey(), id.location());
+            if (registry.containsKey(key)) continue;
+            try {
+                registry.register(key, e.getValue(), net.minecraft.core.RegistrationInfo.BUILT_IN);
+                added++;
+            } catch (RuntimeException ex) {
+                LOGGER.warn("Legacy loot data {} of type {} could not be added: {}", id.location(), id.type().registryKey().location(), ex.toString());
+            }
+        }
+        if (added > 0) LOGGER.info("Added {} loot entries that legacy mods registered in code", added);
+        return added;
+    }
+
+    /** 1.20.1 {@code ValidationContext.enterElement(name, LootDataId)}: 1.21.1 names the element by its registry key. */
+    public static net.minecraft.world.level.storage.loot.ValidationContext enterElement(net.minecraft.world.level.storage.loot.ValidationContext context,
+            String name, LegacyLootDataId<?> id) {
+        return context.enterElement(name, ResourceKey.create(id.type().registryKey(), id.location()));
+    }
+
+    /**
+     * 1.20.1 {@code LootDataType.parser()}: the Gson that read and wrote that type's loot data (a script mod exports every loaded loot table as JSON
+     * with it). 1.21.1 has codecs instead; this Gson writes and reads the type's values through its codec, with the current registries.
+     */
+    public static com.google.gson.Gson parser(net.minecraft.world.level.storage.loot.LootDataType<?> type) {
+        return PARSERS.computeIfAbsent(type, LegacyLootData::newParser);
+    }
+
+    private static final java.util.Map<net.minecraft.world.level.storage.loot.LootDataType<?>, com.google.gson.Gson> PARSERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static <T> com.google.gson.Gson newParser(net.minecraft.world.level.storage.loot.LootDataType<T> type) {
+        Class<?> base = type == net.minecraft.world.level.storage.loot.LootDataType.TABLE ? LootTable.class
+                : type == net.minecraft.world.level.storage.loot.LootDataType.PREDICATE ? net.minecraft.world.level.storage.loot.predicates.LootItemCondition.class
+                : type == net.minecraft.world.level.storage.loot.LootDataType.MODIFIER ? net.minecraft.world.level.storage.loot.functions.LootItemFunction.class
+                : Object.class;
+        com.mojang.serialization.Codec<T> codec = type.codec();
+        class Adapter implements com.google.gson.JsonSerializer<T>, com.google.gson.JsonDeserializer<T> {
+            private com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops() {
+                return net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, MigrateContext.registries());
+            }
+
+            @Override
+            public com.google.gson.JsonElement serialize(T value, java.lang.reflect.Type t, com.google.gson.JsonSerializationContext c) {
+                return codec.encodeStart(ops(), value).getOrThrow(com.google.gson.JsonParseException::new);
+            }
+
+            @Override
+            public T deserialize(com.google.gson.JsonElement json, java.lang.reflect.Type t, com.google.gson.JsonDeserializationContext c) {
+                return codec.parse(ops(), json).getOrThrow(com.google.gson.JsonParseException::new);
+            }
+        }
+        return new com.google.gson.GsonBuilder().disableHtmlEscaping().registerTypeHierarchyAdapter(base, new Adapter()).create();
     }
 
     /** Parses the loot data of {@code resources} with the registries of {@code lookup} (package-private for tests). */

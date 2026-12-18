@@ -104,7 +104,7 @@ public final class CheckJar {
         }
         String jsonPath = LoaderFlags.CHECK_JSON.get();
         JsonArray records = new JsonArray();
-        Path out = Files.createTempDirectory("legacyconnector-check");
+        Path out = ToolTemp.createDirectory("legacyconnector-check");
         LegacyJarTransformer transformer = new LegacyJarTransformer(index, CheckJar.class.getClassLoader());
         // the liveness index (what the layer does with the shim) sits next to the shim index; without it the translation audit is skipped
         ShimLiveness liveness = ShimLiveness.empty();
@@ -122,7 +122,7 @@ public final class CheckJar {
             else jarArgs.add(args[i]);
         }
         // an archive that only wraps mod archives (Smart Moving, MineFactory Reloaded) or holds several install roots (an SMP and an SSP folder) is several mods, as the game would load it / a user would install it
-        Path expanded = Files.createTempDirectory("legacyconnector-check-expanded");
+        Path expanded = ToolTemp.createDirectory("legacyconnector-check-expanded");
         List<String> flat = new ArrayList<>();
         for (String jarArg : jarArgs) {
             for (Path p : expand(Path.of(jarArg), expanded)) flat.add(p.toString());
@@ -248,7 +248,7 @@ public final class CheckJar {
         String coremodFlag = LoaderFlags.CHECK_COREMODS.get();
         if (coremodFlag != null && !coremodFlag.equalsIgnoreCase("false") && !coremodFlag.equals("unset") && !coremodFlag.isBlank()) {
             // "true": an empty game directory; a path: that game directory (its config/ files decide what an opt-in coremod patches)
-            Path coremodDir = coremodFlag.equalsIgnoreCase("true") ? Files.createTempDirectory("legacyconnector-check-coremods") : Path.of(coremodFlag).toAbsolutePath();
+            Path coremodDir = coremodFlag.equalsIgnoreCase("true") ? ToolTemp.createDirectory("legacyconnector-check-coremods") : Path.of(coremodFlag).toAbsolutePath();
             // the shim's FML Loader (which a transformer asks whether a mod is loaded) reads the game directory
             try {
                 net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(coremodDir);

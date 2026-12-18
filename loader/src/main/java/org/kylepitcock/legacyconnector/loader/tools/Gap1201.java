@@ -811,6 +811,13 @@ public final class Gap1201 {
         PrintStream out = new PrintStream(Files.newOutputStream(report));
         // per jar detail (jar TAB kind TAB symbol), input of tools/compat/gap1201_rank.py
         PrintStream detail = new PrintStream(Files.newOutputStream(report.resolveSibling(report.getFileName() + ".detail.tsv")));
+        // jars that look like engine/performance mods (EngineSignature; jar TAB reason), read by tools/compat/probe.py: a flag, the jars are still checked
+        try (PrintStream engine = new PrintStream(Files.newOutputStream(report.resolveSibling(report.getFileName() + ".engine.tsv")))) {
+            for (Path mod : mods) {
+                String note = org.kylepitcock.legacyconnector.loader.EngineSignature.note(mod);
+                if (note != null) engine.println(mod.getFileName() + "\t" + note);
+            }
+        }
         out.println("Gap report: Forge " + LoaderFlags.GAP_MC.get("1.20.1") + " jars against Minecraft 1.21.1 + NeoForge (SRG renamed, Forge packages renamed)\n");
         // the jars are checked in parallel (the index is only read from here on); the results are reported in the jars' order
         int threads = Math.max(1, LoaderFlags.GAP_THREADS.getInt() != null && LoaderFlags.GAP_THREADS.getInt() > 0 ? LoaderFlags.GAP_THREADS.getInt()
@@ -942,7 +949,7 @@ public final class Gap1201 {
 
     private static List<Path> translated(List<Path> mods) throws IOException {
         String keep = LoaderFlags.GAP_TRANSLATED_DIR.get();
-        Path dir = keep != null ? Files.createDirectories(Path.of(keep)) : Files.createTempDirectory("gap1201-");
+        Path dir = keep != null ? Files.createDirectories(Path.of(keep)) : ToolTemp.createDirectory("gap1201-");
         var shim = shimIndex();
         var transformer = new org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer(shim);
         List<Path> out = new ArrayList<>();

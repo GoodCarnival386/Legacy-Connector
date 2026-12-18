@@ -196,6 +196,8 @@ public final class Round10Compat {
 
     /** {@code MapDecoration.getType()}: the legacy enum constant standing for the decoration's type (null for a type the 1.20.1 enum does not know). */
     public static LegacyMapDecorationType decorationType(net.minecraft.world.level.saveddata.maps.MapDecoration decoration) {
+        LegacyMapDecorationType own = MapDecorations1201.legacyType(decoration.type());
+        if (own != null) return own;
         for (LegacyMapDecorationType type : LegacyMapDecorationType.values()) {
             try {
                 if (type.holder().equals(decoration.type())) return type;
