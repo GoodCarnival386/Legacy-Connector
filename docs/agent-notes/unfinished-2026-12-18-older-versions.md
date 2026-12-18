@@ -93,6 +93,11 @@ Ranked gaps (jars):
    `EnumDyeColor.getMapColor()` (3), `GameData.getItemRegistry()` (3), `AttachCapabilitiesEvent$Entity` (3).
 9. Verify failures, one jar each: CoFH `IEnergyTransport$InterfaceType` not an enum, Quark item frame renderers, Botania `GuiAchievementsHacky`.
 
+Second round (2026-12-18): CoFH RF API of 1.9-1.11 (`cofh.api.energy`, `EnumFacing`) on the 1.12.2 shim over Redstone Flux (fixes item 9's first
+entry and Draconic Evolution), `GameData.getItemRegistry/getBlockRegistry` (item 8), group-less ore recipe constructors and
+`ShapelessRecipes(ItemStack, List)` (item 2, now real members instead of adapted calls). AutoRegLib, LLibrary and Tesla Core Lib fetched: 54 of 61
+link; left ReplayMod (Mixin launcher internals) and Clumps (missing library). Suite `mc1112` + Brandon's Core, baseline recorded.
+
 ### Beta 1.7.3 (62 files: 46 link, 4 unresolved, 8 skipped, 4 not legacy)
 
 Unresolved: Aether (SAPI `reachAdd`), Mo' Creatures 2.12.2 (GuiAPI widgets of another GuiAPI build), "multiversion", Smoking Chimney. The top
