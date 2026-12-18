@@ -1482,3 +1482,7 @@ net/minecraft/world/level/levelgen/NoiseSettings	islandNoiseOverride	()Z	org/kyl
 net/minecraft/world/level/levelgen/NoiseSettings	isAmplified	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	isAmplified	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockRoofPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockRoofPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockFloorPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
+
+# sign text (round 10, fork C): 1.16's SignBlockEntity.messages and getMessage(line) read the front's unfiltered lines (SignText1165)
+net/minecraft/world/level/block/entity/SignBlockEntity	$get$messages	()[Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SignText1165	messages	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getMessage	(I)Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SignText1165	getMessage	-
