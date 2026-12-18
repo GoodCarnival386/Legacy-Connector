@@ -148,10 +148,12 @@ public final class Forge1201Runtime {
         int entities = 0;
         int blockEntities = 0;
         for (String id : new java.util.TreeSet<>(modIds())) {
-            int b = count(BuiltInRegistries.BLOCK, id);
-            int i = count(BuiltInRegistries.ITEM, id);
-            int e = count(BuiltInRegistries.ENTITY_TYPE, id);
-            int t = count(BuiltInRegistries.BLOCK_ENTITY_TYPE, id);
+            // a reserved id loads as <id>_legacy, its content keeps the original namespace
+            String ns = legacyconnector.v1_20_1.ForgeApi1201.originalNamespace(id);
+            int b = count(BuiltInRegistries.BLOCK, ns);
+            int i = count(BuiltInRegistries.ITEM, ns);
+            int e = count(BuiltInRegistries.ENTITY_TYPE, ns);
+            int t = count(BuiltInRegistries.BLOCK_ENTITY_TYPE, ns);
             blocks += b;
             items += i;
             entities += e;

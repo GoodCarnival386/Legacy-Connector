@@ -41,9 +41,11 @@ public final class SideBySidePlanner {
         Map<LegacyJar, String> notes = new IdentityHashMap<>();
         Set<String> include = SideBySide.idList(config, "include");
         NativeLibraries1201.setReplacedByNative(nativeWins(legacy, modernIds, include, notes));
-        if (!SideBySide.enabled(config)) return new Result(SideBySide.NONE, notes);
+        List<SideBySide.Unit> reserved = reservedUnits(legacy, notes);
+        if (!SideBySide.enabled(config)) return new Result(reserved.isEmpty() ? SideBySide.NONE : SideBySide.of(reserved), notes);
         Set<String> exclude = SideBySide.idList(config, "exclude");
         List<SideBySide.Unit> units = new ArrayList<>(crossVersion);
+        units.addAll(reserved);
         Set<LegacyJar> isolated = Collections.newSetFromMap(new IdentityHashMap<>());
         for (LegacyJar jar : legacy) {
             if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
@@ -79,7 +81,7 @@ public final class SideBySidePlanner {
         for (LegacyJar jar : legacy) {
             for (LegacyModDecl m : jar.mods) {
                 SideBySide.Unit u = byKey.get(SideBySide.unitVersion(jar).id() + ":" + m.modernId());
-                if (u == null || !u.roots().isEmpty() && !isolated.contains(jar) || u.roots().isEmpty() && !crossVersion.contains(u)) continue;
+                if (u == null || SideBySide.reserved(u) || !u.roots().isEmpty() && !isolated.contains(jar) || u.roots().isEmpty() && !crossVersion.contains(u)) continue;
                 m.fmlIdOverride = u.newId();
                 // two legacy versions of one mod, both hosted in full: the older 1.7.10-family copy registers under its own namespace
                 boolean ownNamespace = crossVersion.contains(u) && ownNamespace(jar.version);
@@ -92,6 +94,37 @@ public final class SideBySidePlanner {
         NativeLibraries1201.setIsolated(isolated);
         absentCopyNotes(legacy, modernIds, notes);
         return new Result(plan, notes);
+    }
+
+    /**
+     * In-place mods (the 1.20.1 pipeline, 1.16.5-1.19.2 sources included) whose own id is reserved ({@link LegacyModDecl#RESERVED}: computercraft,
+     * journeymap). Native mods probe those ids with {@code ModList.isLoaded} and then call into the native mod's classes (Create's CC: Tweaked
+     * integration), which a hosted legacy copy does not have. The mod loads as {@code <id>_legacy}: its mods.toml, {@code @Mod} and subscriber ids
+     * are renamed, and every in-place jar's {@code ModList} calls with the old id (its own and its addons') ask for the new one, so legacy code still
+     * sees it loaded and native code does not. Its packages and registry namespace stay. One unit per in-place version, so addons of any
+     * source version that ask for it are rewritten too. The shim versions rename such a mod in {@code LegacyModDecl.toModernId}.
+     */
+    static List<SideBySide.Unit> reservedUnits(List<LegacyJar> legacy, Map<LegacyJar, String> notes) {
+        List<SideBySide.Unit> out = new ArrayList<>();
+        Set<String> done = new java.util.HashSet<>();
+        for (LegacyJar jar : legacy) {
+            if (jar.version != LegacyVersion.V1_20_1) continue;
+            for (LegacyModDecl m : jar.mods) {
+                String own = m.ownId();
+                if (own == null || !LegacyModDecl.RESERVED.contains(own) || m.fmlIdOverride != null) continue;
+                String newId = LegacyModDecl.reservedId(own);
+                m.fmlIdOverride = newId;
+                notes.put(jar, "  reserved id: " + own + " loads as " + newId + " (native mods that check for " + own + " do not see this copy; legacy"
+                        + " mods do; its content stays " + own + ":...)\n");
+                if (!done.add(own)) continue;
+                for (LegacyVersion v : LegacyVersion.values()) {
+                    if (v == LegacyVersion.V1_20_1 || v.forward() == LegacyVersion.V1_20_1) {
+                        out.add(new SideBySide.Unit(v, own, newId, Set.of(), "reserved id: native mods check for " + own));
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     /**

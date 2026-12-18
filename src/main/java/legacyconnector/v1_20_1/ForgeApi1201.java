@@ -83,8 +83,15 @@ public final class ForgeApi1201 {
 
     /** A side-by-side unit id ({@code <id>_l1201}) back to the original mod id; any other namespace unchanged. */
     public static String originalNamespace(String ns) {
+        if (ns != null && ns.endsWith(RESERVED_SUFFIX) && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(ns)) {
+            // an in-place mod with a reserved id (computercraft_legacy, SideBySidePlanner.reservedUnits): its content keeps the original namespace
+            String base = ns.substring(0, ns.length() - RESERVED_SUFFIX.length());
+            if (org.kylepitcock.legacyconnector.core.Ids.reserved(base)) return base;
+        }
         return ns != null && ns.endsWith(ISOLATED_SUFFIX) && ns.length() > ISOLATED_SUFFIX.length() ? ns.substring(0, ns.length() - ISOLATED_SUFFIX.length()) : ns;
     }
+
+    private static final String RESERVED_SUFFIX = "_legacy";
 
     /** The unit id ({@code <id>_l1201}) when {@code c} is a class of a side-by-side copy whose native build is installed, else null. */
     public static String copyBesideNative(Class<?> c) {
