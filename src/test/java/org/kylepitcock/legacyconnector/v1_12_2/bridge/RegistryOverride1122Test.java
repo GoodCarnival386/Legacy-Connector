@@ -39,15 +39,34 @@ class RegistryOverride1122Test {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        blockWasFrozen = frozen(BuiltInRegistries.BLOCK);
+        itemWasFrozen = frozen(BuiltInRegistries.ITEM);
         if (BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
         if (BuiltInRegistries.ITEM instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
     }
 
-    /** Other tests in this JVM expect the registries frozen, as after bootstrap. */
+    private static boolean blockWasFrozen;
+    private static boolean itemWasFrozen;
+
+    /** A frozen MappedRegistry has no map of unregistered intrusive holders (freeze() drops it, unfreeze() makes a new one). */
+    private static boolean frozen(net.minecraft.core.Registry<?> registry) {
+        return registry instanceof net.minecraft.core.MappedRegistry<?> r && r.unregisteredIntrusiveHolders == null;
+    }
+
+    /**
+     * Leave the registries as this class found them: other test classes of this JVM (the 1.6.4 and 1.7.10 swap tests) unfreeze the block
+     * registry for good and may leave unregistered test blocks behind, which freeze() would reject; those are not this class's to judge.
+     */
     @org.junit.jupiter.api.AfterAll
     static void freezeAgain() {
-        BuiltInRegistries.BLOCK.freeze();
-        BuiltInRegistries.ITEM.freeze();
+        restore(BuiltInRegistries.BLOCK, blockWasFrozen);
+        restore(BuiltInRegistries.ITEM, itemWasFrozen);
+    }
+
+    private static void restore(net.minecraft.core.Registry<?> registry, boolean wasFrozen) {
+        if (!wasFrozen || !(registry instanceof net.minecraft.core.MappedRegistry<?> r)) return;
+        if (r.unregisteredIntrusiveHolders != null) r.unregisteredIntrusiveHolders.clear();
+        r.freeze();
     }
 
     /** The first mod's block: soft, overrides nothing. */
