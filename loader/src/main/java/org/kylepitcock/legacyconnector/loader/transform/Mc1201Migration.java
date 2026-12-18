@@ -2039,6 +2039,9 @@ public final class Mc1201Migration {
             }
             MethodNode old = declared(node, b.oldName(), b.oldDesc());
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
+            // a private method overrides nothing: 1.20.1 never called it in place of the vanilla one (an override of a private vanilla method, such as
+            // AbstractWidget.updateTooltip, was widened by the mod's access transformer)
+            if ((old.access & Opcodes.ACC_PRIVATE) != 0) continue;
             if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.mayInherit(node.name, b.owner())) continue;

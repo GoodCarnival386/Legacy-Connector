@@ -352,6 +352,7 @@
   ],
   "client": [
     "ButtonToolTip1192Mixin",
+    "AbstractWidgetLegacyTooltipMixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
