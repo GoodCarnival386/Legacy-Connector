@@ -1560,3 +1560,6 @@ net/minecraft/commands/arguments/item/ItemInput	<init>	(Lnet/minecraft/world/ite
 # bit storage (round 10, fork B): 1.18 made BitStorage an interface; the old constructors build its SimpleBitStorage (BitStorage1165)
 net/minecraft/util/BitStorage	<init>	(II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BitStorage1165	create	-
 net/minecraft/util/BitStorage	<init>	(II[J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BitStorage1165	create	-
+
+# profile textures (round 10, fork B): authlib 5 returns the textures as a record (Profiles1165)
+com/mojang/authlib/minecraft/MinecraftSessionService	getTextures	(Lcom/mojang/authlib/GameProfile;Z)Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Profiles1165	getTextures	-
