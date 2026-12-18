@@ -19,6 +19,7 @@ net/minecraftforge/forgespi/language/ModFileScanData$AnnotationData	getMemberNam
 net/minecraftforge/forgespi/language/ModFileScanData$AnnotationData	getAnnotationData()Ljava/util/Map;	annotationData	hand
 net/minecraftforge/forgespi/language/ModFileScanData$AnnotationData	getTargetType()Ljava/lang/annotation/ElementType;	targetType	hand
 # Forge 36 client and event members Forge 37 to 41 renamed (session mc1165-forge-client)
+net/minecraftforge/client/event/ModelBakeEvent	getModelRegistry()Ljava/util/Map;	getModels	hand
 net/minecraftforge/event/entity/player/AnvilRepairEvent	getItemResult()Lnet/minecraft/world/item/ItemStack;	getOutput	hand
 net/minecraftforge/event/entity/player/AnvilRepairEvent	getItemInput()Lnet/minecraft/world/item/ItemStack;	getLeft	hand
 net/minecraftforge/event/entity/player/AnvilRepairEvent	getIngredientInput()Lnet/minecraft/world/item/ItemStack;	getRight	hand

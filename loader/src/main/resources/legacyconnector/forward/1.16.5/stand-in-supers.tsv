@@ -61,6 +61,8 @@ org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	net/neoforged/bus/
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165	net/neoforged/neoforge/event/entity/EntityEvent
 org/kylepitcock/legacyconnector/v1_16_5/migrate/PlaySoundAtEntity1165	net/neoforged/neoforge/event/entity/EntityEvent
 org/kylepitcock/legacyconnector/v1_16_5/migrate/EnteringChunk1165	net/neoforged/neoforge/event/entity/EntityEvent
+org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReportExtender1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ICrashCallable1165	java/lang/Object
 # batch wide-rows
 org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/ProgressOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
