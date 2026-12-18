@@ -53,6 +53,18 @@ final class Datagen1201 {
         final Set<String> shells = new HashSet<>();
         /** Methods emptied as data generation code ({@code owner.name+desc}). */
         final Set<String> emptied = new HashSet<>();
+        /**
+         * Every method this pass took away, by class: a shell's dropped or emptied methods, methods emptied in other classes, method references pointed at a
+         * stub, abstract methods removed. Each class gets a loss note ({@code Forge1201Transformer}): a method misjudged as data generation code would otherwise
+         * stop working without a word in the report.
+         */
+        final Map<String, Set<String>> lost = new java.util.TreeMap<>();
+        /** Classes made shells, for the wording of their loss note. */
+        final Set<String> shelled = new java.util.TreeSet<>();
+
+        void lose(String owner, String method) {
+            lost.computeIfAbsent(owner, k -> new java.util.TreeSet<>()).add(method);
+        }
 
         @Override
         public String toString() {
@@ -68,9 +80,12 @@ final class Datagen1201 {
     private static final String DATAGEN_LOADER = "net/neoforged/neoforge/data/loading/DatagenModLoader";
     private static final Set<String> DATAGEN_CLASSES = Set.of(
             "net/minecraft/data/DataProvider", "net/minecraft/data/DataGenerator", "net/minecraft/data/CachedOutput", "net/minecraft/data/HashCache",
-            "net/minecraft/data/PackOutput", "net/minecraft/data/PackOutput$Target", "net/minecraft/data/BlockFamilies", "net/minecraft/data/BlockFamily",
-            "net/minecraft/data/BlockFamily$Variant", "net/minecraft/advancements/Advancement$Builder", "net/minecraft/advancements/AdvancementHolder$Builder", "net/minecraft/data/worldgen/BootstapContext",
+            "net/minecraft/data/PackOutput", "net/minecraft/data/PackOutput$Target", "net/minecraft/advancements/AdvancementHolder$Builder", "net/minecraft/data/worldgen/BootstapContext",
             "net/minecraft/data/worldgen/BootstrapContext", "net/minecraft/world/level/storage/loot/LootDataId");
+
+    // Advancement.Builder is not among them: it is run-time API as well (1.20.1 sent advancements as builders: Advancement.deconstruct() and
+    // Builder.serializeToNetwork/fromNetwork; a guide book syncing the advancements its entries need had its message emptied). Data generation code that
+    // uses it is still found through its providers, outputs and package.
 
     /** Other mods' data generation classes by name (library providers, a package called datagen, record builders). */
     private static final java.util.regex.Pattern DATAGEN_NAME = java.util.regex.Pattern.compile(
@@ -80,9 +95,41 @@ final class Datagen1201 {
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> NAME_VERDICTS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> ROLE_VERDICTS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * Values and registries that live in a data generation package but that run-time code uses, all still in 1.21.1 with the same members: the recipe book
+     * category enum (dynamic recipe packs pick one per recipe), the block families (a storage recipe finding the planks of a wood type), the vanilla
+     * registry lookup (a recipe viewer listing every biome), a model face rotation (block entity renderers drawing a quad). Using one is not data
+     * generation; emptied, the renderers drew nothing and the methods answered null.
+     */
+    private static final Set<String> RUNTIME_VALUES = Set.of(
+            "net/minecraft/data/recipes/RecipeCategory", "net/minecraft/data/BlockFamilies", "net/minecraft/data/BlockFamily",
+            "net/minecraft/data/BlockFamily$Variant", "net/minecraft/data/BlockFamily$Builder", "net/minecraft/data/registries/VanillaRegistries",
+            "net/neoforged/neoforge/client/model/generators/ModelBuilder$FaceRotation");
+
+    static boolean runtimeValue(String owner) {
+        return RUNTIME_VALUES.contains(owner);
+    }
+
+    /**
+     * Static members of vanilla data generation classes that are plain run-time utilities, all still in 1.21.1: the stable JSON key order
+     * ({@code DataProvider.KEY_COMPARATOR}, a computer mod pretty-printing its JSON), the cache-less output and the SNBT writer ({@code CachedOutput.NO_CACHE},
+     * {@code NbtToSnbt.writeSnbt}: a storage mod exporting a template), {@code DataProvider.saveStable}. Matched by owner and descriptor, not by name.
+     */
+    private static boolean runtimeStaticMember(AbstractInsnNode in) {
+        if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETSTATIC) {
+            return (f.owner.equals("net/minecraft/data/DataProvider") && f.desc.equals("Ljava/util/Comparator;"))
+                    || (f.owner.equals("net/minecraft/data/CachedOutput") && f.desc.equals("Lnet/minecraft/data/CachedOutput;"));
+        }
+        if (in instanceof MethodInsnNode m && m.getOpcode() == Opcodes.INVOKESTATIC) {
+            return (m.owner.equals("net/minecraft/data/structures/NbtToSnbt") && m.desc.equals("(Lnet/minecraft/data/CachedOutput;Ljava/nio/file/Path;Ljava/lang/String;)V"))
+                    || (m.owner.equals("net/minecraft/data/DataProvider") && m.desc.startsWith("(Lnet/minecraft/data/CachedOutput;"));
+        }
+        return false;
+    }
+
     /** A class of a vanilla or NeoForge data generation package ({@link #DATAGEN_PREFIXES}). */
     static boolean datagenPrefix(String owner) {
-        if (plainFunctionType(owner) || runtimeJsonBuilder(owner)) return false;
+        if (plainFunctionType(owner) || runtimeJsonBuilder(owner) || runtimeValue(owner)) return false;
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
         return false;
     }
@@ -148,7 +195,7 @@ final class Datagen1201 {
         // the world generation "BlockStateProvider" (stateproviders) shares its name with the model data provider
         if (owner.startsWith("net/minecraft/world/level/levelgen/")) return false;
         if (DATAGEN_CLASSES.contains(owner)) return true;
-        if (plainFunctionType(owner) || runtimeJsonBuilder(owner)) return false;
+        if (plainFunctionType(owner) || runtimeJsonBuilder(owner) || runtimeValue(owner)) return false;
         if (runtimeClassOfBuilder(owner)) return false;
         if (nameMatches(owner)) return !runtimeTypeOfABuilder(owner);
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
@@ -249,23 +296,33 @@ final class Datagen1201 {
         try {
         for (ClassNode n : nodes) {
             if (datagen.contains(n.name)) {
+                for (MethodNode m : n.methods) {
+                    if ((m.access & Opcodes.ACC_STATIC) == 0 && m.instructions != null && m.instructions.size() > 0) stats.lose(n.name, m.name);
+                }
                 shell(n, byName.keySet(), datagen, peerSuper);
+                stats.shelled.add(n.name);
                 stats.classes++;
             }
             // the code of a kept class, and of the classes nested in it, runs: it stays as written (references to shells are still retargeted)
             if (!keptOrNested(n.name, keep)) for (MethodNode m : n.methods) {
                 // a method the kept code calls (directly or through other such methods) runs too
                 if (spared.contains(n.name + "." + m.name + m.desc)) continue;
-                if (emptyIfDatagen(n, m, byName, datagen)) {
+                String cause = emptyIfDatagen(n, m, byName, datagen);
+                if (cause != null) {
                     stats.methods++;
                     stats.emptied.add(n.name + "." + m.name + m.desc);
+                    stats.lose(n.name, m.name + " [" + cause + "]");
                 }
             }
-            if (!datagen.contains(n.name)) stats.methods += retargetShellReferences(n, datagen);
+            if (!datagen.contains(n.name)) stats.methods += retargetShellReferences(n, datagen, stats);
             if (!datagen.contains(n.name) && !keptOrNested(n.name, keep)) {
                 // abstract methods that only datagen implementations override
                 int before = n.methods.size();
-                n.methods.removeIf(m -> (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0 && !m.name.equals("<init>") && descriptorUsesDatagen(m.desc));
+                n.methods.removeIf(m -> {
+                    boolean gone = (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0 && !m.name.equals("<init>") && descriptorUsesDatagen(m.desc);
+                    if (gone) stats.lose(n.name, m.name + " (abstract)");
+                    return gone;
+                });
                 stats.methods += before - n.methods.size();
             }
         }
@@ -740,7 +797,7 @@ final class Datagen1201 {
      * the captured values and the interface's parameters and returning the default value. So does a constructor reference to a shell constructor that was
      * dropped.
      */
-    private static int retargetShellReferences(ClassNode n, Set<String> datagen) {
+    private static int retargetShellReferences(ClassNode n, Set<String> datagen, Stats stats) {
         int count = 0;
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : n.methods) {
@@ -784,6 +841,7 @@ final class Datagen1201 {
                 stub.maxLocals = Type.getArgumentsAndReturnSizes(stub.desc) >> 2;
                 added.add(stub);
                 d.bsmArgs[1] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, n.name, stub.name, stub.desc, (n.access & Opcodes.ACC_INTERFACE) != 0);
+                stats.lose(n.name, m.name + " (reference to " + impl.getOwner().substring(impl.getOwner().lastIndexOf('/') + 1) + "::" + implName + ")");
                 count++;
             }
         }
@@ -822,16 +880,21 @@ final class Datagen1201 {
      * {@code RegistrateLangProvider}), and {@code FluidBuilder.create} chains {@code .defaultLang().defaultSource()...} at run time; a null there failed every
      * fluid of Ender IO, Create Enchantment Industry and Create Crafts & Additions.
      */
-    private static boolean emptyIfDatagen(ClassNode owner, MethodNode m, Map<String, ClassNode> byName, Set<String> datagenClasses) {
+    /**
+     * Empties a data generation method; answers why (the data generation type its signature or body uses, for the loss note), or null when the method
+     * stays.
+     */
+    private static String emptyIfDatagen(ClassNode owner, MethodNode m, Map<String, ClassNode> byName, Set<String> datagenClasses) {
         Set<String> jar = byName.keySet();
-        if (m.instructions == null || m.instructions.size() == 0 || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) return false;
-        if (m.name.equals("<init>") || m.name.equals("<clinit>")) return false;
-        boolean datagen = descriptorUsesDatagen(m.desc);
-        for (Type t : Type.getArgumentTypes(m.desc)) {
-            if (t.getSort() == Type.OBJECT && t.getInternalName().equals("net/neoforged/neoforge/data/event/GatherDataEvent")) datagen = true;
+        if (m.instructions == null || m.instructions.size() == 0 || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) return null;
+        if (m.name.equals("<init>") || m.name.equals("<clinit>")) return null;
+        String cause = descriptorDatagenType(m.desc);
+        if (cause == null) {
+            cause = usesDatagenOnly(m, jar, datagenClasses);
+            if (cause != null && buildsRunTimeObject(m, jar, datagenClasses)) cause = null;
         }
-        if (!datagen) datagen = usesDatagenOnly(m, jar, datagenClasses) && !buildsRunTimeObject(m, jar, datagenClasses);
-        if (!datagen) return false;
+        if (cause == null) return null;
+        cause = cause.substring(cause.lastIndexOf('/') + 1);
         m.signature = null;
         m.instructions.clear();
         m.tryCatchBlocks = new ArrayList<>();
@@ -865,7 +928,7 @@ final class Datagen1201 {
             }
         }
         m.maxStack = 2;
-        return true;
+        return cause;
     }
 
     /**
@@ -893,8 +956,18 @@ final class Datagen1201 {
     }
 
     private static boolean descriptorUsesDatagen(String desc) {
-        for (Type t : Type.getArgumentTypes(desc)) if (datagenType(t)) return true;
-        return datagenType(Type.getReturnType(desc));
+        return descriptorDatagenType(desc) != null;
+    }
+
+    /** The first data generation type of a method descriptor (GatherDataEvent is one by its package), or null. */
+    private static String descriptorDatagenType(String desc) {
+        for (Type t : Type.getArgumentTypes(desc)) if (datagenType(t)) return element(t);
+        Type r = Type.getReturnType(desc);
+        return datagenType(r) ? element(r) : null;
+    }
+
+    private static String element(Type t) {
+        return (t.getSort() == Type.ARRAY ? t.getElementType() : t).getInternalName();
     }
 
     /** The jar being processed and the classes judged datagen in it: a jar class in a descriptor counts by that verdict, not by its name (AE2's EntropyRecipeBuilder returns itself). */
@@ -912,12 +985,14 @@ final class Datagen1201 {
 
     private static final java.util.regex.Pattern DATAGEN_ROLE = java.util.regex.Pattern.compile("(?i).*(Provider|Builder|Generator|Datagen|Recipe|Loot|Advancement|Language|Model|State|Output).*");
 
-    private static boolean usesDatagenOnly(MethodNode m, Set<String> jar, Set<String> datagenClasses) {
+    /** The data generation class a method's body uses (the method uses no other code of note), or null. */
+    private static String usesDatagenOnly(MethodNode m, Set<String> jar, Set<String> datagenClasses) {
         for (AbstractInsnNode in : m.instructions) {
             // Runtime initialization may query this mode before doing optional datagen bookkeeping.
             if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESTATIC
                     && DATAGEN_LOADER.equals(call.owner) && "isRunningDataGen".equals(call.name) && "()Z".equals(call.desc)) continue;
             if (in instanceof MethodInsnNode helper && runtimeJsonHelper(helper)) continue;
+            if (runtimeStaticMember(in)) continue;
             String owner = null;
             if (in instanceof MethodInsnNode mi) owner = mi.owner;
             else if (in instanceof FieldInsnNode fi) owner = fi.owner;
@@ -926,6 +1001,10 @@ final class Datagen1201 {
             // a static member of the jar's own class in a package called datagen is a plain utility the shell keeps (a mod's tag-key factory used at run time)
             // a static constant of a provider class of the jar (Ars Nouveau BlockTagProvider.FLOURISHING_LOGS): the shell keeps its static fields
             if (in instanceof FieldInsnNode sf && sf.getOpcode() == Opcodes.GETSTATIC && jar.contains(sf.owner) && !datagenType(Type.getType(sf.desc))) continue;
+            // so is a constant of another mod's class in a datagen package (Mantle's MantleTags.Blocks, its tag keys: a smeltery channel's use() reads one; the
+            // other jar's shell keeps its static fields too); vanilla and NeoForge classes are judged by their own lists
+            if (in instanceof FieldInsnNode cf && cf.getOpcode() == Opcodes.GETSTATIC && !cf.owner.startsWith("net/minecraft/") && !cf.owner.startsWith("net/neoforged/")
+                    && !cf.owner.startsWith("com/mojang/") && !datagenType(Type.getType(cf.desc))) continue;
             if (owner != null && jar.contains(owner) && !datagenRole(owner) && (in.getOpcode() == Opcodes.INVOKESTATIC || in.getOpcode() == Opcodes.GETSTATIC)) continue;
             // a static helper of the jar's own provider class whose signature names no data generation type: the shell keeps its static methods, so a
             // run-time caller still reaches it (Registrate's creative tab supplier names the tab with RegistrateLangProvider.toEnglishName; emptied, the
@@ -933,11 +1012,11 @@ final class Datagen1201 {
             if (in instanceof MethodInsnNode sm && sm.getOpcode() == Opcodes.INVOKESTATIC && jar.contains(sm.owner) && !descriptorUsesDatagen(sm.desc)) continue;
             // a class of the jar is judged by the verdict on the class (not by its name): AE2's EntropyRecipeBuilder is also what its recipe serializer reads JSON with
             if (owner != null && jar.contains(owner)) {
-                if (datagenClasses.contains(owner)) return true;
+                if (datagenClasses.contains(owner)) return owner;
                 continue;
             }
-            if (owner != null && datagenName(owner)) return true;
+            if (owner != null && datagenName(owner)) return owner;
         }
-        return false;
+        return null;
     }
 }

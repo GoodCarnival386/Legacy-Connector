@@ -123,6 +123,8 @@ public enum LoaderFlags {
     GAP_SHIM_INDEX("gap.shimIndex", Type.PATH, "unset", Category.TOOL, "1.20.1 gap analyzer: the real shim index, so facade classes get their in-game names."),
     /** 1.20.1 gap analyzer: lists the soft-linked references per jar. */
     GAP_SOFTLIST("gap.softlist", Type.FLAG, "false", Category.TOOL, "1.20.1 gap analyzer: lists the soft-linked references per jar."),
+    /** 1.20.1 gap analyzer: prints each jar's translation notes that start with this text ("Loss: " lists every loss). */
+    GAP_NOTES("gap.notes", Type.STRING, "unset", Category.TOOL, "1.20.1 gap analyzer: prints each jar's translation notes that start with this text (\"Loss: \" lists every loss)."),
     /** 1.20.1 gap analyzer: second SRG table whose names win (experimental 1.19.2). */
     /** Offline chain experiments (stage C): the Forge version of the jars the gap tool translates; its stages run in order. */
     GAP_SOURCE("gap.source", Type.STRING, "1.20.1", Category.TOOL, "Gap analyzer/transformer: source version of the jars (1.20.1; 1.19.2 runs stage C then D, offline only)."),

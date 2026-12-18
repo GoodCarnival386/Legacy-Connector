@@ -676,6 +676,40 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
   (`workflow_dispatch`, input `limit`), then commits `docs/data/mods.json` and `docs/data/probe.json`. The jars exist only on the runner.
   Local runs against your own corpus (`test-mods2`) work the same way, only the committed results matter.
 
+## Translated gap surveys (1.16.5 to 1.20.1 jars)
+
+The in-place Forge pipeline (1.16.5, 1.17.1, 1.18.2, 1.19.2, 1.20.1 jars) is measured offline with `Gap1201` (`./gradlew gap1165|gap1171|gap1182|gap1192|gap1201`, see the
+version pages). With `-Pgap.translate=true` the jars go through the real `Forge1201Transformer` first, so the report lists what the layer leaves; `-Pgap.translated.dir=<abs dir>`
+keeps the translated jars. Next to the report it writes `<report>.detail.tsv` (jar, kind, symbol). Nothing here starts a game or runs a mod's code.
+
+```
+./gradlew gap1165 -Pgap.translate=true -PgapJars=test-mods-1165/atm6 -PtargetJars=@<targets.txt> -PgapReport=<abs>/atm6.txt -Pgap.translated.dir=<abs>/translated-atm6
+python -I tools/compat/link_rate_1192.py <abs>/atm6.txt.detail.tsv                 # link rate
+python -I tools/compat/gap_survey_rank.py ATM6=<abs>/atm6.txt.detail.tsv Modrinth=<abs>/modrinth.txt.detail.tsv > ranking.md
+./gradlew mixinCheck -PcheckJars=<abs>/translated-atm6 -PcheckReport=<abs>/atm6-mixins.txt   # mixin targets of the translated jars
+python -I tools/compat/mixin_check_summary.py ATM6=<abs>/atm6-mixins.txt
+```
+
+`<targets.txt>`: Minecraft 1.21.1 + NeoForge + the game's libraries, one path per line, from `tools/compat/probe.py` `gap1201_targets()`; keep ONE NeoForge version in it
+(`build/moddev/artifacts` may hold several).
+
+- **`tools/compat/link_rate_1192.py`**: a jar links when no Minecraft/Forge symbol is unresolved, "fully" when nothing is. Since 2026-12-17 a missing member of the layer's own
+  stand-ins and facades (`legacyconnector/...`, `org/kylepitcock/...`) blocks linking (it was counted as "other mods"; the line says how many jars that moves), and Fabric
+  intermediary references of multi-loader jars (`net/minecraft/class_NNNN`, `method_`/`field_`/`comp_NNNN`, `net/fabricmc/`) are left out and reported on their own line: that
+  code never runs on Forge. `--legacy` reproduces the old counting, `--json` prints the counts. Test: `python -I tools/compat/test_link_rate.py`.
+- **`tools/compat/gap_survey_rank.py`**: ranking of one or more detail files without a corpus index (`gap1201_rank.py` needs the 1.20.1 corpus index of `corpus1201.py`).
+  One jar column per sample (`LABEL=path`): summary (distinct symbols, jar x symbol, jars blocked, of which the missing symbols sit in 1 / at most 3 / at most 10 owner classes,
+  intermediary left out), areas (rendering and client, world generation, Forge API, level and server, other Minecraft, the layer's stand-ins), top owner classes, top symbols, and
+  the owner classes that alone block jars (fixing that one class makes the jar link). `--exclude <file>` leaves jars out (e.g. the Scorge-based ones), `--json` for scripts.
+  Test: `python -I tools/compat/test_gap_survey_rank.py`.
+- **Mixin target check (`./gradlew mixinCheck`, `Mixin1201Triage`)**: reads the mixin configs of the TRANSLATED jars and checks every injection, accessor, invoker, shadow and
+  `@At` target name against the NeoForge merged jar plus the layer's classes (`-PcheckIndex=<jars and class dirs, comma list or @file>` overrides). The transformer has already
+  renamed the annotation strings and removed the mixins it proved dead; the check adds its drop counts (`META-INF/legacyconnector/mixin-dropped.txt` of each translated jar) and,
+  for every name that does not resolve, whether the jar's refmap maps it to a name that does ("refmap would resolve": 1.16 mods written with MCP names carry those names in the
+  annotations). Names only, not descriptors: a resolved name can still miss its overload. The report ends with `@JAR`/`@MISS` lines that `tools/compat/mixin_check_summary.py`
+  turns into the table on the estimate pages. Tests: `Mixin1201TriageTest`, `python -I tools/compat/test_mixin_check_summary.py`. For untranslated 1.20.1 jars use
+  `mixinSurvey1201` (runs the target proof itself).
+
 ## Migrating item IDs in scripts and quest books
 
 When a pack replaces a 1.12.2 mod with a native mod, a stack such as `old:material` with metadata 0 can refer to a different item from metadata 1. Build a shared map from the original stack variants and the installed native item registry. The provider policy can include several successors for a single original mod. Every comparison uses one locale, English (`en_us`) by default.

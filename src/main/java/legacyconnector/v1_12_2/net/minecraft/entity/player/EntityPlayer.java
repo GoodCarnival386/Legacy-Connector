@@ -747,8 +747,21 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return p.getSleepTimer();
     }
 
+    private static final java.lang.invoke.VarHandle SLEEP_COUNTER = mcc$sleepCounter();
+
+    private static java.lang.invoke.VarHandle mcc$sleepCounter() {
+        try {
+            return java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.player.Player.class, java.lang.invoke.MethodHandles.lookup())
+                    .findVarHandle(net.minecraft.world.entity.player.Player.class, "sleepCounter", int.class);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The modern player's sleep counter (mods reset it to keep a player asleep or to wake them sooner). */
     public static void mcc$set$sleepTimer(EntityPlayer p, int v) {
-        // counted by the modern player while it sleeps
+        var player = p.mcc$player();
+        if (player != null && SLEEP_COUNTER != null) SLEEP_COUNTER.set(player, v);
     }
 
     /** Awards a statistic (vanilla statistics count as their modern ones; a mod's own statistic has no modern counter). */

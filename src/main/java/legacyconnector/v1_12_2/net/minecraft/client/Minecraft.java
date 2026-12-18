@@ -281,8 +281,12 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return mc().screen == null && mc().mouseHandler.isMouseGrabbed();
     }
 
+    /** The modern game's focus is its mouse grab (no screen open): a write grabs or releases it. */
     public static void mcc$set$inGameHasFocus(Minecraft m, boolean focus) {
-        // the game owns the mouse grab; setIngameFocus/setIngameNotInFocus do the switching
+        var mc = mc();
+        if (mc == null || mc.mouseHandler == null || focus == mc.mouseHandler.isMouseGrabbed()) return;
+        if (!focus) mc.mouseHandler.releaseMouse();
+        else if (mc.screen == null) mc.mouseHandler.grabMouse();
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.entity.Entity mcc$get$pointedEntity(Minecraft m) {

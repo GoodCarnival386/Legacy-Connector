@@ -44,6 +44,11 @@ public final class Bakery1192 {
         return baker;
     }
 
+    /** The baker of the bake in progress on this thread, or null outside one. */
+    public static ModelBaker current() {
+        return BAKER.get();
+    }
+
     /** {@code bakery.getModel(location)}. */
     public static UnbakedModel getModel(ModelBakery ignored, ResourceLocation location) {
         return baker().getModel(location);

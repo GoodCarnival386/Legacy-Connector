@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-191 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+192 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (31)
 
@@ -183,7 +183,7 @@ How they behave:
 | `legacyconnector.noLoadContainment` | flag | `false` | runtime | 1.20.1: do not contain exceptions of a translated mod's load-phase handlers (let FML stop the start as NeoForge does). |
 | `legacyconnector.renderLock` | flag | `unset` | both | true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). |
 
-### Tool (33)
+### Tool (34)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -192,6 +192,7 @@ How they behave:
 | `gap.limit` | int | `400` | loader | 1.20.1 gap analyzer: rows per list in the report. |
 | `gap.mc` | string | `1.20.1` | loader | 1.20.1 gap analyzer: Forge version named in the report heading. |
 | `gap.nativeMods` | string | `unset` | loader | 1.20.1 gap analyzer: comma list of native 1.21.1 jars or folders installed beside the set, instead of the automatic detection (native mod jars among the targets, the parent of a version folder such as mods/1.20.1/, native jars among the surveyed ones). A 1.20.1 library is taken as replaced only when its native build is among them, otherwise it is translated as the fallback its callers link against. |
+| `gap.notes` | string | `unset` | loader | 1.20.1 gap analyzer: prints each jar's translation notes that start with this text ("Loss: " lists every loss). |
 | `gap.runtimeClasspath` | path | `unset` | loader | 1.20.1 gap analyzer: a list file (one jar per line) of the game's runtime libraries (FML, mergetool, NeoForge's libraries), indexed as present; the gap tasks write it from the dev client's class path. |
 | `gap.shimIndex` | path | `unset` | loader | 1.20.1 gap analyzer: the real shim index, so facade classes get their in-game names. |
 | `gap.softlist` | flag | `false` | loader | 1.20.1 gap analyzer: lists the soft-linked references per jar. |
