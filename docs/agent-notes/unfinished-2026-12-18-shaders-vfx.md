@@ -78,3 +78,8 @@ Not verified in a client yet: every row. Rows 1-2 are confirmed from resources/b
   of #553 was a 3x3 Sobel, the vanilla one is a clamped four-neighbour difference (rewritten, now matches); `ntsc_decode` turned the screen
   black (NaN from sin(0)/0 through `mix`). The #553 `blur` program matches vanilla `blur` (test chain, mean difference 0.24).
   Not checked with a real mod in a client (Occultism, Electroblob's, Quark retro filters).
+- **Batch 2, row 2: `glClipPlane`** (1.7.10 shim, inherited by 1.12.2/1.6.4 and older): planes in eye space, `GL_CLIP_PLANE0..5`
+  enable/`glIsEnabled`/push-pop attrib, carried by the render type to the `legacy_ff*` programs (`LegacyFixedFunction.Clip`). Checked in a
+  hidden client with a scripted legacy draw (Tessellator quad, plane set before a 45 degree `glRotatef`): clipped at the plane, plane not
+  turned with the geometry, `glDisable` restores the full quad; same with the perf mods. Not checked with Fisk's Superheroes itself (needs a
+  suit mid-fabrication or hologram interference). Not done: under an Iris pack; 1.16.5+ code calling LWJGL 3's `glClipPlane` (Mahou Tsukai).

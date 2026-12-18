@@ -262,6 +262,12 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   and texture matrix go to the fixed-function program as two matrices and the coordinates are divided by q per fragment, as GL does. Dividing
   per vertex put corners behind the eye and the shared corners of large quads in the wrong place. Display-list capture and Iris packs keep
   the per-vertex path.
+- *User clip planes*: `glClipPlane` and `GL_CLIP_PLANE0..5` (1.7.10 shim, inherited by 1.12.2 and the older versions). The plane is turned
+  into eye space with the model-view at the call, as GL does, so a later `glRotatef` turns the geometry and not the plane; the enabled planes
+  travel with the render type to the fixed-function programs, which discard what lies behind any of them. `glIsEnabled` reads them back,
+  `glPushAttrib(GL_ENABLE_BIT | GL_TRANSFORM_BIT)` saves them. Fisk's Superheroes builds the suit in its fabricator and the glitching
+  hologram this way; before, the whole model was drawn. Not under an Iris shader pack (no fixed-function programs there) and not for
+  1.16.5+ code that calls LWJGL 3's `glClipPlane` itself (a core context has no such call).
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes stay two-sided). A
   render context starts with culling off, as the emulation always drew both sides; only legacy code that switches it on itself culls.
