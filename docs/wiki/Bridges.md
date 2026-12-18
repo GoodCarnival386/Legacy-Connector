@@ -899,8 +899,17 @@ claim and the second when it compares `blocksList` with itself (`Ids.reconcileBl
 replacement takes the replaced block's place when its mod registers it (`BlockBridge.register` then registers no block of its own) or, if it is
 never registered, after postInit: a vanilla block lends it its name, id and world reads (`adoptVanilla`), another mod's block its hosts
 (`adoptModBlock`, as above). A block constructed on an id that is taken without being cleared is no replacement (1.6.4 threw; here it moves to a
-free id and the conflict is logged). Items are not swapped this way: a vanilla item replaced on its id is handled by `VanillaReplacements` (its
-recipes make the replacement), an ItemBlock a mod puts on its block's id is that block's item (`NumericIdBlockSwapTest`).
+free id and the conflict is logged) (`NumericIdBlockSwapTest`).
+
+**Item swaps.** Items are swapped the same way in every version. Each modern item of a legacy item (a variant, an item block, a deepslate ore's
+item) forwards through a `LegacyItemBinding`: the legacy item and what its class overrides (name, rarity, book enchanting, record use), replaced in
+one write. A 1.7.10 write of another item object over a mod's item (the same registry tables and calls as for blocks) and, in 1.2.5 to 1.6.4, an
+item constructed on an id its mod cleared in `Item.itemsList` or stored there (BuildCraft 1.4.7 puts its own ItemBlock in place of the one its
+block got; `Ids.reconcileItems`, `ItemSwaps164`) call `ItemBridge.adoptModItem`: every modern item of the original is rebound, the name, id,
+block and lookup tables answer the replacement, and variants found later run it too. The modern items, their ids and every stack stay. The
+replacement's stack size and durability become the modern items' default components when the swap comes before NeoForge builds them (after
+common setup); a later swap, and the attack damage modifier, keep the original's, which the swap's log line says. A vanilla item replaced on its
+id stays `VanillaReplacements`' case (its recipes make the replacement) (`ItemSwapRebindTest`, `NumericIdItemSwapTest`).
 
 **Beta 1.7.3.** ModLoader mods replace a block the same two ways through `Block.BLOCKS`. Mods load before the bridge registers anything
 (`BridgeB173.registerAll` runs after `ModsLoaded()`), so the block that holds an id then is the one that becomes the modern block and the replaced

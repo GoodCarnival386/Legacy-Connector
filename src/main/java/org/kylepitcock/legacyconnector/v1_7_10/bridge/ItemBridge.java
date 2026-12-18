@@ -448,7 +448,13 @@ public final class ItemBridge {
         return null;
     }
 
-    public static synchronized void register(Item item, String name, String modId) {
+    public static void register(Item item, String name, String modId) {
+        // a numeric-id mod's item that replaced another mod's item on its id runs in that item's modern items (ItemSwaps164), outside this lock
+        if (org.kylepitcock.legacyconnector.v1_6_4.bridge.ItemSwaps164.adoptOnRegister(item)) return;
+        registerLocked(item, name, modId);
+    }
+
+    private static synchronized void registerLocked(Item item, String name, String modId) {
         if (item.mcc$vanilla != null && item.mcc$vanilla.modern() != null && NAMES.containsKey(item)) {
             // a bridge's wrapper of a native modern item: only the mod's own name is new
             LegacyModContainer1710 active = LegacyModContainer1710.active();
@@ -494,10 +500,12 @@ public final class ItemBridge {
             BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(item, base, meta));
         }
         Runnable growItem = () -> {
-            for (int meta : discoverMetas(item)) {
+            Item runs = RUNS_AS.getOrDefault(item, item); // after a swap (adoptModItem) new variants run the replacement
+            for (int meta : discoverMetas(runs)) {
                 if (item.mcc$variants.containsKey(meta)) continue;
-                LegacyItemAdapter adapter = new LegacyItemAdapter(item, meta, properties(item));
+                LegacyItemAdapter adapter = new LegacyItemAdapter(runs, meta, properties(runs));
                 item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), adapter));
+                if (runs != item) runs.mcc$variants.put(meta, item.mcc$variants.get(meta));
                 BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(item, base, meta));
             }
         };
@@ -1034,6 +1042,26 @@ public final class ItemBridge {
      * init, the modern item is registered before) gets the durability its properties would have given it.
      */
     public static void onModifyDefaultComponents(net.neoforged.neoforge.event.ModifyDefaultComponentsEvent event) {
+        List<Map.Entry<Item, Item>> swapped;
+        synchronized (ItemBridge.class) {
+            defaultsBuilt = true;
+            swapped = new ArrayList<>(SWAPPED_DEFAULTS.entrySet());
+            SWAPPED_DEFAULTS.clear();
+        }
+        // a swapped item's stack size and durability are the replacement's, as its constructor set them (adoptModItem)
+        for (var e : swapped) {
+            Item original = e.getKey(), replacement = RUNS_AS.getOrDefault(e.getKey(), e.getValue());
+            boolean worn = wornByDamage(replacement);
+            int max = worn ? replacement.getMaxDamage() : 0;
+            int stack = worn ? 1 : Math.max(1, Math.min(99, replacement.getItemStackLimit()));
+            for (var modern : new java.util.LinkedHashSet<>(original.mcc$variants.values())) {
+                event.modify(modern, b -> {
+                    b.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, stack);
+                    if (worn) b.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, max).set(net.minecraft.core.component.DataComponents.DAMAGE, 0);
+                    else b.remove(net.minecraft.core.component.DataComponents.MAX_DAMAGE).remove(net.minecraft.core.component.DataComponents.DAMAGE);
+                });
+            }
+        }
         for (Item item : MOD_ITEMS) {
             if (!item.mcc$damageCounter || item.isDamageable()) continue;
             net.minecraft.world.item.Item modern = item.mcc$variants.get(0);
@@ -1914,6 +1942,93 @@ public final class ItemBridge {
         if (item instanceof ItemBlock ib && ib.mcc$block() == original) ib.mcc$setBlock(replacement);
         cacheGeneration++;
         return item;
+    }
+
+    /** Replaced mod items (registry or id-table swaps) to the item that runs in their place: {@link #adoptModItem}. */
+    private static final Map<Item, Item> RUNS_AS = new IdentityHashMap<>();
+    /** Swapped items whose default components follow the replacement at {@link #onModifyDefaultComponents}. */
+    private static final Map<Item, Item> SWAPPED_DEFAULTS = new IdentityHashMap<>();
+    /** Set once NeoForge has built the items' default components: a later swap keeps the original's. */
+    private static volatile boolean defaultsBuilt;
+
+    /**
+     * Makes {@code replacement} run in place of {@code original}, a mod item already hosted by modern items: a mod wrote its own item object over
+     * another mod's (a 1.7.10 registry write, a 1.6.4 {@code Item.itemsList} store or construct on a cleared id), and the game then ran the new
+     * object everywhere. Every modern item of the original (its variants, a deepslate ore's item) is rebound to the replacement
+     * ({@link LegacyItemAdapter#rebind}); the name, id, block and lookup tables answer the replacement. The modern items, their ids and every stack
+     * stay, so worlds are unaffected. What the replacement's constructor set that the modern item fixed at registration (stack size, durability)
+     * follows it while the default components are still open (they are built after common setup); attack and armor modifiers stay the original's.
+     * False when there is nothing to rebind (the original has no modern item, or the replacement has its own).
+     */
+    public static boolean adoptModItem(Item replacement, Item original) {
+        List<net.minecraft.world.item.Item> hosts = new ArrayList<>();
+        String name;
+        synchronized (ItemBridge.class) {
+            if (replacement == original || original.mcc$vanilla != null || replacement.mcc$vanilla != null || !replacement.mcc$variants.isEmpty()) return false;
+            java.util.Set<net.minecraft.world.item.Item> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            seen.addAll(original.mcc$variants.values());
+            for (var modern : BuiltInRegistries.ITEM) if (modern instanceof LegacyItemHolder h && h.legacyItem() == original) seen.add(modern);
+            for (var modern : seen) {
+                if (modern instanceof LegacyItemAdapter a && a.legacyItem() == original) a.rebind(replacement);
+                else if (modern instanceof LegacyBlockItemAdapter a && a.legacyItem() == original) a.rebind(replacement);
+                else continue;
+                hosts.add(modern);
+            }
+            if (hosts.isEmpty()) return false;
+            replacement.mcc$variants.putAll(original.mcc$variants);
+            RUNS_AS.replaceAll((from, to) -> to == original ? replacement : to);
+            RUNS_AS.put(original, replacement);
+            name = NAMES.get(original);
+            if (name != null) {
+                BY_NAME.put(name, replacement);
+                NAMES.put(replacement, name);
+            }
+            Integer id = IDS.get(original);
+            if (id != null) {
+                BY_ID.put(id, replacement);
+                IDS.put(replacement, id);
+                replacement.mcc$registeredIdPlusOne = id + 1;
+            }
+            int at = MOD_ITEMS.indexOf(original);
+            if (at >= 0) MOD_ITEMS.set(at, replacement);
+            Block block = ITEM_BLOCKS.get(original);
+            if (block != null) {
+                ITEM_BLOCKS.put(replacement, block);
+                if (BLOCK_ITEMS.get(block) == original) BLOCK_ITEMS.put(block, replacement);
+            }
+            Runnable grow = GROWERS.get(original);
+            if (grow != null) GROWERS.put(replacement, grow);
+            if (!defaultsBuilt) SWAPPED_DEFAULTS.put(original, replacement);
+            LEGACY_OF_MODERN.clear();
+            cacheGeneration++;
+            IdCache.invalidate();
+        }
+        var active = LegacyModContainer1710.active();
+        String by = active != null ? active.getModId() : String.valueOf(BlockBridge.modIdOf(replacement.getClass()));
+        LOG.info("Registry swap: item {} now runs {} in place of {} (by {}; {} modern item(s){})", name != null ? name : "(unnamed)",
+                replacement.getClass().getName(), original.getClass().getName(), by, hosts.size(),
+                original.getClass().isInstance(replacement) ? "" : "; not a subclass: every hook was read again from its class");
+        List<String> lost = new ArrayList<>();
+        if (defaultsBuilt && (wornByDamage(original) != wornByDamage(replacement) || original.getMaxDamage() != replacement.getMaxDamage()
+                || original.getItemStackLimit() != replacement.getItemStackLimit())) {
+            lost.add("its stack size and durability stay the original's (the swap came after the items' components were built)");
+        }
+        if (Float.compare(attackDamageOf(original), attackDamageOf(replacement)) != 0) lost.add("its attack damage modifier stays the original's");
+        if (!lost.isEmpty()) LOG.warn("Registry swap of item {}: {}", name != null ? name : original.getClass().getName(), String.join("; ", lost));
+        return true;
+    }
+
+    private static float attackDamageOf(Item item) {
+        try {
+            return item.mcc$attackDamage();
+        } catch (RuntimeException | LinkageError e) {
+            return 0;
+        }
+    }
+
+    /** The item running in place of {@code item} after swaps ({@link #adoptModItem}), or {@code item} itself. */
+    public static synchronized Item runningAs(Item item) {
+        return RUNS_AS.getOrDefault(item, item);
     }
 
     public static synchronized Block blockOf(Item item) {
