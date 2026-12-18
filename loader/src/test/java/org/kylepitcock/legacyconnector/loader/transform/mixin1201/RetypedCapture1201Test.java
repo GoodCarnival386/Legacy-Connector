@@ -362,4 +362,35 @@ class RetypedCapture1201Test {
         var call = (org.objectweb.asm.tree.MethodInsnNode) h.instructions.getFirst().getNext();
         assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment.of", call.owner + "." + call.name);
     }
+
+    @Test
+    void anArmorMaterialParameterGetsTheLegacyMaterialOfTheHolder() {
+        // Create's hook: @Inject(method = "getColorPaletteSuffix", ...) (ArmorMaterial, CallbackInfoReturnable); 1.21.1 passes a Holder<ArmorMaterial>
+        String trim = "net/minecraft/world/item/armortrim/ArmorTrim";
+        String legacy = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;";
+        String newTarget = "(Lnet/minecraft/core/Holder;)Ljava/lang/String;";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return trim.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!trim.equals(owner)) return null;
+                return "getColorPaletteSuffix".equals(name) ? new Lookup(List.of(newTarget), List.of(newTarget), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return trim.equals(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "suffix", "(" + legacy + cir + ")V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getColorPaletteSuffix")), "at", new ArrayList<>(List.of(at)), "cancellable", Boolean.TRUE));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 3;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(h), List.of(trim), idx, java.util.Map.of(), counts));
+        assertEquals("(Lnet/minecraft/core/Holder;" + cir + ")V", h.desc);
+        var call = (org.objectweb.asm.tree.MethodInsnNode) h.instructions.getFirst().getNext();
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/ArmorCompat.material", call.owner + "." + call.name);
+    }
 }
