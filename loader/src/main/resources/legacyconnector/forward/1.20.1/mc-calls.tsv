@@ -2049,3 +2049,8 @@ java/util/jar/JarFile	<init>	(Ljava/io/File;Z)V	org/kylepitcock/legacyconnector/
 java/util/jar/JarFile	<init>	(Ljava/io/File;ZI)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
 java/util/jar/JarFile	<init>	(Ljava/io/File;ZILjava/lang/Runtime$Version;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
 # --- END class-only cache
+# wide rows round 5 (2026-12-18): Forge's coremod ASMAPI.mapField/mapMethod(String) called from mod code at run time (SRG literals are already the
+# Mojang names the game runs with: the name is the answer; Apotheosis 1.16.5's Gson field naming)
+net/neoforged/neoforge/coremod/api/ASMAPI	mapField	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapField	(Ljava/lang/String;)Ljava/lang/String;
+net/neoforged/neoforge/coremod/api/ASMAPI	mapMethod	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapMethod	(Ljava/lang/String;)Ljava/lang/String;
+# --- END wide rows round 5
