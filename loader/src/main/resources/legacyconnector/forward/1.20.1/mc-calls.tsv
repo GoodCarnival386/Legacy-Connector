@@ -2014,3 +2014,5 @@ net/minecraft/data/recipes/CraftingRecipeBuilder	determineBookCategory	(Lnet/min
 net/minecraft/world/level/storage/loot/ValidationContext	enterElement	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDataId;)Lnet/minecraft/world/level/storage/loot/ValidationContext;	LegacyLootData	enterElement
 net/minecraft/world/level/storage/loot/LootDataType	parser	()Lcom/google/gson/Gson;	LegacyLootData	parser
 net/minecraft/advancements/Advancement$Builder	getCriteria	()Ljava/util/Map;	AdvancementCompat	builderCriteria
+# 1.20.1 conditions wrote their own JSON; 1.21.1 writes them through the trigger's codec (a mod's resource generator writing advancements)
+net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySerializationContext;)Lcom/google/gson/JsonObject;	CritCompat	conditionsToJson	-

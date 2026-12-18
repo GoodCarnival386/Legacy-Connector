@@ -33,6 +33,17 @@ class RecipeBuilders1201Test {
         Bootstrap.bootStrap();
     }
 
+    /** 1.20.1's {@code CriterionTriggerInstance.serializeToJson(context)} on a vanilla condition: the "conditions" object its trigger's codec writes. */
+    @Test
+    void aVanillaConditionIsWrittenAsItsConditionsJson() {
+        var condition = Round6Compat.conditionOf(InventoryChangeTrigger.TriggerInstance.hasItems(Items.OAK_PLANKS));
+
+        JsonObject json = CritCompat.conditionsToJson((net.minecraft.advancements.CriterionTriggerInstance) condition, null);
+
+        assertTrue(json.has("items"), json.toString());
+        assertTrue(json.toString().contains("minecraft:oak_planks"), json.toString());
+    }
+
     /** 1.20.1's {@code Advancement.Builder.getCriteria()}: the criteria added so far, by name. */
     @Test
     void anAdvancementBuildersCriteriaAreRead() {
