@@ -539,4 +539,68 @@ public final class ClientCalls1165 {
         return model.parts().iterator().next();
     }
 
+    // ---- round 10 (session mc1165-render): vanilla renderers 1.17 gave more than the provider context (the layer 1.16's renderer always used)
+
+    /** {@code new LlamaRenderer(dispatcher)}: llamas and trader llamas share the llama layer. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation llamaLayer() {
+        return net.minecraft.client.model.geom.ModelLayers.LLAMA;
+    }
+
+    /** {@code ChestedHorseRenderer(dispatcher, scale)}: donkeys and mules share the donkey's mesh. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation donkeyLayer() {
+        return net.minecraft.client.model.geom.ModelLayers.DONKEY;
+    }
+
+    /** {@code new UndeadHorseRenderer(dispatcher)}: zombie and skeleton horses share the horse mesh. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation undeadHorseLayer() {
+        return net.minecraft.client.model.geom.ModelLayers.ZOMBIE_HORSE;
+    }
+
+    /** {@code new PiglinRenderer(dispatcher, zombified)}: the body layer. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation piglinLayer(boolean zombified) {
+        return zombified ? net.minecraft.client.model.geom.ModelLayers.ZOMBIFIED_PIGLIN : net.minecraft.client.model.geom.ModelLayers.PIGLIN;
+    }
+
+    /** ... its inner armor layer. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation piglinInnerArmorLayer(boolean zombified) {
+        return zombified ? net.minecraft.client.model.geom.ModelLayers.ZOMBIFIED_PIGLIN_INNER_ARMOR : net.minecraft.client.model.geom.ModelLayers.PIGLIN_INNER_ARMOR;
+    }
+
+    /** ... its outer armor layer. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation piglinOuterArmorLayer(boolean zombified) {
+        return zombified ? net.minecraft.client.model.geom.ModelLayers.ZOMBIFIED_PIGLIN_OUTER_ARMOR : net.minecraft.client.model.geom.ModelLayers.PIGLIN_OUTER_ARMOR;
+    }
+
+    /** ... 1.17's "no right ear" argument: zombified piglins lack it (as 1.16's constructor did with the same flag). */
+    public static boolean piglinNoRightEar(boolean zombified) {
+        return zombified;
+    }
+
+    /** The game, for a 1.16 {@code EntityRendererManager} a mod builds itself. */
+    public static Minecraft minecraft() {
+        return Minecraft.getInstance();
+    }
+
+    /** ... its block renderer (1.17 added it to the dispatcher). */
+    public static net.minecraft.client.renderer.block.BlockRenderDispatcher blockRenderer() {
+        return Minecraft.getInstance().getBlockRenderer();
+    }
+
+    /** 1.16's {@code EntityRenderer.getDispatcher()} (1.17: the protected field): the game's entity render dispatcher, the one every renderer gets. */
+    public static net.minecraft.client.renderer.entity.EntityRenderDispatcher getDispatcher(net.minecraft.client.renderer.entity.EntityRenderer<?> renderer) {
+        return Minecraft.getInstance().getEntityRenderDispatcher();
+    }
+
+    /** 1.16's {@code EntityRendererManager.playerRenderer} (Mojang: {@code defaultPlayerRenderer}): the renderer of the wide ("default") skin. */
+    public static net.minecraft.client.renderer.entity.player.PlayerRenderer defaultPlayerRenderer(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher) {
+        return dispatcher.getSkinMap().get(net.minecraft.client.resources.PlayerSkin.Model.WIDE)
+                instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer player ? player : null;
+    }
+
+    /** 1.16's {@code TileEntityRendererDispatcher.textureManager}: the game's texture manager. */
+    public static net.minecraft.client.renderer.texture.TextureManager blockEntityTextureManager(
+            net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher) {
+        return Minecraft.getInstance().getTextureManager();
+    }
+
 }
