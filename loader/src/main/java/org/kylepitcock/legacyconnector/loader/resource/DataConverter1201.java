@@ -1829,6 +1829,12 @@ public final class DataConverter1201 {
     private static void itemPredicate(JsonObject o, Ctx c) {
         boolean changed = false;
         JsonObject preds = o.has("predicates") && o.get("predicates").isJsonObject() ? o.getAsJsonObject("predicates") : new JsonObject();
+        // 1.16 named one item ("item"); 1.17 made it the list "items". 1.21.1 ignores the old key, and a predicate without items matches every stack
+        if (o.has("item") && o.get("item").isJsonPrimitive() && o.get("item").getAsJsonPrimitive().isString()) {
+            JsonElement item = o.remove("item");
+            if (!o.has("items")) o.addProperty("items", id(item.getAsString()));
+            changed = true;
+        }
         if (o.has("tag") && o.get("tag").isJsonPrimitive()) {
             String tag = o.remove("tag").getAsString();
             if (tag.startsWith("forge:")) tag = mapTag(tag);
@@ -1995,6 +2001,34 @@ public final class DataConverter1201 {
         }
         for (var en : new ArrayList<>(o.entrySet())) loot(en.getValue(), c);
         itemPredicatesOfLoot(o, c);
+        shearsAbility(o, c);
+    }
+
+    /**
+     * A {@code match_tool} of loot that asks for the shears item and nothing else: NeoForge rewrote vanilla's such conditions (leaves, grass, cobwebs,
+     * vines) to the {@code shears_dig} ability, so any shearing tool drops them; a hosted mod's own table gets the same, as
+     * {@code any_of(match_tool, can_item_perform_ability shears_dig)}, the shears item still matching by itself. Run after the walk below the object, so
+     * the new terms are not walked again; advancement criteria do not come here.
+     */
+    private static void shearsAbility(JsonObject o, Ctx c) {
+        if (!o.has("condition") || !o.get("condition").isJsonPrimitive() || !id(o.get("condition").getAsString()).equals("minecraft:match_tool")) return;
+        if (o.size() != 2 || !o.has("predicate") || !o.get("predicate").isJsonObject()) return;
+        JsonObject p = o.getAsJsonObject("predicate");
+        if (p.size() != 1) return;
+        JsonElement items = p.has("items") ? p.get("items") : p.get("item");
+        if (items != null && items.isJsonArray() && items.getAsJsonArray().size() == 1) items = items.getAsJsonArray().get(0);
+        if (items == null || !items.isJsonPrimitive() || !items.getAsJsonPrimitive().isString() || !id(items.getAsString()).equals("minecraft:shears")) return;
+        JsonObject tool = o.deepCopy();
+        JsonObject ability = new JsonObject();
+        ability.addProperty("condition", "neoforge:can_item_perform_ability");
+        ability.addProperty("ability", "shears_dig");
+        JsonArray terms = new JsonArray();
+        terms.add(tool);
+        terms.add(ability);
+        o.remove("predicate");
+        o.addProperty("condition", "minecraft:any_of");
+        o.add("terms", terms);
+        c.hit("shears_ability");
     }
 
     private static void itemPredicatesOfLoot(JsonObject o, Ctx c) {
