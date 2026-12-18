@@ -133,7 +133,10 @@ client model API (item 3), `Level.<init>`, `GameEvent`, `IClientItemExtensions.g
 | botania1122 | FAIL vs baseline | 713 items / 19 entities / 235 blocks against 751 / 23 / 236 of 2026-11-24; two other worktrees without this branch measured the same 713 / 19 / 235 today: baseline drift, not this branch |
 | mc125 | same counts as baseline | content 7 items, 15 entities, 15 alive |
 | fam147bc | PASS | |
-| fam164ae | FAIL vs baseline | the jar root here holds `appeng-rv12-a-mc162.zip` (the 1.6.2 build), not the baseline's jar: postInit NPE on `blkQuartzGlass`; no 1.6.4 code changed |
-| mc172, smoke-small1122, mekanism1122, fam152bc | SKIP | jars missing in the jar roots used (AltimitmineMod; CoFH/CCL 1.12.2; Mekanism 1.12.2; BuildCraft 1.5.2) |
+| fam164ae | FAIL vs baseline, **pre-existing** | Applied Energistics rv12 (`appeng-rv12-a-mc162.zip`, the only rv12 build; CurseForge lists rv13/rv14 only): `load()` runs (init phase 109 ms, no error) yet the statics it sets (`appeng.api.Blocks.blkQuartzGlass`, `AEGenericTick_server`) are null in postInit (NPE in `AERecipes.AddQuartzTools`). Identical numbers at the branch point a1732e260: not this branch. Cause open. |
+| fam152bc | FAIL vs baseline, **pre-existing** | BuildCraft 1.5.2 3.7.3 (fetched with `tools/compat/fetch_curseforge.py`): BuildCraft Energy stops in preInit on a numeric id clash (`BuildCraftEnergy.preInit:119`). Identical at a1732e260. |
+| mekanism1122 | PASS | Mekanism 9.8.3 (fetched) |
+| smoke-small1122 | NEW (no baseline) | 0 failed, 916/916 placed, 18 entities ok |
+| mc172 | SKIP | AltimitmineMod: no longer on Modrinth or CurseForge |
 
 No baseline was written (mc1112 has none yet: `tools/dev/verify.sh --update mc1112` on master with the suite's jars).
