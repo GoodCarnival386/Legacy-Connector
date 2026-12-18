@@ -143,3 +143,5 @@ net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconne
 # 1.16 noise sampling and slide settings (gone in 1.19): plain stand-ins a 1.16 mod builds and reads back (NoiseSettings1165)
 net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	hand
 net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand
+# rendering round 10 sprites (session mc1165-render): 1.16's TextureAtlasSprite.Info (gone since 1.19.3), the stand-in a mod builds its sprites from
+net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	org/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165	hand

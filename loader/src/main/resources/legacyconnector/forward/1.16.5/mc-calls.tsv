@@ -1482,3 +1482,11 @@ net/minecraft/world/level/levelgen/NoiseSettings	islandNoiseOverride	()Z	org/kyl
 net/minecraft/world/level/levelgen/NoiseSettings	isAmplified	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	isAmplified	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockRoofPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockRoofPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockFloorPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
+# rendering round 10 sprites (session mc1165-render): a 1.16 sprite class built from an info and an image (its contents since 1.19.3), the info it reads back,
+# and the atlas's list of animated sprites (1.19.3: tickers) a mod adds its own to (Sprites1165)
+net/minecraft/client/renderer/texture/TextureAtlasSprite	<init>	(Lnet/minecraft/client/renderer/texture/TextureAtlas;Lorg/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165;IIIIILcom/mojang/blaze3d/platform/NativeImage;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165.atlasLocation@0,org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165.contents@1+2+7,3,4,5,6	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/texture/SpriteContents;IIII)V
+net/minecraft/client/renderer/texture/TextureAtlasSprite	$get$info	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	info	-
+net/minecraft/client/renderer/texture/TextureAtlas	$get$animatedTextures	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	animatedTextures	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	$get$subFrame	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	subFrame	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	$set$subFrame	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	setSubFrame	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	upload	(II[Lcom/mojang/blaze3d/platform/NativeImage;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	upload	-
