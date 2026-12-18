@@ -141,3 +141,5 @@ net/minecraft/client/gui/components/SliderButton	org/kylepitcock/legacyconnector
 net/minecraft/client/gui/components/OptionButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	hand
 net/minecraft/world/level/levelgen/synth/SurfaceNoise	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	hand
 net/minecraft/world/level/levelgen/Decoratable	net/minecraft/world/level/levelgen/feature/Decoratable	hand
+# r10-other-mc: 1.16's FolderRepositorySource (any folder, the pack constructor handed in; 1.21.1's takes the pack type and makes its packs)
+net/minecraft/server/packs/repository/FolderRepositorySource	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderRepositorySource1165	hand
