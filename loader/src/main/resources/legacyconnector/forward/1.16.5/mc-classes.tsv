@@ -148,3 +148,5 @@ net/minecraft/world/level/levelgen/surfacebuilders/BadlandsSurfaceBuilder	org/ky
 # round 10 worldgen: 1.16 multi-noise climate point (1.18: Climate.ParameterPoint) and noise parameters (1.18: NormalNoise.NoiseParameters)
 net/minecraft/world/level/biome/Biome$ClimateParameters	org/kylepitcock/legacyconnector/v1_16_5/world/ClimateParameters1165	hand
 net/minecraft/world/level/biome/MultiNoiseBiomeSource$NoiseParameters	net/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters	hand
+# 1.16 world type editors (WorldPreset.PresetEditor; 1.19: PresetEditor of a data preset): a stand-in that links (Forge world types are not offered)
+net/minecraft/client/gui/screens/worldselection/WorldPreset$PresetEditor	org/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165	hand

@@ -165,3 +165,4 @@ org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	java/lan
 org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/BadlandsSurfaceBuilder1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165
 org/kylepitcock/legacyconnector/v1_16_5/world/ClimateParameters1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165	java/lang/Object
