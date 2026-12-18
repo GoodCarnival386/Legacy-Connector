@@ -200,3 +200,4 @@ net/minecraftforge/client/model/SeparatePerspectiveModel$BakedModel	net/minecraf
 net/minecraftforge/client/model/SeparatePerspectiveModel$Loader	net/minecraftforge/client/model/SeparateTransformsModel$Loader	hand
 # mc1165-tooling: Forge 36-40's unchecked registry entry base, like ForgeRegistryEntry itself (RegistryEntry1182Pass adds the entry methods)
 net/minecraftforge/registries/ForgeRegistryEntry$UncheckedRegistryEntry	java/lang/Object	hand
+# mc1165-tooling: Forge 36-40's unchecked registry entry base, like ForgeRegistryEntry itself (RegistryEntry1182Pass adds the entry methods)

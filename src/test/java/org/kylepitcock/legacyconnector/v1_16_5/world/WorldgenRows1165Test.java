@@ -150,6 +150,54 @@ class WorldgenRows1165Test {
         assertEquals(Set.of(new BlockPos(1, 2, 3)), seen);
     }
 
+    @Test
+    void noiseSettingsKeepTheValuesA116ConstructorGave() {
+        var made = NoiseSettings1165.create(128, new NoiseSamplingSettings1165(1.0D, 2.0D, 80.0D, 160.0D), new NoiseSlideSettings1165(-10, 3, 0),
+                new NoiseSlideSettings1165(15, 3, 0), 1, 2, 0.5D, -0.25D, false, true, false, false);
+        assertEquals(128, made.height());
+        assertEquals(0.5D, NoiseSettings1165.densityFactor(made));
+        assertEquals(-0.25D, NoiseSettings1165.densityOffset(made));
+        assertEquals(15, NoiseSettings1165.bottomSlideSettings(made).target());
+        assertEquals(2.0D, NoiseSettings1165.noiseSamplingSettings(made).yScale());
+        assertTrue(NoiseSettings1165.randomDensityOffset(made));
+        // the same sizes made by the game have 1.16's nether values, not the mod's
+        var nether = new net.minecraft.world.level.levelgen.NoiseSettings(0, 128, 1, 2);
+        assertEquals(0.019921875D, NoiseSettings1165.densityOffset(nether));
+        assertEquals(-0.46875D, NoiseSettings1165.densityOffset(new net.minecraft.world.level.levelgen.NoiseSettings(-64, 384, 1, 2)));
+    }
+
+    @Test
+    void aModPlacerOfARegisteredTypeIsWrittenAndReadByItsCodec() {
+        var codec = com.mojang.serialization.Codec.INT.fieldOf("height").xmap(TestPlacer::new, p -> p.height).codec();
+        var type = new org.kylepitcock.legacyconnector.v1_17_1.world.BlockPlacerType1171<>(codec);
+        net.minecraft.core.Registry.register((net.minecraft.core.Registry) ((legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper<?>) org.kylepitcock.legacyconnector.v1_17_1.world.BlockPlacerType1171.registry()).mcc$registry(),
+                ResourceLocation.fromNamespaceAndPath("mod", "test_placer"), type);
+        TestPlacer.TYPE = type;
+        var json = org.kylepitcock.legacyconnector.v1_17_1.world.BlockPlacer1171.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, new TestPlacer(7))
+                .getOrThrow();
+        assertEquals("mod:test_placer", json.getAsJsonObject().get("type").getAsString());
+        var back = org.kylepitcock.legacyconnector.v1_17_1.world.BlockPlacer1171.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(7, assertInstanceOf(TestPlacer.class, back).height);
+    }
+
+    static final class TestPlacer extends org.kylepitcock.legacyconnector.v1_17_1.world.BlockPlacer1171 {
+        static org.kylepitcock.legacyconnector.v1_17_1.world.BlockPlacerType1171<?> TYPE;
+        final int height;
+
+        TestPlacer(int height) {
+            this.height = height;
+        }
+
+        @Override
+        public void place(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state, Random random) {
+        }
+
+        @Override
+        protected org.kylepitcock.legacyconnector.v1_17_1.world.BlockPlacerType1171<?> type() {
+            return TYPE;
+        }
+    }
+
     /** A simulated reader over a block getter (the game's tree passes its world generation level, which is both). */
     private record Reader(net.minecraft.world.level.BlockGetter getter) implements net.minecraft.world.level.LevelSimulatedReader, net.minecraft.world.level.BlockGetter {
         @Override

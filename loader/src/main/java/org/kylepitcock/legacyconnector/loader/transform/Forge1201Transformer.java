@@ -1082,10 +1082,18 @@ public final class Forge1201Transformer {
             }
         }
         ownIds = new HashSet<>();
-        for (var m : jar.mods) ownIds.add(m.modernId());
+        for (var m : jar.mods) {
+            ownIds.add(m.modernId());
+            // the id the jar writes itself (a reserved one differs from its modern id: computercraft / computercraft_legacy)
+            if (m.ownId() != null) ownIds.add(m.ownId());
+        }
         planNestedCopies(jar, other, result);
         boolean ownUnit = false;
-        for (String id : ownIds) if (plan.unit(sbsVersion(), id) != null) ownUnit = true;
+        // a library copy isolated next to its native build; a reserved id unit (SideBySide.reserved) only renames the mod id, so it is not one
+        for (String id : ownIds) {
+            SideBySide.Unit u = plan.unit(sbsVersion(), id);
+            if (u != null && !SideBySide.reserved(u)) ownUnit = true;
+        }
         Mapper mapper = new Mapper();
         Map<String, byte[]> outClasses = new LinkedHashMap<>();
         int stringsMapped = 0;
@@ -1192,6 +1200,7 @@ public final class Forge1201Transformer {
         int palladiumSelectionListChanges = 0;
         int palladiumSuitStandChanges = 0;
         int illageAndSpillageRagnoChanges = 0;
+        int createChunkUtilChanges = 0;
         int palladiumRendererRotationChanges = 0;
         int palladiumTailoringScreenChanges = 0;
         int palladiumSheepColorChanges = 0;
@@ -1258,6 +1267,7 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = PalladiumSuitStand1201.apply(node);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += IllageAndSpillageRagno1201.apply(node);
+            createChunkUtilChanges += org.kylepitcock.legacyconnector.loader.transform.compat.CreateChunkUtil1165.apply(node);
             int palladiumRendererRotationChange = PalladiumRendererRotation1201.apply(node);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = PalladiumTailoringScreen1201.apply(node);
@@ -1913,6 +1923,10 @@ public final class Forge1201Transformer {
             result.notes.add("Palladium SuitStand migrated to the 1.21.1 SynchedEntityData.Builder lifecycle; DATA_CLIENT_FLAGS setup deferred until after the ArmorStand constructor: "
                     + palladiumSuitStandChanges + " entity class(es)");
         }
+        if (createChunkUtilChanges > 0) {
+            result.notes.add("Create's ChunkUtil.init (a replacement FULL chunk status built from 1.16 chunk tasks) does nothing: the /create chunk unload"
+                    + " feature is unavailable, the rest of Create's setup runs");
+        }
         if (illageAndSpillageRagnoChanges > 0) {
             result.notes.add("Illage and Spillage RagnoEntity initial stun health uses the legacy CRAZY=false value during SynchedEntityData builder initialization: "
                     + illageAndSpillageRagnoChanges + " entity class(es)");
@@ -2246,7 +2260,8 @@ public final class Forge1201Transformer {
                         // ModList.isLoaded("citadel") in a dependent asks about the isolated copy it is linked to
                         SideBySide.Unit u = plan.unit(sbsVersion(), s.toLowerCase(java.util.Locale.ROOT));
                         AbstractInsnNode next = l.getNext();
-                        if (u != null && !ownIds.contains(u.modId()) && next instanceof org.objectweb.asm.tree.MethodInsnNode mi
+                        // a reserved id unit: the mod's own code asks for itself under its new id too
+                        if (u != null && (!ownIds.contains(u.modId()) || SideBySide.reserved(u)) && next instanceof org.objectweb.asm.tree.MethodInsnNode mi
                                 && mi.owner.equals("net/neoforged/fml/ModList")) l.cst = u.newId();
                     }
                 }
