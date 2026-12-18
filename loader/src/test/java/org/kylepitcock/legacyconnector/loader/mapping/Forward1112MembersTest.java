@@ -15,4 +15,12 @@ class Forward1112MembersTest {
         assertEquals("[Lnet/minecraft/item/ItemStack;", rule[3]);
         assertEquals("mcc$recipeItems1112", rule[5]);
     }
+
+    @Test
+    void theTypedEnchantedBookConstantReadsTheLayersTypedCopy() {
+        String[] rule = ForwardMembers.forVersion(LegacyVersion.V1_11_2).fieldCallRules().get("net/minecraft/init/Items.ENCHANTED_BOOK");
+        assertNotNull(rule);
+        assertEquals("sfield", rule[4]);
+        assertEquals("org/kylepitcock/legacyconnector/v1_11_2/bridge/Items1112", rule[5]);
+    }
 }

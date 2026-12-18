@@ -3,3 +3,6 @@
 #
 # ShapedRecipes.recipeItems was ItemStack[] in 1.11 (1.12: NonNullList<Ingredient>): a read becomes the shim's 1.11 view
 G	net/minecraft/item/crafting/ShapedRecipes	recipeItems	[Lnet/minecraft/item/ItemStack;	=	mcc$recipeItems1112	()[Lnet/minecraft/item/ItemStack;
+#
+# Items.ENCHANTED_BOOK was typed ItemEnchantedBook in 1.11 (1.12: Item); the 1.12.2 shim's constant is an ItemEnchantedBook, served typed
+G	net/minecraft/init/Items	ENCHANTED_BOOK	Lnet/minecraft/item/ItemEnchantedBook;	sfield	org/kylepitcock/legacyconnector/v1_11_2/bridge/Items1112	ENCHANTED_BOOK

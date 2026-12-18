@@ -18,6 +18,8 @@ version (`mcmod.info` `mcversion`, `@Mod(acceptedMinecraftVersions)`), or class 
 | `forward/1.11.2/class-renames.tsv` | classes 1.12 moved or renamed (`IForgeRegistryEntry`, `VertexBuffer` -> `BufferBuilder`, `ChunkProviderSettings`, `EntityDragonPart` -> `MultiPartEntityPart`, ...). |
 | `forward/1.11.2/bridge-methods.tsv` | methods whose signature changed. A mod's old-signature override gets a bridge with the 1.12 signature (`getSubItems`, `getSubBlocks`, `addInformation`, `getDrops`, `createIcon`, `GuiButton.drawButton`, `Entity.getBrightness`, `moveRelative`); calls of the old form on shim types are rewritten to the new one (the boolean "advanced tooltips" flag becomes an `ITooltipFlag`, a dropped parameter such as the partial ticks of `getBrightness` is left out, a new one gets its default). |
 | `forward/1.11.2/call-redirects.tsv` | calls 1.12 removed: `GameRegistry.register`, recipes registered in code, `CraftingManager.getInstance().addRecipe`, super calls of the overridden 1.11 hooks. Runtime: `v1_11_2/bridge/Redirects1112`. |
+| `forward/1.11.2/member-manual.tsv` | field reads 1.12 retyped: `ShapedRecipes.recipeItems` as `ItemStack[]` (a shim view, first matching stack per slot), `Items.ENCHANTED_BOOK` typed `ItemEnchantedBook` (the shim's constant is one; read through `v1_11_2/bridge/Items1112`). |
+| `transform/Forward1112` | a recipe class with `getRecipeSize()` and no `canFit` gets `canFit(w, h)`; a recipe class that implements `IRecipe` itself gets the registry-entry members 1.12's `IRecipe` inherits (`get/setRegistryName`, `getRegistryType`, over a field of its own). |
 | 1.12.2 shim, 1.11 members | members 1.12 removed live on the shim (as 1.7.2's do on the 1.7.10 shim): `EnumDyeColor.getMapColor`, `ItemTool.getToolMaterial`, `IRecipe.getRecipeSize` (default), `ShapedOreRecipe.getInput()` (`Object[]`: stack, ore stacks or null), `ShapelessOreRecipe.getInput()`, the 3-argument `ForgeEventFactory.onPlayerBlockPlace` (main hand), `AttachCapabilitiesEvent.Entity/Item/TileEntity/World` (the layer posts these, so listeners of the generic event and of the 1.11 subclasses both see it). |
 
 ### Achievements
@@ -36,11 +38,18 @@ achievement counts as earned when its modern advancement is (a mod achievement b
 61 jars (most downloaded 1.11.2 Forge projects on Modrinth plus their dependencies), `tools/compat/probe.py <dir> --mc 1.11.2 --dry-run`, before the fixes of 2026-12-18:
 46 link, 3 unresolved, 4 missing a dependency, 4 obsolete (engine mods), 4 not legacy.
 
-- Unresolved: CodeChickenLib 1.11.2 (netty 4.0's `ByteBuf.forEachByte(ByteBufProcessor)`; 1.21 ships netty 4.1, which has only `ByteProcessor`), Draconic Evolution
+- Unresolved: CodeChickenLib 1.11.2 (netty 4.0's `ByteBuf.forEachByte(ByteBufProcessor)`; since 2026-12-18 `JavaCompatRedirects` passes the processor to
+  netty 4.1's `ByteProcessor` overload, for every version), Draconic Evolution
   (Brandon's Core built against another CoFH energy API), ReplayMod (a mixin into `Minecraft`).
 - The fixes of 2026-12-18 (achievements, old-signature calls, the 1.11 members above, `EntityDragonPart`) address the stubs found in 3 to 14 jars each.
-- Still open: `ShapedRecipes.recipeItems` read as `ItemStack[]` (9 jars; 1.12 holds `Ingredient`s, a field access needs a rewrite of its own), `Items.ENCHANTED_BOOK`
-  typed `ItemEnchantedBook` (7; 1.12 types it `Item`), `GameData.getItemRegistry` (3), CoFH's `IEnergyTransport$InterfaceType` (not an enum in the 1.12 build).
+- Since fixed as well: `ShapedRecipes.recipeItems` read as `ItemStack[]` (9 jars), `Items.ENCHANTED_BOOK` typed `ItemEnchantedBook` (7).
+- Still open: `GameData.getItemRegistry` (3), CoFH's `IEnergyTransport$InterfaceType` (not an enum in the 1.12 build).
+
+## Results (server self test, 2026-12-18)
+
+Suite `mc1112` (Biomes O' Plenty, Botania, Bookshelf, Mekanism + Generators, Refined Storage, Tough As Nails, ...; `tools/dev/verify.sh mc1112`): every mod
+loads, 449 blocks and 1544 items registered, 962 of 962 item blocks placed, 8 of 8 self-tested entities pass. Before the `Forward1112` registry-entry
+members, Biomes O' Plenty and Botania failed in preInit (`AbstractMethodError: getRegistryName` of their own `IRecipe` classes). Not run in a game client.
 
 ## Testing
 
