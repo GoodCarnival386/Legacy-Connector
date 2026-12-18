@@ -90,6 +90,16 @@ class MixinFinalWrites1201Test {
         assertEquals(false, mutable(read.visibleAnnotations));
     }
 
+    /** A public final field of 1.21.1 ({@code Level.isClientSide}) is known final too (the index of public final fields). */
+    @Test
+    void aSetterAccessorOfAPublicFinalFieldIsMarkedMutable() {
+        ClassNode c = mixin("my/LevelMixin", Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT);
+        MethodNode setter = accessor("setClientSide", "(Z)V", "isClientSide");
+        c.methods.add(setter);
+        assertEquals(1, Mixin1201.markFinalWritesMutable(c, List.of("net/minecraft/world/level/Level")));
+        assertEquals(true, mutable(setter.visibleAnnotations));
+    }
+
     @Test
     void aModTargetIsLeftAlone() {
         ClassNode c = mixin("my/OtherMixin", Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT);

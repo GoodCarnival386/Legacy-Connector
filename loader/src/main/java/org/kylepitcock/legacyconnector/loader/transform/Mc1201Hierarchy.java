@@ -151,6 +151,27 @@ public final class Mc1201Hierarchy {
     }
 
     /** A non-final class of another mod jar (a peer, not a game class): a class of this jar may keep it as its super class. */
+    /**
+     * True when {@code name} is a class of another jar of the set whose super classes are all classes of the set up to {@code Object} or {@code Record},
+     * outside a datagen package, with no interface named like a data provider: a plain builder family of that jar (see {@code Datagen1201.plainBuilderFamily},
+     * the same judgement for the jar's own classes).
+     */
+    public boolean plainPeerFamily(String name) {
+        if (!peers.containsKey(name) || name.toLowerCase(java.util.Locale.ROOT).matches(".*/datagens?/.*")) return false;
+        String c = name;
+        for (int depth = 0; c != null && depth < 32; depth++) {
+            var p = peers.get(c);
+            if (p == null) return false;
+            if (p.interfaces != null) for (String i : p.interfaces) {
+                String simple = i.substring(i.lastIndexOf('/') + 1);
+                if (simple.contains("Provider") || simple.contains("FinishedRecipe") || simple.contains("Datagen") || i.startsWith("net/minecraft/data/")) return false;
+            }
+            if ("java/lang/Object".equals(p.superName) || "java/lang/Record".equals(p.superName)) return true;
+            c = p.superName;
+        }
+        return false;
+    }
+
     public boolean isExtensiblePeer(String name) {
         var p = peers.get(name);
         return p != null && !mc().containsKey(name) && (p.access & org.objectweb.asm.Opcodes.ACC_FINAL) == 0
