@@ -143,3 +143,5 @@ net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconne
 # 1.16 noise sampling and slide settings (gone in 1.19): plain stand-ins a 1.16 mod builds and reads back (NoiseSettings1165)
 net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	hand
 net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand
+# advancement predicates (round 10, fork C): 1.17 widened the float bounds to doubles (Predicates1165 maps the float members)
+net/minecraft/advancements/critereon/MinMaxBounds$Floats	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	hand
