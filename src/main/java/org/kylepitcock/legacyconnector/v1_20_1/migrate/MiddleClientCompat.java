@@ -342,8 +342,14 @@ public final class MiddleClientCompat {
         return location.id().getPath();
     }
 
+    /**
+     * {@code Gui.GUI_ICONS_LOCATION}: the sheet 1.20.2 split into HUD sprites. A mod drawing its own hearts, armor or attack indicator from it found
+     * no texture ("Failed to load texture: minecraft:textures/gui/icons.png", ATM9 pack run); the sheet is composed from the 1.21.1 sprites at the
+     * old positions the first time the field is read on the render thread (as for the 1.7.10 and 1.12.2 mods).
+     */
     public static ResourceLocation guiIcons() {
-        return ResourceLocation.withDefaultNamespace("textures/gui/icons.png");
+        org.kylepitcock.legacyconnector.v1_7_10.client.LegacyIcons.ensure();
+        return org.kylepitcock.legacyconnector.v1_7_10.client.LegacyIcons.LOCATION;
     }
 
     // ------------------------------------------------------------------ widgets and render types
