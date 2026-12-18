@@ -1722,6 +1722,8 @@ final class Mixin1201 {
         String target = targets.get(0);
         // NeoForge's classes are in the 1.21.1 index too (the targets that Forge's classes map onto: ModelDataManager's retyped cache)
         if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return 0;
+        // a mixin of one of Forge's custom ingredients goes through IngredientMixins1201, which decides about its missing shadows itself (not moved)
+        if (IngredientMixins1201.isIngredientBase(node.superName)) return 0;
         java.util.Map<String, Set<MethodNode>> users = new java.util.HashMap<>();
         for (MethodNode m : node.methods) {
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
