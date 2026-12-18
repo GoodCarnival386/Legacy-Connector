@@ -65,9 +65,53 @@ public final class Models1165 {
         }
     }
 
-    /** {@code ModelBakeEvent.getModelLoader()} (Forge 36's {@code ModelLoader}, Forge 37 {@code ForgeModelBakery}): the bakery of this bake. */
-    public static ForgeModelBakery getModelLoader(ModelEvent.BakingCompleted event) {
-        return ForgeModelBakery.of(event.getModelBakery());
+    /**
+     * {@code ModelBakeEvent.getModelLoader()}: the game's bakery of this bake. Forge 36's {@code ModelLoader} is a {@code ModelBakery} and mods hand
+     * it on as one (a model's constructor taking a {@code ModelBakery}), so stage A1 renames the class to the host {@link ModelBakery} and its
+     * Forge members to the helpers below.
+     */
+    public static ModelBakery getModelLoader(ModelEvent.ModifyBakingResult event) {
+        return event.getModelBakery();
+    }
+
+    /** Forge 36 {@code ModelBakeEvent.getModelManager()} (the event is NeoForge's {@code ModifyBakingResult}, which has none): the game's model manager. */
+    public static net.minecraft.client.resources.model.ModelManager getModelManager(ModelEvent.ModifyBakingResult event) {
+        return net.minecraft.client.Minecraft.getInstance().getModelManager();
+    }
+
+    /** Forge 36 {@code ModelLoader.instance()}: the bakery of the last model load (null before the first). */
+    public static ModelBakery modelLoaderInstance() {
+        return ForgeModelBakery.instance().bakery();
+    }
+
+    /** Forge 36 {@code ModelLoader.getModelOrMissing(location)}. */
+    public static net.minecraft.client.resources.model.UnbakedModel getModelOrMissing(ModelBakery bakery, ResourceLocation location) {
+        return ForgeModelBakery.of(bakery).getModelOrMissing(location);
+    }
+
+    /** Forge 36 {@code ModelLoader.getSpecialModels()}: the models mods asked for with {@code addSpecialModel}. */
+    public static java.util.Set<ResourceLocation> getSpecialModels(ModelBakery bakery) {
+        return ForgeModelBakery.getSpecialModels();
+    }
+
+    /** Forge 36 {@code ModelLoader.addSpecialModel(location)}. */
+    public static void addSpecialModel(ResourceLocation location) {
+        ForgeModelBakery.addSpecialModel(location);
+    }
+
+    /** Forge 36 {@code ModelLoader.defaultTextureGetter()}. */
+    public static Function<Material, TextureAtlasSprite> defaultTextureGetter() {
+        return ForgeModelBakery.defaultTextureGetter();
+    }
+
+    /** Forge 36 {@code ModelLoader.defaultModelGetter()}. */
+    public static Function<ResourceLocation, net.minecraft.client.resources.model.UnbakedModel> defaultModelGetter() {
+        return ForgeModelBakery.defaultModelGetter();
+    }
+
+    /** Forge 36 {@code ModelLoader.getInventoryVariant(name)}. */
+    public static org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModelResourceLocation getInventoryVariant(String name) {
+        return ForgeModelBakery.getInventoryVariant(name);
     }
 
     /** {@code IModelTransform.getPartTransformation(part)} on any model state (Forge 36 default: identity). */
