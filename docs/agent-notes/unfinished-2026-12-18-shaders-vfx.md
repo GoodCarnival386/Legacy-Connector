@@ -96,3 +96,9 @@ Not verified in a client yet: every row. Rows 1-2 are confirmed from resources/b
   `u_oneTexel`, `u_msTime` are its base class asking every program for them (not declared there, -1 on real GL too). Thaumic
   Augmentation 2.0.8: emptiness sky program draws (its background colour and star layers); ender/fracture/mirror programs link, not seen
   in use. Not checked: Blood Magic beam (needs a ritual), Embers, PortalGun, MistyWorld fog.
+- **1.12.2 GLSL census**: all 58 shader pairs shipped in the 1.12.2 corpus jars, compiled and linked through `LegacyPrograms` in a
+  running client (`LegacyPrograms.census`): 55 ok. The 3 failures are broken in the mods' own sources and fail on real GL too:
+  Twilight Forest `projection.frag` (unfinished Shadertoy port, `iTime`/`iChannel0`), Wizardry `rawColor`/`sparkle` (`gl_Tex[0]`).
+  Audit rows closed on inspection: `glFogf`/`glFogi` start/end/density/mode are emulated (only `glFog(pname, FloatBuffer)` for
+  non-colour values is not, unused by the scanned mods); stencil passes through. `glLineStipple`: LibrarianLib uses it only for its
+  debug bounding boxes, left as is.
