@@ -22,7 +22,13 @@ import org.junit.jupiter.api.Test;
  */
 class PendingTrigger1201Test {
     @BeforeAll
-    static void boot() {
+    static void boot() throws Exception {
+        // the FML state Bootstrap needs (FeatureFlags reads the loading mod list): without it this class only passed after another test had set it up
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        if (net.neoforged.fml.loading.LoadingModList.get() == null)
+            net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
     }
