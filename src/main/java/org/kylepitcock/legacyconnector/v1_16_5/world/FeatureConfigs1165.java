@@ -32,6 +32,9 @@ import org.kylepitcock.legacyconnector.v1_19_2.migrate.Common1192;
  * <p>The nether piles are 1.21.1's {@link NetherForestVegetationConfig} (a {@link BlockPileConfiguration}) with 1.16's fixed spread of 8 by 4, so
  * both the block pile and the nether forest vegetation feature take them. The fungi get the replaceable-blocks predicate 1.20 added
  * ({@link Common1192#fungusReplaceable}).
+ *
+ * <p>Checked against the bytecode of 1.16.5's {@code Features$Configs}, {@code HugeFungusConfig}, {@code NetherVegetationFeature} (spread 8, 4) and
+ * {@code LeaveVineTreeDecorator} (one side in four): blocks, weights, tries, spreads and flags are the same.
  */
 public final class FeatureConfigs1165 {
     private static final Map<String, Object> CACHE = new ConcurrentHashMap<>();
