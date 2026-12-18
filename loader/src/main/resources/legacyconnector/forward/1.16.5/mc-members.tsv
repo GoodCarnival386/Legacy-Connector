@@ -103,3 +103,5 @@ net/minecraft/world/level/levelgen/structure/BoundingBox	z0	:I	minZ	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	x1	:I	maxX	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	y1	:I	maxY	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	z1	:I	maxZ	hand
+# rendering and client, round 3 (session mc1165-render, 2026-12-17): Forge 36's KeyBinding.getKeyModifierDefault is NeoForge's getDefaultKeyModifier
+net/minecraft/client/KeyMapping	getKeyModifierDefault	()Lnet/neoforged/neoforge/client/settings/KeyModifier;	getDefaultKeyModifier	hand

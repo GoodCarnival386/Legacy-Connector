@@ -1295,3 +1295,9 @@ net/neoforged/neoforge/client/event/RegisterShadersEvent	getResourceManager	()Ln
 
 # Screen.itemRenderer (1.16 to 1.19.x, gone in 1.20: items are drawn through GuiGraphics): the game's item renderer (session mc1165-render, 2026-12-17)
 net/minecraft/client/gui/screens/Screen	$get$itemRenderer	()Lnet/minecraft/client/renderer/entity/ItemRenderer;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	itemRenderer	(Ljava/lang/Object;)Lnet/minecraft/client/renderer/entity/ItemRenderer;
+
+# rendering and client, round 3 (session mc1165-render, 2026-12-17): vanilla GUI methods that took a PoseStack until 1.19.4 (toasts, the advancements
+# window, the tab list's ping icon), called by 1.16-1.19 mods from their own code
+net/minecraft/client/gui/components/toasts/ToastComponent	render	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0	(Lnet/minecraft/client/gui/GuiGraphics;)V
+net/minecraft/client/gui/screens/advancements/AdvancementsScreen	renderWindow	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2	(Lnet/minecraft/client/gui/GuiGraphics;II)V
+net/minecraft/client/gui/components/PlayerTabOverlay	renderPingIcon	(Lcom/mojang/blaze3d/vertex/PoseStack;IIILnet/minecraft/client/multiplayer/PlayerInfo;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4	(Lnet/minecraft/client/gui/GuiGraphics;IIILnet/minecraft/client/multiplayer/PlayerInfo;)V
