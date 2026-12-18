@@ -138,3 +138,11 @@ net/minecraft/advancements/critereon/ItemUsedOnBlockTrigger	net/minecraft/advanc
 net/minecraft/advancements/critereon/ItemUsedOnBlockTrigger$TriggerInstance	net/minecraft/advancements/critereon/ItemInteractWithBlockTrigger$TriggerInstance	hand
 # 1.19 made the location trigger (CriteriaTriggers.LOCATION) a PlayerTrigger; its instance class already maps there
 net/minecraft/advancements/critereon/LocationTrigger	net/minecraft/advancements/critereon/PlayerTrigger	hand
+# tag entry kinds (round 10, fork A): 1.16-1.18's Tag.ElementEntry, OptionalElementEntry, TagEntry, OptionalTagEntry (public id each) became the
+# one class TagEntry in 1.19: TagEntry subclasses of their kind that keep the id field (TagEntries1182)
+net/minecraft/tags/Tag$ElementEntry	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$ElementEntry	hand
+net/minecraft/tags/Tag$OptionalElementEntry	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$OptionalElementEntry	hand
+net/minecraft/tags/Tag$TagEntry	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$TagRefEntry	hand
+net/minecraft/tags/Tag$OptionalTagEntry	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$OptionalTagEntry	hand
+# resources a mod made itself (round 10, fork A): 1.16-1.18's SimpleResource; 1.19's Resource is the class (SimpleResource1182 builds it)
+net/minecraft/server/packs/resources/SimpleResource	net/minecraft/server/packs/resources/Resource	hand
