@@ -78,8 +78,8 @@ class VanillaCareerTrades1122Test {
                 }
             }
         }
-        // 1.12.2's table: 90 trade lists over the twelve careers that trade
-        assertEquals(90, vanilla);
+        // 1.12.2's table: 91 trade lists over the twelve careers that trade
+        assertEquals(91, vanilla);
     }
 
     @Test
@@ -94,7 +94,8 @@ class VanillaCareerTrades1122Test {
         assertTrue(wheat >= 18 && wheat <= 22);
         assertSame(Items.EMERALD, recipe.getItemToSell().getItem());
         // a treasure map offered without a world is the map without a target, for listings
-        var cartographer = careers().get("cartographer").getTrades(2);
+        var cartographer = careers().get("cartographer").getTrades(3);
+        assertEquals(2, cartographer.size());
         var maps = new MerchantRecipeList();
         cartographer.get(0).addMerchantRecipe(null, maps, random);
         assertSame(Items.FILLED_MAP, maps.get(0).getItemToSell().getItem());

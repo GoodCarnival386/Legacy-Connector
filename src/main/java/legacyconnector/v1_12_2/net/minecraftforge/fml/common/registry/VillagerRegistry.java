@@ -112,7 +112,7 @@ public class VillagerRegistry {
         }
     }
 
-    /** 1.12.2's vanilla trade table. */
+    /** 1.12.2's vanilla trade table (checked against the game's EntityVillager.DEFAULT_TRADE_LIST_MAP). */
     private static final class VanillaTrades {
         private static EntityVillager.PriceInfo p(int min, int max) {
             return new EntityVillager.PriceInfo(min, max);
@@ -174,8 +174,9 @@ public class VillagerRegistry {
                     return new EntityVillager.ITradeList[][] {
                             t(buy(Items.PAPER, 24, 36)),
                             t(buy(Items.COMPASS, 1, 1)),
-                            t(new EntityVillager.TreasureMapForEmeralds(p(12, 20), "Monument", legacyconnector.v1_12_2.net.minecraft.world.storage.MapDecoration.Type.MONUMENT)),
-                            t(new EntityVillager.TreasureMapForEmeralds(p(16, 28), "Mansion", legacyconnector.v1_12_2.net.minecraft.world.storage.MapDecoration.Type.MANSION))};
+                            t(sell(Items.MAP, 7, 11)),
+                            t(new EntityVillager.TreasureMapForEmeralds(p(12, 20), "Monument", legacyconnector.v1_12_2.net.minecraft.world.storage.MapDecoration.Type.MONUMENT),
+                                    new EntityVillager.TreasureMapForEmeralds(p(16, 28), "Mansion", legacyconnector.v1_12_2.net.minecraft.world.storage.MapDecoration.Type.MANSION))};
                 case "cleric":
                     return new EntityVillager.ITradeList[][] {
                             t(buy(Items.ROTTEN_FLESH, 36, 40), buy(Items.GOLD_INGOT, 8, 10)),
