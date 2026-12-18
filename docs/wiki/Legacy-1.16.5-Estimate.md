@@ -39,6 +39,10 @@ Update (all five fix branches of 2026-12-17 merged: wide rows, Forge client, wor
 106 / 132, level/chunk/server 105 / 126, Forge API 71 / 58, layer stand-ins 61 / 81, world generation 42 / 68. Top owner classes: `BlockState`
 (26 / 22 jars), `MissingMappings1182` (10 / 21), `Block` (12 / 18), `Item` (13 / 14), `ItemStack` (8 / 15). Still offline only: no client run.
 
+Update (descriptor class names and `MissingMappings1182`, see "Mixin targets" below; same jars and counting): ATM 6 **129 of 342** before and after (the re-run of
+f857ae44f gave 129 here, not 128), Modrinth **201 to 205 of 439 (46.7%)**. No jar stops linking. The `MissingMappings1182` gaps are gone (10 ATM 6 and 21 Modrinth
+jar x symbol); the 10 ATM 6 jars that used it are still blocked by other symbols, 4 Modrinth jars link now.
+
 | Sample | Jars with code | Link fully | Link but for other mods/libraries | **Total** | Earlier figure |
 |---|---|---|---|---|---|
 | ATM 6 (`All the Mods 6`, 1.16.5, 350 jars, copied from a local pack) | 342 | 84 | 27 | **111 (32.5%)** | 101 of 349 (batch 11, [Legacy-1.16.5](Legacy-1.16.5.md)) |
@@ -97,14 +101,35 @@ Findings:
 
 - **1.16 refmaps are read through the 1.16.5 table.** The name step renames the refmaps' SRG ids, and the annotations of mods written with MCP names resolve: only 1 unresolved
   name in both samples is one the refmap would fix. Most translated jars keep their refmap file (77 of 84 ATM 6 jars with a mixin config), the config no longer names it.
-- **`@At` targets keep MCP class names.** `@At(target = "Lnet/minecraft/entity/LivingEntity;stopRiding()V")` (Cold Sweat) leaves the translation with the member renamed but
-  the class still MCP's: `Mcp1165Names` finds class tokens only when no letter precedes them, and a descriptor's `L` is a letter. 23 of the 39 ATM 6 and 81 of the 142 Modrinth
-  unresolved names are this; for 10 and 15 jars it is the only gap. The same applies to descriptors inside refmaps and other strings (`renameString`). A loader fix, not a table row
-  (**not fixed here**; this page's work was the tooling).
+- **`@At` targets kept MCP class names** (fixed the same day, below). `@At(target = "Lnet/minecraft/entity/LivingEntity;stopRiding()V")` (Cold Sweat) left the translation with the
+  member renamed but the class still MCP's: `Mcp1165Names` found class tokens only when no letter preceded them, and a descriptor's `L` is a letter. 23 of the 39 ATM 6 and 81 of
+  the 142 Modrinth unresolved names were this; for 10 and 15 jars it was the only gap. The same applied to descriptors inside refmaps, access transformers and other strings.
 - The rest are real 1.17 to 1.21 changes the target proof did not catch (KubeJS, Quark, Ars Nouveau, Abnormals Core, Supplementaries, Origins), and accessors of the layer's own
   stand-ins (`RenderingRegistry1165.INSTANCE`, 2 Modrinth jars).
 - The transformer already drops far more than is left: 173 injections and 45 whole mixin classes in 66 of 82 ATM 6 jars. Those parts of the mods do nothing; whether that matters
   is a run-time question (the degraded-behaviour summary lists them per mod).
+
+#### After the descriptor fix (2026-12-17, second round)
+
+`Mcp1165Names.CLASS_TOKEN` also accepts a class name after a descriptor's `L` when only array brackets and primitive letters stand between that `L` and a non-name
+character (`Lnet/...;`, `(ILnet/...;[Lnet/...;)V`); a name glued to a word (`shadowLnet/...`) stays as it is (`Mcp1165DescriptorNamesTest`). Re-measured on the integration
+branch (f857ae44f) with the same jars, before and after the fix:
+
+| | ATM 6 before | ATM 6 after | Modrinth before | Modrinth after |
+|---|---|---|---|---|
+| Names checked | 576 | 620 | 1,812 | 1,946 |
+| **Unresolved in 1.21.1** | **37** | **19** | **137** | **87** |
+| ... MCP class names left | 23 | 0 | 77 | 3 |
+| ... the jar's refmap would resolve | 0 | 1 | 1 | 8 |
+| Jars with every name resolved | 63 | 72 | 113 | 127 |
+| Jars with an unresolved name | 19 | 10 | 45 | 31 |
+| Dropped by the transformer: injections / injection points / classes | 189 / 46 / 44 | 212 / 11 / 44 | 466 / 127 / 181 | 506 / 36 / 181 |
+
+More names are checked because injection points that used to be dropped for an unknown class now reach the check. Some of them now fail the target proof for a real reason
+(the method's 1.21.1 signature changed), so dropped injections go up while dropped injection points go down. The link survey sees the kept handlers' code: 4 new symbols in
+3 Modrinth jars that were blocked before as well (`LecternBlock.tryPlaceBook`, `ServerChunkCache`/`ClientChunkCache.isEntityTickingChunk`, the Forge `Animation` class).
+Access transformer lines with descriptors now keep their member (`EndDragonFight.findExitPortal` was dropped before). The 3 MCP names left are mixin target classes of
+one jar (Armourer's Workshop) (not looked into yet).
 
 ### Gap list by area
 
