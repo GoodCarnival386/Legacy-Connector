@@ -331,3 +331,9 @@ net/minecraft/world/item/Item	onUsingTick	(Lnet/minecraft/world/item/ItemStack;L
 net/minecraft/world/item/ItemStack	getItemEnchantability	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	enchantability
 # link gaps (tooling lane, 2026-12-18): a mod's own chat packet (1.19: system chat; ChatPacket1182)
 net/minecraft/network/protocol/game/ClientboundChatPacket	<init>	(Lnet/minecraft/network/chat/Component;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatPacket1182	chatPacket	(Lnet/minecraft/network/chat/Component;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Ljava/util/UUID;)Lnet/minecraft/network/protocol/game/ClientboundSystemChatPacket;
+
+# tag entry kinds and builder calls (round 10, fork A): Tag.Entry.serializeTo on any entry; Tag.Builder calls a list (TagBuilder1182) cannot declare (TagEntries1182)
+net/minecraft/tags/TagEntry	serializeTo	(Lcom/google/gson/JsonArray;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	serializeTo
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	add	(Lnet/minecraft/tags/TagLoader$EntryWithSource;)Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	add
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	build	(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	build
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	getUnresolvedEntries	(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	getUnresolvedEntries
