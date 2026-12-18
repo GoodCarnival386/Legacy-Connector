@@ -149,3 +149,6 @@ net/minecraft/network/protocol/game/ClientboundLevelChunkPacket	net/minecraft/ne
 
 # RewindableStream (round 10, wide rows): 1.18 removed it; the collision statics take a list of shapes (RewindableStream1165)
 net/minecraft/util/RewindableStream	org/kylepitcock/legacyconnector/v1_16_5/migrate/RewindableStream1165	hand
+
+# boss bar packet (round 10, wide rows): 1.17 made the operation enum private and builds the packet per operation (BossEvent1165)
+net/minecraft/network/protocol/game/ClientboundBossEventPacket$Operation	org/kylepitcock/legacyconnector/v1_16_5/migrate/BossEvent1165$Operation	hand
