@@ -556,6 +556,53 @@ class Datagen1201Test implements Opcodes {
         assertTrue(stats.emptied.contains("m/Registrate.lambda$gen$1(Ljava/lang/Object;)V"));
     }
 
+    /** Every method the pass takes away is recorded by class (each becomes a loss note): a shell's methods and a method emptied in a run-time class. */
+    @Test
+    void everyMethodTakenAwayIsRecordedForTheLossNotes() {
+        ClassNode provider = cls("m/data/Recipes", "net/minecraft/data/recipes/RecipeProvider");
+        method(provider, ACC_PUBLIC, "buildRecipes", "(Ljava/util/function/Consumer;)V", null, null);
+        ClassNode main = cls("m/Main", "java/lang/Object");
+        method(main, ACC_PUBLIC, "gather", "(Lnet/neoforged/neoforge/data/event/GatherDataEvent;)V", "m/Other", "run");
+        method(main, ACC_PUBLIC, "tick", "()V", "m/Other", "run");
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, main));
+
+        assertTrue(stats.shelled.contains("m/data/Recipes"));
+        assertEquals(java.util.Set.of("buildRecipes"), stats.lost.get("m/data/Recipes"), "the shell's dropped method is recorded");
+        assertEquals(java.util.Set.of("gather [GatherDataEvent]"), stats.lost.get("m/Main"), "the emptied method is recorded with its cause, the run-time one is not");
+    }
+
+    /**
+     * Run-time uses of data generation packages keep their code: a value type (a renderer's model face rotation, a recipe book category), a constant of
+     * another mod's class in a datagen package (a block reading a tag key), the SNBT writer with the cache-less output.
+     */
+    @Test
+    void runTimeUsesOfDatagenPackagesAreKept() {
+        ClassNode renderer = cls("m/client/DigitRenderer", "java/lang/Object");
+        MethodNode render = method(renderer, ACC_PUBLIC | ACC_STATIC, "render", "()V", null, null);
+        render.instructions.insert(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "net/neoforged/neoforge/client/model/generators/ModelBuilder$FaceRotation",
+                "ZERO", "Lnet/neoforged/neoforge/client/model/generators/ModelBuilder$FaceRotation;"));
+        ClassNode block = cls("m/ChannelBlock", "java/lang/Object");
+        MethodNode use = method(block, ACC_PUBLIC, "use", "()V", null, null);
+        use.instructions.insert(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "o/lib/datagen/LibTags$Blocks", "CHANNELS", "Lnet/minecraft/tags/TagKey;"));
+        ClassNode export = cls("m/Templates", "java/lang/Object");
+        MethodNode write = method(export, ACC_PUBLIC, "exportTemplate", "()V", null, null);
+        write.instructions.insert(new MethodInsnNode(INVOKESTATIC, "net/minecraft/data/structures/NbtToSnbt", "writeSnbt",
+                "(Lnet/minecraft/data/CachedOutput;Ljava/nio/file/Path;Ljava/lang/String;)V", false));
+        write.instructions.insert(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "net/minecraft/data/CachedOutput", "NO_CACHE", "Lnet/minecraft/data/CachedOutput;"));
+        ClassNode recipes = cls("m/Recipes", "java/lang/Object");
+        MethodNode category = method(recipes, ACC_PUBLIC | ACC_STATIC, "category", "()Lnet/minecraft/data/recipes/RecipeCategory;", null, null);
+        category.instructions.clear();
+        category.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "net/minecraft/data/recipes/RecipeCategory", "MISC", "Lnet/minecraft/data/recipes/RecipeCategory;"));
+        category.instructions.add(new InsnNode(ARETURN));
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(renderer, block, export, recipes));
+
+        assertTrue(stats.lost.isEmpty(), "nothing taken away: " + stats.lost);
+        assertEquals(3, write.instructions.size());
+        assertEquals(2, category.instructions.size());
+    }
+
     /** A builder's build() that also fills a vanilla advancement builder but makes and returns the jar's own run-time object keeps its code. */
     @Test
     void aBuildMethodReturningTheJarsRunTimeObjectIsKept() {

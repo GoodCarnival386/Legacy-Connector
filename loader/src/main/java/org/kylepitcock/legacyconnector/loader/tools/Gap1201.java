@@ -987,6 +987,8 @@ public final class Gap1201 {
                 if (!res.softMixinSymbols.isEmpty()) SOFT_MIXIN.computeIfAbsent(m.getFileName().toString(), k -> new TreeSet<>()).addAll(res.softMixinSymbols);
                 if (res.softLinked > 0) System.out.println("soft-linked " + res.softLinked + " symbol(s) in " + m.getFileName());
                 if (res.softLinked > 0 && LoaderFlags.GAP_SOFTLIST.on()) res.notes.stream().filter(n -> n.startsWith("Soft link: ") && n.length() > 40).forEach(n -> System.out.println("  " + m.getFileName() + " " + n));
+                String notePrefix = LoaderFlags.GAP_NOTES.get();
+                if (notePrefix != null && !notePrefix.isEmpty()) res.notes.stream().filter(n -> n.startsWith(notePrefix)).forEach(n -> System.out.println("  " + m.getFileName() + " NOTE " + n));
                 try {   // the translation audit (docs/wiki/Diagnostics.md): next to the translated jar, read by tools/compat/probe.py
                     var r = org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(m, t, auditLiveness(), AUDIT_ALLOWLIST, org.kylepitcock.legacyconnector.loader.transform.Audit1201.sourceOf(lj));
                     Files.writeString(dir.resolve(m.getFileName() + ".audit.json"), r.json().toString(), java.nio.charset.StandardCharsets.UTF_8);

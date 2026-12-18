@@ -1032,6 +1032,14 @@ public final class Forge1201Transformer {
         Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
                 name -> hierarchy.minecraftAncestors(name).stream().anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")));
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
+        // every method taken away is named: one judged data generation code by mistake (a guide book's advancement sync message) is a loss the report must show
+        for (var e : datagen.lost.entrySet()) {
+            String cls = e.getKey().replace('/', '.');
+            result.notes.add("Loss: " + cls + (datagen.shelled.contains(e.getKey())
+                    ? " is data generation code: a shell without its " + e.getValue().size() + " instance method(s) ("
+                    : " has " + e.getValue().size() + " data generation method(s) emptied, answering the default value if run-time code calls them (")
+                    + String.join(", ", e.getValue()) + ")");
+        }
         if (!datagen.kept.isEmpty()) result.notes.add("Data generation code kept (run-time code builds it): " + datagen.kept.size() + " class(es): "
                 + String.join(", ", datagen.kept.stream().limit(8).map(x -> x.replace('/', '.')).toList()) + (datagen.kept.size() > 8 ? ", ..." : ""));
         Mc1201Migration.Counts mc = new Mc1201Migration.Counts();
