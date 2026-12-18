@@ -17,14 +17,12 @@ public interface IForgeRegistryInternal<V> extends IForgeRegistry<V> {
         }
     }
 
-    /** The map a callback stored under this name, null when there is none or it is not of that type. */
-    default <T> T getSlaveMap(ResourceLocation name, Class<T> type) {
-        Object value;
+    /** The map a callback stored under this name for that registry, null when there is none ({@link IForgeRegistry#getSlaveMap} reads it). */
+    static Object slaveMap(IForgeRegistry<?> registry, ResourceLocation name) {
         synchronized (SLAVE_MAPS) {
-            java.util.Map<ResourceLocation, Object> maps = SLAVE_MAPS.get(slaveKey(this));
-            value = maps == null ? null : maps.get(name);
+            java.util.Map<ResourceLocation, Object> maps = SLAVE_MAPS.get(slaveKey(registry));
+            return maps == null ? null : maps.get(name);
         }
-        return type.isInstance(value) ? type.cast(value) : null;
     }
 
     private static Object slaveKey(IForgeRegistry<?> registry) {

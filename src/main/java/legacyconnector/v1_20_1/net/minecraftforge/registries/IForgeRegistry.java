@@ -129,6 +129,18 @@ public interface IForgeRegistry<V> extends Iterable<V> {
         V createMissing(ResourceLocation key, boolean isNetwork);
     }
 
+    // --- ATM8 client gaps
+    /**
+     * The map a registry callback stored under this name ({@link IForgeRegistryInternal#setSlaveMap}), null when there is none. As in Forge, {@code type}
+     * only types the result: the value is not checked against it (Moonlight stores an IdentityHashMap and reads it as HashMap.class). Forge has it here,
+     * on the public registry; missing, a 1.19.2 mod reading it on player join failed the server tick (pack client run 28).
+     */
+    @SuppressWarnings("unchecked")
+    default <T> T getSlaveMap(ResourceLocation name, Class<T> type) {
+        return (T) IForgeRegistryInternal.slaveMap(this, name);
+    }
+    // --- END ATM8 client gaps
+
     /** The vanilla registry behind this handle (not part of Forge's API). */
     Registry<V> mcc$registry();
 }
