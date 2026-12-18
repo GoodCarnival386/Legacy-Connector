@@ -162,3 +162,7 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/ScorgeContextModule1165	java/lan
 org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	java/lang/Object
 # r10-other-mc: 1.16's folder pack source
 org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderRepositorySource1165	java/lang/Object
+# r10-other-mc: 1.16 classes later versions removed or renamed
+org/kylepitcock/legacyconnector/v1_16_5/migrate/TurtleNodeEvaluator1165	net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ShulkerSharedHelper1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/RealmsBridge1165	net/minecraft/realms/RealmsScreen

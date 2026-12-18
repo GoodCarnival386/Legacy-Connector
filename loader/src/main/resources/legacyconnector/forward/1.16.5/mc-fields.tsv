@@ -159,3 +159,7 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD	Lnet/minecra
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_NETHER	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_END	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
+# r10-other-mc: 1.16's HEIGHTMAPS status (between SPAWN and FULL) is gone: SPAWN is the last status before FULL
+net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-
+# r10-other-mc: GameType.NOT_SET (the previous game mode of a player who never changed it) is null since 1.17
+net/minecraft/world/level/GameType	NOT_SET	Lnet/minecraft/world/level/GameType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/OtherMc1165.notSet
