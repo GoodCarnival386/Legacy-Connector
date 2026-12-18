@@ -1468,3 +1468,36 @@ org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	count	(Lnet/minecr
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	countRandom	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	countRandom	(Ljava/lang/Object;I)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	chance	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	chance	(Ljava/lang/Object;I)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	range	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	range	(Ljava/lang/Object;I)Ljava/lang/Object;
+# r10-block-item (1.16.5 round 10, 2026-12-18): 1.16 block, block entity, item and menu members 1.17-1.21 removed or reshaped (BlockItem1165)
+# Forge 36 tags of block entity types and potions
+net/minecraft/world/level/block/entity/BlockEntityType	isIn	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	blockEntityTypeIsIn
+net/minecraft/world/level/block/entity/BlockEntityType	getTags	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	blockEntityTypeTags
+net/minecraft/world/item/alchemy/Potion	getTags	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	potionTags
+# block entity types: the factory field (read, and replaced by a mod)
+net/minecraft/world/level/block/entity/BlockEntityType	$get$factory	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	blockEntityFactory
+net/minecraft/world/level/block/entity/BlockEntityType	$set$factory	(Ljava/util/function/Supplier;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setBlockEntityFactory
+# block entities: furnace and hive ticks (a mod override is ticked through tick(); mc-bridges), furnace cook time and burn, chest counts, ender chest openers,
+# shulker box items, banner item, jigsaw pool, sign editing and text, the barrel constructor with a type, Forge 36's getTileEntity, logInvalidState
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	tick	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickFurnace
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	tick	()V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickFurnaceDefault
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickBeehive
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickBeehiveDefault
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceCookTime
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceCookTimeDefault
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	burn	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceBurn
+net/minecraft/world/level/block/entity/ChestBlockEntity	signalOpenCount	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	signalOpenCount
+net/minecraft/world/level/block/entity/ChestBlockEntity	$get$openCount	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	chestOpenCount
+net/minecraft/world/level/block/entity/EnderChestBlockEntity	startOpen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	enderChestStartOpen
+net/minecraft/world/level/block/entity/EnderChestBlockEntity	stopOpen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	enderChestStopOpen
+net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	saveToTag	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	shulkerSaveToTag
+net/minecraft/world/level/block/entity/BannerBlockEntity	getItem	(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	bannerItem
+net/minecraft/world/level/block/entity/BannerPattern	name	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	name
+net/minecraft/world/level/block/entity/JigsawBlockEntity	getPool	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	jigsawPool
+net/minecraft/world/level/block/entity/SignBlockEntity	$get$isEditable	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	signEditable
+net/minecraft/world/level/block/entity/SignBlockEntity	$set$isEditable	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setSignEditable
+net/minecraft/world/level/block/entity/SignBlockEntity	getRenderMessage	(ILjava/util/function/Function;)Lnet/minecraft/util/FormattedCharSequence;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	signRenderMessage
+net/minecraft/world/level/block/entity/BarrelBlockEntity	<init>	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165.pos@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.barrelState@0;org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.retypeBarrel@0	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V
+net/minecraft/world/level/block/entity/BlockEntity	getTileEntity	()Lnet/minecraft/world/level/block/entity/BlockEntity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	self
+net/minecraft/world/level/block/entity/BlockEntity	logInvalidState	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	logInvalidState
+net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	<init>	(Lnet/minecraft/nbt/CompoundTag;II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	newBeeData
+net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	$get$entityData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	beeEntityData

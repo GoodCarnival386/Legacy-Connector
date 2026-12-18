@@ -355,6 +355,7 @@
     "perf.ItemSlotMixin",
     "perf.LevelChunkStaticTickerMixin",
     "LevelChunkLegacyTicker1165Mixin",
+    "FurnaceCookTime1165Mixin",
     "BlockEntityTypeNoBlocks1165Mixin",
     "ItemToolTypes1165Mixin",
     "TreeReplace1165Mixin",
