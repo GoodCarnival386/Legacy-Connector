@@ -1487,3 +1487,6 @@ net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPositio
 net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	<init>	(Lnet/minecraft/world/level/chunk/LevelChunk;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkPacket1165	create	-
 net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	isFullChunk	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkPacket1165	isFullChunk	-
 net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	getBiomes	()[I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkPacketClient1165	getBiomes	-
+
+# chunk entity sections (round 10, wide rows): 1.17 moved entities out of the chunk; 1.16's 16 clamped sections, built from the level (ChunkEntities1165)
+net/minecraft/world/level/chunk/LevelChunk	getEntitySections	()[Lnet/minecraft/util/ClassInstanceMultiMap;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkEntities1165	getEntitySections	-
