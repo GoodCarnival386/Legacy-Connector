@@ -1,5 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
+import it.unimi.dsi.fastutil.objects.AbstractObjectList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -224,5 +226,77 @@ public final class Parts1165 {
     /** Post hook of {@code super(texWidth, texHeight, u, v)}. */
     public static void adoptSubclass(Object part, int texWidth, int texHeight, int u, int v) {
         adopt(part, texWidth, texHeight, u, v);
+    }
+
+    /** {@code =args} token of 1.16's {@code new ModelBox(...)}: 1.17's cube also takes the faces it draws; 1.16 drew all six. */
+    public static java.util.Set<Direction> allFaces() {
+        return ALL_FACES;
+    }
+
+    /** {@code part.createShallowCopy()} of 1.16: a part with the same pose, texture size, offset and mirror flag, without cubes or children. */
+    public static ModelPart createShallowCopy(ModelPart part) {
+        Data d = PARTS.get(part);
+        ModelPart copy = d != null ? make(d.texWidth, d.texHeight, d.u, d.v) : make(64.0F, 32.0F, 0, 0);
+        if (d != null) PARTS.get(copy).mirror = d.mirror;
+        copy.copyFrom(part);
+        return copy;
+    }
+
+    // ---- ModelRenderer.cubes / children (round 3): 1.16 kept them as ObjectLists; 1.21.1 keeps a List and a name -> part Map (opened by the access
+    // transformer). The legacy field reads get a live list view of the same storage, so a mod that clears or walks a part's boxes or children sees and
+    // changes the real part. A baked vanilla part holds immutable collections: changing those throws, as it would for any mod on 1.21.1.
+
+    /** {@code part.cubes} of 1.16. */
+    public static ObjectList<ModelPart.Cube> cubes(ModelPart part) {
+        return new ListView<>(part.cubes);
+    }
+
+    /** {@code part.children} of 1.16: the child parts in order; an added child gets a generated name, as {@link #addChild} gives it. */
+    public static ObjectList<ModelPart> children(ModelPart part) {
+        return new ChildView(part.children);
+    }
+
+    static final class ListView<T> extends AbstractObjectList<T> {
+        private final List<T> list;
+
+        ListView(List<T> list) {
+            this.list = list;
+        }
+
+        @Override public T get(int index) { return list.get(index); }
+        @Override public int size() { return list.size(); }
+        @Override public void add(int index, T value) { list.add(index, value); }
+        @Override public T set(int index, T value) { return list.set(index, value); }
+        @Override public T remove(int index) { return list.remove(index); }
+        @Override public void clear() { list.clear(); }
+    }
+
+    static final class ChildView extends AbstractObjectList<ModelPart> {
+        private final Map<String, ModelPart> map;
+
+        ChildView(Map<String, ModelPart> map) {
+            this.map = map;
+        }
+
+        private String keyAt(int index) {
+            if (index < 0 || index >= map.size()) throw new IndexOutOfBoundsException(index);
+            java.util.Iterator<String> it = map.keySet().iterator();
+            for (int i = 0; i < index; i++) it.next();
+            return it.next();
+        }
+
+        @Override public ModelPart get(int index) { return map.get(keyAt(index)); }
+        @Override public int size() { return map.size(); }
+        @Override public ModelPart set(int index, ModelPart value) { return map.put(keyAt(index), value); }
+        @Override public ModelPart remove(int index) { return map.remove(keyAt(index)); }
+        @Override public void clear() { map.clear(); }
+
+        @Override
+        public void add(int index, ModelPart value) {
+            if (index != map.size()) throw new UnsupportedOperationException("1.21.1 keeps a part's children by name: they can only be appended");
+            String key = "legacy_" + map.size();
+            for (int n = map.size() + 1; map.containsKey(key); n++) key = "legacy_" + n;
+            map.put(key, value);
+        }
     }
 }
