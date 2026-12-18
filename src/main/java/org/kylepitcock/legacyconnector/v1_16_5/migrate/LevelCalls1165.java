@@ -1,16 +1,11 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.LecternBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkSource;
 
 /** 1.16.5 chunk-source, block, entity and packet calls 1.17+ changed shape (forward stage A1, rows in forward/1.16.5/mc-calls.tsv). */
@@ -29,10 +24,6 @@ public final class LevelCalls1165 {
         return true;
     }
 
-    /** 1.16's {@code LecternBlock.tryPlaceBook(World, BlockPos, BlockState, ItemStack)}: 1.19 added the placing entity (null: none known). */
-    public static boolean tryPlaceBook(Level level, BlockPos pos, BlockState state, ItemStack book) {
-        return LecternBlock.tryPlaceBook(null, level, pos, state, book);
-    }
 
     /** 1.16's spawn packet answered its yaw as the packed byte angle (0-255 per turn); 1.19 answers degrees. */
     public static int packedYRot(ClientboundAddEntityPacket packet) {

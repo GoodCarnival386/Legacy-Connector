@@ -127,7 +127,7 @@ class Stage1165TablesTest {
                 + "Lnet/minecraft/advancements/critereon/ItemPredicate$Builder;").helperName());
         assertEquals("=args", t.calls.get("net/minecraft/world/item/BannerPatternItem.<init>(Lnet/minecraft/world/level/block/entity/BannerPattern;"
                 + "Lnet/minecraft/world/item/Item$Properties;)V").helper());
-        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/ProcessorLists1165.lazy", t.fields.get("net/minecraft/data/worldgen/ProcessorLists.ZOMBIE_PLAINS:"
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList", t.fields.get("net/minecraft/data/worldgen/ProcessorLists.ZOMBIE_PLAINS:"
                 + "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;").post());
         Mc1201Tables a2 = Mc1201Tables.forSource("1.17.1");
         assertEquals("tagValue", a2.calls.get("net/minecraft/world/item/crafting/Ingredient$TagValue.<init>("
