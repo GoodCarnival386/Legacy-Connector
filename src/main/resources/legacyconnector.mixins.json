@@ -373,6 +373,9 @@
   ],
   "client": [
     "SelectionListRenderAccess",
+    "ButtonRenderBg1165Mixin",
+    "SliderRenderBg1165Mixin",
+    "CheckboxRenderBg1165Mixin",
     "LocalPlayerCommands1192Mixin",
     "ClientPacketListenerCommands1192Mixin",
     "PanoramaRenderer1201Mixin",
