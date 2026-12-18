@@ -136,3 +136,5 @@ net/minecraft/world/level/chunk/FeatureAccess	net/minecraft/world/level/chunk/St
 # 1.19 renamed the item-on-block trigger (ItemInteractWithBlockTrigger; stage C maps that onto 1.21.1's ItemUsedOnLocationTrigger); trigger(ServerPlayer, BlockPos, ItemStack) kept its shape
 net/minecraft/advancements/critereon/ItemUsedOnBlockTrigger	net/minecraft/advancements/critereon/ItemInteractWithBlockTrigger	hand
 net/minecraft/advancements/critereon/ItemUsedOnBlockTrigger$TriggerInstance	net/minecraft/advancements/critereon/ItemInteractWithBlockTrigger$TriggerInstance	hand
+# 1.19 made the location trigger (CriteriaTriggers.LOCATION) a PlayerTrigger; its instance class already maps there
+net/minecraft/advancements/critereon/LocationTrigger	net/minecraft/advancements/critereon/PlayerTrigger	hand
