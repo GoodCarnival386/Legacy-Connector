@@ -178,6 +178,17 @@ their JSON and conventions (`Position`, `ProjMat`, `InSize`, `OutSize`, `Diffuse
 old. `ProgramLegacyGlslMixin` hands every source `Program.compileShaderInternal` is about to compile to `LegacyShaderSources`, which translates
 text with a version below 150 (or removed built-ins) stage by stage (`GlslTranslator.stage`) and leaves everything else alone.
 
+**Vanilla post chains that 1.21.1 dropped.** Every legacy version (1.7.10 to 1.20.1) shipped 22 post chains and about 27 programs; 1.21.1
+keeps only `invert`, `blur`, `entity_outline`, `spider`, `creeper` and `transparency`. Mods load vanilla chains by name (`desaturate`,
+`flip`, `phosphor`, `scan_pincushion`, Quark's retro filters) and their own chains name vanilla programs (`deconverge`, `phosphor`,
+`bumpy`, `outline_watercolor`, `ntsc_*`). The layer ships its own GLSL 150 versions under the old names: the chains in
+`assets/minecraft/shaders/post`, the program definitions (same uniforms and defaults) in `assets/minecraft/shaders/program`, the
+sources in `assets/legacyconnector/shaders/program/legacy_*`, and the 4x4 ordered-dither texture `textures/effect/dither.png` the `notch`
+chain reads. They compute the same effects; they are written for the layer, not copied. Programs: `antialias`, `blobs`, `blobs2`, `bumpy`,
+`deconverge`, `downscale`, `flip`, `fxaa`, `notch`, `ntsc_encode`, `ntsc_decode`, `outline`, `outline_combine`, `outline_soft`,
+`outline_watercolor`, `overlay`, `phosphor`, `scan_pincushion`, `wobble` (`blur` and `sobel`: see the 1.12.2 fix for #553). A resource
+pack or mod with its own copy of one of these files still wins.
+
 Limits: geometry shaders, `#include`, uniform blocks, user vertex attributes fed by `glVertexAttribPointer` (no vertex arrays of the mod reach
 the program), render targets a mod binds itself for a draw the layer batches (flushed on `glBindFramebuffer`), `gl_Fog` as a whole value,
 `gl_ClipVertex`. Legacy `glLight`/`glMaterial` values do not reach `gl_LightSource`/`gl_FrontMaterial`. Draws that do not go through the

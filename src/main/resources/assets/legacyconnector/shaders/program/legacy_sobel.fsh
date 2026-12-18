@@ -1,7 +1,8 @@
 #version 150
 
-// Legacy Connector: an edge-detection pass for 1.12 post chains that name the vanilla "sobel" program,
-// which the modern game no longer ships. Standard 3x3 Sobel operator on each colour channel.
+// Legacy Connector: the edge pass for post chains that name the vanilla "sobel" program, which the modern game no longer ships.
+// Despite its name the 1.7.10-1.20.1 program was a clamped four-neighbour difference (the pixel minus each direct neighbour, summed):
+// bright edges on black, coloured by the channel that changes. Written for the layer to give the same picture.
 
 uniform sampler2D DiffuseSampler;
 
@@ -10,16 +11,9 @@ in vec2 oneTexel;
 
 out vec4 fragColor;
 
-vec3 px(float dx, float dy) {
-    return texture(DiffuseSampler, texCoord + vec2(dx, dy) * oneTexel).rgb;
-}
-
 void main() {
-    vec3 tl = px(-1.0, -1.0), tc = px(0.0, -1.0), tr = px(1.0, -1.0);
-    vec3 ml = px(-1.0,  0.0),                     mr = px(1.0,  0.0);
-    vec3 bl = px(-1.0,  1.0), bc = px(0.0,  1.0), br = px(1.0,  1.0);
-    vec3 gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
-    vec3 gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
-    vec3 edge = clamp(sqrt(gx * gx + gy * gy), 0.0, 1.0);
-    fragColor = vec4(edge, 1.0);
+    vec4 c = texture(DiffuseSampler, texCoord);
+    vec4 neighbours = texture(DiffuseSampler, texCoord - vec2(oneTexel.x, 0.0)) + texture(DiffuseSampler, texCoord + vec2(oneTexel.x, 0.0))
+                    + texture(DiffuseSampler, texCoord - vec2(0.0, oneTexel.y)) + texture(DiffuseSampler, texCoord + vec2(0.0, oneTexel.y));
+    fragColor = vec4(clamp(4.0 * c - neighbours, 0.0, 1.0).rgb, 1.0);
 }
