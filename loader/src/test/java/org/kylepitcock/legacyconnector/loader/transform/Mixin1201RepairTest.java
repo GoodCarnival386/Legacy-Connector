@@ -611,4 +611,22 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         assertEquals("getFireAspect(Lnet/minecraft/world/entity/LivingEntity;)I", methods(a).get(0));
     }
+
+    @Test
+    void injectionsIntoThePutBack1192CommandMethodsAreKept() {
+        // 1.19.2's LocalPlayer.commandSigned/commandUnsigned moved to ClientPacketListener in 1.19.3; LocalPlayerCommands1192Mixin puts them back (E rows)
+        ClassNode n = mixin("m/CommandMixin", "net/minecraft/client/player/LocalPlayer");
+        MethodNode u = new MethodNode(ACC_PRIVATE, "onUnsigned", "(Ljava/lang/String;" + CIR + ")V", null, null);
+        u.instructions.add(new InsnNode(RETURN));
+        n.methods.add(u);
+        AnnotationNode a = injector(u, INJECT, "commandUnsigned(Ljava/lang/String;)Z", "HEAD", null);
+        MethodNode s2 = new MethodNode(ACC_PRIVATE, "onSigned", "(Ljava/lang/String;Lnet/minecraft/network/chat/Component;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        s2.instructions.add(new InsnNode(RETURN));
+        n.methods.add(s2);
+        AnnotationNode b = injector(s2, INJECT, "commandSigned(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertTrue(u.invisibleAnnotations.contains(a), "kept: " + st.repair.notes);
+        assertTrue(s2.invisibleAnnotations.contains(b), "kept: " + st.repair.notes);
+        assertEquals(0, st.repair.dropped);
+    }
 }

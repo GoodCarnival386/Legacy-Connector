@@ -346,6 +346,8 @@
     "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "LocalPlayerCommands1192Mixin",
+    "ClientPacketListenerCommands1192Mixin",
     "ButtonToolTip1192Mixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
