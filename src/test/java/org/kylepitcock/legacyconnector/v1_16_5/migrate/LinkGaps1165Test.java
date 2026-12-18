@@ -93,4 +93,14 @@ class LinkGaps1165Test {
         assertEquals(id, tags.getIdOrThrow(tag));
         assertThrows(IllegalStateException.class, () -> tags.getIdOrThrow(Tag1171.fromSet(java.util.Set.of("other"))));
     }
+
+    @Test
+    void streamsGossipsAndRegistryKeys() {
+        assertEquals(java.util.List.of("a"), LinkGaps1165.toStream(java.util.Optional.of("a")).toList());
+        assertEquals(0L, LinkGaps1165.toStream(java.util.Optional.empty()).count());
+        var gossips = new net.minecraft.world.entity.ai.gossip.GossipContainer();
+        var dynamic = LinkGaps1165.storeGossips(gossips, com.mojang.serialization.JsonOps.INSTANCE);
+        assertEquals(com.mojang.serialization.JsonOps.INSTANCE, dynamic.getOps());
+        assertTrue(dynamic.getValue().isJsonArray());
+    }
 }
