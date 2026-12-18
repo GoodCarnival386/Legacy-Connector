@@ -1986,3 +1986,5 @@ net/minecraft/advancements/Advancement$Builder	serializeToJson	()Lcom/google/gso
 net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderParent
 # BookViewScreen.loadPages (1.20.1 static, removed with the book components): the page strings of a book tag
 net/minecraft/client/gui/screens/inventory/BookViewScreen	loadPages	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)V	Round11ClientCompat	loadBookPages
+# GameRenderer.getPositionTexColorNormalShader (1.20.1's position_tex_color_normal program, renamed rendertype_clouds and without its blending in 1.20.5)
+net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexColorNormalShader1201	get
