@@ -1402,6 +1402,15 @@ net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(Lorg/kyle
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	packet	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;III)Lnet/minecraft/network/protocol/Packet;
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	times	(III)Lnet/minecraft/network/protocol/Packet;
 # --- END link gaps
+# batch 4 (mc1165-tooling): ButtonBlock.sensitive (1.20: the block set type) and ModLauncher 8's naming function
+net/minecraft/world/level/block/ButtonBlock	$get$sensitive	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	buttonSensitive
+cpw/mods/modlauncher/Environment	findNameMapping	(Ljava/lang/String;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	findNameMapping	(Ljava/lang/Object;Ljava/lang/String;)Ljava/util/Optional;
+# batch 4 (mc1165-tooling): Forge 36 mods were Java 8 mods; setAccessible on a JDK member (ClassLoader.defineClass for generated classes) forces
+# access when the module system refuses, as the 1.7.10/1.12.2 pipeline does (ReflectionCompat; JavaCompatRedirects there)
+java/lang/reflect/AccessibleObject	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/AccessibleObject;Z)V
+java/lang/reflect/Method	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Method;Z)V
+java/lang/reflect/Field	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Field;Z)V
+java/lang/reflect/Constructor	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Constructor;Z)V
 # 1.16 GUI calls (GuiLists1165): an options row list built with its own size, the recipe book of 1.16 (narrow flag, removed(), PoseStack rendering)
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	initVisuals	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	initVisuals	-
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	removed	()V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	removed	-
