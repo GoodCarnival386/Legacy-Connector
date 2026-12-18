@@ -22,3 +22,4 @@ expect ^chat system$ :: (function(){ var t = String(new java.lang.String(java.ni
 logabsent Network Protocol Error
 logabsent LegacyChatType1182
 logabsent NoSuchMethodError
+logabsent Legacy 1.16.5 mod 'ftbquests' cannot run here
