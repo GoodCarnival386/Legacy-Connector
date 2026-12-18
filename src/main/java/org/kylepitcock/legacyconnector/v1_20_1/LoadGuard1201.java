@@ -188,7 +188,11 @@ public final class LoadGuard1201 {
             "net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent",
             "net.neoforged.neoforge.client.event.RegisterShadersEvent",
             "net.neoforged.neoforge.client.event.EntityRenderersEvent",
-            "net.neoforged.neoforge.client.event.ModelEvent$RegisterAdditional");
+            "net.neoforged.neoforge.client.event.ModelEvent$RegisterAdditional",
+            // --- ATM8 client gaps: BakingCompleted comes after the models are final (NeoForge posts it for reading them; a legacy handler builds its own
+            // wrappers there). A half-done one misses only its own models; rethrown, it failed the whole client resource reload and the rerun of mod
+            // setup broke every mod (pack client runs 20-23). ModifyBakingResult stays rethrown: its handlers edit the shared result.
+            "net.neoforged.neoforge.client.event.ModelEvent$BakingCompleted");
 
     static boolean additiveModEvent(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (ADDITIVE_MOD_EVENTS.contains(c.getName())) return true;

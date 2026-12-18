@@ -282,4 +282,8 @@ com/electronwill/nightconfig/core/UnmodifiableConfig.valueMap()Ljava/util/Map;	o
 com/electronwill/nightconfig/core/UnmodifiableConfig.entrySet()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configEntrySet
 com/electronwill/nightconfig/core/UnmodifiableConfig.size()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configSize
 com/electronwill/nightconfig/core/UnmodifiableConfig.isEmpty()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/ForgeConfigInternals1201.configIsEmpty
+# vanilla's static block entity renderer registration (a library's Forge side): guarded like the event's, a renderer that cannot be built draws nothing
+net/minecraft/client/renderer/blockentity/BlockEntityRenderers.register(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/client/renderer/blockentity/BlockEntityRendererProvider;)V	legacyconnector/v1_20_1/ForgeApiTailClient1201.registerBlockEntityRendererStatic
+# vanilla's static entity renderer registration: guarded like the event's, a renderer that cannot be built draws nothing
+net/minecraft/client/renderer/entity/EntityRenderers.register(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/client/renderer/entity/EntityRendererProvider;)V	legacyconnector/v1_20_1/ForgeApiTailClient1201.registerEntityRendererStatic
 # --- END ATM8 client gaps
