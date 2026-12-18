@@ -337,3 +337,9 @@ net/minecraft/tags/TagEntry	serializeTo	(Lcom/google/gson/JsonArray;)V	org/kylep
 org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	add	(Lnet/minecraft/tags/TagLoader$EntryWithSource;)Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	add
 org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	build	(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	build
 org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	getUnresolvedEntries	(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	getUnresolvedEntries
+
+# pack listing (round 10, fork A): 1.16-1.18's PackResources.getResources(type, namespace, path, maxDepth, fileFilter); PackListing1182
+net/minecraft/server/packs/PackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_18_2/migrate/PackListing1182	getResources
+
+# resources a mod made itself (round 10, fork A): new SimpleResource(packName, id, stream, metadataStream)
+net/minecraft/server/packs/resources/Resource	<init>	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;Ljava/io/InputStream;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/SimpleResource1182	newResource	-

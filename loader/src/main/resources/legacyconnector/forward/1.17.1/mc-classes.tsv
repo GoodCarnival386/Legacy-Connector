@@ -84,3 +84,5 @@ net/minecraft/world/level/levelgen/feature/DefaultFlowerFeature	org/kylepitcock/
 # static tag helpers (round 10, fork A): 1.16/1.17's StaticTagHelper (BlockTags.HELPER, ...) and StaticTags, gone in 1.18: stand-ins over the stage's named tags
 net/minecraft/tags/StaticTagHelper	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171	hand
 net/minecraft/tags/StaticTags	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171$All	hand
+# registry write ops (round 10, fork A): 1.16/1.17's RegistryWriteOps (encoding against registries) is RegistryOps since 1.18; create(ops, registries) is the 1.19.2 stage's row
+net/minecraft/resources/RegistryWriteOps	net/minecraft/resources/RegistryOps	hand
