@@ -72,7 +72,7 @@ public final class ModernizedTextures {
             List<TextureModernizer.Hit> hits = SCANNED.getOrDefault(jar, List.of());
             if (hits.isEmpty()) continue;
             int exact = 0, base = 0;
-            try (ZipFile zip = new ZipFile(jar.toFile())) {
+            try (ZipFile zip = org.kylepitcock.legacyconnector.core.TranslatedJars.open(jar)) {
                 // the modernised textures of this jar, made in parallel; added to the pack below in the jar's order
                 List<TextureModernizer.Hit> wanted = new ArrayList<>();
                 for (TextureModernizer.Hit hit : hits) {
@@ -226,7 +226,7 @@ public final class ModernizedTextures {
             // scan again
         }
         List<TextureModernizer.Hit> hits;
-        try (ZipFile zip = new ZipFile(jar.toFile())) {
+        try (ZipFile zip = org.kylepitcock.legacyconnector.core.TranslatedJars.open(jar)) {
             hits = modernizer.scan(zip, skipOres);
         } catch (IOException | RuntimeException e) {
             return List.of();

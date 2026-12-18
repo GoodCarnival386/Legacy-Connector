@@ -94,7 +94,7 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
 - The release contains no jar inside the jar. The runtime mod, the legacy libraries and the coremod API jars are stored as plain entries with an
   index (`gradle/embed-jar.gradle`), and the loader (`EmbeddedJar`) assembles each jar in `.legacyconnector/cache` when it needs it. `bundleJar` fails
   if a nested archive slips in. TerraBlender is a required dependency and Pehkui an optional one, not bundled.
-- Bundled libraries (Scala 2.11 + akka, typesafe config, Trove, vecmath, javax.activation) are not jar-in-jar entries
+- Bundled libraries (Scala 2.11 + akka, Scala 2.10, typesafe config, Trove, vecmath, javax.activation, lzma, argo, commons-codec where the game lacks it, netty-codec-http: the HTTP codec of the netty-all that 1.12.2-1.16.5 shipped) are not jar-in-jar entries
   (those always enter the game module layer and clash with modern mods bundling the same packages, e.g. ScalableCatsForce's Scala 2.13:
   `ResolutionException: Modules X and Y export package scala.annotation`). `BundledLibraries` hands a library group to FML only when a legacy
   jar references it and no other jar of the mods folder (or jar nested in one) has a package of it; another Trove/config/activation then serves

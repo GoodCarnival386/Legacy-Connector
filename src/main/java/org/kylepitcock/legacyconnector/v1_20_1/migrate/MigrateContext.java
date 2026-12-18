@@ -112,12 +112,12 @@ public final class MigrateContext {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         // The client's own registries on a client thread: holders of the integrated server's (another instance with the same keys)
         // made client stacks no packet could encode ("Can't find id for ... minecraft:sharpness" when a creative slot was sent)
-        if (FMLEnvironment.dist.isClient() && Client.onRenderThread()) {
+        if ((FMLEnvironment.dist != null && FMLEnvironment.dist.isClient()) && Client.onRenderThread()) {
             RegistryAccess ra = Client.registries();
             if (ra != null) return ra;
         }
         if (server != null) return server.registryAccess();
-        if (FMLEnvironment.dist.isClient()) {
+        if ((FMLEnvironment.dist != null && FMLEnvironment.dist.isClient())) {
             RegistryAccess ra = Client.registries();
             if (ra != null) return ra;
         }

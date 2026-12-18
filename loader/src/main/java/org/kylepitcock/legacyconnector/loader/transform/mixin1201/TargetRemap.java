@@ -96,6 +96,11 @@ public final class TargetRemap {
             return flag("breakAt=");
         }
 
+        /** The descriptor stayed, the meaning of an argument changed: the handler gets the argmap's adapted value through a wrapper. */
+        public boolean adapt() {
+            return flags.contains("adapt");
+        }
+
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
         public boolean narrowed() {
             return flags.contains("narrowed");
@@ -110,6 +115,23 @@ public final class TargetRemap {
     private static final Map<String, Entry> METHODS = new HashMap<>();
     private static final Map<String, String[]> AT = new HashMap<>();
     private static final Map<String, String> RENAMED = new HashMap<>();
+    /** {@code S} rows (see {@link #scoped}). */
+    private static final List<Scoped> SCOPED = new ArrayList<>();
+
+    /**
+     * An {@code S} row: an injection into {@code owner.name+oldDesc} whose {@code @At} target starts with {@code atPrefix} moves, selector and
+     * injection point together, to {@code newName+newDesc} at {@code atNew}. For a method 1.21.1 replaced by another overload of a different name
+     * where the same call (with the same argument at the same index) happens: one injection at a time, so the other overloads of the old name keep
+     * their own proof.
+     */
+    public record Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew) {}
+
+    /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
+    public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget) {
+        load();
+        for (Scoped s : SCOPED) if (s.owner.equals(owner) && s.name.equals(name) && s.oldDesc.equals(desc) && atTarget != null && atTarget.startsWith(s.atPrefix)) return s;
+        return null;
+    }
     /** {@code E} rows: methods the layer's own mixins put back on a 1.21.1 class ("owner.name" to "desc" or "desc static"). */
     private static final Map<String, List<String>> EMULATED = new HashMap<>();
 
@@ -163,6 +185,10 @@ public final class TargetRemap {
             for (String line; (line = r.readLine()) != null; ) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] f = line.split("\t", -1);
+                if (f[0].equals("S") && f.length >= 8) {
+                    SCOPED.add(new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim()));
+                    continue;
+                }
                 if (f[0].equals("R") && f.length >= 4) {
                     RENAMED.put(f[1] + "." + f[2], f[3].trim());
                     continue;
@@ -178,6 +204,14 @@ public final class TargetRemap {
                 }
                 if (f[0].equals("K") && f.length >= 5) {
                     CONSTRUCTORS.put(f[1] + "." + f[2] + f[3], f[4].trim());
+                    continue;
+                }
+                if (f[0].equals("W") && f.length >= 8) {
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null));
+                    continue;
+                }
+                if (f[0].equals("T") && f.length >= 6) {
+                    STAND_IN_CALLS.put(f[1] + "." + f[2] + f[3], "L" + f[4] + ";" + f[5].trim() + f[3]);
                     continue;
                 }
                 if (f[0].equals("E") && f.length >= 4) {
@@ -278,6 +312,28 @@ public final class TargetRemap {
         return found;
     }
 
+    private static final Map<String, CallShape1201.Row> CALLS = new HashMap<>();
+
+    /** The {@code W} row of a call an {@code @At(target)} names, or null. */
+    public static synchronized CallShape1201.Row callShape(String owner, String name, String oldDesc) {
+        load();
+        return CALLS.get(owner + "." + name + oldDesc);
+    }
+
+    /** {@code T} rows (see {@link #standInCall}). */
+    private static final Map<String, String> STAND_IN_CALLS = new HashMap<>();
+
+    /**
+     * A {@code T} row: a call 1.21.1 no longer makes ({@code owner.name+desc}) that a layer stand-in makes in its place, at the same point of the
+     * stand-in's copy of the old target method, as a static call {@code newOwner.newName} with the same arguments (the receiver dropped). Answers the
+     * {@code @At(target)} string of that call, or null. 1.16's {@code DataPackRegistries.loadResources} passing the data packs to
+     * {@code resourceManager.reload(..)}: {@code ServerResources1165.reload}.
+     */
+    public static synchronized String standInCall(String owner, String name, String desc) {
+        load();
+        return STAND_IN_CALLS.get(owner + "." + name + desc);
+    }
+
     /** The new "name+descriptor" of a called method an {@code @At(target)} names, or null. */
     public static synchronized String at(String owner, String name, String oldDesc) {
         load();
@@ -290,6 +346,66 @@ public final class TargetRemap {
      * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Returns false (nothing changed)
      * when the handler's shape is not the one the table describes.
      */
+    /**
+     * A {@code @ModifyVariable} at the head of a method whose parameter it reads 1.21.1 removed (an {@code M} row rebuilds it): a method
+     * {@code (new parameters..., CallbackInfo)V} added to the mixin class that calls the mod's handler with the old parameter {@code p} rebuilt by the
+     * row's argmap and discards what it answers (there is no such variable left to replace). A static handler of a target 1.21.1 made an instance method
+     * gets an instance wrapper (Mixin wants one). Null when the argmap entry cannot give the handler's type.
+     */
+    public static MethodNode headCaptureWrapper(ClassNode node, MethodNode handler, Entry e, int p) {
+        if (p >= e.argMap().size()) return null;
+        Type want = Type.getReturnType(handler.desc);
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        boolean wrapperStatic = isStatic && !e.instance();
+        List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
+        wrapperArgs.add(Type.getObjectType(CALLBACK_INFO));
+        String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
+        String name = handler.name + "$mcc1201head";
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return null;
+        int[] slots = new int[newArgs.length];
+        int slot = wrapperStatic ? 0 : 1;
+        for (int i = 0; i < newArgs.length; i++) {
+            slots[i] = slot;
+            slot += newArgs[i].getSize();
+        }
+        InsnList il = new InsnList();
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        String tok = e.argMap().get(p).trim();
+        int at = tok.indexOf('@');
+        if (at < 0) {
+            int i = Integer.parseInt(tok);
+            if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return null;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        } else {
+            String helper = tok.substring(0, at);
+            String arg = tok.substring(at + 1);
+            int dot = helper.lastIndexOf('.');
+            String cls = helper.substring(0, dot);
+            if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+            String hd;
+            if (arg.isEmpty()) {
+                hd = "()" + want.getDescriptor();
+            } else {
+                int i = Integer.parseInt(arg);
+                if (i < 0 || i >= newArgs.length) return null;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                hd = "(" + newArgs[i].getDescriptor() + ")" + want.getDescriptor();
+            }
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+        }
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        il.add(new InsnNode(want.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+        il.add(new InsnNode(Opcodes.RETURN));
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | (wrapperStatic ? Opcodes.ACC_STATIC : 0) | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+        w.instructions = il;
+        w.maxLocals = slot + 1;
+        w.maxStack = 4;
+        node.methods.add(w);
+        return w;
+    }
+
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);

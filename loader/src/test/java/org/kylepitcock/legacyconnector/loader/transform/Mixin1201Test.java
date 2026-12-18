@@ -1163,4 +1163,12 @@ class Mixin1201Test implements Opcodes {
                 + "(Lnet/neoforged/neoforge/common/ModConfigSpec;)Lcom/electronwill/nightconfig/core/Config;",
                 st.instanceStandIns.get("m/SpecAccessor.getChildConfig()Lcom/electronwill/nightconfig/core/Config;"));
     }
+
+    @Test
+    void aMixinOfALayerStandInThatKeepsTheOldMembersIsKept() {
+        // the loot data manager stand-in keeps elements/typeKeys/apply, so a library's mixin adding loot tables in code still applies
+        assertFalse(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData", null));
+        // any other stand-in has nothing to mix into
+        assertTrue(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalker", null));
+    }
 }

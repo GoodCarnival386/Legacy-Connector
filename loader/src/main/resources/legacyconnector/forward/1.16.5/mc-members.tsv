@@ -103,3 +103,17 @@ net/minecraft/world/level/levelgen/structure/BoundingBox	z0	:I	minZ	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	x1	:I	maxX	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	y1	:I	maxY	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	z1	:I	maxZ	hand
+# rendering and client, round 3 (session mc1165-render, 2026-12-17): Forge 36's KeyBinding.getKeyModifierDefault is NeoForge's getDefaultKeyModifier
+net/minecraft/client/KeyMapping	getKeyModifierDefault	()Lnet/neoforged/neoforge/client/settings/KeyModifier;	getDefaultKeyModifier	hand
+# world generation data round 3 (2026-12-17): 1.16's tree leaves provider is 1.17's foliage provider
+net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration	leavesProvider	:Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;	foliageProvider	hand
+# level, chunk and server round 3 (2026-12-17): 1.16's util IntRange getters (UniformInt)
+net/minecraft/util/valueproviders/UniformInt	getMinInclusive	()I	getMinValue	hand
+net/minecraft/util/valueproviders/UniformInt	getMaxInclusive	()I	getMaxValue	hand
+# level, chunk and server round 4 (2026-12-17): 1.16 Properties.materialColor read by mods is the game's mapColor
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	materialColor	:Ljava/util/function/Function;	mapColor	hand
+# rendering round 5 (session mc1165-render, 2026-12-18): 1.16 QuadrupedModel.leg0-3 are 1.17's named legs (same order as createBodyMesh)
+net/minecraft/client/model/QuadrupedModel	leg0	:Lnet/minecraft/client/model/geom/ModelPart;	rightHindLeg	hand
+net/minecraft/client/model/QuadrupedModel	leg1	:Lnet/minecraft/client/model/geom/ModelPart;	leftHindLeg	hand
+net/minecraft/client/model/QuadrupedModel	leg2	:Lnet/minecraft/client/model/geom/ModelPart;	rightFrontLeg	hand
+net/minecraft/client/model/QuadrupedModel	leg3	:Lnet/minecraft/client/model/geom/ModelPart;	leftFrontLeg	hand

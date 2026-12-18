@@ -491,8 +491,10 @@ public final class ForgeApiTail1201 {
      * {@code minecraft} namespace, which rejects the colon.
      */
     public static net.minecraft.resources.ResourceLocation makeCustomStat(String name, net.minecraft.stats.StatFormatter formatter) {
-        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(name);
-        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT, id, id);
+        net.minecraft.resources.ResourceLocation id = org.kylepitcock.legacyconnector.v1_20_1.migrate.CustomStats1201.canonical(net.minecraft.resources.ResourceLocation.parse(name));
+        // legacy mods make their stats in common setup, after 1.21.1 froze the stat registry: registered ahead from the loader's list (CustomStats1201)
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.CustomStats1201.register(net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT, id, id,
+                () -> net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT, id, id));
         net.minecraft.stats.Stats.CUSTOM.get(id, formatter);
         return id;
     }
@@ -518,9 +520,27 @@ public final class ForgeApiTail1201 {
      * runs before any mod loads): the loading list answers, as Forge's mod list was complete from the start.
      */
     public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
-        if (list != null) return list.isLoaded(modId);
+        if (list != null) return list.isLoaded(modId) || (!fmlId(modId).equals(modId) && list.isLoaded(fmlId(modId)));
         var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
-        return loading != null && loading.getModFileById(modId) != null;
+        return loading != null && (loading.getModFileById(modId) != null || loading.getModFileById(fmlId(modId)) != null);
+    }
+
+    private static final java.util.regex.Pattern VALID_MOD_ID = java.util.regex.Pattern.compile("^[a-z][a-z0-9_]{1,63}$");
+
+    /**
+     * The id a mod declared with {@code -} or {@code .} (Forge 1.16 allowed them) loads under: lower case, {@code -} and {@code .} as {@code _} (the
+     * loader's ModIdChars1201 makes the same change in mods.toml; the original stays the mod's namespace). Legacy code still asks for the original id.
+     */
+    public static String fmlId(String modId) {
+        if (modId == null || VALID_MOD_ID.matcher(modId).matches()) return modId;
+        String fixed = modId.toLowerCase(java.util.Locale.ROOT).replace('-', '_').replace('.', '_');
+        return VALID_MOD_ID.matcher(fixed).matches() ? fixed : modId;
+    }
+
+    /** {@code ModList.getModContainerById(id)}, also for an id Forge 1.16 allowed and NeoForge loads under its valid form ({@link #fmlId}). */
+    public static java.util.Optional<? extends net.neoforged.fml.ModContainer> modContainerById(net.neoforged.fml.ModList list, String modId) {
+        var c = list.getModContainerById(modId);
+        return c.isPresent() || fmlId(modId).equals(modId) ? c : list.getModContainerById(fmlId(modId));
     }
 
     /**
@@ -528,7 +548,9 @@ public final class ForgeApiTail1201 {
      * apply). NeoForge's file is the same thing under the id {@code neoforge}; its version is answered as the Forge 1.20.1 build ({@link #modFileVersionString}).
      */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo loadingFileById(net.neoforged.fml.loading.LoadingModList list, String modId) {
-        return list.getModFileById("forge".equals(modId) ? "neoforge" : modId);
+        if ("forge".equals(modId)) return list.getModFileById("neoforge");
+        var f = list.getModFileById(modId);
+        return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
     }
 
     /** {@code ModFileInfo.versionString()}: NeoForge's own file reports the Forge 1.20.1 version (mods gate on "47.x or higher"), any other file its own. */
@@ -554,9 +576,14 @@ public final class ForgeApiTail1201 {
 
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
-        if (list != null) return list.getModFileById(modId);
+        if (list != null) {
+            var f = list.getModFileById(modId);
+            return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
+        }
         var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
-        return loading == null ? null : loading.getModFileById(modId);
+        if (loading == null) return null;
+        var f = loading.getModFileById(modId);
+        return f != null || fmlId(modId).equals(modId) ? f : loading.getModFileById(fmlId(modId));
     }
 
 

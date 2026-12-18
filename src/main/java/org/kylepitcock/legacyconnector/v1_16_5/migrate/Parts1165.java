@@ -1,5 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
+import it.unimi.dsi.fastutil.objects.AbstractObjectList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -56,7 +58,27 @@ public final class Parts1165 {
 
     private static Data data(ModelPart part) {
         Data d = PARTS.get(part);
+        if (d == null) d = adoptBaked(part);
         if (d == null) throw new IllegalStateException("A baked 1.17+ model part cannot take 1.16 boxes");
+        return d;
+    }
+
+    /**
+     * A part 1.21.1 baked from a layer definition (a humanoid model's head, which a 1.16 armor model empties and hangs its own boxes under): its cube list
+     * and child map become mutable copies, so the 1.16 builder calls work on it as on a part built with {@code new} (texture size 64 x 32, 1.16's default).
+     */
+    @SuppressWarnings("unchecked")
+    private static synchronized Data adoptBaked(ModelPart part) {
+        Data d = PARTS.get(part);
+        if (d != null || part == null) return d;
+        List<ModelPart.Cube> cubes = part.cubes;
+        List<ModelPart.Cube> ownCubes = cubes instanceof ArrayList<?> || cubes instanceof it.unimi.dsi.fastutil.objects.ObjectArrayList<?>
+                ? cubes : new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(cubes);
+        Map<String, ModelPart> ownChildren = new LinkedHashMap<>(part.children);
+        part.cubes = ownCubes;
+        part.children = ownChildren;
+        d = new Data(ownCubes, ownChildren);
+        PARTS.put(part, d);
         return d;
     }
 
@@ -224,5 +246,57 @@ public final class Parts1165 {
     /** Post hook of {@code super(texWidth, texHeight, u, v)}. */
     public static void adoptSubclass(Object part, int texWidth, int texHeight, int u, int v) {
         adopt(part, texWidth, texHeight, u, v);
+    }
+
+    /** {@code =args} token of 1.16's {@code new ModelBox(...)}: 1.17's cube also takes the faces it draws; 1.16 drew all six. */
+    public static java.util.Set<Direction> allFaces() {
+        return ALL_FACES;
+    }
+
+    /** {@code part.createShallowCopy()} of 1.16: a part with the same pose, texture size, offset and mirror flag, without cubes or children. */
+    public static ModelPart createShallowCopy(ModelPart part) {
+        Data d = PARTS.get(part);
+        ModelPart copy = d != null ? make(d.texWidth, d.texHeight, d.u, d.v) : make(64.0F, 32.0F, 0, 0);
+        if (d != null) PARTS.get(copy).mirror = d.mirror;
+        copy.copyFrom(part);
+        return copy;
+    }
+
+    // ---- ModelRenderer.children (round 3): 1.16 kept an ObjectList; 1.21.1 keeps a name -> part Map (opened by the access transformer). The legacy
+    // field read gets a live list view of the same storage, so a mod that walks or changes a part's children changes the real part. ModelRenderer.cubes
+    // is RemovedFields1165.partCubes: it swaps a baked part's immutable list for a mutable one once, so mods can edit vanilla parts' boxes too.
+
+    /** {@code part.children} of 1.16: the child parts in order; an added child gets a generated name, as {@link #addChild} gives it. */
+    public static ObjectList<ModelPart> children(ModelPart part) {
+        return new ChildView(part.children);
+    }
+
+    static final class ChildView extends AbstractObjectList<ModelPart> {
+        private final Map<String, ModelPart> map;
+
+        ChildView(Map<String, ModelPart> map) {
+            this.map = map;
+        }
+
+        private String keyAt(int index) {
+            if (index < 0 || index >= map.size()) throw new IndexOutOfBoundsException(index);
+            java.util.Iterator<String> it = map.keySet().iterator();
+            for (int i = 0; i < index; i++) it.next();
+            return it.next();
+        }
+
+        @Override public ModelPart get(int index) { return map.get(keyAt(index)); }
+        @Override public int size() { return map.size(); }
+        @Override public ModelPart set(int index, ModelPart value) { return map.put(keyAt(index), value); }
+        @Override public ModelPart remove(int index) { return map.remove(keyAt(index)); }
+        @Override public void clear() { map.clear(); }
+
+        @Override
+        public void add(int index, ModelPart value) {
+            if (index != map.size()) throw new UnsupportedOperationException("1.21.1 keeps a part's children by name: they can only be appended");
+            String key = "legacy_" + map.size();
+            for (int n = map.size() + 1; map.containsKey(key); n++) key = "legacy_" + n;
+            map.put(key, value);
+        }
     }
 }

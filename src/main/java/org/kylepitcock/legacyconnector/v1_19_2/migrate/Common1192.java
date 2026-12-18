@@ -60,6 +60,16 @@ public final class Common1192 {
         return new TranslatableContents(key, null, TranslatableContents.NO_ARGS);
     }
 
+    /** {@code =args} token of a {@code TranslatableContents} subclass's 1.19.2 super call: no fallback key (1.19.2 had none). */
+    public static String noFallback() {
+        return null;
+    }
+
+    /** {@code =args} token of a {@code TranslatableContents} subclass's {@code super(key)}: the empty argument array 1.19.2 used. */
+    public static Object[] noArgs() {
+        return TranslatableContents.NO_ARGS;
+    }
+
     /** {@code new TranslatableContents(key, args)}: no fallback. */
     public static TranslatableContents translatable(String key, Object[] args) {
         return new TranslatableContents(key, null, args);

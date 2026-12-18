@@ -29,7 +29,62 @@ public final class Arguments1182 {
     private static final LateInfo LATE_INFO = new LateInfo();
     private static boolean registered;
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Arguments1182");
+
     private Arguments1182() {}
+
+    // ---- 1.16 to 1.18's static ArgumentTypes.serialize / deserialize / isTypeRegistered (a mod's argument that holds another argument:
+    // ---- CC: Tweaked's RepeatArgumentType). Written as 1.19+ writes an argument node: the type's id in the command_argument_type registry, then its data.
+
+    /** Id written for an argument type no info answers: 1.18.2 wrote an empty name and no data ("will not be sent to client"). */
+    static final int UNKNOWN = -1;
+
+    /** {@code ArgumentTypes.serialize(buf, type)}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void serialize(FriendlyByteBuf buf, ArgumentType<?> type) {
+        ArgumentTypeInfo.Template template;
+        try {
+            template = ArgumentTypeInfos.unpack((ArgumentType) type);
+        } catch (RuntimeException e) {
+            LOG.error("Could not serialize {} ({}) - will not be sent to client!", type, type == null ? null : type.getClass());
+            buf.writeVarInt(UNKNOWN);
+            return;
+        }
+        int id = net.minecraft.core.registries.BuiltInRegistries.COMMAND_ARGUMENT_TYPE.getId(template.type());
+        if (id < 0) {
+            LOG.error("Could not serialize {} ({}): its argument info is not registered - will not be sent to client!", type, type.getClass());
+            buf.writeVarInt(UNKNOWN);
+            return;
+        }
+        buf.writeVarInt(id);
+        ((ArgumentTypeInfo) template.type()).serializeToNetwork(template, buf);
+    }
+
+    /** {@code ArgumentTypes.deserialize(buf)}: null for a type this side does not know, as 1.18.2 answered. */
+    public static ArgumentType<?> deserialize(FriendlyByteBuf buf) {
+        int id = buf.readVarInt();
+        if (id == UNKNOWN) return null;
+        ArgumentTypeInfo<?, ?> info = net.minecraft.core.registries.BuiltInRegistries.COMMAND_ARGUMENT_TYPE.byId(id);
+        if (info == null) {
+            LOG.warn("Unknown command argument type id {} in a legacy argument", id);
+            return null;
+        }
+        return info.deserializeFromNetwork(buf).instantiate(buildContext());
+    }
+
+    /** {@code ArgumentTypes.isTypeRegistered(type)}. */
+    public static boolean isTypeRegistered(ArgumentType<?> type) {
+        return type != null && ArgumentTypeInfos.isClassRecognized(type.getClass());
+    }
+
+    /** The build context a read argument template is made into an argument with: the running game's registries, else the built-in ones. */
+    static CommandBuildContext buildContext() {
+        net.minecraft.core.HolderLookup.Provider registries = legacyconnector.v1_20_1.ForgeApi1201.registries();
+        if (registries == net.minecraft.core.RegistryAccess.EMPTY) {
+            registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        }
+        return CommandBuildContext.simple(registries, net.minecraft.world.flag.FeatureFlags.REGISTRY.allFlags());
+    }
 
     public static void install(IEventBus layerBus) {
         layerBus.addListener(Arguments1182::onRegister);
@@ -122,25 +177,41 @@ public final class Arguments1182 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static final class LateInfo implements ArgumentTypeInfo<ArgumentType<?>, LateInfo.Template> {
+        /** The id, then the mod's data with its length: a side that lacks the type can step over it. */
         @Override
         public void serializeToNetwork(Template template, FriendlyByteBuf buf) {
             buf.writeResourceLocation(template.id);
-            template.serializer.serializeToNetwork(template.argument, buf);
+            FriendlyByteBuf data = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            try {
+                template.serializer.serializeToNetwork(template.argument, data);
+                buf.writeVarInt(data.readableBytes());
+                buf.writeBytes(data);
+            } finally {
+                data.release();
+            }
         }
 
+        /**
+         * A type this side lacks (a client without the mod that registered it): its data is skipped and the node takes a single word, which the
+         * server still parses with its own type. 1.18.2 dropped such a node from the client's command tree (no completion for it either).
+         */
         @Override
         public Template deserializeFromNetwork(FriendlyByteBuf buf) {
             ResourceLocation id = buf.readResourceLocation();
+            int length = buf.readVarInt();
             ArgumentSerializer1182 serializer = LATE_BY_ID.get(id);
             if (serializer == null) {
-                throw new IllegalStateException("Unknown late 1.18.2 command argument type: " + id);
+                LOG.warn("Command argument type {} is not known here; its node takes a plain word", id);
+                buf.skipBytes(length);
+                return new Template(id, null, com.mojang.brigadier.arguments.StringArgumentType.word());
             }
-            return new Template(id, serializer, (ArgumentType<?>) serializer.deserializeFromNetwork(buf));
+            FriendlyByteBuf data = new FriendlyByteBuf(buf.readSlice(length));
+            return new Template(id, serializer, (ArgumentType<?>) serializer.deserializeFromNetwork(data));
         }
 
         @Override
         public void serializeToJson(Template template, JsonObject json) {
-            template.serializer.serializeToJson(template.argument, json);
+            if (template.serializer != null) template.serializer.serializeToJson(template.argument, json);
         }
 
         @Override

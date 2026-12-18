@@ -647,6 +647,7 @@ net/minecraft/world/entity/ai/attributes/AttributeInstance	<init>	(Lnet/minecraf
 net/minecraft/world/scores/Scoreboard	getOrCreatePlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyScore;	MiddleCompat	playerScore
 net/minecraft/world/scores/Scoreboard	hasPlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)Z	MiddleCompat	hasPlayerScore
 net/minecraft/world/scores/Scoreboard	getPlayerScores	(Ljava/lang/String;)Ljava/util/Map;	MiddleCompat	playerScores
+net/minecraft/world/scores/Scoreboard	getPlayerScores	(Lnet/minecraft/world/scores/Objective;)Ljava/util/Collection;	MiddleCompat	sortedScores
 net/minecraft/world/level/storage/loot/LootContext$Builder	create	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootContext;	=args	MiddleCompat.optionalId@0	(Ljava/util/Optional;)Lnet/minecraft/world/level/storage/loot/LootContext;
 net/minecraft/world/level/storage/loot/LootContext	getLootingModifier	()I	MiddleCompat	getLootingModifier
 net/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer	<init>	(II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	0,1,MiscCompat.conditions@2,MiddleCompat.functions@3	(IILjava/util/List;Ljava/util/List;)V
@@ -1563,6 +1564,7 @@ net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world
 net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world/level/Level;DDD)V	=args	0,1,2,3,Round19Compat.spectralArrowStack@0,MiddleCompat.noWeapon@0	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/advancements/critereon/KilledTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newKilledTrigger
 net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newItemUsedOnLocationTrigger
+net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/LocationPredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;)V	Round19Compat	newItemUsedOnBlockInstance
 # ATM 9 deep dive: AbstractWidget.renderTexture is gone in 1.21.1 (Forge sliders and mod widgets call it)
 net/minecraft/client/gui/components/AbstractWidget	renderTexture	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;IIIIIIIII)V	Round7ClientCompat	widgetRenderTexture
 net/minecraft/world/item/alchemy/PotionBrewing	<init>	()V	LegacyBrewing	newBrewing	-
@@ -1990,3 +1992,71 @@ net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/
 net/minecraft/client/gui/screens/inventory/BookViewScreen	loadPages	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)V	Round11ClientCompat	loadBookPages
 # GameRenderer.getPositionTexColorNormalShader (1.20.1's position_tex_color_normal program, renamed rendertype_clouds and without its blending in 1.20.5)
 net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexColorNormalShaderClient1201	get
+# 1.20.1's vanilla recipe builders saved to a Consumer<FinishedRecipe> and took a CriterionTriggerInstance; 1.21.1's save to a RecipeOutput and
+# take a Criterion. RecipeBuilders1201 saves to an output that hands the consumer each recipe as a LegacyRecipeResult (mods write those into dynamic
+# data packs at run time). unlockedBy rows are per builder: each answers its own type.
+net/minecraft/data/recipes/RecipeBuilder	save	(Ljava/util/function/Consumer;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/RecipeBuilder	save	(Ljava/util/function/Consumer;Ljava/lang/String;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/RecipeBuilder	save	(Ljava/util/function/Consumer;Lnet/minecraft/resources/ResourceLocation;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/SmithingTransformRecipeBuilder	save	(Ljava/util/function/Consumer;Ljava/lang/String;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/SmithingTransformRecipeBuilder	save	(Ljava/util/function/Consumer;Lnet/minecraft/resources/ResourceLocation;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/SmithingTrimRecipeBuilder	save	(Ljava/util/function/Consumer;Lnet/minecraft/resources/ResourceLocation;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/RecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/RecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/ShapedRecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/ShapelessRecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/ShapelessRecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/SingleItemRecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SingleItemRecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/SmithingTransformRecipeBuilder	unlocks	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SmithingTransformRecipeBuilder;	RecipeBuilders1201	unlocks
+net/minecraft/data/recipes/SmithingTrimRecipeBuilder	unlocks	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SmithingTrimRecipeBuilder;	RecipeBuilders1201	unlocks
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	<init>	(Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/item/crafting/CookingBookCategory;Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/item/crafting/Ingredient;FILnet/minecraft/world/item/crafting/RecipeSerializer;)V	RecipeBuilders1201	newCooking
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	generic	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/level/ItemLike;FILnet/minecraft/world/item/crafting/RecipeSerializer;)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	RecipeBuilders1201	generic
+net/minecraft/data/recipes/SingleItemRecipeBuilder	<init>	(Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/item/crafting/RecipeSerializer;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;I)V	RecipeBuilders1201	newSingleItem
+net/minecraft/data/recipes/CraftingRecipeBuilder	determineBookCategory	(Lnet/minecraft/data/recipes/RecipeCategory;)Lnet/minecraft/world/item/crafting/CraftingBookCategory;	RecipeBuilders1201	determineBookCategory
+# 1.20.1 loot and advancement members a loot viewer, a script mod's data export and recipe libraries use (LootDataId is LegacyLootDataId)
+net/minecraft/world/level/storage/loot/ValidationContext	enterElement	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDataId;)Lnet/minecraft/world/level/storage/loot/ValidationContext;	LegacyLootData	enterElement
+net/minecraft/world/level/storage/loot/LootDataType	parser	()Lcom/google/gson/Gson;	LegacyLootData	parser
+net/minecraft/advancements/Advancement$Builder	getCriteria	()Ljava/util/Map;	AdvancementCompat	builderCriteria
+net/minecraft/world/entity/npc/VillagerTrades$ItemListing	getOffer	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/item/trading/MerchantOffer;	LegacyTradeOffers	getOffer	-
+# 1.20.1 conditions wrote their own JSON; 1.21.1 writes them through the trigger's codec (a mod's resource generator writing advancements)
+net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySerializationContext;)Lcom/google/gson/JsonObject;	CritCompat	conditionsToJson	-
+# getClass() of legacy code: a plain Ingredient carrying a custom ingredient answers the custom part's class, as the Forge subclass it was did
+# (code told vanilla ingredients apart with getClass() == Ingredient.class); every other object answers its own class (IngredientClasses1201)
+java/lang/Object	getClass	()Ljava/lang/Class;	IngredientClasses1201	classOf	(Ljava/lang/Object;)Ljava/lang/Class;
+net/minecraft/world/item/crafting/Ingredient	getClass	()Ljava/lang/Class;	IngredientClasses1201	classOf	(Ljava/lang/Object;)Ljava/lang/Class;
+# writes of the title panorama and the menu background tile (constants mods' access transformers made writable): MenuBackgrounds1201, drawn by its mixins
+net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
+net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
+net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
+# --- ATM8 client gaps
+# Mth.average(long[]) (gone in 1.20.3): the mean of the values (mods average the server tick times with it)
+net/minecraft/util/Mth	average	([J)D	Round7Compat	average
+# --- END ATM8 client gaps
+# --- class-only cache: a hosted mod's file opened by path (getFilePath(), getPrimaryPath()) shows the files its original serves (ModJarFiles)
+java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;Ljava/lang/ClassLoader;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;Ljava/util/Map;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;Ljava/util/Map;Ljava/lang/ClassLoader;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/net/URI;Ljava/util/Map;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/nio/file/FileSystems	newFileSystem	(Ljava/net/URI;Ljava/util/Map;Ljava/lang/ClassLoader;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/util/zip/ZipFile	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/io/File;I)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/lang/String;Ljava/nio/charset/Charset;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/io/File;Ljava/nio/charset/Charset;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/zip/ZipFile	<init>	(Ljava/io/File;ILjava/nio/charset/Charset;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
+java/util/jar/JarFile	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/lang/String;Z)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/io/File;Z)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/io/File;ZI)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+java/util/jar/JarFile	<init>	(Ljava/io/File;ZILjava/lang/Runtime$Version;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	jarFile	-
+# --- END class-only cache
+# wide rows round 5 (2026-12-18): Forge's coremod ASMAPI.mapField/mapMethod(String) called from mod code at run time (SRG literals are already the
+# Mojang names the game runs with: the name is the answer; Apotheosis 1.16.5's Gson field naming)
+net/neoforged/neoforge/coremod/api/ASMAPI	mapField	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapField	(Ljava/lang/String;)Ljava/lang/String;
+net/neoforged/neoforge/coremod/api/ASMAPI	mapMethod	(Ljava/lang/String;)Ljava/lang/String;	CoremodNames1201	mapMethod	(Ljava/lang/String;)Ljava/lang/String;
+# loot function types registered by name with a legacy JSON serializer, as conditions above (Astral Sorcery 1.16's loot functions)
+net/minecraft/world/level/storage/loot/functions/LootItemFunctions	register	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	LootCompat	registerFunction	-
+# --- END wide rows round 5
+# 1.16 list.renderList(pose, x, y, mouseX, mouseY, partialTick) on a class that does not declare it (renamed here by mc-members): Minecraft's rows
+net/minecraft/client/gui/components/AbstractSelectionList	renderListItems	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderList	-

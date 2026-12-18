@@ -151,9 +151,10 @@ public final class BlockRender1165 {
 
     // super calls of a model that overrides the 1.16 method: Forge 36's default, never the override again
 
+    // (Forge 36's defaults, never the 1.21.1 methods: those are the bridges of forward/1.16.5/mc-bridges.tsv for such a model, which call the override)
+
     public static boolean baseIsAmbientOcclusion(BakedModel model, BlockState state) {
-        TriState answer = model.useAmbientOcclusion(state, ModelData.EMPTY, RenderType.solid());
-        return answer.isDefault() ? model.useAmbientOcclusion() : answer.isTrue();
+        return model.useAmbientOcclusion();
     }
 
     public static boolean baseIsLayered(BakedModel model) {
@@ -166,10 +167,54 @@ public final class BlockRender1165 {
 
     public static List<Pair<BakedModel, RenderType>> baseGetLayerModels(BakedModel model, ItemStack stack, boolean fabulous) {
         List<Pair<BakedModel, RenderType>> out = new ArrayList<>();
-        for (BakedModel pass : model.getRenderPasses(stack, fabulous)) {
-            for (RenderType type : pass.getRenderTypes(stack, fabulous)) out.add(Pair.of(pass, type));
-        }
+        for (RenderType type : model.getRenderTypes(stack, fabulous)) out.add(Pair.of(model, type));
         return out;
+    }
+
+    // overrides of the 1.16 methods, asked by the game: NeoForge calls the 1.21.1 methods, which the layer gives such a model
+    // (forward/1.16.5/mc-bridges.tsv, self: rows; the class is marked with LegacyBakedModel1165)
+
+    /** NeoForge {@code useAmbientOcclusion(state, data, renderType)} of a model that declares Forge 36's {@code isAmbientOcclusion(state)}. */
+    public static TriState useAmbientOcclusion(Object model, BlockState state, Object data, RenderType type) {
+        MethodHandle own = AMBIENT.get(model.getClass());
+        if (own == null) return TriState.DEFAULT;
+        return (boolean) invoke(own, model, state) ? TriState.TRUE : TriState.FALSE;
+    }
+
+    /**
+     * NeoForge {@code getRenderPasses(stack, fabulous)} of a model that declares Forge 36's {@code getLayerModels}: when the model is layered (Forge 36
+     * asked {@code getLayerModels} only then), one pass per pair, drawn with the pair's render type; otherwise the model itself (NeoForge's default).
+     */
+    @SuppressWarnings("unchecked")
+    public static List<BakedModel> renderPasses(Object model, ItemStack stack, boolean fabulous) {
+        BakedModel self = (BakedModel) model;
+        MethodHandle own = LAYER_MODELS.get(model.getClass());
+        if (own == null || !isLayered(self)) return List.of(self);
+        List<Pair<BakedModel, RenderType>> layers = (List<Pair<BakedModel, RenderType>>) invoke(own, model, stack, fabulous);
+        if (layers == null || layers.isEmpty()) return List.of();
+        List<BakedModel> passes = new ArrayList<>(layers.size());
+        for (Pair<BakedModel, RenderType> layer : layers) passes.add(new LayerPass(layer.getFirst(), layer.getSecond()));
+        return passes;
+    }
+
+    /** One pair of Forge 36's {@code getLayerModels}: the model, drawn with the pair's render type. */
+    private static final class LayerPass extends net.neoforged.neoforge.client.model.BakedModelWrapper<BakedModel> {
+        private final List<RenderType> type;
+
+        LayerPass(BakedModel model, RenderType type) {
+            super(model);
+            this.type = List.of(type);
+        }
+
+        @Override
+        public List<RenderType> getRenderTypes(ItemStack stack, boolean fabulous) {
+            return type;
+        }
+
+        @Override
+        public List<BakedModel> getRenderPasses(ItemStack stack, boolean fabulous) {
+            return List.of(this);
+        }
     }
 
     private static final ClassValue<MethodHandle> AMBIENT = declared("isAmbientOcclusion", MethodType.methodType(boolean.class, BlockState.class));

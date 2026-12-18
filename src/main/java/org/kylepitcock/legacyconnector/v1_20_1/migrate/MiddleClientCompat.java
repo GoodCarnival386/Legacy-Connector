@@ -387,8 +387,9 @@ public final class MiddleClientCompat {
                 .build();
     }
 
+    /** {@code RenderType.glintDirect()}: the item glint; 1.21.1's getFoilBufferDirect takes {@code glint()} where 1.20.1 took this one. */
     public static RenderType glintDirect() {
-        return RenderType.entityGlintDirect();
+        return RenderType.glint();
     }
 
     public static RenderType armorGlint() {

@@ -21,6 +21,9 @@ public class RegistryBuilder<T> {
     private final List<IForgeRegistry.AddCallback<T>> add = new ArrayList<>();
     private final List<IForgeRegistry.ClearCallback<T>> clear = new ArrayList<>();
     private final List<IForgeRegistry.BakeCallback<T>> bake = new ArrayList<>();
+    /** Forge's create callbacks: NeoForge has none, so they run once when the registry is declared ({@link #mcc$runCreate}). */
+    private final List<IForgeRegistry.CreateCallback<T>> create = new ArrayList<>();
+    private boolean created;
 
     /** {@code RegistryBuilder.of()}: a builder without a name yet (a {@code DeferredRegister.makeRegistry} supplies the key). */
     public static <T> RegistryBuilder<T> of() {
@@ -102,6 +105,15 @@ public class RegistryBuilder<T> {
         return this;
     }
 
+    /** Forge 36-40's add callback (no ResourceKey; the loader renames it, AddCallback1182). */
+    public RegistryBuilder<T> add(org.kylepitcock.legacyconnector.v1_18_2.migrate.AddCallback1182<T> cb) {
+        return add((IForgeRegistry.AddCallback<T>) (owner, stage, id, key, obj, oldObj) -> cb.onAdd(owner, stage, id, obj, oldObj));
+    }
+
+    public RegistryBuilder<T> onAdd(org.kylepitcock.legacyconnector.v1_18_2.migrate.AddCallback1182<T> cb) {
+        return add(cb);
+    }
+
     public RegistryBuilder<T> add(IForgeRegistry.ClearCallback<T> cb) {
         clear.add(cb);
         return this;
@@ -113,6 +125,7 @@ public class RegistryBuilder<T> {
     }
 
     public RegistryBuilder<T> add(IForgeRegistry.CreateCallback<T> cb) {
+        create.add(cb);
         return this;
     }
 
@@ -182,6 +195,18 @@ public class RegistryBuilder<T> {
 
     public ResourceLocation mcc$name() {
         return registryName;
+    }
+
+    /**
+     * Runs the create callbacks once, on the registry's handle. Forge ran them when it made the registry. Mods use them to keep side maps
+     * ({@link IForgeRegistryInternal#setSlaveMap}), which are stored by registry key, so the handle needs no live registry yet.
+     * That covers data pack registries too, which have no static registry here.
+     */
+    public synchronized void mcc$runCreate(ResourceKey<? extends net.minecraft.core.Registry<T>> key) {
+        if (created || key == null) return;
+        created = true;
+        ForgeRegistryWrapper<T> handle = new ForgeRegistryWrapper<>(key);
+        for (var cb : create) cb.onCreate(handle, RegistryManager.ACTIVE);
     }
 
     /** The NeoForge builder with this builder's settings. */

@@ -915,15 +915,48 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         }
     }
 
+    /**
+     * Forge's default: a block with a {@code facing} or {@code rotation} property of facings turns it (four horizontal facings: a quarter
+     * turn clockwise; other sets: about the axis, or onto the axis when that is not one of them); beds and piston heads do not turn. A
+     * vanilla block (seen from legacy code) turns the modern way.
+     */
     public boolean rotateBlock(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing axis) {
         var level = world == null ? null : world.mcc$access();
         if (level == null) return false;
         var mp = pos.mcc$modern();
         var state = level.getBlockState(mp);
+        if (state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase host
+                && host.mcc$core() != null && host.mcc$core().legacy() == this) {
+            return mcc$forgeRotate(world, pos, axis);
+        }
         var rotated = state.rotate(level, mp, net.minecraft.world.level.block.Rotation.CLOCKWISE_90);
         if (rotated == state) return false;
         level.setBlock(mp, rotated, 3);
         return true;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private boolean mcc$forgeRotate(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing axis) {
+        var state = world.getBlockState(pos);
+        for (var prop : state.getPropertyKeys()) {
+            if ((prop.getName().equals("facing") || prop.getName().equals("rotation")) && prop.getValueClass() == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.class) {
+                if (this instanceof BlockBed || this instanceof BlockPistonExtension) return false;
+                var facingProperty = (legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty) prop;
+                var facing = (legacyconnector.v1_12_2.net.minecraft.util.EnumFacing) state.getValue(facingProperty);
+                java.util.Collection<legacyconnector.v1_12_2.net.minecraft.util.EnumFacing> valid = facingProperty.getAllowedValues();
+                legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState next;
+                if (valid.size() == 4 && !valid.contains(legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP)
+                        && !valid.contains(legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN)) {
+                    next = state.withProperty(facingProperty, facing.rotateY());
+                } else {
+                    var turned = facing.rotateAround(axis.getAxis());
+                    next = state.withProperty(facingProperty, valid.contains(turned) ? turned : axis);
+                }
+                world.setBlockState(pos, next);
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

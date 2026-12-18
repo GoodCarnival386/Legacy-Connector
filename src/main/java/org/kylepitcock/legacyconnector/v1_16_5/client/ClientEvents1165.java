@@ -30,6 +30,7 @@ public final class ClientEvents1165 {
 
     public static void install() {
         FogDensity1165.install();
+        GlState1165.install();
     }
 
     /** {@code FOVUpdateEvent.getEntity()}: the player. */
@@ -55,6 +56,28 @@ public final class ClientEvents1165 {
     /** {@code ClientChatReceivedEvent.getSenderUUID()}. */
     public static UUID chatSender(ClientChatReceivedEvent event) {
         return event.getSender();
+    }
+
+    /**
+     * 1.16's {@code ContainerScreen.inventory} (the player inventory handed to the screen's constructor, a screen's title of it): 1.21.1's screen keeps
+     * only that inventory's title. Container screens open for the local player, so it is that player's inventory.
+     */
+    public static net.minecraft.world.entity.player.Inventory containerScreenInventory(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player == null ? null : mc.player.getInventory();
+    }
+
+    /**
+     * {@code ClientChatReceivedEvent.getType()} of Forge 36 to 40 (the old {@code ChatType} enum, {@code LegacyChatType1182} here): a system message is
+     * {@code GAME_INFO} when it goes to the action bar, else {@code SYSTEM}; a player's message is {@code CHAT}.
+     */
+    public static org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182 chatType(ClientChatReceivedEvent event) {
+        if (event instanceof ClientChatReceivedEvent.System system) {
+            return system.isOverlay() ? org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182.GAME_INFO
+                    : org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182.SYSTEM;
+        }
+        return event.isSystem() ? org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182.SYSTEM
+                : org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182.CHAT;
     }
 
     /** {@code ClientPlayerNetworkEvent.LoggedInEvent.getNetworkManager()}: the connection. */
