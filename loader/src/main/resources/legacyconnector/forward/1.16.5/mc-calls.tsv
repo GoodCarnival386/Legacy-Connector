@@ -1482,3 +1482,9 @@ net/minecraft/world/level/levelgen/NoiseSettings	islandNoiseOverride	()Z	org/kyl
 net/minecraft/world/level/levelgen/NoiseSettings	isAmplified	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	isAmplified	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockRoofPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockRoofPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockFloorPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
+# rendering round 10 blaze3d (vertex): Forge 36's addVertexData(pose, quad, r, g, b, light, overlay, readExistingColor) is NeoForge's putBulkData with
+# alpha 1 (Forge 36's default); 1.16 DrawState.mode() answered the GL mode, _end(buffer, mode, format, count) drew such vertices; Usage.getName() (Blaze1165)
+com/mojang/blaze3d/vertex/VertexConsumer	addVertexData	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFIIZ)V	=args:putBulkData	0,1,2,3,4,1.0F,5,6,7	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFFIIZ)V
+com/mojang/blaze3d/vertex/MeshData$DrawState	mode	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blaze1165	drawStateMode	-
+com/mojang/blaze3d/vertex/BufferUploader	_end	(Ljava/nio/ByteBuffer;ILcom/mojang/blaze3d/vertex/VertexFormat;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blaze1165	end	-
+com/mojang/blaze3d/vertex/VertexFormatElement$Usage	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blaze1165	usageName	-
