@@ -1085,7 +1085,6 @@ net/minecraft/world/level/levelgen/structure/pools/FeaturePoolElement	$get$featu
 net/minecraft/server/packs/FilePackResources	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165	zip	-
 # level, chunk and server round 4 (2026-12-17): 1.16 chunk biome containers (ChunkBiomeContainer1165)
 net/minecraft/world/level/chunk/ChunkAccess	getBiomes	()Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165	of	(Lnet/minecraft/world/level/chunk/ChunkAccess;)Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;
-net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	=args	0,1	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;)V
 
 # shader programs of 1.16 mods (session mc1165-render, round 4 fix phase, 2026-12-18): ShaderLoader/ShaderLinkHelper programs and their uniforms become the
 # layer's virtual programs (GLSL 1.20 translated, drawn with the program's shader for the draw's vertex format); real programs of other code pass through
@@ -1183,3 +1182,6 @@ net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/wo
 net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/world/item/ItemStack;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	temptDefault
 net/minecraft/network/syncher/SynchedEntityData	set	(Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setData
 net/minecraft/network/syncher/SynchedEntityData	get	(Lnet/minecraft/network/syncher/EntityDataAccessor;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	getData
+net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	newChunk
+# a mod's subclass of 1.16's RegistryReadOps (RegistryOps): its super call with (ops, resources, registries, cache) becomes 1.21.1's (ops, lookup) with the lookup of those registries (RegistryOps1165)
+net/minecraft/resources/RegistryOps	<init>	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/resources/RegistryReadOps$ResourceAccess;Lnet/minecraft/core/RegistryAccess;Ljava/util/IdentityHashMap;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/RegistryOps1165.lookup@2	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;)V

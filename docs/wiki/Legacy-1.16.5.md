@@ -173,11 +173,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Surface builders: a 1.16 biome's surface builder (`Builder.surfaceBuilder`, `ConfiguredSurfaceBuilders`) does not change the biome. Since 1.18 the
   dimension's surface rules give the surface; a modern overworld gives every biome the grass and dirt of 1.16's default builder, so sand, gravel or
   mycelium surfaces of mod biomes are lost.
-- A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) cannot be converted; the dimension that uses it is left out
-  (Blood Magic's dungeon dimension). Its dimension type loads (height 256 from y 0 when it names none).
-- 1.16 biome layers (`newbiome.area`, `newbiome.layer`, `newbiome.context`: `AreaTransformer`, `ZoomLayer`, `LazyAreaContext`, `Layer`) are not
-  supported: 1.18 replaced them with the multi-noise climate, and a mod's layered biome source cannot be expressed through the biome placement API a pack
-  uses. Every layer symbol a mod touches is a soft link (one report line each); a dimension or world type built on it is left out, its biomes still register.
+- A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) is converted to an approximation (`NoiseSettings1165`: 1.16's
+  height formula from the biomes' depth and scale, the surface builders as surface rules, the structures list as biome tags); simplex surface noise,
+  the random density offset and spacing other than vanilla's are not carried.
+- 1.16 biome layers (`newbiome.area`, `newbiome.layer`, `newbiome.context`) are stand-ins with 1.16's algorithms (round 5), so a mod's own layer
+  stack runs as it did. In a mod dimension its biome source answers from it; in the overworld a 1.16 world type's biomes join through the climate-based
+  biome placement (each next to its nearest vanilla climate), not by the mod's layer layout.
 - A 1.16 mod's own chunk generator (a `ChunkGenerator` subclass) constructs, but its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`,
   `getBaseHeight` without the height accessor) are not bridged to 1.21.1's methods.
 - Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome is empty
@@ -339,6 +340,20 @@ Round 4 of the same area (2026-12-18, not a client):
 - `BlockBehaviour$Properties.materialColor` is the game's `mapColor` (access transformer).
 
 Link numbers (strict): ATM 6 141 -> **142 of 343**, Modrinth top 400 221 -> **222 of 441**; no jar lost; 19 (ATM 6) and 25 (Modrinth) missing symbol lines gone. New lines, all in jars already blocked, are the same gaps under the stand-ins' names (the biome container's other constructors, `setBiomes`, `replaceWithPacketData`, the long chunk constructor).
+
+
+Round 5 of the same area (2026-12-18, not a client):
+
+- **1.16 biome layers** (`v1_16_5/newbiome`): `Area`, `LazyArea`, `LazyAreaContext`, the transformer traits and the zoom, island, ocean, river, edge, rare-biome and snow layers are stand-ins with 1.16's algorithms; `Layer.get` maps 1.16's numeric biome ids (the game's biomes keep their 1.16 numbers, others from 174 as Forge 36 numbered them; Forge registry `getID`/`getValue`/`getKey` on the biome registry answer them). Twilight Forest's two dimensions load and generate from the mod's own layer stack.
+- **1.16 world types** with their own generator (Biomes O' Plenty): the biomes of the generator's biome source join the overworld through the climate-based biome placement, each next to its nearest vanilla climate; the mod's layer layout is not used there. The 1.16 biomes' surface builders join the overworld's surface rules through TerraBlender (a rule that answers only for those biomes).
+- **Decorators and configurations:** a mod decorator in a data pack placement keeps its configuration (`legacyconnector:mod_decorator_1171`), and Forge 36's decorator registry gets its legacy event; `spread_32_above`, `heightmap_spread_double`, tree `max_water_depth` and `minecraft:fossil` keep their 1.16 behaviour; `Features.Configs` (patches, springs, nether piles), `HugeFungusConfiguration`'s four fungi and `LeaveVineDecorator.INSTANCE` are built as 1.16 built them (`FeatureConfigs1165`).
+- **Structure pieces:** a 1.16 `postProcess(.., Random, ..)` is bridged to 1.21.1's `RandomSource` form (YUNG's dungeon pieces threw `AbstractMethodError` in chunk generation).
+- **Registry ops:** a mod's subclass of 1.16's `RegistryReadOps` constructs on 1.21.1's `RegistryOps` with a lookup of the registries it passed (Repurposed Structures' pool merger at server start); its `decodeElement` override is not called by 1.21.1's codecs (only its own error messages are lost).
+- **Data:** `set_loot_table` without a type, global loot modifier files without a type, triggers whose `createInstance` is a bridge, 1.16 enchantment names in Forge registry lookups; `new LevelChunk(level, pos, container)` keeps the container's biomes (client side, not tested).
+
+Link numbers (strict, measured on `87720eeeb` and after the first batch): ATM 6 160 -> 160 of 343, Modrinth 234 -> 234 of 441; no jar lost. Layer symbols gone in 11 jars (the `newbiome` classes); one new line in three jars already blocked (rftoolsdim, AoA3, Pixelmon): `Layers.getDefaultLayer`, 1.16's whole overworld stack, which needs five more layers (`BiomeInitLayer`, `BiomeEdgeLayer`, `RegionHillsLayer`, `ShoreLayer`, `OceanMixerLayer`).
+
+World generation server run (YUNG's API and three of its mods, When Dungeons Arise, Biomes O' Plenty, Twilight Forest, Repurposed Structures; seed 1165; dimension tour): the overworld and Twilight Forest's two dimensions generate, none would have watchdogged; no data pack entry left out; Repurposed Structures' configured features built in code are written as data. Left: Biomes O' Plenty's `origin_valley` (its carver cannot be written as data), badlands pillars and icebergs of 1.16 biomes, per-dimension structure spacing.
 
 ## Testing
 
