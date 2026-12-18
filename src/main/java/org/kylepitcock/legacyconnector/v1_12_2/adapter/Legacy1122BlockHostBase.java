@@ -61,6 +61,8 @@ public interface Legacy1122BlockHostBase {
 
     String mcc$super$getDescriptionId();
 
+    net.minecraft.network.chat.MutableComponent mcc$super$getName();
+
     boolean mcc$super$addLandingEffects(BlockState state, ServerLevel level, BlockPos pos, BlockState entityState, LivingEntity entity, int particles);
 
     boolean mcc$super$addRunningEffects(BlockState state, Level level, BlockPos pos, Entity entity);
@@ -141,6 +143,10 @@ public interface Legacy1122BlockHostBase {
 
     boolean mcc$super$canConnectRedstone(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.core.Direction direction);
 
+    BlockState mcc$super$rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation);
+
+    BlockState mcc$super$mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror);
+
     BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation);
 
     void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation);
@@ -191,6 +197,14 @@ public interface Legacy1122BlockHostBase {
 
     default BlockState stateForMeta(int meta) {
         return mcc$core().stateForMeta(meta);
+    }
+
+    default net.minecraft.world.phys.AABB mcc$selectedBox(BlockState state, Level level, BlockPos pos) {
+        return mcc$core().mcc$selectedBox(state, level, pos);
+    }
+
+    default Boolean mcc$beaconBase(Level level, BlockPos pos, BlockPos beacon) {
+        return mcc$core().mcc$beaconBase(level, pos, beacon);
     }
 
     default List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> legacyDrops(World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, IBlockState state, int fortune) {

@@ -1629,21 +1629,45 @@ public final class Mc1201Migration {
      * supertype: the verifier loads the client class to check that, and a dedicated server refuses to load it (RuntimeDistCleaner) while the class is
      * linked. A CHECKCAST in front of the call (after parking the arguments) types the value as the supertype without loading anything.
      */
-    private static void castClientReceiver(MethodNode m, MethodInsnNode call, String target) {
+    static void castClientReceiver(MethodNode m, MethodInsnNode call, String target) {
+        // the call's own owner is the helper's receiver type: the old call made the verifier check the same assignment, so the cast links nothing new.
+        // Leaving it out keeps big methods (1.16 model constructors with thousands of part calls) under the JVM's 64 KB code limit
+        if (call.owner.equals(target)) return;
         Type[] args = Type.getArgumentTypes(call.desc);
-        int base = m.maxLocals;
+        int need = 0;
+        for (Type a : args) need += a.getSize();
+        int base = spillBase(m, need);
         int[] slot = new int[args.length];
         int next = base;
         for (int i = 0; i < args.length; i++) {
             slot[i] = next;
             next += args[i].getSize();
         }
-        m.maxLocals = next;
         org.objectweb.asm.tree.InsnList il = new org.objectweb.asm.tree.InsnList();
         for (int i = args.length - 1; i >= 0; i--) il.add(new org.objectweb.asm.tree.VarInsnNode(args[i].getOpcode(Opcodes.ISTORE), slot[i]));
         il.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, target));
         for (int i = 0; i < args.length; i++) il.add(new org.objectweb.asm.tree.VarInsnNode(args[i].getOpcode(Opcodes.ILOAD), slot[i]));
         m.instructions.insertBefore(call, il);
+    }
+
+    /** Spill areas handed out per method: {base, end}. Weak keys: a method node is dropped with its class. */
+    private static final java.util.Map<MethodNode, int[]> SPILLS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * First local of a spill area of {@code need} slots for arguments parked around one call. The values live only between their store and their load
+     * right in front of the call (straight-line code), so every call site of a method shares one area, as long as nothing else took locals after it
+     * (then a new area starts at the end). A fresh area per call site pushed big methods past local 255, where every load and store takes the four-byte
+     * wide form.
+     */
+    static int spillBase(MethodNode m, int need) {
+        int[] area = SPILLS.get(m);
+        if (area == null || area[1] != m.maxLocals) {
+            area = new int[] {m.maxLocals, m.maxLocals};
+            SPILLS.put(m, area);
+        }
+        area[1] = Math.max(area[1], area[0] + need);
+        m.maxLocals = area[1];
+        return area[0];
     }
 
     /**

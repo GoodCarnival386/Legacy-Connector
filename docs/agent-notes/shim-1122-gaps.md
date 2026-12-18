@@ -268,6 +268,26 @@ arrow (Quark's own entity at full-draw speed, owner set; it placed its torch on 
 (level 1), one on stone is not; Twilight Forest's storage block answers yes in all five states and is in the tag. Not checked in a
 game: potion attribute changes (unit test), tab icons, particle depth.
 
+### Eighth round: the seventh round's losses, done faithfully (2026-12-17)
+
+| Member (jars) | Now |
+|---|---|
+| `Block.isBeaconBase` per state or position (17 jars override it) | the beacon's base scan (`updateBase`) asks a hosted block that overrides it with its real position and the beacon's; vanilla and modern blocks keep the tag. The tag rows from the seventh round stay, for anything else that reads the tag |
+| `Item.getNBTShareTag` / `getShareTag` / `readNBTShareTag` (12+ jars) | the stack's network form (`ItemStack.OPTIONAL_STREAM_CODEC`) writes the NBT-derived components from the share tag and rebuilds them through `readNBTShareTag` on receipt; other components and other stacks cross unchanged. In-memory (single-player) connections encode nothing, as in 1.12 |
+| `Block.getValidRotations` (4) | a modern wrench (rotate at the block's real place) runs the block's `rotateBlock`; one whose `getValidRotations` names no facing is not turned. The shim's default `rotateBlock` is now Forge's (turn the `facing`/`rotation` property), which hosted blocks never got before |
+| `Block.withRotation` / `withMirror` | now the modern `rotate`/`mirror` (structures, schematics) of hosted blocks; before, they never turned |
+| `Block.getLocalizedName` (3) | the block's modern `getName` |
+| `GuiContainer.drawSlot` (4: Chisel, Mantle, McJtyLib, Arcane Archives) | Forge made it overridable and `drawScreen` drew every slot through it; the hosting screen does the same, and the base draws the modern slot where the GUI has put it for that draw |
+| `ModelBox.render` (3: Wings, LLibrary, Thaumic Periphery) | a box class that overrides it draws itself through the legacy buffer, as `compileDisplayList` did |
+
+Checked in a client (control scenario, NOPERF; Chisel + CTM, Wings + LLibrary, Builder's Bag, Cathedral, Tombstone): a beacon on Chisel iron
+is active through the hook (stone is not); a Builder's Bag stack goes out with its own share tag (capability data included) and comes back
+with the original tag, a vanilla stack unchanged; Tombstone's graves turn (facing north to east) through the modern wrench path; Cathedral's
+tall door reports its own name; Chisel's GUI draws its input item at double size, centred, through its `drawSlot`; Wings' angel wings show
+their feathers (switching self-drawing boxes off leaves only the bones). Not checked: a block that answers `isBeaconBase` per position (none
+of the loaded mods does), a real dedicated-server connection (the codec was exercised directly), Mantle's and McJtyLib's GUIs.
+No losses left from the seventh round. Seen in passing: MetalChests 6.1.0 fails at construction (not looked at).
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla

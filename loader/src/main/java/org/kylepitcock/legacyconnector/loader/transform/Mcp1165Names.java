@@ -114,7 +114,13 @@ public final class Mcp1165Names {
         return changed;
     }
 
-    private static final Pattern CLASS_TOKEN = Pattern.compile("(?<![A-Za-z0-9_$])(?:net([/.])minecraft|com([/.])mojang)[/.][A-Za-z0-9_$/.]*[A-Za-z0-9_$]");
+    /**
+     * A class name in a string: after a non-name character, or after the {@code L} of a descriptor ({@code Lnet/minecraft/entity/LivingEntity;stopRiding()V}
+     * in a Mixin {@code @At} target, {@code (ILnet/...;)V} in a refmap), where only array brackets and primitive letters may sit between the {@code L} and
+     * the character before them. Without the second branch a descriptor kept its MCP class names, since its {@code L} is a letter.
+     */
+    private static final Pattern CLASS_TOKEN = Pattern.compile("(?:(?<![A-Za-z0-9_$])|(?<=(?<![A-Za-z0-9_$/.])[\\[BCDFIJSZ]{0,64}L))"
+            + "(?:net([/.])minecraft|com([/.])mojang)[/.][A-Za-z0-9_$/.]*[A-Za-z0-9_$]");
     /**
      * Fields a 1.16 mod reads by reflection (an SRG id in a string) whose type changed: the Mojang name would find the 1.21.1 field, holding a value the
      * mod casts to the old type. The string names a field the class does not have, and the failed lookup gets the layer's stand-in field

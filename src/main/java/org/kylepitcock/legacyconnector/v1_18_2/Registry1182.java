@@ -121,6 +121,17 @@ public final class Registry1182 {
     private static final List<ResourceKey<? extends Registry<?>>> HELD = new ArrayList<>();
     private static boolean blocksPosted;
 
+    /**
+     * Registries NeoForge fires between blocks and items whose 1.16.5/1.18.2 event came after the item event (Forge 36 and 40: blocks, items, then
+     * the rest). A mod's entity type handler that reads one of its items ({@code RegistryObject.get()} of a deferred register: an entity's drop or
+     * a projectile's item) found it registered on Forge and an unbound value here. The legacy event goes out with the first register event after
+     * the item event, when every mod bus has had its items; deferred registers and native mods keep NeoForge's order.
+     */
+    static final List<ResourceKey<? extends Registry<?>>> AFTER_ITEMS_IN_FORGE_40 = List.of(Registries.ENTITY_TYPE);
+
+    private static final List<ResourceKey<? extends Registry<?>>> HELD_FOR_ITEMS = new ArrayList<>();
+    private static boolean itemsPosted;
+
     private static void post(RegisterEvent e, Collection<String> modIds) {
         // stairs whose base block and liquid blocks whose fluid was a supplier: written once what they wait for is registered
         if (!e.getRegistryKey().equals(Registries.BLOCK)) {
@@ -130,13 +141,29 @@ public final class Registry1182 {
         ResourceKey<? extends Registry<?>> key = e.getRegistryKey();
         if (typeOf(key) == null) return;
         List<ResourceKey<? extends Registry<?>>> release = null;
+        List<ResourceKey<? extends Registry<?>>> releaseAfterItems = null;
         synchronized (HELD) {
             if (!blocksPosted && AFTER_BLOCKS_IN_FORGE_40.contains(key)) {
                 HELD.add(key);
                 return;
             }
+            if (!itemsPosted && AFTER_ITEMS_IN_FORGE_40.contains(key)) {
+                HELD_FOR_ITEMS.add(key);
+                return;
+            }
+            if (itemsPosted && !key.equals(Registries.ITEM) && !HELD_FOR_ITEMS.isEmpty()) {
+                releaseAfterItems = new ArrayList<>(HELD_FOR_ITEMS);
+                HELD_FOR_ITEMS.clear();
+            }
         }
+        // the next event after the item event: every mod bus (deferred registers included) has had its items
+        if (releaseAfterItems != null) for (ResourceKey<? extends Registry<?>> held : releaseAfterItems) postLegacy(held, modIds);
         postLegacy(key, modIds);
+        if (key.equals(Registries.ITEM)) {
+            synchronized (HELD) {
+                itemsPosted = true;
+            }
+        }
         synchronized (HELD) {
             if (key.equals(Registries.BLOCK) && !blocksPosted) {
                 blocksPosted = true;
@@ -164,6 +191,12 @@ public final class Registry1182 {
             if (worldTypesPosted) return;
             worldTypesPosted = true;
         }
+        List<ResourceKey<? extends Registry<?>>> stillHeld;
+        synchronized (HELD) {
+            stillHeld = new ArrayList<>(HELD_FOR_ITEMS);
+            HELD_FOR_ITEMS.clear();
+        }
+        for (ResourceKey<? extends Registry<?>> held : stillHeld) postLegacy(held, modIds);
         // Forge 36's surface builders (no 1.21.1 registry): before the biomes that name them
         org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.post(modIds);
         postBiomes(modIds);

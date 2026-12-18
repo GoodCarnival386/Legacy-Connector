@@ -19,7 +19,10 @@ import net.minecraft.resources.ResourceLocation;
 /** Forge 1.20.1's concrete registry class (mods cast {@code ForgeRegistries.X} to it for the numeric ids). The facade is {@link ForgeRegistryWrapper}. */
 public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     public int getID(V value) {
-        return mcc$registry().getId(mcc$raw(value));
+        Registry<V> r = mcc$registryOrNull();
+        // a data-driven world generation registry before any world: the number among mods' entries so far (-1 for the game's)
+        if (r == null) return org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.idBeforeWorld(mcc$key(), mcc$raw(value));
+        return r.getId(mcc$raw(value));
     }
 
     public int getID(ResourceLocation key) {
@@ -56,7 +59,12 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
         // an alias (a Forge id NeoForge renamed, registered by ForgeIds1201) answers like the id it stands for, as Forge's registry did. Followed with
         // resolve, never get(k) != null: a defaulted registry (items, blocks, fluids, entity types) answers an unknown id with its default, and every
         // id then looked taken (mods that register a block item for each of their blocks the item registry lacks registered none)
-        return r != null && k != null && (r.containsKey(k) || r.containsKey(r.resolve(k)));
+        if (r == null) {
+            // a data-driven world generation registry before any world (a mod checking a biome at registration): mods' entries so far and the game's own
+            Boolean known = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.containsBeforeWorld(mcc$key(), k);
+            return known != null && known;
+        }
+        return k != null && (r.containsKey(k) || r.containsKey(r.resolve(k)));
     }
 
     public boolean containsValue(V value) {
@@ -73,8 +81,14 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
         return r == null || r.keySet().isEmpty();
     }
 
+    @SuppressWarnings("unchecked")
     public V getValue(ResourceLocation k) {
         Registry<V> r = mcc$registryOrNull();
+        // a data-driven world generation registry before any world (a mod reading a biome at registration): mods' entries so far and the game's own
+        if (r == null && k != null) {
+            Object early = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.getBeforeWorld(mcc$key(), k);
+            if (early != null) return (V) early;
+        }
         V v = r == null ? null : r.get(k);
         if (v != null && mcc$view() != null) return mcc$legacy(v);
         if (v == null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {

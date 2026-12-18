@@ -444,6 +444,28 @@ public final class Misc1165 {
         return level.getBlockState(pos);
     }
 
+    /** 1.16's {@code StructureTemplate.getSize()}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos templateSize(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template) {
+        return new net.minecraft.core.BlockPos(template.getSize());
+    }
+
+    /** 1.16's {@code StructureTemplate.getSize(rotation)}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos templateSize(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template,
+            net.minecraft.world.level.block.Rotation rotation) {
+        return new net.minecraft.core.BlockPos(template.getSize(rotation));
+    }
+
+    /** 1.16's {@code StructurePoolElement.getSize(manager, rotation)}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos poolElementSize(net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement element,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager manager, net.minecraft.world.level.block.Rotation rotation) {
+        return new net.minecraft.core.BlockPos(element.getSize(manager, rotation));
+    }
+
+    /** 1.16's {@code UniformInt.of(base, spread)} (MCP {@code FeatureSpread}): the range {@code [base, base + spread]}. */
+    public static net.minecraft.util.valueproviders.UniformInt uniformInt(int base, int spread) {
+        return net.minecraft.util.valueproviders.UniformInt.of(base, base + Math.max(0, spread));
+    }
+
     /** {@code UniformInt.fixed(value)}: a range of one value. */
     public static net.minecraft.util.valueproviders.UniformInt fixed(int value) {
         return net.minecraft.util.valueproviders.UniformInt.of(value, value);
