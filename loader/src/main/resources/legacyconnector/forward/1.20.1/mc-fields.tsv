@@ -521,3 +521,5 @@ net/minecraft/client/renderer/RenderStateShard	BLOCK_SHADER	Lnet/minecraft/clien
 net/minecraft/client/renderer/RenderStateShard	NEW_ENTITY_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_ENTITY_TRANSLUCENT_SHADER	-	-
 net/minecraft/client/renderer/RenderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	Round7ClientCompat.positionColorTexShader
 # --- END ATM8 client gaps
+# Forge's static brewing recipe list (a static @Accessor reads it); NeoForge keeps a registry per server: the layer's list of legacy brewing recipes
+net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	recipes	Ljava/util/List;	-	none	LegacyBrewing.recipes

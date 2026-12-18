@@ -564,14 +564,33 @@ public final class TargetRemap {
         if (handler.invisibleAnnotations != null && handler.invisibleAnnotations.remove(annotation)) {
             if (w.invisibleAnnotations == null) w.invisibleAnnotations = new ArrayList<>();
             w.invisibleAnnotations.add(annotation);
+            retire(handler);
             return true;
         }
         if (handler.visibleAnnotations != null && handler.visibleAnnotations.remove(annotation)) {
             if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
             w.visibleAnnotations.add(annotation);
+            retire(handler);
             return true;
         }
         return false;
+    }
+
+    private static final String UNIQUE = "Lorg/spongepowered/asm/mixin/Unique;";
+
+    /**
+     * A handler whose injector annotation moved to a wrapper is a plain method now, which Mixin merges into the target class as it is. Two mods' handlers of
+     * one name and descriptor ({@code isCapeLoaded(CallbackInfoReturnable)}, named after the method they hooked) then meet there, and Mixin takes the second
+     * for an overwrite of the first ("cannot reduce visibility of PUBLIC target method"). Only the wrapper calls it: it goes private and {@code @Unique}, so
+     * Mixin renames it on a clash.
+     */
+    public static void retire(MethodNode handler) {
+        handler.access = (handler.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE;
+        for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) {
+            if (l != null) for (AnnotationNode a : l) if (UNIQUE.equals(a.desc)) return;
+        }
+        if (handler.invisibleAnnotations == null) handler.invisibleAnnotations = new ArrayList<>();
+        handler.invisibleAnnotations.add(new AnnotationNode(UNIQUE));
     }
 
     /** A static helper call {@code Class.method} (a bare class name is of the migrate package). */

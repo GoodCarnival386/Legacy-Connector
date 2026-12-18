@@ -69,6 +69,11 @@ public class CompatBufferBuilder implements VertexConsumer {
     }
 
     /** {@code Tesselator.getBuilder()}. */
+    /** The tesselator a 1.20.1 builder stood for (1.21.1's {@code LevelRenderer.buildClouds} takes the tesselator and begins on it itself). */
+    public static Tesselator tesselatorOf(CompatBufferBuilder builder) {
+        return builder != null && builder.tesselator != null ? builder.tesselator : Tesselator.getInstance();
+    }
+
     public static synchronized CompatBufferBuilder of(Tesselator tesselator) {
         return OF_TESSELATOR.computeIfAbsent(tesselator, CompatBufferBuilder::new);
     }
