@@ -713,7 +713,7 @@ public final class RecipeCompat {
                     var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
                     own.writeResourceLocation(networkId(recipe));
                     if (to != null) invoke(to, serializer, own, recipe);
-                    else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking);
+                    else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking, cookingWithCategory(serializer));
                     else requireInherited(inherited, serializer).encode(own, recipe);
                     buf.writeVarInt(bytes.readableBytes());
                     buf.writeBytes(bytes);
@@ -738,14 +738,38 @@ public final class RecipeCompat {
      * The 1.20.1 vanilla {@code SimpleCookingSerializer.toNetwork} (a mod's subclass inherited it, 1.21.1's class has none), which the subclass's own {@code fromNetwork}
      * reads back: group, category, ingredient, result, experience, cooking time.
      */
-    private static void cookingToNetwork(net.minecraft.network.RegistryFriendlyByteBuf buf, net.minecraft.world.item.crafting.AbstractCookingRecipe r) {
+    private static void cookingToNetwork(net.minecraft.network.RegistryFriendlyByteBuf buf, net.minecraft.world.item.crafting.AbstractCookingRecipe r, boolean withCategory) {
         buf.writeUtf(r.getGroup());
-        buf.writeEnum(r.category());
+        if (withCategory) buf.writeEnum(r.category());
         MiscCompat.ingredientToNetwork(r.getIngredients().get(0), buf);
         MiscCompat.writeItem(buf, r.getResultItem(null));
         buf.writeFloat(r.getExperience());
         buf.writeVarInt(r.getCookingTime());
     }
+
+    // --- ATM8 client gaps
+    /**
+     * Whether the vanilla cooking form a serializer inherited has the category: 1.19.3 added it. A 1.16.5-1.19.2 subclass's own {@code fromNetwork}
+     * reads group, ingredient, result, experience, time; the category byte shifted the rest (Crayfish Furniture's cooking recipes read the result count as
+     * the size of an NBT tag and the client could not decode the recipe list, pack client run 35).
+     */
+    static boolean cookingWithCategory(Object serializer) {
+        return cookingWithCategory(org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(serializer.getClass()));
+    }
+
+    static boolean cookingWithCategory(String source) {
+        if (source == null || source.isEmpty()) return true;
+        String[] p = source.split("\\.");
+        if (p.length < 2 || !"1".equals(p[0])) return true; // not a 1.x version: the form of the host's own version
+        try {
+            int minor = Integer.parseInt(p[1]);
+            int patch = p.length > 2 ? Integer.parseInt(p[2]) : 0;
+            return minor > 19 || (minor == 19 && patch >= 3);
+        } catch (NumberFormatException e) {
+            return true;
+        }
+    }
+    // --- END ATM8 client gaps
 
     private static net.minecraft.network.codec.StreamCodec requireInherited(net.minecraft.network.codec.StreamCodec codec, Object serializer) {
         if (codec == null) throw new UnsupportedOperationException("The recipe serializer " + serializer.getClass().getName() + " has no toNetwork/fromNetwork and no inherited stream codec");
