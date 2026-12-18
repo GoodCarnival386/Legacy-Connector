@@ -1357,14 +1357,14 @@ public final class Mc1201Migration {
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
                     // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
                     // with the old shape, whose call the rule rewrites like a direct call (not for super::m: a static method cannot make that super call)
-                    d.bsmArgs[i] = trampoline(c, hd, tag);
+                    d.bsmArgs[i] = trampoline(c, hd, tag, trampolineReceiver(d, i, hd, tag, c.current, h));
                     c.calls++;
                 }
                 continue;
             }
             if (rule.helper().startsWith("=")) {
                 if (c.current != null && !(tag != Opcodes.H_INVOKESTATIC && !ctor && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
-                    d.bsmArgs[i] = trampoline(c, hd, tag);
+                    d.bsmArgs[i] = trampoline(c, hd, tag, trampolineReceiver(d, i, hd, tag, c.current, h));
                     c.calls++;
                 }
                 continue;
@@ -1413,17 +1413,44 @@ public final class Mc1201Migration {
     }
 
     /**
+     * The receiver type of a trampoline for an instance handle, or null for the handle's owner. A method reference to a protected method a class
+     * inherits from another package ({@code this::addButton} in a {@code Screen} subclass) was legal because its receiver is that class: the static
+     * trampoline that now makes the call must take the receiver as that class too, or the verifier refuses the protected call on a receiver of the
+     * owner's type ("Bad access to protected data in invokevirtual"). The call site says which receiver the lambda holds: the bound receiver (first
+     * captured value) or, for an unbound reference, the first parameter of the instantiated method type. When that is the calling class or a subclass of
+     * it, the trampoline takes the calling class, whatever the method's access (a public method accepts that receiver as well).
+     */
+    static String trampolineReceiver(org.objectweb.asm.tree.InvokeDynamicInsnNode d, int i, org.objectweb.asm.Handle hd, int tag, ClassNode node,
+            Mc1201Hierarchy h) {
+        if (node == null || (tag != Opcodes.H_INVOKEVIRTUAL && tag != Opcodes.H_INVOKESPECIAL) || hd.getOwner().equals(node.name)) return null;
+        if (packageOf(hd.getOwner()).equals(packageOf(node.name)) || !h.isSubclassOf(node.name, hd.getOwner())) return null;
+        if (i != 1 || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || d.bsmArgs.length < 3) return null;
+        Type[] captured = Type.getArgumentTypes(d.desc);
+        Type receiver = null;
+        if (captured.length > 0) receiver = captured[0];
+        else if (d.bsmArgs[2] instanceof Type inst && inst.getSort() == Type.METHOD && inst.getArgumentTypes().length > 0) receiver = inst.getArgumentTypes()[0];
+        if (receiver == null || receiver.getSort() != Type.OBJECT) return null;
+        String r = receiver.getInternalName();
+        return r.equals(node.name) || h.isSubclassOf(r, node.name) ? node.name : null;
+    }
+
+    private static String packageOf(String internalName) {
+        int slash = internalName.lastIndexOf('/');
+        return slash < 0 ? "" : internalName.substring(0, slash);
+    }
+
+    /**
      * A handle whose call the tables rewrite in place (a {@code =args} constructor row: {@code BucketItem::new}) cannot name a helper: the handle goes to a
      * generated static method of the class that makes the call the handle stood for, and the normal rewrite then changes that call.
      */
-    private static org.objectweb.asm.Handle trampoline(Counts c, org.objectweb.asm.Handle hd, int tag) {
+    static org.objectweb.asm.Handle trampoline(Counts c, org.objectweb.asm.Handle hd, int tag, String receiver) {
         ClassNode node = c.current;
         Type[] args = Type.getArgumentTypes(hd.getDesc());
         Type ret = Type.getReturnType(hd.getDesc());
         boolean ctor = tag == Opcodes.H_NEWINVOKESPECIAL;
         boolean isStatic = tag == Opcodes.H_INVOKESTATIC;
         StringBuilder desc = new StringBuilder("(");
-        if (!ctor && !isStatic) desc.append('L').append(hd.getOwner()).append(';');
+        if (!ctor && !isStatic) desc.append('L').append(receiver != null ? receiver : hd.getOwner()).append(';');
         for (Type a : args) desc.append(a.getDescriptor());
         desc.append(')').append(ctor ? "L" + hd.getOwner() + ";" : ret.getDescriptor());
         String name = "lambda$mcc1201$" + (node.methods.size() + c.trampolines.size());
