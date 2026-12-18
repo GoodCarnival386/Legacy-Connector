@@ -2128,9 +2128,15 @@ final class Mixin1201 {
         return null;
     }
 
-    private static boolean isMissing(String target, Mc1201Hierarchy h) {
+    /**
+     * Stand-ins that keep the 1.20.1 members mods mix into, so a mixin of the removed class applies to them: the loot data manager keeps its
+     * {@code elements}/{@code typeKeys} maps and its {@code apply} step, run at each 1.21.1 loot load (a library adding loot tables it built in code).
+     */
+    static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
+
+    static boolean isMissing(String target, Mc1201Hierarchy h) {
         // a Minecraft class 1.21.1 removed that the class table already points at the layer's own stand-in (FrostWalkerEnchantment -> LegacyFrostWalker): nothing to mix into
-        if (target.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/")) return true;
+        if (target.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/")) return !MIXIN_TARGET_STAND_INS.contains(target);
         if (target.startsWith("net/minecraftforge/")) return true; // mapClass would have moved it to NeoForge or a facade
         if (target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/")
                 || target.startsWith("net/neoforged/neoforge/")) return !h.isMinecraft(target);

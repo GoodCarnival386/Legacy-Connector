@@ -1167,6 +1167,23 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     @Override
+    public boolean isInvulnerable() {
+        Boolean answer = HostForwards1122.invulnerableFlag(legacy);
+        return answer != null ? answer : super.isInvulnerable();
+    }
+
+    @Override
+    public net.minecraft.world.level.material.PushReaction getPistonPushReaction() {
+        var answer = HostForwards1122.pushReaction(legacy);
+        return answer != null ? answer : super.getPistonPushReaction();
+    }
+
+    @Override
+    public boolean canCollideWith(net.minecraft.world.entity.Entity other) {
+        return super.canCollideWith(other) || !isPassengerOfSameVehicle(other) && HostForwards1122.collidesWith(legacy, other);
+    }
+
+    @Override
     protected boolean shouldDropLoot() {
         Boolean answer = HostForwards1122.dropsLoot(legacy);
         return answer != null ? answer : super.shouldDropLoot();

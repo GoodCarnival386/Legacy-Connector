@@ -1990,3 +1990,27 @@ net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/
 net/minecraft/client/gui/screens/inventory/BookViewScreen	loadPages	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)V	Round11ClientCompat	loadBookPages
 # GameRenderer.getPositionTexColorNormalShader (1.20.1's position_tex_color_normal program, renamed rendertype_clouds and without its blending in 1.20.5)
 net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexColorNormalShaderClient1201	get
+# 1.20.1's vanilla recipe builders saved to a Consumer<FinishedRecipe> and took a CriterionTriggerInstance; 1.21.1's save to a RecipeOutput and
+# take a Criterion. RecipeBuilders1201 saves to an output that hands the consumer each recipe as a LegacyRecipeResult (mods write those into dynamic
+# data packs at run time). unlockedBy rows are per builder: each answers its own type.
+net/minecraft/data/recipes/RecipeBuilder	save	(Ljava/util/function/Consumer;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/RecipeBuilder	save	(Ljava/util/function/Consumer;Ljava/lang/String;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/RecipeBuilder	save	(Ljava/util/function/Consumer;Lnet/minecraft/resources/ResourceLocation;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/SmithingTransformRecipeBuilder	save	(Ljava/util/function/Consumer;Ljava/lang/String;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/SmithingTransformRecipeBuilder	save	(Ljava/util/function/Consumer;Lnet/minecraft/resources/ResourceLocation;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/SmithingTrimRecipeBuilder	save	(Ljava/util/function/Consumer;Lnet/minecraft/resources/ResourceLocation;)V	RecipeBuilders1201	save
+net/minecraft/data/recipes/RecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/RecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/ShapedRecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/ShapelessRecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/ShapelessRecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/SingleItemRecipeBuilder	unlockedBy	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SingleItemRecipeBuilder;	RecipeBuilders1201	unlockedBy
+net/minecraft/data/recipes/SmithingTransformRecipeBuilder	unlocks	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SmithingTransformRecipeBuilder;	RecipeBuilders1201	unlocks
+net/minecraft/data/recipes/SmithingTrimRecipeBuilder	unlocks	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SmithingTrimRecipeBuilder;	RecipeBuilders1201	unlocks
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	<init>	(Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/item/crafting/CookingBookCategory;Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/item/crafting/Ingredient;FILnet/minecraft/world/item/crafting/RecipeSerializer;)V	RecipeBuilders1201	newCooking
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	generic	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/level/ItemLike;FILnet/minecraft/world/item/crafting/RecipeSerializer;)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	RecipeBuilders1201	generic
+net/minecraft/data/recipes/SingleItemRecipeBuilder	<init>	(Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/item/crafting/RecipeSerializer;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;I)V	RecipeBuilders1201	newSingleItem
+net/minecraft/data/recipes/CraftingRecipeBuilder	determineBookCategory	(Lnet/minecraft/data/recipes/RecipeCategory;)Lnet/minecraft/world/item/crafting/CraftingBookCategory;	RecipeBuilders1201	determineBookCategory
+# 1.20.1 loot and advancement members a loot viewer, a script mod's data export and recipe libraries use (LootDataId is LegacyLootDataId)
+net/minecraft/world/level/storage/loot/ValidationContext	enterElement	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDataId;)Lnet/minecraft/world/level/storage/loot/ValidationContext;	LegacyLootData	enterElement
+net/minecraft/world/level/storage/loot/LootDataType	parser	()Lcom/google/gson/Gson;	LegacyLootData	parser
+net/minecraft/advancements/Advancement$Builder	getCriteria	()Ljava/util/Map;	AdvancementCompat	builderCriteria

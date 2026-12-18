@@ -142,6 +142,33 @@ public final class HostForwards1122 {
         return declares(legacy, "isImmuneToExplosions") ? (Boolean) guarded(legacy, "isImmuneToExplosions", legacy::isImmuneToExplosions) : null;
     }
 
+    /** {@code getIsInvulnerable}: the entity's own invulnerable flag (the modern {@code isInvulnerable}). */
+    public static Boolean invulnerableFlag(Entity legacy) {
+        return declares(legacy, "getIsInvulnerable") ? (Boolean) guarded(legacy, "getIsInvulnerable", legacy::getIsInvulnerable) : null;
+    }
+
+    /** {@code getPushReaction}: what a piston does to the entity (the modern {@code getPistonPushReaction}). */
+    public static net.minecraft.world.level.material.PushReaction pushReaction(Entity legacy) {
+        if (!declares(legacy, "getPushReaction")) return null;
+        Object r = guarded(legacy, "getPushReaction", legacy::getPushReaction);
+        if (!(r instanceof Enum<?> e)) return null;
+        try {
+            return net.minecraft.world.level.material.PushReaction.valueOf(e.name());
+        } catch (IllegalArgumentException unknown) {
+            return null;
+        }
+    }
+
+    /**
+     * {@code getCollisionBox(other)}: a box of {@code other} this entity bumps into although {@code other} is not solid by itself (boats
+     * and carts against pushable entities); the modern {@code canCollideWith}.
+     */
+    public static boolean collidesWith(Entity legacy, net.minecraft.world.entity.Entity other) {
+        if (other == null || !declares(legacy, "getCollisionBox", Entity.class)) return false;
+        Entity view = EntityBridge1122.wrap(other);
+        return view != null && guarded(legacy, "getCollisionBox", () -> legacy.getCollisionBox(view)) != null;
+    }
+
     /** {@code canDropLoot} of a living entity (the modern {@code shouldDropLoot}). */
     public static Boolean dropsLoot(Entity legacy) {
         if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "canDropLoot")) return null;

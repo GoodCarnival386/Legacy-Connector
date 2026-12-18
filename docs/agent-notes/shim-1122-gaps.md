@@ -205,6 +205,69 @@ against another Wizardry (`WizardryUtilities` missing in 4.3.19), LittleTiles' `
 self test calls it on a server) and its animation entity spawned bare has no origin, Astral Sorcery's altar is removed by the self test
 before its first tick adds the network node, chiseled block items without their voxel data refuse to place.
 
+### Sixth round: overrides wired, client checks, toasts (2026-12-17)
+
+Rescan of the 189 jars (after the merge into integration): 169 link, 9 obsolete, 4 unresolved (library version mismatches), 1 missing
+dependency. `override-never-called`: 162 members in 267 jar/member pairs; `vfield-write-dropped`: 12 members (17 pairs);
+`vfield-read-constant`: 2 (`EntityXPOrb.delayBeforeCanPickup`, no modern per-orb delay; `useVbo`, constant true).
+
+| Member (jars) | Now |
+|---|---|
+| `Entity.getCollisionBox(Entity)` (5) | answers `canCollideWith` on the entity, mob and projectile hosts |
+| `Entity.getPushReaction` (3) | answers `getPistonPushReaction` (mapped by name) |
+| `Entity.getIsInvulnerable` (2) | answers `isInvulnerable` |
+| `Block.getSelectedBoundingBox` (1 block override in the set: chiseled blocks; the others are state wrappers) | drawn as the block's selection outline; picking keeps the shape, as in 1.12 |
+| `GuiToast.add` of a vanilla `SystemToast` / `AdvancementToast` | shown as a modern toast (see below) |
+
+The most used entries left alone, and why: the probe mod's `getID` (10) and `getArmorModel` (8) are other mods' APIs; `getFontRenderer` (6) null
+is the right answer; `canCreatureSpawn` and `isBeaconBase` (6 each) have no per-block hook in NeoForge 1.21.1; `ItemArrow.createArrow` (4) mods'
+arrows are not hosted as `ArrowItem`, so a vanilla bow would not use them (follow-up); `setSwingingArms` (4) is called by legacy AI directly
+(false positive); `canBeLeashedTo` (2) needs the player, which the modern hook does not give.
+
+Toasts: every legacy toast shows as the modern advancement toast (maintainer's choice). A vanilla 1.12 toast whose `draw` the mod did not
+replace is handed to the modern toast manager as a modern toast: `AdvancementToast` as the modern advancement toast; `SystemToast` as a
+modern toast in the advancement frame (yellow title, white subtitle, five seconds after its last update). `setDisplayedText`,
+`addOrUpdate` and `getToast` work on it, a lookup returns the mod's object, and 1.12's private fields (`title`, `subtitle`, `firstDrawTime`,
+`newDisplay`) follow it. The system row of the rebuilt 1.12 `toasts.png` is the advancement frame too, so mods' own toasts that draw
+that row look the same; mods' own toasts keep drawing themselves.
+
+Checked in a client (control scenario, NOPERF; bundle: BetterBuildersWands, Cathedral, Chisel, Patchouli, Platforms, ShetiphianCore,
+later Chisels & Bits):
+- beacon colours: `getBeaconColorMultiplier` of red stained glass from the mod gives ffb02e26; the beam is red through it and mixes over
+  the next glass, as in vanilla;
+- landing particles: `addLandingEffects` of the mod's blocks runs (returns true); falls in survival onto them give the same damage as onto
+  stone, no errors;
+- link confirmation: a legacy `GuiConfirmOpenLink` shows the modern-looking screen with the URL; "No" calls back the parent's
+  `confirmClicked(false, id)` and clears its link (the link was never opened);
+- toasts: a legacy `SystemToast` (text updated after adding) and `AdvancementToast` ("Stone Age") show as modern toasts;
+- selection box: a chiseled block carved to a quarter through the mod's API has the mod's box (`[4,141,16] -> [4.5,141.5,17]`) where the
+  shape matches; the outline drawing itself was not caught in a screenshot.
+Not checked in a client: the entity overrides (unit test only), `runningEffects` (no block in the bundle overrides it).
+
+### Seventh round: arrows, beacon bases, spawn checks, potions (2026-12-17)
+
+| Member (jars) | Now |
+|---|---|
+| `ItemArrow.createArrow` (4; 11 jars of the corpus have an arrow item) | mods' arrow items join `#minecraft:arrows`; the vanilla bow and crossbow fire the arrow the mod's `createArrow` makes, with 1.12's bow rules (critical at full draw, Power, Punch, Flame, creative-only pickup); `isInfinite` is honoured. Dispensers: unchanged, as in 1.12 (only when the mod registers a dispense behaviour) |
+| `Block.isBeaconBase` (6; 17 jars override it) | the block joins `#minecraft:beacon_base_blocks` when every one of its states says yes. Loss: a block that answers per state or by its surroundings stays out, since a tag names the whole block |
+| `Block.canCreatureSpawn` (6) | already native: `BlockBridge1122` gives an overriding block an `isValidSpawn` predicate that asks it (natural spawning asks that predicate). The audit flags it because the call is reflective |
+| `Potion.applyAttributesModifiersToEntity` / `removeAttributesModifiersFromEntity` (2 each) | the modern effect's attribute hooks run them when the potion overrides either (the entity comes from the `MobEffectEvent` posted just before); before, an overriding potion changed no attributes |
+| `CreativeTabs.getIcon` (3) | the tab icon is asked through `getIcon` |
+| `Particle.shouldDisableDepth` (5) | drawn without writing depth, as 1.12 drew that queue |
+
+Left, with reasons: the probe mod's `getID` (10), `getArmorModel` (8) and JEI `handleClick` / `IDrawable.draw(mc)` are other mods' APIs or convenience overloads; `getFontRenderer` (6), null is right;
+`getShareTag` / `getNBTShareTag` / `readNBTShareTag` (4, 3, 3), the modern game syncs every item component and has no share-tag hook (a
+mod that sends less or other data than it stores does not); `GuiContainer.drawSlot` (4) was private in 1.12 (only an access transformer
+made it overridable); `TileEntity.getDisplayName` (4) is asked where the layer opens vanilla-style containers already;
+`getValidRotations` (4) has no caller in vanilla 1.12; `setSwingingArms`, `setTranslationKey`, `getGuiLeft/Top` are called by mods,
+not the game; `Block.getLocalizedName` (3) is not asked by the modern game (Jade asks `getName`); `ModelBox.render` (3, none of them
+render mods) would draw through the legacy tessellator in the middle of a modern model.
+
+Checked in a client (control scenario, NOPERF; bundle: Quark + AutoRegLib, Aether, Twilight Forest): a vanilla bow fires Quark's torch
+arrow (Quark's own entity at full-draw speed, owner set; it placed its torch on the wall it hit); a beacon on 3x3 zanite is active
+(level 1), one on stone is not; Twilight Forest's storage block answers yes in all five states and is in the tag. Not checked in a
+game: potion attribute changes (unit test), tab icons, particle depth.
+
 ## Template and PlacementSettings
 
 Compared line by line with vanilla 1.12.2 (`Template`, `PlacementSettings` decompiled from the client jar). Position maths matches vanilla

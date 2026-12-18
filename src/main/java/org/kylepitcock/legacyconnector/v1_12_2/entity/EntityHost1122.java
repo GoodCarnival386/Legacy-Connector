@@ -436,6 +436,23 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
         return answer != null ? answer : super.ignoreExplosion(explosion);
     }
 
+    @Override
+    public boolean isInvulnerable() {
+        Boolean answer = HostForwards1122.invulnerableFlag(legacy);
+        return answer != null ? answer : super.isInvulnerable();
+    }
+
+    @Override
+    public net.minecraft.world.level.material.PushReaction getPistonPushReaction() {
+        var answer = HostForwards1122.pushReaction(legacy);
+        return answer != null ? answer : super.getPistonPushReaction();
+    }
+
+    @Override
+    public boolean canCollideWith(net.minecraft.world.entity.Entity other) {
+        return super.canCollideWith(other) || !isPassengerOfSameVehicle(other) && HostForwards1122.collidesWith(legacy, other);
+    }
+
     // ------------------------------------------------------------------ Entity hooks the modern movement code reaches
 
     /** 1.12 {@code canTriggerWalking}: false means no step sounds, trampling or step events. */
