@@ -1356,4 +1356,21 @@ net/minecraft/world/phys/AABB	ofSize	(DDD)Lnet/minecraft/world/phys/AABB;	org/ky
 net/minecraft/world/phys/shapes/DiscreteVoxelShape	setFull	(IIIZZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setFull	-
 net/minecraft/world/item/MapItem	getOrCreateSavedData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	getOrCreateSavedData	-
 net/minecraft/world/inventory/CraftingContainer	$get$items	()Lnet/minecraft/core/NonNullList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	craftingItems	-
+# batch 2: Util.toStream, RecipeType.tryMatch, ChestBlockEntity.getOpenCount (1.17: ContainerOpenersCounter), ForgeRegistry.getKey(int) as a key,
+# ExperienceOrb.throwTime (kept per orb, no pickup delay any more), getMushroomType / getLife (renamed), hasSoulSpeed (enchantments are data),
+# GossipContainer.store (bare value since 1.19), Forge's InitGuiEvent.Post widget removal, ConnectScreen's constructor (1.20: startConnecting)
+net/minecraft/Util	toStream	(Ljava/util/Optional;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	toStream	-
+net/minecraft/world/item/crafting/RecipeType	tryMatch	(Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/Container;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	tryMatch	-
+net/minecraft/world/level/block/entity/ChestBlockEntity	getOpenCount	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/BaseContainerBlockEntity;III)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	chestOpenCount	-
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry	getKey	(I)Lnet/minecraft/resources/ResourceKey;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	registryKeyById	-
+net/minecraft/world/entity/ExperienceOrb	$get$throwTime	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	throwTime	-
+net/minecraft/world/entity/ExperienceOrb	$set$throwTime	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setThrowTime	-
+net/minecraft/world/entity/animal/MushroomCow	getMushroomType	()Lnet/minecraft/world/entity/animal/MushroomCow$MushroomType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	mushroomType	-
+net/minecraft/world/entity/item/PrimedTnt	getLife	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	tntLife	-
+net/minecraft/world/item/enchantment/EnchantmentHelper	hasSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hasSoulSpeed	-
+net/minecraft/world/entity/ai/gossip/GossipContainer	store	(Lcom/mojang/serialization/DynamicOps;)Lcom/mojang/serialization/Dynamic;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	storeGossips	-
+net/neoforged/neoforge/client/event/ScreenEvent$Init$Post	removeListener	(Lnet/minecraft/client/gui/components/AbstractWidget;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGapsClient1165	removeListener	-
+net/minecraft/client/gui/screens/ConnectScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/ServerData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGapsClient1165	connectScreen	-
+# batch 3: LayerLightEngine.getLightBlockInto (1.20 renamed the class LightEngine; grass-like blocks ask it whether they are smothered)
+net/minecraft/world/level/lighting/LayerLightEngine	getLightBlockInto	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;I)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	lightBlockInto	-
 # --- END link gaps
