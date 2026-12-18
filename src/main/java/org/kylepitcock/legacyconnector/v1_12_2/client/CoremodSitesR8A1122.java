@@ -33,6 +33,8 @@ public final class CoremodSitesR8A1122 {
     private static final Class<?> SPRITE = legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite.class;
     private static final Class<?> FLUID_RENDERER = legacyconnector.v1_12_2.net.minecraft.client.renderer.BlockFluidRenderer.class;
     private static final Class<?> ENTITY_RENDERER = legacyconnector.v1_12_2.net.minecraft.client.renderer.EntityRenderer.class;
+    private static final Class<?> ENTITY = legacyconnector.v1_12_2.net.minecraft.entity.Entity.class;
+    private static final Class<?> ITEM_STACK = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class;
 
     // ------------------------------------------------------------------ item glint colour
 
@@ -93,6 +95,44 @@ public final class CoremodSitesR8A1122 {
      */
     public static final Site CAMERA_TRANSLATE = CoremodSites.site("third person camera offset (1.12.2)",
             new Class<?>[] {float.class, float.class, float.class, float.class, float.class}, ER + "func_78467_g(F)V#replace:func_179109_b(FFF)V").plain();
+
+    /**
+     * EntityRenderer.orientCamera, the eye height the camera stands at (entity.getEyeHeight()): the hooks answer it. 1.21's Camera.tick moves its eye
+     * height toward the entity's, which is where the answer goes. Values: the entity, the eye height.
+     */
+    public static final Site CAMERA_EYE_HEIGHT = CoremodSites.site("camera eye height (1.12.2)", new Class<?>[] {ENTITY, float.class},
+            ER + "func_78467_g(F)V#replace:func_70047_e()F").returns(float.class).plain();
+
+    /** {@link #CAMERA_EYE_HEIGHT}: the hooks' answer, or the entity's eye height. */
+    public static float cameraEyeHeight(net.minecraft.world.entity.Entity entity, float height) {
+        if (!CAMERA_EYE_HEIGHT.active()) return height;
+        try {
+            Object legacy = org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(entity);
+            return legacy != null && CAMERA_EYE_HEIGHT.modify(1, legacy, height) instanceof Float f && Float.isFinite(f) ? f : height;
+        } catch (RuntimeException | LinkageError e) {
+            failed("camera eye height", e);
+            return height;
+        }
+    }
+
+    /**
+     * ItemRenderer.renderItemInFirstPerson, the empty hand test (1.12 drew an empty hand only for the main hand): the hooks answer whether the arm is
+     * drawn. 1.21: ItemInHandRenderer.renderArmWithItem, the same test. Values: whether it is the main hand, the main hand's stack.
+     */
+    public static final Site EMPTY_HAND = CoremodSites.site("first person empty hand drawn (1.12.2)", new Class<?>[] {boolean.class, ITEM_STACK},
+            MC + "client/renderer/ItemRenderer.func_187457_a(Lnet/minecraft/client/entity/AbstractClientPlayer;FFLnet/minecraft/util/EnumHand;FLnet/minecraft/item/ItemStack;F)V"
+                    + "#after:iload 8").returns(boolean.class);
+
+    /** {@link #EMPTY_HAND}: the hooks' answer, or vanilla's (main hand only). */
+    public static boolean emptyHandDrawn(boolean mainHand, net.minecraft.world.item.ItemStack mainStack) {
+        if (!EMPTY_HAND.active()) return mainHand;
+        try {
+            return EMPTY_HAND.modify(0, mainHand, org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.view(mainStack)) instanceof Boolean b ? b : mainHand;
+        } catch (RuntimeException | LinkageError e) {
+            failed("first person empty hand", e);
+            return mainHand;
+        }
+    }
 
     /** GuiSleepMP.wakeFromSleep, last thing (the leave-bed request was sent): the hooks run. No values. */
     public static final Site SLEEP_CANCELLED = CoremodSites.site("leave bed button (1.12.2)", new Class<?>[0], MC + "client/gui/GuiSleepMP.func_146418_g()V#tail");
