@@ -85,7 +85,7 @@ def is_mcp_named(sym):
     return bool(MCP_NAMED.search(sym.lstrip("L[")))
 
 
-def soft_symbols(lines, jar_dirs):
+def soft_symbols(lines, jar_dirs, meta_dirs=()):
     """{(jar, symbol)} of the Minecraft/Forge, layer and intermediary gaps proven unreachable on Forge class by class (multiloader_soft), for the jars
     found by file name in jar_dirs; empty without dirs."""
     if not jar_dirs:
@@ -103,16 +103,16 @@ def soft_symbols(lines, jar_dirs):
     for jar, syms in per.items():
         path = multiloader_soft.find(jar, jar_dirs)
         if path:
-            s = multiloader_soft.scan(path)
+            s = multiloader_soft.scan(path, multiloader_soft.find(jar, meta_dirs))
             out |= {(jar, sym) for kind, sym, soft, _, _ in multiloader_soft.verdict(s, sorted(syms)) if soft}
     return out
 
 
-def rate_lines(lines, legacy=False, jar_dirs=()):
+def rate_lines(lines, legacy=False, jar_dirs=(), meta_dirs=()):
     """Counts of one detail file. legacy=True: the counting used before 2026-12-17 (only the MC prefix of the symbol decides).
     With jar_dirs, intermediary references count like Minecraft gaps unless proven unreachable, and proven-unreachable Minecraft/layer gaps are soft."""
     checked = bool(jar_dirs) and not legacy
-    soft_syms = soft_symbols(lines, jar_dirs) if checked else set()
+    soft_syms = soft_symbols(lines, jar_dirs, meta_dirs) if checked else set()
     soft_jar_cands = set()
     jars, any_unres, bad, layer_jars, inter_jars = set(), set(), set(), set(), set()
     inter_syms, layer_syms = set(), set()
@@ -168,9 +168,9 @@ def rate_lines(lines, legacy=False, jar_dirs=()):
     return out
 
 
-def rate(path, legacy=False, jar_dirs=()):
+def rate(path, legacy=False, jar_dirs=(), meta_dirs=()):
     with open(path, encoding="utf-8") as f:
-        return rate_lines(f.readlines(), legacy, jar_dirs)
+        return rate_lines(f.readlines(), legacy, jar_dirs, meta_dirs)
 
 
 def line(path, r, legacy):
@@ -196,9 +196,10 @@ def main(argv=None):
     ap.add_argument("--legacy", action="store_true", help="the counting before 2026-12-17")
     ap.add_argument("--json", action="store_true", help="one JSON object per file")
     ap.add_argument("--jars", action="append", default=[], help="folder with the surveyed (best: translated) jars, for the soft verdict")
+    ap.add_argument("--meta", action="append", default=[], help="folder with the original jars when --jars holds translations (fabric.mod.json, names the translation replaced)")
     a = ap.parse_args(argv)
     for p in a.detail:
-        r = rate(p, a.legacy, a.jars)
+        r = rate(p, a.legacy, a.jars, a.meta)
         print(json.dumps({"file": p, **r}) if a.json else line(p, r, a.legacy))
 
 

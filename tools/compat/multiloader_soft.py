@@ -82,14 +82,22 @@ def scan(jar_path, meta_jar=None):
     """Classes, Forge roots, Forge reach (class refs + strings closure) and the other loader's roots of one jar.
     meta_jar: the original jar, when jar_path is a translated copy that lost fabric.mod.json."""
     cl = soft_links.scan_jar(jar_path)
-    strings = {}
+    strings, raw = {}, {}
     with zipfile.ZipFile(jar_path) as z:
         for n in z.namelist():
             if n.endswith(".class") and not n.startswith("META-INF/"):
                 c = n[:-6]
                 if c in cl:
-                    strings[c] = {s.replace(".", "/") for s in class_strings(z.read(n)) if NAME.match(s)}
+                    b = z.read(n)
+                    raw[c] = b
+                    strings[c] = {s.replace(".", "/") for s in class_strings(b) if NAME.match(s)}
         all_mixins = {c for c, d in cl.items() if b"Lorg/spongepowered/asm/mixin/Mixin;" in z.read(c + ".class")}
+    raw_meta = {}
+    if meta_jar:   # the original: a reference the translation replaced without a trace is still named there, in the same class
+        with zipfile.ZipFile(meta_jar) as z:
+            for n in z.namelist():
+                if n.endswith(".class") and n[:-6] in cl:
+                    raw_meta[n[:-6]] = z.read(n)
     other = set()
     for src in [p for p in (meta_jar, jar_path) if p]:
         with zipfile.ZipFile(src) as z:
@@ -98,7 +106,7 @@ def scan(jar_path, meta_jar=None):
     reach = walk(cl, strings, roots)
     fabric = {c for c in other if c in cl} - roots
     foreign_mixins = {c for c in all_mixins if not cl[c]["mixin"]} - roots
-    return {"classes": cl, "strings": strings, "roots": roots, "reach": reach, "fabricEntry": fabric, "foreignMixins": foreign_mixins}
+    return {"classes": cl, "strings": strings, "raw": raw, "rawMeta": raw_meta, "roots": roots, "reach": reach, "fabricEntry": fabric, "foreignMixins": foreign_mixins}
 
 
 def walk(cl, strings, roots):
@@ -114,12 +122,13 @@ def walk(cl, strings, roots):
     return seen
 
 
-def holders(cl, kind, sym):
-    """Classes of the jar that hold a report symbol (soft_links' matching)."""
+def holders(cl, kind, sym, raw=None, raw_meta=None):
+    """Classes of the jar that hold a report symbol (soft_links' matching; a class also by a descriptor or signature naming it, "Lname;")."""
     out = set()
     if kind == "class":
+        needle = ("L" + sym + ";").encode("utf-8")
         for c, d in cl.items():
-            if sym in d["refs"] or d["sup"] == sym or sym in d["ifs"]:
+            if sym in d["refs"] or d["sup"] == sym or sym in d["ifs"] or (raw and needle in raw.get(c, b"")):
                 out.add(c)
     else:
         owner, rest = sym.split(".", 1)
@@ -127,6 +136,17 @@ def holders(cl, kind, sym):
             for o, desc in d["members"]:
                 if o == owner and (desc == rest or (kind == "field" and ":" not in rest and desc.split(":", 1)[0] == rest)):
                     out.add(c)
+    for blobs in (raw, raw_meta):
+        if out or not blobs:
+            continue
+        # the layer's stand-ins (SoftLink1201) keep an unresolved reference as text in the class ("owner.name(desc) @ ..."): that class holds it
+        if kind == "class":
+            pat = re.compile(re.escape(sym.encode("utf-8")) + rb"(?![\w$/])")
+        else:
+            owner, rest = sym.split(".", 1)
+            name = re.split(r"[(:]", rest, maxsplit=1)[0]
+            pat = re.compile(re.escape((owner + "." + name).encode("utf-8")) + rb"(?![\w$])")
+        out = {c for c, b in blobs.items() if pat.search(b)}
     return out
 
 
@@ -144,7 +164,7 @@ def verdict(s, syms):
     """[(kind, sym, soft, holders, guard)] for a jar's symbols: soft = held, and no holder inside Forge's reach."""
     out = []
     for kind, sym in syms:
-        hs = holders(s["classes"], kind, sym)
+        hs = holders(s["classes"], kind, sym, s.get("raw"), s.get("rawMeta"))
         soft = bool(hs) and not (hs & s["reach"])
         g = guard(s, sorted(hs)[0]) if soft else ("no class holds it" if not hs else "reachable from " + next(iter(sorted(hs & s["reach"]))).replace("/", "."))
         out.append((kind, sym, soft, sorted(hs), g))
