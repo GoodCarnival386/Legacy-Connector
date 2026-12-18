@@ -1082,10 +1082,18 @@ public final class Forge1201Transformer {
             }
         }
         ownIds = new HashSet<>();
-        for (var m : jar.mods) ownIds.add(m.modernId());
+        for (var m : jar.mods) {
+            ownIds.add(m.modernId());
+            // the id the jar writes itself (a reserved one differs from its modern id: computercraft / computercraft_legacy)
+            if (m.ownId() != null) ownIds.add(m.ownId());
+        }
         planNestedCopies(jar, other, result);
         boolean ownUnit = false;
-        for (String id : ownIds) if (plan.unit(sbsVersion(), id) != null) ownUnit = true;
+        // a library copy isolated next to its native build; a reserved id unit (SideBySide.reserved) only renames the mod id, so it is not one
+        for (String id : ownIds) {
+            SideBySide.Unit u = plan.unit(sbsVersion(), id);
+            if (u != null && !SideBySide.reserved(u)) ownUnit = true;
+        }
         Mapper mapper = new Mapper();
         Map<String, byte[]> outClasses = new LinkedHashMap<>();
         int stringsMapped = 0;
@@ -2238,7 +2246,8 @@ public final class Forge1201Transformer {
                         // ModList.isLoaded("citadel") in a dependent asks about the isolated copy it is linked to
                         SideBySide.Unit u = plan.unit(sbsVersion(), s.toLowerCase(java.util.Locale.ROOT));
                         AbstractInsnNode next = l.getNext();
-                        if (u != null && !ownIds.contains(u.modId()) && next instanceof org.objectweb.asm.tree.MethodInsnNode mi
+                        // a reserved id unit: the mod's own code asks for itself under its new id too
+                        if (u != null && (!ownIds.contains(u.modId()) || SideBySide.reserved(u)) && next instanceof org.objectweb.asm.tree.MethodInsnNode mi
                                 && mi.owner.equals("net/neoforged/fml/ModList")) l.cst = u.newId();
                     }
                 }
