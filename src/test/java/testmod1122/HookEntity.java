@@ -31,6 +31,13 @@ public class HookEntity extends legacyconnector.v1_12_2.net.minecraft.entity.Ent
         return godMode || super.getIsInvulnerable();
     }
 
+    public boolean ridesNothing;
+
+    @Override
+    public boolean canBeRidden(legacyconnector.v1_12_2.net.minecraft.entity.Entity vehicle) {
+        return !ridesNothing && super.canBeRidden(vehicle);
+    }
+
     @Override
     public legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction getPushReaction() {
         return immovable ? legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.BLOCK : super.getPushReaction();

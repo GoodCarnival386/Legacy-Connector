@@ -51,6 +51,24 @@ public final class HostForwards1122 {
         return rider == null ? null : (Boolean) run(legacy, "canFitPassenger", () -> legacy.mcc$canFitPassenger(rider));
     }
 
+    /** {@code canBeRidden(vehicle)}, asked of the rider when it mounts: whether it may ride that vehicle (the modern {@code canRide}). */
+    public static Boolean canRide(Entity legacy, net.minecraft.world.entity.Entity vehicle) {
+        if (!declares(legacy, "canBeRidden", Entity.class)) return null;
+        Entity mount = vehicle == null ? null : EntityBridge1122.wrap(vehicle);
+        return (Boolean) run(legacy, "canBeRidden", () -> legacy.mcc$canBeRidden(mount));
+    }
+
+    /**
+     * {@code EntityLiving.canBeLeashedTo(player)}, asked when a player uses a lead on the entity; null when the class does not override it
+     * (the modern check then stands).
+     */
+    public static Boolean leashableBy(Entity legacy, net.minecraft.world.entity.player.Player player) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving living)
+                || !declares(legacy, "canBeLeashedTo", legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.class)) return null;
+        if (!(EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer holder)) return null;
+        return (Boolean) run(legacy, "canBeLeashedTo", () -> living.canBeLeashedTo(holder));
+    }
+
     /** {@code addPassenger}: true when the mod's method took the rider (its default adds it through the modern method). */
     public static boolean addPassenger(Entity legacy, net.minecraft.world.entity.Entity passenger) {
         if (IN_ADD.get() || !declares(legacy, "addPassenger", Entity.class)) return false;

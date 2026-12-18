@@ -68,5 +68,11 @@ class HostHookForwards1122Test {
         assertEquals(net.minecraft.world.level.material.PushReaction.NORMAL, host.getPistonPushReaction());
         legacy.immovable = true;
         assertEquals(net.minecraft.world.level.material.PushReaction.BLOCK, host.getPistonPushReaction());
+        // canBeRidden(vehicle): asked of the rider when it mounts (the modern canRide)
+        assertEquals(Boolean.TRUE, HostForwards1122.canRide(legacy, null));
+        legacy.ridesNothing = true;
+        assertEquals(Boolean.FALSE, HostForwards1122.canRide(legacy, null));
+        // canBeLeashedTo belongs to living entities: a plain entity leaves the modern lead check alone
+        assertEquals(null, HostForwards1122.leashableBy(legacy, null));
     }
 }
