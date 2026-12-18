@@ -149,10 +149,10 @@ answers 20 for 7 jars, `delayBeforeCanPickup` 0). These are the next candidates.
 
 Upstream's versions kept at the merge, against this branch's:
 - `World.updateEntity` / `updateEntityWithOptionalForce` (core `EntityUpdates`): an entity of the level gets a second tick through the
-  level's own `tickNonPassenger` (1.12 did tick it again; this branch skipped it). Passengers are skipped (1.12 ran `updateRidden`), a legacy
-  entity without a modern entity is not ticked (this branch ran its `onUpdate`), and without `force` only the entity's own chunk must be
-  loaded (this branch asked for 32 blocks around, as 1.12). Client levels are ticked on the render thread too. A mod would notice: an extra
-  tick for a level entity (as on 1.12), and a ridden preview entity not moving.
+  level's own `tickNonPassenger` (1.12 did tick it again; this branch skipped it). A passenger gets `rideTick` (1.12's `updateRidden`) and each
+  passenger still riding the entity is updated after it, as 1.12 did; a legacy entity without a modern entity is not ticked (this branch ran
+  its `onUpdate`), and without `force` only the entity's own chunk must be loaded (this branch asked for 32 blocks around, as 1.12). Client
+  levels are ticked on the render thread too.
 - `World.checkLight` / `checkLightFor`: also run on a generation region's light engine and also tell clients to recheck the position two
   ticks later (`LightRecheck`), so a lamp whose emission changed without a state change updates on the client; this branch only checked
   the live level, server-side. Upstream is the better version.
@@ -391,6 +391,51 @@ No losses left from the seventh round. Seen in passing: MetalChests 6.1.0 fails 
     entity's default asks its modern `shouldBlockExplode` / `getBlockExplosionResistance`. Not checked in a game.
   - Note corrections: `EntityItem.skipPhysicRenderer` is ItemPhysic's field, not OptiFine's; `IBauble.willAutoSync` is unverified
     (whether in-place NBT edits reach the modern stack before Curios compares was not checked).
+
+### Thirteenth round: coremod places from the 1.12.2 loss audit, pass 2 (2026-12-18)
+
+Hook places a 1.12.2 coremod patches into Minecraft, replayed at the 1.21 code that does the same job (`CoremodSites` keys, listing in
+`.legacyconnector/cache/coremod-hooks-1.12.2.txt`). Each is generic: the place fires every mod's hook there.
+
+- Mods' own `foodStats`, `inventoryContainer` and `caughtEntity` (51546a466): a mod that sets them on its player or hook gets them used
+  (unit test `LegacyFoodData1122Test`); lever and tripwire hook placement follow the legacy block's side check.
+- Slot overlay after the durability bar (`GuiGraphics.renderItemDecorations`, 063a34d42). Checked in a client with EnderCore: the
+  overlay icon is drawn in the hotbar slot, gone with the place's hooks emptied, back when restored.
+- `EntityRenderer.orientCamera` tail (camera's last turn, before nausea) and `GuiSleepMP` leave-bed (063a34d42). Not seen in a client.
+- `EntityPlayer.eyeHeight` reads the stored height, not `getEyeHeight()` (a player subclass that overrides `getEyeHeight` from the field
+  recursed). `EnumHelper.addEnum` behind a client guard keeps its checkcast for the linker (`ExtensibleEnumLinkTest`).
+  `VillageCollection.tickCounter` exists, saved as "Tick" (05116bd49).
+- Flying pose (`isElytraFlying` checks), flown distance, `Entity.turn`, body turn, camera eye height, the empty hand in first person
+  (df2d5d8a7). Checked in a client with Wings + LLibrary: all hooks placed; both arms drawn with empty hands; the flight state switches the
+  pose to FALL_FLYING (eye 0.4, height 0.6) and back. Real flight, the camera height in flight and the body turn were not looked at.
+  The armor-slot check of `replaceItemInInventory` is native (NeoForge `getEquipmentSlot`).
+- Advancements (9cd61a578): criterion about to be granted (`CriterionTrigger.Listener.run`, a hook may refuse it), criterion granted
+  (`PlayerAdvancements.award`), visibility (`AdvancementVisibilityEvaluator`, per node, for the player whose tree is updated), the built
+  list (`ServerAdvancementManager.apply`), function reload (`ServerFunctionManager.replaceLibrary`); `Advancement.getChildren` from the
+  server's tree. Checked in a client with Triumph + BNBGamingCore/Lib: all five places active, grant/revoke commands ran with no hook
+  failure, the visibility hook answers per advancement on its own. Not placed: adding `Advancement.Builder`s before the list is built,
+  rewriting advancement JSON before parsing, reading extended display info from the network (no bridge from the legacy builder to a
+  modern advancement). The advancement screen itself was not looked at.
+- `NBTTagCompound.equals` (c952ee9af) was wrongly listed as native: 1.12 stacked items by tag, and a hook there let two player heads of one
+  owner stack whatever their texture property. Now the shim `equals` asks the hooks, and `ItemStack.isSameItemSameComponents` asks them for
+  two stacks of one item that differ only in their profile component (as 1.12 tags with SkullOwner). Not shown working: the corpus mod that
+  hooks it is on `engine-mods.tsv`, so it is never constructed and its hook never binds.
+- Galacticraft-shaped rows (this round's last commit): rain particles test (`after:fcmpl`, `LevelRenderer.tickRain`; a hook answering 0
+  skips the tick's rain particles and sounds), lit particles (`ParticleManager.renderLitParticles` head, before 1.21's particles, in the
+  same world frame as the entities-drawn place), screen overlays (`ItemRenderer.renderOverlays`, `ScreenEffectRenderer`), the lightmap's
+  per-channel factors (`after:fstore 14`, `@2`, `@3`: each finished texel times the hooks' factors), and the mods' world generators of a
+  chunk (`Chunk.populate` in place of `GameRegistry.generateWorld`, replayed in mod dimensions, where the layer runs every generator of a
+  chunk at once; in the game's own dimensions each generator runs from its own placed feature, with no single call to stand in for).
+  `RenderGlobal.setupTerrain`'s camera height (a camera above the build limit) is native: 1.21's occlusion graph starts from the edge
+  sections. Checked in a client with Galacticraft: every new place listed and active, overworld rain unchanged, no hook failure. The
+  planets were not in the test world, so the planet tint, planet rain, footprints and the liquid overlay were not seen.
+  Left without a place: `RegionRenderCacheBuilder.getWorldRendererByLayerId` and `RenderChunk.rebuildChunk` (1.21 meshes sections in
+  its own compiler; a mod's block drawn into the chunk buffer needs a section-compiler hook).
+- Quirk fixed, not a loss: rail `CLOCKWISE_180` rotation (6cf577042). 1.12's `Template` rotation fell through for that case; the layer
+  rotates rails correctly. Maintainer's rule: a 1.12 bug the layer fixes is a win.
+
+Follow-ups found on the way: EnderCore's own class patcher (its "SimpleMixin" `InternalPoweredItemMixin`) is not replayed, so Ender IO's
+powered items have no energy capability or bar; two stray `.orig` files are tracked under `v1_12_2/adapter` (from 4ae253964).
 
 ## Template and PlacementSettings
 
