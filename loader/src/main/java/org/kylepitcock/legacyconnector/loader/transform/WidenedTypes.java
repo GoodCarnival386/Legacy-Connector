@@ -30,39 +30,55 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * the interface declares goes to the interface; a member only the old class has gets its receiver cast back. {@code instanceof} keeps the old class: in
  * 1.21.1 a task that is no {@code Behavior} has none of its members. The old class as a super class, {@code new} and its other members stay: a mod task
  * that extends {@code Behavior} is still one, and is a {@code BehaviorControl} too. A member a Minecraft ancestor declares with the old type keeps it.
+ * <p>
+ * An optional third column names a helper class for a type widened to {@code Object} (1.19.2's {@code GuiComponent}, the super class of Screen and every
+ * widget then, no super class of them in 1.21.1): a call of an old class's instance member goes to the helper's static {@code name(Object self, ...)}
+ * instead of casting the receiver back, since the receiver may be a 1.21.1 screen that never was one.
  */
 final class WidenedTypes {
     private static final String FILE = "mc-widened.tsv";
     private static final Map<String, Map<String, String>> BY_SOURCE = new ConcurrentHashMap<>();
+    private static final Map<String, Map<String, String>> HELPERS = new ConcurrentHashMap<>();
 
     private WidenedTypes() {}
 
     /** Old class -> interface, for the stages on the way from {@code source} to the host. */
     static Map<String, String> of(String source) {
-        return BY_SOURCE.computeIfAbsent(source, s -> {
-            Map<String, String> out = new LinkedHashMap<>();
-            for (ForwardStage stage : ForwardStage.chainFrom(s)) {
-                try (InputStream in = stage.open(FILE)) {
-                    if (in == null) continue;
-                    for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
-                        if (l.isBlank() || l.startsWith("#")) continue;
-                        String[] c = l.split("\t");
-                        if (c.length < 2) throw new IllegalStateException("Bad row in " + stage.resource(FILE) + ": " + l);
-                        out.put(c[0].strip(), c[1].strip());
-                    }
-                } catch (IOException e) {
-                    throw new IllegalStateException("Corrupt table " + stage.resource(FILE), e);
+        return BY_SOURCE.computeIfAbsent(source, s -> read(s, 1));
+    }
+
+    /** Old class -> helper class for its instance members (the optional third column), for the stages on the way from {@code source} to the host. */
+    static Map<String, String> helpersOf(String source) {
+        return HELPERS.computeIfAbsent(source, s -> read(s, 2));
+    }
+
+    private static Map<String, String> read(String s, int column) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (ForwardStage stage : ForwardStage.chainFrom(s)) {
+            try (InputStream in = stage.open(FILE)) {
+                if (in == null) continue;
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    if (l.isBlank() || l.startsWith("#")) continue;
+                    String[] c = l.split("\t");
+                    if (c.length < 2) throw new IllegalStateException("Bad row in " + stage.resource(FILE) + ": " + l);
+                    if (c.length > column && !c[column].isBlank()) out.put(c[0].strip(), c[column].strip());
                 }
+            } catch (IOException e) {
+                throw new IllegalStateException("Corrupt table " + stage.resource(FILE), e);
             }
-            return Map.copyOf(out);
-        });
+        }
+        return Map.copyOf(out);
     }
 
     static int apply(ClassNode node, String source, Mc1201Hierarchy h) {
-        return apply(node, of(source), h);
+        return apply(node, of(source), helpersOf(source), h);
     }
 
     static int apply(ClassNode node, Map<String, String> widened, Mc1201Hierarchy h) {
+        return apply(node, widened, Map.of(), h);
+    }
+
+    static int apply(ClassNode node, Map<String, String> widened, Map<String, String> helpers, Mc1201Hierarchy h) {
         if (widened.isEmpty() || !mentions(node, widened)) return 0;
         int n = 0;
         for (FieldNode f : node.fields) {
@@ -95,6 +111,13 @@ final class WidenedTypes {
                         call.owner = to;
                         call.itf = true;
                         call.setOpcode(Opcodes.INVOKEINTERFACE);
+                        n++;
+                    } else if (to != null && call.getOpcode() == Opcodes.INVOKEVIRTUAL && helpers.containsKey(call.owner)) {
+                        // a member of a class widened to Object: the helper takes any receiver (a 1.21.1 screen that was a GuiComponent in 1.19.2)
+                        call.desc = "(Ljava/lang/Object;" + desc(call.desc, widened).substring(1);
+                        call.owner = helpers.get(call.owner);
+                        call.itf = false;
+                        call.setOpcode(Opcodes.INVOKESTATIC);
                         n++;
                     } else if (to != null && call.getOpcode() == Opcodes.INVOKEVIRTUAL) {
                         // a member only the old class has: its receiver may now be typed as the interface
@@ -131,7 +154,7 @@ final class WidenedTypes {
                             String td = desc(t.getDescriptor(), widened);
                             if (!td.equals(t.getDescriptor())) indy.bsmArgs[i] = Type.getMethodType(td);
                         } else if (a instanceof Handle hd) {
-                            Handle to = handle(hd, widened, h);
+                            Handle to = handle(hd, widened, helpers, h);
                             if (to != hd) {
                                 indy.bsmArgs[i] = to;
                                 n++;
@@ -163,8 +186,12 @@ final class WidenedTypes {
         m.maxLocals = next;
     }
 
-    private static Handle handle(Handle hd, Map<String, String> widened, Mc1201Hierarchy h) {
+    private static Handle handle(Handle hd, Map<String, String> widened, Map<String, String> helpers, Mc1201Hierarchy h) {
         String to = widened.get(hd.getOwner());
+        String helper = helpers.get(hd.getOwner());
+        if (helper != null && hd.getTag() == Opcodes.H_INVOKEVIRTUAL) {
+            return new Handle(Opcodes.H_INVOKESTATIC, helper, hd.getName(), "(Ljava/lang/Object;" + desc(hd.getDesc(), widened).substring(1), false);
+        }
         if (to != null && hd.getTag() == Opcodes.H_INVOKEVIRTUAL && hostDeclares(to, hd.getName() + hd.getDesc(), false, h)) {
             return new Handle(Opcodes.H_INVOKEINTERFACE, to, hd.getName(), hd.getDesc(), true);
         }

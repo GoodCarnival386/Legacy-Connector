@@ -1333,6 +1333,8 @@ public final class Forge1201Transformer {
             }
             // a shadow field whose value is spelt differently in 1.21.1 (TagLoader.directory "tags/item"): the mixin reads the 1.20.1 value
             mixinResigned += ShadowFieldValues1201.apply(node);
+            // --- ATM8 client gaps: a captured target parameter that holds other values since the source version (mixin-handler-args.tsv)
+            mixinResigned += HandlerArgs.apply(node, source);
             // the mod's mixin config plugin runs in Mixin's own bootstrap: its failures are contained (MixinPluginGuard1201)
             int pluginGuarded = MixinPluginGuard1201.apply(node);
             if (pluginGuarded > 0) result.notes.add("Mixin config plugin " + node.name + ": " + pluginGuarded + " callback(s) guarded (a failure is logged and answers 'no mixin applies', it no longer stops the game)");
