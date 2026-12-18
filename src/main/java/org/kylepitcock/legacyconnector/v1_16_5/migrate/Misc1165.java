@@ -384,6 +384,15 @@ public final class Misc1165 {
         level.setBlockEntity(be);
     }
 
+    /**
+     * 1.16's {@code LivingEntity.isHolding(Predicate<Item>)}: 1.17 kept the name and erased descriptor but tests the held {@code ItemStack}, so the mod's
+     * predicate got a stack where it expected an item (Create's haunted bell: ClassCastException every player tick). It is asked the stacks' items.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean isHolding(net.minecraft.world.entity.LivingEntity entity, java.util.function.Predicate predicate) {
+        return entity.isHolding(stack -> predicate.test(stack.getItem()));
+    }
+
     /** {@code new BoundingBox()} (1.16's {@code MutableBoundingBox()}, gone since 1.17): every coordinate 0, as the empty constructor left it. */
     public static net.minecraft.world.level.levelgen.structure.BoundingBox emptyBox() {
         return new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 0, 0, 0);
