@@ -137,7 +137,8 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         for (String name : new String[] {"rememberPose", "rememberPartialTick"}) {
             MethodNode w = null;
-            for (MethodNode m : n.methods) if (m.name.equals(name + "$mcc1165")) w = m;
+            // the stage D head-capture pass (headCaptures, $mcc1201head) and the moved-variable remap ($mcc1165) build the same HEAD injection; either may take it
+            for (MethodNode m : n.methods) if (m.name.equals(name + "$mcc1165") || m.name.equals(name + "$mcc1201head")) w = m;
             assertNotNull(w, name + " has its HEAD wrapper");
             AnnotationNode a = w.invisibleAnnotations.get(0);
             assertEquals(INJECT, a.desc);
