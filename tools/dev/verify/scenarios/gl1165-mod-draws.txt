@@ -50,6 +50,12 @@ cmd /execute at @s anchored eyes run summon minecraft:item_display ^-0.45 ^ ^1.6
 slot 5
 wait 40
 shot gl1165-ie-revolver-display
+wait 10
+shot gl1165-ie-revolver-display-b
+wait 10
+shot gl1165-ie-revolver-display-c
+wait 10
+shot gl1165-ie-revolver-display-d
 cmd /kill @e[type=minecraft:item_display]
 logabsent client-side vertex arrays of a 1.16 mod could not be drawn
 logabsent Could not make the fixed-function shader
