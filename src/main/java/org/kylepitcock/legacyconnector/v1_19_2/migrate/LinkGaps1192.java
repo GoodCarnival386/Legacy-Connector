@@ -529,9 +529,30 @@ public final class LinkGaps1192 {
         return (pos, entities) -> {};
     }
 
-    /** {@code DiggerItem.speed}: the tier's mining speed (1.19.2 copied it into the item). */
+    /** {@code DiggerItem.speed}: the speed of the item's tool rule for its own blocks (the tier's speed unless a write below changed it). */
     public static float diggerSpeed(net.minecraft.world.item.DiggerItem item) {
+        net.minecraft.world.item.component.Tool tool = item.components().get(net.minecraft.core.component.DataComponents.TOOL);
+        if (tool != null) for (net.minecraft.world.item.component.Tool.Rule rule : tool.rules()) if (rule.speed().isPresent()) return rule.speed().get();
         return item.getTier().getSpeed();
+    }
+
+    /**
+     * A write of {@code DiggerItem.speed} (a script that changes a tool's mining speed): 1.21.1 tools mine at the speed of their TOOL component's rules,
+     * so the rules that mined at the old speed get the new one, in the item's default components (what every stack of it reads). Stacks made before the
+     * write keep the components they were made with, as stacks of a changed item do in 1.21.1.
+     */
+    public static void setDiggerSpeed(net.minecraft.world.item.DiggerItem item, float speed) {
+        net.minecraft.world.item.component.Tool tool = item.components().get(net.minecraft.core.component.DataComponents.TOOL);
+        if (tool == null) return;
+        float old = diggerSpeed(item);
+        List<net.minecraft.world.item.component.Tool.Rule> rules = new java.util.ArrayList<>();
+        for (net.minecraft.world.item.component.Tool.Rule rule : tool.rules()) {
+            rules.add(rule.speed().isPresent() && rule.speed().get() == old
+                    ? new net.minecraft.world.item.component.Tool.Rule(rule.blocks(), java.util.Optional.of(speed), rule.correctForDrops()) : rule);
+        }
+        item.modifyDefaultComponentsFrom(net.minecraft.core.component.DataComponentPatch.builder()
+                .set(net.minecraft.core.component.DataComponents.TOOL, new net.minecraft.world.item.component.Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock()))
+                .build());
     }
 
     /** 1.19.2 {@code calculateEntityAnimation(entity, flying)} updated the given entity's walk animation; 1.21.1 asks the entity itself. */
