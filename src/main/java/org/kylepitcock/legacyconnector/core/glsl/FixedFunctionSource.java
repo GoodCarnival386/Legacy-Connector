@@ -10,7 +10,7 @@ import java.util.List;
  *
  * <p>The attributes are named as the game's vertex formats name their elements: {@code Position} (required), {@code Color}, {@code UV0} (texture),
  * {@code UV1} (overlay), {@code UV2} (lightmap), {@code Normal}; other names are not read. A missing attribute means what GL did without it: white
- * vertex colour (the shader colour modulator still applies), no texture coordinates, no overlay, no lightmap, no lighting. The lightmap is sampled
+ * vertex colour (the shader colour modulator still applies), GL's current texture coordinate (0, 0, 0, 1) unless texture coordinates are generated, no overlay, no lightmap, no lighting. The lightmap is sampled
  * per fragment from the interpolated coordinate, as GL 1.x's texture unit did. Pure Java, unit tested.
  */
 public final class FixedFunctionSource {
@@ -57,12 +57,11 @@ public final class FixedFunctionSource {
         s.append("// eye-space clip planes (glClipPlane) as columns, four in A and two in B; a disabled plane is (0, 0, 0, 1)\n");
         s.append("uniform mat4 LegacyClipA;\n");
         s.append("uniform mat4 LegacyClipB;\n");
-        if (a.uv0) {
-            s.append("// texture coordinates generated per fragment: (s, t, r, q) = LegacyTexA * (u, v, 0, 1) + LegacyTexB * (position, 1), divided by q\n");
-            s.append("// in the fragment shader as GL does (texgen planes and the texture matrix; identity and zero for plain texturing)\n");
-            s.append("uniform mat4 LegacyTexA;\n");
-            s.append("uniform mat4 LegacyTexB;\n");
-        }
+        s.append("// texture coordinates generated per fragment: (s, t, r, q) = LegacyTexA * (u, v, 0, 1) + LegacyTexB * (position, 1), divided by q\n");
+        s.append("// in the fragment shader as GL does (texgen planes and the texture matrix; identity and zero for plain texturing); a format without\n");
+        s.append("// texture coordinates has GL's current coordinate (0, 0, 0, 1), which texture coordinate generation replaces\n");
+        s.append("uniform mat4 LegacyTexA;\n");
+        s.append("uniform mat4 LegacyTexB;\n");
         if (a.normal) {
             s.append("uniform vec3 Light0_Direction;\n");
             s.append("uniform vec3 Light1_Direction;\n");
@@ -94,8 +93,8 @@ public final class FixedFunctionSource {
         else s.append("    lightMapUV = vec2(-1.0);\n");
         if (a.uv1) s.append("    overlayColor = LegacyShading.z > 0.5 ? texelFetch(Sampler1, UV1, 0) : vec4(1.0);\n");
         else s.append("    overlayColor = vec4(1.0);\n");
-        if (a.uv0) s.append("    texProj = LegacyTexA * vec4(UV0, 0.0, 1.0) + LegacyTexB * vec4(Position, 1.0);\n");
-        else s.append("    texProj = vec4(0.0, 0.0, 0.0, 1.0);\n");
+        s.append("    texProj = LegacyTexA * ").append(a.uv0 ? "vec4(UV0, 0.0, 1.0)" : "vec4(0.0, 0.0, 0.0, 1.0)")
+                .append(" + LegacyTexB * vec4(Position, 1.0);\n");
         s.append("}\n");
         return s.toString();
     }
@@ -128,10 +127,8 @@ public final class FixedFunctionSource {
         uniform(s, "LegacyFogDistance", "float", 1, "[0.0]");
         uniform(s, "LegacyClipA", "matrix4x4", 16, NO_CLIP);
         uniform(s, "LegacyClipB", "matrix4x4", 16, NO_CLIP);
-        if (a.uv0) {
-            uniform(s, "LegacyTexA", "matrix4x4", 16, IDENTITY);
-            uniform(s, "LegacyTexB", "matrix4x4", 16, ZERO);
-        }
+        uniform(s, "LegacyTexA", "matrix4x4", 16, IDENTITY);
+        uniform(s, "LegacyTexB", "matrix4x4", 16, ZERO);
         if (a.normal) {
             uniform(s, "Light0_Direction", "float", 3, "[0,0,0]");
             uniform(s, "Light1_Direction", "float", 3, "[0,0,0]");

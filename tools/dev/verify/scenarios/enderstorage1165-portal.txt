@@ -1,0 +1,20 @@
+# 1.16.5 texture coordinate generation and texture matrix (GlFixed1165, RenderTypes1165): EnderStorage's ender tank draws its end-portal surface with
+# its own RenderType subclass (POSITION_COLOR, no texture coordinates) whose setup sets object/eye linear TexGen planes and an animated texture
+# matrix, as 1.12's end portal did. Drawn by the fixed-function program with the generated coordinates: the layered portal stars show; before
+# the fix the surface had no texture (no coordinates, the state never bound to its format). Look at the shot.
+# Run quiet and off the system drive:
+#   NOPERF=1 SEARCH_EXTRA=<folder with the 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch> tools/dev/verify-client.sh enderstorage1165-portal
+mods: 1.16.5 CodeChickenLib-1.16.5
+mods: 1.16.5 EnderStorage-1.16.5
+cmd /fill -6 148 -6 6 148 6 minecraft:stone
+cmd /gamerule doMobSpawning false
+cmd /time set 6000
+cmd /setblock 0 149 2 enderstorage:ender_tank
+cmd /setblock 1 149 2 enderstorage:ender_chest
+cmd /tp @s 0.5 150.2 0.5 0 35
+wait 40
+expect ^alive$ :: mc.level != null && mc.player != null ? 'alive' : 'gone'
+shot enderstorage1165-portal
+logabsent Could not make the fixed-function shader
+logabsent NullPointerException
+logabsent GL_INVALID
