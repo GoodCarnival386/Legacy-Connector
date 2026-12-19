@@ -503,7 +503,10 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
 
 - **Chunk statuses:** a 1.16 mod that replaces a vanilla chunk status's work (`ChunkStatus` registry override) runs it once per chunk, when the chunk's
   status goes up (1.16 ran a status's work once per transition; 1.21.1 asks the step again for neighbours), on the generating thread (`ChunkStatuses1165`,
-  `GenerationChunkHolderLegacyStatusMixin`).
+  `GenerationChunkHolderLegacyStatusMixin`). A task that answers "unloaded" (Create's loading worker for a chunk `/create util chunk unload` marked) fails
+  the holder's pending futures from that status up, as 1.21.1 does for a status it disallows, so a waiting `getChunk` gets 1.16's "Chunk not there when
+  requested" instead of waiting forever, and a later request runs the status again. Client scenario `create1165-chunk-unload`. Among 770 1.16.5 jars only
+  Create builds a status, and it replaces `FULL`: no mod there inserts a new status, which would stay inert (1.21.1's status list is fixed).
 - **Biome arrays:** writing a chunk's 1.16 `biomes` array reaches the chunk's section palettes: the container a chunk hands out is one per chunk, and its
   changed cells are written into the sections the next time it is asked for and at the end of each level tick (`ChunkBiomeContainer1165`).
 - **Structures of a biome:** `addDefaultOverworldLandStructures` and the badlands variant add 1.16's mineshaft and stronghold to the biome's structure
