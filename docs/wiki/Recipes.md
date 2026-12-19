@@ -45,3 +45,67 @@ the generated pack that asks for one of them by item takes the tag, so any of th
   `BlockLeaves`, `BlockLog`, `BlockBush`, `ItemFood`, `ItemSeeds`/`IPlantable`); modern items from their modern classes. Code:
   `core/recipe/SameThings`. The groups are logged at start-up ("Same thing from different mods, ...").
 - Switch: `oreDictionary.sameThings` (off by default; not tested in a game client) in [Configuration](Configuration.md).
+
+## Legacy ZenScript through KubeJS
+
+With KubeJS installed (KubeJS 2101 for NeoForge 1.21.1, with Rhino and Architectury) the MineTweaker 3 and CraftTweaker 4 scripts of
+`legacy-scripts/1.7.10/` and `legacy-scripts/1.12.2/` run as programs instead of being read as recipe data
+([Bridges](Bridges.md), "Legacy pack scripts as data"). Loops, functions, `zenClass` classes, `static`/`global` values, string and
+number operations and `mods.*` add-on handlers then work as they did in the original mod. KubeJS stays optional: without it, or with
+`scripts.kubejs=false` ([Configuration](Configuration.md)), the data path reads the files as before, and the files are never applied twice.
+
+How it runs:
+
+- On every server script load (start-up and `/reload`) each `.zs` file is translated to JavaScript (`compat/kubejs/zen/ZenTranslator`)
+  into `.legacyconnector/kubejs/<version>/<path>.js` and loaded as a KubeJS server script (`compat/kubejs/LegacyZenPlugin`). A file's
+  translation problems are logged once per change of the file (`LegacyConnector/ZenScript`, with file and line); a statement the
+  translation cannot express is logged when it runs and does nothing.
+- The files run in CraftTweaker's order: higher `#priority` first, then 1.7.10 before 1.12.2, then by path. `#modloaded a b` skips a
+  file unless every mod is loaded (legacy mod ids count). `#loader`: only CraftTweaker's recipe-time loader exists here, so files for
+  other loaders (`contenttweaker`, `preinit`, ...) are skipped and listed in the log; `#norun` files are skipped.
+- What the scripts ask for is applied through KubeJS's own events, so it combines with the pack's KubeJS scripts: recipes through the
+  recipe event (ids `legacyconnector:scripts/<version>/<file>/<name>`), removals by output, input (furnace), recipe id or mod, ore
+  dictionary edits through the item tag event (an ore name is its item tag, as on the data path), and `furnace.setFuel` through the
+  furnace fuel data map. Item names resolve as on the data path (the script's version names first, then modern ids).
+- Values keep their legacy behaviour: items with `*`, `|`, `withTag`, `anyDamage`, `marked`, `displayName`, `definition`, `ores` and
+  the other `IItemStack` members, ore entries, liquids, `IData` maps. Integer arithmetic stays integral (`7 / 2` is 3), a float
+  literal or `as float` value stays floating (`7.0 / 2` is 3.5).
+- `mods.*` handlers are the add-ons' own classes: those registered with `MineTweakerAPI.registerClass`/`CraftTweakerAPI.registerClass`
+  or annotated `@ZenClass` in the legacy annotation tables. Arguments are converted to the legacy API's types (`IItemStack`,
+  `IIngredient`, `IOreDictEntry`, `ILiquidStack`, arrays, int/float by parameter). 1.7.10 actions that can be undone are undone before
+  the next run (`/reload`), as MineTweaker did; CraftTweaker 4 actions have no undo, so 1.12.2 handler calls run on the first load only.
+- Parts with a native 1.21.1 form use it (all in `core/scripts`, registered by the layer, so they work without KubeJS types):
+  - Data tags (`withTag`, `onlyWithTag`, `withDisplayName`, `withLore`) go through the layer's legacy-NBT conversion (`ScriptStacks`; 1.12.2:
+    `Stacks1122.toModern`). A result gets the converted components; an ingredient becomes a `neoforge:components` ingredient (not strict)
+    for names, lore and enchantments, and a `legacyconnector:script` ingredient whose `nbt` the stack's custom data must contain, as
+    CraftTweaker matched a tag.
+  - Liquids as ingredients (`<liquid:oil> * 1000`) are `legacyconnector:script` ingredients with `fluid` and `amount`: any container holding
+    that much of the fluid (buckets, tanks, cells); recipe viewers show the fluid's bucket. Milk without NeoForge's milk fluid is the milk
+    bucket. The container's own crafting remainder applies.
+  - Transformers become remainder rules of `legacyconnector:script_shaped`/`script_shapeless` (vanilla recipes plus a `remainders` list,
+    `ScriptCraftingRecipe`): `reuse` and `giveBack()` keep the stack, `noReturn` leaves nothing, `giveBack(x)` and `transformReplace(x)`
+    leave `x`, `transformDamage(n)` damages the stack by `n` (gone at its maximum). Conditions `onlyDamaged`, `onlyDamageAtLeast/AtMost/Between`
+    are `min_damage`/`max_damage` on the script ingredient.
+  - Item properties (`maxStackSize`, `maxDamage`, `displayName`, `setDisplayName`) are startup changes in CraftTweaker too: the translated
+    files are also loaded as KubeJS startup scripts, and when NeoForge builds the items' default components (`ModifyDefaultComponentsEvent`)
+    they run once quietly (no add-on calls, no log) and `ScriptItemProperties` sets `max_stack_size`, `max_damage` (with `damage` 0) and
+    `item_name`, plus the legacy item's own field. A damageable item keeps a stack size of 1.
+  - Tooltips (`addTooltip`, `addShiftTooltip`, `removeTooltip`, `clearTooltip`): the server sends the table (each entry with its stacks as an
+    ingredient, so a tag-specific tooltip shows on those stacks only) to every player at each data pack sync on the layer's payload;
+    the client applies it in the item tooltip event (`ScriptTooltips`, `core/client/ScriptTooltipsClient`).
+  - `vanilla.seeds.removeSeed/addSeed` and `vanilla.loot.removeChestLoot/addChestLoot` become `legacyconnector:script_loot` global loot
+    modifiers (generated data) on the grass tables and on the table a chest category became. An added seed drops with 1.7.10's odds
+    (1 in 8, then its share of the seed weights against wheat's 10); an added chest item uses the chest bridge's estimate (the chest's
+    rolls times its share of an assumed vanilla weight of 100).
+  - `<entity:x>` drops (`clearDrops`, `removeDrop`, `addDrop`, `addPlayerOnlyDrop`) apply in the living-drops event, as CraftTweaker did,
+    so they hold for legacy mods' entities too (`ScriptEntityDrops`).
+  - `<enchantment:x>` has the legacy numeric `id`, `==`, and `makeEnchantment(level).makeTag()` (a legacy `ench` tag, converted on use);
+    `for entry in oreDict` walks the ore dictionary; `ILiquidStack.withTag` keeps the tag.
+- What stays a loss is counted and logged once per run ("parts a modern recipe cannot hold"), with members nothing answered: script
+  functions run per craft, tooltip render or death (`transformNew`, `transform`, `only`, `condition`, `addAdvancedTooltip`,
+  `addDropFunction`, recipe functions and actions), `onlyStack`, block and fluid properties (hardness, resistance, light, fluid
+  temperature and density: fixed when the block or fluid type is constructed, and no NeoForge event changes them) and tooltips on liquids.
+
+When the original CraftTweaker 4 compiler runs the 1.12.2 folder (see "CraftTweaker 4 scripts and LootTweaker" above), that folder is
+left to it; the 1.7.10 folder still runs through KubeJS. With CraftTweaker 21 installed and no original compiler, `CraftTweakerAPI.apply`
+keeps delegating to CraftTweaker 21 as before.

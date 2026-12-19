@@ -467,6 +467,8 @@ Translated statements: crafting (`recipes.addShaped`/`addShapedMirrored`/`addSha
 modern id, so a 1.7.10 script can name a modern mod's item and a modern version's id (Name-Mappings, "Modern versions' ids") works too.
 `<mod:name:*>` means subtype 0. Mod handlers (`mods.*`), loops, functions and other statements are not recipe data the layer can
 express: each is logged with its file and line (`LegacyConnector/Scripts`), and the rest of the file still applies.
+With KubeJS installed the two ZenScript folders run as programs instead, handlers and loops included: see
+[Recipes](Recipes.md#legacy-zenscript-through-kubejs).
 
 Mods' own recipe files need no translation: Reika's custom recipe files (DragonAPI) and NTM's JSON recipe configs are read by the mods
 themselves, and their item lookups by name (`GameRegistry.findItem`/`makeItemStack`, `Item.itemRegistry`, all `ItemBridge.byName`) fall through to modern items as well.
