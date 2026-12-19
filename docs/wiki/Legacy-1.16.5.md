@@ -188,8 +188,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   layer pair when the model is layered). The pair's render type is the pass's only one; Forge 36 also read `isLayered` for blocks, which 1.21.1 never asks.
 - Forge 36's OBJ loader is NeoForge's underneath (`OBJLoader1165`, `OBJModel1165`): the parse, the quads and the material library are NeoForge's,
   Forge 36's shape (plain maps of groups and objects, `ModelMesh` faces and materials, `makeQuad`) is a view of the same lists. A mod that edits the
-  parsed lists edits NeoForge's model. `VertexLighterFlat` lights flat (the block's own light, no smooth-light matrix) and nothing pipes a world's
-  quads through it; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
+  parsed lists edits NeoForge's model. `VertexLighterFlat` and `VertexLighterSmoothAo` light with NeoForge's `FlatQuadLighter`/`SmoothQuadLighter`
+  (Forge 36's override points kept; `BlockInfo` keeps Forge 36's flat light but not its smooth-light matrix getters) and nothing pipes a world's quads
+  through them; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
 - Scorge mods (CB Multipart, ProjectRed) run on a dedicated server (2026-12-18: CB Multipart, ProjectRed Core, CodeChicken Lib and the native
   Scalable Cats Force; the trait compiler generates its tile classes, the registries fill, recipes load), not tested in a client. Needed for it,
   all generic: mod ids with `-` or `.` load as valid ids with the original as their namespace (`ModIdChars1201`); `setAccessible` on a JDK member
