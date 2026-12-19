@@ -10,8 +10,15 @@ net/neoforged/neoforge/common/loot/LootModifier	doApply	(Ljava/util/List;Lnet/mi
 net/minecraft/server/packs/PackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	listResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/server/packs/PackResources$ResourceOutput;)V	-	self:org/kylepitcock/legacyconnector/v1_19_2/migrate/PackResources1192.list1182:org/kylepitcock/legacyconnector/v1_19_2/migrate/PackResources1192$Listing1182	-
 # Forge 36-40 conditions: test() had no context (1.19 Forge: test(IContext)); a mod condition gets the context form, which calls its own
 net/neoforged/neoforge/common/conditions/ICondition	test	()Z	test	(Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Z	-	-	-
-# a mod profession subclass (VillagerProfession is a record since 1.19, made non-final by the access transformer) overriding the work sound: the record's accessor answers it
+# a mod profession or point type subclass (both records since 1.19, made non-final by the access transformer) overriding a getter: the record's accessor
+# answers it; the one job site type it names is the profession's held and acquirable job site predicate
 net/minecraft/world/entity/npc/VillagerProfession	getWorkSound	()Lnet/minecraft/sounds/SoundEvent;	workSound	()Lnet/minecraft/sounds/SoundEvent;	-	-	-
+net/minecraft/world/entity/npc/VillagerProfession	getRequestedItems	()Lcom/google/common/collect/ImmutableSet;	requestedItems	()Lcom/google/common/collect/ImmutableSet;	-	-	-
+net/minecraft/world/entity/npc/VillagerProfession	getSecondaryPoi	()Lcom/google/common/collect/ImmutableSet;	secondaryPoi	()Lcom/google/common/collect/ImmutableSet;	-	-	-
+net/minecraft/world/entity/npc/VillagerProfession	getJobPoiType	()Lnet/minecraft/world/entity/ai/village/poi/PoiType;	heldJobSite	()Ljava/util/function/Predicate;	-	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.jobSite	-
+net/minecraft/world/entity/npc/VillagerProfession	getJobPoiType	()Lnet/minecraft/world/entity/ai/village/poi/PoiType;	acquirableJobSite	()Ljava/util/function/Predicate;	-	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.jobSite	-
+net/minecraft/world/entity/ai/village/poi/PoiType	getMaxTickets	()I	maxTickets	()I	-	-	-
+net/minecraft/world/entity/ai/village/poi/PoiType	getValidRange	()I	validRange	()I	-	-	-
 # Forge 36 to 40 overrides 1.19 or Forge 41 renamed (same rows as forward/1.16.5/mc-bridges.tsv, which 1.17.1 and 1.18.2 jars do not pass):
 # handlePerspective -> applyTransform, Block.getExpDrop(LevelReader) -> getExpDrop(LevelAccessor)
 net/minecraft/client/resources/model/BakedModel	handlePerspective	(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;)Lnet/minecraft/client/resources/model/BakedModel;	applyTransform	(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Z)Lnet/minecraft/client/resources/model/BakedModel;	0,1	-	-

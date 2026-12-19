@@ -117,10 +117,11 @@ public final class GapCompat {
         return entity instanceof net.minecraft.world.entity.player.Player p ? p : null;
     }
 
-    /** {@code BlockState.isValidSpawn(level, pos, placementType, entityType)}: the placement type decides in 1.21.1 (the block rule is part of it). */
+    /** {@code BlockState.isValidSpawn(level, pos, placementType, entityType)}: Forge 47's default, the state's own spawn predicate (the placement type's
+     *  test is the caller's: it asks this about the block under the mob). */
     public static boolean stateIsValidSpawn(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos,
             net.minecraft.world.entity.SpawnPlacementType type, net.minecraft.world.entity.EntityType<?> entityType) {
-        return type.isSpawnPositionOk(level, pos, entityType);
+        return state.isValidSpawn(level, pos, entityType);
     }
 
     /** {@code Block.isValidSpawn(state, level, pos, type, entityType)} (a super call): the block's own spawn predicate, vanilla's default for a plain block. */
@@ -129,10 +130,41 @@ public final class GapCompat {
         return state.isValidSpawn(level, pos, entityType);
     }
 
-    /** {@code BlockState.getExpDrop(level, random, pos, fortune, silkTouch)}: asks the block without a breaker or tool. */
+    /** {@code BlockState.getExpDrop(level, random, pos, fortune, silkTouch)}: as {@link #expDrop}. */
     public static int stateExpDrop(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.LevelReader level,
             net.minecraft.util.RandomSource random, BlockPos pos, int fortune, int silkTouch) {
-        return level instanceof net.minecraft.world.level.LevelAccessor la ? state.getExpDrop(la, pos, null, null, net.minecraft.world.item.ItemStack.EMPTY) : 0;
+        return expDrop(state.getBlock(), state, level, pos, fortune, silkTouch);
+    }
+
+    /**
+     * A legacy {@code getExpDrop(.., fortune, silkTouch)} question (Forge 1.16-1.20.1) asked of the block: NeoForge asks with the breaker's tool, so the block
+     * gets a tool carrying those enchantment levels ({@link #toolWith}), and the answer passes the enchantments' experience effects as the game's own break
+     * does ({@code EnchantmentHelper.processBlockExperience}: silk touch gives none, as Forge's blocks answered). Without a server level to run the
+     * effects in (a client level), silk touch answers 0 directly.
+     */
+    public static int expDrop(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.LevelReader level, BlockPos pos, int fortune, int silkTouch) {
+        if (!(level instanceof net.minecraft.world.level.LevelAccessor accessor)) return 0;
+        ItemStack tool = toolWith(level.registryAccess(), fortune, silkTouch);
+        int xp = block.getExpDrop(state, accessor, pos, level.getBlockEntity(pos), null, tool);
+        if (accessor instanceof net.minecraft.world.level.ServerLevelAccessor server) {
+            return net.minecraft.world.item.enchantment.EnchantmentHelper.processBlockExperience(server.getLevel(), tool, xp);
+        }
+        return silkTouch > 0 ? 0 : xp;
+    }
+
+    /**
+     * The tool of a legacy question that gave only enchantment levels: an item of no tool kind (a stick, which no block treats as its tool) carrying
+     * fortune and silk touch at those levels; no stack (bare hand) when both are 0. A level the world's enchantment registry lacks is left out.
+     */
+    public static ItemStack toolWith(net.minecraft.core.HolderLookup.Provider registries, int fortune, int silkTouch) {
+        if (fortune <= 0 && silkTouch <= 0) return ItemStack.EMPTY;
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.STICK);
+        var enchantments = registries.lookup(Registries.ENCHANTMENT);
+        if (enchantments.isEmpty()) return tool;
+        if (fortune > 0) enchantments.get().get(net.minecraft.world.item.enchantment.Enchantments.FORTUNE).ifPresent(h -> tool.enchant(h, fortune));
+        if (silkTouch > 0) enchantments.get().get(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH).ifPresent(h -> tool.enchant(h, silkTouch));
+        return tool;
     }
 
     /** {@code Block.getExpDrop(state, level, random, pos, fortune, silkTouch)} (a super call): blocks drop no experience unless they override it. */

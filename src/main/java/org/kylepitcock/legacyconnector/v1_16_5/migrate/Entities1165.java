@@ -254,14 +254,13 @@ public final class Entities1165 {
     }
 
     /**
-     * {@code AbstractFish.checkFishSpawnRules(type, level, reason, pos, random)} (1.16; 1.17 moved it to {@code WaterAnimal} as
-     * {@code checkSurfaceWaterAnimalSpawnRules}): water at the position, between the sea level's band, as 1.21.1 decides for its own fish.
+     * {@code AbstractFish.checkFishSpawnRules(type, level, reason, pos, random)} (1.16; 1.17 replaced it with {@code WaterAnimal}'s surface rule, which adds
+     * a height band): 1.16's own rule, water at the position and above it.
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static boolean checkFishSpawnRules(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelAccessor level,
             net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos, java.util.Random random) {
-        return net.minecraft.world.entity.animal.WaterAnimal.checkSurfaceWaterAnimalSpawnRules((net.minecraft.world.entity.EntityType) type, level, reason, pos,
-                level.getRandom());
+        return level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.WATER)
+                && level.getBlockState(pos.above()).is(net.minecraft.world.level.block.Blocks.WATER);
     }
 
     // ---- round 4 (wide rows): LivingEntity.DATA_EFFECT_COLOR_ID (1.20.5 syncs a list of effect particles instead of one colour)
