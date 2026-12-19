@@ -799,6 +799,17 @@ public class World implements IBlockAccess {
     }
 
     /** A read of a populator more than one chunk from the one it decorates ({@code GenerationFarReads}); null for any other read. */
+    /**
+     * The block a deferred write will put at {@code (x, y, z)} when this world is a generation region and the position lies past the chunks
+     * it can write (the chunk views of radius 2 to 8 read the region's proto chunks, which do not hold those writes yet); null otherwise.
+     */
+    public BlockState mcc$pendingFarWrite(int x, int y, int z) {
+        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return null;
+        var center = region.getCenter();
+        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return null;
+        return org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(region.getLevel(), new BlockPos(x, y, z));
+    }
+
     private BlockState mcc$farGenState(int x, int y, int z) {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return null;
         var center = region.getCenter();
