@@ -84,20 +84,22 @@ useitem
 wait 40
 expect Backpack|Container|Screen :: mc.screen == null ? 'no screen' : String(mc.screen.getClass().getSimpleName())
 shot atm7-backpack
-# the far shots look down at generated terrain (after each teleport: its packet sets the rotation the server last saw) (with the backpack screen still open they showed only sky)
+# the far shots look down at generated terrain (straight down, after each teleport: its packet sets the rotation the server last saw), and the client's heightmap there must hold terrain (with the backpack screen still open they showed only sky)
 close
 wait 10
 expect no screen :: mc.screen == null ? 'no screen' : String(mc.screen.getClass().getSimpleName())
 cmd /tp @s 2000.5 220 2000.5
 wait 5
-look 0 40
+look 0 90
 wait 600
 shot atm7-far-chunks
+expect ^terrain [0-9]+$ :: (function(){ var H=Java.type('net.minecraft.world.level.levelgen.Heightmap$Types'); var p=mc.player; var h=mc.level.getHeight(H.WORLD_SURFACE, Math.floor(p.getX()), Math.floor(p.getZ())); return h > mc.level.getMinBuildHeight() + 1 ? 'terrain ' + h : 'no terrain under the player (' + h + ')'; })()
 cmd /tp @s -2000.5 220 2000.5
 wait 5
-look 0 40
+look 0 90
 wait 600
 shot atm7-far-chunks-2
+expect ^terrain [0-9]+$ :: (function(){ var H=Java.type('net.minecraft.world.level.levelgen.Heightmap$Types'); var p=mc.player; var h=mc.level.getHeight(H.WORLD_SURFACE, Math.floor(p.getX()), Math.floor(p.getZ())); return h > mc.level.getMinBuildHeight() + 1 ? 'terrain ' + h : 'no terrain under the player (' + h + ')'; })()
 expect ^level ok$ :: mc.level == null ? 'no level' : 'level ok'
 # chunks are read through a java.lang.reflect.Method: a chunk touched from JavaScript links its class, which loads Structure Gel's mixin
 # class through the accessor interface nested in it (NoClassDefFoundError ... is invalid; on Forge 1.18.2 too)
