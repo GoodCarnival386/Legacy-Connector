@@ -448,20 +448,6 @@ public final class RoundCompat {
         return c;
     }
 
-    /** {@code new SmithingTemplateItem(5 components, 2 icon lists)}: 1.21.1 only adds the (empty) feature flag varargs. */
-    public static net.minecraft.world.item.SmithingTemplateItem newSmithingTemplate(net.minecraft.network.chat.Component a, net.minecraft.network.chat.Component b,
-            net.minecraft.network.chat.Component c, net.minecraft.network.chat.Component d, net.minecraft.network.chat.Component e,
-            java.util.List<ResourceLocation> base, java.util.List<ResourceLocation> additions) {
-        return new net.minecraft.world.item.SmithingTemplateItem(a, b, c, d, e, base, additions);
-    }
-
-    /** {@code new ServerGamePacketListenerImpl(server, connection, player)}: 1.21.1 also takes the listener cookie. */
-    public static net.minecraft.server.network.ServerGamePacketListenerImpl newGameListener(net.minecraft.server.MinecraftServer server,
-            net.minecraft.network.Connection connection, net.minecraft.server.level.ServerPlayer player) {
-        return new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false));
-    }
-
     /**
      * {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. 1.20.1 and older took any hex number
      * after {@code #} (a mod's data with {@code "#6238757"}, seven digits); 1.21.1 refuses one above {@code 0xFFFFFF}: such a value is taken as before.
@@ -507,11 +493,6 @@ public final class RoundCompat {
     }
 
     // ---- loot, spawning, capabilities, arrows ----
-
-    /** {@code LootContext.Builder.create(ResourceLocation)}: the random sequence is optional now. */
-    public static net.minecraft.world.level.storage.loot.LootContext createLootContext(net.minecraft.world.level.storage.loot.LootContext.Builder builder, ResourceLocation sequence) {
-        return builder.create(java.util.Optional.ofNullable(sequence));
-    }
 
     /** {@code ItemStack.areCapsCompatible(provider)}: capabilities are not attached to stacks here, so two stacks always agree. */
     public static boolean areCapsCompatible(ItemStack stack, Object other) {
@@ -783,15 +764,6 @@ public final class RoundCompat {
     /** The (empty) feature flag varargs 1.21.1 added to {@code SmithingTemplateItem.createArmorTrimTemplate}. */
     public static net.minecraft.world.flag.FeatureFlag[] noFlags(ResourceLocation ignored) {
         return new net.minecraft.world.flag.FeatureFlag[0];
-    }
-
-    /** {@code new SimpleCookingSerializer(baker, cookingTime)}: the factory of 1.21.1 has no id; the recipe is made with the unknown id. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.item.crafting.SimpleCookingSerializer newCookingSerializer(LegacyCookieBaker baker, int cookingTime) {
-        return new net.minecraft.world.item.crafting.SimpleCookingSerializer(
-                (net.minecraft.world.item.crafting.AbstractCookingRecipe.Factory) (group, category, ingredient, result, xp, time) ->
-                        baker.create(UNKNOWN_RECIPE, (String) group, (net.minecraft.world.item.crafting.CookingBookCategory) category,
-                                (net.minecraft.world.item.crafting.Ingredient) ingredient, (ItemStack) result, (Float) xp, (Integer) time), cookingTime);
     }
 
     /** {@code BlockParticleOption.codec(type)}: a {@code MapCodec} now; the 1.20.1 form is the plain codec of it. */

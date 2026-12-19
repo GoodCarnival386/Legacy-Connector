@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.MultiLineLabel;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -204,14 +203,6 @@ public final class MiddleClientCompat {
         return format.getOffset(format.getElements().get(index));
     }
 
-    /** Legacy formats supplied the element's texture index, not its global format ID. */
-    public static VertexFormatElement newVertexFormatElement(int index, VertexFormatElement.Type type,
-            VertexFormatElement.Usage usage, int count) {
-        synchronized (VertexFormatElement.class) {
-            return VertexFormatElement.register(VertexFormatElement.findNextId(), index, type, usage, count);
-        }
-    }
-
     /** {@code new VertexFormat(ImmutableMap<String, VertexFormatElement>)}. */
     public static com.mojang.blaze3d.vertex.VertexFormat newVertexFormat(com.google.common.collect.ImmutableMap<String, VertexFormatElement> elements) {
         com.mojang.blaze3d.vertex.VertexFormat.Builder builder = com.mojang.blaze3d.vertex.VertexFormat.builder();
@@ -315,10 +306,6 @@ public final class MiddleClientCompat {
         return ResourceLocation.fromNamespaceAndPath(namespace, path);
     }
 
-    public static String modelNamespace(net.minecraft.client.resources.model.ModelResourceLocation location) {
-        return location.id().getNamespace();
-    }
-
     public static String modelPath(net.minecraft.client.resources.model.ModelResourceLocation location) {
         return location.id().getPath();
     }
@@ -355,23 +342,6 @@ public final class MiddleClientCompat {
     public static int renderLeftAligned(MultiLineLabel label, GuiGraphics g, int x, int y, int lineHeight, int color) {
         label.renderLeftAligned(g, x, y, lineHeight, color);
         return y + label.getLineCount() * lineHeight;
-    }
-
-    /** {@code new Checkbox(x, y, width, height, label, selected)}. */
-    public static Checkbox newCheckbox(int x, int y, int width, int height, Component label, boolean selected) {
-        return Checkbox.builder(label, Minecraft.getInstance().font)
-                .pos(x, y)
-                .maxWidth(Math.max(1, width))
-                .selected(selected)
-                .build();
-    }
-
-    public static Checkbox newCheckbox(int x, int y, int width, int height, Component label, boolean selected, boolean showLabel) {
-        return Checkbox.builder(showLabel ? label : Component.empty(), Minecraft.getInstance().font)
-                .pos(x, y)
-                .maxWidth(Math.max(1, width))
-                .selected(selected)
-                .build();
     }
 
     /** {@code RenderType.glintDirect()}: the item glint; 1.21.1's getFoilBufferDirect takes {@code glint()} where 1.20.1 took this one. */
