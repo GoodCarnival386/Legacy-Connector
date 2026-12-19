@@ -154,3 +154,7 @@ com/mojang/blaze3d/platform/GlStateManager$FogState	org/kylepitcock/legacyconnec
 com/mojang/blaze3d/platform/PngInfo	org/kylepitcock/legacyconnector/v1_16_5/migrate/PngInfo1165	hand
 # rendering round 10 blaze3d (audio): 1.16's Ogg decoder is 1.20's JOrbisAudioStream (same constructor, getFormat, readAll, read, close)
 com/mojang/blaze3d/audio/OggAudioStream	net/minecraft/client/sounds/JOrbisAudioStream	hand
+# rendering round 10 sprites (session mc1165-render): 1.16's TextureAtlasSprite.Info (gone since 1.19.3), the stand-in a mod builds its sprites from
+net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	org/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165	hand
+# rendering round 10 sprites: 1.16's Stitcher.ISpriteLoader (load(info, atlasWidth, atlasHeight, x, y); 1.19.3's loader takes an entry and a place)
+net/minecraft/client/renderer/texture/Stitcher$SpriteLoader	org/kylepitcock/legacyconnector/v1_16_5/client/SpriteLoader1165	hand
