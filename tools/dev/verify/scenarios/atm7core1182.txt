@@ -84,15 +84,18 @@ useitem
 wait 40
 expect Backpack|Container|Screen :: mc.screen == null ? 'no screen' : String(mc.screen.getClass().getSimpleName())
 shot atm7-backpack
-# the far shots look down at generated terrain (with the backpack screen still open they showed only sky)
+# the far shots look down at generated terrain (after each teleport: its packet sets the rotation the server last saw) (with the backpack screen still open they showed only sky)
 close
 wait 10
 expect no screen :: mc.screen == null ? 'no screen' : String(mc.screen.getClass().getSimpleName())
-look 0 40
 cmd /tp @s 2000.5 220 2000.5
+wait 5
+look 0 40
 wait 600
 shot atm7-far-chunks
 cmd /tp @s -2000.5 220 2000.5
+wait 5
+look 0 40
 wait 600
 shot atm7-far-chunks-2
 expect ^level ok$ :: mc.level == null ? 'no level' : 'level ok'
