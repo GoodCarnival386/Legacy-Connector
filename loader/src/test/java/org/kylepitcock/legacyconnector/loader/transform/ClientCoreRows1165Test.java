@@ -107,4 +107,12 @@ class ClientCoreRows1165Test implements Opcodes {
     }
     // end: font
 
+    // cause: recipebook
+    @Test
+    void aClientRecipeBookAskedForARecipeReachesTheHelper() {
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/RecipeCompat.contains(Lnet/minecraft/stats/RecipeBook;"
+                + "Lnet/minecraft/world/item/crafting/Recipe;)Z"), translated("1.20.1", l -> l.add(new MethodInsnNode(INVOKEVIRTUAL,
+                "net/minecraft/client/ClientRecipeBook", "contains", "(Lnet/minecraft/world/item/crafting/Recipe;)Z", false))));
+    }
+    // end: recipebook
 }
