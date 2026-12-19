@@ -1490,3 +1490,5 @@ net/minecraft/world/entity/animal/MushroomCow	setMushroomType	(Lnet/minecraft/wo
 # another call the entity's base reward (a mod override is reached through the bridge)
 net/minecraft/world/entity/LivingEntity	getExperienceReward	(Lnet/minecraft/world/entity/player/Player;)I@special	=pop	getBaseExperienceReward	()I
 net/minecraft/world/entity/LivingEntity	getExperienceReward	(Lnet/minecraft/world/entity/player/Player;)I@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	experienceReward	-
+# r10-entity-ai: populateDefaultEquipmentSlots(difficulty) takes the random since 1.19 (the mob's own, as finalizeSpawn passes it)
+net/minecraft/world/entity/Mob	populateDefaultEquipmentSlots	(Lnet/minecraft/world/DifficultyInstance;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165.random@this:net/minecraft/world/entity/Entity,0	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V
