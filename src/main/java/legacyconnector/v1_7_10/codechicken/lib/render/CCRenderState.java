@@ -105,6 +105,16 @@ public class CCRenderState {
     public static int alphaOverride = -1;
     public static boolean useNormals;
     public static boolean computeLighting = true;
+
+    /** The 1.6.4 library's switch for the normals a model carries (the field of the same name). */
+    public static void useNormals(boolean b) {
+        useNormals = b;
+    }
+
+    /** The 1.6.4 library's switch for the colours a model carries (the colour the renderer writes otherwise). */
+    public static void useModelColours(boolean b) {
+        useColour = b;
+    }
     public static boolean useColour = true;
 
     public static final VertexAttribute<Vector3[]> normalAttrib = new VertexAttribute<>() {

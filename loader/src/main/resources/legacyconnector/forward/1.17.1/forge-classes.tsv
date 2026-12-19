@@ -80,6 +80,7 @@ net/minecraftforge/fmlserverevents/FMLServerStartedEvent	net/minecraftforge/even
 net/minecraftforge/fmlserverevents/FMLServerStartingEvent	net/minecraftforge/event/server/ServerStartingEvent	hand
 net/minecraftforge/fmlserverevents/FMLServerStoppedEvent	net/minecraftforge/event/server/ServerStoppedEvent	hand
 net/minecraftforge/fmlserverevents/FMLServerStoppingEvent	net/minecraftforge/event/server/ServerStoppingEvent	hand
+net/minecraftforge/fmlserverevents/ServerLifecycleEvent	net/minecraftforge/event/server/ServerLifecycleEvent	hand
 # Forge 38 (1.18) renamed these Forge 37 client events, model and world classes (checked against the Forge 40.2.10 class list; tools: gen_forge37.py of the 1.17.1 work).
 net/minecraftforge/client/event/DrawHighlightEvent	net/minecraftforge/client/event/DrawSelectionEvent	hand
 net/minecraftforge/client/event/DrawHighlightEvent$HighlightBlock	net/minecraftforge/client/event/DrawSelectionEvent$HighlightBlock	hand

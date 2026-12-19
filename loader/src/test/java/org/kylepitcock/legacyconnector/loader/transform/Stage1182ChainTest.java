@@ -61,6 +61,17 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void theServerLifecycleBaseEventFollowsItsSubclassesThroughForge37() {
+        // Forge 36 kept the base class of FMLServer*Event in fml/event/server, Forge 37 in fmlserverevents, Forge 38 in event/server: a mod
+        // class typed by the base (a listener for any server lifecycle event) must reach the Forge 1.20.1 name like the events themselves
+        String target = "net/minecraftforge/event/server/ServerLifecycleEvent";
+        assertEquals(target, Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/fml/event/server/ServerLifecycleEvent"));
+        assertEquals(target, Forge1201Transformer.forgeClasses("1.17.1").get("net/minecraftforge/fmlserverevents/ServerLifecycleEvent"));
+        assertEquals("net/minecraftforge/event/server/ServerStartedEvent",
+                Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/fml/event/server/FMLServerStartedEvent"));
+    }
+
+    @Test
     void forgeWorldPresetBecomesTheLayersStandIn() {
         // Forge 40's world type entry class (dropped in Forge 41): libraries compare the last registry event's type with it
         Forge1201Transformer older = transformer(LegacyVersion.V1_18_2);
