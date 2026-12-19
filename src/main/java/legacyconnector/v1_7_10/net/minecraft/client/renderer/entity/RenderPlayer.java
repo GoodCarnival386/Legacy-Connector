@@ -129,9 +129,16 @@ public class RenderPlayer extends RendererLivingEntity {
         else super.renderLivingAt(entity, x, y, z);
     }
 
-    /** The cape, helmet and held item (the modern renderer's layers draw them; a subclass adds its own here). */
+    /**
+     * The cape, helmet and held item. When the game draws the player (this renderer only adds to it) its layers draw them. When a mod's renderer
+     * replaced the player draw, 1.7.10 drew the head item and the held item here, on the renderer's own arm and head: without them the
+     * player held nothing. The cape is not drawn.
+     */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
         super.renderEquippedItems(player, partialTicks);
+        if (mcc$additionsOnly) return;
+        RenderBiped.mcc$renderHeadItem(modelBipedMain, player);
+        RenderBiped.mcc$renderHeldItem(modelBipedMain, player);
     }
 
     @Override
