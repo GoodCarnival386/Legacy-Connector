@@ -75,6 +75,37 @@ class CallShape1201Test {
     }
 
     @Test
+    void redirectOfTheCraftingGridLookupTakesTheInputAndAnswersAHolder() {
+        // 1.20.1 CraftingMenu.slotChangedCraftingGrid: recipeManager.getRecipeFor(CRAFTING, container, level) -> Optional<Recipe>; 1.21.1:
+        // getRecipeFor(CRAFTING, input, level, lastHolder) -> Optional<RecipeHolder>. The static handler also captures the method's five arguments
+        String rm = "net/minecraft/world/item/crafting/RecipeManager";
+        String type = "Lnet/minecraft/world/item/crafting/RecipeType;";
+        String old = "(" + type + "Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;";
+        CallShape1201.Row row = TargetRemap.callShape(rm, "getRecipeFor", old);
+        assertNotNull(row);
+        assertEquals("slotChangedCraftingGrid", row.scope());
+        String args = "Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;"
+                + "Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/inventory/ResultContainer;";
+        ClassNode node = new ClassNode();
+        node.name = "mod/CraftingMenuMixin";
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "getRecipe",
+                "(L" + rm + ";" + type + "Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;" + args + ")Ljava/util/Optional;", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + rm + ";getRecipeFor" + old));
+        AnnotationNode redirect = new AnnotationNode(CallShape1201.REDIRECT);
+        redirect.values = new ArrayList<>(List.of("method", List.of("slotChangedCraftingGrid"), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(redirect));
+        node.methods.add(h);
+        assertTrue(CallShape1201.wrap(node, h, redirect, rm, old, row));
+        MethodNode w = node.methods.get(1);
+        assertEquals("(L" + rm + ";" + type + "Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;"
+                + "Lnet/minecraft/world/item/crafting/RecipeHolder;" + args + ")Ljava/util/Optional;", w.desc);
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("container", "getRecipe", "holderOptionalOf"), calls);
+    }
+
+    @Test
     void theSkullIsDrawnWithTheColourlessOverload() {
         String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
         assertEquals("renderToBuffer(" + ps + "II)V", TargetRemap.at("net/minecraft/client/model/SkullModelBase", "renderToBuffer", "(" + ps + "IIFFFF)V"));

@@ -1492,7 +1492,7 @@ public final class InjectionRepair {
         if (re == null || !lk.declared().contains(re.newDesc()) || re.instance() || re.argMap().size() != Type.getArgumentTypes(desc).length) return null;
         Type[] ha = Type.getArgumentTypes(handler.desc);
         String selector = prefix + name + re.newDesc();
-        if (MODIFY_VARIABLE.equals(injector)) return null;
+        if (MODIFY_VARIABLE.equals(injector)) return headParameter(a, handler, desc, re) ? Outcome.repair(selector, List.of()) : null;
         if (!Type.getReturnType(desc).equals(Type.getReturnType(re.newDesc())) && MODIFY_RETURN.equals(injector)) return null;
         AnnotationNode at = singleAt(a);
         String gone = callGone(idx, at);
@@ -1535,6 +1535,26 @@ public final class InjectionRepair {
         if (op < 0 || !idx.hasClass(cls)) return -1;
         String ctor = Type.getMethodDescriptor(Type.VOID_TYPE, Arrays.copyOfRange(ha, 0, op));
         return idx.methods(cls, "<init>").declared().contains(ctor) ? op + 1 : -1;
+    }
+
+    /**
+     * A {@code @ModifyVariable} at {@code HEAD} (where the only locals are the parameters) of a parameter the row passes on unchanged: the same
+     * parameter, by type and ordinal, of the new method (1.19.2's {@code BlockModel.getMaterials(modelGetter, missing)} resolved the parents through
+     * the getter, 1.21.1's {@code resolveParents(modelGetter)} does). No index or name selection, no sugar.
+     */
+    private static boolean headParameter(AnnotationNode a, MethodNode handler, String desc, TargetRemap.Entry re) {
+        AnnotationNode at = singleAt(a);
+        if (at == null || !"HEAD".equals(string(at, "value")) || value(a, "index") != null || value(a, "name") != null) return false;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (ha.length != 1 || !ha[0].equals(Type.getReturnType(handler.desc)) || handler.visibleParameterAnnotations != null
+                || handler.invisibleParameterAnnotations != null) return false;
+        Integer ord = intValue(a, "ordinal");
+        int ordinal = ord == null ? -1 : ord;
+        int p = nthOfType(Type.getArgumentTypes(desc), ha[0], ordinal);
+        if (p < 0) return false;
+        String tok = re.argMap().get(p).trim();
+        if (!tok.matches("\\d+")) return false;
+        return nthOfType(Type.getArgumentTypes(re.newDesc()), ha[0], ordinal) == Integer.parseInt(tok);
     }
 
     /** The target of an {@code INVOKE} point whose method is proven absent in 1.21.1 (no such descriptor on the owner or above), else null. */
