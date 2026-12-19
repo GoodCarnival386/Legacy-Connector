@@ -31,7 +31,10 @@ public final class ShimAccessWidener {
         int events = 0;
         int instanceBridges = 0;
         java.util.Set<String> only = null;
-        if (args.length >= 2 && args[0].equals("--only")) {
+        if (args.length >= 4 && args[0].equals("--incremental")) {
+            only = affected(Files.readAllLines(Path.of(args[1])), Path.of(args[2]), Path.of(args[3]));
+            args = new String[] {args[3]};
+        } else if (args.length >= 2 && args[0].equals("--only")) {
             only = new java.util.HashSet<>();
             for (String line : Files.readAllLines(Path.of(args[1]))) if (!line.isBlank()) only.add(line.strip().replace('\\', '/'));
             args = java.util.Arrays.copyOfRange(args, 2, args.length);
@@ -80,6 +83,63 @@ public final class ShimAccessWidener {
     }
 
     private static final String PREFIX = "legacyconnector/v1_7_10/";
+
+    /**
+     * {@code --incremental <names file> <javac classes dir> <widened classes dir>}: the names file lists the class files (paths relative to the
+     * classes dirs) that javac changed, added or removed since the last widening, already copied into (or deleted from) the widened dir. Widening a
+     * class reads two things besides its own bytes: its superclass chain's constructors (event constructors) and whether the shim class of a legacy
+     * field's type exists. So the classes to widen are the changed ones that still exist, every class whose superclass chain passes through a
+     * changed name, and every shim class with a legacy field typed with one; those not already copied get their fresh javac bytes first. The
+     * result is the set a full run would have produced for them.
+     */
+    static java.util.Set<String> affected(List<String> lines, Path javacDir, Path outDir) throws IOException {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (String line : lines) {
+            String rel = line.strip().replace('\\', '/');
+            if (rel.endsWith(".class")) names.add(rel.substring(0, rel.length() - ".class".length()));
+        }
+        java.util.Map<String, String> superOf = new java.util.HashMap<>();
+        Path root = javacDir.resolve("legacyconnector");
+        if (Files.isDirectory(root)) {
+            try (Stream<Path> walk = Files.walk(root)) {
+                for (Path p : walk.filter(f -> f.toString().endsWith(".class")).toList()) {
+                    ClassReader r = new ClassReader(Files.readAllBytes(p));
+                    superOf.put(r.getClassName(), r.getSuperName());
+                }
+            }
+        }
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (String n : names) if (superOf.containsKey(n)) out.add(n);
+        for (String c : superOf.keySet()) {
+            String s = superOf.get(c);
+            for (int depth = 0; s != null && depth < 64; depth++, s = superOf.get(s)) {
+                if (names.contains(s)) { out.add(c); break; }
+            }
+        }
+        var legacy = org.kylepitcock.legacyconnector.loader.synth.LegacyFields.byOwner("1.7.10");
+        for (var e : legacy.entrySet()) {
+            String owner = PREFIX + e.getKey();
+            if (!superOf.containsKey(owner)) continue;
+            for (var f : e.getValue()) {
+                String elem = f.desc().replaceFirst("^\\[+", "");
+                if (elem.startsWith("L") && names.contains(PREFIX + elem.substring(1, elem.length() - 1))) { out.add(owner); break; }
+            }
+        }
+        java.util.Set<String> rels = new java.util.HashSet<>();
+        java.util.Set<String> copied = new java.util.HashSet<>();
+        for (String n : names) copied.add(n);
+        for (String c : out) {
+            String rel = c + ".class";
+            rels.add(rel);
+            if (!copied.contains(c)) {
+                Path target = outDir.resolve(rel);
+                Files.createDirectories(target.getParent());
+                Files.copy(javacDir.resolve(rel), target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+        System.out.println("Incremental widening: " + names.size() + " changed name(s), " + out.size() + " class(es) to widen");
+        return rels;
+    }
 
     /** Root of the legacy Forge event hierarchy in each shim version ({@code legacyconnector/<version>/...}). */
     private static final String EVENT_ROOT_SUFFIX = "/fml/common/eventhandler/Event";

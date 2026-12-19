@@ -25,6 +25,7 @@ net/minecraft/commands/arguments/EntitySummonArgument	net/minecraft/commands/arg
 net/minecraft/world/item/crafting/SimpleRecipeSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192	hand
 net/minecraft/core/RegistryAccess$RegistryData	net/minecraft/resources/RegistryDataLoader$RegistryData	hand
 net/minecraft/world/level/biome/MultiNoiseBiomeSource$Preset	net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	hand
+net/minecraft/world/level/biome/MultiNoiseBiomeSource$PresetInstance	org/kylepitcock/legacyconnector/v1_19_2/migrate/PresetInstance1192	hand
 net/neoforged/neoforge/items/CapabilityItemHandler	legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ForgeCapabilities	hand
 net/neoforged/neoforge/fluids/capability/CapabilityFluidHandler	legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ForgeCapabilities	hand
 net/neoforged/neoforge/energy/CapabilityEnergy	legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ForgeCapabilities	hand

@@ -146,8 +146,8 @@ public final class RemovedFields1165 {
 
     /**
      * 1.16's mutable {@code ModelBakery.STATIC_DEFINITIONS} (state definitions of model locations without a block, the item frame's; mods added their
-     * own). 1.21.1 keeps an immutable map private in {@code BlockStateModelLoader} and offers no hook: what mods put here is kept and not loaded (the
-     * blockstate files of those locations are not read; counted as a loss on the 1.16.5 page).
+     * own). 1.21.1 keeps an immutable map private in {@code BlockStateModelLoader}: what mods put here is kept here and loaded after the
+     * game's own ones ({@link StaticDefinitions1165}).
      */
     public static Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block,
             net.minecraft.world.level.block.state.BlockState>> staticDefinitions() {

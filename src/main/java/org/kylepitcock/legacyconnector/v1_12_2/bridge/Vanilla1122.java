@@ -282,7 +282,7 @@ public final class Vanilla1122 {
         if (existing != null) return existing;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
         if (!"minecraft".equals(id.getNamespace())) return null;
-        Block b = new VanillaBlock(modern == net.minecraft.world.level.block.Blocks.AIR ? Material.AIR : Material.ROCK);
+        Block b = new VanillaBlock(standInMaterial(modern));
         b.setRegistryName("minecraft", id.getPath());
         VanillaBlocks1122.bind(b, modern);
         BLOCK_REVERSE.put(modern, b);
@@ -300,11 +300,40 @@ public final class Vanilla1122 {
         Block existing = STAND_IN_BLOCKS.get(modern);
         if (existing != null) return existing;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
-        Block b = new VanillaBlock(Material.ROCK);
+        Block b = new VanillaBlock(standInMaterial(modern));
         b.setRegistryName(id.getNamespace(), id.getPath());
         VanillaBlocks1122.bind(b, modern);
         STAND_IN_BLOCKS.put(modern, b);
         return b;
+    }
+
+    /**
+     * The 1.12 material of a modern block 1.12.2 never had, from its class and sound (block tags are not bound while mods load): mods test
+     * materials (leaves for leaf eaters and tree fellers, plants, wood for axes), which every stand-in answered as rock.
+     */
+    static Material standInMaterial(net.minecraft.world.level.block.Block modern) {
+        if (modern instanceof net.minecraft.world.level.block.AirBlock) return Material.AIR;
+        if (modern instanceof net.minecraft.world.level.block.LeavesBlock) return Material.LEAVES;
+        if (modern instanceof net.minecraft.world.level.block.LiquidBlock liquid)
+            return liquid.fluid.is(net.minecraft.tags.FluidTags.LAVA) ? Material.LAVA : Material.WATER;
+        if (modern instanceof net.minecraft.world.level.block.VineBlock) return Material.VINE;
+        if (modern instanceof net.minecraft.world.level.block.CarpetBlock || modern instanceof net.minecraft.world.level.block.WoolCarpetBlock) return Material.CARPET;
+        if (modern instanceof net.minecraft.world.level.block.CactusBlock) return Material.CACTUS;
+        if (modern instanceof net.minecraft.world.level.block.BushBlock || modern instanceof net.minecraft.world.level.block.SugarCaneBlock
+                || modern instanceof net.minecraft.world.level.block.BambooStalkBlock) return Material.PLANTS;
+        var state = modern.defaultBlockState();
+        var sound = state.getSoundType();
+        if (sound == net.minecraft.world.level.block.SoundType.GLASS) return Material.GLASS;
+        if (sound == net.minecraft.world.level.block.SoundType.WOOL) return Material.CLOTH;
+        if (sound == net.minecraft.world.level.block.SoundType.SAND) return Material.SAND;
+        if (sound == net.minecraft.world.level.block.SoundType.GRAVEL) return Material.GROUND;
+        if (sound == net.minecraft.world.level.block.SoundType.SNOW) return Material.CRAFTED_SNOW;
+        if (sound == net.minecraft.world.level.block.SoundType.GRASS) return Material.GRASS;
+        if (sound == net.minecraft.world.level.block.SoundType.METAL || sound == net.minecraft.world.level.block.SoundType.COPPER
+                || sound == net.minecraft.world.level.block.SoundType.CHAIN) return Material.IRON;
+        if (state.ignitedByLava() || sound == net.minecraft.world.level.block.SoundType.WOOD || sound == net.minecraft.world.level.block.SoundType.CHERRY_WOOD
+                || sound == net.minecraft.world.level.block.SoundType.BAMBOO_WOOD || sound == net.minecraft.world.level.block.SoundType.NETHER_WOOD) return Material.WOOD;
+        return Material.ROCK;
     }
 
     /** A vanilla sound: the field name (BLOCK_STONE_BREAK) is the sound id with dots (block.stone.break), or underscores inside a word. */

@@ -16,6 +16,7 @@
     "ThermalDuctSubtypeMixin",
     "DragonApiBiomeIdMixin",
     "KubeJSBlockBuilderLegacyAliasesMixin",
+    "KubeJSLegacyScriptTagsMixin",
     "KubeJSBlockEntityLegacyInventoryMixin",
     "KubeJSItemBuilderLegacyGlowMixin",
     "KubeJSItemModificationLegacyBuilderMixin",
@@ -33,7 +34,8 @@
     "PalladiumCoreRendererRegistryProbeMixin",
     "SodiumMeshingHeldFluidMixin",
     "SodiumSliceHeldFluidMixin",
-    "SodiumExpFogMixin"
+    "SodiumExpFogMixin",
+    "IrisExpFogMixin"
   ],
   "injectors": {
     "defaultRequire": 0

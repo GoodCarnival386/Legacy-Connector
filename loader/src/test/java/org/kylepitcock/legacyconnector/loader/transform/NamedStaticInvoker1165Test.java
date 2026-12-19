@@ -51,4 +51,18 @@ class NamedStaticInvoker1165Test {
         assertEquals("org/kylepitcock/legacyconnector/v1_16_5/world/StructureFeatures1165", call(m).owner);
         assertEquals("register", call(m).name);
     }
+
+    /** Loss row 112: a constructor invoker of 1.16's private {@code MultiNoiseBiomeSource(seed, points, four noises)} builds the layer's 1.16 source. */
+    @Test
+    void multiNoiseConstructorInvokerBuildsThe116Source() {
+        String np = "Lnet/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters;";
+        String src = "Lnet/minecraft/world/level/biome/MultiNoiseBiomeSource;";
+        MethodNode m = invoker("create", "(JLjava/util/List;" + np + np + np + np + ")" + src);
+        m.invisibleAnnotations.get(0).values = new ArrayList<>(List.of("value", "<init>"));
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/world/level/biome/MultiNoiseBiomeSource", "m/MultiNoiseBiomeSourceAccessor",
+                new Mixin1201.Stats(), Mc1201Tables.forSource("1.16.5")));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/world/MultiNoiseBiomeSource1165", call(m).owner);
+        assertEquals("create", call(m).name);
+        assertEquals("(JLjava/util/List;" + np + np + np + np + ")" + src, call(m).desc);
+    }
 }

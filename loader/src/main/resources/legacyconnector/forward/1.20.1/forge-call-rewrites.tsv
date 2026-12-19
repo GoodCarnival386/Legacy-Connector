@@ -28,6 +28,19 @@ net/neoforged/neoforge/resource/ResourcePackLoader.createPackForMod(Lnet/neoforg
 # mod loading
 net/neoforged/fml/ModLoadingContext.registerConfig(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;)V	registerConfig
 net/neoforged/fml/ModLoadingContext.registerConfig(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Ljava/lang/String;)V	registerConfig
+# Forge 47 registerDisplayTest: registerExtensionPoint(DisplayTest.class, ...) on the mod's container
+net/neoforged/fml/ModLoadingContext.registerDisplayTest(Ljava/util/function/Supplier;)V	registerDisplayTest
+net/neoforged/fml/ModLoadingContext.registerDisplayTest(Llegacyconnector/v1_20_1/net/minecraftforge/fml/IExtensionPoint$DisplayTest;)V	registerDisplayTest
+net/neoforged/fml/ModLoadingContext.registerDisplayTest(Ljava/lang/String;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/ModLoadingContext.registerDisplayTest(Ljava/util/function/Supplier;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/ModContainer.registerDisplayTest(Ljava/util/function/Supplier;)V	registerDisplayTest
+net/neoforged/fml/ModContainer.registerDisplayTest(Llegacyconnector/v1_20_1/net/minecraftforge/fml/IExtensionPoint$DisplayTest;)V	registerDisplayTest
+net/neoforged/fml/ModContainer.registerDisplayTest(Ljava/lang/String;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/ModContainer.registerDisplayTest(Ljava/util/function/Supplier;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/javafmlmod/FMLModContainer.registerDisplayTest(Ljava/util/function/Supplier;)V	registerDisplayTest
+net/neoforged/fml/javafmlmod/FMLModContainer.registerDisplayTest(Llegacyconnector/v1_20_1/net/minecraftforge/fml/IExtensionPoint$DisplayTest;)V	registerDisplayTest
+net/neoforged/fml/javafmlmod/FMLModContainer.registerDisplayTest(Ljava/lang/String;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/javafmlmod/FMLModContainer.registerDisplayTest(Ljava/util/function/Supplier;Ljava/util/function/BiPredicate;)V	registerDisplayTest
 # entities
 net/minecraft/world/entity/EntityType$Builder.setCustomClientFactory(Ljava/util/function/BiFunction;)Lnet/minecraft/world/entity/EntityType$Builder;	builderCustomClientFactory
 # items: Item.initCapabilities(stack, nbt) (a super call has nothing to call: the helper answers "no capabilities")

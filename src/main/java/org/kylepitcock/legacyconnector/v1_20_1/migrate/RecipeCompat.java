@@ -1014,4 +1014,12 @@ public final class RecipeCompat {
         for (net.minecraft.world.item.crafting.Ingredient in : list) out.add(in == null ? net.minecraft.world.item.crafting.Ingredient.EMPTY : in);
         return out;
     }
+
+    /**
+     * The key 1.20.1 code reads a data JSON's load conditions under ({@code ConditionsKey1201}): Forge's {@code conditions} moved to
+     * {@code neoforge:conditions} when the data was converted; any other object keeps its own {@code conditions}.
+     */
+    public static String conditionsKey(com.google.gson.JsonObject json, String key) {
+        return json != null && !json.has(key) && json.has("neoforge:conditions") ? "neoforge:conditions" : key;
+    }
 }

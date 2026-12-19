@@ -133,19 +133,6 @@ public final class ServerLevels1165 {
 
     // ---- players -------------------------------------------------------------------------------------------------------------------------------------
 
-    /**
-     * {@code new ServerPlayerGameMode(level)}: 1.17 builds the game mode inside the player, from the player. 1.16 mods built one only to hand it to the
-     * player's constructor (fake players), which builds its own now; null stands in for it there. A mod that kept it for something else gets null.
-     */
-    public static ServerPlayerGameMode newGameMode(ServerLevel level) {
-        return null;
-    }
-
-    /** The game mode argument of 1.16's player constructor becomes the client information 1.20.2 takes (the defaults a fake player has). */
-    public static ClientInformation clientInformation(ServerPlayerGameMode gameMode) {
-        return ClientInformation.createDefault();
-    }
-
     /** {@code handleBlockBreakAction(pos, action, face, maxBuildHeight)}: 1.19 added the client's action sequence number, 0 for a server-side call. */
     public static void handleBlockBreakAction(ServerPlayerGameMode gameMode, BlockPos pos, ServerboundPlayerActionPacket.Action action, Direction face, int maxBuildHeight) {
         gameMode.handleBlockBreakAction(pos, action, face, maxBuildHeight, 0);

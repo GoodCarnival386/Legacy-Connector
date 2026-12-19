@@ -93,16 +93,17 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
 - `./gradlew compileJava` is the compile check. It is incremental (a change recompiles the changed sources and what depends on them):
   javac's output (`build/classes/java/main`) stays as compiled, and `widenShimClasses` copies it to `build/classes/java/widened` and makes
   the shim public and non-final there (`ShimAccessWidener`); that copy is the main source set's classes (runs, jars, the shim index).
-  The widening is incremental too (`build/widen-state.txt`): when the set of class files and the widener's own classes are unchanged,
-  only the changed class files are copied and widened (seconds instead of several minutes); a class added or removed, a changed
-  widener or a missing state widens everything again. "The widener's own classes" are the ones `ShimAccessWidener` reaches (class
-  references followed through the loader jar and its libraries) plus the MCP tables it reads, hashed by content, so other loader
-  changes (forward tables, passes) keep the incremental path.
-- The runtime and loader tests run in two JVMs each (`maxParallelForks`, capped by `--max-workers`; `-PtestForks=N` changes it): a
-  test class always stays in one JVM, so a test must not share a fixed file with another class.
+  The widening is incremental too (`build/widen-state.txt`): while the widener's own classes are unchanged, only the changed (by content: javac rewrites unchanged classes too) and added
+  class files are copied (removed ones deleted), and `ShimAccessWidener --incremental` widens them plus every class they can affect: its
+  subclasses (event constructors read the superclass chain) and the shim classes with a legacy field of their type. A changed widener or a
+  missing state widens everything again. "The widener's own classes" are the ones `ShimAccessWidener` reaches (class references followed
+  through the loader jar and its libraries) plus the MCP tables it reads, hashed by content, so other loader changes (forward tables,
+  passes) keep the incremental path.
   `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.
+- The runtime and loader tests run in two JVMs each (`maxParallelForks`, capped by `--max-workers`; `-PtestForks=N` changes it): a
+  test class always stays in one JVM, so a test must not share a fixed file with another class.
 - `./gradlew checkShimMembers` (part of `check`) compares the public/protected members of the shim with `tools/dev/shim-members.txt.gz`:
   members may be added, never silently removed or changed (name, descriptor, static or instance), because a mod that linked against one turns
   into an unresolved reference (`gap_shim` in the probe). Accept an intended removal or record additions with

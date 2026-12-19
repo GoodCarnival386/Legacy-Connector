@@ -13,6 +13,19 @@ public class RenderingRegistry {
     /** Forge's private field of this name, read reflectively (JABBA). */
     private final Map<Integer, ISimpleBlockRenderingHandler> blockRenderers = BLOCK_HANDLERS;
     private static int nextRenderId = 42;
+    /** FML's private list of the entity renderers mods registered, in order (mods read it by reflection to find every mod renderer: Morph). */
+    private final java.util.List<EntityRendererInfo> entityRenderers = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** FML's private record of one {@link #registerEntityRenderingHandler} call; its field names are FML's. */
+    private static final class EntityRendererInfo {
+        private final Class<?> target;
+        private final Render renderer;
+
+        private EntityRendererInfo(Class<?> target, Render renderer) {
+            this.target = target;
+            this.renderer = renderer;
+        }
+    }
 
     public static RenderingRegistry instance() {
         return INSTANCE;
@@ -22,6 +35,7 @@ public class RenderingRegistry {
         if (entityClass == null || renderer == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return; // a dedicated server has no renderers (mods register them unguarded)
         renderer.setRenderManager(RenderManager.instance);
         RenderManager.instance.entityRenderMap.put(entityClass, renderer);
+        INSTANCE.entityRenderers.add(new EntityRendererInfo(entityClass, renderer));
     }
 
     public static synchronized int getNextAvailableRenderId() {

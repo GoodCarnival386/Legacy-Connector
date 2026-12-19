@@ -74,4 +74,17 @@ class ExpFogSourceTest {
         assertTrue(out.contains("float lcZ = (lcExp2 ? 2.0 : 3.9) / fogEnd * fragDistance;"), out);
         assertTrue(out.contains("return vec4(mix(fragColor.rgb, fogColor.rgb, (1.0 - lcFog) * fogColor.a), fragColor.a);"), out);
     }
+
+    /** What a shader pack gets as OptiFine's fogDensity under Iris: the GL_EXP2 density back from the shader fog, nothing for other fog. */
+    @Test
+    void exp2DensityOnlyFromAMarkedExp2Range() {
+        float[] exp2 = ExpFogSource.range(true, 0.05F);
+        assertEquals(0.05F, ExpFogSource.exp2Density(exp2[0], exp2[1]), 1.0E-6F);
+        float[] exp = ExpFogSource.range(false, 0.05F);
+        assertTrue(Float.isNaN(ExpFogSource.exp2Density(exp[0], exp[1])), "GL_EXP has no Iris equation");
+        float[] none = ExpFogSource.range(true, 0.0F);
+        assertTrue(Float.isNaN(ExpFogSource.exp2Density(none[0], none[1])));
+        assertTrue(Float.isNaN(ExpFogSource.exp2Density(0.0F, 192.0F)), "vanilla linear fog");
+        assertTrue(Float.isNaN(ExpFogSource.exp2Density(Float.MAX_VALUE, Float.MAX_VALUE)), "the game's no fog");
+    }
 }

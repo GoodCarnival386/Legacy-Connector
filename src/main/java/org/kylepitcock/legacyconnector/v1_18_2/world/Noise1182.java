@@ -132,6 +132,16 @@ public final class Noise1182 {
                 disableMobGeneration, aquifers, oreVeins, legacyRandomSource);
     }
 
+    /**
+     * 1.18.2's {@code NoiseGeneratorSettings.bootstrap()}: the first built-in noise settings, the overworld's (mods copied its parts into their
+     * dimension's settings). 1.21.1's settings are data: the running server's overworld settings, or vanilla's built-in ones before a world exists.
+     */
+    public static Holder<NoiseGeneratorSettings> bootstrap() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        return net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+    }
+
     // ------------------------------------------------------------------ NoiseRouterData (1.18.2 forms; also reached by reflection, NoiseRouters1192)
 
     /** {@code NoiseRouterData.overworld(settings, largeBiomes)}: 1.18.2's overworld router with noise caves. */

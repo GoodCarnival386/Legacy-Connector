@@ -1500,6 +1500,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             scheduleBlockUpdate(pos, blockIn, delay, 0);
             return;
         }
+        if (acc() instanceof ServerLevel sl && org.kylepitcock.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
         acc().scheduleTick(modern(pos), modernBlock(blockIn), delay);
     }
 
@@ -1512,6 +1513,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             }
             return;
         }
+        if (acc() instanceof ServerLevel sl && org.kylepitcock.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
         acc().scheduleTick(modern(pos), modernBlock(blockIn), delay, net.minecraft.world.ticks.TickPriority.byValue(Math.max(-3, Math.min(3, priority))));
     }
 
@@ -1520,7 +1522,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isUpdateScheduled(BlockPos pos, Block blockType) {
-        return acc() != null && acc().getBlockTicks().hasScheduledTick(modern(pos), modernBlock(blockType));
+        return acc() != null && (acc().getBlockTicks().hasScheduledTick(modern(pos), modernBlock(blockType))
+                || acc() instanceof ServerLevel sl && org.kylepitcock.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.pending(sl, modern(pos), modernBlock(blockType)));
     }
 
     public boolean isBlockTickPending(BlockPos pos, Block blockType) {
@@ -1532,7 +1535,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (!(acc() instanceof ServerLevel sl)) return;
         var p = modern(pos);
         BlockState s = StatesBridge1122.toModern(state);
-        s.tick(sl, p, sl.getRandom());
+        // 1.12's updateTick of a crop or sapling is the modern random tick (ScheduledTicks1122)
+        if (org.kylepitcock.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.runsAsRandomTick(s)) s.randomTick(sl, p, sl.getRandom());
+        else s.tick(sl, p, sl.getRandom());
     }
 
     public void addBlockEvent(BlockPos pos, Block blockIn, int eventID, int eventParam) {
