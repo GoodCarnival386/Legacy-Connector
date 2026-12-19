@@ -73,8 +73,22 @@ public final class DynamicBucketModel1182 implements IModelGeometry1182<DynamicB
             ItemOverrides overrides, ResourceLocation modelLocation) {
         IGeometryBakingContext context = owner instanceof Geometry1182.Configuration c ? c.context() : new Context(owner);
         BakedModel baked = ClientMisc1192.newDynamicFluidContainerModel(fluid, flipGas, coverIsMask, applyFluidLuminosity)
-                .bake(context, Bakery1192.baker(bakery), spriteGetter, modelTransform, overrides);
+                .bake(context, baker(bakery), spriteGetter, modelTransform, overrides);
         return tint ? new Tinted(baked, fluid) : baked;
+    }
+
+    /**
+     * The baker of the bake in progress, else one over the game's model bakery: a mod's bucket model bakes this geometry again for each fluid it shows,
+     * while an item is drawn (Forge 36-40 let a geometry bake at any time), and the atlases are stitched by then.
+     */
+    private static net.minecraft.client.resources.model.ModelBaker baker(ModelBakery bakery) {
+        net.minecraft.client.resources.model.ModelBaker current = Bakery1192.current();
+        if (current != null) return current;
+        if (bakery == null) {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            bakery = mc == null || mc.getModelManager() == null ? null : mc.getModelManager().getModelBakery();
+        }
+        return Bakery1192.baker(bakery);
     }
 
     @Override

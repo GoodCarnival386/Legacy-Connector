@@ -83,4 +83,12 @@ class Accessors1182ChainTest {
         assertNotNull(key, "a rename row for SurfaceSystem.randomFactory");
         assertEquals("noiseRandom", T.members.get(key));
     }
+
+    @Test
+    void theBlockPredicateResultOfARegistryIsTheResultItself() {
+        var call = Mc1201Tables.forSource("1.18.2").calls.get(
+                "net/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result.create(Lnet/minecraft/core/Registry;)Ljava/util/function/Predicate;");
+        assertNotNull(call);
+        assertTrue(call.toString().contains("BlockPredicates1171"), call.toString());
+    }
 }
