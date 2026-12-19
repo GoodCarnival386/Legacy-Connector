@@ -10,8 +10,31 @@ import sun.misc.Unsafe;
 
 /** Verifies {@link ItemRenderer#mcc$isItemToRenderOverridden()} detects reflective overrides of {@code itemToRender}. */
 class ItemRendererOverrideTest {
+    /**
+     * ItemRenderer builds a RenderBlocks, which reads the client when the distribution is the client. Other tests of the same JVM set the
+     * distribution and FML's paths or leave them unset, so the result depended on the test order: this test runs as a dedicated server
+     * (RenderBlocks then needs no client) and restores the distribution afterwards.
+     */
+    private static void setDist(net.neoforged.api.distmarker.Dist d) throws Exception {
+        var uf = Unsafe.class.getDeclaredField("theUnsafe");
+        uf.setAccessible(true);
+        Unsafe u = (Unsafe) uf.get(null);
+        var field = net.neoforged.fml.loading.FMLEnvironment.class.getDeclaredField("dist");
+        u.putObjectVolatile(u.staticFieldBase(field), u.staticFieldOffset(field), d);
+    }
+
     @Test
     void detectsReflectiveItemToRenderOverride() throws Exception {
+        var before = net.neoforged.fml.loading.FMLEnvironment.dist;
+        setDist(net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
+        try {
+            check();
+        } finally {
+            setDist(before);
+        }
+    }
+
+    private static void check() throws Exception {
         ItemRenderer ir = new ItemRenderer();
         assertFalse(ir.mcc$isItemToRenderOverridden());
 
