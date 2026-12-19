@@ -78,4 +78,26 @@ public final class MixinTargetClientCompat {
     public static com.mojang.blaze3d.vertex.PoseStack graphicsPose(Object graphics) {
         return org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.pose((net.minecraft.client.gui.GuiGraphics) graphics);
     }
+
+    /**
+     * {@code this=} helper of the C row that moved 1.16 {@code ClientWorld.onEntityRemoved} to {@code ClientLevel$EntityCallbacks.onTrackingEnd}: a handler
+     * that took the mixin for the level gets the client level (the callbacks only run for the level the client plays in).
+     */
+    public static net.minecraft.client.multiplayer.ClientLevel clientLevelOf(Object callbacks) {
+        return net.minecraft.client.Minecraft.getInstance().level;
+    }
+
+    /**
+     * 1.16-1.19.2 {@code BlockModel.bake} took the bakery; 1.21.1's takes a baker. The game's bakers are the bakery's own ({@code ModelBakerImpl}); for
+     * another one the bakery of the last model load.
+     */
+    public static net.minecraft.client.resources.model.ModelBakery bakeryOf(net.minecraft.client.resources.model.ModelBaker baker) {
+        if (baker instanceof org.kylepitcock.legacyconnector.mixin.ModelBakerImplAccessor a) return a.legacyconnector$getBakery();
+        return legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery.instance().bakery();
+    }
+
+    /** 1.16-1.20.1 {@code BlockModel.bake}'s model location (1.20.2 dropped it): the model's own name, null when it is none. */
+    public static net.minecraft.resources.ResourceLocation modelNameOf(net.minecraft.client.renderer.block.model.BlockModel model) {
+        return model == null || model.name == null ? null : net.minecraft.resources.ResourceLocation.tryParse(model.name);
+    }
 }

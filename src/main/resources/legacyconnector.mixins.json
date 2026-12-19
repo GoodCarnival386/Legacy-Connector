@@ -414,6 +414,8 @@
     "AbstractVillagerClientOffers1201Mixin"
   ],
   "client": [
+    "ModelBakerImplAccessor",
+    "BoatRendererLegacyModelMixin",
     "LegacyItemStackRendererMixin",
     "ItemRendererLegacyGetterMixin",
     "PlayerTabOverlayVisibilityMixin",
