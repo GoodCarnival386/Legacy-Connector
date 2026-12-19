@@ -176,4 +176,14 @@ class NetData1165Test {
         assertEquals(net.minecraft.core.particles.ParticleTypes.FLAME, particles.getParticle());
     }
 
+    @Test
+    void itemArgumentAndChunkStorageDefaults(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var input = new net.minecraft.commands.arguments.item.ItemArgument(Defaults1165.itemContext()).parse(new com.mojang.brigadier.StringReader("minecraft:stone"));
+        assertEquals(net.minecraft.world.item.Items.STONE, input.getItem());
+        java.io.File folder = dir.toFile();
+        try (var storage = new net.minecraft.world.level.chunk.storage.ChunkStorage(Defaults1165.regionInfo(folder), Defaults1165.path(folder),
+                net.minecraft.util.datafix.DataFixers.getDataFixer(), false)) {
+            assertNull(storage.read(new net.minecraft.world.level.ChunkPos(0, 0)).join().orElse(null));
+        }
+    }
 }
