@@ -106,4 +106,13 @@ class Screens1165RowsTest {
         assertEquals(Opcodes.INVOKESTATIC, calls(connect).get(0).getOpcode());
         assertEquals(List.of(SCREENS + ".createWorldScreen"), names(create), "1.16's create, createFresh after the 1.18 rename");
     }
+
+    @Test
+    void screenCallsReachHelpers() {
+        ClassNode node = modClass("mod/ModScreen", "net/minecraft/client/gui/screens/Screen");
+        MethodNode send = call(Opcodes.INVOKEVIRTUAL, "net/minecraft/client/gui/screens/Screen", "sendMessage", "(Ljava/lang/String;Z)V", "mod/ModScreen");
+        node.methods.add(send);
+        migrate(node);
+        assertEquals(List.of(CLIENT + "ScreenCalls1165.sendMessage"), names(send));
+    }
 }
