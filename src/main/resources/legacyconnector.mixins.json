@@ -156,6 +156,7 @@
     "StatTypeCanonicalCustomMixin",
     "CommonModLoaderSubscribers1201Mixin",
     "ReloadableServerRegistriesLegacyLoot1201Mixin",
+    "ReloadableServerRegistriesLegacyTables1192Mixin",
     "BlockEntityTypeExtraBlocksMixin",
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",
