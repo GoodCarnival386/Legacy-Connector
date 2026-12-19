@@ -1,4 +1,6 @@
-package org.kylepitcock.legacyconnector.v1_16_5.world;
+package org.kylepitcock.legacyconnector.core.worldgen;
+
+import org.kylepitcock.legacyconnector.v1_16_5.world.DimensionTypes1165;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,10 +34,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Loss row 67: the dimension types and dimensions 1.16 mods' handlers register while the layer asks them (AE2's spatial storage) are written as
+ * Loss row 67 (shared by every version's source): the dimension types and dimensions mods register while the layer asks them (1.16 AE2's spatial storage) are written as
  * {@code dimension_type} and {@code dimension} files, the generator through 1.21.1's generator codec (ids for the holders it names).
  */
-class ModDimensions1165Test {
+class CodeDimensionsTest {
     @BeforeAll
     static void bootstrap() {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
@@ -59,7 +61,7 @@ class ModDimensions1165Test {
         stems.register(ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.fromNamespaceAndPath("m", "spatial")),
                 new LevelStem(Holder.direct(spatial), new NoiseBasedChunkGenerator(new FixedBiomeSource(plains), settings)), RegistrationInfo.BUILT_IN);
         Map<String, Supplier<byte[]>> out = new LinkedHashMap<>();
-        assertEquals(2, ModDimensions1165.write(out, types, stems, ops));
+        assertEquals(2, CodeDimensions.write(out, types, stems, ops));
         JsonObject type = json(out, "data/m/dimension_type/spatial.json");
         assertEquals(12000, type.get("fixed_time").getAsInt());
         assertEquals("m:sky", type.get("effects").getAsString());
@@ -75,7 +77,7 @@ class ModDimensions1165Test {
     @Test
     void nothingRecordedWritesNothing() {
         Map<String, Supplier<byte[]>> out = new LinkedHashMap<>();
-        assertEquals(0, ModDimensions1165.write(out, new MappedRegistry<>(Registries.DIMENSION_TYPE, Lifecycle.stable()), null,
+        assertEquals(0, CodeDimensions.write(out, new MappedRegistry<>(Registries.DIMENSION_TYPE, Lifecycle.stable()), null,
                 RegistryOps.create(JsonOps.INSTANCE, VanillaRegistries.createLookup())));
         assertTrue(out.isEmpty());
     }

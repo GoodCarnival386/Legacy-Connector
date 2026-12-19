@@ -61,10 +61,16 @@ class DimensionMixins1165Test {
     @Test
     void bothInjectorsMoveOntoTheLayersStandInsAndTheInvokerBuildsTheType() {
         ClassNode node = ae2Shape();
+        // the handler calls the invoker (AE2 builds its type there)
+        MethodInsnNode own = new MethodInsnNode(Opcodes.INVOKESTATIC, node.name, "create", node.methods.get(0).desc);
+        node.methods.get(1).instructions.insert(own);
         Mixin1201.standInBeforeMove(node, DIMENSION_TYPE, new Mixin1201.Stats(), Mc1201Tables.forSource("1.16.5"));
         MethodNode create = node.methods.get(0);
         assertTrue(create.visibleAnnotations.isEmpty(), "the invoker is plain code");
         assertTrue((create.access & Opcodes.ACC_PRIVATE) != 0, "and private, called only by the handlers");
+        // a name of its own: the stand-in has a create of the same descriptor, which Mixin takes for an overwrite (server run: "cannot reduce visibility")
+        assertEquals("lc$standIn$create", create.name);
+        assertEquals("lc$standIn$create", own.name, "the handler's call of the invoker follows");
         MethodInsnNode call = null;
         for (var in : create.instructions) if (in instanceof MethodInsnNode c) call = c;
         assertEquals(STAND_IN, call.owner);

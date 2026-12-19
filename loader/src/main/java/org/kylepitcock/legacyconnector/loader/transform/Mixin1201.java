@@ -2487,11 +2487,26 @@ final class Mixin1201 {
      * Before a class with C rows moves ({@link #retargetMovedMethod}): its static {@code @Invoker}s and {@code @Accessor}s of the old target's removed members
      * call the call table's helpers ({@link #standInRemovedStaticMember}: the rows are keyed by the old target, which the class no longer names afterwards)
      * and become private, plain methods its handlers call (1.16 AE2's {@code DimensionTypeMixin} builds its dimension type through a constructor invoker).
+     * They get a name of their own (calls inside the class follow): the new target may have a method of the same name and descriptor (the stand-in's own
+     * {@code create}), which Mixin takes for an overwrite of it (server run: "cannot reduce visibility of PUBLIC target method"; {@code @Unique} did not
+     * prevent it).
      */
     static void standInBeforeMove(ClassNode node, String target, Stats st, Mc1201Tables t) {
+        java.util.Map<String, String> renamed = new java.util.HashMap<>();
         for (MethodNode m : node.methods) {
             if (standInRemovedStaticMember(m, target, node.name, st, t)) {
                 m.access = (m.access & ~(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_PROTECTED)) | org.objectweb.asm.Opcodes.ACC_PRIVATE;
+                String old = m.name + m.desc;
+                m.name = "lc$standIn$" + m.name;
+                renamed.put(old, m.name);
+            }
+        }
+        if (renamed.isEmpty()) return;
+        for (MethodNode m : node.methods) {
+            for (var in : m.instructions) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals(node.name) && renamed.containsKey(c.name + c.desc)) {
+                    c.name = renamed.get(c.name + c.desc);
+                }
             }
         }
     }
