@@ -300,6 +300,23 @@ public final class ChunkStatuses1165 {
         }).thenCompose(f -> f);
     }
 
+    /**
+     * A replaced status that answered "unloaded" (Create's loading worker for a chunk {@code /create util chunk unload} marked): vanilla's step,
+     * which completes the holder's own future for the status ({@code completeFuture}), never ran, so whoever waits on that future
+     * ({@code ServerChunkCache.getChunk}, the full-chunk future) would wait forever. 1.16's answer reached them as a loading failure ("Chunk not
+     * there when requested"); 1.21.1 answers a status it disallows the same way, by completing the pending futures from that status up with
+     * {@code UNLOADED_CHUNK} and clearing them ({@code GenerationChunkHolder.failAndClearPendingFuture}), so a later request schedules the status
+     * again. Lock-free like vanilla's: a future another thread completed with a chunk is left alone, and a slot another thread already replaced
+     * is not cleared.
+     */
+    public static <C> void failPending(java.util.concurrent.atomic.AtomicReferenceArray<CompletableFuture<net.minecraft.server.level.ChunkResult<C>>> futures,
+            int from, net.minecraft.server.level.ChunkResult<C> unloaded) {
+        for (int k = Math.max(0, from); k < futures.length(); k++) {
+            CompletableFuture<net.minecraft.server.level.ChunkResult<C>> pending = futures.get(k);
+            if (pending != null && pending.complete(unloaded)) futures.compareAndSet(k, pending, null);
+        }
+    }
+
     private static <C> CompletableFuture<net.minecraft.server.level.ChunkResult<C>> runVanilla(
             java.util.function.Supplier<CompletableFuture<net.minecraft.server.level.ChunkResult<C>>> vanilla) {
         boolean was = IN_VANILLA.get();
