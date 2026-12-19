@@ -342,6 +342,45 @@ public final class ClientCalls1165 {
         return net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
     }
 
+    /** {@code ArmorStandArmorModel(inflate, texWidth, texHeight)} (a subclass's super call): vanilla's armour-stand armour mesh on that texture size. */
+    public static ModelPart armorStandArmorRoot(float inflate, int texWidth, int texHeight) {
+        MeshDefinition mesh = net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
+        return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+    }
+
+    /** {@code new ArmorStandModel()} and {@code new ArmorStandModel(inflate)}: vanilla's armour-stand mesh with the inflation on every box (1.16 inflated all). */
+    public static ModelPart armorStandRoot(float inflate) {
+        MeshDefinition mesh = net.minecraft.client.model.ArmorStandModel.createBodyLayer().mesh;
+        inflate(mesh.getRoot(), inflate);
+        return LayerDefinition.create(mesh, 64, 64).bakeRoot();
+    }
+
+    /** {@code new ArmorStandModel()} (1.16's {@code this(0.0F)}). */
+    public static ModelPart armorStandRoot() {
+        return armorStandRoot(0.0F);
+    }
+
+    /** {@code new ChickenModel()}. */
+    public static ModelPart chickenRoot() {
+        return net.minecraft.client.model.ChickenModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new DrownedModel(inflate, armor)}: 1.16's {@code this(inflate, 0, 64, armor ? 32 : 64)}. */
+    public static ModelPart drownedRoot(float inflate, boolean armor) {
+        return drownedRoot(inflate, 0.0F, 64, armor ? 32 : 64);
+    }
+
+    /**
+     * {@code DrownedModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call): vanilla's drowned mesh with the inflation on that texture
+     * size, every part of the root moved down by {@code yOffset} (1.16 put it on the biped's parts and on the drowned's own left arm and leg).
+     */
+    public static ModelPart drownedRoot(float inflate, float yOffset, int texWidth, int texHeight) {
+        MeshDefinition mesh = net.minecraft.client.model.DrownedModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
+        ModelPart root = LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        if (yOffset != 0.0F) for (ModelPart part : root.children.values()) moveDown(part, yOffset);
+        return root;
+    }
+
     /** {@code new CatModel(inflate)}: the ocelot mesh with the inflation (64 x 32; 0.01 is the collar). */
     public static ModelPart catRoot(float inflate) {
         return LayerDefinition.create(net.minecraft.client.model.OcelotModel.createBodyMesh(new CubeDeformation(inflate)), 64, 32).bakeRoot();

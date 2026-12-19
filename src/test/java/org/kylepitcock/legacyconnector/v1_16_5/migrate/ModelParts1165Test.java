@@ -141,4 +141,25 @@ class ModelParts1165Test {
         moved.getChild("head").resetPose();
         assertEquals(2.0F, moved.getChild("head").y, "the moved pivot is the pose the part resets to");
     }
+
+    @Test
+    void chickenArmorStandAndDrownedConstructorsGetVanillasRoots() {
+        assertTrue(ClientCalls1165.chickenRoot().hasChild("beak"));
+
+        assertEquals(6.0F / 16, max(draw(ClientCalls1165.armorStandRoot().getChild("body")), 0), 1.0E-5F);
+        assertEquals(6.5F / 16, max(draw(ClientCalls1165.armorStandRoot(0.5F).getChild("body")), 0), 1.0E-5F, "1.16 inflated every box");
+        assertTrue(ClientCalls1165.armorStandRoot().hasChild("base_plate"));
+        assertEquals(16.0F / 64, max(draw(ClientCalls1165.armorStandArmorRoot(0.0F, 64, 64).getChild("head")), 4), 1.0E-6F, "the subclass's texture size");
+
+        ModelPart armor = ClientCalls1165.drownedRoot(0.5F, true);
+        assertEquals(16.0F / 32, max(draw(armor.getChild("head")), 4), 1.0E-6F, "armor drowned use a 64 x 32 texture");
+        assertEquals(4.5F / 16, max(draw(armor.getChild("head")), 0), 1.0E-5F);
+        assertEquals(16.0F / 64, max(draw(ClientCalls1165.drownedRoot(0.0F, false).getChild("head")), 4), 1.0E-6F);
+
+        ModelPart moved = ClientCalls1165.drownedRoot(0.0F, 2.0F, 64, 64);
+        assertEquals(4.0F, moved.getChild("left_arm").y, "1.16 placed the drowned arm at 2 + yOffset");
+        assertEquals(14.0F, moved.getChild("left_leg").y);
+        assertEquals(2.0F, moved.getChild("head").y);
+        assertEquals(48.0F / 64, min(draw(moved.getChild("left_arm")), 4), 1.0E-6F, "the drowned's own arm texture");
+    }
 }

@@ -183,4 +183,31 @@ class VertexLighter1165Test {
             assertEquals(0.8F, v.get(COLOR)[0], 1.0E-6F, "north face: LightUtil.diffuseLight");
         }
     }
+
+    @Test
+    void blockInfoKeepsForge36sSmoothLightMatrix() {
+        Level level = new Level();
+        level.blocks.put(AT, Blocks.STONE.defaultBlockState());
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) level.light.put(AT.offset(x, 1, z), new int[] {15, 0});
+        }
+        BlockPos stoneAboveEast = AT.offset(1, 1, 0);
+        level.blocks.put(stoneAboveEast, Blocks.STONE.defaultBlockState());
+        level.light.remove(stoneAboveEast);
+
+        BlockInfo1165 info = new BlockInfo1165(null);
+        info.setWorld(level);
+        info.setBlockPos(AT);
+        info.setState(level.getBlockState(AT));
+        info.updateLightMatrix();
+
+        assertTrue(info.getTranslucent()[1][2][1], "air above lets light through");
+        assertTrue(!info.getTranslucent()[2][2][1] && !info.getTranslucent()[1][1][1], "stone does not");
+        assertEquals(0.2F, info.getAo()[1][1][1], 1.0E-6F, "a full solid block's shade brightness");
+        assertEquals(1.0F, info.getAo()[1][2][1], 1.0E-6F);
+        // top corners seen along y: four lit levels of 15 over 60; next to the dark stone the edge takes the light above less one (Forge 36's combine)
+        assertEquals(1.0F, info.getSkyLight()[1][0][1][0], 1.0E-6F, "west corner, all four blocks lit");
+        assertEquals(59.0F / 60, info.getSkyLight()[1][1][1][0], 1.0E-6F, "east corner next to the stone");
+        assertEquals(0.0F, info.getBlockLight()[1][1][1][0], 1.0E-6F, "no block light anywhere");
+    }
 }
