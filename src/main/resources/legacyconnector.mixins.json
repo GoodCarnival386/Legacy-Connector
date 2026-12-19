@@ -513,6 +513,7 @@
     "LegacySpriteTicker1165Mixin",
     "ClientGuiCloudsHookMixin",
     "ClientGuiCreativeHookMixin",
+    "CreativeTabRelistMixin",
     "ClientGuiCursorStackHookMixin",
     "ClientGuiInactiveProfilerHookMixin",
     "ClientShaderPassHookMixin",

@@ -14,6 +14,7 @@ org/kylepitcock/legacyconnector/v1_18_2/client/model/ISimpleModelGeometry1182	ja
 org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometryPart1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelLoader1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoaderRegistry1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/client/model/DynamicBucketModel1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/loot/GlobalLootModifierSerializer1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyBaseComponent1182	net/minecraft/network/chat/MutableComponent
