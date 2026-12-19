@@ -4,6 +4,7 @@ import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
 import com.mojang.math.Transformation;
 import java.net.Proxy;
 import java.nio.file.Path;
+import java.util.Map;
 import net.minecraft.core.Direction;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.DataProvider;
@@ -99,5 +100,19 @@ public final class OtherMc1165 {
      */
     public static GameType notSet() {
         return null;
+    }
+
+    /**
+     * 1.16's {@code map.put(GameType.NOT_SET, value)} ({@code NotSet1165Pass}: the key is the constant itself). NOT_SET is null now, which a
+     * hash map takes as 1.16 took the constant; a map refusing null keys ({@code EnumMap}, the usual table from game mode to the mod's own mode)
+     * gets no entry, as no player's current game mode is ever NOT_SET (asking it for null answers null).
+     */
+    public static Object putNotSet(Map<Object, Object> map, Object key, Object value) {
+        if (key != null) return map.put(key, value);
+        try {
+            return map.put(null, value);
+        } catch (NullPointerException e) {
+            return null;
+        }
     }
 }
