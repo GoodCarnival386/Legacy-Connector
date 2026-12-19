@@ -73,6 +73,8 @@ net/minecraft/world/level/block/state/BlockBehaviour	use	(Lnet/minecraft/world/l
 net/minecraft/world/item/Item	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V@special	BridgeHelpers	superAppendHoverText	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V
 net/minecraft/nbt/NbtUtils	readBlockPos	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/core/BlockPos;	MiscCompat	readBlockPos	-
 net/minecraft/nbt/NbtUtils	writeBlockPos	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	writeBlockPos	-
+# a stack tag is a live view (CompoundTag subclass); 1.21.1 compares tag classes first, so a mod comparing a stack tag with a plain one never matched
+net/minecraft/nbt/NbtUtils	compareNbt	(Lnet/minecraft/nbt/Tag;Lnet/minecraft/nbt/Tag;Z)Z	ItemStackNbt	compareNbt	-
 net/minecraft/world/ContainerHelper	loadAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;)V	MiscCompat	loadAllItems	-
 net/minecraft/world/ContainerHelper	saveAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	saveAllItems	-
 net/minecraft/world/ContainerHelper	saveAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;Z)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	saveAllItems	-
