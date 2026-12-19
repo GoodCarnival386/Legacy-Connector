@@ -56,6 +56,7 @@ net/minecraft/client/Option	org/kylepitcock/legacyconnector/v1_16_5/client/Optio
 net/minecraft/client/ProgressOption	org/kylepitcock/legacyconnector/v1_16_5/client/ProgressOption1165	hand
 net/minecraft/client/BooleanOption	org/kylepitcock/legacyconnector/v1_16_5/client/BooleanOption1165	hand
 net/minecraft/client/CycleOption	org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165	hand
+net/minecraft/client/AmbientOcclusionStatus	org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	hand
 net/minecraft/client/gui/chat/NarratorChatListener	org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	hand
 net/minecraft/world/entity/ai/behavior/WeightedList	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165	hand
 net/minecraft/world/entity/ai/behavior/WeightedList$WeightedEntry	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165$WeightedEntry	hand

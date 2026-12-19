@@ -136,7 +136,7 @@ public final class RecipeCompat {
         return out;
     }
 
-    public static boolean contains(net.minecraft.stats.ServerRecipeBook book, Recipe recipe) {
+    public static boolean contains(net.minecraft.stats.RecipeBook book, Recipe recipe) {
         if (book == null || recipe == null) return false;
         net.minecraft.resources.ResourceLocation id = getId(recipe);
         return id != null && book.contains(id);

@@ -685,6 +685,9 @@ net/minecraft/client/Options	$get$chatVisibility	()Lnet/minecraft/world/entity/p
 net/minecraft/client/Options	$set$chatVisibility	(Lnet/minecraft/world/entity/player/ChatVisiblity;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatVisibility	-
 net/minecraft/client/Options	$get$narratorStatus	()Lnet/minecraft/client/NarratorStatus;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	narratorStatus	-
 net/minecraft/client/Options	$set$narratorStatus	(Lnet/minecraft/client/NarratorStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setNarratorStatus	-
+# 1.16's ambient occlusion level (off/min/max) is a boolean option since 1.19 (AmbientOcclusionStatus1165)
+net/minecraft/client/Options	$get$ambientOcclusion	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	ambientOcclusion	-
+net/minecraft/client/Options	$set$ambientOcclusion	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setAmbientOcclusion	-
 # batch wide-rows: a SimpleReloadableResourceManager of a mod's own gets its packs through a reload (Resources1165)
 net/minecraft/world/level/LevelReader	getBrightness	(Lnet/minecraft/core/BlockPos;)F	=	getLightLevelDependentMagicValue	(Lnet/minecraft/core/BlockPos;)F
 net/minecraft/world/level/LevelAccessor	getBrightness	(Lnet/minecraft/core/BlockPos;)F	=	getLightLevelDependentMagicValue	(Lnet/minecraft/core/BlockPos;)F
@@ -1651,3 +1654,17 @@ net/minecraft/data/DataGenerator	getOutputFolder	()Ljava/nio/file/Path;	org/kyle
 net/minecraft/recipebook/ServerPlaceRecipe	recipeClicked	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/Recipe;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/RecipePlacement1165	recipeClicked	-
 # r10-other-mc: 1.16's super(file) of a FilePackResources subclass (1.21.1's constructor takes location, zip access and overlay prefix)
 net/minecraft/server/packs/FilePackResources	<init>	(Ljava/io/File;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165.location@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165.zipAccess@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165.noPrefix@0	(Lnet/minecraft/server/packs/PackLocationInfo;Lnet/minecraft/server/packs/FilePackResources$SharedZipFileAccess;Ljava/lang/String;)V
+# 1.16 ScreenShotHelper took the window size and read the render target's own size instead; 1.17 dropped the arguments (Screenshot1165)
+net/minecraft/client/Screenshot	grab	(Ljava/io/File;IILcom/mojang/blaze3d/pipeline/RenderTarget;Ljava/util/function/Consumer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Screenshot1165	grab	(Ljava/io/File;IILcom/mojang/blaze3d/pipeline/RenderTarget;Ljava/util/function/Consumer;)V
+net/minecraft/client/Screenshot	grab	(Ljava/io/File;Ljava/lang/String;IILcom/mojang/blaze3d/pipeline/RenderTarget;Ljava/util/function/Consumer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Screenshot1165	grab	(Ljava/io/File;Ljava/lang/String;IILcom/mojang/blaze3d/pipeline/RenderTarget;Ljava/util/function/Consumer;)V
+net/minecraft/client/Screenshot	takeScreenshot	(IILcom/mojang/blaze3d/pipeline/RenderTarget;)Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/client/Screenshot1165	takeScreenshot	(IILcom/mojang/blaze3d/pipeline/RenderTarget;)Lcom/mojang/blaze3d/platform/NativeImage;
+# 1.16 KeyboardListener.sendRepeatsToGui: 1.19.3 always sends key repeats to screens (Keyboard1165)
+net/minecraft/client/KeyboardHandler	$get$sendRepeatsToGui	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Keyboard1165	sendRepeatsToGui	-
+net/minecraft/client/KeyboardHandler	$set$sendRepeatsToGui	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Keyboard1165	setSendRepeatsToGui	-
+# 1.16 Minecraft.getClientPackSource (its vanilla pack is the game's own since 1.20.5; ClientPackSource1165)
+net/minecraft/client/Minecraft	getClientPackSource	()Lnet/minecraft/client/resources/ClientPackSource;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientPackSource1165	getClientPackSource	-
+# 1.16 Minecraft.fillReport without the game argument, getProfileProperties (the user's game profile since 1.20.2; Minecraft1165)
+net/minecraft/client/Minecraft	fillReport	(Lnet/minecraft/client/resources/language/LanguageManager;Ljava/lang/String;Lnet/minecraft/client/Options;Lnet/minecraft/CrashReport;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Minecraft1165	fillReport	(Lnet/minecraft/client/resources/language/LanguageManager;Ljava/lang/String;Lnet/minecraft/client/Options;Lnet/minecraft/CrashReport;)V
+net/minecraft/client/Minecraft	getProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	org/kylepitcock/legacyconnector/v1_16_5/client/Minecraft1165	getProfileProperties	-
+# 1.16 Minecraft.selectMainFont: the default font looked up as the uniform one while on (MainFont1165)
+net/minecraft/client/Minecraft	selectMainFont	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/MainFont1165	selectMainFont	-
