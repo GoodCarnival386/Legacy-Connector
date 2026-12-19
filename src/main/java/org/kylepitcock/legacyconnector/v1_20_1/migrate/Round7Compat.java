@@ -53,6 +53,9 @@ public final class Round7Compat {
      * failed the class initializer, and every mod built on it at construction.
      */
     public static java.lang.reflect.Field findField(Class<?> clazz, String name) {
+        // Forge's field where NeoForge's class has a different one of the same name (the item model shaper's locations): the stand-in
+        java.lang.reflect.Field forgeFirst = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.forgeFieldFirst(clazz, name);
+        if (forgeFirst != null) return forgeFirst;
         try {
             return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(clazz, name);
         } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {

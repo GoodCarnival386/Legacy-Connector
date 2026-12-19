@@ -230,6 +230,11 @@ public final class Early1201 {
      * failed on the first server tick and stopped the server.
      */
     public static java.lang.reflect.Field classGetDeclaredField(Class<?> owner, String name) throws NoSuchFieldException {
+        // Forge's field where NeoForge's class has a different one of the same name (the item model shaper's locations): the stand-in
+        if ("locations".equals(name)) {
+            java.lang.reflect.Field forgeFirst = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.forgeFieldFirst(owner, name);
+            if (forgeFirst != null) return forgeFirst;
+        }
         try {
             return owner.getDeclaredField(name);
         } catch (NoSuchFieldException e) {
