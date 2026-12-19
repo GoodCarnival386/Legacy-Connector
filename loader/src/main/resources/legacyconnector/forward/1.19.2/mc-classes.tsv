@@ -10,6 +10,7 @@ net/minecraft/data/BuiltinRegistries$RegistryBootstrap	net/minecraft/core/Regist
 net/minecraft/client/renderer/texture/TextureAtlasSprite$FrameInfo	net/minecraft/client/renderer/texture/SpriteContents$FrameInfo	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$AnimatedTexture	net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	net/minecraft/client/renderer/texture/SpriteContents$InterpolationData	hand
+net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	hand
 net/minecraft/server/level/ChunkHolder$FullChunkStatus	net/minecraft/server/level/FullChunkStatus	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Result	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument	net/minecraft/commands/arguments/ResourceOrTagKeyArgument	hand
@@ -116,3 +117,5 @@ net/minecraft/world/level/block/state/predicate/BlockMaterialPredicate	org/kylep
 net/minecraft/world/level/lighting/LayerLightEngine	net/minecraft/world/level/lighting/LightEngine	gen
 # 1.19.3 dropped DripParticle.WaterFallProvider (a static createWaterFallParticle is left): a stand-in provider calls it
 net/minecraft/client/particle/DripParticle$WaterFallProvider	org/kylepitcock/legacyconnector/v1_19_2/migrate/WaterFallProvider1192	hand
+# 1.19.2 FolderPackResources(File) (1.19.3: PathPackResources with a location): the 1.16.5 stand-in, which is 1.19.2's API
+net/minecraft/server/packs/FolderPackResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	hand

@@ -79,4 +79,16 @@ class PackPathsReads1201Test {
         var e = assertThrows(FileNotFoundException.class, () -> PackPaths1201.getResourceOrThrow(provider(Map.of()), ResourceLocation.parse("mod:loot_tables/a.json")));
         assertTrue(e.getMessage().equals("mod:loot_tables/a.json"), e.getMessage());
     }
+
+    @Test
+    void aListingWrappedTwiceTranslatesOnce() {
+        // a bridged pack whose bridged subclass lists through super: the outer wrapper is handed to the inner bridge
+        java.util.List<String> seen = new java.util.ArrayList<>();
+        net.minecraft.server.packs.PackResources.ResourceOutput caller = (loc, in) -> seen.add(loc.toString());
+        var outer = PackPaths1201.output(net.minecraft.server.packs.PackType.SERVER_DATA, caller);
+        var inner = PackPaths1201.output(net.minecraft.server.packs.PackType.SERVER_DATA, outer);
+        assertSame(outer, inner);
+        inner.accept(ResourceLocation.parse("mod:tags/items/gems.json"), () -> new ByteArrayInputStream(new byte[0]));
+        assertEquals(java.util.List.of("mod:tags/item/gems.json"), seen);
+    }
 }

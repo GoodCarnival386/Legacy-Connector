@@ -87,10 +87,56 @@ class IngredientClasses1201Test {
         assertFalse(DataComponentMap.EMPTY.has(DataComponents.CUSTOM_NAME));
     }
 
+    /**
+     * A class-keyed handler lookup: {@code handlers.get(x.getClass())}, then a cast to that class. Outside the vanilla test the loader leaves
+     * {@code getClass()} alone, so a wrapped custom ingredient answers {@code Ingredient} and the cast to it holds; the custom part's class (what
+     * {@code classOf} answers for the vanilla test) is not a class the wrapper can be cast to.
+     */
+    @Test
+    void getClassThenACastToItHoldsForAWrappedCustomIngredient() {
+        Ingredient compound = CompoundIngredient.of(Ingredient.of(Items.STONE), Ingredient.of(Items.DIRT));
+        Map<Class<?>, java.util.function.Function<Object, Object>> handlers = Map.of(
+                Ingredient.class, o -> ((Ingredient) o).getItems().length,
+                CompoundIngredient.class, o -> ((CompoundIngredient) o).children().size());
+        Class<?> own = compound.getClass();
+        assertSame(Ingredient.class, own);
+        assertSame(compound, own.cast(compound));
+        assertEquals(2, handlers.get(own).apply(compound));
+        Class<?> forTheVanillaTest = IngredientClasses1201.classOf(compound);
+        assertEquals(CompoundIngredient.class, forTheVanillaTest);
+        assertFalse(forTheVanillaTest.isInstance(compound), "why classOf must stay limited to the vanilla test");
+    }
+
     @Test
     void anyOtherObjectKeepsItsClass() {
         assertSame(String.class, IngredientClasses1201.classOf("x"));
         assertNull(IngredientClasses1201.customPart("x"));
         assertNull(IngredientClasses1201.customPart(null));
+    }
+
+    @Test
+    void anObjectThatIsNoIngredientNeverLoadsIngredient() throws Exception {
+        // every getClass() of legacy code comes here, also in mixin config plugins while Mixin prepares its configs: Ingredient must not load then
+        String helper = IngredientClasses1201.class.getName();
+        byte[] bytes;
+        try (var in = IngredientClasses1201.class.getResourceAsStream("IngredientClasses1201.class")) {
+            bytes = in.readAllBytes();
+        }
+        ClassLoader isolated = new ClassLoader(IngredientClasses1201.class.getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (name.equals("net.minecraft.world.item.crafting.Ingredient")) throw new AssertionError("Ingredient loaded for a non-ingredient");
+                if (name.equals(helper)) {
+                    synchronized (getClassLoadingLock(name)) {
+                        Class<?> c = findLoadedClass(name);
+                        return c != null ? c : defineClass(name, bytes, 0, bytes.length);
+                    }
+                }
+                return super.loadClass(name, resolve);
+            }
+        };
+        Class<?> copy = isolated.loadClass(helper);
+        assertSame(String.class, copy.getMethod("classOf", Object.class).invoke(null, "a mixin plugin"));
+        assertNull(copy.getMethod("customPart", Object.class).invoke(null, List.of()));
     }
 }

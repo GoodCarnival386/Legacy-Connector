@@ -111,13 +111,19 @@ public final class Round5Compat {
     public static LegacyPortalInfo createPortalInfo(net.minecraft.server.level.ServerLevel level, net.minecraft.BlockUtil.FoundRectangle rect,
             net.minecraft.core.Direction.Axis axis, net.minecraft.world.phys.Vec3 relative, net.minecraft.world.entity.Entity entity,
             net.minecraft.world.phys.Vec3 speed, float yRot, float xRot) {
+        return createPortalInfo(level, rect, axis, relative, entity, entity.getDimensions(entity.getPose()), speed, yRot, xRot);
+    }
+
+    /** The same with the arriving entity's size given (1.19.2 passed only the size: {@code entity} may then be null). */
+    public static LegacyPortalInfo createPortalInfo(net.minecraft.server.level.ServerLevel level, net.minecraft.BlockUtil.FoundRectangle rect,
+            net.minecraft.core.Direction.Axis axis, net.minecraft.world.phys.Vec3 relative, net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.entity.EntityDimensions dims, net.minecraft.world.phys.Vec3 speed, float yRot, float xRot) {
         net.minecraft.core.BlockPos corner = rect.minCorner;
         net.minecraft.world.level.block.state.BlockState state = level.getBlockState(corner);
         net.minecraft.core.Direction.Axis portalAxis = state.getOptionalValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS)
                 .orElse(net.minecraft.core.Direction.Axis.X);
         double width = rect.axis1Size;
         double height = rect.axis2Size;
-        net.minecraft.world.entity.EntityDimensions dims = entity.getDimensions(entity.getPose());
         int turn = axis == portalAxis ? 0 : 90;
         net.minecraft.world.phys.Vec3 newSpeed = axis == portalAxis ? speed : new net.minecraft.world.phys.Vec3(speed.z, speed.y, -speed.x);
         double along = dims.width() / 2.0 + (width - dims.width()) * relative.x();

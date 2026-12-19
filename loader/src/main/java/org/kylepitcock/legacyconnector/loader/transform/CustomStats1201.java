@@ -31,6 +31,9 @@ public final class CustomStats1201 {
                     if (!(in instanceof MethodInsnNode call) || !isStatCall(call)) continue;
                     String name = constantName(call);
                     if (name == null) continue;
+                    // a bare name is minecraft's only where the call reaches vanilla's makeCustomStat (the game's, Forge's, the layer's, or an
+                    // invoker interface onto it); a mod's own helper of that name usually puts the mod's namespace in front, which the scan cannot see
+                    if (name.indexOf(':') < 0 && !reachesVanilla(call)) continue;
                     String id = name.indexOf(':') >= 0 ? name : "minecraft:" + name;
                     if (valid(id)) ids.add(id);
                 }
@@ -46,6 +49,12 @@ public final class CustomStats1201 {
         if (!n.contains("makecustomstat") && !n.endsWith("registercustom")) return false;
         Type[] args = Type.getArgumentTypes(call.desc);
         return args.length == 2 && args[0].getDescriptor().equals("Ljava/lang/String;");
+    }
+
+    /** A call of vanilla's {@code Stats.makeCustomStat}, Forge's or the layer's helper, or of a mixin invoker interface onto them. */
+    static boolean reachesVanilla(MethodInsnNode call) {
+        return call.itf || call.owner.equals("net/minecraft/stats/Stats") || call.owner.startsWith("net/minecraftforge/")
+                || call.owner.startsWith("legacyconnector/") || call.owner.startsWith("org/kylepitcock/legacyconnector/");
     }
 
     /** The constant name argument: the string pushed right before the formatter argument (a field read or a local). */

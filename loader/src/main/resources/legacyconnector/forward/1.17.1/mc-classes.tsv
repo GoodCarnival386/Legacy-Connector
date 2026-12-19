@@ -114,3 +114,4 @@ net/minecraft/world/level/biome/FuzzyOffsetConstantColumnBiomeZoomer	org/kylepit
 net/minecraft/world/level/biome/NearestNeighborBiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/NearestNeighborBiomeZoomer1171	hand
 # 1.16/1.17 carving mask decorator configuration (1.18: CarvingMaskPlacement with the step; 1.16's probability as the layer's probability filter)
 net/minecraft/world/level/levelgen/placement/CarvingMaskDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/CarvingMaskDecoratorConfiguration1171	hand
+net/minecraft/network/protocol/game/ClientboundLevelChunkPacket	net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	hand

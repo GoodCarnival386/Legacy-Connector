@@ -428,6 +428,40 @@ public final class Round11Compat {
         return java.util.concurrent.CompletableFuture.completedFuture(c != null ? Either.left(c) : UNLOADED);
     }
 
+    // --- ATM8 client gaps
+    /**
+     * {@code ChunkHolder.getFullChunkFuture()} / {@code getTickingChunkFuture()} / {@code getEntityTickingChunkFuture()}: 1.20.1 code reads the result as an
+     * {@code Either} (left: the chunk; right: not loaded), 1.21.1's futures hold a {@code ChunkResult}. A colony mod's chunk check ({@code getNow(UNLOADED)
+     * .left().isPresent()}) cast the ChunkResult to Either and the server crashed while ticking the player (pack client run 38).
+     */
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.LevelChunk, Object>> fullChunkFuture(net.minecraft.server.level.ChunkHolder holder) {
+        return asEither(holder.getFullChunkFuture());
+    }
+
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.LevelChunk, Object>> tickingChunkFuture(net.minecraft.server.level.ChunkHolder holder) {
+        return asEither(holder.getTickingChunkFuture());
+    }
+
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.LevelChunk, Object>> entityTickingChunkFuture(net.minecraft.server.level.ChunkHolder holder) {
+        return asEither(holder.getEntityTickingChunkFuture());
+    }
+
+    /** {@code ServerChunkCache.getChunkFuture(x, z, status, load)}: the same Either (a machine mod's chunk check, pack client run 40). */
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.ChunkAccess, Object>> chunkCacheFuture(
+            net.minecraft.server.level.ServerChunkCache cache, int x, int z, net.minecraft.world.level.chunk.status.ChunkStatus status, boolean load) {
+        return asEither(cache.getChunkFuture(x, z, status, load));
+    }
+
+    static <T> java.util.concurrent.CompletableFuture<Either<T, Object>> asEither(java.util.concurrent.CompletableFuture<net.minecraft.server.level.ChunkResult<T>> future) {
+        return future.thenApply(Round11Compat::eitherOf);
+    }
+
+    static <T> Either<T, Object> eitherOf(net.minecraft.server.level.ChunkResult<T> result) {
+        T value = result == null ? null : result.orElse(null);
+        return value != null ? Either.left(value) : Either.right("unloaded");
+    }
+    // --- END ATM8 client gaps
+
     /** {@code ChunkHolder.getChunkToSave()}: a completed future of the newest chunk the holder has. */
     public static java.util.concurrent.CompletableFuture<net.minecraft.world.level.chunk.ChunkAccess> chunkToSave(net.minecraft.server.level.ChunkHolder holder) {
         return java.util.concurrent.CompletableFuture.completedFuture(holder.getLatestChunk());
@@ -505,6 +539,8 @@ public final class Round11Compat {
     }
 
     public static com.google.gson.JsonElement intsToJson(net.minecraft.advancements.critereon.MinMaxBounds.Ints bounds) {
+        // 1.20.1 wrote an unbounded range as JSON null
+        if (bounds == null || bounds.isAny()) return com.google.gson.JsonNull.INSTANCE;
         return net.minecraft.advancements.critereon.MinMaxBounds.Ints.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, bounds).result()
                 .orElse(com.google.gson.JsonNull.INSTANCE);
     }

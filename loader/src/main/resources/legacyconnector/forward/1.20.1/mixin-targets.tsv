@@ -179,3 +179,25 @@ T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/u
 # here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
 # MapRenderer.MapInstance.draw: Forge 1.20.1 asked each decoration's render(int) before drawing its icon; 1.21.1 asks the NeoForge decoration renderers at
 # the same point (MapDecoration1201Mixin puts render(int) back and a renderer per legacy subclass type calls it)
+# L TAB owner TAB name TAB descriptor TAB local type TAB Helper.method: a local the 1.20.1 method stored that 1.21.1's does not, which a locals-capturing @Inject
+#   received; the helper takes the method's parameters and gives the value (InjectionRepair.restoreLostLocals). One row per local, in capture order.
+# 1.20.1 resolved the disguised chat type into an Optional (empty: unknown chat type); 1.21.1's packet carries it resolved
+L	net/minecraft/client/multiplayer/ClientPacketListener	handleDisguisedChat	(Lnet/minecraft/network/protocol/game/ClientboundDisguisedChatPacket;)V	Ljava/util/Optional;	MixinTargetCompat.disguisedChatType
+# V TAB owner TAB name TAB descriptor TAB old local type TAB new local type TAB toOld Helper.method (Object)Object TAB toNew Helper.method (Object old result, Object new original)Object:
+#   a local 1.21.1 holds as another type (or the same erased type with other contents); a @ModifyVariable of it goes through a converting wrapper
+#   (InjectionRepair.retypedLocal)
+# smithing keeps recipe holders where 1.20.1 kept the recipes
+V	net/minecraft/world/inventory/SmithingMenu	createResult	()V	Lnet/minecraft/world/item/crafting/SmithingRecipe;	Lnet/minecraft/world/item/crafting/RecipeHolder;	MixinTargetCompat.localRecipe	MixinTargetCompat.localHolder
+V	net/minecraft/world/inventory/SmithingMenu	createResult	()V	Ljava/util/List;	Ljava/util/List;	MixinTargetCompat.localRecipes	MixinTargetCompat.localHolders
+# --- 2026-12-18 (atm9 dropped mixins, grouped): server resource loading and view distance. 1.20.2 made loadResources take the layered registry access
+# (the old frozen one is its composite), dropped updateRegistryTags' argument (the object holds the full registries) and renamed setViewDistance;
+# 1.20.5 folded loadRegistryContents into loadContentsFromManager (registry key: the registry's own). Helper@this: the helper gets the target instance.
+M	net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/LayeredRegistryAccess;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	0,MixinTargetCompat.compositeAccess@1,2,3,4,5,6
+A	net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/LayeredRegistryAccess;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;
+M	net/minecraft/server/ReloadableServerResources	updateRegistryTags	(Lnet/minecraft/core/RegistryAccess;)V	()V	MixinTargetCompat.registryAccessOf@this
+R	net/minecraft/server/level/ChunkMap	setViewDistance	setServerViewDistance
+M	net/minecraft/resources/RegistryDataLoader	loadRegistryContents	(Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/WritableRegistry;Lcom/mojang/serialization/Decoder;Ljava/util/Map;)V	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;Lnet/minecraft/core/WritableRegistry;Lcom/mojang/serialization/Decoder;Ljava/util/Map;)V	1,0,MixinTargetCompat.registryKey@2,2,3,4
+R	net/minecraft/resources/RegistryDataLoader	loadRegistryContents	loadContentsFromManager
+# 1.20.1 Entity.canEnterPose(Pose) (the free-space check of a pose change) is Player.canPlayerFitWithinBlocksAndEntitiesWhen in 1.21.1: the layer puts the
+# old method back on Entity (EntityPose1201Mixin) and the player's check asks it, so injections into it run where they ran
+E	net/minecraft/world/entity/Entity	canEnterPose	(Lnet/minecraft/world/entity/Pose;)Z

@@ -363,10 +363,15 @@ public final class RoundCompat {
         return variant.height() * 16;
     }
 
-    /** {@code new BannerPattern(hashname)}: the asset id is the hash name in the layer's namespace. */
+    /**
+     * {@code new BannerPattern(hashname)}: 1.20.1 found the texture and the tooltip through the pattern's registry id, which the constructor does not
+     * know; until the entry is written as data under that id ({@link DataDrivenEntries1201#adapt}) the asset id is the hash name in the layer's
+     * namespace. A hash name that is no valid path (mods use their full id, {@code supplementaries:dragon}) keeps only its valid characters.
+     */
     public static net.minecraft.world.level.block.entity.BannerPattern newBannerPattern(String hashName) {
-        return new net.minecraft.world.level.block.entity.BannerPattern(ResourceLocation.fromNamespaceAndPath("legacyconnector", hashName),
-                "block.legacyconnector.banner." + hashName);
+        String path = hashName == null ? "pattern" : hashName.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_");
+        return new net.minecraft.world.level.block.entity.BannerPattern(ResourceLocation.fromNamespaceAndPath("legacyconnector", path),
+                "block.legacyconnector.banner." + path);
     }
 
     /** The 1.20.1 names of the rarities declared to NeoForge's enum extender (their constant names there are {@code <MODID>_<NAME>}). */
@@ -381,10 +386,16 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", color);
             EnumBind.set(declared, "styleModifier", (java.util.function.UnaryOperator<net.minecraft.network.chat.Style>) style -> style.withColor(color));
-            LEGACY_RARITY_NAMES.put(declared, name);
+            LEGACY_RARITY_NAMES.put(declared, legacyRarityName(name));
             return declared;
         }
         return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(color));
+    }
+
+    /** The name the mod passed to {@code create}: the loader rewrote it to the declared field (MODID_name), which the call now hands over. */
+    private static String legacyRarityName(String field) {
+        String original = EnumBind.originalName(net.minecraft.world.item.Rarity.class, field);
+        return original != null ? original : field;
     }
 
     /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
@@ -645,6 +656,7 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", net.minecraft.ChatFormatting.BLACK);
             EnumBind.set(declared, "styleModifier", modifier);
+            LEGACY_RARITY_NAMES.put(declared, legacyRarityName(name));
             return declared;
         }
         net.minecraft.network.chat.TextColor color = modifier.apply(net.minecraft.network.chat.Style.EMPTY).getColor();

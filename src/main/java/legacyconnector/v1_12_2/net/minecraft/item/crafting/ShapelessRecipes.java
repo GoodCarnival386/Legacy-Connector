@@ -13,6 +13,17 @@ public class ShapelessRecipes extends IForgeRegistryEntry.Impl<IRecipe> implemen
     /** Forge: no ingredient matches by more than the item (subclasses of mods read it by reflection: Placebo's fast recipes, #393). */
     private final boolean isSimple;
 
+    /** 1.11.2: the ingredients were a list of stacks (each one exact item, with its metadata) and there was no group. */
+    public ShapelessRecipes(ItemStack output, java.util.List<ItemStack> ingredients) {
+        this("", output, mcc$ingredients(ingredients));
+    }
+
+    private static NonNullList<Ingredient> mcc$ingredients(java.util.List<ItemStack> stacks) {
+        NonNullList<Ingredient> out = NonNullList.create();
+        if (stacks != null) for (ItemStack s : stacks) out.add(Ingredient.fromStacks(s));
+        return out;
+    }
+
     public ShapelessRecipes(String group, ItemStack output, NonNullList<Ingredient> ingredients) {
         this.group = group;
         this.recipeOutput = output;
