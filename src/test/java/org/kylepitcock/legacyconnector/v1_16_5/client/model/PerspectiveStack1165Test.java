@@ -83,4 +83,23 @@ class PerspectiveStack1165Test {
         });
         assertEquals(new Vector3f(4, 0, 0), pose.last().pose().getTranslation(new Vector3f()));
     }
+
+    @Test
+    void everyLegacyPerspectiveLeavesTheCallersStackBalanced() {
+        LegacyModel model = new LegacyModel();
+        for (ItemDisplayContext context : ItemDisplayContext.values()) {
+            PoseStack pose = new PoseStack();
+            pose.pushPose();
+            // a model pushing several poses (a wrapper around a wrapper), or none
+            PerspectiveStack1165.apply(model, pose, stack -> {
+                model.handlePerspective(context, stack);
+                if (context.ordinal() % 2 == 0) model.handlePerspective(context, stack);
+                return model;
+            });
+            pose.popPose();
+            assertTrue(pose.clear(), "balanced for " + context);
+            PerspectiveStack1165.apply(model, pose, stack -> model);
+            assertTrue(pose.clear(), "nothing pushed, nothing folded for " + context);
+        }
+    }
 }
