@@ -175,6 +175,17 @@ public final class Z {
             changes().properties.add(new ZenChanges.Property(version, item.name, item.meta, name, v));
             return v;
         }
+        if (t instanceof ZItem item && name.equals("hardness")) {
+            // CraftTweaker set it on the live block; a block the layer hosts reads its legacy hardness again (ScriptLegacyProperties)
+            if (host().legacyBlock(version, item.name)) changes().legacyProperties.add(new ZenChanges.LegacyProperty("block", version, item.name, name, v));
+            else changes().loss(typeOf(t) + ".hardness assignment on a vanilla or native block (built with its hardness; only legacy-hosted blocks read it again)");
+            return v;
+        }
+        if (t instanceof ZLiquid liquid && org.kylepitcock.legacyconnector.core.scripts.ScriptLegacyProperties.FLUID.contains(name)) {
+            if (host().legacyFluid(version, liquid.name())) changes().legacyProperties.add(new ZenChanges.LegacyProperty("fluid", version, liquid.name(), name, v));
+            else changes().loss(typeOf(t) + "." + name + " assignment on a vanilla or native fluid (its fluid type is built with it; only legacy-hosted fluids read it again)");
+            return v;
+        }
         if ((t instanceof ZItem || t instanceof ZLiquid) && PROPERTY_CHANGES.contains(name)) {
             // block hardness, resistance and light, fluid temperature, density and the rest: fixed in the block's and fluid type's
             // properties when they are constructed, and no NeoForge event changes them afterwards

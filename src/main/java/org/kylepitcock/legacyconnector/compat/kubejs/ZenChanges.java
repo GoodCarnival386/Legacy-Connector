@@ -51,6 +51,13 @@ public final class ZenChanges {
     /** The functions the run handed over, by their {@code core/scripts/ScriptFunctions} key. */
     public final Map<String, Handed> functions = new LinkedHashMap<>();
     public final List<Property> properties = new ArrayList<>();
+    /**
+     * A block or fluid property set on a block or fluid the layer hosts ({@code kind}: block, fluid; {@code name}: the item or liquid name),
+     * set on the legacy object by core/scripts/ScriptLegacyProperties.
+     */
+    public record LegacyProperty(String kind, String version, String name, String property, Object value) {}
+
+    public final List<LegacyProperty> legacyProperties = new ArrayList<>();
     /** Legacy loot changes as the scripts named them (items still script names, resolved when the modifier is written). */
     public final List<Loot> loot = new ArrayList<>();
 

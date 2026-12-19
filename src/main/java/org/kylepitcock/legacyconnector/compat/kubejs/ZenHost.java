@@ -64,6 +64,16 @@ public interface ZenHost {
         return ZEnchantment.vanillaId(name);
     }
 
+    /** Whether the script item names a block the layer hosts (a legacy mod's block, whose properties a script may still set). */
+    default boolean legacyBlock(String version, String name) {
+        return false;
+    }
+
+    /** Whether the liquid is a fluid the layer hosts (a legacy mod's fluid with the layer's own fluid type). */
+    default boolean legacyFluid(String version, String liquid) {
+        return false;
+    }
+
     /** The modern entity type id of a legacy entity name ({@code <entity:x>}), or null when there is none. */
     default String entityId(String version, String name) {
         return name.indexOf(':') < 0 ? "minecraft:" + name : name;

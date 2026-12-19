@@ -69,6 +69,7 @@ class ZenCorpusRunTest {
             modern.merge("item properties (default components)", c.properties.size(), Integer::sum);
             modern.merge("loot changes (loot modifiers)", c.loot.size(), Integer::sum);
             modern.merge("entity drop changes (living drops)", c.drops.size(), Integer::sum);
+            c.legacyProperties.forEach(p -> modern.merge("legacy-hosted " + p.kind() + " " + p.property(), 1, Integer::sum));
             for (ZenChanges.Recipe r : c.recipes.values()) {
                 String json = r.json().toString();
                 if (json.contains("\"remainders\"")) modern.merge("recipes with remainder rules", 1, Integer::sum);

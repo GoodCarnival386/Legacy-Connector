@@ -84,6 +84,18 @@ final class ZenHarness {
             return List.of(new ItemRef("minecraft:stick", 0));
         }
 
+        /** A mod's block is a legacy-hosted one (the corpus scripts are legacy packs'), the game's own is not. */
+        @Override
+        public boolean legacyBlock(String version, String name) {
+            return name.indexOf(':') > 0 && !name.startsWith("minecraft:");
+        }
+
+        /** Every liquid but the game's own is a legacy mod's fluid. */
+        @Override
+        public boolean legacyFluid(String version, String liquid) {
+            return !Set.of("water", "lava", "milk").contains(liquid);
+        }
+
         @Override
         public boolean modLoaded(String id) {
             return allMods || mods.contains(id.toLowerCase(Locale.ROOT));

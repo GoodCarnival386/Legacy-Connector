@@ -118,8 +118,15 @@ How it runs:
     world and random a function sees follow CraftTweaker's getters (`ZLive`).
   - `<enchantment:x>` has the legacy numeric `id`, `==`, and `makeEnchantment(level).makeTag()` (a legacy `ench` tag, converted on use);
     `for entry in oreDict` walks the ore dictionary; `ILiquidStack.withTag` keeps the tag.
-- What stays a loss is counted and logged once per run ("parts a modern recipe cannot hold"), with members nothing answered: `onlyStack`, block and fluid properties (hardness, resistance, light, fluid
-  temperature and density: fixed when the block or fluid type is constructed, and no NeoForge event changes them) and tooltips on liquids.
+- Block hardness (`<item>.hardness = x`) and fluid temperature, density and viscosity (`<liquid:x>.definition.temperature = t`) of blocks
+  and fluids the layer hosts are set on the legacy objects, as CraftTweaker set them on the live block and fluid
+  (`core/scripts/ScriptLegacyProperties`, at the startup pass on both sides and at each server run): legacy mod code reads them as before,
+  the legacy fluid types answer temperature, density and viscosity from the legacy fluid, and a block whose hardness a script set takes its
+  dig speed from the legacy hardness (the modern state keeps the destroy time it was built with).
+- What stays a loss is counted and logged once per run ("parts a modern recipe cannot hold"), with members nothing answered: `onlyStack`,
+  the hardness of vanilla and native mods' blocks and the temperature, density and viscosity of their fluids (built into the block state and
+  fluid type, and no NeoForge event changes them), other block and fluid properties (resistance, light, luminosity, gaseous) and tooltips on
+  liquids.
 
 When the original CraftTweaker 4 compiler runs the 1.12.2 folder (see "CraftTweaker 4 scripts and LootTweaker" above), that folder is
 left to it; the 1.7.10 folder still runs through KubeJS. With CraftTweaker 21 installed and no original compiler, `CraftTweakerAPI.apply`
