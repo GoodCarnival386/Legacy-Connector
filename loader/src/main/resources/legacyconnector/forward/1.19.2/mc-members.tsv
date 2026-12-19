@@ -63,7 +63,6 @@ net/minecraft/network/chat/LastSeenMessagesValidator	pendingMessagesCount	()I	tr
 net/minecraft/network/chat/OutgoingPlayerChatMessage	serverContent	()Lnet/minecraft/network/chat/Component;	content	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	:Lnet/minecraft/network/chat/MessageSignature;	signature	gen
-net/minecraft/network/chat/SignedMessageChain	<init>	()V	<clinit>	gen
 net/minecraft/network/chat/SignedMessageChain$Decoder	UNSIGNED	:Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	REJECT_ALL	gen
 net/minecraft/network/chat/SignedMessageValidator$KeyBased	isChainConsistent	:Z	isChainValid	gen
 net/minecraft/network/protocol/game/ClientboundSetEntityDataPacket	getUnpackedData	()Ljava/util/List;	packedItems	gen
@@ -71,7 +70,6 @@ net/minecraft/network/protocol/login/ClientboundHelloPacket	getNonce	()[B	getCha
 net/minecraft/network/protocol/login/ClientboundHelloPacket	nonce	:[B	challenge	gen
 net/minecraft/network/protocol/login/ServerboundKeyPacket	isNonceValid	([BLjava/security/PrivateKey;)Z	isChallengeValid	gen
 net/minecraft/network/protocol/status/ClientboundStatusResponsePacket	getStatus	()Lnet/minecraft/network/protocol/status/ServerStatus;	status	gen
-net/minecraft/network/protocol/status/ServerStatus	<init>	()V	<clinit>	gen
 net/minecraft/network/protocol/status/ServerStatus	getDescription	()Lnet/minecraft/network/chat/Component;	description	gen
 net/minecraft/server/MinecraftServer	getServiceSignatureValidator	()Lnet/minecraft/util/SignatureValidator;	getProfileKeySignatureValidator	gen
 net/minecraft/server/PlayerAdvancements	ensureVisibility	(Lnet/minecraft/advancements/Advancement;)V	markForVisibilityUpdate	gen
@@ -135,3 +133,15 @@ net/minecraft/world/level/pathfinder/BlockPathTypes	DANGER_CACTUS	:Lnet/minecraf
 net/minecraft/world/entity/item/ItemEntity	getOwner	()Ljava/util/UUID;	getTarget	hand
 # GameVersion.getWorldVersion() answered the world data version (3120 for 1.19.2), not the protocol: kept, Bridge1192.worldVersion answers it (mc-calls.tsv)
 net/minecraft/WorldVersion	getWorldVersion	()I	getWorldVersion	hand
+# Forge 36-43 exposed the face baking of BlockModel as the static makeBakedQuad; Forge 47 (1.20.1) named it bakeFace (same arguments)
+net/minecraft/client/renderer/block/model/BlockModel	makeBakedQuad	(Lnet/minecraft/client/renderer/block/model/BlockElement;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/block/model/BakedQuad;	bakeFace	hand
+# fallback resource manager (round 10, fork A): 1.19.3 renamed add(pack) to push(pack)
+net/minecraft/server/packs/resources/FallbackResourceManager	add	(Lnet/minecraft/server/packs/PackResources;)V	push	hand
+
+# chunk statuses (round 10, fork B): 1.16-1.19's ChunkHolder.FullChunkStatus BORDER / TICKING are 1.20's FullChunkStatus FULL / BLOCK_TICKING (keyed by the stage's source name: the class is renamed in this stage)
+net/minecraft/server/level/ChunkHolder$FullChunkStatus	BORDER	:*	FULL	hand
+net/minecraft/server/level/ChunkHolder$FullChunkStatus	TICKING	:*	BLOCK_TICKING	hand
+# MouseHandler.accumulatedScroll: the vertical wheel since 1.20.2 added horizontal scrolling (accessor mixins read it)
+net/minecraft/client/MouseHandler	accumulatedScroll	:D	accumulatedScrollY	hand
+# LevelRenderer.playingRecords: the jukebox sounds playing by position, playingJukeboxSongs since 1.21 (same map)
+net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	playingJukeboxSongs	hand

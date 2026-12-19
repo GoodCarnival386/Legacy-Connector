@@ -53,6 +53,9 @@ net/minecraft/server/level/ServerPlayer	onAddedToWorld	*	onAddedToLevel
 net/minecraft/server/level/ServerPlayer	onRemovedFromWorld	*	onRemovedFromLevel
 net/minecraft/server/level/ServerPlayer	isAddedToWorld	*	isAddedToLevel
 net/minecraft/server/level/ServerPlayer	teleportToWithTicket	*	teleportTo
+# 1.19.2 ServerPlayer.getLevel()ServerLevel shares its SRG id (m_9236_) with 1.20 Entity.level(), so an SRG-named 1.19.2 reference reads level() with a
+# ServerLevel result, which no 1.20.1 method has: it is serverLevel()
+net/minecraft/server/level/ServerPlayer	level	()Lnet/minecraft/server/level/ServerLevel;	serverLevel
 net/minecraft/world/entity/Mob	onAddedToWorld	*	onAddedToLevel
 net/minecraft/world/entity/Mob	onRemovedFromWorld	*	onRemovedFromLevel
 net/minecraft/world/entity/Mob	isAddedToWorld	*	isAddedToLevel
@@ -82,7 +85,6 @@ net/minecraft/network/syncher/EntityDataAccessor	getId	()I	id
 net/minecraft/network/syncher/EntityDataAccessor	getSerializer	*	serializer
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	noParticlesOnBreak	*	noTerrainParticles
 net/minecraft/world/level/storage/ServerLevelData	getAllowCommands	*	isAllowCommands
-net/minecraft/world/entity/Entity	getPortalWaitTime	*	getDimensionChangingDelay
 net/minecraft/world/level/block/entity/JukeboxBlockEntity	getFirstItem	*	getTheItem
 net/minecraft/world/level/block/FlowerPotBlock	getContent	*	getPotted
 net/minecraft/server/MinecraftServer	tickTimes	:*	tickTimesNanos
@@ -140,3 +142,6 @@ net/minecraft/world/level/block/state/BlockBehaviour$Properties	spawnParticlesOn
 # 1.20.5 named a map's centre after what it is
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	x	:*	centerX
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	z	:*	centerZ
+# 1.21 made the frame timer DeltaTracker.Timer: partialTick is deltaTickResidual, tickDelta is deltaTicks (lastMs and msPerTick kept their names)
+net/minecraft/client/Timer	partialTick	:F	deltaTickResidual
+net/minecraft/client/Timer	tickDelta	:F	deltaTicks

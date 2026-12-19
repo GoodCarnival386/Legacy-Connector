@@ -23,6 +23,8 @@ public enum Flags implements Switch {
     ASSETS_SELF_TEST("legacyconnector.assetsSelfTest", Type.STRING, "unset", Category.TEST, "Any value: a dedicated server generates the client assets anyway (1.12.2, Beta 1.7.3) so the self test can check them."),
     /** Folder of name.vert/name.frag legacy GLSL pairs that GlslDriverTest translates, compiles and links with the real driver (hidden window); unset skips that test (gradle -PglslDir=...). */
     GLSL_DIR("legacyconnector.glslDir", Type.STRING, "unset", Category.TEST, "Folder of name.vert/name.frag legacy GLSL pairs that GlslDriverTest translates, compiles and links with the real driver (hidden window); unset skips that test (gradle -PglslDir=...)."),
+    /** Folder of MineTweaker/CraftTweaker scripts the ZenScript corpus tests translate and run (ZenCorpusTest, ZenCorpusRunTest); unset means test-mods-zs, and a missing folder skips those tests. */
+    ZS_CORPUS("legacyconnector.zsCorpus", Type.STRING, "unset", Category.TEST, "Folder of MineTweaker/CraftTweaker scripts the ZenScript corpus tests translate and run (ZenCorpusTest, ZenCorpusRunTest); unset means test-mods-zs, and a missing folder skips those tests."),
     /** Comma list of 1.12.2 client proxy classes the server self test runs first, so their blockstate mappers and model registrations exist. */
     ASSETS_CLIENT_PROXIES("legacyconnector.assetsClientProxies", Type.STRING, "unset", Category.TEST, "Comma list of 1.12.2 client proxy classes the server self test runs first, so their blockstate mappers and model registrations exist."),
     /** Stops the server after this many ticks (0 = never). */
@@ -165,6 +167,8 @@ public enum Flags implements Switch {
     /** Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log. */
     NET_TRACE("legacyconnector.netTrace", Type.STRING, "unset", Category.DEBUG, "Comma-separated 1.20.1 channel namespaces (or *): logs each send, receipt and handling of their messages with the thread."),
     MEMORY_LOG("legacyconnector.memoryLog", Type.FLAG, "false", Category.DEBUG, "Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log."),
+    /** How long a translated pre-1.20.1 Forge mod waits at most, at construction, for each required hosted dependency (milliseconds). */
+    CONSTRUCTION_WAIT_MS("legacyconnector.constructionWaitMs", Type.INT, "30000", Category.DEBUG, "How many milliseconds a translated 1.16.5 to 1.19.2 Forge mod waits at most, at construction, for each required hosted dependency to finish its own (Forge constructed dependencies first; FML 4 runs them in parallel)."),
     /** Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off). */
     FRAME_STALL_MS("legacyconnector.frameStallMs", Type.INT, "1000", Category.DEBUG, "Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off)."),
     /** Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off). */
@@ -188,8 +192,8 @@ public enum Flags implements Switch {
     COREMOD_GUARDS("legacyconnector.coremodGuards", Type.TOGGLE, "true", Category.DEBUG, "false switches off the guards around coremod hook calls (for timing)."),
     /** Direct memory in MB above which the guard requests a garbage collection. */
     DIRECT_MEMORY_GC_MB("legacyconnector.directMemoryGcMb", Type.LONG, "1024", Category.PERF, "Direct memory in MB above which the guard requests a garbage collection."),
-    /** false: legacy geometry keeps the modern render types' own alpha cutoff and fog. */
-    FIXED_FUNCTION("legacyconnector.render.fixedFunction", Type.TOGGLE, "true", Category.COMPAT, "false: legacy geometry keeps the modern render types' own alpha cutoff and fog (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters)."),
+    /** false: legacy geometry keeps the core shaders' own alpha cutoff, fog and lighting. */
+    FIXED_FUNCTION("legacyconnector.render.fixedFunction", Type.TOGGLE, "true", Category.COMPAT, "false: legacy geometry keeps the core shaders' own alpha cutoff, fog and lighting (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters, or a 1.16 render type's alpha, fog, lighting and lightmap shards)."),
     /** false turns off the render lock that item rendering forces (measurement switch). */
     ITEM_LOCK("legacyconnector.itemLock", Type.TOGGLE, "true", Category.PERF, "false turns off the render lock that item rendering forces (measurement switch)."),
     /** Instances of a 1.12.2 mod dimension's chunk generator that build terrain at once (0: half the cores, at most 8; 1: one, as before). */
@@ -245,7 +249,7 @@ public enum Flags implements Switch {
     /** Set by the loader: SERVER or CLIENT, answered to coremods asking for the side. */
     SIDE("legacyconnector.side", Type.STRING, "unset", Category.INTERNAL, "Set by the loader: SERVER or CLIENT, answered to coremods asking for the side."),
     /** Seconds the process may stay alive after System.exit before the exit watchdog dumps the threads and halts it (0 = off). */
-    EXIT_GRACE_SECONDS("legacyconnector.exitGraceSeconds", Type.INT, "20", Category.WORKAROUND, "Seconds the process may stay alive after the game called System.exit (a shutdown hook that never returns); then the threads go to logs/legacyconnector-exit-threads.txt and the JVM is halted (0 = off). A game still stopping 120 s after it was asked to quit also writes that file, without stopping anything."),
+    EXIT_GRACE_SECONDS("legacyconnector.exitGraceSeconds", Type.INT, "60", Category.WORKAROUND, "Seconds the process may stay alive after the game called System.exit (a shutdown hook that never returns); then the threads go to logs/legacyconnector-exit-threads.txt and the JVM is halted, after naming the shutdown hooks that did not return (0 = off; also turns off ending a dedicated server whose start failed). A game still stopping 120 s after it was asked to quit also writes that file, without stopping anything."),
     /** true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). */
     RENDER_LOCK("legacyconnector.renderLock", Type.FLAG, "unset", Category.WORKAROUND, "true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state).");
 

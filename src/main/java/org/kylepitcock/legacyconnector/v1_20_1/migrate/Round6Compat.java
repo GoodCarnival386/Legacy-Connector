@@ -420,6 +420,21 @@ public final class Round6Compat {
                 && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && d.isStrict();
     }
 
+    /**
+     * {@code x instanceof} Forge's {@code PartialNBTIngredient}: a 1.20.1 subclass (moved onto {@code LegacyPartialNBTIngredient}) or the partial (not
+     * strict) data-component ingredient that {@code PartialNBTIngredient.of} makes here. Forge's class maps onto Ingredient, which every ingredient is.
+     */
+    public static boolean isPartialIngredient(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient) return true;
+        return ingredient instanceof net.minecraft.world.item.crafting.Ingredient i
+                && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && !d.isStrict();
+    }
+
+    /** {@code PlayerTabOverlay.visibilityId} (gone since 1.20.2): when the player list was last opened. */
+    public static long tabOverlayVisibilityId(Object overlay) {
+        return org.kylepitcock.legacyconnector.core.TabListVisibility.of(overlay);
+    }
+
     public static net.minecraft.world.level.StructureManager worldGenRegionStructureManager(Object region) {
         return ((net.minecraft.server.level.WorldGenRegion) region).getLevel().structureManager();
     }
@@ -558,6 +573,64 @@ public final class Round6Compat {
     /** {@code LootPool.entries = array} (field write): the pool draws from that array itself (it reads its list on every roll; later reads answer it). */
     public static void setPoolEntries(net.minecraft.world.level.storage.loot.LootPool pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries) {
         pool.entries = new PoolEntryArray1201(entries);
+    }
+
+    private static volatile java.lang.invoke.MethodHandle modelDataCache;
+
+    /**
+     * Forge 1.20.1's {@code ModelDataManager.modelDataCache} ({@code Map<ChunkPos, Map<BlockPos, ModelData>>}), read through a mixin shadow; NeoForge keys it by
+     * section and block as longs. A read-only view over the live cache: {@code get(chunkPos)} answers a map whose {@code get(blockPos)} looks the block up in its
+     * section, without the refresh that {@code getAt} runs (the shadow read only what was cached). Iteration and writes are not offered (empty, unsupported).
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.Map<net.minecraft.world.level.ChunkPos, java.util.Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.client.model.data.ModelData>>
+            modelDataCacheOf(Object manager) {
+        it.unimi.dsi.fastutil.longs.Long2ObjectMap<it.unimi.dsi.fastutil.longs.Long2ObjectMap<net.neoforged.neoforge.client.model.data.ModelData>> cache;
+        try {
+            java.lang.invoke.MethodHandle h = modelDataCache;
+            if (h == null) {
+                java.lang.reflect.Field f = net.neoforged.neoforge.client.model.data.ModelDataManager.class.getDeclaredField("modelDataCache");
+                f.setAccessible(true);
+                modelDataCache = h = java.lang.invoke.MethodHandles.lookup().unreflectGetter(f);
+            }
+            cache = (it.unimi.dsi.fastutil.longs.Long2ObjectMap<it.unimi.dsi.fastutil.longs.Long2ObjectMap<net.neoforged.neoforge.client.model.data.ModelData>>) h.invoke(manager);
+        } catch (Throwable e) {
+            return java.util.Map.of();
+        }
+        return new java.util.AbstractMap<>() {
+            @Override
+            public java.util.Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.client.model.data.ModelData> get(Object key) {
+                if (!(key instanceof net.minecraft.world.level.ChunkPos)) return null;
+                return new java.util.AbstractMap<>() {
+                    @Override
+                    public net.neoforged.neoforge.client.model.data.ModelData get(Object pos) {
+                        if (!(pos instanceof net.minecraft.core.BlockPos p)) return null;
+                        var section = cache.get(net.minecraft.core.SectionPos.asLong(p));
+                        return section == null ? null : section.get(p.asLong());
+                    }
+
+                    @Override
+                    public boolean containsKey(Object pos) {
+                        return get(pos) != null;
+                    }
+
+                    @Override
+                    public java.util.Set<Entry<net.minecraft.core.BlockPos, net.neoforged.neoforge.client.model.data.ModelData>> entrySet() {
+                        return java.util.Set.of();
+                    }
+                };
+            }
+
+            @Override
+            public boolean containsKey(Object key) {
+                return key instanceof net.minecraft.world.level.ChunkPos;
+            }
+
+            @Override
+            public java.util.Set<Entry<net.minecraft.world.level.ChunkPos, java.util.Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.client.model.data.ModelData>>> entrySet() {
+                return java.util.Set.of();
+            }
+        };
     }
 
     /** The mixin accessor {@code LootPool.entries} (an array in 1.20.1, a List in 1.21.1): the entries as an array. */

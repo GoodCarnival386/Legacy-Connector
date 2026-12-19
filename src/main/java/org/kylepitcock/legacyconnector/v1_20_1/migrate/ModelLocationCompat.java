@@ -134,4 +134,32 @@ public final class ModelLocationCompat {
     public static LegacyModelResourceLocation constant(ModelResourceLocation m) {
         return legacyLocation(m);
     }
+
+    /**
+     * {@code ModelBakery.unbakedCache} read by reflection (1.20.1 and older): the unbaked models by location, block state variants and item models
+     * included (a model location was a location then). 1.21.1 keeps those in {@code topLevelModels}; a read-only view answers both.
+     */
+    public static Map<ResourceLocation, net.minecraft.client.resources.model.UnbakedModel> unbakedView(net.minecraft.client.resources.model.ModelBakery bakery) {
+        Map<ResourceLocation, net.minecraft.client.resources.model.UnbakedModel> files = bakery.unbakedCache;
+        Map<ModelResourceLocation, net.minecraft.client.resources.model.UnbakedModel> top = bakery.topLevelModels;
+        return new java.util.AbstractMap<>() {
+            @Override
+            public net.minecraft.client.resources.model.UnbakedModel get(Object key) {
+                if (key instanceof LegacyModelResourceLocation || key instanceof ModelResourceLocation) return top.get(modern(key));
+                return files.get(key);
+            }
+
+            @Override
+            public boolean containsKey(Object key) {
+                return get(key) != null;
+            }
+
+            @Override
+            public java.util.Set<Entry<ResourceLocation, net.minecraft.client.resources.model.UnbakedModel>> entrySet() {
+                java.util.Set<Entry<ResourceLocation, net.minecraft.client.resources.model.UnbakedModel>> all = new java.util.LinkedHashSet<>(files.entrySet());
+                top.forEach((k, v) -> all.add(Map.entry(legacy(k), v)));
+                return java.util.Collections.unmodifiableSet(all);
+            }
+        };
+    }
 }

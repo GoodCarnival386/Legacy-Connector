@@ -1,0 +1,26 @@
+# 1.16.5 GL 1.x state drawn by the layer, seen through the mods' own draws (ClientArrays1165, RawGl1165, GameLights):
+#  - Immersive Engineering: a revolver with the "ikelos" shader, whose "circuit" layer sets GL_LIGHT1's diffuse to (0.5, 0.2, 0) in its render
+#    type's setup: the layer draws orange-tinted, untinted before the light state was kept.
+# Look at the shots (compare with a run of a build without these changes).
+# Blocked on 2026-12-19: joining a world with Immersive Engineering 1.16.5 (5.0.7 and 5.1.0) fails before the shots (its potion recipe helper
+# reaches its MixPredicateAccess accessor, whose mixin target 1.21.1 does not have), so the shots are not taken yet.
+# Run quiet and off the system drive:
+#   NOPERF=1 SEARCH_EXTRA="<folder with the Modrinth 1.16.5 jars>" VERIFY_CLIENT_DIR=<scratch> tools/dev/verify-client.sh gl1165-mod-draws
+mods: 1.16.5 ImmersiveEngineering-1.16.5-5.1.0
+cmd /fill -6 148 -12 6 148 6 minecraft:stone
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /time set 6000
+cmd /tp @s 0.5 149 0.5 0 0
+wait 40
+expect ^alive$ :: mc.level != null && mc.player != null ? 'alive' : 'gone'
+# --- Immersive Engineering: revolver with the ikelos shader (its circuit layer tints GL_LIGHT1)
+cmd /give @s immersiveengineering:revolver[custom_data={"IE:Shader":{id:"immersiveengineering:shader",Count:1b,tag:{shader_name:"immersiveengineering:ikelos"}}}]
+slot 1
+wait 60
+expect ^shader :: var s=mc.player.getMainHandItem();'shader '+s.getItem()+' '+s.get(Java.type('net.minecraft.core.component.DataComponents').CUSTOM_DATA)
+shot gl1165-ie-revolver
+wait 15
+shot gl1165-ie-revolver-b
+logabsent client-side vertex arrays of a 1.16 mod could not be drawn
+logabsent Could not make the fixed-function shader

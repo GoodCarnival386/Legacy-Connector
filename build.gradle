@@ -327,7 +327,11 @@ dependencies {
     sableCompile("maven.modrinth:T9PomCSv:fg9dTRz9") { transitive = false }
     compileOnly("maven.modrinth:T9PomCSv:fg9dTRz9") { transitive = false }
     compileOnly files(layout.buildDirectory.file('compat-libs/sable-companion-common.jar')).builtBy('extractSableCompanion')
-    compileOnly "dev.latvian.mods:rhino-neoforge:2006.2.4-build.17" // optional KubeJS 7 Rhino Context API; not bundled at runtime
+    // Optional KubeJS 7 (2101.7.x for NeoForge 1.21.1) and the Rhino it depends on (dev.latvian.mods:rhino 2101.2.x; rhino-neoforge 2006.x is an
+    // older line with a different API). Compile-only, never bundled: the Context-injection method signature and compat/kubejs (loaded only by
+    // KubeJS through kubejs.plugins.txt).
+    compileOnly "dev.latvian.mods:rhino:2101.2.8-build.91"
+    compileOnly("dev.latvian.mods:kubejs-neoforge:2101.7.2-build.381") { transitive = false }
 
     // TerraBlender (LGPL-3.0): the only biome placement path for legacy mod biomes (a region of its overworld layout, which Terralith, Tectonic,
     // Biomes O' Plenty... also use). A required dependency players install next to Legacy Connector; never bundled.
@@ -387,6 +391,7 @@ dependencies {
     testImplementation 'com.google.code.gson:gson:2.10.1' // book json conversion tests (Gson is not on the test class path otherwise)
     testImplementation project(':loader') // SwitchRegistryTest: the loader's LoaderFlags go into the same documentation page as the runtime's Flags
     testImplementation "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}" // Jei1122ApiTest: the bridge's classes link against the modern JEI API
+    testImplementation "dev.latvian.mods:rhino:2101.2.8-build.91" // compat.kubejs tests: parse and run translated ZenScript in KubeJS 7's Rhino
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Match the launcher's parser; Nashorn otherwise pulls ASM 7 into standalone tests (cannot read Java 21 fixtures).
     testRuntimeOnly "org.ow2.asm:asm:${asm_version}"
@@ -403,10 +408,14 @@ sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 tasks.withType(Test).configureEach { useJUnitPlatform() }
 tasks.named('test', Test) {
     useJUnitPlatform { excludeTags 'actual-mod' }
+    // test classes run in 2 JVMs (each class stays in one; capped by --max-workers): a one-file gate's tests took 61 s instead of 119 s. -PtestForks=N
+    maxParallelForks = (project.findProperty('testForks') ?: '2').toString() as int
     // ModJarFilesTest opens a class-only translation through the union filesystem, which takes the JDK's private lookup as it does in the game
     jvmArgs '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED'
     // ShimClientTypesTest: ./gradlew test --tests '*ShimClientTypesTest' -Dshim.client.update=true rewrites tools/dev/shim-client-baseline.txt (shrinking only)
     if (System.getProperty('shim.client.update') != null) systemProperty 'shim.client.update', System.getProperty('shim.client.update')
+    // ZenCorpusTest / ZenCorpusRunTest: a folder of user-supplied modpack .zs scripts (default test-mods-zs, gitignored); -Dlegacyconnector.zsCorpus=<dir> moves it
+    if (System.getProperty('legacyconnector.zsCorpus') != null) systemProperty 'legacyconnector.zsCorpus', System.getProperty('legacyconnector.zsCorpus')
     // GlslDriverTest.compilesWithTheDriver: ./gradlew test --tests '*GlslDriverTest' -PglslDir=<folder of name.vert/name.frag pairs> (hidden GL 3.2 core window)
     if (project.hasProperty('glslDir')) systemProperty 'legacyconnector.glslDir', project.file(project.property('glslDir')).absolutePath
 }
@@ -529,6 +538,14 @@ def checkModSpecific = tasks.register('checkModSpecific', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mod_specific.py'] : ['python3', 'tools/dev/check_mod_specific.py']
 }
 tasks.named('check') { dependsOn checkModSpecific }
+// Forward tables: no two rows of one stage with the same key (the loader keeps the last), no row naming a helper class or method that does not exist;
+// existing problems are frozen in tools/dev/forward-tables-baseline.txt and may only shrink.
+def checkForwardTables = tasks.register('checkForwardTables', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_forward_tables.py'] : ['python3', 'tools/dev/check_forward_tables.py']
+}
+tasks.named('check') { dependsOn checkForwardTables }
 // @WrapOperation/@Redirect handlers return exactly the wrapped call's type (javac takes a supertype, Mixin refuses it at boot)
 def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
     outputs.upToDateWhen { false }
@@ -1208,17 +1225,147 @@ def widenShimClasses = tasks.register('widenShimClasses') {
     def fileOps = project.objects.newInstance(InjectedFileOps).fs
     def execOps = project.objects.newInstance(InjectedExecOps).execOps // Gradle 9 removed project.javaexec
     def java21 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    def stateFile = layout.buildDirectory.file('widen-state.txt')
     doLast {
         def out = widenedClasses.get().asFile
-        fileOps.sync {
-            from compiled
-            into out
+        def javacOut = compiled.get().asFile
+        // What javac wrote, by path: size and content checksum (javac rewrites unchanged classes with new times). While the widener is unchanged, only the changed and added class files are copied (removed
+        // ones deleted) and the widener widens them plus the classes they can affect (ShimAccessWidener --incremental); a changed widener or a
+        // missing state copies and widens everything.
+        def listing = { File root ->
+            def m = new TreeMap<String, String>()
+            if (root.isDirectory()) root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                def crc = new java.util.zip.CRC32()
+                crc.update(java.nio.file.Files.readAllBytes(f.toPath()))
+                m[root.toPath().relativize(f.toPath()).toString().replace('\\', '/')] = "${f.length()}:${Long.toHexString(crc.value)}"
+            }
+            m
         }
-        execOps.javaexec {
-            executable = java21.get().executablePath.asFile.absolutePath
-            classpath = loaderClasspath
-            mainClass = 'org.kylepitcock.legacyconnector.loader.shim.ShimAccessWidener'
-            args out.absolutePath
+        def now = listing(javacOut)
+        def zips = []
+        // The widener's code, by content: only the classes ShimAccessWidener reaches (constant-pool class references and descriptors,
+        // followed through the loader jar and its libraries) and the MCP tables it reads (legacyconnector/mappings/). The loader jar is
+        // rebuilt on every snapshot build and most loader changes (forward tables, passes) never touch the widener, so they keep the
+        // incremental path.
+        def tool = { ->
+            Map<String, Closure> entries = [:]
+            loaderClasspath.files.each { f ->
+                if (f.isFile() && f.name.endsWith('.jar')) {
+                    def z = new java.util.zip.ZipFile(f)
+                    z.entries().toList().each { e -> if (!e.directory) entries.putIfAbsent(e.name, { -> z.getInputStream(e).withCloseable { it.readAllBytes() } }) }
+                    zips << z
+                } else if (f.isDirectory()) {
+                    f.eachFileRecurse(groovy.io.FileType.FILES) { c ->
+                        entries.putIfAbsent(f.toPath().relativize(c.toPath()).toString().replace('\\', '/'), { -> c.bytes })
+                    }
+                }
+            }
+            try {
+                // class names a class file refers to: CONSTANT_Class entries, and L...; inside any UTF8 entry (descriptors, signatures)
+                def refs = { byte[] bytes ->
+                    def in2 = new DataInputStream(new ByteArrayInputStream(bytes))
+                    in2.skipBytes(8)
+                    int cpCount = in2.readUnsignedShort()
+                    String[] utf = new String[cpCount]; List<Integer> cls = []
+                    for (int i = 1; i < cpCount; i++) {
+                        int tag = in2.readUnsignedByte()
+                        if (tag == 1) utf[i] = in2.readUTF()
+                        else if (tag == 7) cls << in2.readUnsignedShort()
+                        else if (tag in [3, 4, 9, 10, 11, 12, 17, 18]) in2.skipBytes(4)
+                        else if (tag == 5 || tag == 6) { in2.skipBytes(8); i++ }
+                        else if (tag == 15) in2.skipBytes(3)
+                        else if (tag in [8, 16, 19, 20]) in2.skipBytes(2)
+                        else throw new GradleException("widenShimClasses: unknown constant pool tag ${tag}")
+                    }
+                    Set<String> refNames = new HashSet<>()
+                    cls.each { String cn = utf[it]; if (cn != null) refNames << cn.replaceFirst('^\\[+L?', '').replaceFirst(';\\z', '') }
+                    utf.each { u -> if (u != null && u.indexOf('L') >= 0) (u =~ 'L([A-Za-z0-9_\\$/]+);').each { refNames << it[1] } }
+                    refNames
+                }
+                Set<String> seen = new TreeSet<>()
+                def queue = ['org/kylepitcock/legacyconnector/loader/shim/ShimAccessWidener']
+                while (queue) {
+                    String cname = queue.remove(queue.size() - 1)
+                    String cfile = cname + '.class'
+                    if (!entries.containsKey(cfile) || !seen.add(cfile)) continue
+                    refs(entries[cfile]()).each { queue << it }
+                }
+                if (!seen) throw new GradleException('widenShimClasses: ShimAccessWidener is not on the loader classpath')
+                seen.addAll(entries.keySet().findAll { it.startsWith('legacyconnector/mappings/') })
+                def md = java.security.MessageDigest.getInstance('SHA-256')
+                seen.each { name -> md.update(name.getBytes('UTF-8')); md.update(entries[name]()) }
+                md.digest().encodeHex().toString() + " (${seen.size()} files)"
+            } finally {
+                zips.each { it.close() }
+            }
+        }()
+        // What is in the widened folder, by path: size and time (written by this task, so a cheap stamp is enough). Gradle recreates a deleted
+        // output folder empty before this runs, and a checkout can leave it out of step with the state; the state records the stamp each widened
+        // file had, so a missing or different widened file counts as changed and a file the state does not know is removed.
+        def stamps = { File root ->
+            def m = new TreeMap<String, String>()
+            if (root.isDirectory()) root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                m[root.toPath().relativize(f.toPath()).toString().replace('\\', '/')] = "${f.length()}:${f.lastModified()}"
+            }
+            m
+        }
+        File state = stateFile.get().asFile
+        def before = [:]
+        def beforeOut = [:]
+        String beforeTool = null
+        if (state.isFile() && out.isDirectory()) state.eachLine { l ->
+            if (l.startsWith('tool\t')) beforeTool = l.substring(5)
+            else { def p = l.split('\t'); if (p.length == 3) { before[p[0]] = p[1]; beforeOut[p[0]] = p[2] } }
+        }
+        def present = stamps(out)
+        def changed = now.findAll { k, v -> before[k] != v || beforeOut[k] == null || present[k] != beforeOut[k] }.keySet() as List
+        def removed = (((before.keySet() - now.keySet()) as Set) + ((present.keySet() - now.keySet()) as Set)) as List
+        // classes added or removed stay incremental: the widener adds their subclasses and the classes with a legacy field of their type
+        boolean incremental = beforeTool == tool && !before.isEmpty() && !beforeOut.isEmpty()
+        def widen = { List<String> extra ->
+            execOps.javaexec {
+                executable = java21.get().executablePath.asFile.absolutePath
+                classpath = loaderClasspath
+                mainClass = 'org.kylepitcock.legacyconnector.loader.shim.ShimAccessWidener'
+                args(extra + [out.absolutePath])
+            }
+        }
+        state.delete() // a run that fails part way leaves no state: the next one is a full run
+        if (incremental) {
+            changed.each { rel ->
+                File target = new File(out, rel)
+                target.parentFile.mkdirs()
+                java.nio.file.Files.copy(new File(javacOut, rel).toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+            removed.each { rel -> new File(out, rel).delete() }
+            def shim = (changed + removed).findAll { it.startsWith('legacyconnector/') }
+            if (!shim.isEmpty()) {
+                File list = new File(temporaryDir, 'widen-changed.txt')
+                list.text = shim.join('\n')
+                widen(['--incremental', list.absolutePath, javacOut.absolutePath])
+            }
+            logger.lifecycle("widenShimClasses: ${changed.size()} changed and ${removed.size()} removed class file(s), ${shim.size()} shim name(s) passed to the widener")
+        }
+        def full = { ->
+            fileOps.sync {
+                from compiled
+                into out
+            }
+            widen([])
+        }
+        if (!incremental) full()
+        def after = stamps(out)
+        if (after.keySet() != now.keySet()) {
+            // never leave a widened folder that is not javac's output: a class missing there is a class missing from every run and jar
+            logger.lifecycle("widenShimClasses: the widened folder has ${after.size()} class files for javac's ${now.size()}; widening everything again")
+            full()
+            after = stamps(out)
+            if (after.keySet() != now.keySet()) throw new GradleException("widenShimClasses: ${after.size()} widened class files for javac's ${now.size()}")
+        }
+        state.parentFile.mkdirs()
+        state.withWriter('UTF-8') { w ->
+            w << 'tool\t' << tool << '\n'
+            now.each { k, v -> w << k << '\t' << v << '\t' << after[k] << '\n' }
         }
     }
 }

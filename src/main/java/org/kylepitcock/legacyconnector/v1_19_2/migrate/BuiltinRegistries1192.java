@@ -143,6 +143,16 @@ public final class BuiltinRegistries1192 {
         return Holder.direct(value);
     }
 
+    /** The holder a mod's code registration gave {@code value} in the stand-in of {@code key} before a world (by its id), if it has one. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> Optional<Holder<T>> registeredHolder(ResourceKey<? extends Registry<T>> key, T value) {
+        if (!KEYS.containsValue(key) || value == null) return Optional.empty();
+        MappedRegistry<T> local = local((ResourceKey) key);
+        synchronized (local) {
+            return local.getResourceKey(value).flatMap(local::getHolder).map(h -> (Holder<T>) h);
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     static <T> Registry<T> standIn(ResourceKey<? extends Registry<?>> key) {
         return (Registry<T>) STAND_INS.computeIfAbsent(key, k -> (Registry) Proxy.newProxyInstance(Registry.class.getClassLoader(),
@@ -268,7 +278,9 @@ public final class BuiltinRegistries1192 {
                     Optional<Holder.Reference<T>> registered = local.getHolder(id);
                     if (registered.isPresent() && registered.get().isBound()) return registered;
                 }
-                return Optional.of(Holder.Reference.createStandAlone(local.holderOwner(), id));
+                Holder.Reference<T> reference = Holder.Reference.createStandAlone(local.holderOwner(), id);
+                bindVanilla(reference, key, id);
+                return Optional.of(reference);
             }
 
             @Override
@@ -276,6 +288,45 @@ public final class BuiltinRegistries1192 {
                 return Optional.of(HolderSet.emptyNamed(local.holderOwner(), tag));
             }
         };
+    }
+
+    private static volatile net.minecraft.core.HolderLookup.Provider vanillaData;
+    private static volatile boolean vanillaDataFailed;
+    private static volatile java.lang.reflect.Method bindValue;
+
+    /**
+     * A reference to one of the game's own entries ({@code minecraft:patch_grass_jungle} through 1.19.2's {@code VegetationFeatures} holder) gets the
+     * game's own value: 1.18.2/1.19.2 built these in code, so a mod could read {@code .value()} while it loaded (a mod's placed feature made from a vanilla
+     * configured feature in a static initializer); here they are data, and an unbound reference threw "Trying to access unbound value". The value comes
+     * from the game's worldgen bootstrap ({@link net.minecraft.data.registries.VanillaRegistries}, the objects 1.21.1 ships); the reference is still
+     * written by id, so a world reads its own entry.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <T> void bindVanilla(Holder.Reference<T> reference, ResourceKey<? extends Registry<? extends T>> registry, ResourceKey<T> id) {
+        if (!id.location().getNamespace().equals("minecraft") || vanillaDataFailed) return;
+        try {
+            net.minecraft.core.HolderLookup.Provider data = vanillaData;
+            if (data == null) {
+                synchronized (BuiltinRegistries1192.class) {
+                    data = vanillaData;
+                    if (data == null) vanillaData = data = net.minecraft.data.registries.VanillaRegistries.createLookup();
+                }
+            }
+            Optional<? extends net.minecraft.core.HolderLookup.RegistryLookup<T>> lookup = data.lookup((ResourceKey) registry);
+            if (lookup.isEmpty()) return;
+            Optional<Holder.Reference<T>> vanilla = lookup.get().get(id);
+            if (vanilla.isEmpty() || !vanilla.get().isBound()) return;
+            java.lang.reflect.Method bind = bindValue;
+            if (bind == null) {
+                bind = Holder.Reference.class.getDeclaredMethod("bindValue", Object.class);
+                bind.setAccessible(true);
+                bindValue = bind;
+            }
+            bind.invoke(reference, vanilla.get().value());
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            vanillaDataFailed = true;
+            LOG.warn("The game's own world generation entries could not be bound for 1.18.2/1.19.2 holder reads; they stay unbound", e);
+        }
     }
 
     /**
@@ -438,8 +489,11 @@ public final class BuiltinRegistries1192 {
             try {
                 return local.register(id, value, RegistrationInfo.BUILT_IN);
             } catch (IllegalStateException e) {
-                // the same object under a second id (MappedRegistry refuses duplicate values): the data file is written all the same, and the
-                // holder comes from a registry of its own
+                // the same object under a second id (MappedRegistry refuses duplicate values): the data file is written all the same, and the holder
+                // is the object's first one. A holder of a registry of its own is "not valid in current registry set" where data names it (a biome
+                // naming a 1.16 BOP carver lost the whole biome), so that is only the fallback
+                var first = local.getResourceKey(value).flatMap(local::getHolder);
+                if (first.isPresent()) return first.get();
                 return new MappedRegistry<>(key, Lifecycle.stable()).register(id, value, RegistrationInfo.BUILT_IN);
             }
         }

@@ -20,6 +20,25 @@ public final class LegacyFeatureGuard {
 
     private LegacyFeatureGuard() {}
 
+    /** How deep the calling thread is in legacy features ({@link #enter} / {@link #exit}); see {@link LegacyLevelRandom}. */
+    private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+
+    /** A hosted legacy mod's feature starts placing on this thread. */
+    public static void enter() {
+        DEPTH.get()[0]++;
+    }
+
+    /** That feature is done (placed, or threw). */
+    public static void exit() {
+        int[] d = DEPTH.get();
+        if (d[0] > 0) d[0]--;
+    }
+
+    /** Whether a hosted legacy mod's feature is placing on this thread. */
+    public static boolean inLegacyFeature() {
+        return DEPTH.get()[0] > 0;
+    }
+
     public static boolean isLegacy(Object feature) {
         return feature != null && LEGACY.computeIfAbsent(feature.getClass(), LegacyFeatureGuard::ofLegacyMod);
     }
@@ -32,6 +51,43 @@ public final class LegacyFeatureGuard {
             return false;
         }
     }
+
+    /** The hosted legacy mod whose code threw {@code error} (the first frame, through its causes, in a module of a hosted mod), or null. */
+    public static String legacyModIn(Throwable error) {
+        java.util.Set<String> mods;
+        try {
+            mods = org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+        return legacyModIn(error, mods::contains);
+    }
+
+    static String legacyModIn(Throwable error, java.util.function.Predicate<String> hosted) {
+        java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Throwable t = error; t != null && seen.add(t); t = t.getCause()) {
+            for (StackTraceElement frame : t.getStackTrace()) {
+                String module = frame.getModuleName();
+                if (module != null && hosted.test(module)) return module;
+            }
+        }
+        return null;
+    }
+
+    /** A feature that is no legacy mod's threw from {@code mod}'s code: logged once per mod and feature class, then counted, as {@link #failed}. */
+    public static void failedIn(String mod, Object feature, BlockPos origin, Throwable error) {
+        Class<?> type = feature.getClass();
+        long n = FAILURES_IN.computeIfAbsent(mod + " " + type.getName(), k -> new AtomicLong()).incrementAndGet();
+        if (n == 1) {
+            LOG.error("Legacy mod {}'s code threw inside feature {} while a chunk generated at {}; the feature places nothing there (logged once, counted after)",
+                    mod, type.getName(), origin, error);
+            LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, mod, "inside feature " + type.getName(), String.valueOf(error));
+        } else if (Long.bitCount(n) == 1) {
+            LOG.warn("Legacy mod {}'s code has thrown {} times inside feature {} while chunks generated ({})", mod, n, type.getName(), error);
+        }
+    }
+
+    private static final Map<String, AtomicLong> FAILURES_IN = new ConcurrentHashMap<>();
 
     public static void failed(Object feature, BlockPos origin, Throwable error) {
         Class<?> type = feature.getClass();

@@ -45,10 +45,10 @@ public final class CoremodSites {
     /** The loader's op column for a head hook that returns on false (CoremodHookDiscovery.RETURNS_ON_FALSE). */
     static final String RETURNS_ON_FALSE = "ifne_return";
 
-    private record Listed(String site, String owner, String name, String desc, String op) {}
+    record Listed(String site, String owner, String name, String desc, String op) {}
 
-    /** The same, keyed with the {@code @n} of repeats kept (the first occurrence has none): a place key written {@code =site@3} asks for that occurrence only. */
-    private static final Map<String, List<Listed>> EXACT = new HashMap<>();
+    /** The hook lists the loader wrote, by place key, and which place takes which hook ({@link CoremodHookIndex}). */
+    private static final CoremodHookIndex INDEX = new CoremodHookIndex();
     /** Site key (without the {@code @n} of repeats) to the hooks there, as the loader listed them. */
     private static final Map<String, List<Listed>> LISTED = load();
     private static final List<Site> SITES = new ArrayList<>();
@@ -102,6 +102,11 @@ public final class CoremodSites {
     public static final Site PLAYER_ATTACK = site("player attack damage",
             new Class<?>[] {ENTITY, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class, PLAYER},
             "net/minecraft/entity/player/EntityPlayer.func_71059_n(Lnet/minecraft/entity/Entity;)V#replace:func_70097_a(Lnet/minecraft/util/DamageSource;F)Z");
+
+    /** EntityMob.attackEntityAsMob (a hostile mob's melee hit): stands in for {@code target.attackEntityFrom(source, amount)}. Values: target, source, amount, attacker. */
+    public static final Site MOB_ATTACK = site("hostile mob melee damage",
+            new Class<?>[] {ENTITY, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class, ENTITY},
+            "net/minecraft/entity/monster/EntityMob.func_70652_k(Lnet/minecraft/entity/Entity;)Z#replace:func_70097_a(Lnet/minecraft/util/DamageSource;F)Z");
 
     /**
      * The gravity constants themselves, where a hook stands in for the number (0.08 living, 0.04 item, 0.05 arrow): the modern gravity is scaled by
@@ -650,6 +655,13 @@ public final class CoremodSites {
         return PLAYER_ATTACK.replace(null, EntityBridge.wrap(target), EventBridge1710.legacySource(source), amount, EntityBridge.wrap(attacker)) instanceof Boolean b ? b : null;
     }
 
+    /** {@link #MOB_ATTACK}: the hook's answer, or null when there is none (the game then damages the target itself). */
+    public static Boolean mobAttack(net.minecraft.world.entity.Mob attacker, net.minecraft.world.entity.Entity target,
+            net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!MOB_ATTACK.active()) return null;
+        return MOB_ATTACK.replace(null, EntityBridge.wrap(target), EventBridge1710.legacySource(source), amount, EntityBridge.wrap(attacker)) instanceof Boolean b ? b : null;
+    }
+
     /** {@link #GRAVITY_LIVING}, {@link #GRAVITY_ITEM}, {@link #GRAVITY_ARROW}. */
     public static double gravityConstant(net.minecraft.world.entity.Entity entity, double gravity) {
         if (gravity == 0.0) return gravity;
@@ -1060,6 +1072,8 @@ public final class CoremodSites {
         private final String label;
         private final Class<?>[] offered;
         private final List<Listed> listed = new ArrayList<>();
+        /** The hooks of {@link #listed} this place reached only through their earlier key (see {@link CoremodHookIndex}). */
+        private final java.util.Set<Listed> viaFallback = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         /** {@code !listed.isEmpty()}, fixed at construction: {@link #listed()} is on the hot paths of the game (collision, movement, block placement). */
         private final boolean any;
         private volatile Bound[] hooks;
@@ -1071,12 +1085,7 @@ public final class CoremodSites {
         private Site(String label, Class<?>[] offered, String[] keys) {
             this.label = label;
             this.offered = offered;
-            Map<String, Listed> once = new LinkedHashMap<>(); // several 1.7.10 places can be one modern place: each hook method once
-            for (String key : keys) {
-                List<Listed> found = key.startsWith("=") ? EXACT.getOrDefault(key.substring(1), List.of()) : LISTED.getOrDefault(key, List.of());
-                for (Listed l : found) once.putIfAbsent(l.owner + "." + l.name + l.desc, l);
-            }
-            listed.addAll(once.values());
+            listed.addAll(INDEX.take(keys, viaFallback));
             this.any = !listed.isEmpty();
         }
 
@@ -1252,6 +1261,9 @@ public final class CoremodSites {
             if (hooks != null) return hooks;
             List<Bound> out = new ArrayList<>();
             for (Listed l : listed) {
+                // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
+                // (the start report makes every place and resolves such places again)
+                if (!INDEX.usable(l, viaFallback)) continue;
                 Class<?> joins = plain ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
@@ -1435,6 +1447,9 @@ public final class CoremodSites {
         CoremodSitesGen.touch(); // generation and block updates
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
         CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
+        // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its
+        // real key; it resolves again so the hook runs at one place only
+        for (Site s : SITES) if (!s.viaFallback.isEmpty()) s.hooks = null;
         Map<String, Boolean> replayed = new HashMap<>();
         int sites = 0;
         for (Site s : SITES) {
@@ -1597,24 +1612,18 @@ public final class CoremodSites {
     }
 
     private static Map<String, List<Listed>> load() {
-        Map<String, List<Listed>> out = new HashMap<>();
         String files = Flags.COREMOD_HOOKS.get();
-        if (files == null) return out;
+        if (files == null) return INDEX.listed;
         // one list per legacy Minecraft version
         for (String file : files.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) try {
             Path path = Path.of(file);
             if (!Files.isRegularFile(path)) continue;
             for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
-                String[] p = line.split("\t");
-                if (p.length < 4) continue;
-                String site = p[0].replaceFirst("@\\d+$", "");
-                Listed listed = new Listed(site, p[1], p[2], p[3], p.length > 4 ? p[4] : "");
-                out.computeIfAbsent(site, k -> new ArrayList<>()).add(listed);
-                EXACT.computeIfAbsent(p[0], k -> new ArrayList<>()).add(listed);
+                INDEX.add(line);
             }
         } catch (java.io.IOException | RuntimeException e) {
             LOG.warn("The coremod hook list {} could not be read: {}", file, e.toString());
         }
-        return out;
+        return INDEX.listed;
     }
 }

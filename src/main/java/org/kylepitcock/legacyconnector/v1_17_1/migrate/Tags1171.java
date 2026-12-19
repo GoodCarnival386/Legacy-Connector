@@ -69,6 +69,16 @@ public final class Tags1171 {
         if (mods != null) synchronized (mods) {
             for (TagKey<?> k : mods) keys.add((TagKey<T>) k);
         }
+        // and every tag the registry holds now: mods look a tag up by name in this list (Create's fluid ingredients: "Unknown fluid tag 'forge:milk'"),
+        // and in 1.16 the tags Forge and the mods declared were in it; data pack tags (the forge: names of NeoForge's c: tags) stand in for those
+        try {
+            Registry<T> reg = (Registry<T>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(registry.location());
+            if (reg != null) reg.getTagNames().forEach(keys::add);
+        } catch (RuntimeException ignored) {
+            // tags not bound yet: the declared ones only
+        }
+        // while recipes parse, the tags this reload loaded (1.21.1 binds them only once the reload is done)
+        for (ResourceLocation name : PendingTags1171.of(registry).keySet()) keys.add(TagKey.create(registry, name));
         java.util.List<Tag1171.Named<T>> out = new java.util.ArrayList<>(keys.size());
         for (TagKey<T> k : keys) out.add(new NamedTag1171<>(k));
         return out;
@@ -290,6 +300,21 @@ public final class Tags1171 {
         TagKey<net.minecraft.world.item.Item> k = key(tag, Registries.ITEM);
         if (k != null) return builder.of(k);
         return builder.of(tag.getValues().toArray(new net.minecraft.world.item.Item[0]));
+    }
+
+    /**
+     * 1.16/1.17's eight-part {@code ItemPredicate} constructor (a tag and an item where 1.20.1 had a tag key and an item set): the 1.21.1 predicate of the
+     * same parts. A tag of no name matches its values. Called by the constructor of the generated {@code $LegacyItemPredicate} a mod's subclass extends.
+     */
+    public static net.minecraft.advancements.critereon.ItemPredicate newItemPredicate(Tag1171<net.minecraft.world.item.Item> tag, net.minecraft.world.item.Item item,
+            net.minecraft.advancements.critereon.MinMaxBounds.Ints count, net.minecraft.advancements.critereon.MinMaxBounds.Ints durability,
+            net.minecraft.advancements.critereon.EnchantmentPredicate[] enchantments, net.minecraft.advancements.critereon.EnchantmentPredicate[] storedEnchantments,
+            net.minecraft.world.item.alchemy.Potion potion, net.minecraft.advancements.critereon.NbtPredicate nbt) {
+        TagKey<net.minecraft.world.item.Item> k = tag == null ? null : key(tag, Registries.ITEM);
+        java.util.Set<net.minecraft.world.item.Item> items = new java.util.LinkedHashSet<>();
+        if (tag != null && k == null) items.addAll(tag.getValues());
+        if (item != null) items.add(item);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.PredicateCompat.newItemPredicate(k, items, count, durability, enchantments, storedEnchantments, potion, nbt);
     }
 
     public static Ingredient ingredientOf(Tag1171<net.minecraft.world.item.Item> tag) {

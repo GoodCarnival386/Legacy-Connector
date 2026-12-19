@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.Carvers;
 import net.minecraft.data.worldgen.placement.MiscOverworldPlacements;
@@ -38,13 +37,8 @@ public final class Biomes1165 {
 
     /** The registered holder of {@code biome} (a direct holder when it is not registered, or no server runs). */
     public static Holder<Biome> holder(Biome biome) {
-        MinecraftServer server = server();
-        if (server != null && biome != null) {
-            Registry<Biome> registry = server.registryAccess().registryOrThrow(Registries.BIOME);
-            Optional<ResourceKey<Biome>> key = registry.getResourceKey(biome);
-            if (key.isPresent()) return registry.getHolderOrThrow(key.get());
-        }
-        return Holder.direct(biome);
+        // a biome the mod built in code is found by the id it registered it under (BiomeSources1192.serverHolder)
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.serverHolder(biome);
     }
 
     /** The id of {@code biome}, or null. */
@@ -65,9 +59,28 @@ public final class Biomes1165 {
         return BiomeTerrain1165.scale(idOf(biome));
     }
 
-    /** 1.16 {@code biome.isHumid()}: downfall above 0.85. */
-    public static boolean isHumid(Biome biome) {
-        return biome.getModifiedClimateSettings().downfall() > 0.85F;
+    /** 1.16 Forge {@code BiomeLoadingEvent.getDepth()}: the depth the loading biome was built or set with (else the one its name suggests). */
+    public static float loadingDepth(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event) {
+        net.minecraft.resources.ResourceLocation id = event.getName();
+        return BiomeTerrain1165.depth(id == null ? null : id.toString());
+    }
+
+    /** 1.16 Forge {@code BiomeLoadingEvent.getScale()}. */
+    public static float loadingScale(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event) {
+        net.minecraft.resources.ResourceLocation id = event.getName();
+        return BiomeTerrain1165.scale(id == null ? null : id.toString());
+    }
+
+    /** 1.16 Forge {@code BiomeLoadingEvent.setDepth(depth)}: the terrain of the biome follows it (Terrain1165). */
+    public static void setLoadingDepth(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event, float depth) {
+        net.minecraft.resources.ResourceLocation id = event.getName();
+        BiomeTerrain1165.setTerrain(id == null ? null : id.toString(), depth, Float.NaN);
+    }
+
+    /** 1.16 Forge {@code BiomeLoadingEvent.setScale(scale)}. */
+    public static void setLoadingScale(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event, float scale) {
+        net.minecraft.resources.ResourceLocation id = event.getName();
+        BiomeTerrain1165.setTerrain(id == null ? null : id.toString(), Float.NaN, scale);
     }
 
     /** 1.16 {@code source.getNoiseBiome(x, y, z)} (quarter positions): the biome, sampled with the climate of the generator using the source. */
@@ -105,9 +118,9 @@ public final class Biomes1165 {
         return data.getWeight().asInt();
     }
 
-    /** 1.16 {@code builder.setPlayerCanSpawn()}: gone in 1.18 (players spawn anywhere suitable); the builder. */
+    /** 1.16 {@code builder.setPlayerCanSpawn()}: gone in 1.18 (players spawn where the climate's spawn target says); remembered for 1.16's question. */
     public static MobSpawnSettings.Builder setPlayerCanSpawn(MobSpawnSettings.Builder builder) {
-        return builder;
+        return BiomeMembers1165.setPlayerCanSpawn(builder);
     }
 
     /** 1.16 {@code level.getBiomeName(pos)}: the key of the biome there. */
@@ -133,12 +146,6 @@ public final class Biomes1165 {
         builder.addFeature(GenerationStep.Decoration.LAKES, MiscOverworldPlacements.LAKE_LAVA_UNDERGROUND);
         builder.addFeature(GenerationStep.Decoration.LAKES, MiscOverworldPlacements.LAKE_LAVA_SURFACE);
     }
-
-    /**
-     * 1.16 {@code BiomeDefaultFeatures.addDefaultOverworldLandStructures(builder)}: since 1.18 a structure names its biomes (tags), so a biome adds no
-     * structure starts; nothing to do (a modded biome gets vanilla structures through the vanilla structure tags it is in).
-     */
-    public static void addDefaultOverworldLandStructures(BiomeGenerationSettings.Builder builder) {}
 
     /** 1.16 {@code source.possibleBiomes()} (a list of biomes; a set of holders since 1.18). */
     public static List<Biome> possibleBiomes(BiomeSource source) {

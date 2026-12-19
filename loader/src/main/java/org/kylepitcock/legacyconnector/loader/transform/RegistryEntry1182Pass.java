@@ -22,6 +22,13 @@ import org.objectweb.asm.tree.VarInsnNode;
  */
 final class RegistryEntry1182Pass {
     static final String ENTRY = "net/minecraftforge/registries/ForgeRegistryEntry";
+    /** Forge 36-40's {@code ForgeRegistryEntry.UncheckedRegistryEntry}: the same base without the type check, renamed to Object the same way. */
+    static final String UNCHECKED_ENTRY = ENTRY + "$UncheckedRegistryEntry";
+
+    /** Whether {@code superName} is one of Forge's registry entry base classes. */
+    static boolean isEntry(String superName) {
+        return ENTRY.equals(superName) || UNCHECKED_ENTRY.equals(superName);
+    }
     private static final String HELPER = "org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182";
     private static final String RL = "Lnet/minecraft/resources/ResourceLocation;";
     private static final String[][] METHODS = {
@@ -122,7 +129,7 @@ final class RegistryEntry1182Pass {
                 @Override
                 public void visitClassType(String name) {
                     if (!inSuper) return;
-                    if (depth == 0 && !name.equals(ENTRY)) inSuper = false;
+                    if (depth == 0 && !isEntry(name)) inSuper = false;
                     else if (depth == 1 && argument && found[0] == null) found[0] = name;
                     depth++;
                 }

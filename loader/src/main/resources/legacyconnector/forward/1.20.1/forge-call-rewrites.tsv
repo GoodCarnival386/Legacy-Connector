@@ -28,6 +28,19 @@ net/neoforged/neoforge/resource/ResourcePackLoader.createPackForMod(Lnet/neoforg
 # mod loading
 net/neoforged/fml/ModLoadingContext.registerConfig(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;)V	registerConfig
 net/neoforged/fml/ModLoadingContext.registerConfig(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Ljava/lang/String;)V	registerConfig
+# Forge 47 registerDisplayTest: registerExtensionPoint(DisplayTest.class, ...) on the mod's container
+net/neoforged/fml/ModLoadingContext.registerDisplayTest(Ljava/util/function/Supplier;)V	registerDisplayTest
+net/neoforged/fml/ModLoadingContext.registerDisplayTest(Llegacyconnector/v1_20_1/net/minecraftforge/fml/IExtensionPoint$DisplayTest;)V	registerDisplayTest
+net/neoforged/fml/ModLoadingContext.registerDisplayTest(Ljava/lang/String;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/ModLoadingContext.registerDisplayTest(Ljava/util/function/Supplier;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/ModContainer.registerDisplayTest(Ljava/util/function/Supplier;)V	registerDisplayTest
+net/neoforged/fml/ModContainer.registerDisplayTest(Llegacyconnector/v1_20_1/net/minecraftforge/fml/IExtensionPoint$DisplayTest;)V	registerDisplayTest
+net/neoforged/fml/ModContainer.registerDisplayTest(Ljava/lang/String;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/ModContainer.registerDisplayTest(Ljava/util/function/Supplier;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/javafmlmod/FMLModContainer.registerDisplayTest(Ljava/util/function/Supplier;)V	registerDisplayTest
+net/neoforged/fml/javafmlmod/FMLModContainer.registerDisplayTest(Llegacyconnector/v1_20_1/net/minecraftforge/fml/IExtensionPoint$DisplayTest;)V	registerDisplayTest
+net/neoforged/fml/javafmlmod/FMLModContainer.registerDisplayTest(Ljava/lang/String;Ljava/util/function/BiPredicate;)V	registerDisplayTest
+net/neoforged/fml/javafmlmod/FMLModContainer.registerDisplayTest(Ljava/util/function/Supplier;Ljava/util/function/BiPredicate;)V	registerDisplayTest
 # entities
 net/minecraft/world/entity/EntityType$Builder.setCustomClientFactory(Ljava/util/function/BiFunction;)Lnet/minecraft/world/entity/EntityType$Builder;	builderCustomClientFactory
 # items: Item.initCapabilities(stack, nbt) (a super call has nothing to call: the helper answers "no capabilities")
@@ -48,6 +61,15 @@ net/neoforged/bus/api/IEventBus.addGenericListener(Ljava/lang/Class;Lnet/neoforg
 net/neoforged/neoforge/network/filters/VanillaPacketSplitter.appendPackets(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;Ljava/util/List;)V	Tail.vanillaPacketSplitterAppend
 # Forge's Event.getPhase() (the priority being dispatched): a @SubscribeEvent method's own priority (ForgeApiRewrites1201), elsewhere NORMAL
 @event.getPhase()Lnet/neoforged/bus/api/EventPriority;	eventGetPhase
+# Forge's Event.getListenerList(): the detached listener table (EventListenerHelper); NeoForge's bus keeps none a mod can reach
+@event.getListenerList()Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/ListenerList;	eventGetListenerList
+# Forge 36's WorldEvent.PotentialSpawns.getList(): the event's spawn list, changed in place; NeoForge's getSpawnerDataList() is read-only
+net/neoforged/neoforge/event/level/LevelEvent$PotentialSpawns.getList()Ljava/util/List;	potentialSpawnsList
+# Forge 36's EnderTeleportEvent (hosted as EntityTeleportEvent) had the ender pearl's damage; NeoForge keeps it on EntityTeleportEvent.EnderPearl
+net/neoforged/neoforge/event/entity/EntityTeleportEvent.getAttackDamage()F	teleportGetAttackDamage
+net/neoforged/neoforge/event/entity/EntityTeleportEvent.setAttackDamage(F)V	teleportSetAttackDamage
+# Forge 36-40's LivingSpawnEvent.getWorld() returned a LevelAccessor; MobSpawnEvent.getLevel() returns the narrower ServerLevelAccessor
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent.getLevel()Lnet/minecraft/world/level/LevelAccessor;	mobSpawnLevel
 # milestone 2: NBT/packet/capability signatures that moved to registry-aware or component-based forms
 net/neoforged/neoforge/items/ItemStackHandler.serializeNBT()Lnet/minecraft/nbt/CompoundTag;	itemHandlerSerialize
 net/neoforged/neoforge/items/ItemStackHandler.deserializeNBT(Lnet/minecraft/nbt/CompoundTag;)V	itemHandlerDeserialize
@@ -70,7 +92,7 @@ net/neoforged/neoforge/items/wrapper/SidedInvWrapper.create(Lnet/minecraft/world
 net/minecraft/world/item/crafting/ShapedRecipe.itemStackFromJson(Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/ItemStack;	itemStackFromJson
 net/minecraft/world/inventory/RecipeBookType.create(Ljava/lang/String;)Lnet/minecraft/world/inventory/RecipeBookType;	recipeBookTypeCreate
 net/minecraft/client/RecipeBookCategories.create(Ljava/lang/String;[Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/client/RecipeBookCategories;	recipeBookCategoriesCreate
-net/neoforged/neoforge/common/ModConfigSpec.setConfig(Lcom/electronwill/nightconfig/core/CommentedConfig;)V	specSetConfig
+net/neoforged/neoforge/common/ModConfigSpec.setConfig(Lcom/electronwill/nightconfig/core/CommentedConfig;)V	legacyconnector/v1_20_1/ConfigSpecs1201.specSetConfig
 net/neoforged/neoforge/registries/RegisterEvent$RegisterHelper.register(Ljava/lang/String;Ljava/lang/Object;)V	registerHelper
 net/neoforged/neoforge/registries/RegisterEvent.register(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)V	registerEventValue
 net/neoforged/neoforge/registries/RegisterEvent.register(Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Consumer;)V	registerEventHelper
@@ -182,7 +204,7 @@ java/lang/Class.getAnnotation(Ljava/lang/Class;)Ljava/lang/annotation/Annotation
 java/lang/Class.isAnnotationPresent(Ljava/lang/Class;)Z	Early.classIsAnnotationPresent
 java/lang/Class.getDeclaredMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;	Early.classGetDeclaredMethod
 java/lang/reflect/Proxy.newProxyInstance(Ljava/lang/ClassLoader;[Ljava/lang/Class;Ljava/lang/reflect/InvocationHandler;)Ljava/lang/Object;	legacyconnector/v1_20_1/Reflect1201.proxyNewProxyInstance
-net/neoforged/fml/config/IConfigSpec.self()Lnet/neoforged/fml/config/IConfigSpec;	configSelf
+net/neoforged/fml/config/IConfigSpec.self()Lnet/neoforged/fml/config/IConfigSpec;	legacyconnector/v1_20_1/ConfigSpecs1201.configSelf
 # 2026-11-13 ATM 9 gap round: Forge's ForgeEventFactory item pickup, sleeping and sapling growth hooks
 net/neoforged/neoforge/event/EventHooks.onItemPickup(Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/world/entity/player/Player;)I	Tail.onItemPickup
 net/neoforged/neoforge/event/EventHooks.firePlayerItemPickupEvent(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/world/item/ItemStack;)V	Tail.firePlayerItemPickupEvent
@@ -193,6 +215,8 @@ net/minecraft/stats/Stats.makeCustomStat(Ljava/lang/String;Lnet/minecraft/stats/
 net/minecraft/world/level/storage/loot/BuiltInLootTables.all()Ljava/util/Set;	Tail.builtInLootTableIds
 net/minecraft/world/item/crafting/Ingredient$Value.serialize()Lcom/google/gson/JsonObject;	Tail.ingredientValueSerialize
 net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	Tail.modListIsLoaded
+# a mod id with - or . (Forge 1.16 allowed them) loads under its valid form; the original id still finds the container (Tail.fmlId)
+net/neoforged/fml/ModList.getModContainerById(Ljava/lang/String;)Ljava/util/Optional;	Tail.modContainerById
 net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/neoforgespi/language/IModFileInfo;	Tail.modListFileById
 net/neoforged/neoforgespi/language/ModFileScanData.getTargets()Ljava/util/Map;	Tail.scanDataTargets
 net/neoforged/fml/ModList.getModContainerByObject(Ljava/lang/Object;)Ljava/util/Optional;	Tail.modContainerByObject
@@ -261,11 +285,11 @@ net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.ge
 net/neoforged/neoforge/event/entity/living/LivingBreatheEvent.setCanRefillAir(Z)V	Tail.breatheSetCanRefillAir
 net/neoforged/neoforge/event/entity/living/LivingBreatheEvent.canRefillAir()Z	Tail.breatheCanRefillAir
 # --- ATM 9 link audit (2026-12-16): config API members NeoForge 1.21.1 lacks ---
-net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/lang/String;)Ljava/lang/Object;	specGetRaw
-net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/util/List;)Ljava/lang/Object;	specGetRaw
-net/neoforged/fml/config/IConfigSpec.get(Ljava/util/List;)Ljava/lang/Object;	configSpecGet
-net/neoforged/neoforge/common/ModConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;)I	specCorrect
-net/neoforged/fml/config/ModConfig.acceptSyncedConfig([B)V	modConfigAcceptSynced
+net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/lang/String;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.specGetRaw
+net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/util/List;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.specGetRaw
+net/neoforged/fml/config/IConfigSpec.get(Ljava/util/List;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.configSpecGet
+net/neoforged/neoforge/common/ModConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;)I	legacyconnector/v1_20_1/ConfigSpecs1201.specCorrect
+net/neoforged/fml/config/ModConfig.acceptSyncedConfig([B)V	legacyconnector/v1_20_1/ConfigSpecs1201.modConfigAcceptSynced
 java/lang/Class.forName(Ljava/lang/String;)Ljava/lang/Class;	Early.classForName
 net/neoforged/neoforge/common/conditions/ICondition.shouldRegisterEntry(Lcom/google/gson/JsonElement;)Z	conditionsShouldRegisterEntry
 # --- ATM8 client gaps
@@ -293,3 +317,5 @@ net/neoforged/neoforgespi/locating/IModFile.getLocator()Llegacyconnector/v1_20_1
 net/neoforged/fml/loading/moddiscovery/ModFile.getProvider()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModProvider;	Early.modFileProvider
 net/neoforged/neoforgespi/locating/IModFile.getProvider()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModProvider;	Early.modFileProvider
 net/neoforged/fml/loading/FMLLoader.getNameFunction(Ljava/lang/String;)Ljava/util/Optional;	Early.nameFunction
+# Forge 36-40 KeyBindingMap/KeyMappingLookup.lookupActive: the first active binding of the key (NeoForge's getAll lists them, active modifier first)
+net/neoforged/neoforge/client/settings/KeyMappingLookup.lookupActive(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;	keyLookupActive

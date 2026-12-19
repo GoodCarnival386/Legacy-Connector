@@ -882,6 +882,11 @@ public abstract class EntityLivingBase extends Entity {
         map.registerAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS);
     }
 
+    /** The attribute map if one was made already (no map is made). */
+    public legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AbstractAttributeMap mcc$attributeMapIfMade() {
+        return mcc$attributeMap;
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AbstractAttributeMap getAttributeMap() {
         if (mcc$attributeMap == null) {
             var map = new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeMap();

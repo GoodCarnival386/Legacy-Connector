@@ -181,14 +181,26 @@ public final class ClientCalls1165 {
         return LeashKnotModel.createBodyLayer().bakeRoot();
     }
 
-    /** {@code new EndermanModel(inflate)}: vanilla's enderman layer (1.17's has no inflation; vanilla built it with 0). */
+    /**
+     * {@code new EndermanModel(inflate)}: vanilla's enderman layer with the inflation on every box but the head's (1.16 built the enderman on a humanoid
+     * body made with inflation 0 and replaced every part but the head with boxes of its own, inflated).
+     */
     public static ModelPart endermanRoot(float inflate) {
-        return EndermanModel.createBodyLayer().bakeRoot();
+        MeshDefinition mesh = EndermanModel.createBodyLayer().mesh;
+        mesh.getRoot().children.forEach((name, part) -> {
+            if (!name.equals("head")) inflate(part, inflate);
+        });
+        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
     }
 
-    /** {@code new SlimeModel(texOffsetY)}: 1.16 built the inner body for an offset above 0 (vanilla: 16), the outer cube for 0. */
+    /**
+     * {@code new SlimeModel(texOffsetY)}: 1.16 built the body cube at texture offset (0, texOffsetY): the inner body with its eyes and mouth for an
+     * offset above 0 (vanilla: 16), the outer cube otherwise (vanilla: 0); vanilla's layer with the cube moved to that offset.
+     */
     public static ModelPart slimeRoot(int texOffsetY) {
-        return (texOffsetY > 0 ? SlimeModel.createInnerBodyLayer() : SlimeModel.createOuterBodyLayer()).bakeRoot();
+        MeshDefinition mesh = (texOffsetY > 0 ? SlimeModel.createInnerBodyLayer() : SlimeModel.createOuterBodyLayer()).mesh;
+        texOffs(mesh.getRoot().getChild("cube"), 0, texOffsetY);
+        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
     }
 
     /** {@code new SkeletonModel()}: 1.16's {@code SkeletonModel(0.0F, false)}. */
@@ -198,11 +210,14 @@ public final class ClientCalls1165 {
 
     /**
      * {@code new SkeletonModel(inflate, armor)}: the armor variant is a plain humanoid body with the inflation on a 64 x 32 texture (1.16 skipped the thin
-     * limbs for it); otherwise vanilla's skeleton layer.
+     * limbs for it); otherwise vanilla's skeleton layer with the inflation on every box.
      */
     public static ModelPart skeletonRoot(float inflate, boolean armor) {
         if (armor) return LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(inflate), 0.0F), 64, 32).bakeRoot();
-        return SkeletonModel.createBodyLayer().bakeRoot();
+        // 1.16's skeleton: a humanoid body with the inflation, its thin arms and legs inflated too
+        MeshDefinition mesh = SkeletonModel.createBodyLayer().mesh;
+        inflate(mesh.getRoot(), inflate);
+        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
     }
 
     /** {@code new HorseModel(inflate)}: vanilla's horse mesh with the inflation (64 x 64). */
@@ -222,12 +237,63 @@ public final class ClientCalls1165 {
         return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
     }
 
-    /**
-     * {@code new VillagerModel(inflate)}: the root of vanilla's villager layer (64 x 64). 1.17's villager body has no inflation: a model built with a
-     * non-zero value (none of the vanilla ones) gets the plain body.
-     */
+    /** {@code new VillagerModel(inflate)}: 1.16's {@code this(inflate, 64, 64)}. */
     public static ModelPart villagerRoot(float inflate) {
-        return LayerDefinition.create(VillagerModel.createBodyModel(), 64, 64).bakeRoot();
+        return villagerRoot(inflate, 64, 64);
+    }
+
+    /** {@code VillagerModel(inflate, texWidth, texHeight)}: vanilla's villager mesh with the inflation on every box (1.16 inflated them all). */
+    public static ModelPart villagerRoot(float inflate, int texWidth, int texHeight) {
+        MeshDefinition mesh = VillagerModel.createBodyModel();
+        inflate(mesh.getRoot(), inflate);
+        return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+    }
+
+    /**
+     * {@code IllagerModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call; vanilla used 0, 0, 64, 64): vanilla's illager mesh with the
+     * inflation on every box, and the parts 1.16 placed at {@code yOffset} moved down by it: the parts of the root, and the nose, which 1.16 placed at
+     * {@code yOffset - 2} below the head that already carried the offset.
+     */
+    public static ModelPart illagerRoot(float inflate, float yOffset, int texWidth, int texHeight) {
+        MeshDefinition mesh = net.minecraft.client.model.IllagerModel.createBodyLayer().mesh;
+        inflate(mesh.getRoot(), inflate);
+        ModelPart root = LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        if (yOffset != 0.0F) {
+            for (ModelPart part : root.children.values()) moveDown(part, yOffset);
+            moveDown(root.getChild("head").getChild("nose"), yOffset);
+        }
+        return root;
+    }
+
+    // ---- layer meshes with 1.16's constructor arguments (1.17's layer definitions have none; the access transformer opens their builder state)
+
+    /** Adds {@code grow} to the deformation of every cube of the part and its children (1.16's inflation argument, added to each box's own). */
+    static void inflate(net.minecraft.client.model.geom.builders.PartDefinition part, float grow) {
+        if (grow == 0.0F) return;
+        java.util.List<net.minecraft.client.model.geom.builders.CubeDefinition> cubes = new java.util.ArrayList<>(part.cubes.size());
+        for (net.minecraft.client.model.geom.builders.CubeDefinition c : part.cubes) {
+            cubes.add(new net.minecraft.client.model.geom.builders.CubeDefinition(c.comment, c.texCoord.u(), c.texCoord.v(), c.origin.x(), c.origin.y(),
+                    c.origin.z(), c.dimensions.x(), c.dimensions.y(), c.dimensions.z(), c.grow.extend(grow), c.mirror, c.texScale.u(), c.texScale.v(),
+                    c.visibleFaces));
+        }
+        part.cubes = java.util.List.copyOf(cubes);
+        for (net.minecraft.client.model.geom.builders.PartDefinition child : part.children.values()) inflate(child, grow);
+    }
+
+    /** Moves the texture offset of every cube of the part (not its children) to {@code (u, v)}. */
+    static void texOffs(net.minecraft.client.model.geom.builders.PartDefinition part, int u, int v) {
+        java.util.List<net.minecraft.client.model.geom.builders.CubeDefinition> cubes = new java.util.ArrayList<>(part.cubes.size());
+        for (net.minecraft.client.model.geom.builders.CubeDefinition c : part.cubes) {
+            cubes.add(new net.minecraft.client.model.geom.builders.CubeDefinition(c.comment, u, v, c.origin.x(), c.origin.y(), c.origin.z(),
+                    c.dimensions.x(), c.dimensions.y(), c.dimensions.z(), c.grow, c.mirror, c.texScale.u(), c.texScale.v(), c.visibleFaces));
+        }
+        part.cubes = java.util.List.copyOf(cubes);
+    }
+
+    /** Moves a baked part's pivot (and the pose it resets to) down by {@code dy}. */
+    private static void moveDown(ModelPart part, float dy) {
+        part.y += dy;
+        part.setInitialPose(part.storePose());
     }
 
     // ---- 1.16 entity model constructors (session mc1165-render, 2026-12-18): 1.17 bakes them from layer definitions; each root below is vanilla's
@@ -276,6 +342,45 @@ public final class ClientCalls1165 {
         return net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
     }
 
+    /** {@code ArmorStandArmorModel(inflate, texWidth, texHeight)} (a subclass's super call): vanilla's armour-stand armour mesh on that texture size. */
+    public static ModelPart armorStandArmorRoot(float inflate, int texWidth, int texHeight) {
+        MeshDefinition mesh = net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
+        return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+    }
+
+    /** {@code new ArmorStandModel()} and {@code new ArmorStandModel(inflate)}: vanilla's armour-stand mesh with the inflation on every box (1.16 inflated all). */
+    public static ModelPart armorStandRoot(float inflate) {
+        MeshDefinition mesh = net.minecraft.client.model.ArmorStandModel.createBodyLayer().mesh;
+        inflate(mesh.getRoot(), inflate);
+        return LayerDefinition.create(mesh, 64, 64).bakeRoot();
+    }
+
+    /** {@code new ArmorStandModel()} (1.16's {@code this(0.0F)}). */
+    public static ModelPart armorStandRoot() {
+        return armorStandRoot(0.0F);
+    }
+
+    /** {@code new ChickenModel()}. */
+    public static ModelPart chickenRoot() {
+        return net.minecraft.client.model.ChickenModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new DrownedModel(inflate, armor)}: 1.16's {@code this(inflate, 0, 64, armor ? 32 : 64)}. */
+    public static ModelPart drownedRoot(float inflate, boolean armor) {
+        return drownedRoot(inflate, 0.0F, 64, armor ? 32 : 64);
+    }
+
+    /**
+     * {@code DrownedModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call): vanilla's drowned mesh with the inflation on that texture
+     * size, every part of the root moved down by {@code yOffset} (1.16 put it on the biped's parts and on the drowned's own left arm and leg).
+     */
+    public static ModelPart drownedRoot(float inflate, float yOffset, int texWidth, int texHeight) {
+        MeshDefinition mesh = net.minecraft.client.model.DrownedModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
+        ModelPart root = LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        if (yOffset != 0.0F) for (ModelPart part : root.children.values()) moveDown(part, yOffset);
+        return root;
+    }
+
     /** {@code new CatModel(inflate)}: the ocelot mesh with the inflation (64 x 32; 0.01 is the collar). */
     public static ModelPart catRoot(float inflate) {
         return LayerDefinition.create(net.minecraft.client.model.OcelotModel.createBodyMesh(new CubeDeformation(inflate)), 64, 32).bakeRoot();
@@ -299,6 +404,98 @@ public final class ClientCalls1165 {
     /** {@code new TropicalFishBModel(inflate)} (Mojang: {@code TropicalFishModelB}; 0.008 is the pattern layer). */
     public static ModelPart tropicalFishBRoot(float inflate) {
         return net.minecraft.client.model.TropicalFishModelB.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    // round 10 (session mc1165-render): the other vanilla models 1.16 mods build or extend
+
+    /** {@code new CreeperModel()}. */
+    public static ModelPart creeperRoot() {
+        return creeperRoot(0.0F);
+    }
+
+    /** {@code new CreeperModel(inflate)} (2.0 is the charge overlay). */
+    public static ModelPart creeperRoot(float inflate) {
+        return net.minecraft.client.model.CreeperModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    /** {@code new LlamaModel(inflate)} (0.5 is the decor overlay). */
+    public static ModelPart llamaRoot(float inflate) {
+        return net.minecraft.client.model.LlamaModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    /** {@code new WitchModel(inflate)}: vanilla's witch layer (1.17's takes no inflation; vanilla passed 0). */
+    public static ModelPart witchRoot(float inflate) {
+        return net.minecraft.client.model.WitchModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new DragonHeadModel(inflate)}: vanilla's dragon head layer (vanilla passed 0). */
+    public static ModelPart dragonHeadRoot(float inflate) {
+        return net.minecraft.client.model.dragon.DragonHeadModel.createHeadLayer().bakeRoot();
+    }
+
+    /** {@code new SignTileEntityRenderer.SignModel()} (Mojang: {@code SignRenderer.SignModel}). */
+    public static ModelPart signRoot() {
+        return net.minecraft.client.renderer.blockentity.SignRenderer.createSignLayer().bakeRoot();
+    }
+
+    /** {@code new EvokerFangsModel()}. */
+    public static ModelPart evokerFangsRoot() {
+        return net.minecraft.client.model.EvokerFangsModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new LlamaSpitModel()}. */
+    public static ModelPart llamaSpitRoot() {
+        return net.minecraft.client.model.LlamaSpitModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new ParrotModel()}. */
+    public static ModelPart parrotRoot() {
+        return net.minecraft.client.model.ParrotModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new CodModel()}. */
+    public static ModelPart codRoot() {
+        return net.minecraft.client.model.CodModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new EndermiteModel()}. */
+    public static ModelPart endermiteRoot() {
+        return net.minecraft.client.model.EndermiteModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new GhastModel()}. */
+    public static ModelPart ghastRoot() {
+        return net.minecraft.client.model.GhastModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new HoglinModel()}. */
+    public static ModelPart hoglinRoot() {
+        return net.minecraft.client.model.HoglinModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new PhantomModel()}. */
+    public static ModelPart phantomRoot() {
+        return net.minecraft.client.model.PhantomModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new PufferfishBigModel()}. */
+    public static ModelPart pufferfishBigRoot() {
+        return net.minecraft.client.model.PufferfishBigModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new PufferfishMediumModel()} (Mojang: {@code PufferfishMidModel}). */
+    public static ModelPart pufferfishMidRoot() {
+        return net.minecraft.client.model.PufferfishMidModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new PufferfishSmallModel()}. */
+    public static ModelPart pufferfishSmallRoot() {
+        return net.minecraft.client.model.PufferfishSmallModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new SquidModel()}. */
+    public static ModelPart squidRoot() {
+        return net.minecraft.client.model.SquidModel.createBodyLayer().bakeRoot();
     }
 
     /**
@@ -330,5 +527,222 @@ public final class ClientCalls1165 {
     /** Forge 36's {@code RenderTypeLookup.setRenderLayer(block, type)}, at any time. */
     public static void setBlockRenderLayer(net.minecraft.world.level.block.Block block, net.minecraft.client.renderer.RenderType type) {
         setBlockRenderLayer(block, type::equals);
+    }
+
+    /**
+     * Forge 36's {@code IForgeBakedModel.getBakedModel()} (Forge 37 made it private): the model itself, Forge 36's default, unless the model's class
+     * declares the method (a wrapper answering the model it wraps).
+     */
+    public static net.minecraft.client.resources.model.BakedModel getBakedModel(net.minecraft.client.resources.model.BakedModel model) {
+        java.lang.invoke.MethodHandle own = OWN_BAKED_MODEL.get(model.getClass());
+        if (own == null) return model;
+        try {
+            return (net.minecraft.client.resources.model.BakedModel) own.invoke(model);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** {@code super.getBakedModel()} of a model class: Forge 36's default, the model itself. */
+    public static net.minecraft.client.resources.model.BakedModel baseGetBakedModel(net.minecraft.client.resources.model.BakedModel model) {
+        return model;
+    }
+
+    private static final ClassValue<java.lang.invoke.MethodHandle> OWN_BAKED_MODEL = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = k.getDeclaredMethod("getBakedModel");
+                    if (java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                            || !net.minecraft.client.resources.model.BakedModel.class.isAssignableFrom(m.getReturnType())) continue;
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (NoSuchMethodException ignored) {
+                    // not on this class
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
+
+    // ---- round 10 (session mc1165-render): parts of vanilla models by their 1.16 accessors
+
+    /**
+     * 1.16's {@code SegmentedModel.parts()} of a model that 1.17 made hierarchical (minecart, ghast, slime, pufferfish, villager...): the parts
+     * directly under the root, the ones 1.16 listed. A model class that still declares {@code parts()} is asked it.
+     */
+    @SuppressWarnings("unchecked")
+    public static Iterable<ModelPart> hierarchicalParts(net.minecraft.client.model.HierarchicalModel<?> model) {
+        java.lang.invoke.MethodHandle own = OWN_PARTS.get(model.getClass());
+        if (own != null) {
+            try {
+                return (Iterable<ModelPart>) own.invoke(model);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new IllegalStateException(t);
+            }
+        }
+        return baseHierarchicalParts(model);
+    }
+
+    /** {@code super.parts()} of such a model: the parts directly under its root. */
+    public static Iterable<ModelPart> baseHierarchicalParts(net.minecraft.client.model.HierarchicalModel<?> model) {
+        return java.util.List.copyOf(model.root().children.values());
+    }
+
+    private static final ClassValue<java.lang.invoke.MethodHandle> OWN_PARTS = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != net.minecraft.client.model.HierarchicalModel.class; k = k.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = k.getDeclaredMethod("parts");
+                    if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) || !Iterable.class.isAssignableFrom(m.getReturnType())) continue;
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (NoSuchMethodException ignored) {
+                    // not on this class
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
+
+    /** 1.16's {@code WitherModel.heads}: the center, right and left head, in 1.16's order. */
+    public static ModelPart[] witherHeads(net.minecraft.client.model.WitherBossModel<?> model) {
+        ModelPart root = model.root();
+        return new ModelPart[] {root.getChild("center_head"), root.getChild("right_head"), root.getChild("left_head")};
+    }
+
+    /** 1.16's {@code ShulkerModel.getBase()}: the first of its parts (base, lid). */
+    public static ModelPart shulkerBase(net.minecraft.client.model.ShulkerModel<?> model) {
+        return model.parts().iterator().next();
+    }
+
+    // ---- round 10 (session mc1165-render): vanilla renderers 1.17 gave more than the provider context (the layer 1.16's renderer always used)
+
+    /** {@code new LlamaRenderer(dispatcher)}: llamas and trader llamas share the llama layer. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation llamaLayer() {
+        return net.minecraft.client.model.geom.ModelLayers.LLAMA;
+    }
+
+    /** {@code ChestedHorseRenderer(dispatcher, scale)}: donkeys and mules share the donkey's mesh. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation donkeyLayer() {
+        return net.minecraft.client.model.geom.ModelLayers.DONKEY;
+    }
+
+    /** {@code new UndeadHorseRenderer(dispatcher)}: zombie and skeleton horses share the horse mesh. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation undeadHorseLayer() {
+        return net.minecraft.client.model.geom.ModelLayers.ZOMBIE_HORSE;
+    }
+
+    /** {@code new PiglinRenderer(dispatcher, zombified)}: the body layer. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation piglinLayer(boolean zombified) {
+        return zombified ? net.minecraft.client.model.geom.ModelLayers.ZOMBIFIED_PIGLIN : net.minecraft.client.model.geom.ModelLayers.PIGLIN;
+    }
+
+    /** ... its inner armor layer. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation piglinInnerArmorLayer(boolean zombified) {
+        return zombified ? net.minecraft.client.model.geom.ModelLayers.ZOMBIFIED_PIGLIN_INNER_ARMOR : net.minecraft.client.model.geom.ModelLayers.PIGLIN_INNER_ARMOR;
+    }
+
+    /** ... its outer armor layer. */
+    public static net.minecraft.client.model.geom.ModelLayerLocation piglinOuterArmorLayer(boolean zombified) {
+        return zombified ? net.minecraft.client.model.geom.ModelLayers.ZOMBIFIED_PIGLIN_OUTER_ARMOR : net.minecraft.client.model.geom.ModelLayers.PIGLIN_OUTER_ARMOR;
+    }
+
+    /** ... 1.17's "no right ear" argument: zombified piglins lack it (as 1.16's constructor did with the same flag). */
+    public static boolean piglinNoRightEar(boolean zombified) {
+        return zombified;
+    }
+
+    /** The game, for a 1.16 {@code EntityRendererManager} a mod builds itself. */
+    public static Minecraft minecraft() {
+        return Minecraft.getInstance();
+    }
+
+    /** ... its block renderer (1.17 added it to the dispatcher). */
+    public static net.minecraft.client.renderer.block.BlockRenderDispatcher blockRenderer() {
+        return Minecraft.getInstance().getBlockRenderer();
+    }
+
+    /** 1.16's {@code EntityRenderer.getDispatcher()} (1.17: the protected field): the game's entity render dispatcher, the one every renderer gets. */
+    public static net.minecraft.client.renderer.entity.EntityRenderDispatcher getDispatcher(net.minecraft.client.renderer.entity.EntityRenderer<?> renderer) {
+        return Minecraft.getInstance().getEntityRenderDispatcher();
+    }
+
+    /** 1.16's {@code EntityRendererManager.playerRenderer} (Mojang: {@code defaultPlayerRenderer}): the renderer of the wide ("default") skin. */
+    public static net.minecraft.client.renderer.entity.player.PlayerRenderer defaultPlayerRenderer(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher) {
+        return dispatcher.getSkinMap().get(net.minecraft.client.resources.PlayerSkin.Model.WIDE)
+                instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer player ? player : null;
+    }
+
+    /** 1.16's {@code TileEntityRendererDispatcher.textureManager}: the game's texture manager. */
+    public static net.minecraft.client.renderer.texture.TextureManager blockEntityTextureManager(
+            net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher) {
+        return Minecraft.getInstance().getTextureManager();
+    }
+
+    /** 1.16's {@code RenderType.asOptional()}: the type itself, wrapped (1.17 dropped the cached optional). */
+    public static java.util.Optional<net.minecraft.client.renderer.RenderType> renderTypeAsOptional(net.minecraft.client.renderer.RenderType type) {
+        return java.util.Optional.of(type);
+    }
+
+    // ------------------------------------------------------------------ a mod's own block renderer dispatcher (1.16 renderModel)
+
+    /**
+     * Forge 36 {@code dispatcher.renderModel(state, pos, level, pose, consumer, checkSides, random, modelData)}: 1.21.1's batched render of the current
+     * layer. On a mod's dispatcher that is the mod's own override (through its bridge), as in 1.16; a mod's {@code super.renderModel} comes here
+     * marked ({@code SuperCalls}), so the bridge passes it to Minecraft's own renderBatched. Where Minecraft's body answers (a super call, a
+     * dispatcher without an override), a state of another render shape than MODEL draws nothing and answers false, as 1.16's body did.
+     */
+    public static boolean renderModel(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.level.BlockAndTintGetter level, com.mojang.blaze3d.vertex.PoseStack pose,
+            com.mojang.blaze3d.vertex.VertexConsumer consumer, boolean checkSides, java.util.Random random, net.neoforged.neoforge.client.model.data.ModelData data) {
+        boolean minecrafts = !OWN_RENDER_MODEL.get(dispatcher.getClass())
+                || org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.pending(dispatcher, RENDER_MODEL_KEY);
+        if (minecrafts && state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return false;
+        dispatcher.renderBatched(state, pos, level, pose, consumer, checkSides, RandomSource.create(),
+                data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, Render1165.getRenderLayer());
+        return true;
+    }
+
+    /** The super call key of Forge 36's {@code renderModel} (the loader marks {@code super.renderModel} with its old name and descriptor). */
+    private static final String RENDER_MODEL_KEY = "renderModel(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;"
+            + "Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLjava/util/Random;"
+            + "Lnet/neoforged/neoforge/client/model/data/ModelData;)Z";
+
+    /** Whether a dispatcher class (a mod's) declares its own 1.16 {@code renderModel} below Minecraft's dispatcher. */
+    private static final ClassValue<Boolean> OWN_RENDER_MODEL = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> k = type; k != null && k != net.minecraft.client.renderer.block.BlockRenderDispatcher.class; k = k.getSuperclass()) {
+                try {
+                    k.getDeclaredMethod("renderModel", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.core.BlockPos.class,
+                            net.minecraft.world.level.BlockAndTintGetter.class, com.mojang.blaze3d.vertex.PoseStack.class,
+                            com.mojang.blaze3d.vertex.VertexConsumer.class, boolean.class, java.util.Random.class,
+                            net.neoforged.neoforge.client.model.data.ModelData.class);
+                    return true;
+                } catch (NoSuchMethodException e) {
+                    // not this class
+                }
+            }
+            return false;
+        }
+    };
+
+    /**
+     * 1.16's {@code RenderType.Type.state} (the composite state of a render type built from one), read on {@code RenderType} since the 1.16.5 class
+     * rows make {@code RenderType$Type} the render type itself: 1.21.1's composite type's state, null for a type that has none.
+     */
+    public static net.minecraft.client.renderer.RenderType.CompositeState renderTypeState(net.minecraft.client.renderer.RenderType type) {
+        return type instanceof net.minecraft.client.renderer.RenderType.CompositeRenderType composite ? composite.state() : null;
     }
 }

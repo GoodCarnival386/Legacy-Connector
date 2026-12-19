@@ -93,4 +93,25 @@ class LinkGaps1165Test {
         assertEquals(id, tags.getIdOrThrow(tag));
         assertThrows(IllegalStateException.class, () -> tags.getIdOrThrow(Tag1171.fromSet(java.util.Set.of("other"))));
     }
+
+    @Test
+    void streamsGossipsAndRegistryKeys() {
+        assertEquals(java.util.List.of("a"), LinkGaps1165.toStream(java.util.Optional.of("a")).toList());
+        assertEquals(0L, LinkGaps1165.toStream(java.util.Optional.empty()).count());
+        var gossips = new net.minecraft.world.entity.ai.gossip.GossipContainer();
+        var dynamic = LinkGaps1165.storeGossips(gossips, com.mojang.serialization.JsonOps.INSTANCE);
+        assertEquals(com.mojang.serialization.JsonOps.INSTANCE, dynamic.getOps());
+        assertTrue(dynamic.getValue().isJsonArray());
+    }
+
+    @Test
+    void buttonsContextAndNaming() {
+        assertTrue(LinkGaps1165.buttonSensitive((net.minecraft.world.level.block.ButtonBlock) net.minecraft.world.level.block.Blocks.OAK_BUTTON));
+        assertFalse(LinkGaps1165.buttonSensitive((net.minecraft.world.level.block.ButtonBlock) net.minecraft.world.level.block.Blocks.STONE_BUTTON));
+        net.neoforged.fml.ModLoadingContext context = new net.neoforged.fml.ModLoadingContext();
+        assertNull(LinkGaps1165.contextExtension(context));
+        LinkGaps1165.setActiveContainer(context, null, null);
+        assertEquals("minecraft", context.getActiveNamespace());
+        assertEquals("func_71410_x", LinkGaps1165.findNameMapping(new Object(), "mcp").orElseThrow().apply(null, "func_71410_x"));
+    }
 }

@@ -34,6 +34,58 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Small 1.16.5 API whose shape 1.17 changed (forward stage A1, {@code forward/1.16.5/mc-calls.tsv}). */
 public final class Misc1165 {
+    /** Each block's own {@code RANDOM} (1.16's {@code AbstractBlock} field), made on first read. */
+    private static final java.util.Map<Object, java.util.Random> BLOCK_RANDOMS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The mob's random, which 1.19's {@code populateDefaultEquipmentEnchantments(random, difficulty)} takes (1.16 used the mob's own). */
+    public static net.minecraft.util.RandomSource mobRandom(net.minecraft.world.entity.Mob mob) {
+        return mob.getRandom();
+    }
+
+    /** 1.16's {@code self.calculateEntityAnimation(entity, flying)}: the given entity's walk animation (1.21.1 animates the receiver). */
+    public static void entityAnimation(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.entity.LivingEntity entity, boolean flying) {
+        entity.calculateEntityAnimation(flying);
+    }
+
+    /** 1.16's {@code AbstractBlock.RANDOM}: a block's own {@code new Random()} (gone in 1.17, which hands each call a RandomSource). */
+    public static java.util.Random blockRandom(Object block) {
+        return BLOCK_RANDOMS.computeIfAbsent(block, b -> new java.util.Random());
+    }
+
+    private static final org.apache.logging.log4j.Logger ENTITY_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.entity.Entity.class);
+    private static final org.apache.logging.log4j.Logger BLOCK_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.level.block.Block.class);
+
+    /** 1.16's {@code Entity.LOGGER} (protected log4j logger; 1.21.1's is a private slf4j one). */
+    public static org.apache.logging.log4j.Logger entityLogger() {
+        return ENTITY_LOGGER;
+    }
+
+    /** 1.16's {@code Block.LOGGER} (protected log4j logger; 1.21.1's is a private slf4j one). */
+    public static org.apache.logging.log4j.Logger blockLogger() {
+        return BLOCK_LOGGER;
+    }
+
+    /** 1.16's {@code TorchBlock.flameParticle}: the torch's flame; a redstone torch (no longer a TorchBlock) answers its dust, as 1.16's did. */
+    public static net.minecraft.core.particles.ParticleOptions flameParticle(Object block) {
+        if (block instanceof net.minecraft.world.level.block.TorchBlock torch) return torch.flameParticle;
+        return net.minecraft.core.particles.DustParticleOptions.REDSTONE;
+    }
+
+    /** jopt-simple 5's {@code joptsimple.internal.Strings.join(pieces, separator)} (gone in the 6.0 NeoForge ships). */
+    public static String joptJoin(String[] pieces, String separator) {
+        return joptJoin(java.util.Arrays.asList(pieces), separator);
+    }
+
+    /** jopt-simple 5's {@code joptsimple.internal.Strings.join(pieces, separator)} (gone in the 6.0 NeoForge ships). */
+    public static String joptJoin(Iterable<?> pieces, String separator) {
+        StringBuilder out = new StringBuilder();
+        for (java.util.Iterator<?> it = pieces.iterator(); it.hasNext(); ) {
+            out.append(it.next());
+            if (it.hasNext()) out.append(separator);
+        }
+        return out.toString();
+    }
+
     private Misc1165() {}
 
     /** {@code Mth.sqrt(double)}: 1.17 kept only the float overload (1.16 answered a float for both). */
@@ -83,21 +135,6 @@ public final class Misc1165 {
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** Forge 36 {@code Entity.remove(keepData)}: kept data meant the entity was unloaded, not killed. */
-    public static void remove(Entity entity, boolean keepData) {
-        entity.remove(keepData ? Entity.RemovalReason.UNLOADED_TO_CHUNK : Entity.RemovalReason.DISCARDED);
-    }
-
-    /** The 1.16 field {@code Entity.removed}. */
-    public static boolean isRemoved(Entity entity) {
-        return entity.isRemoved();
-    }
-
-    /** A write of {@code Entity.removed = true}: the entity is discarded (1.17 removes with a reason); clearing it is not possible any more. */
-    public static void setRemoved(Entity entity, boolean removed) {
-        if (removed && !entity.isRemoved()) entity.discard();
     }
 
     /** 1.16 {@code Entity.hasPassenger(Class)}: 1.17+ replaced it with {@code hasPassenger(Predicate)}. */
@@ -361,7 +398,7 @@ public final class Misc1165 {
 
     /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo modFileById(net.neoforged.fml.ModList list, String modId) {
-        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) list.getModFileById(modId);
+        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) legacyconnector.v1_20_1.ForgeApiTail1201.modListFileById(list, modId);
     }
 
     /** {@code IForgeItem.getFontRenderer(stack)}: Forge 36's default, no font of the item's own (callers then use the game's). */
@@ -382,6 +419,20 @@ public final class Misc1165 {
         }
         if (!be.getBlockPos().equals(pos)) setPosition(be, pos);
         level.setBlockEntity(be);
+    }
+
+    /**
+     * 1.16's {@code LivingEntity.isHolding(Predicate<Item>)}: 1.17 kept the name and erased descriptor but tests the held {@code ItemStack}, so the mod's
+     * predicate got a stack where it expected an item (Create's haunted bell: ClassCastException every player tick). It is asked the stacks' items.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean isHolding(net.minecraft.world.entity.LivingEntity entity, java.util.function.Predicate predicate) {
+        return entity.isHolding(stack -> predicate.test(stack.getItem()));
+    }
+
+    /** {@code new BoundingBox()} (1.16's {@code MutableBoundingBox()}, gone since 1.17): every coordinate 0, as the empty constructor left it. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox emptyBox() {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 0, 0, 0);
     }
 
     /** {@code new BoundingBox(a, b)} (1.16): the box spanning both corners. */
@@ -492,12 +543,9 @@ public final class Misc1165 {
         return entity.maxUpStep();
     }
 
-    /** {@code entity.maxUpStep = height}: the base step height of a living entity (other entities have none to set). */
+    /** {@code entity.maxUpStep = height}: the base step height of a living entity; other entities keep it in the layer. */
     public static void setMaxUpStep(Entity entity, float height) {
-        if (entity instanceof LivingEntity living) {
-            var attribute = living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
-            if (attribute != null) attribute.setBaseValue(height);
-        }
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.EntityCompat.setMaxUpStep(entity, height);
     }
 
     /** {@code new TargetingConditions()} (1.16 {@code EntityPredicate}): 1.17's combat conditions, which the plain constructor was. */
@@ -539,11 +587,6 @@ public final class Misc1165 {
     /** {@code super.getItemStackLimit(stack)}: Forge 36's default, the item's own limit. */
     public static int defaultStackLimit(Item item, ItemStack stack) {
         return item.getDefaultMaxStackSize();
-    }
-
-    /** {@code AbstractContainerMenu.consideredTheSameItem(a, b)}: same item and same data. */
-    public static boolean sameItem(ItemStack a, ItemStack b) {
-        return ItemStack.isSameItemSameComponents(a, b);
     }
 
     /** {@code be.clearCache()}: 1.16 dropped the cached block state; 1.17 keeps it current, nothing to drop. */
@@ -683,7 +726,7 @@ public final class Misc1165 {
 
     /** 1.16 {@code new SpawnData(weight, entity)}: the entity to spawn (the weight moved to the spawner's list in 1.17). */
     public static net.minecraft.world.level.SpawnData spawnData(int weight, net.minecraft.nbt.CompoundTag entity) {
-        return new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty(), java.util.Optional.empty());
+        return Spawner1165.weighted(new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty(), java.util.Optional.empty()), weight);
     }
 
     /** 1.16 {@code new SpawnData(saved)}: from the tag {@link #spawnDataSave} writes. */
@@ -691,17 +734,17 @@ public final class Misc1165 {
         return spawnData(saved.getInt("Weight"), saved.getCompound("Entity"));
     }
 
-    /** 1.16 {@code spawnData.save()}: its weight (1) and entity. */
+    /** 1.16 {@code spawnData.save()}: its weight ({@link Spawner1165#weightOf}) and entity. */
     public static net.minecraft.nbt.CompoundTag spawnDataSave(net.minecraft.world.level.SpawnData data) {
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         tag.put("Entity", data.entityToSpawn());
-        tag.putInt("Weight", 1);
+        tag.putInt("Weight", Spawner1165.weightOf(data));
         return tag;
     }
 
-    /** 1.16 {@code spawnData.weight}: a single entry weighs 1. */
+    /** 1.16 {@code spawnData.weight}: the weight the entry was made with, or the one its spawner's list gives it ({@link Spawner1165#weightOf}). */
     public static int spawnDataWeight(net.minecraft.world.level.SpawnData data) {
-        return 1;
+        return Spawner1165.weightOf(data);
     }
 
     // ---- batch 10: found by the first 1.16.5 server run
@@ -717,10 +760,16 @@ public final class Misc1165 {
         return builder;
     }
 
-    /** Forge 36 {@code FMLHandshakeHandler.indexFirst/biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
+    /** Forge 36 {@code FMLHandshakeHandler.biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.function.BiConsumer handshake(ThreeConsumer1165 consumer) {
         return legacyconnector.v1_20_1.net.minecraftforge.network.HandshakeHandler.biConsumerFor((h, m, c) -> consumer.accept(h, m, c));
+    }
+
+    /** Forge 36 {@code FMLHandshakeHandler.indexFirst(ThreeConsumer)}: the message's login index is acknowledged, then the consumer runs. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.function.BiConsumer handshakeIndexFirst(ThreeConsumer1165 consumer) {
+        return legacyconnector.v1_20_1.net.minecraftforge.network.HandshakeHandler.indexFirst((h, m, c) -> consumer.accept(h, m, c));
     }
 
     /**
@@ -751,20 +800,6 @@ public final class Misc1165 {
 
     public static String rlPath(String[] parts) {
         return parts[1];
-    }
-
-    /**
-     * {@code ForgeConfigSpec.Builder.comment(...)} with nothing but blank lines: Forge 36 wrote an empty comment, NeoForge refuses the option ("comprises
-     * entirely of blank lines/whitespace"). Such a comment is left out; any other goes on as written.
-     */
-    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String comment) {
-        return comment == null || comment.isBlank() ? builder : builder.comment(comment);
-    }
-
-    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String[] comment) {
-        if (comment == null) return builder;
-        for (String line : comment) if (line != null && !line.isBlank()) return builder.comment(comment);
-        return builder;
     }
 
     /** 1.16's {@code Block.box} (pixels): inverted bounds gave an empty shape, where 1.17 throws. */

@@ -150,6 +150,24 @@ public final class Mc1201Hierarchy {
         return mod.containsKey(name);
     }
 
+    /**
+     * Whether a class of this jar declares {@code name desc} abstract on the way up from {@code owner} (its own interface method, which {@link #declaredIn}
+     * leaves out: an abstract redeclaration of a Minecraft method does not stop that method's row).
+     */
+    public boolean modDeclaresAbstract(String owner, String name, String desc) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(owner));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            ClassNode n = mod.get(c);
+            if (n == null) continue;
+            for (MethodNode m : n.methods) if (m.name.equals(name) && m.desc.equals(desc) && (m.access & Opcodes.ACC_ABSTRACT) != 0) return true;
+            todo.addAll(supers(c));
+        }
+        return false;
+    }
+
     /** A non-final class of another mod jar (a peer, not a game class): a class of this jar may keep it as its super class. */
     /**
      * True when {@code name} is a class of another jar of the set whose super classes are all classes of the set up to {@code Object} or {@code Record},
@@ -306,6 +324,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer", "com/mojang/blaze3d/vertex/VertexConsumer"),
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer$Buffered", MIG + "LegacyQuadBakingVertexConsumer"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
+            Map.entry(MIG + "LegacyUserMigratedException", "com/mojang/authlib/exceptions/InvalidCredentialsException"),
             // the supplier mob bucket (a 1.20.1 MobBucketItem subclass, 1.16's FishBucketItem1165): calls on a mod's bucket reach the rules of BucketItem/Item
             Map.entry(MIG + "LegacyMobBucketItem", "net/minecraft/world/item/MobBucketItem"),
             // item and block stand-ins: calls on a mod subclass (this.isEdible()) must reach the rules of Item/Block
@@ -345,6 +364,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyDiggingEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyFireAspectEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyFishingSpeedEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyFrostWalkerEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyKnockbackEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyLootBonusEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyMendingEnchantment", MIG + "LegacyEnchantment"),
@@ -355,6 +375,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacySoulSpeedEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacySweepingEdgeEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacySwiftSneakEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyThornsEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentChannelingEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentImpalerEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentLoyaltyEnchantment", MIG + "LegacyEnchantment"),

@@ -22,6 +22,8 @@ public class TextureMap implements IIconRegister, ITickableTextureObject {
     /** Forge 1.5.2's name of the atlas ("terrain" for blocks, "items" for items): mods compare it in their texture stitch handlers. */
     public final String textureName;
     protected Map mapRegisteredSprites = new LinkedHashMap();
+    /** 1.7.10's private map of the sprites stitched into the atlas (mods list the icons by reflection): the registered ones, which are all stitched. */
+    private final Map mapUploadedSprites = mapRegisteredSprites;
     protected int mipmapLevels;
     protected int anisotropicFiltering = 1;
 
@@ -55,6 +57,33 @@ public class TextureMap implements IIconRegister, ITickableTextureObject {
             while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
             if (base.isEmpty() || base.equals("items") || base.equals("blocks") || base.startsWith("items/") || base.startsWith("blocks/")) continue;
             out.add(base);
+        }
+        return out;
+    }
+
+    /**
+     * The sprite ids ("domain:folder/name", the file being {@code textures/folder/name.png}) of every icon registered so far in the block
+     * and item atlases and in mods' own atlases: a pack that cannot list its files (a mod's custom pack) lists these, so the modern
+     * atlas finds the icons only that pack has.
+     */
+    public static java.util.Set<String> mcc$spriteIds() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        java.util.List<TextureMap> maps = new java.util.ArrayList<>(MOD_MAPS.values());
+        try {
+            maps.add(org.kylepitcock.legacyconnector.v1_7_10.Assets1710.blockAtlas());
+            maps.add(org.kylepitcock.legacyconnector.v1_7_10.Assets1710.itemAtlas());
+        } catch (RuntimeException | LinkageError e) {
+            // no atlases yet
+        }
+        for (TextureMap map : maps) {
+            if (map == null) continue;
+            Object[] sprites;
+            synchronized (map) {
+                sprites = map.mapRegisteredSprites.values().toArray();
+            }
+            for (Object o : sprites) {
+                if (o instanceof TextureAtlasSprite sprite && sprite.getIconName() != null && sprite.getIconName().indexOf(':') > 0) out.add(sprite.getIconName());
+            }
         }
         return out;
     }

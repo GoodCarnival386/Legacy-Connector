@@ -113,6 +113,23 @@ class NoiseSettings1165Test {
     }
 
     @Test
+    void erodedBadlandsAndFrozenOceanBiomesJoinTheSurfaceExtensionTags() {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("data/m/worldgen/biome/hoodoos.json", "{\"depth\":0.1,\"scale\":0.2,\"surface_builder\":\"minecraft:eroded_badlands\"}".getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/biome/icy.json", ("{\"depth\":-1.0,\"scale\":0.1,\"surface_builder\":{\"type\":\"minecraft:frozen_ocean\",\"config\":{"
+                + "\"top_material\":{\"Name\":\"minecraft:grass_block\"},\"under_material\":{\"Name\":\"minecraft:dirt\"},"
+                + "\"underwater_material\":{\"Name\":\"minecraft:gravel\"}}}}").getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/biome/sandy.json", SANDY.getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(m, new DataConverter1201.Stats());
+        JsonObject eroded = json(out.get("data/legacyconnector/tags/worldgen/biome/surface_1165/eroded_badlands.json"));
+        assertEquals(1, eroded.getAsJsonArray("values").size());
+        assertEquals("m:hoodoos", eroded.getAsJsonArray("values").get(0).getAsJsonObject().get("id").getAsString());
+        assertFalse(eroded.getAsJsonArray("values").get(0).getAsJsonObject().get("required").getAsBoolean());
+        JsonObject frozen = json(out.get("data/legacyconnector/tags/worldgen/biome/surface_1165/frozen_ocean.json"));
+        assertEquals("m:icy", frozen.getAsJsonArray("values").get(0).getAsJsonObject().get("id").getAsString());
+    }
+
+    @Test
     void badlandsBuilderKeepsItsBands() {
         Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
         m.put("data/m/worldgen/biome/sandy.json", "{\"depth\":0.1,\"scale\":0.2,\"surface_builder\":\"minecraft:badlands\"}".getBytes(StandardCharsets.UTF_8));
@@ -157,5 +174,21 @@ class NoiseSettings1165Test {
         Map<String, byte[]> out = NoiseSettings1165.applyAll(m, stats);
         assertArrayEquals(SETTINGS.getBytes(StandardCharsets.UTF_8), out.get("data/m/worldgen/noise_settings/other.json"));
         assertTrue(stats.counts.isEmpty());
+    }
+
+    /** Loss row 51: 1.16's random density offset enters the gradient, times the density factor, through the layer's function. */
+    @Test
+    void randomDensityOffsetIsCarried() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        String with = SETTINGS.replace("\"density_factor\":1.0", "\"density_factor\":0.5,\"random_density_offset\":true,\"simplex_surface_noise\":true");
+        m.put("data/m/worldgen/noise_settings/other.json", with.getBytes(StandardCharsets.UTF_8));
+        String settings = new String(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()).get("data/m/worldgen/noise_settings/other.json"),
+                StandardCharsets.UTF_8);
+        assertTrue(settings.contains("\"type\":\"legacyconnector:random_density_1165\",\"cell_width\":4}"), settings);
+        assertTrue(settings.contains("\"cell_width\":4}},\"argument2\":{\"type\":\"minecraft:constant\",\"argument\":0.5}"),
+                "times the density factor: " + settings);
+        String without = new String(NoiseSettings1165.applyAll(jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}"),
+                new DataConverter1201.Stats()).get("data/m/worldgen/noise_settings/other.json"), StandardCharsets.UTF_8);
+        assertFalse(without.contains("random_density_1165"), without);
     }
 }

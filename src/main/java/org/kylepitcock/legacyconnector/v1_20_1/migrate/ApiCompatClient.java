@@ -14,7 +14,7 @@ public final class ApiCompatClient {
 
     /** {@code ModelEvent.RegisterGeometryLoaders.register(String, loader)}: the loader's name is in the namespace of the registering mod. */
     public static void registerGeometryLoader(ModelEvent.RegisterGeometryLoaders event, String name, IGeometryLoader<?> loader) {
-        event.register(ResourceLocation.fromNamespaceAndPath(ModLoadingContext.get().getActiveNamespace(), name), loader);
+        event.register(ResourceLocation.fromNamespaceAndPath(legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name), loader);
     }
 
     /**

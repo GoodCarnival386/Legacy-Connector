@@ -69,6 +69,13 @@ import org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge;
  * </ul>
  */
 public final class LegacyBlockCore {
+    /**
+     * Legacy blocks whose hardness a legacy script set after they were built (core/scripts/ScriptLegacyProperties): their dig speed asks the
+     * legacy hardness, as for a block with its own, since the modern state keeps the destroy time it was built with.
+     */
+    public static final java.util.Set<Object> SCRIPT_HARDNESS =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
     /** The modern block this is the logic of (a {@link LegacyPlainBlockAdapter} or {@link LegacyRailBlockAdapter}). */
     final LegacyBlockAdapter host;
     /** {@link #host} as a block. */
@@ -822,8 +829,16 @@ public final class LegacyBlockCore {
     @HostOverride
     public String getDescriptionId() {
         if (memberDescription != null) return memberDescription;
-        return legacy.getUnlocalizedName() + ".name";
+        String key = legacy.getUnlocalizedName() + ".name";
+        if (!aliased) {
+            aliased = true;
+            // a plain key no lang file has (a block named per metadata through its ItemBlock) shows the name of its metadata 0, as getName does
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, this::subtypeNameCandidates);
+        }
+        return key;
     }
+
+    private volatile boolean aliased;
 
     /**
      * The block's name (Jade/WTHIT without a pick item, death messages, the block's stat): a legacy block that computes its name
@@ -868,6 +883,19 @@ public final class LegacyBlockCore {
         if (lang.has(plain) || org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.lookup(lang, plain) != null) return null;
         String found = subtypeNameKey;
         if (found != null) return found;
+        java.util.List<String> candidates = subtypeNameCandidates();
+        for (String c : candidates) {
+            if (c.equals(plain)) continue;
+            if (lang.has(c) || org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.lookup(lang, c) != null) {
+                subtypeNameKey = c;
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** The keys 1.7.10 named the block's metadata 0 by: its ItemBlock's key, then {@code unlocalizedName.0.name}. */
+    private java.util.List<String> subtypeNameCandidates() {
         java.util.List<String> candidates = new ArrayList<>(2);
         try {
             legacyconnector.v1_7_10.net.minecraft.item.Item item = org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.fromBlock(legacy);
@@ -880,14 +908,7 @@ public final class LegacyBlockCore {
             // falls through to the metadata key
         }
         candidates.add(legacy.getUnlocalizedName() + ".0.name");
-        for (String c : candidates) {
-            if (c.equals(plain)) continue;
-            if (lang.has(c) || org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.lookup(lang, c) != null) {
-                subtypeNameKey = c;
-                return c;
-            }
-        }
-        return null;
+        return candidates;
     }
 
     // ------------------------------------------------------------------ interaction
@@ -1190,7 +1211,7 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter getter, BlockPos pos) {
-        if (bound.customHardness && getter instanceof LevelAccessor level) {
+        if ((bound.customHardness || !SCRIPT_HARDNESS.isEmpty() && SCRIPT_HARDNESS.contains(legacy)) && getter instanceof LevelAccessor level) {
             return legacy.getPlayerRelativeBlockHardness(player(player), world(level), pos.getX(), pos.getY(), pos.getZ());
         }
         return host.mcc$super$getDestroyProgress(state, player, getter, pos);

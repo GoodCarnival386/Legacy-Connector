@@ -168,10 +168,15 @@ public final class ForgeApiTailClient1201 {
 
     // ---- RenderGuiOverlayEvent members on the native RenderGuiLayerEvent (the class the curated alias maps to)
 
-    /** Forge's {@code getOverlay()}: the {@code NamedGuiOverlay} of the vanilla overlay drawn by the layer (a layer of another mod gets a no-op wrapper carrying its id). */
+    /**
+     * Forge's {@code getOverlay()}: the {@code NamedGuiOverlay} of the vanilla overlay drawn by the layer, or the one a legacy mod registered under the layer's
+     * id (both what {@code GuiOverlayManager.findOverlay} answers); a layer of a 1.21.1 mod gets a no-op wrapper carrying its id.
+     */
     public static legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay layerOverlay(RenderGuiLayerEvent event) {
         var overlay = legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.byLayer(event.getName());
-        return overlay != null ? overlay.type()
+        if (overlay != null) return overlay.type();
+        var registered = legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.GuiOverlayManager.mcc$registered(event.getName());
+        return registered != null ? registered
                 : new legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay(event.getName(), (gui, graphics, partialTick, width, height) -> {
                 });
     }
@@ -277,10 +282,11 @@ public final class ForgeApiTailClient1201 {
         return event.getSkin(PlayerSkin.Model.byName(skin)) instanceof LivingEntityRenderer<?, ?> living ? living : null;
     }
 
-    // the registrations that took a bare name in 1.20.1 and a ResourceLocation now: the name lives in the namespace of the mod being loaded
+    // the registrations that took a bare name in 1.20.1 and a ResourceLocation now: the name lives in the namespace of the mod being loaded, its content
+    // namespace (a mod hosted under a reserved id as <id>_legacy keeps <id>: its model files name "<id>:turtle")
 
     private static ResourceLocation activeName(String name) {
-        return name.indexOf(':') >= 0 ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(ModLoadingContext.get().getActiveNamespace(), name);
+        return name.indexOf(':') >= 0 ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
     }
 
     /** {@code ModelEvent.RegisterAdditional.register(ResourceLocation)}: the model is a standalone one in 1.21.1. */

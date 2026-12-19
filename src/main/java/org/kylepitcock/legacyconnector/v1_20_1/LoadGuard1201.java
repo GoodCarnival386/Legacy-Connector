@@ -199,6 +199,8 @@ public final class LoadGuard1201 {
         return false;
     }
 
+    private static final String BAKE_EVENT = "net.neoforged.neoforge.client.event.ModelEvent$ModifyBakingResult";
+
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
         return legacyListener(modId, listener, containLoadFailures, () -> loadingDone, LoadGuard1201::additiveModEvent);
     }
@@ -208,6 +210,8 @@ public final class LoadGuard1201 {
         return event -> {
             // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
             if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
+            if (event instanceof net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent spawn
+                    && !specialSpawnPosted(Forge1201Runtime.sourceVersion(modId), spawn.getSpawnType())) return;
             try {
                 if (event instanceof net.neoforged.neoforge.event.LootTableLoadEvent loot) {
                     // which mod's handler leaves a null pool entry (dropped later by LootNullEntries1201, the loss goes to this mod)
@@ -216,6 +220,9 @@ public final class LoadGuard1201 {
                     if (org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable()) > before) {
                         org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.noteAdder(loot.getName(), modId);
                     }
+                } else if (event.getClass().getName().equals(BAKE_EVENT)) {
+                    // the bake's own sprites while a legacy handler runs (atlases are installed after the bake; see BakeTextures)
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.during(event, () -> listener.accept(event));
                 } else {
                     listener.accept(event);
                 }
@@ -246,6 +253,19 @@ public final class LoadGuard1201 {
         if (CONTAINED.add(modId + " " + eventName)) {
             LOG.warn("Legacy mod {} threw in its {} listener; the failure is contained (logged once), the other listeners and the server go on", modId, eventName, t);
         }
+    }
+
+    /**
+     * Whether a mod made for {@code source} saw the finalize event of a mob spawned this way. Up to 1.19.2 the event was Forge's
+     * {@code LivingSpawnEvent.SpecialSpawn} (the layer renames it to NeoForge's {@code FinalizeSpawnEvent}), which Forge posted from spawners and
+     * natural spawning, never for the mobs a structure template places while chunks generate: Forge 1.19.3 began posting the finalize event there.
+     * A 1.18.2 handler reading the mob's own level there (Sophisticated Backpacks asks it for the local difficulty) loads a chunk synchronously from a
+     * world generation thread, which waits for the very chunk being generated: the world never finished loading.
+     */
+    static boolean specialSpawnPosted(String source, net.minecraft.world.entity.MobSpawnType type) {
+        if (type != net.minecraft.world.entity.MobSpawnType.STRUCTURE) return true;
+        return !(source.startsWith("1.16") || source.startsWith("1.17") || source.startsWith("1.18")
+                || source.equals("1.19") || source.equals("1.19.1") || source.equals("1.19.2"));
     }
 
     private static boolean legacyEquipmentSlot(EquipmentSlot slot) {
@@ -418,10 +438,19 @@ public final class LoadGuard1201 {
      */
     public static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending) {
         if (Forge1201Runtime.modIds().isEmpty()) return java.util.Set.of();
-        return containUnregistered(registry, pending, LoadGuard1201::builderOf);
+        return containUnregistered(registry, pending, LoadGuard1201::builderOf, Forge1201Runtime::sourceVersion);
     }
 
     static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Object, String> modOf) {
+        return containUnregistered(registry, pending, modOf, mod -> null);
+    }
+
+    /**
+     * {@code versionOf} gives the version a mod was written for: one written before 1.18.2 (1.16.5...) built objects it never registered as a matter of
+     * course (Create's lookup helpers), since those versions had no intrusive holders; its objects are dropped with a warning, not put on it as a failure.
+     */
+    static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Object, String> modOf,
+            java.util.function.Function<String, String> versionOf) {
         java.util.Set<Object> drop = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         if (loadingDone || !enabled()) return drop;
         Map<String, java.util.List<String>> byMod = new java.util.LinkedHashMap<>();
@@ -433,8 +462,13 @@ public final class LoadGuard1201 {
             java.util.List<String> names = byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>());
             if (names.size() < 10) names.add(value.getClass().getName());
         }
-        byMod.forEach((mod, names) -> fail(mod, "registration (" + registry + ")",
-                new IllegalStateException("built and never registered, left out of the registry: " + names)));
+        byMod.forEach((mod, names) -> {
+            if (org.kylepitcock.legacyconnector.util.LegacyCallers.beforeIntrusiveHolders(versionOf.apply(mod))) {
+                LOG.warn("Registry {}: object(s) legacy mod {} built and never registered (harmless before 1.18.2) are left out: {}", registry, mod, names);
+                return;
+            }
+            fail(mod, "registration (" + registry + ")", new IllegalStateException("built and never registered, left out of the registry: " + names));
+        });
         return drop;
     }
 
@@ -459,6 +493,16 @@ public final class LoadGuard1201 {
     }
 
     /** The translated mod an object belongs to: its class's jar, else the mod whose code built it ({@link #noteBuilt}). */
+    /**
+     * An object a translated mod built and left out of its registry ON PURPOSE: the mod bound its intrusive holder itself (to a placeholder key), the
+     * way 1.18.2 and 1.19.2 mods dismissed an object they would not register; up to 1.19.2 the freeze failed only on unbound intrusive holders,
+     * 1.20+ fails on every unregistered one. Such an object is no failure of the mod.
+     */
+    public static boolean dismissedByTranslatedMod(Object value, net.minecraft.core.Holder.Reference<?> holder) {
+        return value != null && holder != null && holder.isBound() && !loadingDone && enabled() && !Forge1201Runtime.modIds().isEmpty()
+                && builderOf(value) != null;
+    }
+
     static String builderOf(Object value) {
         String mod = translatedModOf(value.getClass());
         return mod != null ? mod : BUILT_BY.get(value);

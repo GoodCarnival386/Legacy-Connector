@@ -47,6 +47,25 @@ public final class JadeCompat {
         tooltip.remove(tag);
     }
 
+    /**
+     * {@code IWailaClientRegistration.addConfig(key, default)} of a 1.20.1 plugin. Jade 11 added the option at once, so a component provider of the
+     * same uid registered afterwards found it and added none of its own. Jade 15 collects both in a session and adds the providers' options first:
+     * a plugin that names an option like its provider (most do, to set the default) failed with a duplicate key and lost every tooltip it
+     * registers. Added at once here, as Jade 15 itself does outside a session; a key that is already there is left as it is.
+     */
+    public static void addConfig(snownee.jade.api.IWailaClientRegistration reg, ResourceLocation key, boolean defaultValue) {
+        try {
+            snownee.jade.impl.config.PluginConfig config = snownee.jade.impl.config.PluginConfig.INSTANCE;
+            if (config != null) {
+                if (!config.containsKey(key)) config.addConfig(new snownee.jade.impl.config.entry.BooleanConfigEntry(key, defaultValue));
+                return;
+            }
+        } catch (LinkageError differentJade) {
+            // another Jade build: its own registration
+        }
+        reg.addConfig(key, defaultValue);
+    }
+
     public static void registerBlockDataProvider(IWailaCommonRegistration reg, IServerDataProvider<BlockAccessor> provider, Class<?> target) {
         register(reg, "blockData", target, provider, (uid, first) -> new MergedData<BlockAccessor>(uid, first), m -> reg.registerBlockDataProvider(m, target));
     }
@@ -250,7 +269,7 @@ public final class JadeCompat {
     public static snownee.jade.addon.harvest.SimpleToolHandler newSimpleToolHandler(String name,
             net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> blocks, net.minecraft.world.item.Item... tools) {
         net.minecraft.resources.ResourceLocation uid = name.indexOf(':') >= 0 ? net.minecraft.resources.ResourceLocation.parse(name)
-                : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace(), name);
+                : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
         if (tools.length == 0) {
             // a tool kind none of whose items exist in this game: Jade 15 refuses an empty handler, and the throw in a plugin's static initializer
             // took the whole plugin down; a handler that names no tool keeps the plugin's other providers

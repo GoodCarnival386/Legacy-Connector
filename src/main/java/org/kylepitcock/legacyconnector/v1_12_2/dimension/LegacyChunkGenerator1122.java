@@ -334,6 +334,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
                 LOG.error("1.12.2 dimension {} failed to generate chunk {},{}", dimension, cx, cz, e);
                 return chunk;
             }
+            org.kylepitcock.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.adopt(generated, chunk);
             ChunkPrimer primer = generated == null ? null : generated.mcc$primer();
             if (primer == null) return chunk;
             long copyStart = System.nanoTime();

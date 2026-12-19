@@ -136,11 +136,6 @@ public final class ApiCompat {
         return Round4Compat.readFluidStack(buf);
     }
 
-    /** {@code new FluidStack(FluidStack, int)}. */
-    public static FluidStack fluidCopy(FluidStack stack, int amount) {
-        return stack.copyWithAmount(amount);
-    }
-
     private static boolean warnedNullFluid;
 
     /**
@@ -365,13 +360,26 @@ public final class ApiCompat {
     /** The legacy grower behind each {@code TreeGrower} made for a sapling: asked for its feature when the tree grows (see {@code TreeGrowerLegacyMixin}). */
     private static final java.util.Map<net.minecraft.world.level.block.grower.TreeGrower, LegacyTreeGrower> LEGACY_GROWERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
+    private static final net.minecraft.world.level.block.grower.TreeGrower NO_GROWER = new net.minecraft.world.level.block.grower.TreeGrower(
+            "legacy_none", java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty());
+
     /** {@code new SaplingBlock(AbstractTreeGrower, props)}: a {@code TreeGrower} that asks the old grower for its feature key when a tree grows. */
     public static net.minecraft.world.level.block.grower.TreeGrower saplingGrower(LegacyTreeGrower grower) {
+        // a sapling made without a grower grows its trees itself (it overrides advanceTree; the old SaplingBlock only kept the null): one that grows none
+        if (grower == null) return NO_GROWER;
+        net.minecraft.world.level.block.grower.TreeGrower host = grower.legacyconnector$hostGrower();
+        if (host != null) return host;   // one of the game's own growers (1.16's OakTree and the like): the game's grower itself
         net.minecraft.world.level.block.grower.TreeGrower made = new net.minecraft.world.level.block.grower.TreeGrower(
                 "legacy_" + grower.getClass().getName().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_"), java.util.Optional.empty(), java.util.Optional.empty(),
                 java.util.Optional.empty());
         LEGACY_GROWERS.put(made, grower);
         return made;
+    }
+
+    /** The legacy grower a sapling's {@code TreeGrower} was made for, or null for a grower of the game or of a 1.21.1 mod. */
+    @javax.annotation.Nullable
+    public static LegacyTreeGrower legacyGrower(net.minecraft.world.level.block.grower.TreeGrower grower) {
+        return grower == null ? null : LEGACY_GROWERS.get(grower);
     }
 
     /** Called by the mixin of {@code TreeGrower.getConfiguredFeature}: true when the grower is a legacy one and the answer is set. */

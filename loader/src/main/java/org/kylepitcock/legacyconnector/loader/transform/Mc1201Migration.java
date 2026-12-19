@@ -51,6 +51,8 @@ public final class Mc1201Migration {
 
     /** What {@link #apply} did, per kind (for the report line). */
     static final class Counts {
+        /** Super calls a superclass swap pointed at its stand-in, which declares the method: no call row applies to them. */
+        final java.util.Set<AbstractInsnNode> standInSuperCalls = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         int calls;
         int constructors;
         int fields;
@@ -60,6 +62,8 @@ public final class Mc1201Migration {
         int widgetNarrationOverrides;
         /** Classes (names in this jar) generated as the 1.20.1-shaped {@code ItemPredicate} base of the jar's subclasses of it. */
         final java.util.Set<String> itemPredicateStandIns = new java.util.TreeSet<>();
+        /** Classes (names in this jar) generated as the base of the jar's subclasses of 1.21.1 records ({@link RecordStandIns1165}), with the record. */
+        final java.util.Map<String, String> recordStandIns = new java.util.TreeMap<>();
         /** The class being migrated and the static methods generated for method handles whose call rule rewrites the call in place (see redirectHandles). */
         ClassNode current;
         final java.util.List<MethodNode> trampolines = new java.util.ArrayList<>();
@@ -78,6 +82,7 @@ public final class Mc1201Migration {
             selectionListPositionCalls += o.selectionListPositionCalls;
             widgetNarrationOverrides += o.widgetNarrationOverrides;
             itemPredicateStandIns.addAll(o.itemPredicateStandIns);
+            recordStandIns.putAll(o.recordStandIns);
         }
 
         @Override
@@ -106,8 +111,12 @@ public final class Mc1201Migration {
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
         swapBiomeSourceSuper(node);
+        swapDamageSourceSuper(node, c);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
+        String recordHost = node.superName;
+        String recordStandIn = RecordStandIns1165.swapSuper(node);
+        if (recordStandIn != null) c.recordStandIns.put(recordStandIn, recordHost);
         swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
         keepAbstractOnlyInMethods(node);
@@ -567,6 +576,40 @@ public final class Mc1201Migration {
     }
 
     /**
+     * A class extending {@code DamageSource} and calling its 1.19.2 constructor {@code (String msgId)} (Twilight-style "excluded entity" sources made in a
+     * static field while the mod loads): it extends the stand-in {@code LegacyDamageSource1192}, which has that constructor, instead. Its type is then
+     * looked up per use like every other legacy source (the generated {@code damage_type} of its id once a world exists): with {@code super(holder)}
+     * the type was fixed when the class initialised, before any world, as an unregistered type that a damage packet cannot send.
+     */
+    private static void swapDamageSourceSuper(ClassNode node, Counts counts) {
+        final String source = "net/minecraft/world/damagesource/DamageSource";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192";
+        if (!source.equals(node.superName)) return;
+        boolean legacy = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
+                        && call.desc.equals("(Ljava/lang/String;)V")) {
+                    legacy = true;
+                }
+            }
+        }
+        if (!legacy) return;
+        // every super call goes to the stand-in, which declares the 1.19.2 builder and flag methods itself, and keeps no call row: through the static
+        // rows of DamageSource a super.bypassArmor() inside the mod's own bypassArmor() override would call the override again and never return
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source)) {
+                    call.owner = standIn;
+                    if (!call.name.equals("<init>")) counts.standInSuperCalls.add(call);
+                }
+            }
+        }
+        node.superName = standIn;
+    }
+
+    /**
      * A bucket class extending {@code MobBucketItem} and calling the 1.20.1 supplier constructor (Aquaculture's fish bucket): it extends the stand-in
      * {@code LegacyMobBucketItem}, which has that constructor, instead.
      */
@@ -796,6 +839,21 @@ public final class Mc1201Migration {
                 }
                 continue;
             }
+            // The class's own calls of the inherited override point (a 1.16-1.19.2 widget overriding only render and calling this.renderButton(...),
+            // the inherited drawing, as 1.16 widgets copying Widget.render did) reached the superclass's method. Once the override takes that name they would reach
+            // the override itself and recurse, so they become super calls (the call rows then carry them on, renderButton -> renderWidget).
+            if (!disable) {
+                for (MethodNode m : node.methods) {
+                    if (m.instructions == null || (m.access & Opcodes.ACC_STATIC) != 0) continue;
+                    for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                        if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals(node.name)
+                                && call.name.equals(newName) && call.desc.equals(row[2])) {
+                            call.setOpcode(Opcodes.INVOKESPECIAL);
+                            call.owner = node.superName;
+                        }
+                    }
+                }
+            }
             decl.name = newName;
             c.bridges++;
             if (disable) continue;
@@ -985,6 +1043,8 @@ public final class Mc1201Migration {
                 } else if (switchMapSize(m, call)) {
                     // an enum switch's ordinal table (new int[E.values().length]) must cover every constant of the running game, so a values() row that
                     // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
+                } else if (c.standInSuperCalls.contains(call)) {
+                    // a super call the superclass swap pointed at its stand-in's own method
                 } else if (redirectMarked(m, call, h, t, c.current)) {
                     c.calls++;
                     // an in-place row keeps the call: what it now names may be a bridged method of a later stage that needs the registry provider
@@ -999,6 +1059,7 @@ public final class Mc1201Migration {
                 registryBufferLambda(d);
                 if (adaptLambda(d, t, c)) c.calls++;
                 redirectHandles(d, h, t, c);
+                if (concatOfItems(d)) c.calls++;
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.owner.equals("net/minecraft/client/Minecraft")
                     && (f.name.equals("gui") || f.name.equals("f_91065_")) && f.getNext() instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST
                     && (cast.desc.endsWith("/gui/overlay/ForgeGui") || cast.desc.equals(FORGE_INGAME_GUI_1182))) {
@@ -1168,6 +1229,28 @@ public final class Mc1201Migration {
      * {@code N} (new parameter N), {@code N:Class.method} (new parameter N through a helper that returns the old type) or {@code -} (null / zero); the
      * converter column then holds only the result converter.
      */
+    /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code ObjectNames1201.concat}, which names no game class: mixin config plugins run it). */
+    static final org.objectweb.asm.Handle ITEM_CONCAT = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC,
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/ObjectNames1201", "concat",
+            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;", false);
+
+    /**
+     * {@code "" + item} in Java 9+ code is an {@code invokedynamic} of {@code StringConcatFactory.makeConcatWithConstants}, which turns an object into text
+     * with {@code String.valueOf}: an item gave its path up to 1.20.1 and its whole id in 1.21.1. A site with an argument that may hold an item (Object,
+     * a game or mod class) gets the layer's bootstrap, which builds the same concatenation and filters only the arguments whose type can hold an item
+     * through {@code ObjectNames1201.stringOf}; the stack is untouched. Sites of strings, primitives and boxes stay as they are.
+     */
+    static boolean concatOfItems(org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
+        if (!d.bsm.getOwner().equals("java/lang/invoke/StringConcatFactory") || !d.bsm.getName().equals("makeConcatWithConstants")) return false;
+        for (Type a : Type.getArgumentTypes(d.desc)) {
+            if (a.getSort() == Type.OBJECT && (a.getInternalName().equals("java/lang/Object") || !a.getInternalName().startsWith("java/"))) {
+                d.bsm = ITEM_CONCAT;
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean adaptLambda(org.objectweb.asm.tree.InvokeDynamicInsnNode d, Mc1201Tables t, Counts c) {
         if (t.lambdas.isEmpty() || c.current == null || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || d.bsmArgs.length < 3
                 || !(d.bsmArgs[0] instanceof Type sam) || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl)) return false;
@@ -1590,6 +1673,9 @@ public final class Mc1201Migration {
         };
     }
 
+    /** Methods {@code java.lang.Object} declares that a table row may redirect: only calls whose owner is Object itself. */
+    private static final java.util.Set<String> OBJECT_METHODS = java.util.Set.of("toString()Ljava/lang/String;", "hashCode()I", "equals(Ljava/lang/Object;)Z");
+
     /** The first rule found at the receiver type or one of its Minecraft ancestors, if no mod class declares the method. */
     private static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
@@ -1615,6 +1701,14 @@ public final class Mc1201Migration {
         // signature but answers differently for a translated mod (PuzzlesLib's loader query), on a call made through the library's own class
         boolean nativeTarget = nativeRow && NativeClasses1201.info(call.owner) != null;
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && !nativeTarget && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
+        // a row on Object stands for a legacy interface erased to Object (Forge's IForgeRegistryEntry): Object itself declares no such method, so a mod's own
+        // abstract method of that name and descriptor is not an override of it (Registrate's Builder.getRegistryType() went to the registry entry helper and
+        // answered the builder's class: "Unknown registration ... for type BlockBuilder", no block of the mod registered)
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && "java/lang/Object".equals(rule.owner()) && h.modDeclaresAbstract(call.owner, call.name, call.desc)) return false;
+        // a row for a method Object itself declares (toString) is for calls made on a receiver typed Object (a script engine's host object): a call on
+        // any other class resolves to that class's own method, and the rows of Minecraft classes (Item.toString) are found before this one
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && "java/lang/Object".equals(rule.owner()) && !"java/lang/Object".equals(call.owner)
+                && OBJECT_METHODS.contains(call.name + call.desc)) return false;
         // a static method the mod declares is its own even when an ancestor's instance method has its name and descriptor (Botania's
         // TileCorporeaIndex.clearCache() met the row of BlockEntity.clearCache(): the redirect left no receiver for the helper, a VerifyError)
         if (call.getOpcode() == Opcodes.INVOKESTATIC && !nativeTarget && h.isMod(call.owner) && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
@@ -1642,7 +1736,7 @@ public final class Mc1201Migration {
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && call.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";")) {
             castClientReceiver(m, call, rule.owner());
         }
-        if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;") && call.desc.startsWith("()")) dropReceiverCast(m, call);
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;")) dropReceiverCast(m, call);
         MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
         m.instructions.set(call, replaced);
         // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
@@ -1656,13 +1750,27 @@ public final class Mc1201Migration {
     /**
      * A helper that takes the receiver as Object makes the receiver's own type unnecessary: {@code ((SomeAccessor) Minecraft.getInstance()).getX()}
      * with a row for {@code SomeAccessor.getX} keeps its {@code CHECKCAST SomeAccessor} otherwise, and the JVM links that class when the cast runs
-     * (NoClassDefFoundError when the library class is absent, as Better Combat's mixin accessor is: a mixin interface is never loadable). The cast in
-     * front of a call without arguments (the receiver is the top of the stack) is dropped.
+     * (NoClassDefFoundError when the library class is absent, as Better Combat's mixin accessor is: a mixin interface is never loadable), and a
+     * stand-in interface the value does not implement fails the cast (Scala casts {@code feature.squared()} to 1.16's {@code Decoratable} before
+     * {@code .count(n)}; the value is a 1.21.1 configured feature). The cast in front of the call is dropped when each argument after the receiver
+     * is pushed by one plain instruction (a local, a constant), so the receiver is right under them.
      */
     private static void dropReceiverCast(MethodNode m, MethodInsnNode call) {
+        int args = Type.getArgumentTypes(call.desc).length;
         AbstractInsnNode prev = call.getPrevious();
-        while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
+        for (int i = 0; ; i++) {
+            while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
+            if (i == args || prev == null) break;
+            if (!plainPush(prev)) return;
+            prev = prev.getPrevious();
+        }
         if (prev instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST && cast.desc.equals(call.owner)) m.instructions.remove(cast);
+    }
+
+    /** One instruction that pushes one value and reads nothing from the stack: a local or a constant. */
+    private static boolean plainPush(AbstractInsnNode in) {
+        int op = in.getOpcode();
+        return (op >= Opcodes.ACONST_NULL && op <= Opcodes.LDC) || (op >= Opcodes.ILOAD && op <= Opcodes.ALOAD);
     }
 
     /**

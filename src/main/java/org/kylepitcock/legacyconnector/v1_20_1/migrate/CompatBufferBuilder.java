@@ -69,6 +69,11 @@ public class CompatBufferBuilder implements VertexConsumer {
     }
 
     /** {@code Tesselator.getBuilder()}. */
+    /** The tesselator a 1.20.1 builder stood for (1.21.1's {@code LevelRenderer.buildClouds} takes the tesselator and begins on it itself). */
+    public static Tesselator tesselatorOf(CompatBufferBuilder builder) {
+        return builder != null && builder.tesselator != null ? builder.tesselator : Tesselator.getInstance();
+    }
+
     public static synchronized CompatBufferBuilder of(Tesselator tesselator) {
         return OF_TESSELATOR.computeIfAbsent(tesselator, CompatBufferBuilder::new);
     }
@@ -275,6 +280,14 @@ public class CompatBufferBuilder implements VertexConsumer {
         // RenderType.draw performs the 1.21.1 setup/draw/clear sequence and
         // transfers MeshData ownership to the renderer, which closes it.
         draw.accept(mesh);
+    }
+
+    /**
+     * Forge's {@code BufferBuilder.getVertexFormat()} (patched into the builder by Forge 36 and 40 at least; renderers that write raw vertex data ask it): the format
+     * of the last {@code begin}, null before the first.
+     */
+    public VertexFormat getVertexFormat() {
+        return format;
     }
 
     public void begin(VertexFormat.Mode mode, VertexFormat format) {

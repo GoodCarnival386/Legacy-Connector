@@ -150,11 +150,6 @@ public final class LevelChunks1165 {
         return LecternBlock.tryPlaceBook(null, level, pos, state, book);
     }
 
-    /** 1.16's {@code LecternBlock.resetBookState(level, pos, state, hasBook)}. */
-    public static void resetBookState(Level level, BlockPos pos, BlockState state, boolean hasBook) {
-        LecternBlock.resetBookState(null, level, pos, state, hasBook);
-    }
-
     /** 1.16's {@code JukeboxBlock.setRecord(level, pos, state, record)}: the record goes into the jukebox, which marks itself as holding one. */
     public static void setRecord(JukeboxBlock block, LevelAccessor level, BlockPos pos, BlockState state, ItemStack record) {
         if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox) {
@@ -222,5 +217,78 @@ public final class LevelChunks1165 {
             // a biome the client registry lacks: the chunk keeps the default biomes the constructor gave it
         }
         return chunk;
+    }
+
+    /**
+     * 1.16's {@code protoChunk.addLight(pos)}: a light source placed during generation, for the light engine to start from. Since 1.20 the engine finds the
+     * light sources of a chunk in its blocks itself, so the block placed there is already one; nothing to record.
+     */
+    public static void addLight(net.minecraft.world.level.chunk.ProtoChunk chunk, net.minecraft.core.BlockPos pos) {
+    }
+    // ------------------------------------------------------------------ sections and their height (1.16 sections knew their bottom y)
+
+    /** The bottom y of each section a 1.16 mod was handed (1.21.1 sections do not know theirs): weak, by identity. */
+    private static volatile boolean unknownSectionNoted;
+
+    private static LevelChunkSection noted(LevelChunkSection section, int bottomY) {
+        if (section != null) org.kylepitcock.legacyconnector.core.SectionBottoms.set(section, bottomY);
+        return section;
+    }
+
+    /**
+     * 1.16's {@code chunk.getSections()}: sixteen sections, section y 0 to 15 (1.16's world height), each knowing its bottom y; a section y outside
+     * the chunk's height is null (1.16's empty section).
+     */
+    public static LevelChunkSection[] sections(net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        LevelChunkSection[] out = new LevelChunkSection[16];
+        LevelChunkSection[] all = chunk.getSections();
+        for (int sy = 0; sy < 16; sy++) {
+            int index = chunk.getSectionIndexFromSectionY(sy);
+            if (index >= 0 && index < all.length) out[sy] = noted(all[index], sy << 4);
+        }
+        return out;
+    }
+
+    /** 1.16's {@code protoChunk.getOrCreateSection(sectionY)}: the section at that section y (1.17 took an index from the chunk's bottom instead). */
+    public static LevelChunkSection section(net.minecraft.world.level.chunk.ChunkAccess chunk, int sectionY) {
+        int index = chunk.getSectionIndexFromSectionY(sectionY);
+        LevelChunkSection[] all = chunk.getSections();
+        if (index >= 0 && index < all.length) return noted(all[index], sectionY << 4);
+        // outside the chunk's height: a detached section (the game discards blocks out of the world too)
+        return noted(new LevelChunkSection(biomeRegistry()), sectionY << 4);
+    }
+
+    /** 1.16's {@code chunk.getHighestSection()}: the highest section with blocks (null, 1.16's empty section, when there is none). */
+    public static LevelChunkSection highestSection(net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        LevelChunkSection[] view = sections(chunk);
+        for (int sy = view.length - 1; sy >= 0; sy--) {
+            if (view[sy] != null && !view[sy].hasOnlyAir()) return view[sy];
+        }
+        return null;
+    }
+
+    /** 1.16's {@code new ChunkSection(yBase)}: an empty section that knows its bottom y. */
+    public static LevelChunkSection newSection(int bottomY) {
+        return noted(new LevelChunkSection(biomeRegistry()), bottomY);
+    }
+
+    /**
+     * Legacy {@code section.bottomBlockY()} (1.16 to 1.19): the bottom y its chunk or the legacy constructor gave it; 0 for a section no chunk owns, as a
+     * fresh legacy section at y 0.
+     */
+    public static int bottomBlockY(LevelChunkSection section) {
+        int y = org.kylepitcock.legacyconnector.core.SectionBottoms.get(section);
+        if (y != Integer.MIN_VALUE) return y;
+        if (!unknownSectionNoted) {
+            unknownSectionNoted = true;
+            org.slf4j.LoggerFactory.getLogger(LevelChunks1165.class).warn("A legacy mod asked a chunk section that no chunk owns for its height; it gets 0");
+        }
+        return 0;
+    }
+
+    private static net.minecraft.core.Registry<Biome> biomeRegistry() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.registryAccess().registryOrThrow(Registries.BIOME);
+        throw new IllegalStateException("A 1.16 chunk section made outside a running world (no biome registry yet)");
     }
 }

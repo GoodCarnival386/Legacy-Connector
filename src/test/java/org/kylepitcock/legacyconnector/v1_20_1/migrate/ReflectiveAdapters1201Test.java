@@ -34,6 +34,21 @@ class ReflectiveAdapters1201Test {
     }
 
     @Test
+    void forgesPrivateConfigDataFieldHasAStandIn() throws Exception {
+        // Kiwi loads its config files itself and writes them to ModConfig.configData before handing them to the spec
+        java.lang.reflect.Field field = legacyconnector.v1_20_1.Early1201.classGetDeclaredField(ModConfig.class, "configData");
+        assertTrue(ForgeConfigInternals1201.isStandIn(field));
+        assertEquals(field, Round7Compat.findField(ModConfig.class, "configData"));
+        // no config: nothing to store or read, and no failure
+        legacyconnector.v1_20_1.Early1201.fieldSet(field, null, CommentedConfig.inMemory());
+        assertNull(legacyconnector.v1_20_1.Early1201.fieldGet(field, null));
+        assertNull(ForgeConfigInternals1201.configData, "the stand-in itself is never written");
+        // the childConfig stand-in still answers childConfig
+        java.lang.reflect.Field child = ForgeConfigInternals1201.childConfigField();
+        assertNull(legacyconnector.v1_20_1.Early1201.fieldGet(child, null));
+    }
+
+    @Test
     void invokeHandsTheReceiverToTheStandInFirst() throws Exception {
         Method set = ReflectiveAdapters1201.find(ModConfig.class, "setConfigData", CommentedConfig.class);
         // a null config is ignored by the stand-in; a wrong argument layout would throw IllegalArgumentException

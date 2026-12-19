@@ -316,6 +316,8 @@ public final class TileEntityBridge {
         TileEntity view = null;
         if (be instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner) {
             view = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner(spawner);
+        } else if (be instanceof LegacyMovingPiston1710 own) {
+            return own.legacy();
         } else if (be instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity moving) {
             view = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston(moving);
         } else if (be instanceof net.minecraft.world.level.block.entity.HopperBlockEntity hopper) {
@@ -390,10 +392,20 @@ public final class TileEntityBridge {
         if (be instanceof LegacyBlockEntity l) {
             l.replaceLegacy(te);
             if (te != null && te.worldObj == null) te.worldObj = world;
-        } else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston piston && world.mcc$level() != null
+        } else if (te != null && world.mcc$level() != null
                 && world.mcc$level().getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.piston.MovingPistonBlock) {
-            // a mod's piston moving a block: the legacy moving piston becomes the modern one
+            // a mod's piston moving a block: the legacy moving piston becomes the modern one; a mod's own subclass of it, or a tile entity of the
+            // mod's own that is no moving piston at all (its own fields, its own move and renderer), stays the mod's object inside a modern
+            // moving piston that runs it (the moving block hosted any tile entity set there)
             var level = world.mcc$level();
+            if (!(te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston piston) || LegacyMovingPiston1710.isModOwn(piston)) {
+                te.worldObj = world;
+                te.xCoord = pos.getX();
+                te.yCoord = pos.getY();
+                te.zCoord = pos.getZ();
+                if (level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(new LegacyMovingPiston1710(pos, level.getBlockState(pos), te));
+                return;
+            }
             var modern = piston.mcc$toModern(pos, level.getBlockState(pos));
             if (modern != null && modern != be && level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(modern);
         } else if (te != null) {

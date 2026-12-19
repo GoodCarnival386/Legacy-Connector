@@ -59,6 +59,23 @@ public class EventBus implements IEventExceptionHandler {
         BY_ID.put(busID, this);
     }
 
+    /**
+     * Phantom: Forge's private {@code listeners} (registered object -> its handlers). Mods read it by reflection to find another mod's
+     * handler object and unregister it (HBM drops Railcraft's TrailTicker so); a snapshot, see {@link #mcc$get$listeners}.
+     */
+    @Deprecated
+    private java.util.concurrent.ConcurrentHashMap<Object, java.util.ArrayList<IEventListener>> listeners;
+
+    public static java.util.concurrent.ConcurrentHashMap<Object, java.util.ArrayList<IEventListener>> mcc$get$listeners(EventBus bus) {
+        var out = new java.util.concurrent.ConcurrentHashMap<Object, java.util.ArrayList<IEventListener>>();
+        bus.delegate.listenersByOwner().forEach((owner, views) -> {
+            var handlers = new java.util.ArrayList<IEventListener>();
+            for (var view : views) handlers.add(new ASMEventHandler(view, EventPriority.values()[Math.max(0, Math.min(4, 4 - view.priority()))]));
+            out.put(owner, handlers);
+        });
+        return out;
+    }
+
     public void register(Object target) {
         delegate.register(target);
     }

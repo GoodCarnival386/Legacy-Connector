@@ -137,6 +137,90 @@ public final class Structures1165 {
         return null;
     }
 
+    /**
+     * The 1.21.1 structure a 1.16 start of {@code feature} is stored under: the one it was generated as or views, else the feature's only
+     * structure, else its first (a 1.16 chunk kept one start per feature; 1.21.1 keeps one per structure).
+     */
+    static Structure structureFor(RegistryAccess registries, StructureFeature1171<?> feature, StructureStart1171<?> start) {
+        Structure known = start == null ? null : start.structure();
+        if (known != null || registries == null) return known;
+        List<Holder<Structure>> of = structuresOf(registries, feature);
+        return of.isEmpty() ? null : of.get(0).value();
+    }
+
+    /** 1.16 {@code chunk.setStartForFeature(feature, start)}: the start is stored under its 1.21.1 structure. */
+    public static void setStartForFeature(ChunkAccess chunk, StructureFeature1171<?> feature, StructureStart1171<?> start) {
+        Structure structure = structureFor(registries(), feature, start);
+        if (structure == null || start == null) return;
+        chunk.setStartForStructure(structure, start.toModern(structure));
+    }
+
+    /** 1.16 {@code structures.setStartForFeature(section, feature, start, chunk)}. */
+    public static void setStartForFeature(StructureManager structures, SectionPos section, StructureFeature1171<?> feature, StructureStart1171<?> start,
+            StructureAccess chunk) {
+        Structure structure = structureFor(structures.registryAccess(), feature, start);
+        if (structure == null || start == null) return;
+        structures.setStartForStructure(section, structure, start.toModern(structure), chunk);
+    }
+
+    /**
+     * 1.16 {@code chunk.addReferenceForFeature(feature, startChunk)}: 1.16 referenced the feature's start in that chunk; 1.21.1 references are per
+     * structure, so the reference is added for each structure of the feature (a lookup of a structure without a start there finds none, as before).
+     */
+    public static void addReferenceForFeature(ChunkAccess chunk, StructureFeature1171<?> feature, long startChunk) {
+        RegistryAccess registries = registries();
+        if (registries == null) return;
+        for (Holder<Structure> h : structuresOf(registries, feature)) chunk.addReferenceForStructure(h.value(), startChunk);
+    }
+
+    /** 1.16 {@code structures.addReferenceForFeature(section, feature, startChunk, chunk)}. */
+    public static void addReferenceForFeature(StructureManager structures, SectionPos section, StructureFeature1171<?> feature, long startChunk,
+            StructureAccess chunk) {
+        for (Holder<Structure> h : structuresOf(structures.registryAccess(), feature)) structures.addReferenceForStructure(section, h.value(), startChunk, chunk);
+    }
+
+    /**
+     * 1.16 {@code LocationPredicate.inFeature(feature)}: inside one of the feature's structures. Without a running server (a mod's data provider)
+     * the structures are unknown and the predicate tests no structure.
+     */
+    public static net.minecraft.advancements.critereon.LocationPredicate inFeature(StructureFeature1171<?> feature) {
+        var builder = net.minecraft.advancements.critereon.LocationPredicate.Builder.location();
+        RegistryAccess registries = registries();
+        if (registries != null) builder.setStructures(net.minecraft.core.HolderSet.direct(structuresOf(registries, feature)));
+        return builder.build();
+    }
+
+    /** 1.16 {@code LocateCommand.locate(source, feature)}: the nearest structure of the feature within 100 chunks, told like the vanilla command. */
+    public static int locate(net.minecraft.commands.CommandSourceStack source, StructureFeature1171<?> feature)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        BlockPos from = BlockPos.containing(source.getPosition());
+        BlockPos found = Structures1171.findNearest(source.getLevel(), feature, from, 100, false);
+        if (found == null) {
+            throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.translatable(
+                    "commands.locate.structure.not_found", feature.getFeatureName())).create();
+        }
+        return showLocateResult(source, feature.getFeatureName(), from, found, "commands.locate.success");
+    }
+
+    /**
+     * 1.16 {@code LocateCommand.showLocateResult(source, name, from, found, key)}: the green coordinates with the teleport suggestion and the
+     * distance; 1.16's {@code commands.locate.success} key is 1.21.1's {@code commands.locate.structure.success}.
+     */
+    public static int showLocateResult(net.minecraft.commands.CommandSourceStack source, String name, BlockPos from, BlockPos found, String key) {
+        int distance = net.minecraft.util.Mth.floor(Math.sqrt((double) (found.getX() - from.getX()) * (found.getX() - from.getX())
+                + (double) (found.getZ() - from.getZ()) * (found.getZ() - from.getZ())));
+        net.minecraft.network.chat.Component coords = net.minecraft.network.chat.ComponentUtils.wrapInSquareBrackets(
+                net.minecraft.network.chat.Component.translatable("chat.coordinates", found.getX(), "~", found.getZ())).withStyle(style -> style
+                        .withColor(net.minecraft.ChatFormatting.GREEN)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND,
+                                "/tp @s " + found.getX() + " ~ " + found.getZ()))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                                net.minecraft.network.chat.Component.translatable("chat.coordinates.tooltip"))));
+        String modernKey = "commands.locate.success".equals(key) ? "commands.locate.structure.success" : key;
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.translatable(modernKey, name, coords, distance), false);
+        return distance;
+    }
+
     /** 1.16 {@code chunk.getReferencesForFeature(feature)}: the references to every structure of the feature. */
     public static LongSet getReferencesForFeature(ChunkAccess chunk, StructureFeature1171<?> feature) {
         RegistryAccess registries = registries();
@@ -164,21 +248,39 @@ public final class Structures1165 {
     public static boolean isValidStart(BiomeGenerationSettings settings, StructureFeature1171<?> feature) {
         RegistryAccess registries = registries();
         if (registries == null) return true;
-        Holder<Biome> biome = null;
-        for (Holder<Biome> b : registries.registryOrThrow(Registries.BIOME).holders().toList()) {
-            if (b.value().getGenerationSettings() == settings) {
-                biome = b;
-                break;
-            }
-        }
+        Holder<Biome> biome = biomeOf(registries, settings);
         if (biome == null) return true;
         for (Holder<Structure> h : structuresOf(registries, feature)) if (h.value().biomes().contains(biome)) return true;
         return false;
     }
 
-    /** 1.16 {@code settings.structures()}: 1.18 biomes list no structure starts (structures name their biomes); empty. */
+    /** The running world's biome with these generation settings, or null. */
+    private static Holder<Biome> biomeOf(RegistryAccess registries, BiomeGenerationSettings settings) {
+        for (Holder<Biome> b : registries.registryOrThrow(Registries.BIOME).holders().toList()) {
+            if (b.value().getGenerationSettings() == settings) return b;
+        }
+        return null;
+    }
+
+    /**
+     * 1.16 {@code settings.structures()}: the configured structures that may start in the biome. Since 1.18 a structure names its biomes, so this is
+     * the reverse lookup: every structure of the running world whose biomes hold the biome with these settings, as the 1.16 object a mod knows (a
+     * mod's own configured structure itself, a vanilla structure as its {@code StructureFeatures} constant; structures of modern mods have no 1.16
+     * form and are left out). Unmodifiable, as 1.16's list was; empty before a world runs or for settings no biome has.
+     */
     public static Collection<java.util.function.Supplier<ConfiguredStructureFeature1171<?>>> structures(BiomeGenerationSettings settings) {
-        return List.of();
+        RegistryAccess registries = registries();
+        if (registries == null) return List.of();
+        Holder<Biome> biome = biomeOf(registries, settings);
+        if (biome == null) return List.of();
+        List<java.util.function.Supplier<ConfiguredStructureFeature1171<?>>> out = new ArrayList<>();
+        registries.registryOrThrow(Registries.STRUCTURE).holders().forEach(h -> {
+            if (!h.value().biomes().contains(biome)) return;
+            ConfiguredStructureFeature1171<?> configured = h.value() instanceof ConfiguredStructureFeature1171<?> own ? own
+                    : StructureFeatures1165.constantFor(h.key().location());
+            if (configured != null) out.add(() -> configured);
+        });
+        return java.util.Collections.unmodifiableList(out);
     }
 
     /**

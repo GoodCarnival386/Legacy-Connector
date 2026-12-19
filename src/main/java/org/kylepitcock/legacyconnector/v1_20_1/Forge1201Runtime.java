@@ -34,14 +34,23 @@ import org.slf4j.LoggerFactory;
 public final class Forge1201Runtime {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Forge1201");
     private static volatile Set<String> modIds;
+    private static volatile boolean active;
 
     private Forge1201Runtime() {
     }
 
+    /** True once the Forge 1.20.1 facades are installed (a translated 1.20.1 mod is present): the layer's own hooks of 1.20.1 events ask it. */
+    public static boolean active() {
+        return active;
+    }
+
     public static void init(IEventBus modBus) {
+        active = true;
         Set<String> modIds = modIds();
         LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
+        // NeoForge's milk fluid exists only when a mod enables it: a legacy mod whose data or code names it (MilkFluid1201)
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.MilkFluid1201.enableIfNamed();
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
@@ -73,6 +82,8 @@ public final class Forge1201Runtime {
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.PotPatterns1201.fix());
         // Forge 1.18.2's RegistryEvent.Register<T> for jars hosted through forward stage B (before the deferred entries and holders of the same registry)
         org.kylepitcock.legacyconnector.v1_18_2.Registry1182.install(modBus, modIds);
+        // legacy features drawing from a level's random off the server thread (it was a java.util.Random up to 1.18.2)
+        org.kylepitcock.legacyconnector.core.worldgen.LegacyLevelRandom.install();
         // stairs whose base block (Forge's private stateSupplier, set by reflection) and liquid blocks whose fluid was a supplier: written once it answers
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> {
             if (!e.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)) {
@@ -108,6 +119,8 @@ public final class Forge1201Runtime {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyItemModifiers::onModifyDefaultComponents);
         // Item.maxDamage / maxStackSize written by reflection while mods load: the item's default max_damage / max_stack_size components
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201::onModifyDefaultComponents);
+        // Forge 36 tool types and digger block sets: the item's default tool component (rules per tool type and harvest level)
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.migrate.Harvest1165::onModifyDefaultComponents);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyJukeboxSongs::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
@@ -119,9 +132,11 @@ public final class Forge1201Runtime {
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.simple.SimpleChannel::registerAll);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.event.EventNetworkChannel::registerAll);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyLibChannel::registerAll);
-        // raw custom payloads on channels no 1.20.1 channel object owns; login messages of SimpleChannels (configuration phase)
+        // after the channels: the login wrapper exists only when a channel has login payloads
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::register);
+        // raw custom payloads on channels no 1.20.1 channel object owns; the login payloads of legacy channels (configuration phase)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRawPayload::register);
-        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.simple.SimpleChannel::registerLoginTasks);
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::registerTask);
         // loot tables are parsed before the server exists: the handlers of legacy mods read enchantments through the registries of this reload
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.LootTableLoadEvent e) ->
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistries()));
@@ -150,10 +165,12 @@ public final class Forge1201Runtime {
         int entities = 0;
         int blockEntities = 0;
         for (String id : new java.util.TreeSet<>(modIds())) {
-            int b = count(BuiltInRegistries.BLOCK, id);
-            int i = count(BuiltInRegistries.ITEM, id);
-            int e = count(BuiltInRegistries.ENTITY_TYPE, id);
-            int t = count(BuiltInRegistries.BLOCK_ENTITY_TYPE, id);
+            // a reserved id loads as <id>_legacy, its content keeps the original namespace
+            String ns = legacyconnector.v1_20_1.ForgeApi1201.originalNamespace(id);
+            int b = count(BuiltInRegistries.BLOCK, ns);
+            int i = count(BuiltInRegistries.ITEM, ns);
+            int e = count(BuiltInRegistries.ENTITY_TYPE, ns);
+            int t = count(BuiltInRegistries.BLOCK_ENTITY_TYPE, ns);
             blocks += b;
             items += i;
             entities += e;
@@ -253,6 +270,7 @@ public final class Forge1201Runtime {
         // Forge's registration event goes to the mods that listen to it, on their own mod buses
         for (String id : modIds) {
             ModList.get().getModContainerById(id).ifPresent(c -> {
+                if (c.getEventBus() == null) return; // a data-only mod has no event bus
                 try {
                     c.getEventBus().post(new RegisterCapabilitiesEvent());
                 } catch (RuntimeException ex) {

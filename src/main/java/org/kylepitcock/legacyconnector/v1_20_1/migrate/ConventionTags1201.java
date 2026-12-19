@@ -120,7 +120,8 @@ public final class ConventionTags1201 {
      * {@code forge:ingots/steel}) is also present under {@code forge:}, with the same values (added to a {@code forge:} tag of that name that a run-time
      * pack still wrote). Code that looks a tag up by its Forge name in the built tags (a unifier reading its config's {@code forge:} names, a
      * script) finds it, as on 1.20.1. Done on the built values, not as tag references: NeoForge's own {@code c:} tags reference {@code #forge:} ones,
-     * so a reference back would be a cycle. Only while the 1.20.1 hosting is on.
+     * so a reference back would be a cycle. A {@code forge:} tag with no {@code c:} twin (one a hook of the legacy tag loader made after the fold) gives
+     * its values to the twin. Only while the 1.20.1 hosting is on.
      */
     public static <T> int aliasForgeTags(Map<ResourceLocation, java.util.Collection<T>> built) {
         if (built == null || built.isEmpty()) return 0;
@@ -140,7 +141,46 @@ public final class ConventionTags1201 {
             }
             aliased++;
         }
+        // a forge: tag made after the fold (a hook of the legacy tag loader adding a new one): its c: twin, the name legacy code reads
+        List<Map.Entry<ResourceLocation, java.util.Collection<T>>> lone = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, java.util.Collection<T>> e : built.entrySet()) if ("forge".equals(e.getKey().getNamespace())) lone.add(e);
+        for (Map.Entry<ResourceLocation, java.util.Collection<T>> e : lone) {
+            ResourceLocation twin = map(e.getKey());
+            if (twin != null && !twin.equals(e.getKey()) && !built.containsKey(twin)) built.put(twin, e.getValue());
+        }
         return aliased;
+    }
+
+    /**
+     * The entry lists as a hook of the legacy tag loader sees them (1.16: {@code TagLoader.load(Map)}, run after {@link #foldForgeTags}): a {@code forge:}
+     * name and its {@code c:} twin are ONE tag, as {@code forge:x} was the only one before; each {@code forge:} name whose twin is in the map gets the
+     * twin's own list (a separate {@code forge:} list was already folded into it), so an entry the hook adds to or removes from {@code forge:x} is in
+     * {@code c:x}, the tag legacy code reads. Returns the number of names shared.
+     */
+    public static <L extends List<TagLoader.EntryWithSource>> int shareForgeTwins(Map<ResourceLocation, L> tags) {
+        if (tags == null || tags.isEmpty()) return 0;
+        int shared = 0;
+        Map<ResourceLocation, L> add = new java.util.HashMap<>();
+        for (Map.Entry<ResourceLocation, L> e : tags.entrySet()) {
+            if (!"c".equals(e.getKey().getNamespace())) continue;
+            ResourceLocation forge = ResourceLocation.fromNamespaceAndPath("forge", e.getKey().getPath());
+            if (e.getKey().equals(map(forge)) && tags.get(forge) != e.getValue()) add.put(forge, e.getValue());
+        }
+        for (Map.Entry<ResourceLocation, L> e : tags.entrySet()) {
+            if (!"forge".equals(e.getKey().getNamespace())) continue;
+            ResourceLocation twin = map(e.getKey());
+            L list = twin == null || twin.equals(e.getKey()) ? null : tags.get(twin);
+            if (list != null && list != e.getValue()) add.put(e.getKey(), list);
+        }
+        for (Map.Entry<ResourceLocation, L> e : add.entrySet()) {
+            ResourceLocation forge = e.getKey();
+            ResourceLocation twin = map(forge);
+            tags.put(forge, e.getValue());
+            // one tag now: a reference to either of its names (NeoForge's c:x lists #forge:x) would be a cycle
+            e.getValue().removeIf(w -> w.entry().isTag() && (forge.equals(w.entry().getId()) || twin.equals(w.entry().getId())));
+            shared++;
+        }
+        return shared;
     }
 
     /**

@@ -51,11 +51,33 @@ class Stage1182ChainTest {
         for (var e : b.entrySet()) {
             assertTrue(e.getKey().startsWith("net/minecraftforge/"), e.getKey());
             // or the erased entry interface, or an event the layer posts in place of one Forge 41 removed (v1_18_2/client), or the game class a
-            // Forge wrapper became (stage C: DataSerializerEntry is the EntityDataSerializer it wrapped)
+            // Forge wrapper became (stage C: DataSerializerEntry is the EntityDataSerializer it wrapped), or a Forge 36 stand-in of stage A1 for API
+            // that lasted until Forge 40 (the vertex pipeline, perspective and item models: v1_16_5)
             assertTrue(e.getValue().startsWith("net/minecraftforge/") || e.getValue().equals("java/lang/Object")
-                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/") || e.getValue().startsWith("net/minecraft/"), e.getValue());
+                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/") || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_16_5/")
+                    || e.getValue().startsWith("net/minecraft/"), e.getValue());
             assertTrue(!e.getKey().equals(e.getValue()), e.getKey());
         }
+    }
+
+    @Test
+    void theServerLifecycleBaseEventFollowsItsSubclassesThroughForge37() {
+        // Forge 36 kept the base class of FMLServer*Event in fml/event/server, Forge 37 in fmlserverevents, Forge 38 in event/server: a mod
+        // class typed by the base (a listener for any server lifecycle event) must reach the Forge 1.20.1 name like the events themselves
+        String target = "net/minecraftforge/event/server/ServerLifecycleEvent";
+        assertEquals(target, Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/fml/event/server/ServerLifecycleEvent"));
+        assertEquals(target, Forge1201Transformer.forgeClasses("1.17.1").get("net/minecraftforge/fmlserverevents/ServerLifecycleEvent"));
+        assertEquals("net/minecraftforge/event/server/ServerStartedEvent",
+                Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/fml/event/server/FMLServerStartedEvent"));
+    }
+
+    @Test
+    void forgeDynamicBucketModelBecomesTheLayersStandIn() {
+        // Forge 36-40's bucket geometry (Forge 41 renamed it and dropped its tint flag): a mod that builds one inside its own bucket model (a 1.16.5
+        // potion bucket) links to the layer's stand-in, which bakes NeoForge's DynamicFluidContainerModel
+        String standIn = "org/kylepitcock/legacyconnector/v1_18_2/client/model/DynamicBucketModel1182";
+        assertEquals(standIn, Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/client/model/DynamicBucketModel"));
+        assertEquals(standIn, transformer(LegacyVersion.V1_18_2).mapClass("net/minecraftforge/client/model/DynamicBucketModel"));
     }
 
     @Test

@@ -3,13 +3,15 @@
 
   client.py run <scenario> [...]       run scenarios (tools/dev/verify/scenarios/<name>.txt) in a real client, one at a time
 
-A scenario file: header lines `mods: <version-folder> <jar fragment>` and `world: <preset>`, then one step per line:
+A scenario file: header lines `mods: <version-folder> <jar fragment>` (folder `.`: the mods folder itself), `world: <preset>` and
+`script: <version> <file>` (a legacy script beside the scenario, copied to legacy-scripts/<version>/), then one step per line:
   any RemoteControl verb as is (cmd /..., wait n, slot n, look yaw pitch, use, useitem, holduse n, creative, ...)
   expect <regex> :: <JavaScript>   evaluate the JavaScript in the game; fails unless the answer matches the regex (re.search); retried for 15 s
   shot <name>                      screenshot, copied to build/devtools/verify-client/<scenario>/<name>.png
   logabsent <regex>                fails when logs/latest.log of the game contains the pattern
   # comment
 """
+import json
 import os
 import re
 import shutil
@@ -46,8 +48,8 @@ class Step:
 
 
 class Scenario:
-    def __init__(self, name, mods, world, steps):
-        self.name, self.mods, self.world, self.steps = name, mods, world, steps
+    def __init__(self, name, mods, world, steps, scripts=()):
+        self.name, self.mods, self.world, self.steps, self.scripts = name, mods, world, steps, list(scripts)
 
 
 def _check_regex(name, no, pat):
@@ -58,7 +60,7 @@ def _check_regex(name, no, pat):
 
 
 def parse_scenario(name, text):
-    mods, world, steps = [], "minecraft:flat", []
+    mods, world, steps, scripts = [], "minecraft:flat", [], []
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -71,6 +73,11 @@ def parse_scenario(name, text):
             mods.append((parts[0], parts[1].strip()))
         elif low.startswith("world:"):
             world = line[6:].strip()
+        elif low.startswith("script:"):
+            parts = line[7:].strip().split(None, 1)
+            if len(parts) != 2 or os.path.basename(parts[1]) != parts[1]:
+                raise ScenarioError("%s:%d: script needs '<version> <file beside the scenario>'" % (name, no))
+            scripts.append((parts[0], parts[1].strip()))
         elif low.startswith("expect "):
             rest = line[7:]
             if " :: " not in rest:
@@ -91,7 +98,7 @@ def parse_scenario(name, text):
             steps.append(Step("control", line, no, text=line))
     if not steps:
         raise ScenarioError("%s: no steps" % name)
-    return Scenario(name, mods, world, steps)
+    return Scenario(name, mods, world, steps, scripts)
 
 
 def matches(pattern, answer):
@@ -149,7 +156,13 @@ class Client:
         self.proc = None
         self.n = 0
 
+    # Scenarios load their scripts from the checkout as mc.gameDirectory.toPath().resolve("../../tools/..."), which is the checkout only
+    # when the game directory is run-verify-client/<scenario>; with VERIFY_CLIENT_DIR elsewhere the path is made absolute here
+    GAME_RELATIVE = 'mc.gameDirectory.toPath().resolve("../../'
+
     def send(self, line, timeout):
+        if self.GAME_RELATIVE in line:
+            line = line.replace(self.GAME_RELATIVE, 'new java.io.File(%s).toPath().resolve("' % json.dumps(ROOT.replace("\\", "/")))
         self.n += 1
         cid = "v%04d" % self.n
         os.makedirs(self.cin, exist_ok=True)
@@ -183,8 +196,9 @@ def kill_client(game_dir):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def prepare(jars, game_dir):
-    for sub in ("mods", "saves", "logs", "control", "crash-reports", os.path.join(".legacyconnector", "cache")):
+def prepare(jars, game_dir, scripts=()):
+    for sub in ("mods", "saves", "logs", "control", "crash-reports", "legacy-scripts", os.path.join(".legacyconnector", "cache"),
+                os.path.join(".legacyconnector", "kubejs")):
         shutil.rmtree(os.path.join(game_dir, sub), ignore_errors=True)
     os.makedirs(os.path.join(game_dir, "mods"), exist_ok=True)
     perf = os.path.join(JAR_ROOT, "run-perfmods")
@@ -201,6 +215,10 @@ def prepare(jars, game_dir):
         d = os.path.join(game_dir, "mods", ver)
         os.makedirs(d, exist_ok=True)
         shutil.copy2(jar, d)
+    for ver, name in scripts:
+        d = os.path.join(game_dir, "legacy-scripts", ver)
+        os.makedirs(d, exist_ok=True)
+        shutil.copy2(os.path.join(HERE, "scenarios", name), d)
 
 
 def shot_dir(game_dir):
@@ -223,13 +241,19 @@ def run_scenario(sc, out_root):
         (jars.append((ver, j)) if j else missing.append(frag))
     if missing:
         return "SKIP", "missing: " + ", ".join(missing)
+    for _, name in sc.scripts:
+        if not os.path.isfile(os.path.join(HERE, "scenarios", name)):
+            return "FAIL", "missing script " + name
     game_dir = os.path.join(CLIENT_DIR, sc.name)
     shots = os.path.join(out_root, sc.name)
     shutil.rmtree(shots, ignore_errors=True)
     os.makedirs(shots, exist_ok=True)
-    prepare(jars, game_dir)
+    prepare(jars, game_dir, sc.scripts)
     cl = Client(game_dir)
-    env = dict(os.environ, SCENARIO="control", WORLD=sc.world, EXTRA="-PshotDir=" + shot_dir(game_dir))
+    # VERIFY_EXTRA: more Gradle properties for the client (-PembeddedLibs for a scenario with a native Scala provider, whose module the
+    # layer's own Scala library on the development class path would otherwise clash with)
+    extra = ("-PshotDir=" + shot_dir(game_dir) + " " + os.environ.get("VERIFY_EXTRA", "")).strip()
+    env = dict(os.environ, SCENARIO="control", WORLD=sc.world, EXTRA=extra)
     env.setdefault("JAVA_HOME", "C:/Program Files/Java/jdk-21")
     glog = open(os.path.join(shots, "gradle.log"), "w")
     cl.proc = subprocess.Popen([os.environ.get("BASH_EXE", "bash"), "tools/dev/quick-shots.sh"], cwd=ROOT, env=env, stdout=glog, stderr=subprocess.STDOUT)

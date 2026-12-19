@@ -59,6 +59,15 @@ public final class ClientEvents1165 {
     }
 
     /**
+     * 1.16's {@code ContainerScreen.inventory} (the player inventory handed to the screen's constructor, a screen's title of it): 1.21.1's screen keeps
+     * only that inventory's title. Container screens open for the local player, so it is that player's inventory.
+     */
+    public static net.minecraft.world.entity.player.Inventory containerScreenInventory(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player == null ? null : mc.player.getInventory();
+    }
+
+    /**
      * {@code ClientChatReceivedEvent.getType()} of Forge 36 to 40 (the old {@code ChatType} enum, {@code LegacyChatType1182} here): a system message is
      * {@code GAME_INFO} when it goes to the action bar, else {@code SYSTEM}; a player's message is {@code CHAT}.
      */
@@ -76,13 +85,14 @@ public final class ClientEvents1165 {
         return event.getConnection();
     }
 
-    /** {@code RenderTooltipEvent.Pre.getMaxWidth()}: NeoForge wraps tooltips itself; -1 is Forge 36's "no limit". */
+    /** {@code RenderTooltipEvent.Pre.getMaxWidth()}: the maximum width the tooltip is wrapped with ({@link TooltipStyle1165}; -1: no limit). */
     public static int maxWidth(RenderTooltipEvent.Pre event) {
-        return -1;
+        return TooltipStyle1165.maxWidth(event);
     }
 
-    /** {@code RenderTooltipEvent.Pre.setMaxWidth(width)}: nothing reads it (NeoForge wraps the lines before the event). */
+    /** {@code RenderTooltipEvent.Pre.setMaxWidth(width)}: the tooltip is wrapped again with it before it is drawn ({@link TooltipStyle1165}). */
     public static void setMaxWidth(RenderTooltipEvent.Pre event, int width) {
+        TooltipStyle1165.setMaxWidth(event, width);
     }
 
     /** {@code RenderTooltipEvent.getLines()}: the tooltip's text lines as styled text (image components have none). */
@@ -95,9 +105,19 @@ public final class ClientEvents1165 {
         return event.getBackgroundStart();
     }
 
-    /** {@code RenderTooltipEvent.Color.getOriginalBackground()}. */
+    /** {@code RenderTooltipEvent.Color.getOriginalBackground()}: the drawing call's background ({@link TooltipStyle1165}), else the event's. */
     public static int originalBackground(RenderTooltipEvent.Color event) {
-        return event.getOriginalBackgroundStart();
+        return TooltipStyle1165.originalBackground(event);
+    }
+
+    /** {@code RenderTooltipEvent.Color.getOriginalBorderStart()}: the drawing call's border colour, else the event's. */
+    public static int originalBorderStart(RenderTooltipEvent.Color event) {
+        return TooltipStyle1165.originalBorderStart(event);
+    }
+
+    /** {@code RenderTooltipEvent.Color.getOriginalBorderEnd()}. */
+    public static int originalBorderEnd(RenderTooltipEvent.Color event) {
+        return TooltipStyle1165.originalBorderEnd(event);
     }
 
     /** Forge 36's {@code new RenderTooltipEvent.Pre(stack, lines, pose, x, y, screenWidth, screenHeight, maxWidth, font)} (mods post it to ask others). */

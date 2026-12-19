@@ -155,6 +155,10 @@ net/minecraftforge/event/RegistryEvent$NewRegistry	org/kylepitcock/legacyconnect
 net/minecraftforge/resource/ISelectiveResourceReloadListener	org/kylepitcock/legacyconnector/v1_16_5/migrate/SelectiveReloadListener1165	hand
 net/minecraftforge/resource/IResourceType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourceType1165	hand
 net/minecraftforge/resource/VanillaResourceType	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaResourceType1165	hand
+net/minecraftforge/resource/SelectiveReloadStateHandler	org/kylepitcock/legacyconnector/v1_16_5/migrate/SelectiveReloadState1165	hand
+# Forge 36's IForgeEffectInstance, the interface MobEffectInstance implemented (mods type instances with it): the instance class itself. Its render
+# and visibility defaults have MobEffectInstance rows in mc-calls.tsv; getEffectInstance() is the instance
+net/minecraftforge/common/extensions/IForgeEffectInstance	net/minecraft/world/effect/MobEffectInstance	hand
 net/minecraftforge/resource/ReloadRequirements	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReloadRequirements1165	hand
 # Forge 36 EnderTeleportEvent: NeoForge's teleport event (its ender subclass is what 1.16 posted)
 net/minecraftforge/event/entity/living/EnderTeleportEvent	net/neoforged/neoforge/event/entity/EntityTeleportEvent	hand
@@ -201,6 +205,7 @@ net/minecraftforge/client/ICloudRenderHandler	org/kylepitcock/legacyconnector/v1
 net/minecraftforge/client/IWeatherRenderHandler	org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherRenderHandler1165	hand
 net/minecraftforge/client/IWeatherParticleRenderHandler	org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherParticleRenderHandler1165	hand
 net/minecraftforge/client/event/EntityViewRenderEvent$FogDensity	org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	hand
+net/minecraftforge/client/event/EntityViewRenderEvent$RenderFogEvent	org/kylepitcock/legacyconnector/v1_16_5/client/RenderFogEvent1165	hand
 net/minecraftforge/client/event/InputUpdateEvent	net/minecraftforge/client/event/MovementInputUpdateEvent	hand
 net/minecraftforge/client/event/GuiContainerEvent	net/minecraftforge/client/event/ContainerScreenEvent	hand
 net/minecraftforge/client/event/GuiContainerEvent$DrawForeground	net/minecraftforge/client/event/ContainerScreenEvent$DrawForeground	hand
@@ -233,7 +238,10 @@ net/minecraftforge/client/model/QuadTransformer	org/kylepitcock/legacyconnector/
 net/minecraftforge/client/model/BlockModelConfiguration	org/kylepitcock/legacyconnector/v1_16_5/client/model/BlockModelConfiguration1165	hand
 net/minecraftforge/client/model/pipeline/QuadGatheringTransformer	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165	hand
 net/minecraftforge/client/model/pipeline/VertexLighterFlat	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165	hand
+net/minecraftforge/client/model/pipeline/VertexLighterSmoothAo	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterSmoothAo1165	hand
 net/minecraftforge/client/model/pipeline/BlockInfo	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/BlockInfo1165	hand
+# rendering round 8 (session mc1165-render, 2026-12-18): Forge 36's item model mesher is the game's ItemModelShaper in NeoForge (its locations map: ReflectedFields1165)
+net/minecraftforge/client/ItemModelMesherForge	net/minecraft/client/renderer/ItemModelShaper	hand
 # Forge 36 ingredient value of several stacks (Forge 37+: MultiItemValue, same constructor and getItems)
 net/minecraftforge/common/crafting/StackList	net/minecraftforge/common/crafting/MultiItemValue	hand
 # Forge 36's permission API (1.18 replaced it with typed PermissionNodes): the old classes, hosted by the layer (v1_16_5/permission; nodes of the
@@ -253,3 +261,10 @@ net/minecraftforge/server/permission/context/ContextKey	org/kylepitcock/legacyco
 net/minecraftforge/server/permission/context/ContextKeys	org/kylepitcock/legacyconnector/v1_16_5/permission/context/ContextKeys	hand
 # FML 4 dropped Forge 36's LogMarkers (mods log with LogMarkers.FORGEMOD)
 net/minecraftforge/fml/loading/LogMarkers	org/kylepitcock/legacyconnector/v1_16_5/migrate/LogMarkers1165	hand
+# link gaps batch 3 (tooling lane): IForgeEntityMinecart (Forge 37: IForgeAbstractMinecart)
+net/minecraftforge/common/extensions/IForgeEntityMinecart	net/minecraftforge/common/extensions/IForgeAbstractMinecart	gen
+# Scorge (the Scala loader of Forge 1.16; its mods are hosted by the Java loader, loader ScorgeEntries1201): its loading context is the Java one
+net/minecraftforge/scorge/lang/ScorgeModLoadingContext	net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext	gen
+net/minecraftforge/scorge/lang/ScorgeModLoadingContext$	org/kylepitcock/legacyconnector/v1_16_5/migrate/ScorgeContextModule1165	hand
+# Forge 36's fingerprint violation event, removed in Forge 37 and never posted: a never-posted stand-in
+net/minecraftforge/fml/event/lifecycle/FMLFingerprintViolationEvent	org/kylepitcock/legacyconnector/v1_16_5/migrate/FingerprintViolation1165	hand

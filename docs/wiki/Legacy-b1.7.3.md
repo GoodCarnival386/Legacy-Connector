@@ -147,6 +147,11 @@ resources/mod/music/      # background music above ground
 resources/mod/cavemusic/  # background music underground
 ```
 
+Beta's own resource folders are read as well, the way `Minecraft.installResource` installed them: `resources/sound/` and
+`resources/newsound/` (effects), `resources/streaming/` (records), `resources/music/` and `resources/newmusic/` (music). Mods
+that told players to copy their sounds into `.minecraft/resources/newsound` (More Creeps and Weirdos) work from the instance's
+`resources/newsound`. A file of the same name under `resources/mod/<kind>` wins.
+
 The root comes from `FMLPaths.GAMEDIR`, with no `%APPDATA%` or home-directory fallback. This works with custom Prism and
 portable instance locations. `Minecraft.getApplicationDirectory("minecraft/resources/...")` resolves against that same
 instance. Explicit `SoundManager.loadSound/loadStreaming/loadMusic` and `SoundEntry.loadStatic` file arguments may point
@@ -806,6 +811,10 @@ Vanilla-class requests replace or remove existing native entries for the request
 than adding duplicate weights. Final requests retain removals even when no added entry preceded them; later adds replace
 those removals. Replacements run after native add/remove modifier phases. Unknown classes never fall back to a default entity.
 Water-creature hosts use native water-animal obstruction checks, so valid liquid habitats survive the final placement check.
+An entry stays in the category list its request named, even when the class's family is another (More Creeps registers
+monsters in CREATURE): Beta spawned such an entry from that list and counted it by its class, which the scheduler and census
+below reproduce. Only a host of the MISC category is left out, since no native spawn list takes one; custom Beta biomes'
+own lists follow the same rule.
 
 The initial isolated Mo' Creatures and More Creeps runs verified the original Bunny renderer (66 faces) and Hippo renderer (96),
 including transforms, animation, exact PNG pack bytes, spawn/metadata packet replay, skin/eye-offset persistence and loaded

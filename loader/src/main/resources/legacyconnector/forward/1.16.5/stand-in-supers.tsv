@@ -58,6 +58,7 @@ org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherRenderHandler1165	java/la
 org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherParticleRenderHandler1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/Slider1165	net/neoforged/neoforge/client/gui/widget/ExtendedButton
 org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	net/neoforged/bus/api/Event
+org/kylepitcock/legacyconnector/v1_16_5/client/RenderFogEvent1165	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyForgeEvent
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165	net/neoforged/neoforge/event/entity/EntityEvent
 org/kylepitcock/legacyconnector/v1_16_5/migrate/PlaySoundAtEntity1165	net/neoforged/neoforge/event/entity/EntityEvent
 org/kylepitcock/legacyconnector/v1_16_5/migrate/EnteringChunk1165	net/neoforged/neoforge/event/entity/EntityEvent
@@ -67,6 +68,7 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/ICrashCallable1165	java/lang/Obj
 org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/ProgressOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
 org/kylepitcock/legacyconnector/v1_16_5/client/BooleanOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
+org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
 org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165	java/lang/Object
@@ -100,6 +102,7 @@ org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165	java/lang/
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/BlockInfo1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165
+org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterSmoothAo1165	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165
 # world generation round 5 (2026-12-18): 1.16's biome layer API
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/area/Area	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/area/AreaFactory	java/lang/Object
@@ -155,3 +158,61 @@ org/kylepitcock/legacyconnector/v1_16_5/permission/context/IContext	java/lang/Ob
 org/kylepitcock/legacyconnector/v1_16_5/permission/context/PlayerContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/Context
 org/kylepitcock/legacyconnector/v1_16_5/permission/context/TargetContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/PlayerContext
 org/kylepitcock/legacyconnector/v1_16_5/permission/context/WorldContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/Context
+org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	net/minecraft/client/gui/components/AbstractSliderButton
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/TooltipAccessor1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/TickableWidget1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/VolumeSlider1165	net/minecraft/client/gui/components/AbstractSliderButton
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	net/minecraft/client/gui/components/Button
+org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ScorgeContextModule1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/world/OverworldBiomeSource1165	net/minecraft/world/level/biome/MultiNoiseBiomeSource
+org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/BufferVertexConsumer1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/migrate/FogState1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/PngInfo1165	java/lang/Object
+# rendering round 10 sprites
+org/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/SpriteLoader1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/BadlandsSurfaceBuilder1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165
+org/kylepitcock/legacyconnector/v1_16_5/world/ClimateParameters1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165	java/lang/Object
+# 1.16 EdgeDecorator
+org/kylepitcock/legacyconnector/v1_16_5/world/EdgeDecorator1165	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171
+# 1.16 carvers and the empty carver configuration
+org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/WorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	net/minecraft/world/level/levelgen/carver/CarverConfiguration
+# r10-other-mc: 1.16's folder pack source
+org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderRepositorySource1165	java/lang/Object
+# r10-other-mc: 1.16 classes later versions removed or renamed
+org/kylepitcock/legacyconnector/v1_16_5/migrate/TurtleNodeEvaluator1165	net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ShulkerSharedHelper1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/RealmsBridge1165	net/minecraft/realms/RealmsScreen
+# r10-block-item (1.16.5 round 10): the vanilla tree grower stand-ins
+org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower
+org/kylepitcock/legacyconnector/v1_16_5/migrate/OakTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/BirchTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/SpruceTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/JungleTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/AcaciaTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/DarkOakTreeGrower1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+
+# RewindableStream (round 10, wide rows)
+org/kylepitcock/legacyconnector/v1_16_5/migrate/RewindableStream1165	java/lang/Object
+
+org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/LootPoolSerializer1165	java/lang/Object
+
+org/kylepitcock/legacyconnector/v1_16_5/migrate/InteractAction1165	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ItemParser1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeEdgeLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeInitLayer	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	java/lang/Enum

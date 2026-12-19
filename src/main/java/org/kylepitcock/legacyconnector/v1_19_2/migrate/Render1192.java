@@ -106,18 +106,6 @@ public final class Render1192 {
         return Minecraft.getInstance().getModelManager();
     }
 
-    /** {@code =args} token of {@code TextureAtlasHolder(TextureManager, ResourceLocation, String)} (1.19.2): 1.19.3 replaced the String prefix with atlasInfoLocation. */
-    public static ResourceLocation atlasInfoLocation(ResourceLocation textureLocation, String prefix) {
-        if (prefix != null && prefix.indexOf(':') >= 0) {
-            ResourceLocation parsed = ResourceLocation.tryParse(prefix);
-            if (parsed != null) return parsed;
-        }
-        String ns = textureLocation != null ? textureLocation.getNamespace() : ResourceLocation.DEFAULT_NAMESPACE;
-        String path = (prefix == null || prefix.isEmpty()) ? "blocks" : prefix;
-        ResourceLocation built = ResourceLocation.tryBuild(ns, path);
-        return built != null ? built : ResourceLocation.withDefaultNamespace("blocks");
-    }
-
     /**
      * {@code new BoatModel(root, hasChest)}: 1.19.3 made the chest boat its own model class. A root without the boat's parts (a mod looping over every
      * {@code Boat.Type} bakes the raft layer of the bamboo type 1.20 added) gets a boat built from vanilla's boat layer, so it still renders, with that
@@ -137,9 +125,23 @@ public final class Render1192 {
 
     // ------------------------------------------------------------------ bridge tokens
 
-    /** Bridge token for {@code ClientTooltipComponent.renderImage}: 1.19.2 handed the item renderer in, 1.20 draws items through the graphics. */
+    /** Item renderers screens set as their own ({@code Screen.itemRenderer = ...}, 1.16-1.19), by screen. */
+    private static final java.util.Map<Object, net.minecraft.client.renderer.entity.ItemRenderer> SCREEN_ITEM_RENDERERS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * {@code Screen.itemRenderer} (gone in 1.20: items are drawn through the graphics) and the bridge token for {@code ClientTooltipComponent.renderImage}:
+     * the renderer the screen set as its own, else the game's.
+     */
     public static net.minecraft.client.renderer.entity.ItemRenderer itemRenderer(Object self) {
-        return Minecraft.getInstance().getItemRenderer();
+        net.minecraft.client.renderer.entity.ItemRenderer own = self == null ? null : SCREEN_ITEM_RENDERERS.get(self);
+        return own != null ? own : Minecraft.getInstance().getItemRenderer();
+    }
+
+    /** A screen's write of {@code itemRenderer}: its own reads answer it (the game's slot drawing goes through the graphics). */
+    public static void setItemRenderer(Object self, net.minecraft.client.renderer.entity.ItemRenderer renderer) {
+        if (renderer == null) SCREEN_ITEM_RENDERERS.remove(self);
+        else SCREEN_ITEM_RENDERERS.put(self, renderer);
     }
 
     /** Bridge token for the blit offset parameter 1.20 dropped (the pose's z translation carries it now). */

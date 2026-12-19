@@ -59,6 +59,13 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122;
  * </ul>
  */
 public final class Legacy1122BlockCore {
+    /**
+     * Legacy blocks whose hardness a legacy script set after they were built (core/scripts/ScriptLegacyProperties): their dig speed asks the
+     * legacy hardness, as for a block with its own, since the modern state keeps the destroy time it was built with.
+     */
+    public static final java.util.Set<Object> SCRIPT_HARDNESS =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
     public static final IntegerProperty META = IntegerProperty.create("meta", 0, 15);
 
     /** The modern block this is the logic of (a {@link Legacy1122PlainBlock} or {@link Legacy1122RailBlock}). */
@@ -355,8 +362,55 @@ public final class Legacy1122BlockCore {
 
     @HostOverride
     public String getDescriptionId() {
-        return legacy.getUnlocalizedName() + ".name";
+        String key = legacy.getUnlocalizedName() + ".name";
+        if (!aliased) {
+            aliased = true;
+            // 1.12 named a block in the world through its item stack (the item's key: an ItemBlock that adds the mod's namespace); a key no lang
+            // file has falls back to that, the way the stack of the block is named
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> nameCandidates(key));
+            // a block nothing names (no lang key, no item: a technical block) shows a readable name, never the raw key
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(key,
+                    org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.readable(legacy.getUnlocalizedName()));
+        }
+        return key;
     }
+
+    /**
+     * The keys a 1.12 block with no text under its own key is named by, as 1.12's tools named it: its item's key (an ItemBlock that adds the
+     * mod's namespace), its key with the registry namespace added (the same convention, for a block without an item: a double slab), its
+     * pick item's key.
+     */
+    private java.util.List<String> nameCandidates(String key) {
+        java.util.List<String> keys = new java.util.ArrayList<>(3);
+        var item = block.asItem();
+        if (item != null && item != net.minecraft.world.item.Items.AIR) keys.add(item.getDescriptionId(new net.minecraft.world.item.ItemStack(item)));
+        String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace();
+        int dot = key.indexOf('.');
+        if (dot > 0 && key.indexOf(':') < 0) {
+            keys.add(key.substring(0, dot + 1) + ns + ":" + key.substring(dot + 1));
+            keys.add(key.substring(0, dot + 1) + legacyNamespace() + ":" + key.substring(dot + 1));
+        }
+        try {
+            var pick = legacy.getItem(null, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.ORIGIN, legacy.getDefaultState());
+            var modern = pick == null || pick.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(pick);
+            if (modern != null && !modern.isEmpty() && modern.getItem() != item) keys.add(modern.getDescriptionId());
+        } catch (RuntimeException | LinkageError e) {
+            // a pick item that needs the world: not a candidate
+        }
+        return keys;
+    }
+
+    /** The block's legacy registry namespace (the mod id as the mod wrote it; the modern id may be lower-cased or renamed). */
+    private String legacyNamespace() {
+        try {
+            var rn = legacy.getRegistryName();
+            return rn == null ? "" : rn.getNamespace();
+        } catch (RuntimeException | LinkageError e) {
+            return "";
+        }
+    }
+
+    private volatile boolean aliased;
 
     /**
      * The block's name as the game shows it (look-at overlays, the stats screen, commands). A block that overrides 1.12's
@@ -1238,7 +1292,7 @@ public final class Legacy1122BlockCore {
                 guard[0] = false;
             }
         }
-        if (positionHardness && getter instanceof Level level) {
+        if ((positionHardness || !SCRIPT_HARDNESS.isEmpty() && SCRIPT_HARDNESS.contains(legacy)) && getter instanceof Level level) {
             // 1.12's ForgeHooks.blockStrength: the block's own hardness at the position (a tree trunk's grows with its radius); the modern
             // state only knows one fixed destroy time
             try {

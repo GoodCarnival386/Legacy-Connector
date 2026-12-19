@@ -61,6 +61,8 @@ public final class Round7Compat {
             if (component != null) return component;
             // Forge's ForgeConfigSpec.childConfig: the stand-in the rewritten Field.get answers with the loaded config
             if (ForgeConfigInternals1201.isChildConfig(clazz, name)) return ForgeConfigInternals1201.childConfigField();
+            // Forge's ModConfig.configData: the stand-in whose Field.get/set read and store the config's loaded data
+            if (ForgeConfigInternals1201.isConfigData(clazz, name)) return ForgeConfigInternals1201.configDataField();
             java.lang.reflect.Field standIn = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(clazz, name);
             if (standIn != null) return standIn;
             if (clazz != null && clazz.getName().startsWith("net.neoforged.bus.")) {
@@ -94,7 +96,14 @@ public final class Round7Compat {
                 throw new IllegalStateException("Legacy Connector: could not set the stair base", e);
             }
         }
-        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue((Class<Object>) clazz, instance, value, name);
+        try {
+            net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue((Class<Object>) clazz, instance, value, name);
+        } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
+            // a field 1.21.1 no longer has: the setter of its access row, as a direct write gets (FieldAccessRows1201; none: nothing to change)
+            FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(clazz, name);
+            if (accessor == null) throw e;
+            accessor.set(instance, value);
+        }
     }
 
     @SuppressWarnings("unchecked")

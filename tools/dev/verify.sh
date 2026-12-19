@@ -9,7 +9,7 @@
 # Speed: one Gradle run (writeServerSubTestLaunch) builds the game and writes the server's java command; each suite then starts that command
 # itself instead of a Gradle run of its own (~35 s each). The ticks left after the self tests run at full speed (-PautostopSprint).
 # VERIFY_GRADLE=1: a Gradle run per suite as before; VERIFY_SPRINT=0: no sprint. 1.2.5 suites (-Pmappings125) always run through Gradle.
-# Env: GRADLE_EXTRA (extra Gradle arguments, e.g. "-Pjfr=C:/tmp/a.jfr -PmsptLog=600 -PmemoryLog"), JAR_ROOT (main checkout holding the gitignored jar folders), AUTOSTOP (ticks, default 700), SUITE_TIMEOUT (seconds, default 900).
+# Env: VERIFY_COPY (folders copied into each run folder, e.g. a pack's kubejs/), GRADLE_EXTRA (extra Gradle arguments, e.g. "-Pjfr=C:/tmp/a.jfr -PmsptLog=600 -PmemoryLog"), JAR_ROOT (main checkout holding the gitignored jar folders), AUTOSTOP (ticks, default 700), SUITE_TIMEOUT (seconds, default 900).
 set -u
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
@@ -26,9 +26,33 @@ AUTOSTOP="${AUTOSTOP:-700}"
 SEARCH="${SEARCH_EXTRA:-} test-mods-172 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5"
 # read-only jar folders outside the checkout (absolute): ATM 9 holds the 1.20.1 mods, ATM 10 the native 1.21.1 libraries a 1.20.1 mod needs (suite lines `lib <fragment>`)
 # (on a machine without them the 1.20.1 corpus folder of the main checkout is used; a suite whose jars are absent reports MISSING per jar)
+ATM9_SET="${ATM9_MODS:-}"; ATM10_SET="${ATM10_MODS:-}"
 ATM9_MODS="${ATM9_MODS:-X:/Modded games/Prism Launcher/instances/ATM 9 20026/minecraft/mods}"
 ATM10_MODS="${ATM10_MODS:-X:/Modded games/Prism Launcher/instances/ATM10 2026/minecraft/mods}"
 [ -d "$ATM9_MODS" ] || ATM9_MODS="$JAR_ROOT/test-mods-1201-corpus"
+# Jar folders outside the checkout. SEARCH_EXTRA entries (space-separated, searched first) and SEARCH entries may be absolute (/x, C:/x, C:\x):
+# those are used as they are, relative ones lie under $JAR_ROOT. VERIFY_JAR_DIRS (separated by newlines or ';', so spaces in names work) and
+# the gitignored tools/dev/verify/jar-dirs.local (one folder per line, '#' comments; `lib=<dir>` / `atm9=<dir>` set the lib and ATM 9 folders
+# unless ATM10_MODS / ATM9_MODS are set) add absolute folders searched after SEARCH. Example: tools/dev/verify/jar-dirs.example.
+is_abs_dir() { case "$1" in /*|[A-Za-z]:[\\/]*|[\\/][\\/]*) return 0;; esac; return 1; }
+EXTRA_DIRS=()
+add_dir_lines() { # add_dir_lines <is-local-file>: reads folder lines on stdin
+  local d
+  while IFS= read -r d || [ -n "$d" ]; do
+    d="${d%$'\r'}"; d="${d#"${d%%[![:space:]]*}"}"; d="${d%"${d##*[![:space:]]}"}"
+    case "$d" in ''|'#'*) continue;; esac
+    if [ "$1" = 1 ]; then
+      case "$d" in
+        lib=*) [ -z "${ATM10_SET:-}" ] && ATM10_MODS="${d#lib=}"; continue;;
+        atm9=*) [ -z "${ATM9_SET:-}" ] && ATM9_MODS="${d#atm9=}"; continue;;
+      esac
+    fi
+    EXTRA_DIRS+=("$d")
+  done
+}
+JAR_DIRS_LOCAL="$ROOT/tools/dev/verify/jar-dirs.local"; [ -f "$JAR_DIRS_LOCAL" ] || JAR_DIRS_LOCAL="$JAR_ROOT/tools/dev/verify/jar-dirs.local"  # a worktree uses the main checkout's file
+[ -n "${VERIFY_JAR_DIRS:-}" ] && add_dir_lines 0 < <(printf '%s\n' "$VERIFY_JAR_DIRS" | tr ';' '\n')
+[ -f "$JAR_DIRS_LOCAL" ] && add_dir_lines 1 < "$JAR_DIRS_LOCAL"
 
 update=""; listonly=""; names=(); resume=""; expect_run=""
 for a in "$@"; do
@@ -50,7 +74,8 @@ ran=0
 # `setup` when a pick is ambiguous (see its docstring).
 resolve_suites() {
   local search=() d
-  for d in $SEARCH; do search+=("$JAR_ROOT/$d"); done
+  for d in $SEARCH; do if is_abs_dir "$d"; then search+=("$d"); else search+=("$JAR_ROOT/$d"); fi; done
+  search+=(${EXTRA_DIRS[@]+"${EXTRA_DIRS[@]}"})
   "$PY" tools/dev/verify/picker.py resolve --search "${search[@]}" --big "$JAR_ROOT/1.12.2 test mods" --atm9 "$ATM9_MODS" --lib "$ATM10_MODS" -- "$@"
 }
 
@@ -125,6 +150,8 @@ for s in "${names[@]}"; do
     ver="${e%%|*}"; j="${e#*|}"
     if [ "$ver" = "lib" ]; then cp -f "$j" "$D/mods/"; else mkdir -p "$D/mods/$ver"; cp -f "$j" "$D/mods/$ver/"; fi
   done
+  # VERIFY_COPY: folders copied into the run folder as they are (a pack's kubejs/ or config/), so the pack's own files are never edited
+  for c in ${VERIFY_COPY:-}; do [ -d "$c" ] && { rm -rf "$D/$(basename "$c")"; cp -r "$c" "$D/"; }; done
   [ -f "$JAR_ROOT/run-subtest/eula.txt" ] && cp -f "$JAR_ROOT/run-subtest/eula.txt" "$D/eula.txt" || echo "eula=true" > "$D/eula.txt"
   if [ -f "$JAR_ROOT/run-subtest/server.properties" ]; then
     sed -e "s/^server-port=.*/server-port=$((${VERIFY_PORT_BASE:-25570}+idx))/" -e "s/^query.port=.*/query.port=$((${VERIFY_PORT_BASE:-25570}+idx))/" -e "s/^rcon.port=.*/rcon.port=$((${VERIFY_PORT_BASE:-25570}+100+idx))/" \

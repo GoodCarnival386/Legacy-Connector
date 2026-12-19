@@ -9,10 +9,8 @@ import java.util.function.Supplier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -53,8 +51,12 @@ public final class Render1165 {
             GL_TRIANGLE_FAN = 6, GL_QUADS = 7;
     private static final int GL_MODELVIEW = 0x1700;
     private static final int GL_PROJECTION = 0x1701;
+    private static final int GL_TEXTURE = 0x1702;
 
-    /** {@code glMatrixMode}: the model-view and projection matrices exist as state the layer can reach; the texture matrix is left alone. */
+    /**
+     * {@code glMatrixMode}: the model-view and projection matrices exist as state the layer can reach; the texture matrix of the active unit is kept for
+     * the fixed-function programs ({@link GlFixed1165#textureMatrix}).
+     */
     private static int matrixMode = GL_MODELVIEW;
 
     // ------------------------------------------------------------------ color
@@ -84,14 +86,29 @@ public final class Render1165 {
         return matrixMode == GL_MODELVIEW;
     }
 
-    /** The projection matrix is reachable too (1.21.1's {@code RenderSystem} projection, see {@link Projection1165}); the texture matrix is not. */
+    /** The projection matrix is reachable too (1.21.1's {@code RenderSystem} projection, see {@link Projection1165}). */
     static boolean projection() {
         return matrixMode == GL_PROJECTION;
+    }
+
+    /** A push or pop of the texture matrix stack: GL ignores one that over- or underflows (a stack error), so does this. */
+    private static void stackOp(Runnable op) {
+        try {
+            op.run();
+        } catch (IllegalStateException e) {
+            // GL_STACK_OVERFLOW / GL_STACK_UNDERFLOW: the matrix stays
+        }
+    }
+
+    /** The texture matrix of the active unit while {@code matrixMode(GL_TEXTURE)} is in force, or null. */
+    private static org.joml.Matrix4fStack texture() {
+        return matrixMode == GL_TEXTURE ? GlFixed1165.textureMatrix() : null;
     }
 
     public static void pushMatrix() {
         if (!modelView()) {
             if (projection()) Projection1165.push();
+            else if (texture() != null) stackOp(() -> texture().pushMatrix());
             return;
         }
         stack().pushMatrix();
@@ -100,6 +117,7 @@ public final class Render1165 {
     public static void popMatrix() {
         if (!modelView()) {
             if (projection()) Projection1165.pop();
+            else if (texture() != null) stackOp(() -> texture().popMatrix());
             return;
         }
         stack().popMatrix();
@@ -109,6 +127,7 @@ public final class Render1165 {
     public static void translatef(float x, float y, float z) {
         if (!modelView()) {
             if (projection()) Projection1165.mul(new Matrix4f().translation(x, y, z));
+            else if (texture() != null) texture().translate(x, y, z);
             return;
         }
         stack().translate(x, y, z);
@@ -122,6 +141,7 @@ public final class Render1165 {
     public static void scalef(float x, float y, float z) {
         if (!modelView()) {
             if (projection()) Projection1165.mul(new Matrix4f().scaling(x, y, z));
+            else if (texture() != null) texture().scale(x, y, z);
             return;
         }
         stack().scale(x, y, z);
@@ -138,6 +158,7 @@ public final class Render1165 {
         if (length == 0.0F) return;
         if (!modelView()) {
             if (projection()) Projection1165.mul(new Matrix4f().rotation((float) Math.toRadians(degrees), x / length, y / length, z / length));
+            else if (texture() != null) texture().rotate((float) Math.toRadians(degrees), x / length, y / length, z / length);
             return;
         }
         stack().rotate((float) Math.toRadians(degrees), x / length, y / length, z / length);
@@ -147,6 +168,7 @@ public final class Render1165 {
     public static void multMatrix(Matrix4f matrix) {
         if (!modelView()) {
             if (projection()) Projection1165.mul(matrix);
+            else if (texture() != null) texture().mul(matrix);
             return;
         }
         stack().mul(matrix);
@@ -156,6 +178,7 @@ public final class Render1165 {
     public static void loadIdentity() {
         if (!modelView()) {
             if (projection()) Projection1165.identity();
+            else if (texture() != null) texture().identity();
             return;
         }
         stack().identity();
@@ -180,6 +203,11 @@ public final class Render1165 {
     public static void noFog() {
         if (Float.isNaN(fogStartBeforeOff)) fogStartBeforeOff = RenderSystem.getShaderFogStart();
         FogRenderer.setupNoFog();
+    }
+
+    /** Whether fog is switched off by {@code disableFog()} and nothing has set fog since (the fog switch 1.16's {@code GL_ENABLE_BIT} saved). */
+    public static boolean fogOff() {
+        return !Float.isNaN(fogStartBeforeOff) && RenderSystem.getShaderFogStart() == Float.MAX_VALUE;
     }
 
     /** {@code enableFog()}: the fog start {@code disableFog()} replaced comes back (1.16 fog stayed configured while switched off). */
@@ -298,25 +326,41 @@ public final class Render1165 {
 
     /**
      * Forge 36's {@code GuiUtils.drawHoveringText(poseStack, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, font)}: the vanilla tooltip
-     * (which wraps and keeps itself on screen) at the pose the caller drew with.
+     * (which wraps and keeps itself on screen) at the pose the caller drew with, wrapped to the call's maximum width
+     * ({@link org.kylepitcock.legacyconnector.v1_16_5.client.gui.Gui1165#drawHoveringText}).
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings("rawtypes")
     public static void drawHoveringText(PoseStack poseStack, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth, Font font) {
-        if (lines == null || lines.isEmpty()) return;
-        Minecraft mc = Minecraft.getInstance();
-        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        g.pose().last().pose().mul(poseStack.last().pose());
-        g.renderComponentTooltip(font, (List<? extends FormattedText>) lines, mouseX, mouseY, ItemStack.EMPTY);
-        g.flush();
+        org.kylepitcock.legacyconnector.v1_16_5.client.gui.Gui1165.drawHoveringText(ItemStack.EMPTY, poseStack, lines, mouseX, mouseY, screenWidth,
+                screenHeight, maxTextWidth, font);
     }
 
-    /** {@code MinecraftForgeClient.getRenderLayer()} (Forge 36, the layer a chunk was being built for): Forge 37 dropped it; null is "not known". */
+    /**
+     * Forge 36's current render layer ({@code ForgeHooksClient.renderLayer}, a thread-local): set while a block or fluid is drawn into one chunk
+     * layer (section compile), while a falling or piston-moved block is drawn per layer, and while a layered item model draws each of its layers;
+     * null elsewhere. The 1.21.1 places are wrapped by the {@code RenderLayer1165*Mixin} classes; models and blocks ask it from their draw code.
+     */
+    private static final ThreadLocal<RenderType> RENDER_LAYER = new ThreadLocal<>();
+
+    /**
+     * {@code MinecraftForgeClient.getRenderLayer()}: the layer this thread draws now (a mod's own 1.16 dispatcher override is called inside the
+     * section's per-layer draw, so it sees that layer); null outside a per-layer draw, as in Forge 36.
+     */
     public static RenderType getRenderLayer() {
-        return null;
+        return RENDER_LAYER.get();
     }
 
-    /** {@code ForgeHooksClient.setRenderLayer(layer)}: nothing reads it any more. */
+    /** {@code ForgeHooksClient.setRenderLayer(layer)}: sets this thread's current layer (null clears it), as Forge 36 did. */
     public static void setRenderLayer(RenderType layer) {
+        if (layer == null) RENDER_LAYER.remove();
+        else RENDER_LAYER.set(layer);
+    }
+
+    /** The per-layer draw places: sets the layer and answers the one it replaces, which {@link #setRenderLayer} puts back after the draw. */
+    public static RenderType enterRenderLayer(RenderType layer) {
+        RenderType before = RENDER_LAYER.get();
+        setRenderLayer(layer);
+        return before;
     }
 
     /** {@code BlockRenderDispatcher.renderBlock(state, pose, buffers, light, overlay, modelData)} (Forge 36): the single-block render with every render type. */

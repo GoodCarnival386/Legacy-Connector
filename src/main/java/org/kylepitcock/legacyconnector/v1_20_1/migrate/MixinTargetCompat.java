@@ -43,12 +43,37 @@ public final class MixinTargetCompat {
         return (argb >>> 24) / 255.0F;
     }
 
+    /** The packed colour with a channel a mixin replaced ({@code rewrap} rows); unchanged while the channel's float is the one it was read as. */
+    public static int withRed(int argb, float red) {
+        return red == colorRed(argb) ? argb : argb & 0xFF00FFFF | channel(red) << 16;
+    }
+
+    public static int withGreen(int argb, float green) {
+        return green == colorGreen(argb) ? argb : argb & 0xFFFF00FF | channel(green) << 8;
+    }
+
+    public static int withBlue(int argb, float blue) {
+        return blue == colorBlue(argb) ? argb : argb & 0xFFFFFF00 | channel(blue);
+    }
+
+    public static int withAlpha(int argb, float alpha) {
+        return alpha == colorAlpha(argb) ? argb : argb & 0x00FFFFFF | channel(alpha) << 24;
+    }
+
+    /** A float channel as the packed colour holds it (1.21.1's {@code FastColor.as8BitChannel}). */
+    private static int channel(float value) {
+        return net.minecraft.util.Mth.clamp(net.minecraft.util.FastColor.as8BitChannel(value), 0, 255);
+    }
+
     /** An {@code int} parameter 1.21.1 dropped (a tick count such as {@code ChatComponent.addMessage}'s): zero. */
     public static int zeroInt() {
         return 0;
     }
 
-    /** The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data): none. */
+    /**
+     * The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data), and Forge 1.20.1's capability data of
+     * {@code new ItemStack(item, count, capNbt)}: none.
+     */
     public static net.minecraft.nbt.CompoundTag nullTag() {
         return null;
     }
@@ -69,6 +94,84 @@ public final class MixinTargetCompat {
     /** A {@code boolean} parameter 1.21.1 dropped: false. */
     public static boolean noFlag() {
         return false;
+    }
+
+    /**
+     * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
+     * six-argument 1.21.1 method always spawns the experience).
+     */
+    public static boolean trueFlag() {
+        return true;
+    }
+
+    /**
+     * The hand of 1.20.1's {@code BlockBehaviour.use(..., InteractionHand, ...)}: 1.21.1 calls {@code useWithoutItem} only for the main hand (after
+     * {@code useItemOn} passed to the default interaction, {@code ServerPlayerGameMode.useItemOn}, {@code MultiPlayerGameMode.performUseItemOn}).
+     */
+    public static net.minecraft.world.InteractionHand mainHand() {
+        return net.minecraft.world.InteractionHand.MAIN_HAND;
+    }
+
+    /** An icon stream 1.20.1's {@code Window.setIcon(InputStream, InputStream)} got; 1.21.1 reads the icons from a pack itself: none. */
+    public static java.io.InputStream noStream() {
+        return null;
+    }
+
+    /** A 1.21.1 {@code useItemOn} result as 1.20.1's {@code use} answered it ({@code ItemInteractionResult.result()}). */
+    public static Object oldInteractionResult(Object result) {
+        return result instanceof net.minecraft.world.ItemInteractionResult r ? r.result() : result;
+    }
+
+    /**
+     * The {@code ItemInteractionResult} of a 1.20.1 {@code use} result a handler set; an unchanged result keeps 1.21.1's own (PASS_TO_DEFAULT stays). A PASS
+     * the handler set means the block did nothing with the click: the default block interaction is skipped too, the item is used next, as 1.20.1 did after a PASS.
+     */
+    public static Object itemInteractionResult(Object result, Object original) {
+        if (original instanceof net.minecraft.world.ItemInteractionResult o && o.result() == result) return original;
+        if (!(result instanceof net.minecraft.world.InteractionResult r)) return original;
+        return switch (r) {
+            case SUCCESS, SUCCESS_NO_ITEM_USED -> net.minecraft.world.ItemInteractionResult.SUCCESS;
+            case CONSUME -> net.minecraft.world.ItemInteractionResult.CONSUME;
+            case CONSUME_PARTIAL -> net.minecraft.world.ItemInteractionResult.CONSUME_PARTIAL;
+            case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
+        };
+    }
+
+    /** Forge's {@code changeDimension(ServerLevel, ITeleporter)}: 1.21.1's {@code DimensionTransition} holds what the teleporter decided; no teleporter object. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter noTeleporter() {
+        return null;
+    }
+
+    /** Forge's trade loading got the server start event; NeoForge's {@code postVillagerEvents} gets the registries: no event object exists there. */
+    public static net.neoforged.neoforge.event.server.ServerAboutToStartEvent noServerAboutToStart() {
+        return null;
+    }
+
+    /** 1.20.1 {@code IOWorker}'s name argument: the storage type of 1.21.1's {@code RegionStorageInfo} ({@code chunk}, {@code poi}, {@code entities}). */
+    public static String storageName(net.minecraft.world.level.chunk.storage.RegionStorageInfo info) {
+        return info == null ? null : info.type();
+    }
+
+    /** The colour of a 1.21.1 {@code TextColor.parseColor} result, as 1.20.1 answered it: the colour, or null when the text was not one. */
+    public static Object colorOfResult(Object result) {
+        return result instanceof com.mojang.serialization.DataResult<?> r ? r.result().orElse(null) : null;
+    }
+
+    /** The {@code DataResult} of a colour a 1.20.1 {@code parseColor} handler answered: the colour as a success, null as an error; unchanged keeps 1.21.1's own. */
+    public static Object colorResult(Object color, Object original) {
+        if (original instanceof com.mojang.serialization.DataResult<?> o && o.result().orElse(null) == color) return original;
+        if (color instanceof net.minecraft.network.chat.TextColor c) return com.mojang.serialization.DataResult.success(c, com.mojang.serialization.Lifecycle.stable());
+        return original instanceof com.mojang.serialization.DataResult<?> o && o.isError() ? original
+                : com.mojang.serialization.DataResult.error(() -> "Invalid color");
+    }
+
+    /**
+     * 1.20.1's {@code RenderType.end(BufferBuilder, int, int, int)} drew the builder's contents; 1.21.1's {@code draw(MeshData)} gets the finished mesh,
+     * and no builder exists at that point: none.
+     */
+    public static com.mojang.blaze3d.vertex.BufferBuilder noBuffer() {
+        return null;
     }
 
     /** 1.20.1's {@code onDisconnect(Component reason)}: the reason of 1.21.1's {@code DisconnectionDetails}. */
@@ -128,6 +231,21 @@ public final class MixinTargetCompat {
         if (cir.isCancelled() && ci.isCancellable()) ci.cancel();
     }
 
+    /** 1.20.1 {@code ReloadableServerResources.loadResources} took the frozen registry access that 1.21.1's layered one composes. */
+    public static net.minecraft.core.RegistryAccess.Frozen compositeAccess(net.minecraft.core.LayeredRegistryAccess<?> layered) {
+        return layered == null ? null : layered.compositeAccess();
+    }
+
+    /** 1.20.1 {@code ReloadableServerResources.updateRegistryTags(RegistryAccess)}: the access 1.21.1's no-argument method updates (the resources' full registries). */
+    public static net.minecraft.core.RegistryAccess registryAccessOf(Object resources) {
+        return ((net.minecraft.server.ReloadableServerResources) resources).fullRegistries().get();
+    }
+
+    /** 1.20.1 {@code RegistryDataLoader.loadRegistryContents} was given the registry's key next to the registry. */
+    public static net.minecraft.resources.ResourceKey<?> registryKey(net.minecraft.core.WritableRegistry<?> registry) {
+        return registry.key();
+    }
+
     /** {@code renderLevel}'s {@code long finishNanoTime} (a frame limiter budget): gone in 1.21.1, no deadline. */
     public static long noTime() {
         return 0L;
@@ -155,6 +273,14 @@ public final class MixinTargetCompat {
      */
     public static net.minecraft.world.phys.AABB renderBox(boolean shouldCull, Object particle) {
         return shouldCull ? ((net.minecraft.client.particle.Particle) particle).getBoundingBox() : net.minecraft.world.phys.AABB.INFINITE;
+    }
+
+    /**
+     * Forge 1.20.1 {@code Particle.shouldCull()} of Minecraft's own particle classes ({@code super.shouldCull()} in a mod particle's override, which
+     * {@link #renderBox} turns into the render box): Forge's default, true (cull by the bounding box). 1.21.1 has no such method.
+     */
+    public static boolean particleShouldCull(net.minecraft.client.particle.Particle particle) {
+        return true;
     }
 
     private static final java.nio.ByteBuffer NO_INDICES = java.nio.ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
@@ -230,6 +356,50 @@ public final class MixinTargetCompat {
     }
 
     /** After an old handler of a value-adapted target ran: a cancelled old returnable hands its converted value to the real one (see {@code TargetRemap.Entry.valueAdapted}). */
+    /**
+     * 1.16's {@code TagLoader.load(Map)} returned a {@code TagCollection}; its 1.21.1 place {@code build(Map)} returns the tags as a map. A hook of the old
+     * method gets no value at HEAD and none it could turn into the map: both directions answer null (the 1.21.1 value stands).
+     */
+    public static Object noTagCollection(Object built) {
+        return null;
+    }
+
+    public static Object noBuiltTags(Object collection, Object original) {
+        return null;
+    }
+
+    /**
+     * The entry lists {@code TagLoader.build(Map)} gets, as the hook of 1.16's {@code load(Map)} reads them: each a 1.18.2 {@code Tag.Builder}
+     * ({@code TagBuilder1182}, the list kind 1.21.1's loader makes while the hosting is on). A list another mod put in the map is replaced by such a
+     * builder with the same entries, in place, so the tags 1.21.1 builds are unchanged. A {@code forge:} name shares its {@code c:} twin's list
+     * ({@link ConventionTags1201#shareForgeTwins}), so the hook's edits of {@code forge:x} reach the tag legacy code reads.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.Map legacyTagLists(java.util.Map lists) {
+        if (lists == null || !org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182.hosting()) return lists;
+        for (Object o : lists.entrySet()) {
+            java.util.Map.Entry e = (java.util.Map.Entry) o;
+            if (e.getValue() instanceof java.util.List l && !(l instanceof org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182)) {
+                org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182 b = new org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182();
+                b.addAll(l);
+                e.setValue(b);
+            }
+        }
+        // a forge: name and its c: twin are one tag to the hook, as in 1.16 (the layer folded forge: into c: just before)
+        ConventionTags1201.shareForgeTwins(lists);
+        return lists;
+    }
+
+    /** 1.19.2/1.20.1 {@code WorldStem.registryAccess()} (the frozen composite access) from 1.21.1's {@code registries()} (its layers). */
+    public static Object frozenOfLayered(Object layered) {
+        return layered instanceof net.minecraft.core.LayeredRegistryAccess<?> l ? l.compositeAccess() : null;
+    }
+
+    /** A frozen access a handler answered cannot become the layers 1.21.1 answers: the method's own value stays (null keeps it). */
+    public static Object layeredOfFrozen(Object frozen, Object original) {
+        return null;
+    }
+
     public static void propagateValue(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> old,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> current, Object converted) {
         if (old.isCancelled() && current.isCancellable() && converted != null) current.setReturnValue(converted);
@@ -292,6 +462,14 @@ public final class MixinTargetCompat {
         return value;
     }
 
+    /**
+     * The float parameter holding the double a {@code @ModifyVariable} of the old double parameter answered ({@code rewrap} row of
+     * {@code Camera.getMaxZoom}); unchanged while the answer is the value it was read as.
+     */
+    public static float withDouble(float current, double replaced) {
+        return replaced == (double) current ? current : (float) replaced;
+    }
+
     /** The old handler's double result as the new float result. */
     public static Object doubleToFloat(Object value, Object original) {
         return value instanceof Number n ? (Object) n.floatValue() : null;
@@ -311,5 +489,164 @@ public final class MixinTargetCompat {
             net.minecraft.client.renderer.texture.TextureAtlasSprite> spriteFunction(net.minecraft.client.resources.model.ModelBakery.TextureGetter getter) {
         return getter == null ? null : (location, material) -> getter.get(
                 net.minecraft.client.resources.model.ModelResourceLocation.standalone(location), material);
+    }
+
+    /** 1.20.1's {@code handleDisguisedChat} local: the packet's chat type resolved ({@code Optional}); 1.21.1's packet carries it resolved already. */
+    public static java.util.Optional<net.minecraft.network.chat.ChatType.Bound> disguisedChatType(
+            net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket packet) {
+        return java.util.Optional.ofNullable(packet.chatType());
+    }
+
+    /** A retyped local (mixin-targets.tsv {@code V}): the recipe of a 1.21.1 recipe holder, for a handler of the 1.20.1 recipe local. */
+    public static Object localRecipe(Object holder) {
+        return holder instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h ? h.value() : holder;
+    }
+
+    /** The handler's recipe back as the holder 1.21.1 keeps: the original holder when it is that recipe, else the recipe's holder (its id from the manager). */
+    public static Object localHolder(Object result, Object original) {
+        if (result == null) return null;
+        if (original instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h && h.value() == result) return original;
+        return result instanceof net.minecraft.world.item.crafting.Recipe<?> r ? AbstractGaps1201.recipeHolder(r) : result;
+    }
+
+    /** A retyped list local: 1.21.1's list of recipe holders as the list of recipes 1.20.1 kept (other elements stay as they are). */
+    public static Object localRecipes(Object holders) {
+        if (!(holders instanceof java.util.List<?> list)) return holders;
+        java.util.List<Object> out = new java.util.ArrayList<>(list.size());
+        for (Object o : list) out.add(localRecipe(o));
+        return out;
+    }
+
+    /** The handler's list of recipes back as holders: each recipe's holder from the original list, else its holder from the manager. */
+    public static Object localHolders(Object result, Object original) {
+        if (!(result instanceof java.util.List<?> list)) return result;
+        java.util.List<?> before = original instanceof java.util.List<?> l ? l : java.util.List.of();
+        java.util.Map<Object, Object> byRecipe = new java.util.IdentityHashMap<>();
+        for (Object o : before) if (o instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h) byRecipe.put(h.value(), h);
+        java.util.List<Object> out = new java.util.ArrayList<>(list.size());
+        boolean same = before.size() == list.size();
+        for (int i = 0; i < list.size(); i++) {
+            Object o = list.get(i);
+            Object h = byRecipe.get(o);
+            if (h == null) h = localHolder(o, null);
+            out.add(h);
+            if (same) same = h == before.get(i);
+        }
+        return same ? original : out;
+    }
+    /** A parameter 1.21.1 dropped that the mod's code does not need to be real: no location (1.19.2 {@code BlockModel.bakeFace}, {@code MultiVariant.bake}). */
+    public static net.minecraft.resources.ResourceLocation nullLocation() {
+        return null;
+    }
+
+    /** 1.21.1 {@code SpriteContents} takes the sprite's whole metadata; the animation section 1.20.1 passed is read from it as the constructor does. */
+    public static net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animationOf(net.minecraft.server.packs.resources.ResourceMetadata metadata) {
+        return metadata.getSection(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.SERIALIZER)
+                .orElse(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.EMPTY);
+    }
+
+    /**
+     * 1.20.1 {@code Mob.canBeLeashed(Player)} was asked with the player using a lead; 1.21.1 {@code canBeLeashed()} takes none. Its one 1.21.1 caller is
+     * {@code Entity.interact} (through {@code canHaveALeashAttachedToIt}), where {@code EntityLeashingPlayer1201Mixin} holds the player while it asks;
+     * elsewhere there is none, and handlers that need it do not run ({@link #hasLeashingPlayer}, the row's onlyIf= test).
+     */
+    public static net.minecraft.world.entity.player.Player leashingPlayer() {
+        return LEASHING.get();
+    }
+
+    public static boolean hasLeashingPlayer() {
+        return LEASHING.get() != null;
+    }
+
+    /** The player using a lead, while {@code Entity.interact} asks whether the entity can be leashed (set by {@code EntityLeashingPlayer1201Mixin}). */
+    public static final ThreadLocal<net.minecraft.world.entity.player.Player> LEASHING = new ThreadLocal<>();
+
+    /** 1.20.1 {@code setLootTable(ResourceLocation, long)} took the table's location; 1.21.1 {@code setLootTable(ResourceKey)} its key (null kept). */
+    public static net.minecraft.resources.ResourceLocation lootTableLocation(net.minecraft.resources.ResourceKey<?> key) {
+        return key == null ? null : key.location();
+    }
+
+    /**
+     * The seed of 1.20.1's {@code setLootTable(ResourceLocation, long)}: 1.21.1 sets it after {@code setLootTable(ResourceKey)}
+     * ({@code RandomizableContainer.setLootTable(key, seed)}), so this is the block entity's seed as it stands at that point.
+     */
+    public static long lootTableSeedOf(Object blockEntity) {
+        return ((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) blockEntity).getLootTableSeed();
+    }
+
+    /** 1.21.1 {@code ArrowItem.isInfinite} takes any shooter; 1.20.1 took a player (onlyIf= test, then the cast). */
+    public static boolean isPlayer(net.minecraft.world.entity.LivingEntity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player;
+    }
+
+    public static net.minecraft.world.entity.player.Player playerOf(net.minecraft.world.entity.LivingEntity entity) {
+        return (net.minecraft.world.entity.player.Player) entity;
+    }
+
+    /*
+     * 1.20.1 ran EnchantmentHelper.doPostHurtEffects(victim, attacker) and doPostDamageEffects(attacker, target) after a hit by a living attacker (melee:
+     * Player.attack, Mob.doHurtTarget; arrows: their owner), the first one only for a living victim. 1.21.1 runs both kinds of effect in one
+     * doPostAttackEffectsWithItemSource(level, target, source, item), for any source: the old handlers run where the old calls ran.
+     */
+
+    /** The attacker of a hit (the source's entity), when it is living; else null. */
+    public static net.minecraft.world.entity.LivingEntity livingAttackerOf(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
+    }
+
+    public static boolean hasLivingAttacker(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity;
+    }
+
+    public static net.minecraft.world.entity.Entity attackerOf(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity();
+    }
+
+    public static boolean isLiving(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity;
+    }
+
+    public static net.minecraft.world.entity.LivingEntity livingOf(net.minecraft.world.entity.Entity entity) {
+        return (net.minecraft.world.entity.LivingEntity) entity;
+    }
+
+    /**
+     * A melee hit: the living attacker struck directly. 1.20.1 asked EnchantmentHelper.getKnockbackBonus(attacker) for those only (Player.attack,
+     * Mob.doHurtTarget); 1.21.1's modifyKnockback also runs for arrows, whose Punch 1.20.1 read elsewhere.
+     */
+    public static boolean isMeleeSource(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity && source.getDirectEntity() == source.getEntity();
+    }
+
+    /**
+     * {@code retOld} of 1.20.1 getKnockbackBonus (the knockback enchantment level, an int) on 1.21.1 modifyKnockback (the knockback strength, a float:
+     * the attack knockback attribute plus one per enchantment level): the whole part. {@link #knockbackWithLevel} adds what a handler changed to the
+     * float, so the fraction the attribute gave stays.
+     */
+    public static Object knockbackLevel(Object knockback) {
+        return (int) Math.floor(((Number) knockback).floatValue());
+    }
+
+    public static Object knockbackWithLevel(Object level, Object original) {
+        float now = ((Number) original).floatValue();
+        return now + (((Number) level).intValue() - (int) Math.floor(now));
+    }
+
+    /**
+     * 1.19.2's {@code WorldGenSettings} constructor took the level stems; their mixins moved to {@code WorldOptions}, which has none (the stems are the
+     * level stem registry, built separately): the handler gets null there.
+     */
+    public static net.minecraft.core.Registry<?> noDimensions() {
+        return null;
+    }
+
+    /**
+     * {@code voidCancel=} of 1.20.1's {@code MobEffect.applyEffectTick} (void; 1.21.1 answers whether the effect stays): a handler that cancelled skipped the
+     * effect's action for this tick and kept the effect, so the answer is {@code true}. In the copies the loader makes for the effects 1.21.1 ticks in their
+     * own overrides (loader {@code EffectTickOverrides}), the early answer skips that override's action as well.
+     */
+    public static void keepEffect(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.isCancelled()) return;
+        cir.setReturnValue(true);
     }
 }

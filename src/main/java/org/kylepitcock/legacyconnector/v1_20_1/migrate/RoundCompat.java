@@ -238,7 +238,7 @@ public final class RoundCompat {
         Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe> out = new LinkedHashMap<>();
         for (Object o : manager.getAllRecipesFor(type)) {
             net.minecraft.world.item.crafting.RecipeHolder h = (net.minecraft.world.item.crafting.RecipeHolder) o;
-            out.put(h.id(), h.value());
+            out.put(h.id(), RecipeCompat.unwrap(h));
         }
         return out;
     }
@@ -247,7 +247,7 @@ public final class RoundCompat {
     public static java.util.Optional cachedGetRecipeFor(net.minecraft.world.item.crafting.RecipeManager.CachedCheck check, net.minecraft.world.Container container,
             net.minecraft.world.level.Level level) {
         return ((java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder>) check.getRecipeFor(BridgeHelpers.input(checkType(check), container), level))
-                .map(net.minecraft.world.item.crafting.RecipeHolder::value);
+                .map(RecipeCompat::unwrap);
     }
 
     private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Field>> CHECK_TYPE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -398,6 +398,43 @@ public final class RoundCompat {
         return original != null ? original : field;
     }
 
+    /**
+     * {@code item.toString()}: up to 1.20.1 an item's {@code toString} was its registry path ({@code oak_planks}); 1.21.1 answers the whole id
+     * ({@code minecraft:oak_planks}). Mods and scripts built names from it (ATM7's sawmill script cuts {@code _planks} off and puts the namespace in
+     * front: {@code minecraft:minecraft:oak_boat}, which failed the script's whole recipe handler). An item class with its own {@code toString} keeps it;
+     * an item not registered yet answers as on 1.21.1.
+     */
+    public static String itemName(net.minecraft.world.item.Item item) {
+        return OWN_TO_STRING.get(item.getClass()) ? item.toString() : itemPath(item);
+    }
+
+    /**
+     * {@code super.toString()} in an item class that overrides it: {@code Item}'s own 1.20.1 answer, the registry path, without a virtual call (that would
+     * reach the override again). An item not registered yet answers as {@code Item.toString()} does on 1.21.1.
+     */
+    public static String itemPath(net.minecraft.world.item.Item item) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+        return id == null || (id.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getDefaultKey()) && item != net.minecraft.world.item.Items.AIR)
+                ? net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(item).getRegisteredName() : id.getPath();
+    }
+
+    /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */
+    public static String itemNameOf(Object item) {
+        return itemName((net.minecraft.world.item.Item) item);
+    }
+
+    /** Whether an item class declares its own {@code toString} (below {@code Item}). */
+    private static final ClassValue<Boolean> OWN_TO_STRING = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        }
+    };
+
     /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
     public static String rarityName(net.minecraft.world.item.Rarity rarity) {
         String legacy = LEGACY_RARITY_NAMES.get(rarity);
@@ -448,20 +485,6 @@ public final class RoundCompat {
         return c;
     }
 
-    /** {@code new SmithingTemplateItem(5 components, 2 icon lists)}: 1.21.1 only adds the (empty) feature flag varargs. */
-    public static net.minecraft.world.item.SmithingTemplateItem newSmithingTemplate(net.minecraft.network.chat.Component a, net.minecraft.network.chat.Component b,
-            net.minecraft.network.chat.Component c, net.minecraft.network.chat.Component d, net.minecraft.network.chat.Component e,
-            java.util.List<ResourceLocation> base, java.util.List<ResourceLocation> additions) {
-        return new net.minecraft.world.item.SmithingTemplateItem(a, b, c, d, e, base, additions);
-    }
-
-    /** {@code new ServerGamePacketListenerImpl(server, connection, player)}: 1.21.1 also takes the listener cookie. */
-    public static net.minecraft.server.network.ServerGamePacketListenerImpl newGameListener(net.minecraft.server.MinecraftServer server,
-            net.minecraft.network.Connection connection, net.minecraft.server.level.ServerPlayer player) {
-        return new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false));
-    }
-
     /**
      * {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. 1.20.1 and older took any hex number
      * after {@code #} (a mod's data with {@code "#6238757"}, seven digits); 1.21.1 refuses one above {@code 0xFFFFFF}: such a value is taken as before.
@@ -507,11 +530,6 @@ public final class RoundCompat {
     }
 
     // ---- loot, spawning, capabilities, arrows ----
-
-    /** {@code LootContext.Builder.create(ResourceLocation)}: the random sequence is optional now. */
-    public static net.minecraft.world.level.storage.loot.LootContext createLootContext(net.minecraft.world.level.storage.loot.LootContext.Builder builder, ResourceLocation sequence) {
-        return builder.create(java.util.Optional.ofNullable(sequence));
-    }
 
     /** {@code ItemStack.areCapsCompatible(provider)}: capabilities are not attached to stacks here, so two stacks always agree. */
     public static boolean areCapsCompatible(ItemStack stack, Object other) {
@@ -785,15 +803,6 @@ public final class RoundCompat {
         return new net.minecraft.world.flag.FeatureFlag[0];
     }
 
-    /** {@code new SimpleCookingSerializer(baker, cookingTime)}: the factory of 1.21.1 has no id; the recipe is made with the unknown id. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.item.crafting.SimpleCookingSerializer newCookingSerializer(LegacyCookieBaker baker, int cookingTime) {
-        return new net.minecraft.world.item.crafting.SimpleCookingSerializer(
-                (net.minecraft.world.item.crafting.AbstractCookingRecipe.Factory) (group, category, ingredient, result, xp, time) ->
-                        baker.create(UNKNOWN_RECIPE, (String) group, (net.minecraft.world.item.crafting.CookingBookCategory) category,
-                                (net.minecraft.world.item.crafting.Ingredient) ingredient, (ItemStack) result, (Float) xp, (Integer) time), cookingTime);
-    }
-
     /** {@code BlockParticleOption.codec(type)}: a {@code MapCodec} now; the 1.20.1 form is the plain codec of it. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static com.mojang.serialization.Codec blockParticleCodec(net.minecraft.core.particles.ParticleType type) {
@@ -849,46 +858,6 @@ public final class RoundCompat {
             for (java.util.function.Predicate p : predicates) if (!p.test(t)) return false;
             return true;
         };
-    }
-
-    // ---- food and tempt ingredients of animals (static fields in 1.20.1; tags and lists inside the entities now) ----
-
-    private static net.minecraft.world.item.crafting.Ingredient ingredient(net.minecraft.world.level.ItemLike... items) {
-        return net.minecraft.world.item.crafting.Ingredient.of(items);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient chickenFood() {
-        return ingredient(net.minecraft.world.item.Items.WHEAT_SEEDS, net.minecraft.world.item.Items.MELON_SEEDS, net.minecraft.world.item.Items.PUMPKIN_SEEDS,
-                net.minecraft.world.item.Items.BEETROOT_SEEDS, net.minecraft.world.item.Items.TORCHFLOWER_SEEDS, net.minecraft.world.item.Items.PITCHER_POD);
-    }
-
-    /** {@code Parrot.TAME_FOOD}: a set mods add their seeds to; 1.21.1 reads the item tag instead, so additions have no effect. */
-    public static java.util.Set<net.minecraft.world.item.Item> parrotTameFood() {
-        return new java.util.HashSet<>(java.util.List.of(net.minecraft.world.item.Items.WHEAT_SEEDS, net.minecraft.world.item.Items.MELON_SEEDS,
-                net.minecraft.world.item.Items.PUMPKIN_SEEDS, net.minecraft.world.item.Items.BEETROOT_SEEDS, net.minecraft.world.item.Items.TORCHFLOWER_SEEDS,
-                net.minecraft.world.item.Items.PITCHER_POD));
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient catTempt() {
-        return ingredient(net.minecraft.world.item.Items.COD, net.minecraft.world.item.Items.SALMON);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient pigFood() {
-        return ingredient(net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO, net.minecraft.world.item.Items.BEETROOT);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient horseFood() {
-        return ingredient(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.SUGAR, net.minecraft.world.level.block.Blocks.HAY_BLOCK,
-                net.minecraft.world.item.Items.APPLE, net.minecraft.world.item.Items.GOLDEN_CARROT, net.minecraft.world.item.Items.GOLDEN_APPLE,
-                net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient striderFood() {
-        return ingredient(net.minecraft.world.item.Items.WARPED_FUNGUS);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient striderTempt() {
-        return ingredient(net.minecraft.world.item.Items.WARPED_FUNGUS, net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK);
     }
 
     // ---- Architectury 9's interface-injected members of registry objects (added by its mixins to the 1.20.1 classes) ----
@@ -985,10 +954,6 @@ public final class RoundCompat {
                 return plant;
             }
         };
-    }
-
-    public static net.neoforged.neoforge.common.util.TriState triState(boolean value) {
-        return value ? net.neoforged.neoforge.common.util.TriState.TRUE : net.neoforged.neoforge.common.util.TriState.FALSE;
     }
 
     /** {@code BlockState.canSustainPlant(level, pos, facing, plantable)}: asks the block; a block without an opinion lets the plant's own survival check decide. */

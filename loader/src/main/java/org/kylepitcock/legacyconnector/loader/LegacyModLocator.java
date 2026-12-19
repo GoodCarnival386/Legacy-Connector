@@ -114,8 +114,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     // a copy the translator hosts side by side next to its native build loads under its own id (NestedCopies1201)
                     boolean ownCopy = org.kylepitcock.legacyconnector.loader.transform.NestedCopies1201.decide(parent.existing(), Files.readAllBytes(nestedPath)) != null;
                     for (LegacyModDecl mod : nested.mods) {
-                        String id = ownCopy ? SideBySide.newIdFor(mod.modernId(), LegacyVersion.V1_20_1) : mod.fmlId();
-                        if (id != null && !id.isBlank()) ids.add(id);
+                        String id = ownCopy ? SideBySide.newIdFor(mod.modernId(), LegacyVersion.V1_20_1) : mod.inPlaceId();
+                        if (id != null && !id.isBlank()) {
+                            ids.add(id);
+                            ids.add(org.kylepitcock.legacyconnector.loader.transform.ModIdChars1201.fmlId(id)); // its container's id (ModIdChars1201)
+                        }
                     }
                 } finally {
                     Files.deleteIfExists(nestedPath);
@@ -859,9 +862,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             for (LegacyJar jar : loading) {
                 if (jar.version != LegacyVersion.V1_20_1) continue;
                 for (LegacyModDecl mod : jar.mods) {
-                    String id = mod.fmlId();
+                    // the id its container has (the in-place pipeline keeps the jar's own id: a reserved one is not renamed there)
+                    String id = mod.inPlaceId();
                     if (id != null && !id.isBlank()) {
                         forge1201Mods.add(id);
+                        // an id Forge 1.16 allowed (projectred-core) loads as projectred_core (ModIdChars1201): the runtime finds the container under
+                        // that id and keeps the original for the mod's namespace
+                        forge1201Mods.add(org.kylepitcock.legacyconnector.loader.transform.ModIdChars1201.fmlId(id));
                         if (jar.sourceVersion != null && jar.sourceVersion != LegacyVersion.V1_20_1) forge1201Sources.add(id + "=" + jar.sourceVersion.id());
                     }
                 }

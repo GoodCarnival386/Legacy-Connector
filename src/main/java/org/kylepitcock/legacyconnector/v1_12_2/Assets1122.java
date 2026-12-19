@@ -1012,7 +1012,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         org.joml.Vector3f scale = m.getScale(new org.joml.Vector3f());
         if (m.determinant() < 0) scale.x = -scale.x; // a mirrored view (the left hand of an older "thirdperson")
         org.joml.Matrix3f rot = new org.joml.Matrix3f(m.get3x3(new org.joml.Matrix3f())).scale(1 / scale.x, 1 / scale.y, 1 / scale.z);
-        org.joml.Vector3f euler = rot.getNormalizedRotation(new org.joml.Quaternionf()).getEulerAnglesXYZ(new org.joml.Vector3f());
+        org.joml.Vector3f euler = eulerXYZ(rot);
         JsonObject d = new JsonObject();
         com.google.gson.JsonArray ra = new com.google.gson.JsonArray(), ta = new com.google.gson.JsonArray(), sa = new com.google.gson.JsonArray();
         for (float v : new float[] {euler.x, euler.y, euler.z}) ra.add(round(Math.toDegrees(v)));
@@ -1026,6 +1026,29 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     private static double round(double v) {
         return Math.round(v * 10000) / 10000.0;
+    }
+
+    /**
+     * The angles (radians) of a display section's rotation, which vanilla applies as {@code rotationXYZ(x, y, z)} = Rx * Ry * Rz, read from the
+     * rotation matrix. At y = +-90 degrees x and z turn about the same axis (gimbal lock): x is set to 0 and z carries the whole turn. JOML's
+     * quaternion getEulerAnglesXYZ reads x and z independently from values that are both near zero there and returned a wrong pair: Thermal
+     * Innovation's Fluxbore ({y: -90}, {z: 25} in first person) came out as y -90, z 180, turned towards the camera and filling half the screen.
+     */
+    static org.joml.Vector3f eulerXYZ(org.joml.Matrix3f rot) {
+        // rot.get(column, row); with a = x, b = y, c = z the matrix is
+        // [ cb*cc            -cb*sc             sb    ]
+        // [ ca*sc+sa*sb*cc   ca*cc-sa*sb*sc    -sa*cb ]
+        // [ sa*sc-ca*sb*cc   sa*cc+ca*sb*sc     ca*cb ]
+        float sb = Math.max(-1, Math.min(1, rot.get(2, 0)));
+        float y = (float) Math.asin(sb);
+        if (Math.abs(sb) < 0.9999999F) {
+            float x = (float) Math.atan2(-rot.get(2, 1), rot.get(2, 2));
+            float z = (float) Math.atan2(-rot.get(1, 0), rot.get(0, 0));
+            return new org.joml.Vector3f(x, y, z);
+        }
+        // gimbal lock (cb = 0): with a = 0 the middle row is [sc, cc, 0]
+        float z = (float) Math.atan2(rot.get(0, 1), rot.get(1, 1));
+        return new org.joml.Vector3f(0, y, z);
     }
 
     /** Forge 1.12's named item transforms (ForgeBlockStateV1): the display sections of vanilla's block, generated-item and handheld models. */
@@ -1268,9 +1291,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /**
      * Most states beyond the metadata one block may have for them to get models of their own (more are connection states from
-     * getActualState, drawn by the models of their metadata as before).
+     * getActualState, drawn by the models of their metadata as before). One block may hold a whole mod's machines in a property the metadata
+     * does not hold (IndustrialCraft 2's {@code te}: 189 types x 6 facings, over a thousand distinct models): past the cap all of them drew
+     * the metadata's model, a missing texture. STATE_MODEL_BUDGET still bounds a pack.
      */
-    private static final int MAX_STATE_MODELS = 512;
+    private static final int MAX_STATE_MODELS = 2048;
     /**
      * Most such models of all blocks together: a colour times a facing/delay property is hundreds per block (Colored Redstone's repeaters:
      * 16 colours x 4 delays x 4 facings x 2 locked, 496 states beyond the metadata, each its own textures and rotation); the budget keeps a pack
@@ -2368,12 +2393,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             String path = target.substring(colon + 1);
             if (!ns.equals("minecraft") && !modelExists(ns, path) && !out.containsKey("assets/" + ns + "/models/" + path + ".json")) continue;
             if (fallback == null) fallback = target;
-            JsonObject override = new JsonObject();
             JsonObject predicate = new JsonObject();
             predicate.addProperty(MESH_PROPERTY.toString(), i + 1);
-            override.add("predicate", predicate);
-            override.addProperty("model", target);
-            overrides.add(override);
+            addMeshOverride(overrides, predicate, target, out, 0);
         }
         if (overrides.isEmpty()) return false;
         JsonObject model = new JsonObject();
@@ -2384,6 +2406,35 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         out.put("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json", () -> bytes);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.client.SharedItemModels.note(id, GSON.toJson(model));
         return true;
+    }
+
+    /**
+     * Adds the override that selects one mesh variant's model, then that model's own {@code overrides} with the variant's predicate added to
+     * each. 1.12's mesh definition chose the model itself and the chosen model's overrides still applied (a TF2 knife's backstab pose, a bow's
+     * pull stages); the game resolves the overrides of the model it was given only once, so a variant model's own overrides are flattened into
+     * the wrapper. Entries match with {@code >=} and the last match wins, so a variant's own entries follow its base entry and come before the
+     * next variant's: the order the model's own list had in 1.12.
+     */
+    static void addMeshOverride(JsonArray overrides, JsonObject predicate, String target, Map<String, Supplier<byte[]>> out, int depth) {
+        JsonObject override = new JsonObject();
+        override.add("predicate", predicate);
+        override.addProperty("model", target);
+        overrides.add(override);
+        if (depth >= 3) return;
+        JsonObject json = modelJson(target, out);
+        if (json == null || !json.has("overrides") || !json.get("overrides").isJsonArray()) return;
+        for (JsonElement element : json.getAsJsonArray("overrides")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject nested = element.getAsJsonObject();
+            if (!nested.has("model") || !nested.get("model").isJsonPrimitive() || !nested.has("predicate") || !nested.get("predicate").isJsonObject()) continue;
+            String model = nested.get("model").getAsString();
+            int colon = model.indexOf(':');
+            String ns = colon < 0 ? "minecraft" : Ids.namespace(model.substring(0, colon));
+            String nestedTarget = meshTarget(ns + ":" + Ids.normalizePath(colon < 0 ? model : model.substring(colon + 1)), out);
+            JsonObject combined = predicate.deepCopy();
+            for (var entry : nested.getAsJsonObject("predicate").entrySet()) combined.add(entry.getKey(), entry.getValue());
+            addMeshOverride(overrides, combined, nestedTarget, out, depth + 1);
+        }
     }
 
     /**

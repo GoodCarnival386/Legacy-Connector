@@ -31,10 +31,45 @@ public final class BiomeSources1192 {
         if (!(e instanceof net.minecraft.core.Holder<?>) && e instanceof java.util.function.Supplier<?> s) e = s.get();
         if (e instanceof net.minecraft.core.Holder<?> h) return (net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>) h;
         if (!(e instanceof net.minecraft.world.level.biome.Biome biome)) return null;
+        return serverHolder(biome);
+    }
+
+    private static volatile net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> cachedFor;
+    private static final java.util.Map<net.minecraft.world.level.biome.Biome, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> HOLDERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A biome object a legacy mod hands back (a biome source's answer, its possible biomes) as the holder of the server's biome registry with its id.
+     * A biome a mod built in code is not the registry's object (the registry holds the copy read from the data the layer wrote), so it is found by
+     * the id the mod registered it under; vanilla's per-step feature list and feature placement read the registry's biome, and a nameless direct
+     * biome's features are not in that list. Direct only for a biome no registration names. Cached per registry (sources answer it per column).
+     */
+    public static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> serverHolder(net.minecraft.world.level.biome.Biome biome) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) {
-            var registry = server.registryAccess().registry(net.minecraft.core.registries.Registries.BIOME);
-            if (registry.isPresent()) return registry.get().wrapAsHolder(biome);
+        if (server == null || biome == null) return net.minecraft.core.Holder.direct(biome);
+        var registry = server.registryAccess().registry(net.minecraft.core.registries.Registries.BIOME).orElse(null);
+        if (registry == null) return net.minecraft.core.Holder.direct(biome);
+        if (cachedFor != registry) {
+            HOLDERS.clear();
+            cachedFor = registry;
+        }
+        var cached = HOLDERS.get(biome);
+        if (cached != null) return cached;
+        var holder = resolve(registry, biome);
+        if (HOLDERS.size() < 4096) HOLDERS.put(biome, holder);
+        return holder;
+    }
+
+    private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> resolve(net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry,
+            net.minecraft.world.level.biome.Biome biome) {
+        var key = registry.getResourceKey(biome);
+        if (key.isPresent()) return registry.getHolderOrThrow(key.get());
+        net.minecraft.resources.ResourceLocation id = BuiltinRegistries1192.registeredHolder(net.minecraft.core.registries.Registries.BIOME, biome)
+                .flatMap(net.minecraft.core.Holder::unwrapKey).map(net.minecraft.resources.ResourceKey::location)
+                .orElseGet(() -> WorldgenData1192.idOf(net.minecraft.core.registries.Registries.BIOME, biome));
+        if (id != null) {
+            var found = registry.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, id));
+            if (found.isPresent()) return found.get();
         }
         return net.minecraft.core.Holder.direct(biome);
     }

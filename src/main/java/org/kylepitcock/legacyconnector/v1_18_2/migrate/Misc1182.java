@@ -70,10 +70,11 @@ public final class Misc1182 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void writeRegistryId(net.minecraft.network.FriendlyByteBuf buf, Object entry) {
         net.minecraft.core.Registry registry = REGISTRY_OF.get(entry.getClass());
-        if (registry == null || registry.getKey(entry) == null) {
+        // getResourceKey, not getKey: a defaulted registry (game events, items) answers its default name for any object it does not hold
+        if (registry == null || registry.getResourceKey(entry).isEmpty()) {
             registry = null;
             for (net.minecraft.core.Registry<?> r : net.minecraft.core.registries.BuiltInRegistries.REGISTRY) {
-                if (((net.minecraft.core.Registry) r).getKey(entry) != null) {
+                if (((net.minecraft.core.Registry) r).getResourceKey(entry).isPresent()) {
                     registry = r;
                     break;
                 }
@@ -93,15 +94,6 @@ public final class Misc1182 {
             throw new java.io.UncheckedIOException("Could not create " + name + " directory " + dir, e);
         }
         return dir;
-    }
-
-    /**
-     * Minecraft 1.18.2's {@code new PoiType(name, states, maxTickets, predicate, validRange)}: a record of the states, tickets and range since 1.19.
-     * The name comes from the registry entry, and the predicate (which point types the type accepts) moved to the villager profession.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.entity.ai.village.poi.PoiType poiType(String name, java.util.Set states, int maxTickets, java.util.function.Predicate predicate, int validRange) {
-        return new net.minecraft.world.entity.ai.village.poi.PoiType(states, maxTickets, validRange);
     }
 
     /** {@link #writeRegistryId(net.minecraft.network.FriendlyByteBuf, Object)} called through Forge's buffer extension interface. */
@@ -173,23 +165,6 @@ public final class Misc1182 {
         java.util.Map<net.minecraft.resources.ResourceLocation, java.util.Collection<net.minecraft.core.Holder<T>>> out = new java.util.HashMap<>();
         registry.getTags().forEach(p -> out.put(p.getFirst().location(), p.getSecond().stream().toList()));
         return out;
-    }
-
-    /** Minecraft 1.16 to 1.18's {@code new PoiType(name, states, maxTickets, validRange)} (the type matching itself): a record since 1.19. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.entity.ai.village.poi.PoiType poiType(String name, java.util.Set states, int maxTickets, int validRange) {
-        return new net.minecraft.world.entity.ai.village.poi.PoiType(states, maxTickets, validRange);
-    }
-
-    /**
-     * Minecraft 1.16 to 1.18's {@code new VillagerProfession(name, jobSite, requestedItems, secondaryPoi, workSound)}: since 1.19 the job site is a
-     * predicate over point type holders; the profession's own point type is both the one it holds and the one it can take.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.entity.npc.VillagerProfession villagerProfession(String name, net.minecraft.world.entity.ai.village.poi.PoiType jobSite,
-            com.google.common.collect.ImmutableSet requestedItems, com.google.common.collect.ImmutableSet secondaryPoi, net.minecraft.sounds.SoundEvent workSound) {
-        java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>> site = h -> h.value() == jobSite;
-        return new net.minecraft.world.entity.npc.VillagerProfession(name, site, site, requestedItems, secondaryPoi, workSound);
     }
 
     /** Minecraft 1.16 to 1.18's {@code PoiType.registerBlockStates(type)}: NeoForge maps a point type's states when the type is registered. */

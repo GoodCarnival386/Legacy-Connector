@@ -22,7 +22,7 @@ import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
  * the loom's {@code no_item_required} tag. The object a mod keeps equals the registered pattern (a record of the same asset id and key).
  */
 public final class BannerData1165 {
-    private record Made(BannerPattern pattern, String hash, boolean hasItem) {}
+    private record Made(BannerPattern pattern, String hash, boolean hasItem, String enumName) {}
 
     /** Made patterns by asset id. */
     private static final Map<ResourceLocation, Made> MADE = new ConcurrentHashMap<>();
@@ -35,7 +35,7 @@ public final class BannerData1165 {
     public static BannerPattern create(String enumName, String fileName, String hashName, boolean hasPatternItem) {
         ResourceLocation id = ResourceLocation.withDefaultNamespace(fileName);
         BannerPattern pattern = new BannerPattern(id, "block.minecraft.banner." + fileName);
-        MADE.put(id, new Made(pattern, hashName, hasPatternItem));
+        MADE.put(id, new Made(pattern, hashName, hasPatternItem, enumName));
         if (hashName != null) BY_HASH.put(hashName, id);
         contribute();
         return pattern;
@@ -50,6 +50,28 @@ public final class BannerData1165 {
     public static String hashname(BannerPattern pattern) {
         Made made = MADE.get(pattern.assetId());
         return made != null && made.hash() != null ? made.hash() : org.kylepitcock.legacyconnector.v1_20_1.migrate.Round9Compat.hashname(pattern);
+    }
+
+    private static final Map<ResourceLocation, String> VANILLA_NAMES = new ConcurrentHashMap<>();
+
+    /**
+     * {@code pattern.name()} (1.16's patterns were an enum): the constant name a mod gave its pattern, the old constant of a game pattern
+     * ({@code BannerPatterns} keeps those names), else the asset path in capitals.
+     */
+    public static String name(BannerPattern pattern) {
+        Made made = MADE.get(pattern.assetId());
+        if (made != null && made.enumName() != null) return made.enumName();
+        if (VANILLA_NAMES.isEmpty()) {
+            for (java.lang.reflect.Field f : net.minecraft.world.level.block.entity.BannerPatterns.class.getFields()) {
+                try {
+                    if (f.get(null) instanceof net.minecraft.resources.ResourceKey<?> key) VANILLA_NAMES.put(key.location(), f.getName());
+                } catch (ReflectiveOperationException ignored) {
+                    // not a pattern key
+                }
+            }
+        }
+        String vanilla = VANILLA_NAMES.get(pattern.assetId());
+        return vanilla != null ? vanilla : pattern.assetId().getPath().toUpperCase(java.util.Locale.ROOT);
     }
 
     /**
@@ -68,6 +90,15 @@ public final class BannerData1165 {
         if (registered != null) return registered;
         Made made = MADE.get(id);
         return made != null ? made.pattern() : new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey());
+    }
+
+    /**
+     * The pattern id a saved 1.16 banner layer's code names, for a pattern a mod made with a code ({@code LegacyBannerUpgrade1165Mixin}: the world
+     * upgrade knows only vanilla's codes); null for any other code.
+     */
+    public static String idOfHash(String hash) {
+        ResourceLocation id = hash == null ? null : BY_HASH.get(hash);
+        return id == null ? null : id.toString();
     }
 
     private static BannerPattern registered(ResourceLocation id) {

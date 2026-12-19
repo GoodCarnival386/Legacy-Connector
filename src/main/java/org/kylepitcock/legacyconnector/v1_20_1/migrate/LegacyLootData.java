@@ -38,6 +38,14 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
         this.registries = null;
     }
 
+    /**
+     * 1.16's {@code new LootTableManager(LootPredicateManager)} (both map to this class): an empty manager; predicates are part of the host's loot data,
+     * so the predicate manager is not needed.
+     */
+    public LegacyLootData(LegacyLootData predicates) {
+        this();
+    }
+
     LegacyLootData(MinecraftServer server) {
         this.registries = server == null ? null : server::reloadableRegistries;
     }
@@ -95,17 +103,59 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
     private void apply(java.util.Map<net.minecraft.world.level.storage.loot.LootDataType<?>, java.util.Map<ResourceLocation, ?>> collected) {
         com.google.common.collect.ImmutableMap.Builder<LegacyLootDataId<?>, Object> all = com.google.common.collect.ImmutableMap.builder();
         com.google.common.collect.ImmutableMultimap.Builder<net.minecraft.world.level.storage.loot.LootDataType<?>, ResourceLocation> keys = com.google.common.collect.ImmutableMultimap.builder();
-        collected.forEach((type, values) -> values.forEach((id, value) -> {
-            all.put(new LegacyLootDataId<>(type, id), value);
-            keys.put(type, id);
-        }));
+        // a loop, not Map.forEach: 1.19.2 hooks redirect the Map.forEach of every "apply" method of the loot class, meant for the one below
+        for (var byType : collected.entrySet()) {
+            for (var value : byType.getValue().entrySet()) {
+                all.put(new LegacyLootDataId<>(byType.getKey(), value.getKey()), value.getValue());
+                keys.put(byType.getKey(), value.getKey());
+            }
+        }
         this.elements = all.build();
         this.typeKeys = keys.build();
+        java.util.Map<ResourceLocation, net.minecraft.world.level.storage.loot.LootTable> tables = new java.util.HashMap<>();
+        collected.getOrDefault(net.minecraft.world.level.storage.loot.LootDataType.TABLE, java.util.Map.of())
+                .forEach((id, value) -> tables.put(id, (net.minecraft.world.level.storage.loot.LootTable) value));
+        this.tables = tables;
     }
 
-    /** 1.20.1's loaded loot data by key, as {@link #apply} and the hooks on it left it (package-private for tests). */
+    /**
+     * 1.16's {@code LootTableManager.tables} (the loot tables by id; mods read it through an access transformer, and libraries that build loot tables in
+     * code copy it, add theirs and set it back from a hook on the load): the loot tables of this load, filled by {@link #apply}; what it holds when the
+     * hooks are done is added to {@link #elements()} (a table in both: this map's).
+     */
+    public java.util.Map<ResourceLocation, net.minecraft.world.level.storage.loot.LootTable> tables;
+
+    /** What parses one loot table's JSON during {@link #apply(java.util.Map, net.minecraft.server.packs.resources.ResourceManager, net.minecraft.util.profiling.ProfilerFiller)}. */
+    private java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> tableParser = (id, json) -> {};
+
+    /**
+     * 1.19.2 {@code LootTables.apply(json, resources, profiler)}: the loot tables' JSON by id, each handed to the parser with {@code json.forEach}. Mods
+     * hook that call (a script mod's loot table events read and change the JSON, add tables and remove them, then pass each on); it runs at each 1.21.1
+     * loot load on the loot tables' JSON, before 1.21.1 parses it ({@link #applyTables}).
+     */
+    protected void apply(java.util.Map<ResourceLocation, com.google.gson.JsonElement> json, net.minecraft.server.packs.resources.ResourceManager resources,
+            net.minecraft.util.profiling.ProfilerFiller profiler) {
+        json.forEach(tableParser);
+    }
+
+    /**
+     * Called by the layer where 1.21.1 parses the loot tables' JSON ({@code ReloadableServerRegistries}): runs the 1.19.2 step above with 1.21.1's own
+     * parser, so what mods' hooks on it do to the JSON reaches the loot table registry. Without such hooks it is 1.21.1's own {@code json.forEach(parse)}.
+     */
+    public static void applyTables(java.util.Map<ResourceLocation, com.google.gson.JsonElement> json,
+            java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> parse, net.minecraft.server.packs.resources.ResourceManager resources) {
+        LegacyLootData step = new LegacyLootData();
+        step.tableParser = parse;
+        step.apply(json, resources, net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+    }
+
+    /** 1.20.1's loaded loot data by key, as {@link #apply} and the hooks on it left it, with the 1.16 table map's changes (package-private for tests). */
     java.util.Map<LegacyLootDataId<?>, ?> elements() {
-        return elements;
+        if (tables == null) return elements;
+        // the 1.20.1 hooks' additions (to elements) and the 1.16 hooks' (to tables) both count; a table the 1.16 map holds wins
+        java.util.Map<LegacyLootDataId<?>, Object> merged = new java.util.LinkedHashMap<>(elements);
+        tables.forEach((id, table) -> merged.put(new LegacyLootDataId<>(net.minecraft.world.level.storage.loot.LootDataType.TABLE, id), table));
+        return merged;
     }
 
     /**
@@ -129,7 +179,7 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
         });
         LegacyLootData load = new LegacyLootData();
         load.apply(collected);
-        return register(load.elements, byType);
+        return register(load.elements(), byType);
     }
 
     /** Registers the entries of {@code elements} the registries of {@code byType} do not hold yet (package-private for tests). */

@@ -24,14 +24,19 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
     /** All failures per renderer class, only for logging: a renderer that fails for some blocks and works for others must not log every frame. */
     private static final java.util.Map<Class<?>, Integer> TOTAL = new java.util.concurrent.ConcurrentHashMap<>();
     /** A block entity whose render just failed is skipped for a few seconds (it would fail again every frame). */
-    private static final java.util.Map<LegacyBlockEntity, Long> RETRY_AT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final java.util.Map<net.minecraft.world.level.block.entity.BlockEntity, Long> RETRY_AT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final long RETRY_NANOS = 5_000_000_000L;
     /** Farther than this from the camera a block entity cannot be rendered where it is stored (render distance is at most 32 chunks). */
     private static final double FAR = 4096;
 
     @Override
     public void render(LegacyBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        TileEntity te = be.legacy();
+        renderTile(be, be.legacy(), partialTick, pose, buffers, light, overlay);
+    }
+
+    /** Draws legacy tile entity {@code te} hosted by {@code be} (a hosted tile entity, or a mod's own moving-piston tile entity) with its renderer. */
+    public static void renderTile(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity te, float partialTick, PoseStack pose, MultiBufferSource buffers,
+            int light, int overlay) {
         if (te == null) return;
         TileEntityRendererDispatcher dispatcher = TileEntityRendererDispatcher.instance;
         TileEntitySpecialRenderer renderer = dispatcher.getSpecialRenderer(te);
@@ -44,7 +49,10 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         dispatcher.mcc$setCamera(cam.x, cam.y, cam.z);
         if (be.getLevel() != null && te.worldObj == null) te.worldObj = World.mcc$wrap(be.getLevel());
-        if (be.getLevel() != null) dispatcher.worldObj = World.mcc$wrap(be.getLevel());
+        // a new world (joined, changed dimension): the renderers hear of it as in 1.7.10, where they make their block renderer for it
+        if (be.getLevel() != null && (dispatcher.worldObj == null || dispatcher.worldObj.mcc$level() != be.getLevel())) {
+            dispatcher.func_147543_a(World.mcc$wrap(be.getLevel()));
+        }
         refreshEnvironment(dispatcher, Minecraft.getInstance());
         double x = be.getBlockPos().getX() - cam.x, y = be.getBlockPos().getY() - cam.y, z = be.getBlockPos().getZ() - cam.z;
         if (Math.abs(x) > FAR || Math.abs(y) > FAR || Math.abs(z) > FAR || org.kylepitcock.legacyconnector.core.VirtualLevels.isVirtual(be.getLevel())) {

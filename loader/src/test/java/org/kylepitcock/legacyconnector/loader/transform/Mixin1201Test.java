@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -267,12 +268,27 @@ class Mixin1201Test implements Opcodes {
         use.visitInsn(ARETURN);
         use.visitMaxs(2, 2);
         caller.methods.add(use);
+        // a method typed with the accessor, called with the manager: the verifier would load the interface to check the argument
+        MethodNode typed = new MethodNode(ACC_PUBLIC | ACC_STATIC, "inject", "(Lm/RecipeManagerAccessor;)V", null, null);
+        typed.visitInsn(RETURN);
+        typed.visitMaxs(0, 1);
+        caller.methods.add(typed);
+        MethodNode passes = new MethodNode(ACC_PUBLIC | ACC_STATIC, "passes", "(L" + mgr + ";)V", null, null);
+        passes.visitVarInsn(ALOAD, 0);
+        passes.visitMethodInsn(INVOKESTATIC, "m/Caller", "inject", "(Lm/RecipeManagerAccessor;)V", false);
+        passes.visitInsn(RETURN);
+        passes.visitMaxs(1, 1);
+        caller.methods.add(passes);
         Mixin1201.Stats st = new Mixin1201.Stats();
 
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
         Mixin1201.redirectStandIns(List.of(n, caller), st);
 
         assertTrue(st.droppedClasses.contains("m/RecipeManagerAccessor"), "the interface keeps no annotation: out of the config");
+        assertEquals("(Ljava/lang/Object;)V", typed.desc, "a parameter typed with the out-of-config interface takes Object");
+        boolean retypedCall = false;
+        for (var in : passes.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("inject")) retypedCall = mi.desc.equals("(Ljava/lang/Object;)V");
+        assertTrue(retypedCall, "its call sites follow the new descriptor");
         boolean viaBridge = false;
         for (var in : use.instructions) {
             assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the stood-in interface goes");
@@ -719,6 +735,54 @@ class Mixin1201Test implements Opcodes {
         List<String> body = new ArrayList<>();
         for (var in : get.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) body.add(mi.owner + "." + mi.name + mi.desc);
         assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing.potionMixes()Ljava/util/List;"), body);
+    }
+
+    /**
+     * A class mixin's {@code @Shadow} of Forge's chunk-keyed {@code ModelDataManager.modelDataCache} (NeoForge keys it by section): Mixin cannot find the field
+     * with the old type, so the shadow goes and its reads call the helper's lookup view.
+     */
+    @Test
+    void aRetypedShadowFieldIsReadThroughItsHelper() {
+        ClassNode n = mixin("m/mixin/MixinModelDataManager", "net/neoforged/neoforge/client/model/data/ModelDataManager");
+        FieldNode f = new FieldNode(ACC_PRIVATE, "modelDataCache", "Ljava/util/Map;", null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode get = new MethodNode(ACC_PUBLIC, "m$getCache", "()Ljava/util/Map;", null, null);
+        get.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        get.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "modelDataCache", "Ljava/util/Map;"));
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        n.methods.add(get);
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), new Mixin1201.Stats());
+
+        assertTrue(n.fields.stream().noneMatch(x -> x.name.equals("modelDataCache")), "the shadow goes");
+        List<String> calls = new ArrayList<>();
+        for (var in : get.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.modelDataCacheOf"), calls);
+    }
+
+    /**
+     * A static {@code @Accessor} without a value names its field by the getter ({@code getRecipes} reads Forge's static brewing recipe list, which NeoForge keeps
+     * per server): the name is inferred as Mixin does and the field table's helper answers.
+     */
+    @Test
+    void staticAccessorWithoutAValueNamesItsFieldByTheGetter() {
+        ClassNode n = mixin("m/mixin/BrewingRecipeRegistryAccessor", "net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_STATIC, "getRecipes", "()Ljava/util/List;", null, null);
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        get.visibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(get);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+
+        assertEquals(Set.of("m/mixin/BrewingRecipeRegistryAccessor"), st.droppedClasses);
+        List<String> body = new ArrayList<>();
+        for (var in : get.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) body.add(mi.owner + "." + mi.name + mi.desc);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing.recipes()Ljava/util/List;"), body);
     }
 
     /**
@@ -1169,6 +1233,8 @@ class Mixin1201Test implements Opcodes {
         // the loot data manager stand-in keeps elements/typeKeys/apply, so a library's mixin adding loot tables in code still applies
         assertFalse(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData", null));
         // any other stand-in has nothing to mix into
-        assertTrue(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalker", null));
+        assertTrue(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils", null));
+        // the frost walker stand-in is the class of the entry's enchantment view, so its mixins apply
+        assertFalse(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalkerEnchantment", null));
     }
 }

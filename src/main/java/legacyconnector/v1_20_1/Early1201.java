@@ -11,6 +11,13 @@ public final class Early1201 {
     private Early1201() {}
 
     private static final String LOOT_POOL = "net.minecraft.world.level.storage.loot.LootPool";
+    /**
+     * The loot classes whose lists were arrays in every Forge from 1.16.5 to 1.20.1 (Forge only patched {@code LootPool}'s): an entry's conditions, a
+     * composite entry's children, a composite condition's terms. A mod walking a table reads them as arrays; what it writes into such an array (a
+     * wrapped condition) does not reach the table.
+     */
+    private static final java.util.Set<String> LOOT_NESTED = java.util.Set.of("net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer",
+            "net.minecraft.world.level.storage.loot.entries.CompositeEntryBase", "net.minecraft.world.level.storage.loot.predicates.CompositeLootItemCondition");
     private static final String FLUID_STACK = "net.neoforged.neoforge.fluids.FluidStack";
     private static final String FLUID = "net.minecraft.world.level.material.Fluid";
 
@@ -50,12 +57,28 @@ public final class Early1201 {
             return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
         }
         if (field.getDeclaringClass().getName().equals(CONFIG_INTERNALS_1201)) {
-            return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.childConfig(target);
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.get(field, target);
         }
         Object value = field.get(target);
-        if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
+        if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
+            return !"functions".equals(field.getName()) && forgeLootListsCaller() ? value : LootPoolArrays1201.toArray(field.getName(), list, value);
+        }
+        if (value instanceof java.util.List<?> list && LOOT_NESTED.contains(field.getDeclaringClass().getName())) return LootPoolArrays1201.toArray(field.getName(), list, value);
         if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
         return value;
+    }
+
+    /**
+     * Whether the mod code that read a {@code LootPool} list was written for 1.16.5 or 1.17.1: Forge 36 had patched the pool's entries and
+     * conditions into lists, which its mods cast to (functions stayed an array). Forge 40 (1.18.2) kept vanilla's arrays (its patched
+     * {@code LootPool} only adds a name and a frozen flag; Aquaculture casts the entries to an array), as 1.19 and 1.20.1 did, so that code gets
+     * arrays. 1.17.1 is kept with 1.16.5 (not checked against Forge 37).
+     */
+    private static boolean forgeLootListsCaller() {
+        Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
+                .walk(frames -> frames.map(StackWalker.StackFrame::getDeclaringClass).filter(c -> c != Early1201.class).findFirst().orElse(null));
+        String v = org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(caller);
+        return v.startsWith("1.16") || v.startsWith("1.17");
     }
 
     private static final String GUAVA_MEMOIZER = "com.google.common.base.Suppliers$";
@@ -85,7 +108,12 @@ public final class Early1201 {
             org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
-        if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
+        if (field.getDeclaringClass().getName().equals(CONFIG_INTERNALS_1201)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.set(field, target, value);
+            return;
+        }
+        if (value instanceof Object[] array && field.getType() == java.util.List.class
+                && (field.getDeclaringClass().getName().equals(LOOT_POOL) || LOOT_NESTED.contains(field.getDeclaringClass().getName()))) {
             value = java.util.List.of(array);
         }
         // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField. Names only:
@@ -103,6 +131,13 @@ public final class Early1201 {
     /** {@code Field.getInt} in mod code: a stand-in of an item field that became a data component ({@link ComponentFields1201}) reads the component. */
     public static int fieldGetInt(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.getInt(field, target);
+        // a stand-in of a field 1.21.1 no longer has (an access row's helper answers it, ReflectedFields1165): its value unboxed, as Field.getInt widens
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            Object value = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
+            if (value instanceof Number n) return n.intValue();
+            if (value instanceof Character c) return c;
+            throw new IllegalArgumentException("Legacy Connector: the field is not an int (" + (value == null ? "null" : value.getClass().getName()) + ")");
+        }
         return field.getInt(target);
     }
 
@@ -110,6 +145,10 @@ public final class Early1201 {
     public static void fieldSetInt(java.lang.reflect.Field field, Object target, int value) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.setInt(field, target, value);
+            return;
+        }
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
         field.setInt(target, value);
@@ -130,6 +169,11 @@ public final class Early1201 {
             all[0] = target;
             if (args != null) System.arraycopy(args, 0, all, 1, args.length);
             return method.invoke(null, all);
+        }
+        // Item.toString() through reflection (a script engine calling it for a script): the item's 1.20.1 name, see RoundCompat.itemName
+        if (target != null && method.getParameterCount() == 0 && "toString".equals(method.getName())
+                && method.getDeclaringClass().getName().equals("net.minecraft.world.item.Item")) {
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.itemNameOf(target);
         }
         return method.invoke(target, args);
     }
@@ -163,8 +207,21 @@ public final class Early1201 {
         try {
             return Class.forName(owner.getName() + "_LcModEntry", false, owner.getClassLoader());
         } catch (ClassNotFoundException | LinkageError e) {
-            return null;
+            try {
+                return Class.forName(relocatedModEntry(owner), false, owner.getClassLoader());
+            } catch (ClassNotFoundException | LinkageError e2) {
+                return null;
+            }
         }
+    }
+
+    /**
+     * Where the loader's SplitPackageResolver puts a mod entry whose package went to another jar (two mods sharing one package): a package named after
+     * the main class ({@code SplitPackageResolver.relocatedEntry}; keep the two in step).
+     */
+    public static String relocatedModEntry(Class<?> owner) {
+        String main = owner.getName();
+        return "legacyconnector_entry." + main.replace('.', '_') + "." + main.substring(main.lastIndexOf('.') + 1) + "_LcModEntry";
     }
 
     /**
@@ -187,6 +244,10 @@ public final class Early1201 {
             // Forge's ForgeConfigSpec.childConfig (the loaded file): a stand-in that fieldGet answers with the NeoForge-loaded config as a file config
             if ("childConfig".equals(name) && org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.isChildConfig(owner, name)) {
                 return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.childConfigField();
+            }
+            // Forge's ModConfig.configData (its private data): a stand-in that fieldGet answers with getConfigData() and fieldSet stores as the loaded data
+            if ("configData".equals(name) && owner.getName().equals("net.neoforged.fml.config.ModConfig")) {
+                return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.configDataField();
             }
             // Item.maxDamage / maxStackSize are default data components now: a stand-in that fieldGet/fieldSet turn into the component
             java.lang.reflect.Field component = ComponentFields1201.find(owner, name);

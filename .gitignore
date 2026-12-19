@@ -34,6 +34,7 @@ Thumbs.db
 *.tmp
 /test-mods/
 /test-mods-issues/
+/test-mods-zs/
 /test-mods-bridges/
 /test-mods2/
 /test-mods3/
@@ -61,6 +62,8 @@ test-mods-mcarchive/
 run-verify/
 test-mods-dantdm/
 tools/dev/verify/suites/zz-*
+# machine-specific jar folders of tools/dev/verify.sh (see tools/dev/verify/jar-dirs.example)
+tools/dev/verify/jar-dirs.local
 .lwjgl/
 # Local clutter of test sessions (2026-11-16)
 /test-mods*/

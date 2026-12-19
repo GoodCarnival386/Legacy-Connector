@@ -98,6 +98,15 @@ public final class Gap1201 {
         nestedMode = 0;
         // FML among the targets (its loader jar): its package is indexed, so a reference to an FML class it lacks (a Forge 36 class renamed there) is a gap
         fmlIndexed = gap.target.containsKey("net/neoforged/fml/ModList");
+        // the layer's own classes, for the audit: a reflected field of a class the layer stands in for is a real field of the stand-in
+        Map<String, Set<String>> layerFields = new HashMap<>();
+        for (Cls c : gap.target.values()) {
+            if (!c.name.startsWith("org/kylepitcock/legacyconnector/")) continue;
+            Set<String> names = new HashSet<>();
+            for (String f : c.fields) names.add(f.substring(0, f.indexOf(':')));
+            layerFields.put(c.name, names);
+        }
+        org.kylepitcock.legacyconnector.loader.transform.Audit1201.layerFields(layerFields);
         // the native mod jars among the targets are what the game's NativeClasses1201 reads for hierarchy-dependent rewrites (a mod class extending a library class)
         {
             List<Path> nativeMods = new ArrayList<>();

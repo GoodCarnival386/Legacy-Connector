@@ -28,6 +28,33 @@ public final class ReflectedFields1165 {
      */
     public static Object blockRenderChecks;
 
+    /**
+     * Forge 36's {@code ItemModelMesherForge.locations} (item delegate -> its model location; an instance field of the mesher, which is NeoForge's
+     * {@code ItemModelShaper}): a read-only map answering an item or its delegate with the model location the game draws it with.
+     */
+    public static Object locations;
+
+    /**
+     * 1.16's {@code FlatLevelGeneratorSettings.STRUCTURE_FEATURES} (structure feature -> its configured structure in a superflat world), static: reads
+     * as the live map the layer keeps for it, the one a direct read of the field gets ({@code Structures1165.flatStructureFeatures}). 1.18 superflat
+     * settings list structure sets instead, so the map is read by nothing else. Never holds a value.
+     */
+    public static Object STRUCTURE_FEATURES;
+
+    /**
+     * Any other game field 1.21.1 no longer has that a forward stage's access row answers ({@code FieldAccessRows1201}: {@code SpawnEggItem.color1},
+     * {@code PotionBrewing.POTION_MIXES}, {@code ThrownTrident.tridentItem}...): each lookup gets its own copy of this field, which stands for the row's
+     * helpers ({@link #ACCESSORS}). Never holds a value.
+     */
+    public static Object legacy$accessor;
+
+    /** The accessor each handed-out copy of {@link #legacy$accessor} stands for (weak identity keys: Field copies are equal to each other). */
+    private static final java.util.Map<Field, org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.Accessor> ACCESSORS =
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** Stand-ins of instance fields: a getter handle takes the object the mod read the field of. */
+    private static final java.util.Set<String> INSTANCE_FIELDS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont", "locations");
+
     private ReflectedFields1165() {}
 
     /** The stand-in for {@code owner.name}, or null when it is not one. */
@@ -37,11 +64,26 @@ public final class ReflectedFields1165 {
         boolean capNbt = "capNBT".equals(name) && net.minecraft.world.item.ItemStack.class.isAssignableFrom(owner);
         boolean tooltip = "tooltipFont".equals(name) && extendsClass(owner, "net.minecraft.client.gui.screens.Screen");
         boolean renderChecks = "blockRenderChecks".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemBlockRenderTypes");
-        if (!server && !capNbt && !tooltip && !renderChecks) return null;
+        boolean itemModels = "locations".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemModelShaper");
+        boolean flatStructures = "STRUCTURE_FEATURES".equals(name) && owner == net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings.class;
+        if (!server && !capNbt && !tooltip && !renderChecks && !itemModels && !flatStructures) return accessorField(owner, name);
         try {
             return ReflectedFields1165.class.getField(name);
         } catch (NoSuchFieldException e) {
             return null;
+        }
+    }
+
+    /** A copy of {@link #legacy$accessor} standing for the access row of {@code owner.name}, or null when no row answers that field. */
+    static Field accessorField(Class<?> owner, String name) {
+        var accessor = org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.find(owner, name);
+        if (accessor == null) return null;
+        try {
+            Field field = ReflectedFields1165.class.getField("legacy$accessor");
+            ACCESSORS.put(field, accessor);
+            return field;
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -52,9 +94,13 @@ public final class ReflectedFields1165 {
     }
 
     public static Object get(Field field, Object target) {
+        var accessor = ACCESSORS.get(field);
+        if (accessor != null) return accessor.get(target);
         if (field.getName().equals("capNBT")) return null;
         if (field.getName().equals("tooltipFont")) return ClientFont.font();
         if (field.getName().equals("blockRenderChecks")) return ClientRenderChecks.MAP;
+        if (field.getName().equals("locations")) return ClientItemModels.MAP;
+        if (field.getName().equals("STRUCTURE_FEATURES")) return org.kylepitcock.legacyconnector.v1_16_5.world.Structures1165.flatStructureFeatures();
         return target instanceof MinecraftServer server ? Misc1165.serverResourcesOf(server) : null;
     }
 
@@ -68,7 +114,7 @@ public final class ReflectedFields1165 {
 
     /**
      * The read-only view behind {@link #blockRenderChecks}: a key is a block or its delegate (a supplier of the block); the value tests a render type
-     * against the block's current layers, so a layer set later is seen. Iterating it yields nothing (NeoForge keeps no per-block predicates).
+     * against the block's layers when it was read (as Forge 36's stored predicate). Iterating it yields nothing (NeoForge keeps no per-block predicates).
      */
     private static final class ClientRenderChecks extends java.util.AbstractMap<Object, java.util.function.Predicate<net.minecraft.client.renderer.RenderType>> {
         static final ClientRenderChecks MAP = new ClientRenderChecks();
@@ -77,7 +123,10 @@ public final class ReflectedFields1165 {
         public java.util.function.Predicate<net.minecraft.client.renderer.RenderType> get(Object key) {
             Object entry = key instanceof java.util.function.Supplier<?> supplier ? supplier.get() : key;
             if (!(entry instanceof net.minecraft.world.level.block.Block block)) return null;
-            return type -> net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderLayers(block.defaultBlockState()).contains(type);
+            // the block's layers now, as Forge 36 handed out the predicate stored then: a mod keeps it as the block's "existing" check and sets a
+            // new predicate that asks it, so a live view would answer the mod's own result back to it
+            net.neoforged.neoforge.client.ChunkRenderTypeSet layers = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderLayers(block.defaultBlockState());
+            return layers::contains;
         }
 
         @Override
@@ -91,7 +140,49 @@ public final class ReflectedFields1165 {
         }
     }
 
-    /** 1.16 mods only read these; a write has nothing to change. */
+    /** {@code lookup.unreflectGetter(field)}: for a stand-in, a handle of {@link #get} shaped like the getter of the field the mod asked for. */
+    public static java.lang.invoke.MethodHandle unreflectGetter(java.lang.invoke.MethodHandles.Lookup lookup, Field field) throws IllegalAccessException {
+        if (field.getDeclaringClass() != ReflectedFields1165.class) return lookup.unreflectGetter(field);
+        try {
+            java.lang.invoke.MethodHandle get = java.lang.invoke.MethodHandles.lookup().findStatic(ReflectedFields1165.class, "get",
+                    java.lang.invoke.MethodType.methodType(Object.class, Field.class, Object.class));
+            get = java.lang.invoke.MethodHandles.insertArguments(get, 0, field);
+            var accessor = ACCESSORS.get(field);
+            if (INSTANCE_FIELDS.contains(field.getName()) || accessor != null && accessor.instance()) return get;
+            return java.lang.invoke.MethodHandles.insertArguments(get, 0, new Object[] {null});
+        } catch (NoSuchMethodException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
+    /** The read-only view behind {@link #locations}: an item (or its delegate) answers the model location of its item model. */
+    private static final class ClientItemModels extends java.util.AbstractMap<Object, Object> {
+        static final ClientItemModels MAP = new ClientItemModels();
+
+        @Override
+        public Object get(Object key) {
+            Object entry = key instanceof java.util.function.Supplier<?> supplier ? supplier.get() : key;
+            if (!(entry instanceof net.minecraft.world.item.Item item)) return null;
+            net.minecraft.client.renderer.ItemModelShaper shaper = net.minecraft.client.Minecraft.getInstance().getItemRenderer().getItemModelShaper();
+            net.minecraft.client.resources.model.ModelResourceLocation location = shaper.shapes.get(net.minecraft.world.item.Item.getId(item));
+            if (location == null) location = net.minecraft.client.resources.model.ModelResourceLocation.inventory(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item));
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.ModelLocationCompat.legacyLocation(location);
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return get(key) != null;
+        }
+
+        @Override
+        public java.util.Set<Entry<Object, Object>> entrySet() {
+            return java.util.Set.of();
+        }
+    }
+
+    /** 1.16 mods only read these; a write has nothing to change (an access row's field: its setter, when the row has one). */
     public static void set(Field field, Object target, Object value) {
+        var accessor = ACCESSORS.get(field);
+        if (accessor != null) accessor.set(target, value);
     }
 }
