@@ -1046,4 +1046,29 @@ public final class RecipeCompat {
     public static String conditionsKey(com.google.gson.JsonObject json, String key) {
         return json != null && !json.has(key) && json.has("neoforge:conditions") ? "neoforge:conditions" : key;
     }
+
+    private static volatile java.lang.reflect.Field conditionContext;
+
+    /**
+     * Forge's {@code RecipeManager.context} (1.17 to 1.20.1; a recipe mod's {@code @Accessor} reads it to test recipe conditions while recipes load, KubeJS's
+     * {@code RecipeManagerAccessor.getContext}): NeoForge keeps the reload's condition context in {@code ContextAwareReloadListener}, which the recipe manager
+     * extends. It is the reload's context while recipes load and {@code IContext.EMPTY} outside a reload, never null.
+     */
+    public static net.neoforged.neoforge.common.conditions.ICondition.IContext recipeManagerContext(RecipeManager manager) {
+        if (manager == null) return net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY;
+        try {
+            java.lang.reflect.Field f = conditionContext;
+            if (f == null) {
+                f = net.neoforged.neoforge.resource.ContextAwareReloadListener.class.getDeclaredField("conditionContext");
+                org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(f, true);
+                conditionContext = f;
+            }
+            Object context = f.get(manager);
+            return context instanceof net.neoforged.neoforge.common.conditions.ICondition.IContext c ? c : net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.LEGACY_CALL, "(layer)",
+                    "RecipeManager.context", "the recipe manager's condition context is unreadable (" + e + "): conditions are tested with an empty context");
+            return net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY;
+        }
+    }
 }
