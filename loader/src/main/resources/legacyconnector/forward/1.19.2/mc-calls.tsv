@@ -908,6 +908,13 @@ net/minecraft/client/gui/components/AbstractSelectionList$Entry	render	(Lcom/moj
 net/minecraft/client/gui/components/AbstractWidget	renderButton	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	=args:renderWidget	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 net/minecraft/client/gui/components/AbstractWidget	changeFocus	(Z)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	changeFocus	(Lnet/minecraft/client/gui/components/AbstractWidget;Z)Z
 net/minecraft/client/gui/components/EditBox	setFocus	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setFocus	(Lnet/minecraft/client/gui/components/EditBox;Z)V
+# focus moved by the listener itself until 1.19.4 (Focus1192): changeFocus on any listener (a mod class's own override answers for a call made on the
+# interface; a super call gets the vanilla answer), the onFocusedChanged hook, the button texture row of getYImage
+net/minecraft/client/gui/components/events/GuiEventListener	changeFocus	(Z)Z@virtual	org/kylepitcock/legacyconnector/v1_19_2/migrate/Focus1192	changeFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;Z)Z
+net/minecraft/client/gui/components/events/GuiEventListener	changeFocus	(Z)Z@special	org/kylepitcock/legacyconnector/v1_19_2/migrate/Focus1192	superChangeFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;Z)Z
+net/minecraft/client/gui/components/AbstractWidget	onFocusedChanged	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Focus1192	onFocusedChanged	(Lnet/minecraft/client/gui/components/AbstractWidget;Z)V
+net/minecraft/client/gui/components/EditBox	onFocusedChanged	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Focus1192	onFocusedChanged	(Lnet/minecraft/client/gui/components/EditBox;Z)V
+net/minecraft/client/gui/components/AbstractWidget	getYImage	(Z)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Focus1192	getYImage	(Lnet/minecraft/client/gui/components/AbstractWidget;Z)I
 # Font.draw/drawShadow with a PoseStack (1.20: GuiGraphics.drawString)
 net/minecraft/client/gui/Font	draw	(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/lang/String;FFI)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	draw	(Lnet/minecraft/client/gui/Font;Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/lang/String;FFI)I
 net/minecraft/client/gui/Font	draw	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/util/FormattedCharSequence;FFI)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	draw	(Lnet/minecraft/client/gui/Font;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/util/FormattedCharSequence;FFI)I

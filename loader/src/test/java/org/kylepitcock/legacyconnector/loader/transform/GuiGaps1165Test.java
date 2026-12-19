@@ -101,4 +101,27 @@ class GuiGaps1165Test implements Opcodes {
         long tokens = calls(m).stream().filter(c -> c.owner.equals(FONTS) && c.name.equals("displayMode")).count();
         assertEquals(4, tokens);
     }
+
+    @Test
+    void focusCallsGoToTheHelpersAndSuperCallsToTheBaseAnswer() {
+        String gel = "net/minecraft/client/gui/components/events/GuiEventListener";
+        String widget = "net/minecraft/client/gui/components/AbstractWidget";
+        String focus = MIG1192 + "Focus1192";
+        ClassNode n = cls("test/MyList", widget);
+        MethodNode m = body(n,
+                new MethodInsnNode(INVOKEINTERFACE, gel, "changeFocus", "(Z)Z", true),
+                // a container's super.changeFocus (1.16 ContainerEventHandler/GuiEventListener default method)
+                new MethodInsnNode(INVOKESPECIAL, gel, "changeFocus", "(Z)Z", true),
+                new MethodInsnNode(INVOKEVIRTUAL, widget, "getYImage", "(Z)I", false),
+                new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/client/gui/components/EditBox", "onFocusedChanged", "(Z)V", false));
+        apply(n);
+
+        String any = "(L" + gel + ";Z)Z";
+        assertNotNull(find(m, focus, "changeFocus", any));
+        assertNotNull(find(m, focus, "superChangeFocus", any));
+        assertNotNull(find(m, focus, "getYImage", "(L" + widget + ";Z)I"));
+        assertNotNull(find(m, focus, "onFocusedChanged", "(Lnet/minecraft/client/gui/components/EditBox;Z)V"));
+        assertNull(find(m, gel, "changeFocus"));
+        assertNull(find(m, widget, "changeFocus"));
+    }
 }
