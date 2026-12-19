@@ -38,6 +38,10 @@ class CollapsedTypeTests1201Test {
         mv.visitVarInsn(Opcodes.ALOAD, 0);
         mv.visitTypeInsn(Opcodes.CHECKCAST, STRICT);
         mv.visitInsn(Opcodes.POP);
+        mv.visitLdcInsn(org.objectweb.asm.Type.getObjectType(STRICT));
+        mv.visitInsn(Opcodes.POP);
+        mv.visitLdcInsn(org.objectweb.asm.Type.getObjectType(INGREDIENT));
+        mv.visitInsn(Opcodes.POP);
         mv.visitVarInsn(Opcodes.ALOAD, 1);
         mv.visitTypeInsn(Opcodes.INSTANCEOF, PARTIAL);
         mv.visitInsn(Opcodes.IRETURN);
@@ -58,10 +62,23 @@ class CollapsedTypeTests1201Test {
         for (AbstractInsnNode in : m.instructions) {
             if (in instanceof TypeInsnNode t) seen.add((t.getOpcode() == Opcodes.INSTANCEOF ? "instanceof " : "checkcast ") + t.desc);
             if (in instanceof MethodInsnNode c) seen.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name + c.desc);
+            if (in instanceof org.objectweb.asm.tree.LdcInsnNode l) seen.add("ldc " + ((org.objectweb.asm.Type) l.cst).getInternalName());
         }
         assertEquals(List.of("Round6Compat.isStrictIngredient(Ljava/lang/Object;)Z", "checkcast " + INGREDIENT,
+                "ldc legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyStrictNBTIngredient", "ldc " + INGREDIENT,
                 "Round6Compat.isPartialIngredient(Ljava/lang/Object;)Z"), seen);
-        assertEquals(2, count.get());
+        assertEquals(3, count.get());
+    }
+
+    @Test
+    void aLiteralNamesAStandInThatIsAnIngredientSubclass() throws Exception {
+        for (String standIn : CollapsedTypeTests1201.LITERALS.values()) {
+            String file = "src/main/java/" + standIn + ".java";
+            java.nio.file.Path p = java.nio.file.Path.of("..").resolve(file);
+            assertTrue(java.nio.file.Files.isRegularFile(p), "stand-in source exists: " + file);
+            assertTrue(java.nio.file.Files.readString(p).contains("extends AbstractIngredient"), "stand-in is an Ingredient subclass: " + file);
+        }
+        assertEquals(CollapsedTypeTests1201.TESTS.keySet(), CollapsedTypeTests1201.LITERALS.keySet());
     }
 
     @Test

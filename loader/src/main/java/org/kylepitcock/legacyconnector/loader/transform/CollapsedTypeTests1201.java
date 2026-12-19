@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 /**
  * {@code instanceof} of a Forge 1.20.1 class that the class map folds onto a broader 1.21.1 class. Forge's {@code StrictNBTIngredient} and
@@ -13,6 +14,11 @@ import org.objectweb.asm.Opcodes;
  * it (a strict ingredient compares by its stack) answers "different" for two equal plain ingredients, so a cache keyed by them never finds an entry
  * and grows with every recipe. Before the class map runs, such a test becomes the static test of what the class meant ({@code Round6Compat}).
  * A cast keeps the broader class (what the instance is).
+ * <p>
+ * The class literal of such a class ({@code StrictNBTIngredient.class}) would likewise read {@code Ingredient.class}. A table keyed by class (a handler
+ * registered for {@code Ingredient.class}, another for {@code StrictNBTIngredient.class}) then holds both under one key, and every plain ingredient gets
+ * the NBT handlers too. The literal names the layer's own stand-in subclass of {@code Ingredient} instead ({@code LegacyStrictNBTIngredient},
+ * {@code LegacyPartialNBTIngredient}): a distinct key whose superclass chain still reaches {@code Ingredient}, as the Forge class's did.
  */
 final class CollapsedTypeTests1201 extends ClassVisitor {
     private static final String ROUND6 = "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat";
@@ -23,6 +29,13 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
             "net/neoforged/neoforge/common/crafting/StrictNBTIngredient", "isStrictIngredient",
             "net/minecraftforge/common/crafting/PartialNBTIngredient", "isPartialIngredient",
             "net/neoforged/neoforge/common/crafting/PartialNBTIngredient", "isPartialIngredient");
+
+    /** The class as the jar names it to the layer's stand-in subclass of {@code Ingredient} its class literal names. */
+    static final Map<String, String> LITERALS = Map.of(
+            "net/minecraftforge/common/crafting/StrictNBTIngredient", "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyStrictNBTIngredient",
+            "net/neoforged/neoforge/common/crafting/StrictNBTIngredient", "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyStrictNBTIngredient",
+            "net/minecraftforge/common/crafting/PartialNBTIngredient", "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyPartialNBTIngredient",
+            "net/neoforged/neoforge/common/crafting/PartialNBTIngredient", "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyPartialNBTIngredient");
 
     private final AtomicInteger count;
 
@@ -43,6 +56,17 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
                     return;
                 }
                 super.visitMethodInsn(Opcodes.INVOKESTATIC, ROUND6, test, "(Ljava/lang/Object;)Z", false);
+                count.incrementAndGet();
+            }
+
+            @Override
+            public void visitLdcInsn(Object value) {
+                String standIn = value instanceof Type t && t.getSort() == Type.OBJECT ? LITERALS.get(t.getInternalName()) : null;
+                if (standIn == null) {
+                    super.visitLdcInsn(value);
+                    return;
+                }
+                super.visitLdcInsn(Type.getObjectType(standIn));
                 count.incrementAndGet();
             }
         };
