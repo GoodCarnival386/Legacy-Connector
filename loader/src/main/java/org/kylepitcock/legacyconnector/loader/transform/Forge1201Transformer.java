@@ -1161,6 +1161,7 @@ public final class Forge1201Transformer {
         java.util.Set<String> serializable = SerialUids.serializable(classes);
         int palladiumLegacyCheckboxClassesDropped = 0;
         int scalaPickles = 0;
+        java.util.concurrent.atomic.AtomicInteger collapsedTypeTests = new java.util.concurrent.atomic.AtomicInteger();
         for (var e : classes.entrySet()) {
             if (PalladiumAddonPackCheckbox1201.dropLegacyClass(e.getKey())) {
                 palladiumLegacyCheckboxClassesDropped++;
@@ -1185,7 +1186,7 @@ public final class Forge1201Transformer {
                     String arg = RegistryEntry1182Pass.entryTypeArgument(sig[0]);
                     if (arg != null) entryType = mapper.map(arg);
                 }
-                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new ClassRemapper(node, mapper))), 0);
+                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests))), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
@@ -1739,6 +1740,7 @@ public final class Forge1201Transformer {
             int scorge = ScorgeEntries1201.apply(nodes, new String(forgeToml, StandardCharsets.UTF_8));
             if (scorge > 0) result.notes.add("Scorge (Scala) mod: " + scorge + " entry class(es) became @Mod main classes of NeoForge's Java loader (mods.toml now says javafml); Scala comes from the pack's Scala language provider");
         }
+        if (collapsedTypeTests.get() > 0) result.notes.add("Collapsed type tests: " + collapsedTypeTests.get() + " instanceof / class literals of a Forge class that maps onto a broader class (strict/partial NBT ingredient onto Ingredient) test or name what the class meant");
         if (scalaPickles > 0) result.notes.add("Scala signatures: " + scalaPickles + " class reference(s) in pickled Scala signatures renamed like the class files (code that checks the pickle against the class finds the same classes)");
         int fixedIds = ModIdChars1201.apply(nodes);
         if (fixedIds > 0) result.notes.add("Mod id with - or . (Forge 1.16 allowed them, NeoForge does not): " + fixedIds + " @Mod/@EventBusSubscriber id(s) made valid (- and . as _); the original id stays the mod's namespace");
