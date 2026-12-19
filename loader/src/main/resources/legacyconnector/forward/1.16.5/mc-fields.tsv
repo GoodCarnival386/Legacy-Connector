@@ -161,3 +161,5 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_END	Lnet/minecraft/wor
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 # 1.16's NoiseGeneratorSettings.BUILTIN_OVERWORLD: the game's overworld settings
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	BUILTIN_OVERWORLD	Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165.builtinOverworld
+# rendering round 10 level (session mc1165-render): 1.16 BlockModel.LOGGER was a log4j logger (1.21.1's is slf4j and private)
+net/minecraft/client/renderer/block/model/BlockModel	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165.blockModelLogger
