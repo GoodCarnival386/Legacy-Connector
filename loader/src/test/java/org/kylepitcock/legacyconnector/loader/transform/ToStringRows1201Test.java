@@ -65,6 +65,26 @@ class ToStringRows1201Test implements Opcodes {
                 target(migrate("java/lang/Object", "java/lang/Object", "toString", "()Ljava/lang/String;", INVOKESPECIAL)));
     }
 
+    private static org.objectweb.asm.tree.InvokeDynamicInsnNode concat(String desc) {
+        return new org.objectweb.asm.tree.InvokeDynamicInsnNode("makeConcatWithConstants", desc, new org.objectweb.asm.Handle(H_INVOKESTATIC,
+                "java/lang/invoke/StringConcatFactory", "makeConcatWithConstants",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;",
+                false), "\u0001\u0001");
+    }
+
+    @Test
+    void stringConcatenationThatMayHoldAnItemGetsTheLayersBootstrap() {
+        var ofItem = concat("(Lnet/minecraft/world/item/Item;I)Ljava/lang/String;");
+        assertEquals(true, Mc1201Migration.concatOfItems(ofItem));
+        assertEquals(ROUND, ofItem.bsm.getOwner());
+        var ofObject = concat("(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;");
+        assertEquals(true, Mc1201Migration.concatOfItems(ofObject));
+        // strings, primitives and boxes cannot hold an item: Java's own bootstrap stays
+        var plain = concat("(Ljava/lang/String;ILjava/lang/Integer;)Ljava/lang/String;");
+        assertEquals(false, Mc1201Migration.concatOfItems(plain));
+        assertEquals("java/lang/invoke/StringConcatFactory", plain.bsm.getOwner());
+    }
+
     @Test
     void itemCallsGoToTheItemHelpers() {
         assertEquals(ROUND + ".itemName(Lnet/minecraft/world/item/Item;)Ljava/lang/String;",

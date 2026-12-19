@@ -170,6 +170,17 @@ class ScanGaps1201Test {
     }
 
     @Test
+    void javaStringConcatenationOfAnItemGivesItsPath() throws Throwable {
+        var type = java.lang.invoke.MethodType.methodType(String.class, Object.class, net.minecraft.world.item.Item.class, int.class, String.class);
+        var site = RoundCompat.concat(java.lang.invoke.MethodHandles.lookup(), "makeConcatWithConstants", type, "\u0001|\u0001|\u0001|\u0001");
+        assertEquals("oak_planks|stick|3|x", (String) site.getTarget().invoke((Object) net.minecraft.world.item.Items.OAK_PLANKS,
+                net.minecraft.world.item.Items.STICK, 3, "x"));
+        assertEquals("null|stick|0|y", (String) site.getTarget().invoke((Object) null, net.minecraft.world.item.Items.STICK, 0, "y"));
+        // an Object argument that is no item keeps its own text
+        assertEquals("abc|stick|1|z", (String) site.getTarget().invoke((Object) "abc", net.minecraft.world.item.Items.STICK, 1, "z"));
+    }
+
+    @Test
     void aFluidStackGetsNoItemKey() {
         var stack = com.google.gson.JsonParser.parseString("{\"id\":\"minecraft:lava\",\"amount\":50}");
         RecipeCompat.aliasResult(stack);
