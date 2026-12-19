@@ -2697,6 +2697,9 @@ net/minecraft/client/renderer/RenderType	$get$state	()Lnet/minecraft/client/rend
 # chunk packet (round 10, wide rows): 1.16's constructor (chunk, section mask), full-chunk flag and biome ids (ChunkPacket1165)
 net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	<init>	(Lnet/minecraft/world/level/chunk/LevelChunk;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkPacket1165	create	-
 net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	isFullChunk	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkPacket1165	isFullChunk	-
+# Packet.read(buf) / write(buf): 1.20.5 moved them into the stream codecs; a mod's own packet keeps its methods (Packets1165)
+net/minecraft/network/protocol/Packet	read	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	read	-
+net/minecraft/network/protocol/Packet	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	write	-
 net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	getBiomes	()[I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkPacketClient1165	getBiomes	-
 
 # RewindableStream (round 10, wide rows): 1.16's entity collision statics that took one (RewindableStream1165)
