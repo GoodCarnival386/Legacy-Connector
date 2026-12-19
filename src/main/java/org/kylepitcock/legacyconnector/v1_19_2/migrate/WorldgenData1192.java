@@ -110,6 +110,14 @@ public final class WorldgenData1192 {
         });
     }
 
+    /** The id a mod registered {@code value} under in code into {@code registry} (by identity), or null. */
+    public static synchronized ResourceLocation idOf(ResourceKey<? extends Registry<?>> registry, Object value) {
+        Map<ResourceLocation, Other> of = OTHER.get(registry.location());
+        if (of == null || value == null) return null;
+        for (var e : of.entrySet()) if (e.getValue().value() == value) return e.getKey();
+        return null;
+    }
+
     /** What mods registered in code into a data driven registry (other than features), by id (1.17 structures get their structure sets from it). */
     public static synchronized Map<ResourceLocation, Object> recorded(ResourceKey<? extends Registry<?>> registry) {
         Map<ResourceLocation, Object> out = new LinkedHashMap<>();
@@ -124,18 +132,102 @@ public final class WorldgenData1192 {
             JsonElement json = encodeConfigured(e.getKey(), e.getValue());
             if (json != null) put(out, path(e.getKey(), "configured_feature"), json);
         }
+        // what a biome names but is not written: left out of the biome's data (an id without a file stops the world registries from loading)
+        java.util.Set<String> unwritten = new java.util.HashSet<>();
+        // placed features written the same are kept apart (distinct)
+        java.util.Set<String> placedJson = new java.util.HashSet<>();
         for (var e : PLACED.entrySet()) {
             JsonElement json = encodePlaced(e.getKey(), e.getValue());
-            if (json != null) put(out, path(e.getKey(), "placed_feature"), json);
+            if (json != null) {
+                put(out, path(e.getKey(), "placed_feature"), distinct(e.getKey(), json, placedJson));
+            } else {
+                unwritten.add(e.getKey().toString());
+            }
         }
+        // biomes last: they name the carvers and features written before them
+        java.util.List<Map.Entry<ResourceLocation, Other>> biomes = new java.util.ArrayList<>();
         for (var registry : OTHER.values()) {
             for (var e : registry.entrySet()) {
+                if (e.getValue().registry().equals(Registries.BIOME)) {
+                    biomes.add(e);
+                    continue;
+                }
                 JsonElement json = encodeOther(e.getKey(), e.getValue());
                 if (json != null) {
                     String folder = Registries.elementsDirPath(e.getValue().registry());
+                    if (e.getValue().registry().equals(Registries.PLACED_FEATURE)) json = distinct(e.getKey(), json, placedJson);
                     put(out, "data/" + e.getKey().getNamespace() + "/" + folder + "/" + e.getKey().getPath() + ".json", json);
+                } else {
+                    unwritten.add(e.getKey().toString());
                 }
             }
+        }
+        for (var e : biomes) {
+            JsonElement json = encodeOther(e.getKey(), e.getValue());
+            if (json == null) continue;
+            if (json.isJsonObject()) withoutUnwritten(e.getKey(), json.getAsJsonObject(), unwritten);
+            put(out, "data/" + e.getKey().getNamespace() + "/" + Registries.elementsDirPath(Registries.BIOME) + "/" + e.getKey().getPath() + ".json", json);
+        }
+    }
+
+    /**
+     * A placed feature written the same as an earlier one gets a {@code legacyconnector:distinct} step naming its own id, so the two load as unequal
+     * objects ({@link org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement} says why vanilla's feature sorter needs that).
+     */
+    static JsonElement distinct(ResourceLocation id, JsonElement json, java.util.Set<String> written) {
+        if (written.add(json.toString())) return json;
+        if (!json.isJsonObject() || !json.getAsJsonObject().has("placement") || !json.getAsJsonObject().get("placement").isJsonArray()) return json;
+        JsonObject copy = json.getAsJsonObject().deepCopy();
+        JsonObject step = new JsonObject();
+        step.addProperty("type", "legacyconnector:distinct");
+        step.addProperty("of", id.toString());
+        copy.getAsJsonArray("placement").add(step);
+        return copy;
+    }
+
+    /**
+     * Leaves the features and carvers a biome names but that are not written out of its data, reported. A feature or carver a mod adds to its biome
+     * as an object gets its id while the biome is built ({@link DirectHolders1192}), before every registry event (BOP's features, the layer's 1.17
+     * random patch); whether it can be written is known only now.
+     */
+    static void withoutUnwritten(ResourceLocation biome, JsonObject json, java.util.Set<String> unwritten) {
+        if (unwritten.isEmpty()) return;
+        for (String field : new String[] {"features", "carvers"}) {
+            JsonElement value = json.get(field);
+            if (value != null) json.add(field, without(biome, value, unwritten));
+        }
+    }
+
+    private static JsonElement without(ResourceLocation biome, JsonElement value, java.util.Set<String> unwritten) {
+        if (value.isJsonArray()) {
+            com.google.gson.JsonArray kept = new com.google.gson.JsonArray();
+            for (JsonElement e : value.getAsJsonArray()) {
+                if (e.isJsonPrimitive() && unwritten.contains(e.getAsString())) {
+                    left(biome, e.getAsString());
+                    continue;
+                }
+                kept.add(without(biome, e, unwritten));
+            }
+            return kept;
+        }
+        if (value.isJsonObject()) {
+            JsonObject kept = new JsonObject();
+            for (var e : value.getAsJsonObject().entrySet()) {
+                JsonElement v = e.getValue();
+                if (v.isJsonPrimitive() && unwritten.contains(v.getAsString())) {
+                    left(biome, v.getAsString());
+                    continue;
+                }
+                kept.add(e.getKey(), without(biome, v, unwritten));
+            }
+            return kept;
+        }
+        return value;
+    }
+
+    private static void left(ResourceLocation biome, String id) {
+        if (WARNED.add(ResourceLocation.parse(biome + "_" + id.replace(':', '_')))) {
+            LOG.warn("1.19.2 biome {}: {} cannot be written as data and is left out of the biome", biome, id);
         }
     }
 

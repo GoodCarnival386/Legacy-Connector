@@ -145,7 +145,7 @@ public final class BuiltinRegistries1192 {
 
     /** The holder a mod's code registration gave {@code value} in the stand-in of {@code key} before a world (by its id), if it has one. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static <T> Optional<Holder<T>> registeredHolder(ResourceKey<? extends Registry<T>> key, T value) {
+    public static <T> Optional<Holder<T>> registeredHolder(ResourceKey<? extends Registry<T>> key, T value) {
         if (!KEYS.containsValue(key) || value == null) return Optional.empty();
         MappedRegistry<T> local = local((ResourceKey) key);
         synchronized (local) {
