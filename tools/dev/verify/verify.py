@@ -25,6 +25,10 @@ TOLERANCES = {"entities_alive": 0.10}
 # a drop of this many (or fewer) is never a regression: the entity self test places the types at random spots, and a mod's explosive
 # entity (Tinkers' slime explosive, a landmine) kills whichever neighbour happens to stand next to it
 ABS_SLACK = {"entities_alive": 1}
+# a suite whose count spreads more than that between identical runs (projectiles that may or may not hit the arena wall, mobs that may or may
+# not kill a neighbour) keeps a floor in its baseline: "<metric>_min", the lowest count of several runs. With a floor only a count below it
+# is a regression, and "--update" keeps the floor (one run cannot measure a spread)
+FLOORS = ["entities_alive"]
 # the diagnostics ledgers (LEDGER SUMMARY line of core/degraded/LedgerSummary): distinct keys per heading; more keys than the baseline is
 # a regression past a small slack (stub hits and swallowed failures depend a little on tick timing); miss_name and miss_reflection are
 # recorded but not compared (mods probe for absent names on purpose)
@@ -142,6 +146,10 @@ def compare(baseline, metrics):
         if k == "reached_selftest" or k not in baseline:
             continue
         b, v = baseline[k], metrics.get(k, 0)
+        if k in FLOORS and k + "_min" in baseline:
+            if v < baseline[k + "_min"]:
+                regs.append("%s: floor %s (baseline %s), measured %s" % (k, baseline[k + "_min"], b, v))
+            continue
         if v < b * (1 - TOLERANCES.get(k, TOLERANCE)) and b - v > ABS_SLACK.get(k, 0):
             regs.append("%s: baseline %s, measured %s" % (k, b, v))
     return ("FAIL" if regs else "PASS"), regs
@@ -278,7 +286,8 @@ def main(argv):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})
                 continue
             if update and r["metrics"].get("reached_selftest"):
-                base[r["suite"]] = dict(r["metrics"])
+                floors = {k + "_min": base[r["suite"]][k + "_min"] for k in FLOORS if k + "_min" in base.get(r["suite"], {})}
+                base[r["suite"]] = dict(r["metrics"], **floors)
                 rows.append({"suite": r["suite"], "status": "PASS", "metrics": r["metrics"], "regressions": [], "note": "baseline updated"})
                 continue
             status, regs = compare(base.get(r["suite"]), r["metrics"])
