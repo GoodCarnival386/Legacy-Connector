@@ -216,6 +216,8 @@ public final class Round4Compat {
 
     /** {@code StatePropertiesPredicate.fromJson(json)}: a record with a codec now. */
     public static net.minecraft.advancements.critereon.StatePropertiesPredicate statePropertiesFromJson(com.google.gson.JsonElement json) {
+        // an absent "state" key (null or JSON null) was StatePropertiesPredicate.ANY up to 1.20.1; 1.21.1 has no ANY: no properties match every state
+        if (json == null || json.isJsonNull()) return new net.minecraft.advancements.critereon.StatePropertiesPredicate(java.util.List.of());
         return net.minecraft.advancements.critereon.StatePropertiesPredicate.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json)
                 .getOrThrow(com.google.gson.JsonParseException::new);
     }
