@@ -150,3 +150,8 @@ net/minecraft/world/level/dimension/DimensionType	OVERWORLD_CAVES_LOCATION	Lnet/
 net/minecraft/world/level/dimension/DimensionType	OVERWORLD_EFFECTS	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/world/level/dimension/BuiltinDimensionTypes.OVERWORLD_EFFECTS	-	-
 net/minecraft/world/level/dimension/DimensionType	NETHER_EFFECTS	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/world/level/dimension/BuiltinDimensionTypes.NETHER_EFFECTS	-	-
 net/minecraft/world/level/dimension/DimensionType	END_EFFECTS	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/world/level/dimension/BuiltinDimensionTypes.END_EFFECTS	-	-
+# r10-entity-ai: the non-job types (no type since 1.19: null, what a profession without a job site answers), every type, every type's states
+net/minecraft/world/entity/ai/village/poi/PoiType	UNEMPLOYED	Lnet/minecraft/world/entity/ai/village/poi/PoiType;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182.none
+net/minecraft/world/entity/ai/village/poi/PoiType	NITWIT	Lnet/minecraft/world/entity/ai/village/poi/PoiType;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182.none
+net/minecraft/world/entity/ai/village/poi/PoiType	ALL	Ljava/util/function/Predicate;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182.all
+net/minecraft/world/entity/ai/village/poi/PoiType	ALL_STATES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182.allStates
