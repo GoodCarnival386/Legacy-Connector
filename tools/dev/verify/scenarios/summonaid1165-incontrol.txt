@@ -3,7 +3,7 @@
 # off, Forge's ALLOW summons one anyway (rule {"result":"allow"}: reinforcements appear), DENY none (rule {"result":"deny"}: the count stays 1).
 # Hard difficulty, night, zombies with a reinforcement chance of 1 and no AI, the player more than 7 blocks away; /incontrol debug logs each
 # event In Control answers. Run quiet and off the system drive, e.g.
-#   NOPERF=1 SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165/modrinth VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client \
+#   NOPERF=1 SEARCH_EXTRA=<dir with the 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh summonaid1165-incontrol
 mods: 1.16.5 incontrol-1.16-5.2.12
 cmd /gamemode creative @s

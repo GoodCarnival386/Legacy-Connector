@@ -1,7 +1,7 @@
 # 1.16-1.19 LivingEntity.createLootContext (removed in 1.20) in a client world (1.16.5 TwilightForest): every hit a death tome takes rolls its
 # death_tome_hurt table (half paper, half nothing) with the context 1.16's createLootContext(true, source) built (v1_19_2 Loot1192.entityLootContext).
 # Ten hits by the player must drop paper and log no loot error. Run quiet and off the system drive, e.g.
-#   NOPERF=1 SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165/atm6 VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client \
+#   NOPERF=1 SEARCH_EXTRA=<dir with the ATM6 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh loot1165-deathtome
 mods: 1.16.5 twilightforest-1.16.5
 cmd /fill -8 148 -8 8 148 8 minecraft:stone
