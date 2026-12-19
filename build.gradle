@@ -529,6 +529,14 @@ def checkModSpecific = tasks.register('checkModSpecific', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mod_specific.py'] : ['python3', 'tools/dev/check_mod_specific.py']
 }
 tasks.named('check') { dependsOn checkModSpecific }
+// Forward tables: no two rows of one stage with the same key (the loader keeps the last), no row naming a helper class or method that does not exist;
+// existing problems are frozen in tools/dev/forward-tables-baseline.txt and may only shrink.
+def checkForwardTables = tasks.register('checkForwardTables', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_forward_tables.py'] : ['python3', 'tools/dev/check_forward_tables.py']
+}
+tasks.named('check') { dependsOn checkForwardTables }
 // @WrapOperation/@Redirect handlers return exactly the wrapped call's type (javac takes a supertype, Mixin refuses it at boot)
 def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
     outputs.upToDateWhen { false }
