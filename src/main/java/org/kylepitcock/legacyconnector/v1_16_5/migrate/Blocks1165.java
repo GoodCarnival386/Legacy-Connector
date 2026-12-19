@@ -120,9 +120,9 @@ public final class Blocks1165 {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.GapCompat.expDrop(block, state, level, pos, fortune, silkTouch);
     }
 
-    /** {@code super.getExpDrop(state, world, pos, fortune, silkTouch)}: Forge's default, no experience. */
+    /** {@code super.getExpDrop(state, world, pos, fortune, silkTouch)}: Forge 36's answer of the game class above (ores and spawners drop some, other blocks none). */
     public static int expDropDefault(Block block, BlockState state, LevelReader level, BlockPos pos, int fortune, int silkTouch) {
-        return 0;
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.GapCompat.expDropAbove(block, state, level, pos, fortune, silkTouch);
     }
 
     /** {@code Block.shouldRenderFace(state, world, pos, face)}: 1.18 gave it the neighbour's position. */

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
 /**
- * Every 1.19.2 row that names {@link LinkGaps1192} or {@link Tooltips1192} (members a whole-pack audit found missing) names a public static helper with exactly the row's helper
+ * Every 1.19.2 row that names {@link LinkGaps1192}, {@link Tooltips1192} or {@link PlayerInfo1192} (members a whole-pack audit found missing) names a public static helper with exactly the row's helper
  * descriptor, and the descriptor fits the call: a static call keeps its arguments, an instance call adds the receiver first, a constructor returns an object.
  */
 class LinkGaps1192RowsTest {
@@ -21,7 +21,7 @@ class LinkGaps1192RowsTest {
         int checked = 0;
         for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.19.2/mc-calls.tsv"))) {
             String[] f = l.split("\t", -1);
-            if (f.length < 6 || !f[3].endsWith("/LinkGaps1192") && !f[3].endsWith("/Tooltips1192")) continue;
+            if (f.length < 6 || !f[3].endsWith("/LinkGaps1192") && !f[3].endsWith("/Tooltips1192") && !f[3].endsWith("/PlayerInfo1192")) continue;
             String desc = f[2].replace("@special", "").replace("@virtual", "");
             String helperDesc = f[5];
             String args = desc.substring(1, desc.indexOf(')'));
@@ -33,13 +33,13 @@ class LinkGaps1192RowsTest {
                 assertTrue(helperArgs.equals(args) || helperArgs.endsWith(args), "the call's arguments come last: " + l);
                 assertEquals(desc.substring(desc.indexOf(')') + 1), helperDesc.substring(helperDesc.indexOf(')') + 1), "same result: " + l);
             }
-            Class<?> helper = f[3].endsWith("/Tooltips1192") ? Tooltips1192.class : LinkGaps1192.class;
+            Class<?> helper = f[3].endsWith("/Tooltips1192") ? Tooltips1192.class : f[3].endsWith("/PlayerInfo1192") ? PlayerInfo1192.class : LinkGaps1192.class;
             Method m = Arrays.stream(helper.getMethods())
                     .filter(x -> x.getName().equals(f[4]) && Type.getMethodDescriptor(x).equals(helperDesc))
                     .findFirst().orElseThrow(() -> new AssertionError("no helper " + f[4] + helperDesc));
             assertTrue(Modifier.isStatic(m.getModifiers()), f[4]);
             checked++;
         }
-        assertEquals(48, checked);
+        assertEquals(57, checked);
     }
 }

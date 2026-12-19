@@ -10,6 +10,7 @@
     "BlockPredicateLegacyBlocksMixin",
     "EntityPushthrough1165Mixin",
     "CreatureSpawn1165Mixin",
+    "LegacyBlockSpawnRuleMixin",
     "LegacyBannerUpgrade1165Mixin",
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",

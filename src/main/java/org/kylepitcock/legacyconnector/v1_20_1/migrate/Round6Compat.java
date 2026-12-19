@@ -420,6 +420,11 @@ public final class Round6Compat {
                 && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && d.isStrict();
     }
 
+    /** {@code PlayerTabOverlay.visibilityId} (gone since 1.20.2): when the player list was last opened. */
+    public static long tabOverlayVisibilityId(Object overlay) {
+        return org.kylepitcock.legacyconnector.core.TabListVisibility.of(overlay);
+    }
+
     public static net.minecraft.world.level.StructureManager worldGenRegionStructureManager(Object region) {
         return ((net.minecraft.server.level.WorldGenRegion) region).getLevel().structureManager();
     }

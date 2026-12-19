@@ -135,6 +135,9 @@ net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	ambientLoopSound	(Ln
 net/minecraft/core/Holder$Reference	createStandAlone	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	createStandAlone	-
 net/minecraft/core/Holder$Reference	createIntrusive	(Lnet/minecraft/core/Registry;Ljava/lang/Object;)Lnet/minecraft/core/Holder$Reference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	createIntrusive	-
 net/minecraft/core/Holder$Reference	bind	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	bind	-
+# 1.19.2 holder.getType() (STAND_ALONE or INTRUSIVE): 1.19.3 kept the type as a private field only. Mods bind the intrusive holder of an object they
+# built and do not register (an item a block makes and the mod leaves out) only when the holder says it is intrusive
+net/minecraft/core/Holder$Reference	getType	()Lnet/minecraft/core/Holder$Reference$Type;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	referenceType	(Lnet/minecraft/core/Holder$Reference;)Lnet/minecraft/core/Holder$Reference$Type;
 net/minecraft/core/HolderSet$Named	<init>	(Lnet/minecraft/core/Registry;Lnet/minecraft/tags/TagKey;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	named	(Lnet/minecraft/core/Registry;Lnet/minecraft/tags/TagKey;)Lnet/minecraft/core/HolderSet$Named;
 # structure placements took (generator, random state, seed) until 1.19.3 bundled them into the ChunkGeneratorStructureState (Placements1192):
 # a mod's old call, a super call included, goes to the 1.21.1 method with the state of that generator
@@ -1485,3 +1488,16 @@ net/minecraft/world/damagesource/CombatTracker	getKiller	()Lnet/minecraft/world/
 net/minecraft/world/damagesource/CombatEntry	getAttackerName	()Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	getAttackerName	(Lnet/minecraft/world/damagesource/CombatEntry;)Lnet/minecraft/network/chat/Component;
 net/minecraft/world/damagesource/CombatEntry	getLocation	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	getLocation	(Lnet/minecraft/world/damagesource/CombatEntry;)Ljava/lang/String;
 net/minecraft/server/packs/FilePackResources	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165	zip	-
+# a section's bottom y (1.20 removed bottomBlockY(); its chunk records it on each section when it is made)
+net/minecraft/world/level/chunk/LevelChunkSection	bottomBlockY	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	bottomBlockY	(Lnet/minecraft/world/level/chunk/LevelChunkSection;)I
+# CombatEntry.getTime (1.20 took the time out of the entry; the tracker's recording stamps it) and PlayerInfo's tab-list health fields (1.20 moved
+# the heart state into the overlay; a mod drawing the tab hearts keeps its state in them)
+net/minecraft/world/damagesource/CombatEntry	getTime	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	getTime	(Lnet/minecraft/world/damagesource/CombatEntry;)I
+net/minecraft/client/multiplayer/PlayerInfo	getLastHealth	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getLastHealth	(Lnet/minecraft/client/multiplayer/PlayerInfo;)I
+net/minecraft/client/multiplayer/PlayerInfo	setLastHealth	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setLastHealth	(Lnet/minecraft/client/multiplayer/PlayerInfo;I)V
+net/minecraft/client/multiplayer/PlayerInfo	getDisplayHealth	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getDisplayHealth	(Lnet/minecraft/client/multiplayer/PlayerInfo;)I
+net/minecraft/client/multiplayer/PlayerInfo	setDisplayHealth	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setDisplayHealth	(Lnet/minecraft/client/multiplayer/PlayerInfo;I)V
+net/minecraft/client/multiplayer/PlayerInfo	getLastHealthTime	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getLastHealthTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
+net/minecraft/client/multiplayer/PlayerInfo	setLastHealthTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setLastHealthTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
+net/minecraft/client/multiplayer/PlayerInfo	getHealthBlinkTime	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
+net/minecraft/client/multiplayer/PlayerInfo	setHealthBlinkTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V

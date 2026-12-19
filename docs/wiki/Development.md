@@ -93,6 +93,13 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
 - `./gradlew compileJava` is the compile check. It is incremental (a change recompiles the changed sources and what depends on them):
   javac's output (`build/classes/java/main`) stays as compiled, and `widenShimClasses` copies it to `build/classes/java/widened` and makes
   the shim public and non-final there (`ShimAccessWidener`); that copy is the main source set's classes (runs, jars, the shim index).
+  The widening is incremental too (`build/widen-state.txt`): when the set of class files and the widener's own classes are unchanged,
+  only the changed class files are copied and widened (seconds instead of several minutes); a class added or removed, a changed
+  widener or a missing state widens everything again. "The widener's own classes" are the ones `ShimAccessWidener` reaches (class
+  references followed through the loader jar and its libraries) plus the MCP tables it reads, hashed by content, so other loader
+  changes (forward tables, passes) keep the incremental path.
+- The runtime and loader tests run in two JVMs each (`maxParallelForks`, capped by `--max-workers`; `-PtestForks=N` changes it): a
+  test class always stays in one JVM, so a test must not share a fixed file with another class.
   `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.
@@ -317,7 +324,8 @@ the sub-test directory, and `-PcoremodReport` to list the places without equival
 
 ## Quiet merge gate
 
-`tools/dev/gate.sh [compile|index|check ...]` prints one line per step and ends with an unmistakable last line, `gate: ok` or
+`tools/dev/gate.sh [compile|index|check ...]` runs the steps in one Gradle invocation with `--continue` (one run reports every failing
+task), finds a JDK 21 by itself (`JAVA_HOME_21`, a `JAVA_HOME` that is 21, or the usual install folders) and ends with an unmistakable last line, `gate: ok` or
 `gate: FAILED (<stage>)`, and exits non-zero on failure. Pipes hide exit codes (`bash tools/dev/gate.sh | tail -3 && next` runs `next` even when the
 gate failed): check the last line, do not chain after a pipe (or use `set -o pipefail`).
 

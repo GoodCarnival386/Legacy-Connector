@@ -144,6 +144,10 @@
     "Varint21FrameDecoderMixin",
     "Varint21LengthFieldPrependerMixin",
     "EntityGravityMixin",
+    "EntityStepHeightMixin",
+    "ChunkAccessSectionBottomMixin",
+    "LevelChunkSectionBottomMixin",
+    "CombatTrackerEntryTimeMixin",
     "SynchedEntityDataBuilderMixin",
     "EntityEarlyDataMixin",
     "SynchedEntityDataUnknownIdMixin",
@@ -392,6 +396,7 @@
     "VanillaSwapEffectTick1122Mixin"
   ],
   "client": [
+    "PlayerTabOverlayVisibilityMixin",
     "SelectionListRenderAccess",
     "ButtonRenderBg1165Mixin",
     "ClientHandshakeLoginListener1165Mixin",
@@ -419,6 +424,7 @@
     "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
+    "ProgramExpFogMixin",
     "BufferUploaderLegacyProgramMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",

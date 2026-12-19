@@ -36,6 +36,7 @@ public final class LegacyCraftingRecipe implements CraftingRecipe {
     private static final AtomicInteger FAILURES = new AtomicInteger();
 
     private final int index;
+    private volatile NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients;
 
     public LegacyCraftingRecipe(int index) {
         this.index = index;
@@ -150,9 +151,20 @@ public final class LegacyCraftingRecipe implements CraftingRecipe {
         }
     }
 
+    /**
+     * What the legacy recipe takes ({@link LegacyRecipeInputs}), for what reads a recipe's ingredients: recipe scripts' input filters
+     * ({@code remove({input: ...})}), recipe viewers. Matching stays the legacy recipe's.
+     */
+    @Override
+    public NonNullList<net.minecraft.world.item.crafting.Ingredient> getIngredients() {
+        NonNullList<net.minecraft.world.item.crafting.Ingredient> list = ingredients;
+        if (list == null) ingredients = list = LegacyRecipeInputs.of(legacy());
+        return list;
+    }
+
     @Override
     public boolean isSpecial() {
-        return true; // no ingredients to list: keep it out of the recipe book
+        return true; // the legacy code matches it, so the recipe book cannot place it: keep it out of the book
     }
 
     @Override
