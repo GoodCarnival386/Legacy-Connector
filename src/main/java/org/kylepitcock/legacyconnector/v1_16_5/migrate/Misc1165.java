@@ -52,6 +52,40 @@ public final class Misc1165 {
         return BLOCK_RANDOMS.computeIfAbsent(block, b -> new java.util.Random());
     }
 
+    private static final org.apache.logging.log4j.Logger ENTITY_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.entity.Entity.class);
+    private static final org.apache.logging.log4j.Logger BLOCK_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.level.block.Block.class);
+
+    /** 1.16's {@code Entity.LOGGER} (protected log4j logger; 1.21.1's is a private slf4j one). */
+    public static org.apache.logging.log4j.Logger entityLogger() {
+        return ENTITY_LOGGER;
+    }
+
+    /** 1.16's {@code Block.LOGGER} (protected log4j logger; 1.21.1's is a private slf4j one). */
+    public static org.apache.logging.log4j.Logger blockLogger() {
+        return BLOCK_LOGGER;
+    }
+
+    /** 1.16's {@code TorchBlock.flameParticle}: the torch's flame; a redstone torch (no longer a TorchBlock) answers its dust, as 1.16's did. */
+    public static net.minecraft.core.particles.ParticleOptions flameParticle(Object block) {
+        if (block instanceof net.minecraft.world.level.block.TorchBlock torch) return torch.flameParticle;
+        return net.minecraft.core.particles.DustParticleOptions.REDSTONE;
+    }
+
+    /** jopt-simple 5's {@code joptsimple.internal.Strings.join(pieces, separator)} (gone in the 6.0 NeoForge ships). */
+    public static String joptJoin(String[] pieces, String separator) {
+        return joptJoin(java.util.Arrays.asList(pieces), separator);
+    }
+
+    /** jopt-simple 5's {@code joptsimple.internal.Strings.join(pieces, separator)} (gone in the 6.0 NeoForge ships). */
+    public static String joptJoin(Iterable<?> pieces, String separator) {
+        StringBuilder out = new StringBuilder();
+        for (java.util.Iterator<?> it = pieces.iterator(); it.hasNext(); ) {
+            out.append(it.next());
+            if (it.hasNext()) out.append(separator);
+        }
+        return out.toString();
+    }
+
     private Misc1165() {}
 
     /** {@code Mth.sqrt(double)}: 1.17 kept only the float overload (1.16 answered a float for both). */
@@ -766,20 +800,6 @@ public final class Misc1165 {
 
     public static String rlPath(String[] parts) {
         return parts[1];
-    }
-
-    /**
-     * {@code ForgeConfigSpec.Builder.comment(...)} with nothing but blank lines: Forge 36 wrote an empty comment, NeoForge refuses the option ("comprises
-     * entirely of blank lines/whitespace"). Such a comment is left out; any other goes on as written.
-     */
-    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String comment) {
-        return comment == null || comment.isBlank() ? builder : builder.comment(comment);
-    }
-
-    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String[] comment) {
-        if (comment == null) return builder;
-        for (String line : comment) if (line != null && !line.isBlank()) return builder.comment(comment);
-        return builder;
     }
 
     /** 1.16's {@code Block.box} (pixels): inverted bounds gave an empty shape, where 1.17 throws. */

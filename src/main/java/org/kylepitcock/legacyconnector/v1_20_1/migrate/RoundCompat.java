@@ -418,53 +418,6 @@ public final class RoundCompat {
                 ? net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(item).getRegisteredName() : id.getPath();
     }
 
-    /**
-     * {@code object.toString()} called on a receiver typed {@code Object}: an item answers its 1.20.1 name ({@link #itemName}), anything else its own
-     * {@code toString}. Script engines turn host objects into text this way (Rhino's {@code NativeJavaObject.getDefaultValue}, {@code ScriptRuntime.toString}),
-     * so {@code "" + item} in a 1.18.2-1.20.1 script gives the path again. A null receiver throws as the call did.
-     */
-    public static String objectName(Object object) {
-        return object instanceof net.minecraft.world.item.Item item ? itemName(item) : object.toString();
-    }
-
-    /** {@code String.valueOf(object)}: {@link #objectName}, and "null" for null as before. */
-    public static String stringOf(Object object) {
-        return object == null ? "null" : objectName(object);
-    }
-
-    private static final java.lang.invoke.MethodHandle STRING_OF;
-
-    static {
-        try {
-            STRING_OF = java.lang.invoke.MethodHandles.lookup().findStatic(RoundCompat.class, "stringOf",
-                    java.lang.invoke.MethodType.methodType(String.class, Object.class));
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    /**
-     * Bootstrap of a translated {@code "" + item} (the loader points {@code makeConcatWithConstants} sites with object arguments here): Java's own
-     * concatenation, with each argument whose type can hold an item (the item classes, Object, the interfaces Item implements) turned into text by
-     * {@link #stringOf} first, as 1.20.1's {@code Item.toString} answered. Other arguments are untouched.
-     */
-    public static java.lang.invoke.CallSite concat(java.lang.invoke.MethodHandles.Lookup lookup, String name, java.lang.invoke.MethodType type,
-            String recipe, Object... constants) throws java.lang.invoke.StringConcatException {
-        java.lang.invoke.MethodType plain = type;
-        java.lang.invoke.MethodHandle[] filters = new java.lang.invoke.MethodHandle[type.parameterCount()];
-        boolean any = false;
-        for (int i = 0; i < filters.length; i++) {
-            Class<?> p = type.parameterType(i);
-            if (p.isPrimitive() || !(net.minecraft.world.item.Item.class.isAssignableFrom(p) || p.isAssignableFrom(net.minecraft.world.item.Item.class))) continue;
-            filters[i] = STRING_OF.asType(java.lang.invoke.MethodType.methodType(String.class, p));
-            plain = plain.changeParameterType(i, String.class);
-            any = true;
-        }
-        java.lang.invoke.MethodHandle target = java.lang.invoke.StringConcatFactory.makeConcatWithConstants(lookup, name, plain, recipe, constants).getTarget();
-        if (any) target = java.lang.invoke.MethodHandles.filterArguments(target, 0, filters);
-        return new java.lang.invoke.ConstantCallSite(target);
-    }
-
     /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */
     public static String itemNameOf(Object item) {
         return itemName((net.minecraft.world.item.Item) item);

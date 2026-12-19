@@ -128,8 +128,11 @@ public final class Gui1192 {
         return ps == null ? new Matrix4f() : ps.last().pose();
     }
 
-    /** Textured quad with the shader texture the mod bound; vertex order and UV corners as 1.19.2's {@code innerBlit}. */
-    static void innerBlit(Matrix4f m, int x1, int x2, int y1, int y2, int z, float u0, float u1, float v0, float v1) {
+    /**
+     * Textured quad with the shader texture the mod bound; vertex order and UV corners as 1.19.2's {@code innerBlit} (public: mods call the private 1.16-1.19.2
+     * method, opened by their access transformers, through their own screens; mc-calls.tsv fan-out rows).
+     */
+    public static void innerBlit(Matrix4f m, int x1, int x2, int y1, int y2, int z, float u0, float u1, float v0, float v1) {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         b.addVertex(m, x1, y2, z).setUv(u0, v1);
