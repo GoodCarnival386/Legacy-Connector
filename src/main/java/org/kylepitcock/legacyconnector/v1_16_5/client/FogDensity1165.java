@@ -13,9 +13,9 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Forge 36 to 40's {@code EntityViewRenderEvent.FogDensity} (NeoForge has no density event): posted on the game bus before NeoForge's
- * {@code ViewportEvent.RenderFog} reaches other listeners. Cancelled with a density, it sets exponential fog of that density as GL state
- * ({@link GlState1165}): 1.16 render types draw it exactly, the core shaders as the linear fog that looks like it (to {@code 2 / density}, where
- * {@code exp2} fog is about 98% thick); a density of 0 or less means no fog. The fog is measured around the camera (1.16's eye-radial distance).
+ * {@code ViewportEvent.RenderFog} reaches other listeners. Cancelled, it does what Forge 36's {@code setupFog} did: it sets the fog density and keeps the
+ * fog equation and range GL held before this setup or a listener set ({@link GlState1165#densityFromEvent}); the density shows where that equation is
+ * exponential (drawn as {@link GlState1165} describes). The fog is measured around the camera (1.16's eye-radial distance).
  * Getters carry the Forge 36 and the later names.
  */
 public class FogDensity1165 extends Event implements ICancellableEvent {

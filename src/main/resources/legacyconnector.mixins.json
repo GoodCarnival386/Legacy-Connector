@@ -415,6 +415,7 @@
     "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
+    "ProgramExpFogMixin",
     "BufferUploaderLegacyProgramMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",

@@ -10,7 +10,8 @@ import java.util.List;
  *
  * <p>The attributes are named as the game's vertex formats name their elements: {@code Position} (required), {@code Color}, {@code UV0} (texture),
  * {@code UV1} (overlay), {@code UV2} (lightmap), {@code Normal}; other names are not read. A missing attribute means what GL did without it: white
- * vertex colour (the shader colour modulator still applies), no texture coordinates, no overlay, no lightmap, no lighting. Pure Java, unit tested.
+ * vertex colour (the shader colour modulator still applies), no texture coordinates, no overlay, no lightmap, no lighting. The lightmap is sampled
+ * per fragment from the interpolated coordinate, as GL 1.x's texture unit did. Pure Java, unit tested.
  */
 public final class FixedFunctionSource {
     private FixedFunctionSource() {}
@@ -50,7 +51,6 @@ public final class FixedFunctionSource {
         if (a.normal) s.append("in vec3 Normal;\n");
         s.append('\n');
         if (a.uv1) s.append("uniform sampler2D Sampler1;\n");
-        if (a.uv2) s.append("uniform sampler2D Sampler2;\n");
         s.append("uniform mat4 ModelViewMat;\n");
         s.append("uniform mat4 ProjMat;\n");
         s.append("uniform int FogShape;\n");
@@ -72,7 +72,8 @@ public final class FixedFunctionSource {
         s.append("out float vertexDistance;\n");
         s.append("out float eyeDepth;\n");
         s.append("out vec4 vertexColor;\n");
-        s.append("out vec4 lightMapColor;\n");
+        s.append("// the lightmap coordinate, sampled per fragment (negative: no lightmap)\n");
+        s.append("out vec2 lightMapUV;\n");
         s.append("out vec4 overlayColor;\n");
         s.append("out vec4 texProj;\n");
         s.append("out vec4 clipA;\n");
@@ -88,8 +89,9 @@ public final class FixedFunctionSource {
         if (a.normal) s.append("    vertexColor = LegacyShading.x > 0.5 ? minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, ").append(color)
                 .append(") : ").append(color).append(";\n");
         else s.append("    vertexColor = ").append(color).append(";\n");
-        if (a.uv2) s.append("    lightMapColor = LegacyShading.y > 0.5 ? texelFetch(Sampler2, UV2 / 16, 0) : vec4(1.0);\n");
-        else s.append("    lightMapColor = vec4(1.0);\n");
+        // GL 1.x: the lightmap unit's texture matrix (scale 1/256, translate 8) on the lightmap coordinate, interpolated and sampled per fragment
+        if (a.uv2) s.append("    lightMapUV = LegacyShading.y > 0.5 ? (vec2(UV2) + 8.0) / 256.0 : vec2(-1.0);\n");
+        else s.append("    lightMapUV = vec2(-1.0);\n");
         if (a.uv1) s.append("    overlayColor = LegacyShading.z > 0.5 ? texelFetch(Sampler1, UV1, 0) : vec4(1.0);\n");
         else s.append("    overlayColor = vec4(1.0);\n");
         if (a.uv0) s.append("    texProj = LegacyTexA * vec4(UV0, 0.0, 1.0) + LegacyTexB * vec4(Position, 1.0);\n");
@@ -111,7 +113,7 @@ public final class FixedFunctionSource {
         StringBuilder s = new StringBuilder(2048);
         s.append("{\"vertex\":\"").append(vertexName).append("\",\"fragment\":\"legacyconnector:legacy_ff\",\"samplers\":[{\"name\":\"Sampler0\"}");
         if (a.uv1) s.append(",{\"name\":\"Sampler1\"}");
-        if (a.uv2) s.append(",{\"name\":\"Sampler2\"}");
+        s.append(",{\"name\":\"Sampler2\"}"); // read by the shared fragment shader (only where the format has a lightmap coordinate)
         s.append("],\"uniforms\":[");
         uniform(s, "ModelViewMat", "matrix4x4", 16, IDENTITY);
         uniform(s, "ProjMat", "matrix4x4", 16, IDENTITY);
