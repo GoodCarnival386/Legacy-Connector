@@ -51,11 +51,13 @@ public final class EntityCompat {
         return entity.maxUpStep();
     }
 
-    /** {@code Entity.setMaxUpStep(float)}: the step height is an attribute of living entities now. */
+    /** {@code Entity.setMaxUpStep(float)}: the step height is an attribute of living entities now; other entities keep it in the layer. */
     public static void setMaxUpStep(Entity entity, float height) {
         if (entity instanceof LivingEntity living) {
             var attribute = living.getAttribute(Attributes.STEP_HEIGHT);
             if (attribute != null) attribute.setBaseValue(height);
+        } else {
+            org.kylepitcock.legacyconnector.core.LegacyStepHeight.set(entity, height);
         }
     }
 

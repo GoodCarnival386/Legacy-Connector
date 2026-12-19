@@ -506,12 +506,9 @@ public final class Misc1165 {
         return entity.maxUpStep();
     }
 
-    /** {@code entity.maxUpStep = height}: the base step height of a living entity (other entities have none to set). */
+    /** {@code entity.maxUpStep = height}: the base step height of a living entity; other entities keep it in the layer. */
     public static void setMaxUpStep(Entity entity, float height) {
-        if (entity instanceof LivingEntity living) {
-            var attribute = living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
-            if (attribute != null) attribute.setBaseValue(height);
-        }
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.EntityCompat.setMaxUpStep(entity, height);
     }
 
     /** {@code new TargetingConditions()} (1.16 {@code EntityPredicate}): 1.17's combat conditions, which the plain constructor was. */
