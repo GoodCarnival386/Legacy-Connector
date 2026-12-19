@@ -101,7 +101,7 @@ net/minecraft/commands/arguments/item/ItemPredicateArgument	itemPredicate	()Lnet
 net/minecraft/commands/arguments/blocks/BlockStateArgument	block	()Lnet/minecraft/commands/arguments/blocks/BlockStateArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182	block	-
 net/minecraft/commands/arguments/blocks/BlockPredicateArgument	blockPredicate	()Lnet/minecraft/commands/arguments/blocks/BlockPredicateArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182	blockPredicate	-
 net/neoforged/fml/loading/FileUtils	getOrCreateDirectory	(Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	getOrCreateDirectory	-
-net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;ILjava/util/function/Predicate;I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	poiType	-
+net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;ILjava/util/function/Predicate;I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182	newPoiType	-
 net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;II)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182	newPoiType	-
 # 1.18.2's private static PoiType.getBlockStates(block) (a mod's @Invoker builds its job site types with it) moved to PoiTypes in 1.19
 net/minecraft/world/entity/ai/village/poi/PoiType	getBlockStates	(Lnet/minecraft/world/level/block/Block;)Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182	blockStates	-
@@ -110,7 +110,8 @@ net/minecraft/world/entity/npc/VillagerProfession	<init>	(Ljava/lang/String;Lnet
 # a mod subclass's super(...) call (the record is no longer final, see the access transformer): the canonical constructor, the job site as its predicate
 net/minecraft/world/entity/npc/VillagerProfession	<init>	(Ljava/lang/String;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.jobSite@1,org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.jobSite@1,2,3,4	(Ljava/lang/String;Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V
 # a point type subclass's super(...) call (the record is no longer final, see the access transformer): the canonical constructor; the name is the
-# registry entry's and 1.16-1.18's predicate (which types the type accepts) has no place since 1.19, as for a type made with the constructor
+# registry entry's. The predicate such a call passes is not kept (it cannot reach the record from here); a subclass's own getPredicate override is
+# asked (mc-bridges.tsv), and a type made with the constructor keeps its predicate (Villagers1182.newPoiType)
 net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;II)V@special	=args	1,2,3	(Ljava/util/Set;II)V
 net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;ILjava/util/function/Predicate;I)V@special	=args	1,2,4	(Ljava/util/Set;II)V
 # 1.16-1.18's profession.getJobPoiType(): the first type its job site predicate holds; as a super call inside an override, the record's own predicate's
@@ -459,7 +460,8 @@ net/minecraft/world/entity/decoration/Painting	$set$motive	(Lnet/minecraft/world
 # point of interest types (a record since 1.19: no name, states and predicate under other names, lookups by key)
 net/minecraft/world/entity/ai/village/poi/PoiType	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiName	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;)Ljava/lang/String;
 net/minecraft/world/entity/ai/village/poi/PoiType	getBlockStates	()Lcom/google/common/collect/ImmutableSet;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiBlockStates	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;)Lcom/google/common/collect/ImmutableSet;
-net/minecraft/world/entity/ai/village/poi/PoiType	getPredicate	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiPredicate	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;)Ljava/util/function/Predicate;
+net/minecraft/world/entity/ai/village/poi/PoiType	getPredicate	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182	predicate	-
+net/minecraft/world/entity/ai/village/poi/PoiType	getPredicate	()Ljava/util/function/Predicate;@special	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182	predicateDefault	-
 net/minecraft/world/entity/ai/village/poi/PoiType	forState	(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiForState	(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional;
 net/minecraft/world/entity/ai/village/poi/PoiManager	existsAtPosition	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiExistsAt	(Lnet/minecraft/world/entity/ai/village/poi/PoiManager;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/core/BlockPos;)Z
 # advancements (1.20.2: children live in the advancement tree's nodes, requirements are their own type)
