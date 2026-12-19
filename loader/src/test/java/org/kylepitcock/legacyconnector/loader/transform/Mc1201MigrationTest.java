@@ -3851,4 +3851,32 @@ class Mc1201MigrationTest implements Opcodes {
         }
     }
 
+
+    /** Group 3: more 1.20.1 members mods call at run time reach their helpers (repair recipe input, filtered lookup, effect predicate). */
+    @Test
+    void moreRemovedRuntimeMembersReachTheirHelpers() {
+        ClassNode c = cls("test/Calls3", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "run", "()V");
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/world/item/crafting/RepairItemRecipe", "matches",
+                "(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, "net/minecraft/core/HolderLookup", "filterElements",
+                "(Ljava/util/function/Predicate;)Lnet/minecraft/core/HolderLookup;", true));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/advancements/critereon/MobEffectsPredicate", "and",
+                "(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/advancements/critereon/MobEffectsPredicate;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertNotNull(find(m, MIGRATE + "RoundCompat", "craftInput"));
+        assertNotNull(find(m, MIGRATE + "MissingMembers1201", "filterElements"));
+        assertNotNull(find(m, MIGRATE + "MissingMembers1201", "effectsAnd"));
+    }
 }
