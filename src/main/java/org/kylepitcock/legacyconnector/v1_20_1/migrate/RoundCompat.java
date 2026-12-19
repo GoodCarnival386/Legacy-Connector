@@ -238,7 +238,7 @@ public final class RoundCompat {
         Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe> out = new LinkedHashMap<>();
         for (Object o : manager.getAllRecipesFor(type)) {
             net.minecraft.world.item.crafting.RecipeHolder h = (net.minecraft.world.item.crafting.RecipeHolder) o;
-            out.put(h.id(), h.value());
+            out.put(h.id(), RecipeCompat.unwrap(h));
         }
         return out;
     }
@@ -247,7 +247,7 @@ public final class RoundCompat {
     public static java.util.Optional cachedGetRecipeFor(net.minecraft.world.item.crafting.RecipeManager.CachedCheck check, net.minecraft.world.Container container,
             net.minecraft.world.level.Level level) {
         return ((java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder>) check.getRecipeFor(BridgeHelpers.input(checkType(check), container), level))
-                .map(net.minecraft.world.item.crafting.RecipeHolder::value);
+                .map(RecipeCompat::unwrap);
     }
 
     private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Field>> CHECK_TYPE = new java.util.concurrent.ConcurrentHashMap<>();

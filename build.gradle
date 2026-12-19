@@ -1299,17 +1299,29 @@ def widenShimClasses = tasks.register('widenShimClasses') {
                 zips.each { it.close() }
             }
         }()
+        // What is in the widened folder, by path: size and time (written by this task, so a cheap stamp is enough). Gradle recreates a deleted
+        // output folder empty before this runs, and a checkout can leave it out of step with the state; the state records the stamp each widened
+        // file had, so a missing or different widened file counts as changed and a file the state does not know is removed.
+        def stamps = { File root ->
+            def m = new TreeMap<String, String>()
+            if (root.isDirectory()) root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                m[root.toPath().relativize(f.toPath()).toString().replace('\\', '/')] = "${f.length()}:${f.lastModified()}"
+            }
+            m
+        }
         File state = stateFile.get().asFile
         def before = [:]
+        def beforeOut = [:]
         String beforeTool = null
         if (state.isFile() && out.isDirectory()) state.eachLine { l ->
             if (l.startsWith('tool\t')) beforeTool = l.substring(5)
-            else { def i = l.lastIndexOf('\t'); if (i > 0) before[l.substring(0, i)] = l.substring(i + 1) }
+            else { def p = l.split('\t'); if (p.length == 3) { before[p[0]] = p[1]; beforeOut[p[0]] = p[2] } }
         }
-        def changed = now.findAll { k, v -> before[k] != v }.keySet() as List
-        def removed = (before.keySet() - now.keySet()) as List
+        def present = stamps(out)
+        def changed = now.findAll { k, v -> before[k] != v || beforeOut[k] == null || present[k] != beforeOut[k] }.keySet() as List
+        def removed = (((before.keySet() - now.keySet()) as Set) + ((present.keySet() - now.keySet()) as Set)) as List
         // classes added or removed stay incremental: the widener adds their subclasses and the classes with a legacy field of their type
-        boolean incremental = beforeTool == tool && !before.isEmpty()
+        boolean incremental = beforeTool == tool && !before.isEmpty() && !beforeOut.isEmpty()
         def widen = { List<String> extra ->
             execOps.javaexec {
                 executable = java21.get().executablePath.asFile.absolutePath
@@ -1333,17 +1345,27 @@ def widenShimClasses = tasks.register('widenShimClasses') {
                 widen(['--incremental', list.absolutePath, javacOut.absolutePath])
             }
             logger.lifecycle("widenShimClasses: ${changed.size()} changed and ${removed.size()} removed class file(s), ${shim.size()} shim name(s) passed to the widener")
-        } else {
+        }
+        def full = { ->
             fileOps.sync {
                 from compiled
                 into out
             }
             widen([])
         }
+        if (!incremental) full()
+        def after = stamps(out)
+        if (after.keySet() != now.keySet()) {
+            // never leave a widened folder that is not javac's output: a class missing there is a class missing from every run and jar
+            logger.lifecycle("widenShimClasses: the widened folder has ${after.size()} class files for javac's ${now.size()}; widening everything again")
+            full()
+            after = stamps(out)
+            if (after.keySet() != now.keySet()) throw new GradleException("widenShimClasses: ${after.size()} widened class files for javac's ${now.size()}")
+        }
         state.parentFile.mkdirs()
         state.withWriter('UTF-8') { w ->
             w << 'tool\t' << tool << '\n'
-            now.each { k, v -> w << k << '\t' << v << '\n' }
+            now.each { k, v -> w << k << '\t' << v << '\t' << after[k] << '\n' }
         }
     }
 }

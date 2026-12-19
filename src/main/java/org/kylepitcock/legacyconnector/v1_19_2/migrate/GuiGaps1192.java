@@ -142,4 +142,17 @@ public final class GuiGaps1192 {
     public static int editBoxFrame(net.minecraft.client.gui.components.EditBox box) {
         return (int) ((net.minecraft.Util.getMillis() - box.focusedTime) / 50L);
     }
+
+    /**
+     * Forge 1.19.2's {@code Screen.tooltipStack}, set by a screen just before it draws an item's tooltip so tooltip events and gathered tooltip components
+     * know the item: 1.21.1 keeps it on the GuiGraphics that draws the tooltip, so the write goes to the current one.
+     */
+    public static void setTooltipStack(net.minecraft.client.gui.screens.Screen screen, net.minecraft.world.item.ItemStack stack) {
+        Gui1192.graphics().tooltipStack = stack == null ? net.minecraft.world.item.ItemStack.EMPTY : stack;
+    }
+
+    /** A read of {@code Screen.tooltipStack}: the current GuiGraphics' stack. */
+    public static net.minecraft.world.item.ItemStack tooltipStack(net.minecraft.client.gui.screens.Screen screen) {
+        return Gui1192.graphics().tooltipStack;
+    }
 }

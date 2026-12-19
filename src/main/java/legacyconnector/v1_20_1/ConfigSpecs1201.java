@@ -73,16 +73,25 @@ public final class ConfigSpecs1201 {
             Class<?> type = Class.forName("net.neoforged.fml.config.LoadedConfig", true, net.neoforged.fml.config.IConfigSpec.class.getClassLoader());
             java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructors()[0];
             org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(ctor, true);
-            // the spec locks through the config's ModConfig: a detached one (the active mod's container, no file) serves
+            // the spec locks through the config's ModConfig: a detached one (the active mod's container, no file) serves. A mixin config plugin runs before
+            // FML lists the mods (no ModList yet, Supplementaries' registry config): the ModConfig has no container then, which it only needs to post a
+            // reload event on save, and nothing is saved here (the config is corrected below)
             java.lang.reflect.Constructor<?> modConfigCtor = net.neoforged.fml.config.ModConfig.class.getDeclaredConstructors()[0];
             org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(modConfigCtor, true);
-            Object modConfig = modConfigCtor.newInstance(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()),
+            net.neoforged.fml.ModContainer container = net.neoforged.fml.ModList.get() == null ? null
+                    : legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
+            Object modConfig = modConfigCtor.newInstance(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, container,
                     "legacy-" + System.identityHashCode(spec) + ".toml", new java.util.concurrent.locks.ReentrantLock());
             // a file config the mod built itself (autosave on) would write the corrected values to the same file FML writes for the registered
             // ModConfig: the two writers collide (REPLACE_ATOMIC move denied on Windows, CoFH Core, issue 271). The spec reads a detached copy; FML's own
             // load of the registered config replaces it.
             com.electronwill.nightconfig.core.CommentedConfig used = config instanceof com.electronwill.nightconfig.core.file.FileConfig ? com.electronwill.nightconfig.core.CommentedConfig.copy(config) : config;
             if (config instanceof com.electronwill.nightconfig.core.file.FileConfig fc) releaseLeakedConfigFile(fc.getNioPath());
+            // Forge's setConfig corrected the config itself (missing entries get the spec's defaults). NeoForge's acceptConfig corrects an incorrect
+            // config and then saves it through the loaded config, which posts a reload event to the ModConfig's container: called from a mixin config
+            // plugin (Supplementaries loads its registry config there) no mod is active, the container is null and the values were never applied. So
+            // the config is corrected here, and acceptConfig finds nothing to correct or save. The mod's own file keeps what the mod wrote to it.
+            if (!spec.isCorrect(used)) spec.correct(used, (action, path, incorrect, corrected) -> { });
             spec.acceptConfig((net.neoforged.fml.config.IConfigSpec.ILoadedConfig) ctor.newInstance(used, null, modConfig));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Could not hand a config to " + spec, e);
