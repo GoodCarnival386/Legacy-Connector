@@ -538,8 +538,8 @@ public final class LinkGaps1192 {
 
     /**
      * A write of {@code DiggerItem.speed} (a script that changes a tool's mining speed): 1.21.1 tools mine at the speed of their TOOL component's rules,
-     * so the rules that mined at the old speed get the new one, in the item's default components (what every stack of it reads). Stacks made before the
-     * write keep the components they were made with, as stacks of a changed item do in 1.21.1.
+     * so the rules that mined at the old speed get the new one, in the item's default components (what every stack made from then on reads). Stacks made
+     * before the write keep the components they were made with.
      */
     public static void setDiggerSpeed(net.minecraft.world.item.DiggerItem item, float speed) {
         net.minecraft.world.item.component.Tool tool = item.components().get(net.minecraft.core.component.DataComponents.TOOL);
@@ -550,9 +550,11 @@ public final class LinkGaps1192 {
             rules.add(rule.speed().isPresent() && rule.speed().get() == old
                     ? new net.minecraft.world.item.component.Tool.Rule(rule.blocks(), java.util.Optional.of(speed), rule.correctForDrops()) : rule);
         }
-        item.modifyDefaultComponentsFrom(net.minecraft.core.component.DataComponentPatch.builder()
-                .set(net.minecraft.core.component.DataComponents.TOOL, new net.minecraft.world.item.component.Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock()))
-                .build());
+        net.minecraft.world.item.component.Tool changed = new net.minecraft.world.item.component.Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock());
+        // NeoForge takes a patch of the defaults only inside ModifyDefaultComponentsEvent; a script's item modification runs once loading is complete
+        // (as 1.19.2 KubeJS posts it), after that event, so the item's default map is replaced: stacks made from then on read the new speed
+        item.components = net.minecraft.core.component.DataComponentMap.builder().addAll(item.components())
+                .set(net.minecraft.core.component.DataComponents.TOOL, changed).build();
     }
 
     /** 1.19.2 {@code calculateEntityAnimation(entity, flying)} updated the given entity's walk animation; 1.21.1 asks the entity itself. */
