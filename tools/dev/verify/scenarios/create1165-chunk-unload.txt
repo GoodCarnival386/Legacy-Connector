@@ -9,7 +9,7 @@
 mods: 1.16.5 flywheel-1.16
 mods: 1.16.5 create-mc1.16.5
 cmd /gamerule doMobSpawning false
-js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/create1165-chunk-unload.js").normalize().toAbsolutePath())); "loaded"
+js load(String((java.lang.System.getenv("LC_REPO_ROOT") ? java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")) : mc.gameDirectory.toPath().resolve("../..")).resolve("tools/dev/verify/scenarios/create1165-chunk-unload.js").normalize().toAbsolutePath())); "loaded"
 expect ^loaded=false$ :: chunkLoaded(25, 25)
 cmd /forceload add 400 400
 wait 60

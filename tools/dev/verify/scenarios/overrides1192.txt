@@ -1,7 +1,7 @@
 # Registry overrides on the client (1.19.2): Apotheosis replaces vanilla blocks and their items (cactus, sugar cane, anvils, ...), as Forge 43 let
 # it. In the joined world the registry entry, the Blocks/Items constants, a placed block and the item in the hand are Apotheosis', under the
 # vanilla name and id. Run quiet and off the system drive, e.g.
-#   NOPERF=1 SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-atm8/mods-1.19.2 VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client \
+#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-atm8/mods-1.19.2 VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh overrides1192
 mods: 1.19.2 Apotheosis-1.19.2
 mods: 1.19.2 Placebo-1.19.2

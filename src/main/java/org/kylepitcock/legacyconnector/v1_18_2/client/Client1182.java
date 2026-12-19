@@ -111,6 +111,7 @@ public final class Client1182 {
      * mods asked for as {@code single} sources of the atlas definitions in the generated pack (merged with what other layers put there).
      */
     static void stitchPre(Collection<String> modIds, Map<String, Supplier<byte[]>> out) {
+        geometryLoadersReady();
         for (var atlas : atlases().entrySet()) {
             TextureAtlas texture = atlas(atlas.getKey());
             if (texture == null) continue;
@@ -128,6 +129,20 @@ public final class Client1182 {
                 }
             }
             if (!sprites.isEmpty()) addSources(out, atlas.getValue(), sprites);
+        }
+    }
+
+    /**
+     * Forge 36-43 posted the stitch event from the model bakery, after the model loaders were registered, so a handler could read model files with
+     * Forge's model deserializer (IE parses its revolver models there). 1.21.1 registers the geometry loaders when the model manager reloads, after
+     * this event: on the first load they are registered here first (the model manager registers them again on its reload, from a new map).
+     */
+    private static void geometryLoadersReady() {
+        if (net.neoforged.neoforge.client.model.geometry.GeometryLoaderManager.getLoaderList() != null) return;
+        try {
+            net.neoforged.neoforge.client.model.geometry.GeometryLoaderManager.init();
+        } catch (RuntimeException e) {
+            LOG.warn("Registering the geometry loaders before the legacy stitch event failed: {}", e.toString());
         }
     }
 

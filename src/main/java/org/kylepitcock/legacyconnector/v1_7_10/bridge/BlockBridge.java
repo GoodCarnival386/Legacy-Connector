@@ -575,7 +575,7 @@ public final class BlockBridge {
     /**
      * Forge 1.5.2/1.6.4 blocks that a mod constructed (which put them in {@code Block.blocksList}) and never passed to
      * {@code GameRegistry.registerBlock}: the game still had them, with whatever item the mod wrote to {@code Item.itemsList}
-     * (Forestry's ore block). They are registered under their unlocalized name, for the mod whose package owns the class.
+     * (Forestry's ore block). They are registered under their unlocalized name, for the mod whose phase constructed them ({@link #implicitOwner}).
      */
     public static synchronized int registerImplicit() {
         int[] total = {0};
@@ -627,11 +627,18 @@ public final class BlockBridge {
      */
     public static synchronized boolean registerImplicitNow(Block block) {
         if (implicitSweepDone || block == null || block.mcc$vanilla != null || !hasIdBasedMods()) return false;
-        // only fluid blocks (Mystcraft's): they register as blocks without an item. Any other block may still be registered by its mod with an ItemBlock class of its own
-        // (Forestry's subtype items) after it asked for the item; registering it here first took that class away and dropped 30 items.
-        if (block.getMaterial() == null || !block.getMaterial().isLiquid()) return false;
         int id = legacyconnector.v1_6_4.net.minecraft.util.Ids.claimedBlockId(block);
         if (id <= 0 || legacyconnector.v1_6_4.net.minecraft.util.Ids.block(id) != block) return false;
+        // a block whose mod wrote its own ItemBlock into Item.itemsList (Item.itemsList[id] = new ItemBlock(id - 256): Mystcraft's crystal, Forestry's
+        // ore) had that item from then on, and the mod may build stacks of it in the same phase (Mystcraft's symbols, in its init): registered now
+        // with that item, as registerImplicitDeclared does for the rest after every init
+        if (block.mcc$modern == null && !NAMES.containsKey(block)
+                && legacyconnector.v1_6_4.net.minecraft.util.Ids.item(id) instanceof ItemBlock own && own.mcc$block() == block) {
+            return registerImplicitOne(block, id) && ItemBridge.fromBlock(block) != null;
+        }
+        // otherwise only fluid blocks (Mystcraft's): they register as blocks without an item. Any other block may still be registered by its mod with an ItemBlock class
+        // of its own (Forestry's subtype items) after it asked for the item; registering it here first took that class away and dropped 30 items.
+        if (block.getMaterial() == null || !block.getMaterial().isLiquid()) return false;
         if (block.mcc$modern != null) return ensureItemBlock(block, id);
         // A block the mod has not registered yet is left alone here: mods build stacks of their blocks before they call
         // GameRegistry.registerBlock(block, itemClass), and registering it now with a plain ItemBlock would drop that item class and its
@@ -666,9 +673,7 @@ public final class BlockBridge {
     }
 
     private static boolean registerImplicitOne(Block block, int id) {
-        // an instance of a shim class itself (new Block(id, material)): owned by the mod whose phase constructed it, if any
-        org.kylepitcock.legacyconnector.core.LegacyModRecord owner = block.getClass().getName().startsWith("legacyconnector.")
-                ? legacyconnector.v1_6_4.net.minecraft.util.Ids.constructedBy(block) : ownerOf(block.getClass());
+        org.kylepitcock.legacyconnector.core.LegacyModRecord owner = implicitOwner(block);
         if (owner == null) return false;
         String name = block.getUnlocalizedName();
         name = name != null && !name.isEmpty() && !name.equals("tile.null") ? name.replaceFirst("^tile\\.", "") : "block" + id;
@@ -690,6 +695,18 @@ public final class BlockBridge {
             LOG.warn("Could not register the unregistered legacy block {} (id {}): {}", block, id, e.toString());
             return false;
         }
+    }
+
+    /**
+     * The mod an id-era block or item that was never registered belongs to: the mod whose phase constructed it, as FML 1.4.7-1.6.4 gave the id
+     * to the active mod. Only an object made outside any phase falls back to its class's package; an instance of a shim class itself
+     * ({@code new Block(id, material)}) names no mod package and has no owner then. The package alone is ambiguous when several mods of a jar
+     * share it (each module's main class in one package): the first of them in discovery order took every module's blocks.
+     */
+    public static org.kylepitcock.legacyconnector.core.LegacyModRecord implicitOwner(Object obj) {
+        org.kylepitcock.legacyconnector.core.LegacyModRecord owner = legacyconnector.v1_6_4.net.minecraft.util.Ids.constructedBy(obj);
+        if (owner != null || obj.getClass().getName().startsWith("legacyconnector.")) return owner;
+        return ownerOf(obj.getClass());
     }
 
     /** Id of the legacy mod that owns {@code cls} (its package, else the longest shared package prefix), or null. */

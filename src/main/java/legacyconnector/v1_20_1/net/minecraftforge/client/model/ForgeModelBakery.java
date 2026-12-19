@@ -109,9 +109,14 @@ public final class ForgeModelBakery {
         return Set.copyOf(SPECIAL);
     }
 
-    /** Forge 40's sprite getter of baking: the material's sprite on its atlas. */
+    /**
+     * Forge 36-40's sprite getter of baking: the material's sprite on its atlas. Asked inside a legacy model bake handler (IE bakes its OBJ models in
+     * {@code ModelBakeEvent} with this getter), it is the bake's own getter: Forge 36-40 posted that event after the atlases were installed, 1.21.1's
+     * {@code ModifyBakingResult} comes before ({@code material.sprite()} would throw "atlas is not initialized"). Elsewhere it looks up the installed atlas.
+     */
     public static Function<Material, TextureAtlasSprite> defaultTextureGetter() {
-        return Material::sprite;
+        Function<Material, TextureAtlasSprite> bake = org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.current();
+        return bake != null ? bake : org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures::sprite;
     }
 
     /** Runs {@code body} (the 1.18.2 event) with {@code event} open for special models, then registers every special model known. */

@@ -78,6 +78,18 @@ class PickerTest(unittest.TestCase):
             self.assertEqual(st, "ok")
             self.assertTrue(path.endswith("atm6/Patchouli-1.16.4-53.3.jar"), path)
 
+    def test_modern_jar_in_unlabelled_folder_is_not_picked_for_a_legacy_line(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("pack", ["cbcmodernwarfare-0.0.6v+mc.1.21.1-neoforge.jar", "day_counter_v1.2_1.17.1_[FORGE].jar"])])
+            self.assertEqual(picker.pick("1.5.2", "bcmod", roots)[0], "missing")
+            self.assertEqual(picker.pick("1.6.4", "Counter", roots)[0], "missing")
+            roots = roots_for(t, [("pack2", ["Botania r1.10-361.jar", "Foo-mc1.21-2.0.jar"])])
+            self.assertEqual(picker.pick("1.12.2", "Botania", roots)[0], "ok")  # a two-part mod version is no Minecraft version
+            self.assertEqual(picker.pick("1.12.2", "Foo", roots)[0], "missing")
+            roots = roots_for(t, [("1.12.2", ["Bar-1.14.2.jar"])])
+            self.assertEqual(picker.pick("1.12.2", "Bar", roots)[0], "ok")  # a version folder still wins
+            self.assertEqual(picker.pick("lib", "cbcmodernwarfare", roots_for(t, [("pack", [])]), os.path.join(t, "pack"))[0], "ok")
+
     def test_beta_173_is_not_confused_with_a_mod_version(self):
         self.assertIsNone(picker.infer("mowziesmobs-1.7.3.jar"))
         self.assertEqual(picker.infer("Y:/r/test-mods-b173/Aether_1.7.3_v1.01.zip"), "b1.7.3")

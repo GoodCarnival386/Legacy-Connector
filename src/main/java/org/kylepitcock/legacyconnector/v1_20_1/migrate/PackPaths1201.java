@@ -114,6 +114,15 @@ public final class PackPaths1201 {
         return remember(found, loc);
     }
 
+    /**
+     * An asset the game's own code reads for a legacy event the layer posts early ({@link #duringEarlyClientEvent}): NeoForge's OBJ loader reading a
+     * mod's {@code .obj}/{@code .mtl} for a model file the mod parses in its stitch handler. Outside such an event, the provider's answer.
+     */
+    public static Optional<Resource> getEarlyAsset(ResourceProvider provider, ResourceLocation loc) {
+        Optional<Resource> found = provider.getResource(loc);
+        return found.isEmpty() && EARLY_CLIENT_EVENT.get() != null ? fromModFiles(loc) : found;
+    }
+
     /** Set while the layer posts a Forge client event earlier than Forge did ({@link #duringEarlyClientEvent}). */
     private static final ThreadLocal<Boolean> EARLY_CLIENT_EVENT = new ThreadLocal<>();
 

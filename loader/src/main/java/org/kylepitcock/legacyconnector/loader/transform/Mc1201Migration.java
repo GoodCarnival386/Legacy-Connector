@@ -863,6 +863,21 @@ public final class Mc1201Migration {
                 }
                 continue;
             }
+            // The class's own calls of the inherited override point (a 1.16-1.19.2 widget overriding only render and calling this.renderButton(...),
+            // the inherited drawing, as 1.16 widgets copying Widget.render did) reached the superclass's method. Once the override takes that name they would reach
+            // the override itself and recurse, so they become super calls (the call rows then carry them on, renderButton -> renderWidget).
+            if (!disable) {
+                for (MethodNode m : node.methods) {
+                    if (m.instructions == null || (m.access & Opcodes.ACC_STATIC) != 0) continue;
+                    for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                        if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals(node.name)
+                                && call.name.equals(newName) && call.desc.equals(row[2])) {
+                            call.setOpcode(Opcodes.INVOKESPECIAL);
+                            call.owner = node.superName;
+                        }
+                    }
+                }
+            }
             decl.name = newName;
             c.bridges++;
             if (disable) continue;
@@ -1238,16 +1253,16 @@ public final class Mc1201Migration {
      * {@code N} (new parameter N), {@code N:Class.method} (new parameter N through a helper that returns the old type) or {@code -} (null / zero); the
      * converter column then holds only the result converter.
      */
-    /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code RoundCompat.concat}). */
+    /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code ObjectNames1201.concat}, which names no game class: mixin config plugins run it). */
     static final org.objectweb.asm.Handle ITEM_CONCAT = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC,
-            "org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat", "concat",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/ObjectNames1201", "concat",
             "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;", false);
 
     /**
      * {@code "" + item} in Java 9+ code is an {@code invokedynamic} of {@code StringConcatFactory.makeConcatWithConstants}, which turns an object into text
      * with {@code String.valueOf}: an item gave its path up to 1.20.1 and its whole id in 1.21.1. A site with an argument that may hold an item (Object,
      * a game or mod class) gets the layer's bootstrap, which builds the same concatenation and filters only the arguments whose type can hold an item
-     * through {@code RoundCompat.stringOf}; the stack is untouched. Sites of strings, primitives and boxes stay as they are.
+     * through {@code ObjectNames1201.stringOf}; the stack is untouched. Sites of strings, primitives and boxes stay as they are.
      */
     static boolean concatOfItems(org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
         if (!d.bsm.getOwner().equals("java/lang/invoke/StringConcatFactory") || !d.bsm.getName().equals("makeConcatWithConstants")) return false;

@@ -229,22 +229,22 @@ public final class Ids {
         claimBlockInternal(block, requestedId);
     }
 
-    /** The mod whose loading phase constructed each block/item of a shim class itself ({@code new Item(id)}, {@code new ItemFood(...)}). */
-    private static final java.util.Map<Object, org.kylepitcock.legacyconnector.core.LegacyModRecord> SHIM_CLASS_OWNERS = new java.util.IdentityHashMap<>();
+    /** The mod whose loading phase constructed each block/item ({@code new Item(id)}, {@code new BlockQuarry(id)}): FML 1.4.7-1.6.4 gave an id to the active mod. */
+    private static final java.util.Map<Object, org.kylepitcock.legacyconnector.core.LegacyModRecord> CONSTRUCTED_BY = new java.util.IdentityHashMap<>();
 
     /**
-     * A mod may build its content from the shim's own classes ({@code new Item(id).setItemName("paste")}: ExtrabiomesXL's cactus paste): the class
-     * names no mod package, so the mod is the one whose phase is running.
+     * Notes the mod whose phase is running when a block or item claims its id. A mod may build content from the shim's own classes
+     * ({@code new Item(id).setItemName("paste")}: ExtrabiomesXL's cactus paste), whose class names no mod package, and several mods of one jar
+     * share a package (every module's main class in the same package), so the class alone cannot say which mod made the object.
      */
     private static void noteConstructor(Object obj) {
-        if (!obj.getClass().getName().startsWith("legacyconnector.")) return;
         var active = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
-        if (active != null && active.record() != null) SHIM_CLASS_OWNERS.put(obj, active.record());
+        if (active != null && active.record() != null) CONSTRUCTED_BY.put(obj, active.record());
     }
 
-    /** The mod that constructed a block/item of a shim class (see {@link #noteConstructor}); null for any other object or vanilla content. */
+    /** The mod whose phase constructed a block/item (see {@link #noteConstructor}); null for objects made outside any mod's phase and vanilla content. */
     public static synchronized org.kylepitcock.legacyconnector.core.LegacyModRecord constructedBy(Object obj) {
-        return SHIM_CLASS_OWNERS.get(obj);
+        return CONSTRUCTED_BY.get(obj);
     }
 
     private static IdRegistry r() {

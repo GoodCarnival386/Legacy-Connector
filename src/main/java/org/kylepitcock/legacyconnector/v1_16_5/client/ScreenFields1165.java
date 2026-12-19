@@ -76,19 +76,22 @@ public final class ScreenFields1165 {
     /** Each widget's 1.16 {@code nextNarration} time (written by the widget, read back by it). */
     private static final java.util.Map<Object, Long> NEXT_NARRATION = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    /** 1.16 {@code widget.narrate()}: its narration ("button" and the message, when active) said now when the narrator speaks system messages. */
+    /**
+     * 1.16 {@code widget.narrate()}, which 1.16's {@code render} called every frame: when the widget is active, hovered or focused (1.16 isHovered()) and its {@code nextNarration} time
+     * has passed, its narration ("button" and the message) is said (when the narrator speaks system messages) and the time is cleared.
+     */
     public static void narrate(net.minecraft.client.gui.components.AbstractWidget widget) {
-        if (!widget.active) return;
+        if (!widget.active || !widget.isHoveredOrFocused() || net.minecraft.Util.getMillis() <= nextNarration(widget)) return;
         String text = net.minecraft.network.chat.Component.translatable("gui.narrate.button", widget.getMessage()).getString();
         if (text.isEmpty()) return;
         Minecraft.getInstance().getNarrator().sayNow(text);
         NEXT_NARRATION.put(widget, Long.MAX_VALUE);
     }
 
-    /** 1.16 {@code widget.nextNarration}: the time the widget last set (Long.MAX_VALUE after narrating), else 0. */
+    /** 1.16 {@code widget.nextNarration}: the time the widget set, else 1.16's initial Long.MAX_VALUE (nothing queued). */
     public static long nextNarration(net.minecraft.client.gui.components.AbstractWidget widget) {
         Long t = NEXT_NARRATION.get(widget);
-        return t == null ? 0L : t;
+        return t == null ? Long.MAX_VALUE : t;
     }
 
     public static void setNextNarration(net.minecraft.client.gui.components.AbstractWidget widget, long time) {

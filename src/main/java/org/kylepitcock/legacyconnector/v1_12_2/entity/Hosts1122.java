@@ -137,7 +137,12 @@ public final class Hosts1122 {
         // FML prefixed the translation key with the mod id: "entity.<modid>.<name>.name". Mods building their entries with
         // EntityEntryBuilder name them "<modid>.<name>" themselves (Scape and Run: Parasites' "srparasites.ada_longarms"), and 1.12
         // used that name as it is: prefixing it again gave "entity.srparasites.srparasites.ada_longarms.name", which no lang file has
-        String key = name.startsWith(ns + ".") ? "entity." + name + ".name" : "entity." + ns + "." + name + ".name";
+        // A name that already carries a namespace ("mymod:fooBar", whose lang has entity.mymod:fooBar.name) is used as it is too.
+        boolean own = name.startsWith(ns + ".") || name.indexOf(':') > 0;
+        String key = own ? "entity." + name + ".name" : "entity." + ns + "." + name + ".name";
+        // the modern type's description id (entity.mymod.foo_bar: vanilla code, other mods' screens) shows the same text
+        String plain = "entity." + name + ".name", prefixed = "entity." + ns + "." + name + ".name";
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.alias(type.getDescriptionId(), () -> java.util.List.of(key, plain, prefixed));
         Info info = new Info(cls, id, type, kind, key, name, entry.mcc$factory);
         // indexed before the registry callbacks so the type's factory can already resolve its class
         BY_CLASS.put(cls, info);

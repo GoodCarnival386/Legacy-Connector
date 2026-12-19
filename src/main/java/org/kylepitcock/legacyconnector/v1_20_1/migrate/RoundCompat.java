@@ -238,7 +238,7 @@ public final class RoundCompat {
         Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe> out = new LinkedHashMap<>();
         for (Object o : manager.getAllRecipesFor(type)) {
             net.minecraft.world.item.crafting.RecipeHolder h = (net.minecraft.world.item.crafting.RecipeHolder) o;
-            out.put(h.id(), h.value());
+            out.put(h.id(), RecipeCompat.unwrap(h));
         }
         return out;
     }
@@ -247,7 +247,7 @@ public final class RoundCompat {
     public static java.util.Optional cachedGetRecipeFor(net.minecraft.world.item.crafting.RecipeManager.CachedCheck check, net.minecraft.world.Container container,
             net.minecraft.world.level.Level level) {
         return ((java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder>) check.getRecipeFor(BridgeHelpers.input(checkType(check), container), level))
-                .map(net.minecraft.world.item.crafting.RecipeHolder::value);
+                .map(RecipeCompat::unwrap);
     }
 
     private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Field>> CHECK_TYPE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -418,53 +418,6 @@ public final class RoundCompat {
                 ? net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(item).getRegisteredName() : id.getPath();
     }
 
-    /**
-     * {@code object.toString()} called on a receiver typed {@code Object}: an item answers its 1.20.1 name ({@link #itemName}), anything else its own
-     * {@code toString}. Script engines turn host objects into text this way (Rhino's {@code NativeJavaObject.getDefaultValue}, {@code ScriptRuntime.toString}),
-     * so {@code "" + item} in a 1.18.2-1.20.1 script gives the path again. A null receiver throws as the call did.
-     */
-    public static String objectName(Object object) {
-        return object instanceof net.minecraft.world.item.Item item ? itemName(item) : object.toString();
-    }
-
-    /** {@code String.valueOf(object)}: {@link #objectName}, and "null" for null as before. */
-    public static String stringOf(Object object) {
-        return object == null ? "null" : objectName(object);
-    }
-
-    private static final java.lang.invoke.MethodHandle STRING_OF;
-
-    static {
-        try {
-            STRING_OF = java.lang.invoke.MethodHandles.lookup().findStatic(RoundCompat.class, "stringOf",
-                    java.lang.invoke.MethodType.methodType(String.class, Object.class));
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    /**
-     * Bootstrap of a translated {@code "" + item} (the loader points {@code makeConcatWithConstants} sites with object arguments here): Java's own
-     * concatenation, with each argument whose type can hold an item (the item classes, Object, the interfaces Item implements) turned into text by
-     * {@link #stringOf} first, as 1.20.1's {@code Item.toString} answered. Other arguments are untouched.
-     */
-    public static java.lang.invoke.CallSite concat(java.lang.invoke.MethodHandles.Lookup lookup, String name, java.lang.invoke.MethodType type,
-            String recipe, Object... constants) throws java.lang.invoke.StringConcatException {
-        java.lang.invoke.MethodType plain = type;
-        java.lang.invoke.MethodHandle[] filters = new java.lang.invoke.MethodHandle[type.parameterCount()];
-        boolean any = false;
-        for (int i = 0; i < filters.length; i++) {
-            Class<?> p = type.parameterType(i);
-            if (p.isPrimitive() || !(net.minecraft.world.item.Item.class.isAssignableFrom(p) || p.isAssignableFrom(net.minecraft.world.item.Item.class))) continue;
-            filters[i] = STRING_OF.asType(java.lang.invoke.MethodType.methodType(String.class, p));
-            plain = plain.changeParameterType(i, String.class);
-            any = true;
-        }
-        java.lang.invoke.MethodHandle target = java.lang.invoke.StringConcatFactory.makeConcatWithConstants(lookup, name, plain, recipe, constants).getTarget();
-        if (any) target = java.lang.invoke.MethodHandles.filterArguments(target, 0, filters);
-        return new java.lang.invoke.ConstantCallSite(target);
-    }
-
     /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */
     public static String itemNameOf(Object item) {
         return itemName((net.minecraft.world.item.Item) item);
@@ -540,11 +493,21 @@ public final class RoundCompat {
         net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
         if (color == null && text != null && text.startsWith("#")) {
             try {
-                color = net.minecraft.network.chat.TextColor.fromRgb(Integer.parseInt(text.substring(1), 16));
+                color = fromRgb(Integer.parseInt(text.substring(1), 16));
             } catch (NumberFormatException e) {
                 return null;
             }
         }
+        return color;
+    }
+
+    /**
+     * {@code TextColor.fromRgb(int)}: up to 1.20.1 the colour kept the whole int (an {@code #AARRGGBB} parsed by a mod kept its alpha, read back
+     * with {@code getValue()}); 1.21.1 keeps 24 bits. A value with a high byte gets it back; the colour is a new object, as before.
+     */
+    public static net.minecraft.network.chat.TextColor fromRgb(int value) {
+        net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.fromRgb(value);
+        if ((value & 0xFF000000) != 0) ((org.kylepitcock.legacyconnector.mixin.TextColorValueAccess) (Object) color).legacyconnector$setValue(value);
         return color;
     }
 

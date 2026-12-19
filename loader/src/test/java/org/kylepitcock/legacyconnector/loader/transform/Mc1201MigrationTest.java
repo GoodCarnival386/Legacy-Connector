@@ -358,6 +358,20 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void legacyTextColorFromRgbKeepsTheHighByte() {
+        // up to 1.20.1 a TextColor kept the whole int (a mod's #AARRGGBB tooltip colour kept its alpha); 1.21.1 masks it to 24 bits
+        ClassNode node = cls("test/Colors", "java/lang/Object");
+        MethodNode m = method(node, ACC_PUBLIC | ACC_STATIC, "parse", "(I)Lnet/minecraft/network/chat/TextColor;");
+        m.instructions.add(new VarInsnNode(ILOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/network/chat/TextColor", "fromRgb", "(I)Lnet/minecraft/network/chat/TextColor;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        MethodInsnNode call = find(m, MIGRATE + "RoundCompat", "fromRgb");
+        assertNotNull(call);
+        assertEquals("(I)Lnet/minecraft/network/chat/TextColor;", call.desc);
+    }
+
+    @Test
     void adaptsLegacyHolderSetFactoryLambdaWithoutReplacingItsCallback() {
         String owner = "test/Registry";
         String target = "Lnet/neoforged/neoforge/registries/holdersets/HolderSetType;";
@@ -2137,6 +2151,31 @@ class Mc1201MigrationTest implements Opcodes {
         assertSame(draw, findDeclared(node, "mcc$legacy$renderWidget", desc));
         assertEquals(INVOKEVIRTUAL, find(render, node.name, draw.name).getOpcode());
         assertNull(find(render, button, "render"));
+    }
+
+    @Test
+    void widgetOverridingOnlyRenderKeepsCallingTheInheritedDrawingWithoutRecursion() {
+        // a 1.16 button overriding render(...) and drawn by this.renderButton(...) inherited from Button
+        String button = "net/minecraft/client/gui/components/Button";
+        String desc = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
+        ClassNode node = cls("test/SortButton", button);
+        MethodNode render = method(node, ACC_PUBLIC, "render", desc);
+        render.instructions.add(new VarInsnNode(ALOAD, 0));
+        render.instructions.add(new VarInsnNode(ALOAD, 1));
+        render.instructions.add(new VarInsnNode(ILOAD, 2));
+        render.instructions.add(new VarInsnNode(ILOAD, 3));
+        render.instructions.add(new VarInsnNode(FLOAD, 4));
+        render.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, node.name, "renderWidget", desc, false));
+        render.instructions.add(new InsnNode(RETURN));
+        render.maxStack = render.maxLocals = 5;
+
+        apply(node);
+
+        assertSame(render, findDeclared(node, "renderWidget", desc));
+        MethodInsnNode drawing = find(render, button, "renderWidget");
+        assertNotNull(drawing, "the inherited drawing is called on the superclass");
+        assertEquals(INVOKESPECIAL, drawing.getOpcode());
+        assertNull(find(render, node.name, "renderWidget"), "no call of the renamed override itself (it recursed)");
     }
 
     @Test
