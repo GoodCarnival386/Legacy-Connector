@@ -41,7 +41,7 @@ com/mojang/blaze3d/systems/RenderSystem	disableNormalize	()V	org/kylepitcock/leg
 com/mojang/blaze3d/systems/RenderSystem	shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/systems/RenderSystem	glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
 com/mojang/blaze3d/platform/GlStateManager	_color4f	(FFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color4f	-
 com/mojang/blaze3d/platform/GlStateManager	_color3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color3f	-
 com/mojang/blaze3d/platform/GlStateManager	_pushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	pushMatrix	-
@@ -72,7 +72,7 @@ com/mojang/blaze3d/platform/GlStateManager	_disableNormalize	()V	org/kylepitcock
 com/mojang/blaze3d/platform/GlStateManager	_shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/platform/GlStateManager	_glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
 com/mojang/blaze3d/platform/Lighting	turnOff	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/Lighting	turnBackOn	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	turnBackOn	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	begin	(ILcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	begin	-
@@ -1561,3 +1561,30 @@ net/minecraft/client/renderer/block/model/ItemOverride	test	(Lnet/minecraft/worl
 net/minecraft/client/renderer/culling/Frustum	$get$frustumData	()[Lorg/joml/Vector4f;	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	frustumData	-
 # block entity renderers set as instances
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	setSpecialRendererInternal	(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	setSpecialRendererInternal	-
+# rendering round 10 blaze3d (vertex): Forge 36's addVertexData(pose, quad, r, g, b, light, overlay, readExistingColor) is NeoForge's putBulkData with
+# alpha 1 (Forge 36's default); 1.16 DrawState.mode() answered the GL mode, _end(buffer, mode, format, count) drew such vertices; Usage.getName() (Blaze1165)
+com/mojang/blaze3d/vertex/VertexConsumer	addVertexData	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFIIZ)V	=args:putBulkData	0,1,2,3,4,1.0F,5,6,7	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFFIIZ)V
+com/mojang/blaze3d/vertex/MeshData$DrawState	mode	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blaze1165	drawStateMode	-
+com/mojang/blaze3d/vertex/BufferUploader	_end	(Ljava/nio/ByteBuffer;ILcom/mojang/blaze3d/vertex/VertexFormat;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blaze1165	end	-
+com/mojang/blaze3d/vertex/VertexFormatElement$Usage	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blaze1165	usageName	-
+# rendering round 10 blaze3d (GL state): fixed-function members of 1.16's GlStateManager. Texture coordinate generation, client-side vertex arrays and
+# fixed-function lights have no core-profile equivalent (no-ops); line width, the bound texture and Forge 36's last lightmap coordinates are kept (GlFixed1165)
+com/mojang/blaze3d/platform/GlStateManager	_enableTexGen	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	enableTexGen	-
+com/mojang/blaze3d/platform/GlStateManager	_disableTexGen	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	disableTexGen	-
+com/mojang/blaze3d/platform/GlStateManager	_texGenMode	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	texGenMode	-
+com/mojang/blaze3d/platform/GlStateManager	_texGenParam	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	texGenParam	-
+com/mojang/blaze3d/platform/GlStateManager	_texGenParam	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	texGenParam	-
+com/mojang/blaze3d/platform/GlStateManager	_enableClientState	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_disableClientState	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_vertexPointer	(IIIJ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	vertexPointer	-
+com/mojang/blaze3d/platform/GlStateManager	_colorPointer	(IIIJ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	colorPointer	-
+com/mojang/blaze3d/platform/GlStateManager	_light	(IILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	light	-
+com/mojang/blaze3d/platform/GlStateManager	_lineWidth	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	lineWidth	-
+com/mojang/blaze3d/platform/GlStateManager	getActiveTextureName	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	activeTextureName	-
+# rendering round 10 blaze3d (images): 1.16 TextureUtil.readResourceAsString, NativeImage.fromBase64 / copyFromFont (stb_truetype), Window.setIcon(icon16, icon32) (Images1165)
+com/mojang/blaze3d/platform/TextureUtil	readResourceAsString	(Ljava/io/InputStream;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	readResourceAsString	-
+com/mojang/blaze3d/platform/NativeImage	fromBase64	(Ljava/lang/String;)Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	fromBase64	-
+com/mojang/blaze3d/platform/NativeImage	copyFromFont	(Lorg/lwjgl/stb/STBTTFontinfo;IIIFFFFII)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	copyFromFont	-
+com/mojang/blaze3d/platform/Window	setIcon	(Ljava/io/InputStream;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	setIcon	-
+# rendering round 10 blaze3d (audio): 1.16 Listener.getListenerPosition() (1.19.4 keeps it in the listener's transform; Audio1165)
+com/mojang/blaze3d/audio/Listener	getListenerPosition	()Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Audio1165	listenerPosition	-
