@@ -802,6 +802,21 @@ public final class Mc1201Migration {
                 }
                 continue;
             }
+            // The class's own calls of the inherited override point (a 1.16-1.19.2 widget overriding only render and calling this.renderButton(...),
+            // the inherited drawing, as 1.16 widgets copying Widget.render did) reached the superclass's method. Once the override takes that name they would reach
+            // the override itself and recurse, so they become super calls (the call rows then carry them on, renderButton -> renderWidget).
+            if (!disable) {
+                for (MethodNode m : node.methods) {
+                    if (m.instructions == null || (m.access & Opcodes.ACC_STATIC) != 0) continue;
+                    for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                        if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals(node.name)
+                                && call.name.equals(newName) && call.desc.equals(row[2])) {
+                            call.setOpcode(Opcodes.INVOKESPECIAL);
+                            call.owner = node.superName;
+                        }
+                    }
+                }
+            }
             decl.name = newName;
             c.bridges++;
             if (disable) continue;
