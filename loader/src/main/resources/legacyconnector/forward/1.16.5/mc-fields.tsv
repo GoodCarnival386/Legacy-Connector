@@ -161,6 +161,12 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_END	Lnet/minecraft/wor
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 # 1.16's NoiseGeneratorSettings.BUILTIN_OVERWORLD: the game's overworld settings
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	BUILTIN_OVERWORLD	Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165.builtinOverworld
+# rendering round 10 level (session mc1165-render): 1.16 BlockModel.LOGGER was a log4j logger (1.21.1's is slf4j and private)
+net/minecraft/client/renderer/block/model/BlockModel	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165.blockModelLogger
+# rendering round 10 blaze3d (GL state): 1.16 GlStateManager.FOG (the fog 1.17 draws with, read when the mod reads it) and Forge 36's lastBrightnessX/Y (GlFixed1165)
+com/mojang/blaze3d/platform/GlStateManager	FOG	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FogState1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.fog
+com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessX
+com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessY
 # round 10 worldgen: 1.16's Structure.SWAMP_HUT was typed as the hut's feature class (VanillaStructures1165.swampHut casts the layer's constant)
 org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171	SWAMP_HUT	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171;	-	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165.swampHut
 # round 10 (fork B): 1.16 ConfiguredSurfaceBuilders.STONE (the stone shore's), and Biome.LOGGER

@@ -483,6 +483,7 @@
     "ClientSpriteAtlasHookMixin",
     "ClientSpriteContentsHookMixin",
     "ClientSpriteTickerHookMixin",
+    "LegacySpriteTicker1165Mixin",
     "ClientGuiCloudsHookMixin",
     "ClientGuiCreativeHookMixin",
     "ClientGuiCursorStackHookMixin",
