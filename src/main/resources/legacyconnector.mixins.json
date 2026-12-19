@@ -420,7 +420,7 @@
     "SliderRenderBg1165Mixin",
     "CheckboxRenderBg1165Mixin",
     "LocalPlayerCommands1192Mixin",
-    "BlockEntityRenderGuardMixin",
+    "BlockEntityRenderGuardMixin", "EntityRenderGuardMixin",
     "BufferBuilderStaleForwardMixin",
     "BufferSourceSuccessorMixin",
     "TextureAtlasHolderLegacySpritesMixin",
