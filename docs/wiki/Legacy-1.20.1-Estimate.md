@@ -1123,6 +1123,13 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
 - **A field write replaced by a call.** 1.19.2 `MerchantScreen.render` set `ItemRenderer.blitOffset` before drawing each offer; 1.21.1 pushes the pose
   at the same place with the same locals. An `S` row of the method's own name moves an `@Inject` at the field write to that call (FIELD becomes
   INVOKE), and its locals-capturing handler then follows `render(GuiGraphics, ...)` (Inventory Profiles Next).
+- **Raw channels nobody owns.** A 1.20.1 packet on a channel that no `SimpleChannel`/`EventNetworkChannel` of the receiving side owns travels as
+  the layer's `legacyconnector:legacy_raw_payload`. Forge 1.20.1 ended such a packet in the listener's `handleCustomPayload` on the game thread: the
+  client logged "Unknown custom packet identifier", the server asked `NetworkHooks.onCustomPayload`, and mods with their own packet systems (Steam 'n'
+  Rails) read their channels at those calls in a mixin. `LegacyRawPayload.handle` (game thread) hands the packet to the listener once more, where
+  `ClientPacketListenerPayload1201Mixin` and `ServerPacketListenerPayload1201Mixin` make those calls (the warning is logged once per channel; the
+  shim's `onCustomPayload` answers false, as Forge did for a channel without owner). Handlers at the method's head see such a packet on the network
+  thread and again on the game thread, as with Forge's thread switch. Not tested with a client connected.
 - **Targets that became static.** An `M` row whose new target is static (`Screen.getTooltipFromItem(Minecraft, ItemStack)`) makes a handler that
   never reads the mixin instance static before its wrapper is built; one that reads it is dropped.
 - **Merged methods.** `onlyIf=` takes several tests joined by `&`. `EnchantmentHelper.doPostDamageEffects` / `doPostHurtEffects` handlers run in

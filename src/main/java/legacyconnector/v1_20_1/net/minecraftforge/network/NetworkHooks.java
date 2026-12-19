@@ -22,6 +22,16 @@ public final class NetworkHooks {
         player.openMenu(containerSupplier, extraDataWriter::accept);
     }
 
+    /**
+     * Forge 1.20.1 handed a custom payload packet to the channel that owns its id and answered whether one did. Here every owned channel's packet is its own
+     * NeoForge payload, delivered by NeoForge before this point; a packet that reaches the call (from the server listener's
+     * {@code handleCustomPayload}, {@code ServerPacketListenerPayload1201Mixin}) has no owner: false, as Forge answered for it. Mods read their own raw
+     * channels at this call (a mixin) and cancel.
+     */
+    public static boolean onCustomPayload(ICustomPacket<?> packet, net.minecraft.network.Connection connection) {
+        return false;
+    }
+
     /** The packet that spawns an entity on the clients (NeoForge 1.21.1 builds it from the tracking entry; a stand-in one is made here). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getEntitySpawningPacket(net.minecraft.world.entity.Entity entity) {
