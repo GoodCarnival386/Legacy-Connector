@@ -85,6 +85,8 @@ net/minecraft/client/gui/components/Widget	net/minecraft/client/gui/components/R
 # the same nine constants in the same order (firstPerson() added)
 net/minecraft/client/renderer/block/model/ItemTransforms$TransformType	net/minecraft/world/item/ItemDisplayContext	hand
 net/minecraft/client/gui/components/Button$OnTooltip	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip	hand
+# 1.19.4 replaced a list's SelectionDirection (UP, DOWN) by the screen-wide ScreenDirection (same first two constants; GuiCalls1192.moveSelection)
+net/minecraft/client/gui/components/AbstractSelectionList$SelectionDirection	net/minecraft/client/gui/navigation/ScreenDirection	hand
 # stage 4 (data): the 1.19.2 smithing recipe is the template-less smithing transform (constructor row in mc-calls.tsv, template = empty ingredient)
 net/minecraft/world/item/crafting/UpgradeRecipe	net/minecraft/world/item/crafting/SmithingTransformRecipe	hand
 net/minecraft/world/item/crafting/UpgradeRecipe$Serializer	net/minecraft/world/item/crafting/SmithingTransformRecipe$Serializer	hand

@@ -14,6 +14,12 @@ net/minecraft/commands/CommandSource	sendMessage	(Lnet/minecraft/network/chat/Co
 net/minecraft/world/entity/Entity	sendMessage	(Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V	=pop	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V
 net/minecraft/server/level/ServerPlayer	sendMessage	(Lnet/minecraft/network/chat/Component;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	sendMessage
 net/minecraft/server/players/PlayerList	broadcastMessage	(Lnet/minecraft/network/chat/Component;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	broadcastMessage
+# chat HUD (ChatHud1182): Gui.handleChat by chat type, the chat delay queue, scrolling by a wheel amount and GuiMessage.getMessage() went in 1.19
+net/minecraft/client/gui/Gui	handleChat	(Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	handleChat	-
+net/minecraft/client/gui/components/ChatComponent	enqueueMessage	(Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	enqueueMessage	-
+net/minecraft/client/gui/components/ChatComponent	scrollChat	(D)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	scrollChat	-
+net/minecraft/client/GuiMessage	getMessage	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	getMessage	(Ljava/lang/Object;)Ljava/lang/Object;
+net/minecraft/client/gui/components/ChatComponent	$get$trimmedMessages	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	trimmedMessages	-
 
 # registry entries: IForgeRegistryEntry is Object (forge-classes.tsv), so its methods are rows on Object and reach every receiver (Block, Item,
 # RecipeSerializer, a mod's ForgeRegistryEntry subclass) unless the mod's class declares the method itself
