@@ -774,8 +774,14 @@ public abstract class EntityLivingBase extends Entity {
         return legacyconnector.v1_7_10.net.minecraft.scoreboard.Scoreboard.mcc$wrap(team.getScoreboard()).getTeam(team.getName());
     }
 
+    /**
+     * 1.7.10: {@code isOnTeam(other.getTeam())}, so a mod's own {@code getTeam()} override decides; the modern rule (owners, raiders) still
+     * counts for the game's own entities.
+     */
     public boolean isOnSameTeam(EntityLivingBase other) {
-        return mcc$entity != null && other != null && other.mcc$entity != null && mcc$entity.isAlliedTo(other.mcc$entity);
+        if (other == null) return false;
+        if (isOnTeam(other.getTeam())) return true;
+        return mcc$entity != null && other.mcc$entity != null && mcc$entity.isAlliedTo(other.mcc$entity);
     }
 
     public boolean canBreatheUnderwater() {
