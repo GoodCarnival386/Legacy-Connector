@@ -63,6 +63,13 @@ net/neoforged/neoforge/network/filters/VanillaPacketSplitter.appendPackets(Lnet/
 @event.getPhase()Lnet/neoforged/bus/api/EventPriority;	eventGetPhase
 # Forge's Event.getListenerList(): the detached listener table (EventListenerHelper); NeoForge's bus keeps none a mod can reach
 @event.getListenerList()Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/ListenerList;	eventGetListenerList
+# Forge 36's WorldEvent.PotentialSpawns.getList(): the event's spawn list, changed in place; NeoForge's getSpawnerDataList() is read-only
+net/neoforged/neoforge/event/level/LevelEvent$PotentialSpawns.getList()Ljava/util/List;	potentialSpawnsList
+# Forge 36's EnderTeleportEvent (hosted as EntityTeleportEvent) had the ender pearl's damage; NeoForge keeps it on EntityTeleportEvent.EnderPearl
+net/neoforged/neoforge/event/entity/EntityTeleportEvent.getAttackDamage()F	teleportGetAttackDamage
+net/neoforged/neoforge/event/entity/EntityTeleportEvent.setAttackDamage(F)V	teleportSetAttackDamage
+# Forge 36-40's LivingSpawnEvent.getWorld() returned a LevelAccessor; MobSpawnEvent.getLevel() returns the narrower ServerLevelAccessor
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent.getLevel()Lnet/minecraft/world/level/LevelAccessor;	mobSpawnLevel
 # milestone 2: NBT/packet/capability signatures that moved to registry-aware or component-based forms
 net/neoforged/neoforge/items/ItemStackHandler.serializeNBT()Lnet/minecraft/nbt/CompoundTag;	itemHandlerSerialize
 net/neoforged/neoforge/items/ItemStackHandler.deserializeNBT(Lnet/minecraft/nbt/CompoundTag;)V	itemHandlerDeserialize
