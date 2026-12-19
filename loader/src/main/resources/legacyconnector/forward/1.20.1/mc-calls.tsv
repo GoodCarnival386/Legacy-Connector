@@ -2104,3 +2104,12 @@ net/minecraft/client/renderer/DimensionSpecialEffects	renderSky	(Lnet/minecraft/
 net/minecraft/client/renderer/DimensionSpecialEffects	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderSky	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;Lorg/joml/Matrix4f;ZLjava/lang/Runnable;)Z	MissingMembersClient1201	effectsRenderSky	-
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
+# Forge 1.20.1 Particle.shouldCull() of Minecraft's particle classes (super calls in mods' overrides, which mc-bridges turns into the render box): Forge's default
+net/minecraft/client/particle/Particle	shouldCull	()Z	MixinTargetCompat	particleShouldCull	(Lnet/minecraft/client/particle/Particle;)Z
+# mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
+net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	mobLootTable	(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/world/entity/Mob	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	mobSetLootTable	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/resources/ResourceLocation;)V
+net/minecraft/world/level/block/AbstractCauldronBlock	$get$interactions	()Ljava/util/Map;	Members1201Compat	cauldronInteractions	(Lnet/minecraft/world/level/block/AbstractCauldronBlock;)Ljava/util/Map;
+# 1.20.1 ServerPlaceRecipe.handleRecipeClicked/recipeClicked with a recipe: 1.21.1 takes its holder (AbstractGaps1201.recipeHolder)
+net/minecraft/recipebook/ServerPlaceRecipe	handleRecipeClicked	(Lnet/minecraft/world/item/crafting/Recipe;Z)V	=args	AbstractGaps1201.recipeHolder@0,1	(Lnet/minecraft/world/item/crafting/RecipeHolder;Z)V
+net/minecraft/recipebook/ServerPlaceRecipe	recipeClicked	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/Recipe;Z)V	=args	0,AbstractGaps1201.recipeHolder@1,2	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/RecipeHolder;Z)V
