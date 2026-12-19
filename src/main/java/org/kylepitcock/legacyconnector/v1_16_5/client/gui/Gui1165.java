@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.kylepitcock.legacyconnector.v1_16_5.client.TooltipStyle1165;
 import org.joml.Matrix4f;
 
 /**
@@ -99,24 +100,34 @@ public final class Gui1165 {
 
     /**
      * {@code drawHoveringText(pose, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, background, borderStart, borderEnd, font)}: the
-     * vanilla tooltip; the colours are left to NeoForge's tooltip colour event (vanilla's colours unless a mod changes them).
+     * vanilla tooltip, with the call's maximum width and colours as the starting values of NeoForge's tooltip events ({@link TooltipStyle1165}), which
+     * listeners may still change as Forge 36's could.
      */
     @SuppressWarnings("rawtypes")
     public static void drawHoveringText(PoseStack pose, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth,
             int backgroundColor, int borderColorStart, int borderColorEnd, Font font) {
-        drawHoveringText(ItemStack.EMPTY, pose, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, font);
+        drawHoveringText(ItemStack.EMPTY, pose, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, backgroundColor, borderColorStart,
+                borderColorEnd, font);
     }
 
     /** {@code drawHoveringText(stack, pose, lines, ...)}: as above, for the stack (tooltip events see it). */
     @SuppressWarnings("rawtypes")
     public static void drawHoveringText(ItemStack stack, PoseStack pose, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth,
             int backgroundColor, int borderColorStart, int borderColorEnd, Font font) {
-        drawHoveringText(stack, pose, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, font);
+        TooltipStyle1165.drawing(new TooltipStyle1165.Drawing(maxTextWidth, true, backgroundColor, borderColorStart, borderColorEnd),
+                () -> draw(stack, pose, lines, mouseX, mouseY, font));
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    /** {@code drawHoveringText(stack, pose, lines, ..., maxTextWidth, font)}: the call's maximum width; the colours are the event's (Forge 36's defaults were vanilla's). */
+    @SuppressWarnings("rawtypes")
     public static void drawHoveringText(ItemStack stack, PoseStack pose, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth,
             Font font) {
+        TooltipStyle1165.drawing(new TooltipStyle1165.Drawing(maxTextWidth, false, 0, 0, 0), () -> draw(stack, pose, lines, mouseX, mouseY, font));
+    }
+
+    /** The vanilla tooltip at the pose the caller drew with (it wraps and keeps itself on screen). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void draw(ItemStack stack, PoseStack pose, List lines, int mouseX, int mouseY, Font font) {
         if (lines == null || lines.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());

@@ -23,6 +23,8 @@ public final class Client1165 {
         org.kylepitcock.legacyconnector.v1_16_5.client.RemovedFields1165.installAtlasSprites();
         modBus.addListener(Client1165::registerExtensions);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165::register);
+        // the fixed-function programs 1.16 render types draw with (RenderTypes1165); installed once for every version
+        org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms.install(modBus);
         // layers mods added to the player renderers before the game built any (getSkinMap() in a setup event)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PendingSkinRenderersClient::addLayers);
         // the mods' own skull types: a model and a skin each (Forge 36 had no registration for either)

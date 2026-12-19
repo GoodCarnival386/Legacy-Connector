@@ -7,6 +7,9 @@ net/minecraft/client/renderer/RenderStateShard$AlphaStateShard	org/kylepitcock/l
 net/minecraft/client/renderer/RenderStateShard$ShadeModelStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/ShadeModelStateShard1165	hand
 net/minecraft/client/renderer/RenderStateShard$DiffuseLightingStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/DiffuseLightingStateShard1165	hand
 net/minecraft/client/renderer/RenderStateShard$FogStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/FogStateShard1165	hand
+# mc1165-tooling: 1.16's RenderType$Type (Mojang: CompositeRenderType), the type RenderType.create returned: a mod field of that type (CB Multipart's
+# highlight type) failed verification against RenderTypes1165.create, and 1.21.1's CompositeRenderType is package-private. Final in 1.16 too, so no mod extends it.
+net/minecraft/client/renderer/RenderType$CompositeRenderType	net/minecraft/client/renderer/RenderType	hand
 com/mojang/blaze3d/vertex/BufferBuilder$State	com/mojang/blaze3d/vertex/BufferBuilder$SortState	gen
 net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$ItemComparator	net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$ItemRowComparator	gen
 net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$BooleanRuleEntry$1	net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$CategoryRuleEntry$1	gen
@@ -143,3 +146,28 @@ net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconne
 # 1.16 noise sampling and slide settings (gone in 1.19): plain stand-ins a 1.16 mod builds and reads back (NoiseSettings1165)
 net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	hand
 net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand
+# round 10 worldgen: 1.16's badlands surface builder (a port of 1.16's, SurfaceBuilder.BADLANDS)
+net/minecraft/world/level/levelgen/surfacebuilders/BadlandsSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/BadlandsSurfaceBuilder1165	hand
+# round 10 worldgen: 1.16 multi-noise climate point (1.18: Climate.ParameterPoint) and noise parameters (1.18: NormalNoise.NoiseParameters)
+net/minecraft/world/level/biome/Biome$ClimateParameters	org/kylepitcock/legacyconnector/v1_16_5/world/ClimateParameters1165	hand
+net/minecraft/world/level/biome/MultiNoiseBiomeSource$NoiseParameters	net/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters	hand
+# 1.16 world type editors (WorldPreset.PresetEditor; 1.19: PresetEditor of a data preset): a stand-in that links (Forge world types are not offered)
+net/minecraft/client/gui/screens/worldselection/WorldPreset$PresetEditor	org/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165	hand
+# 1.16 EdgeDecorator (gone in 1.17): the super class of a mod's heightmap decorator, a mod decorator of the layer
+net/minecraft/world/level/levelgen/placement/EdgeDecorator	org/kylepitcock/legacyconnector/v1_16_5/world/EdgeDecorator1165	hand
+# 1.16 DecoratedDecorator (gone in 1.17; ConfiguredDecorator.decorated nests decorators): what mods read through it are FeatureDecorator's constants (NOPE)
+net/minecraft/world/level/levelgen/placement/DecoratedDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171	hand
+# 1.16 underwater carvers and the empty carver configuration (gone in 1.17/1.18): 1.16's carving on WorldCarver1165
+net/minecraft/world/level/levelgen/carver/UnderwaterCanyonWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	hand
+net/minecraft/world/level/levelgen/carver/UnderwaterCaveWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	hand
+net/minecraft/world/level/levelgen/carver/NoneCarverConfiguration	org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	hand
+# 1.16 chunk statuses mods build (ChunkStatuses1165): GenerationTask/LoadingTask/SimpleGenerationTask are the interfaces their lambdas implement
+net/minecraft/world/level/chunk/ChunkStatus$GenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$GenerationTask	hand
+net/minecraft/world/level/chunk/ChunkStatus$LoadingTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$LoadingTask	hand
+net/minecraft/world/level/chunk/ChunkStatus$SimpleGenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$SimpleGenerationTask	hand
+# 1.16 overworld layers getDefaultLayer builds (Layers.getDefaultLayer)
+net/minecraft/world/level/newbiome/layer/BiomeInitLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeInitLayer	hand
+net/minecraft/world/level/newbiome/layer/BiomeEdgeLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeEdgeLayer	hand
+net/minecraft/world/level/newbiome/layer/RegionHillsLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	hand
+net/minecraft/world/level/newbiome/layer/ShoreLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	hand
+net/minecraft/world/level/newbiome/layer/OceanMixerLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	hand

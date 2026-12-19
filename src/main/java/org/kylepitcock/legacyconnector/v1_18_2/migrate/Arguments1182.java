@@ -18,7 +18,12 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 /**
  * Minecraft 1.18.2's {@code ArgumentTypes.register(name, Class, ArgumentSerializer)}: a mod's command argument type. 1.19 moved them to the
  * {@code command_argument_type} registry with an {@code ArgumentTypeInfo} each; the call is queued and registered during NeoForge's
- * {@code RegisterEvent} through {@link Info}, which answers with the mod's own serializer. A call after that event is reported and left out.
+ * {@code RegisterEvent} through {@link Info}, which answers with the mod's own serializer.
+ *
+ * <p>1.16-1.18 mods commonly make the call in common setup, after NeoForge froze that registry. The loader lists the calls whose name and class are
+ * constants ({@code META-INF/legacyconnector/argument-types-1182.tsv}, {@code ArgumentTypes1182}): each id gets an {@link Info} at the registry event,
+ * and the mod's later call binds its serializer to it, so the type is in the registry under its own id. A later call the loader did not see goes
+ * through {@link LateInfo}, one entry that carries the argument's id in its data.
  */
 public final class Arguments1182 {
     private record Pending(ResourceLocation name, Class<?> type, ArgumentSerializer1182<?> serializer) {}
@@ -27,6 +32,8 @@ public final class Arguments1182 {
     private static final Map<ResourceLocation, ArgumentSerializer1182<?>> LATE_BY_ID = new ConcurrentHashMap<>();
     private static final Map<Class<?>, ResourceLocation> LATE_ID_BY_CLASS = new ConcurrentHashMap<>();
     private static final LateInfo LATE_INFO = new LateInfo();
+    /** The entries registered for the ids the loader found, waiting for the mod's call to give their serializer. */
+    private static final Map<ResourceLocation, Info> EXPECTED = new ConcurrentHashMap<>();
     private static boolean registered;
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Arguments1182");
@@ -97,8 +104,12 @@ public final class Arguments1182 {
         // a side-by-side copy's argument types (registered later under the layer): the native build registers its own
         if (org.kylepitcock.legacyconnector.v1_20_1.SideBySideRegistry1201.leaveOut(id)) return;
         if (registered) {
-            // 1.16.5-1.18.2 mods commonly call ArgumentTypes.register() during FMLCommonSetupEvent (after RegisterEvent froze registries).
-            // Route them through the pre-registered dispatcher ArgumentTypeInfo so ClientboundCommandsPacket serializes them cleanly.
+            // after the registry froze (common setup): the entry registered for this id, else the late dispatcher
+            Info expected = EXPECTED.get(id);
+            if (expected != null && expected.bind(serializer)) {
+                ArgumentTypeInfos.registerByClass((Class) type, expected);
+                return;
+            }
             LATE_BY_ID.put(id, serializer);
             LATE_ID_BY_CLASS.put(type, id);
             ArgumentTypeInfos.registerByClass((Class) type, LATE_INFO);
@@ -114,36 +125,82 @@ public final class Arguments1182 {
         e.register(Registries.COMMAND_ARGUMENT_TYPE,
                 ResourceLocation.fromNamespaceAndPath("legacyconnector", "late_argument_1182"),
                 () -> LATE_INFO);
-        for (Pending p : PENDING) {
+        List<Pending> registeredNow = List.copyOf(PENDING);
+        for (Pending p : registeredNow) {
             Info info = new Info(p.serializer());
             e.register(Registries.COMMAND_ARGUMENT_TYPE, p.name(), () -> info);
             ArgumentTypeInfos.registerByClass((Class) p.type(), info);
         }
         PENDING.clear();
+        java.util.Set<ResourceLocation> done = new java.util.HashSet<>();
+        for (Pending p : registeredNow) done.add(p.name());
+        for (ResourceLocation id : expectedIds()) {
+            if (done.contains(id) || EXPECTED.containsKey(id) || org.kylepitcock.legacyconnector.v1_20_1.SideBySideRegistry1201.leaveOut(id)) continue;
+            Info info = new Info(null);
+            EXPECTED.put(id, info);
+            e.register(Registries.COMMAND_ARGUMENT_TYPE, id, () -> info);
+        }
     }
 
-    /** An {@code ArgumentTypeInfo} that keeps the argument itself as its template and lets the 1.18.2 serializer write and read it. */
+    /** The argument type ids the loader found in the legacy jars ({@code argument-types-1182.tsv}: {@code id TAB class}). */
+    private static java.util.Set<ResourceLocation> expectedIds() {
+        java.util.Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
+        net.neoforged.fml.ModList mods = net.neoforged.fml.ModList.get();
+        if (mods == null) return out;
+        for (net.neoforged.neoforgespi.language.IModFileInfo file : mods.getModFiles()) {
+            java.nio.file.Path p = file.getFile().findResource("META-INF", "legacyconnector", "argument-types-1182.tsv");
+            if (!java.nio.file.Files.isRegularFile(p)) continue;
+            try {
+                for (String line : java.nio.file.Files.readAllLines(p)) {
+                    int tab = line.indexOf('\t');
+                    ResourceLocation id = ResourceLocation.tryParse(tab < 0 ? line.trim() : line.substring(0, tab));
+                    if (id != null) out.add(id);
+                }
+            } catch (java.io.IOException | RuntimeException ex) {
+                LOG.warn("Could not read the command argument types of {}: {}", file.getFile().getFileName(), ex.toString());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * An {@code ArgumentTypeInfo} that keeps the argument itself as its template and lets the 1.18.2 serializer write and read it. An entry registered
+     * for an id the loader found has no serializer until the mod's call binds it ({@link #bind}); no argument class maps to it before that.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static final class Info implements ArgumentTypeInfo<ArgumentType<?>, Info.Template> {
-        private final ArgumentSerializer1182 serializer;
+        private volatile ArgumentSerializer1182 serializer;
 
         Info(ArgumentSerializer1182<?> serializer) {
             this.serializer = serializer;
         }
 
+        /** Gives a waiting entry its serializer; false when it already has one (a second call for the id goes the late way). */
+        synchronized boolean bind(ArgumentSerializer1182<?> s) {
+            if (serializer != null || s == null) return false;
+            serializer = s;
+            return true;
+        }
+
+        private ArgumentSerializer1182 serializer() {
+            ArgumentSerializer1182 s = serializer;
+            if (s == null) throw new IllegalStateException("Legacy Connector: command argument type " + net.minecraft.core.registries.BuiltInRegistries.COMMAND_ARGUMENT_TYPE.getKey(this) + " was never registered by its mod");
+            return s;
+        }
+
         @Override
         public void serializeToNetwork(Template template, FriendlyByteBuf buf) {
-            serializer.serializeToNetwork(template.argument, buf);
+            serializer().serializeToNetwork(template.argument, buf);
         }
 
         @Override
         public Template deserializeFromNetwork(FriendlyByteBuf buf) {
-            return new Template((ArgumentType<?>) serializer.deserializeFromNetwork(buf));
+            return new Template((ArgumentType<?>) serializer().deserializeFromNetwork(buf));
         }
 
         @Override
         public void serializeToJson(Template template, JsonObject json) {
-            serializer.serializeToJson(template.argument, json);
+            serializer().serializeToJson(template.argument, json);
         }
 
         @Override

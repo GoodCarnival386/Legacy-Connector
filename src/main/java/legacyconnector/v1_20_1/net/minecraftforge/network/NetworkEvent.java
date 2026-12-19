@@ -72,22 +72,106 @@ public class NetworkEvent extends Event {
         }
     }
 
+    /**
+     * Forge's call for login payloads, posted on every event channel's bus while a client connects. 1.21.1 has no login payloads; the configuration phase
+     * took their role, so {@code EventNetworkChannel.registerLoginTasks} posts this event from a configuration task and sends what the listeners add there,
+     * each on the channel it names (Forge sent them through its login wrapper the same way).
+     */
     public static class GatherLoginPayloadsEvent extends NetworkEvent {
+        /** One payload a listener added: Forge's {@code NetworkRegistry.LoginPayload}. */
+        public record Gathered(net.minecraft.network.FriendlyByteBuf data, net.minecraft.resources.ResourceLocation channel, String context, boolean needsResponse) {}
+
+        private final java.util.List<Gathered> collected;
+        private final boolean isLocal;
+
         public GatherLoginPayloadsEvent(Context context) {
-            super(context);
+            this(new java.util.ArrayList<>(), false);
+        }
+
+        public GatherLoginPayloadsEvent(java.util.List<Gathered> collected, boolean isLocal) {
+            super(null);
+            this.collected = collected;
+            this.isLocal = isLocal;
+        }
+
+        /** {@code add(payload, channel, context)}: a login payload to send to the connecting client on {@code channel}. */
+        public void add(net.minecraft.network.FriendlyByteBuf payload, net.minecraft.resources.ResourceLocation channel, String context) {
+            add(payload, channel, context, true);
         }
 
         /**
-         * Forge 36's {@code add(payload, channel, context)}: a login payload to send to the connecting client. 1.21.1 has no login payloads (the
-         * configuration phase took their role) and the event is never posted, so nothing is sent.
+         * Forge 1.20.1's form. {@code needsResponse} told Forge's login to wait for the client's answer; the configuration task here finishes once the
+         * payloads are sent, and an answer the client sends arrives as a {@link LoginPayloadEvent} on the server whenever it comes.
          */
-        public void add(net.minecraft.network.FriendlyByteBuf payload, net.minecraft.resources.ResourceLocation channel, String context) {
+        public void add(net.minecraft.network.FriendlyByteBuf payload, net.minecraft.resources.ResourceLocation channel, String context, boolean needsResponse) {
+            collected.add(new Gathered(payload, channel, context, needsResponse));
+        }
+
+        /** Whether the client is the integrated one of this game (a memory connection). */
+        public boolean isLocal() {
+            return isLocal;
+        }
+
+        public java.util.List<Gathered> mcc$collected() {
+            return collected;
         }
     }
 
+    /**
+     * A login payload received on a channel: on the client what a {@link GatherLoginPayloadsEvent} listener of the server sent, on the server the client's
+     * answer to it. Posted on the event channel's bus for every payload that arrives in the configuration phase.
+     */
     public static class LoginPayloadEvent extends NetworkEvent {
+        private final int loginIndex;
+
         public LoginPayloadEvent(Context context) {
-            super(context);
+            this(null, context, -1);
+        }
+
+        public LoginPayloadEvent(net.minecraft.network.FriendlyByteBuf payload, Context context, int loginIndex) {
+            super(payload, context);
+            this.loginIndex = loginIndex;
+        }
+
+        /** The payload's position among the login payloads of this connection (Forge's login transaction index), counted on the receiving side. */
+        @Override
+        public int getLoginIndex() {
+            return loginIndex;
+        }
+    }
+
+    /**
+     * Forge's way to answer a login payload: {@code context.getPacketDispatcher().sendPacket(channel, buffer)} sends raw bytes back on a channel. Here the
+     * bytes go out on the named channel of this layer as a reply on the same connection.
+     */
+    public static class PacketDispatcher {
+        /** Forge's own login handshake channel. */
+        private static final net.minecraft.resources.ResourceLocation FML_HANDSHAKE = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("fml", "handshake");
+        private static final java.util.Set<net.minecraft.resources.ResourceLocation> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+        private final java.util.function.BiConsumer<net.minecraft.resources.ResourceLocation, net.minecraft.network.FriendlyByteBuf> sink;
+
+        public PacketDispatcher(java.util.function.BiConsumer<net.minecraft.resources.ResourceLocation, net.minecraft.network.FriendlyByteBuf> sink) {
+            this.sink = sink;
+        }
+
+        public void sendPacket(net.minecraft.resources.ResourceLocation channel, net.minecraft.network.FriendlyByteBuf buffer) {
+            sink.accept(channel, buffer);
+        }
+
+        /** The dispatcher of a received payload: replies through NeoForge's context. */
+        static PacketDispatcher replyingTo(IPayloadContext context) {
+            return new PacketDispatcher((channel, buffer) -> {
+                // a mod's message on Forge's handshake channel is the acknowledgement that let Forge's login go on (C2SAcknowledge); the configuration task
+                // that sent the payload has finished without waiting for it, so there is nothing to acknowledge
+                if (FML_HANDSHAKE.equals(channel)) return;
+                net.minecraft.network.protocol.common.custom.CustomPacketPayload payload = RawChannels.fromWire(channel, buffer);
+                if (payload == null) {
+                    if (WARNED.add(channel)) org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("A reply on channel {} was dropped: no channel of that name exists", channel);
+                    return;
+                }
+                context.reply(payload);
+            });
         }
     }
 
@@ -143,6 +227,10 @@ public class NetworkEvent extends Event {
 
         public net.minecraft.network.Connection getNetworkManager() {
             return delegate.connection();
+        }
+
+        public PacketDispatcher getPacketDispatcher() {
+            return PacketDispatcher.replyingTo(delegate);
         }
 
         /** The NeoForge context (not part of Forge's API). */

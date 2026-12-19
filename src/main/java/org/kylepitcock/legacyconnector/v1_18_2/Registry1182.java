@@ -108,8 +108,12 @@ public final class Registry1182 {
      * A registry a legacy mod made with {@code RegistryBuilder.setType(type)} (Forge 36-40): its {@code RegistryEvent.Register<type>} is posted during
      * NeoForge's {@code RegisterEvent} of it like a built-in one's, so the mod's own handler fills it. A key already typed keeps its type.
      */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void modRegistry(ResourceKey<?> key, Class<?> type) {
         if (key != null && type != null && TYPES.putIfAbsent(key, type) == null) MOD_REGISTRIES.add(key);
+        // holders asked for by this class before the registry existed take its key (another mod's register asked for while it constructs,
+        // e.g. parts created for a registry made in the NewRegistry event, hold a provisional key until now)
+        if (key != null && type != null) org.kylepitcock.legacyconnector.v1_18_2.migrate.Registries1182.named(type, (ResourceKey) key);
     }
 
     /** The registries legacy mods made ({@link #modRegistry}): their entry count is logged after their event. */

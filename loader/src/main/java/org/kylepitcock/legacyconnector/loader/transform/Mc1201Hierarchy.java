@@ -324,6 +324,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer", "com/mojang/blaze3d/vertex/VertexConsumer"),
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer$Buffered", MIG + "LegacyQuadBakingVertexConsumer"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
+            Map.entry(MIG + "LegacyUserMigratedException", "com/mojang/authlib/exceptions/InvalidCredentialsException"),
             // the supplier mob bucket (a 1.20.1 MobBucketItem subclass, 1.16's FishBucketItem1165): calls on a mod's bucket reach the rules of BucketItem/Item
             Map.entry(MIG + "LegacyMobBucketItem", "net/minecraft/world/item/MobBucketItem"),
             // item and block stand-ins: calls on a mod subclass (this.isEdible()) must reach the rules of Item/Block
@@ -363,6 +364,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyDiggingEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyFireAspectEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyFishingSpeedEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyFrostWalkerEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyKnockbackEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyLootBonusEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyMendingEnchantment", MIG + "LegacyEnchantment"),
@@ -373,6 +375,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacySoulSpeedEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacySweepingEdgeEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacySwiftSneakEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyThornsEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentChannelingEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentImpalerEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentLoyaltyEnchantment", MIG + "LegacyEnchantment"),

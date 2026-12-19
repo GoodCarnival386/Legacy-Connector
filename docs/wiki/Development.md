@@ -473,7 +473,8 @@ The window stays hidden (`legacyconnector.testWindow`) and the client is silent:
 null backend (`ALSOFT_DRIVERS=null`) and set `soundCategory_master:0.0`, `narrator:0` and `pauseOnLostFocus:false` in the test game directory's
 `options.txt` (`-PtestSound=true` keeps the sound). To keep jars and game directories off the system drive: `SEARCH_EXTRA` (jar folders searched first)
 and `VERIFY_CLIENT_DIR` (where the game directories go; no spaces in the path); `VERIFY_WORLD_TIMEOUT` (seconds, default 480, the build
-included) gives a slow first start more time. The 1.16.5 smoke test `botania1165` (Botania, Patchouli and Curios from
+included) gives a slow first start more time; `VERIFY_EXTRA` adds Gradle properties to the client (`-PembeddedLibs` for a scenario with
+a native Scala language provider: without it the layer's own Scala library on the development class path clashes with its module). The 1.16.5 smoke test `botania1165` (Botania, Patchouli and Curios from
 ATM 6) places Botania blocks, checks their block entities, opens the lexicon (Patchouli's book) and the inventory:
 
 ```
@@ -913,6 +914,13 @@ another mod's API (`legacyconnector/v*/codechicken`, `cofh`, `baubles`, `thaumcr
 in `tools/dev/mod-specific-baseline.txt` per file and can only go down: `python3 tools/dev/check_mod_specific.py --update` lowers the numbers after you
 remove some. A new mod-specific fix goes under a `compat/` package, labelled and keyed by mod id, so it stays easy to remove. If outside contributors
 start sending per-mod fixes, the next step is a plugin interface plus a separate optional jar for them (how Sinytra Connector does it with ConnectorExtras).
+
+**Forward tables.** `tools/dev/check_forward_tables.py` (part of `./gradlew check`) lints `loader/src/main/resources/legacyconnector/forward/`: two rows of
+one stage with the same key (the loader keeps the last row of a key, so the earlier one silently loses; a generated `mc-classes` row below a hand row
+of the same class is by design), rows repeated word for word in the other tables, and helpers of this repository a row names whose class or method
+does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
+Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
+`python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

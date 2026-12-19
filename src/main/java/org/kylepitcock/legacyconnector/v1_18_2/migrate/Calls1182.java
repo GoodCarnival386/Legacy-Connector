@@ -115,14 +115,4 @@ public final class Calls1182 {
             Object value) {
         return org.kylepitcock.legacyconnector.v1_16_5.migrate.Recipes1165.add(appender, new Object[] {value});
     }
-
-    /** Forge 39/40's {@code PotionBrewing.Mix.from} (a registry delegate; Forge 41 holds a holder reference). */
-    public static RegistryDelegate1182<?> mixFrom(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyBrewing.Mix<?> mix) {
-        return RegistryNames1182.delegate(mix.from.value());
-    }
-
-    /** Forge 39/40's {@code PotionBrewing.Mix.to}. */
-    public static RegistryDelegate1182<?> mixTo(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyBrewing.Mix<?> mix) {
-        return RegistryNames1182.delegate(mix.to.value());
-    }
 }

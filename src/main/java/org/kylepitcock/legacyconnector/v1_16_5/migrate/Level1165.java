@@ -48,23 +48,81 @@ public final class Level1165 {
     }
 
     /**
-     * {@code level.blockEntityList} (1.16: every block entity of the loaded chunks; 1.17 keeps them only in their chunks). A snapshot: adding to it
-     * adds nothing to the level (1.16 mods only read it).
+     * {@code level.blockEntityList} (1.16: every block entity of the loaded chunks; 1.17 keeps them only in their chunks). A snapshot of them; a block
+     * entity a mod adds to it is added to the level ({@link BlockEntityList}), removing one from it leaves the level as it is.
      */
     public static List<BlockEntity> blockEntityList(Level level) {
-        List<BlockEntity> out = new ArrayList<>();
-        for (LevelChunk chunk : loadedChunks(level)) out.addAll(chunk.getBlockEntities().values());
+        BlockEntityList out = new BlockEntityList(level);
+        for (LevelChunk chunk : loadedChunks(level)) out.snapshot(chunk.getBlockEntities().values());
         return out;
+    }
+
+    /**
+     * 1.16's level lists of block entities, as 1.21.1 answers them: a copy of the loaded chunks' block entities. In 1.16 a block entity in these lists
+     * was in the level and ticked ({@code addBlockEntity} put it there); an add here gives it to
+     * {@link Level#setBlockEntity}, which puts it into its chunk and ticks it when its block has a ticker. Positions in chunks that are not loaded are not
+     * loaded for it. Removing from the copy does not remove from the level.
+     */
+    static final class BlockEntityList extends ArrayList<BlockEntity> {
+        private final transient java.util.function.Consumer<BlockEntity> placer;
+
+        BlockEntityList(Level level) {
+            this(be -> place(level, be));
+        }
+
+        BlockEntityList(java.util.function.Consumer<BlockEntity> placer) {
+            this.placer = placer;
+        }
+
+        /** The level's own block entities, copied in without being placed again. */
+        void snapshot(java.util.Collection<BlockEntity> blockEntities) {
+            super.addAll(blockEntities);
+        }
+
+        private static void place(Level level, BlockEntity be) {
+            if (level == null || be.isRemoved()) return;
+            BlockPos pos = be.getBlockPos();
+            if (!level.isLoaded(pos) || level.getBlockEntity(pos) == be) return;
+            level.setBlockEntity(be);
+        }
+
+        private void place(BlockEntity be) {
+            if (be != null) placer.accept(be);
+        }
+
+        @Override
+        public boolean add(BlockEntity be) {
+            place(be);
+            return super.add(be);
+        }
+
+        @Override
+        public void add(int index, BlockEntity be) {
+            place(be);
+            super.add(index, be);
+        }
+
+        @Override
+        public boolean addAll(java.util.Collection<? extends BlockEntity> all) {
+            for (BlockEntity be : all) place(be);
+            return super.addAll(all);
+        }
+
+        @Override
+        public boolean addAll(int index, java.util.Collection<? extends BlockEntity> all) {
+            for (BlockEntity be : all) place(be);
+            return super.addAll(index, all);
+        }
     }
 
     /** {@code level.tickableBlockEntities}: the loaded block entities whose block gives them a ticker (1.16: {@code ITickableTileEntity}). */
     public static List<BlockEntity> tickableBlockEntities(Level level) {
-        List<BlockEntity> out = new ArrayList<>();
+        BlockEntityList out = new BlockEntityList(level);
         for (BlockEntity be : blockEntityList(level)) {
             BlockState state = be.getBlockState();
             if (be instanceof TickableBlockEntity1165
                     || state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb && eb.getTicker(level, state, be.getType()) != null) {
-                out.add(be);
+                out.snapshot(List.of(be));
             }
         }
         return out;

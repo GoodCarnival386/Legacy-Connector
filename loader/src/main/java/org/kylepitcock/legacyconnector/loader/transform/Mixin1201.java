@@ -85,6 +85,8 @@ final class Mixin1201 {
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
         int membersRenamed;
+        /** selectors spelled in non-Mojang names, read through the jar's refmap ({@link #refmapSpelling}) */
+        int refmapSpellings;
         int shadowsRetargeted;
         int unusedShadowsRemoved;
         /** members and classes removed because they mention a class that does not exist at run time ({@link MixinMissingRefs1201}), one report line each */
@@ -93,6 +95,24 @@ final class Mixin1201 {
         Map<String, Map<String, String>> refmaps = Map.of();
         /** the whole refmap values (mixin class to annotation string to SRG member text), for accessors/invokers whose name is implied by the handler's name */
         Map<String, Map<String, String>> refmapNames = Map.of();
+        /** the jar's mixin classes by name, set by the transformer (a mixin extending another mixin of the jar) */
+        Map<String, ClassNode> jarMixins = Map.of();
+
+        /** The targets of a mixin class of the jar, moved by the class table as its own processing moves them; null for another class. */
+        java.util.function.Function<String, List<String>> parentMixinTargets(Mc1201Tables t) {
+            return name -> {
+                ClassNode parent = jarMixins.get(name);
+                AnnotationNode a = parent == null ? null : find(parent.invisibleAnnotations, MIXIN);
+                if (parent != null && a == null) a = find(parent.visibleAnnotations, MIXIN);
+                if (a == null) return null;
+                List<String> out = new ArrayList<>();
+                for (String target : targets(a)) {
+                    String moved = t.classes.get(target);
+                    out.add(moved != null && !moved.startsWith("org/kylepitcock/") ? moved : target);
+                }
+                return out;
+            };
+        }
 
         /**
          * What the proof dropped, for the run-time degraded summary: line 1 the one-line summary (counts and the first targets), then one line per dropped
@@ -128,7 +148,7 @@ final class Mixin1201 {
 
         String summary() {
             return mixinClasses + " mixin class(es), " + stringsMoved + " annotation name(s) moved to 1.21.1, " + requireRemoved + " injector requirement(s) relaxed, " + localsRelaxed + " local capture(s) set to FAILSOFT (a vanilla method whose locals changed skips that injection with a Mixin warning naming the mod's mixin), " + dropped.size()
-                    + " mixin(s) dropped (target missing in 1.21.1); target proof: " + repair.summary() + ", " + membersRenamed + " member name(s) renamed, " + shadowsRetargeted + " inherited @Shadow field(s) retargeted to the declaring superclass, " + unusedShadowsRemoved + " @Shadow member(s) 1.21.1 lacks removed (unused, or with the injectors that used them), " + refDropped.size() + " mixin member(s)/class(es) removed for a reference to a class missing at run time";
+                    + " mixin(s) dropped (target missing in 1.21.1); target proof: " + repair.summary() + ", " + membersRenamed + " member name(s) renamed, " + (refmapSpellings > 0 ? refmapSpellings + " selector(s) in non-Mojang names read through the refmap, " : "") + shadowsRetargeted + " inherited @Shadow field(s) retargeted to the declaring superclass, " + unusedShadowsRemoved + " @Shadow member(s) 1.21.1 lacks removed (unused, or with the injectors that used them), " + refDropped.size() + " mixin member(s)/class(es) removed for a reference to a class missing at run time";
         }
     }
 
@@ -175,9 +195,9 @@ final class Mixin1201 {
             }
         }
         st.unusedShadowsRemoved += detachCapabilityProviderSuper(node);
-        Ctx ctx = new Ctx(srg, t, targets, st, forge);
+        Ctx ctx = new Ctx(srg, t, targets, st, forge, st.refmapNames.get(node.name));
         // the refmap's 1.20.1 descriptors of the selectors, read before the strings are rewritten
-        java.util.Map<AnnotationNode, List<String>> hints = InjectionRepair.refmapHints(node, st.refmaps.get(node.name), d -> mapDescriptor(d, t));
+        java.util.Map<AnnotationNode, List<String>> hints = InjectionRepair.refmapHints(node, st.refmaps.get(node.name), d -> mapDescriptor(d, t, forge));
         // class level: string targets
         fixAnnotation(mixin, ctx);
         targets = targets(mixin);
@@ -319,7 +339,7 @@ final class Mixin1201 {
                 st.repair.notes.add("Mixin " + node.name + ": not moved onto a 1.21.1 custom ingredient: " + why);
             }
         }
-        String lostParent = lostSuperClass(node, targets, h);
+        String lostParent = lostSuperClass(node, targets, h, st.parentMixinTargets(t));
         if (lostParent != null) {
             st.dropped.add(node.name + " (its super class " + node.superName + " is not a super class of " + lostParent + " in 1.21.1)");
             st.droppedClasses.add(node.name);
@@ -330,9 +350,22 @@ final class Mixin1201 {
         if (!targets.isEmpty()) {
             boolean anyPresent = false;
             String missing = null;
+            String unmet = null;
             for (String target : targets) {
-                if (isMissing(target, h)) missing = target;
-                else anyPresent = true;
+                if (!isMissing(target, h)) {
+                    anyPresent = true;
+                } else if (targets.size() == 1 && StandInTargets1201.listed(target)) {
+                    // a class the layer hosts with its own stand-in (Checkbox is LegacyCheckbox): applies there when the stand-in declares what it reaches
+                    unmet = StandInTargets1201.unmet(node, target, h);
+                    if (unmet == null) {
+                        anyPresent = true;
+                        st.repair.notes.add("Mixin " + node.name + ": applies to the layer's stand-in " + target + " (the 1.20.1 class it hosts; every member the mixin reaches is declared there)");
+                    } else {
+                        missing = target;
+                    }
+                } else {
+                    missing = target;
+                }
             }
             if (!anyPresent && missing != null && StandInMixins1201.adapt(node, targets)) {
                 // a library mixin into the stand-in's 1.20.1 class whose methods the stand-in provides: kept, forwarding to them
@@ -340,7 +373,7 @@ final class Mixin1201 {
                 return 1;
             }
             if (!anyPresent && missing != null) {
-                st.dropped.add(node.name + " (target " + missing + ")");
+                st.dropped.add(node.name + " (target " + missing + (unmet != null ? ", a layer stand-in that does not declare the mixin's " + unmet : "") + ")");
                 st.droppedClasses.add(node.name);
                 stripMixinMarker(node);
                 return 0;
@@ -979,7 +1012,6 @@ final class Mixin1201 {
         }
     }
 
-    /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
     /** The field an {@code @Accessor} without a value names, the way Mixin infers it: {@code getRecipes}, {@code isOpen}, {@code setRecipes} to the lower-camel rest. */
     static String accessorTargetName(String method) {
         for (String prefix : new String[] {"get", "is", "set"}) {
@@ -990,13 +1022,17 @@ final class Mixin1201 {
         return null;
     }
 
+    /**
+     * The target of an {@code @Invoker} without a value, as Mixin reads it: {@code callFoo} / {@code invokeFoo} target {@code foo}, and a name without
+     * such a prefix targets the method of that very name ({@code @Invoker static ConfiguredFeature register(String, ConfiguredFeature)}).
+     */
     private static String invokerTargetName(String method) {
         for (String prefix : new String[] {"invoke", "call"}) {
             if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
                 return Character.toLowerCase(method.charAt(prefix.length())) + method.substring(prefix.length() + 1);
             }
         }
-        return null;
+        return method.startsWith("<") ? null : method;
     }
 
     /**
@@ -2345,7 +2381,8 @@ final class Mixin1201 {
                 return inflect(rest);
             }
         }
-        return null;
+        // an invoker named as its target (Mixin's rule for a name without call/invoke): the refmap keys it by that name
+        return invoker && !method.startsWith("<") ? method : null;
     }
 
     /**
@@ -2353,13 +2390,26 @@ final class Mixin1201 {
      * target keeps it, the mixin extends Object, or a chain leaves the classes the hierarchy knows, so nothing is proven).
      */
     static String lostSuperClass(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+        return lostSuperClass(node, targets, h, n -> null);
+    }
+
+    /**
+     * As {@link #lostSuperClass(ClassNode, List, Mc1201Hierarchy)}; {@code parentMixin} answers the (1.21.1) targets of a mixin class of the same jar, null
+     * for another class. A mixin may extend a mixin of one of its target's super classes (KubeJS's BlockMixin extends its BlockBehaviourMixin): the parent
+     * then stands for those targets.
+     */
+    static String lostSuperClass(ClassNode node, List<String> targets, Mc1201Hierarchy h, java.util.function.Function<String, List<String>> parentMixin) {
         if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.superName == null || node.superName.equals("java/lang/Object") || targets.isEmpty()) return null;
         for (String target : targets) {
             if (!h.isMinecraft(target)) return null;
         }
+        List<String> parentTargets = parentMixin.apply(node.superName);
+        List<String> wanted = parentTargets != null ? parentTargets : List.of(node.superName);
         for (String target : targets) {
-            Boolean keeps = superClassChainHas(target, node.superName, h);
-            if (keeps == null || keeps) return null;
+            for (String w : wanted) {
+                Boolean keeps = superClassChainHas(target, w, h);
+                if (keeps == null || keeps) return null;
+            }
         }
         return targets.get(0);
     }
@@ -2449,7 +2499,8 @@ final class Mixin1201 {
     }
 
     static boolean isMissing(String target, Mc1201Hierarchy h) {
-        // a Minecraft class 1.21.1 removed that the class table already points at the layer's own stand-in (FrostWalkerEnchantment -> LegacyFrostWalker): nothing to mix into
+        // a Minecraft class 1.21.1 removed that the class table already points at the layer's own stand-in (PotionUtils -> LegacyPotionUtils): nothing to mix into; class stand-ins that
+        // keep the members a mixin reaches are let through by the caller (StandInTargets1201)
         if (target.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/")) return !MIXIN_TARGET_STAND_INS.contains(target) && !enchantmentStandIn(target);
         if (target.startsWith("net/minecraftforge/")) return true; // mapClass would have moved it to NeoForge or a facade
         if (target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/")
@@ -2561,7 +2612,8 @@ final class Mixin1201 {
         return out;
     }
 
-    private record Ctx(Map<String, String> srg, Mc1201Tables t, List<String> targets, Stats st, java.util.function.UnaryOperator<String> forge) {}
+    /** {@code refmap}: the jar's refmap of this mixin class (annotation string to SRG member text), or null. */
+    private record Ctx(Map<String, String> srg, Mc1201Tables t, List<String> targets, Stats st, java.util.function.UnaryOperator<String> forge, Map<String, String> refmap) {}
 
     private static void fixAll(List<AnnotationNode> list, Ctx ctx) {
         if (list == null) return;
@@ -2583,11 +2635,11 @@ final class Mixin1201 {
             if (a.desc.equals(MIXIN) && key.equals("targets") && v instanceof List<?> l) {
                 a.values.set(i + 1, mapEach(l, s -> mapClassName(s, ctx)));
             } else if ((key.equals("method") || key.equals("value") && accessor) && v instanceof List<?> l) {
-                a.values.set(i + 1, mapEach(l, s -> mapMember(s, ctx)));
+                a.values.set(i + 1, mapEach(l, s -> mapMember(accessor ? s : refmapSpelling(s, ctx), ctx)));
             } else if (key.equals("value") && accessor && v instanceof String s) {
                 a.values.set(i + 1, mapMember(s, ctx));
             } else if (key.equals("target") && isAt && v instanceof String s) {
-                a.values.set(i + 1, mapAtTarget(s, ctx));
+                a.values.set(i + 1, mapAtTarget(refmapSpelling(s, ctx), ctx));
             } else if (v instanceof AnnotationNode nested) {
                 fixAnnotation(nested, ctx);
             } else if (v instanceof List<?> l) {
@@ -2621,6 +2673,26 @@ final class Mixin1201 {
                 }
             }
         }
+    }
+
+    /**
+     * A selector spelled in other names than Mojang's: Forge jars built from an Architectury common module keep that module's Yarn names in the annotations
+     * ({@code renderLeftText(Lnet/minecraft/client/util/math/MatrixStack;)V}) and resolve them through the refmap, which the layer removes. When the refmap
+     * value of the exact annotation string names an SRG member whose Mojang name is not the annotation's, the value (owner, SRG name, descriptor in Mojang
+     * class names) replaces it, and the usual SRG and table rules take it from there. A Mojang-named annotation (the refmap value is its own SRG id) stays.
+     * Injector selectors and {@code @At} targets only: accessor and invoker names go through {@link #nameImpliedAccessor}, which asks the target first.
+     */
+    static String refmapSpelling(String spec, Ctx ctx) {
+        if (ctx.refmap == null || spec.isEmpty()) return spec;
+        String v = ctx.refmap.get(spec);
+        if (v == null) return spec;
+        Matcher own = MEMBER.matcher(spec.replaceAll("\\s", ""));
+        Matcher mapped = MEMBER.matcher(v);
+        if (!own.matches() || !mapped.matches()) return spec;
+        String mojang = ctx.srg.get(mapped.group(2));
+        if (mojang == null || mojang.equals(own.group(2))) return spec;
+        ctx.st.refmapSpellings++;
+        return v;
     }
 
     private static List<Object> mapEach(List<?> in, java.util.function.UnaryOperator<String> f) {
@@ -2714,7 +2786,7 @@ final class Mixin1201 {
             if (c != null && !c.startsWith("org/kylepitcock/")) newOwner = c;
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
-        String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t);
+        String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);
         if (newOwner != null && newOwner.equals(owner) && name.equals(origName) && newDesc.equals(desc)) return spec;
         ctx.st.stringsMoved++;
         return (newOwner == null ? "" : "L" + newOwner + ";") + name + newDesc;
@@ -2726,8 +2798,12 @@ final class Mixin1201 {
         return rest.startsWith("(") && close > 0 ? rest : "*";
     }
 
-    /** Class names inside a descriptor that changed in Minecraft (not the compatibility classes that stand in for them in mod code). */
-    private static String mapDescriptor(String desc, Mc1201Tables t) {
+    /**
+     * Class names inside a descriptor that changed in Minecraft (not the compatibility classes that stand in for them in mod code), and Forge classes that
+     * NeoForge carries under its own package (a selector of {@code tesselateBlock(..., Lnet/minecraftforge/client/model/data/ModelData;...)} names the
+     * NeoForge class in 1.21.1's overload; a Forge class the layer stands in for keeps its name, no 1.21.1 method takes the stand-in).
+     */
+    private static String mapDescriptor(String desc, Mc1201Tables t, java.util.function.UnaryOperator<String> forge) {
         StringBuilder out = new StringBuilder();
         int i = 0;
         while (i < desc.length()) {
@@ -2740,6 +2816,10 @@ final class Mixin1201 {
                 }
                 String cls = desc.substring(i + 1, semi);
                 String r = t.classes.get(cls);
+                if (r == null && forge != null && cls.startsWith("net/minecraftforge/")) {
+                    String n = forge.apply(cls);
+                    if (n != null && n.startsWith("net/neoforged/")) r = n;
+                }
                 out.append('L').append(r != null && !r.startsWith("org/kylepitcock/") ? r : cls).append(';');
                 i = semi + 1;
             } else {

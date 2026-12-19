@@ -254,4 +254,75 @@ public final class LinkGaps1192 {
     public static ByteBuffer resizeBuffer(ByteBuffer buffer, int size) {
         return MemoryUtil.memRealloc(buffer, size);
     }
+
+    // ---- group 2 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Forge 43 {@code ForgeHooks.canEntitySpawn(mob, level, x, y, z, spawner, type)}: the position check's result as a number, as Forge 43 answered it
+     * (-1 denied, 0 the vanilla rules decide, 1 allowed).
+     */
+    public static int canEntitySpawnNumber(Mob mob, LevelAccessor level, double x, double y, double z, BaseSpawner spawner, MobSpawnType type) {
+        Event$Result result = canEntitySpawn(mob, level, x, y, z, spawner, type);
+        return result == Event$Result.DEFAULT ? 0 : result == Event$Result.DENY ? -1 : 1;
+    }
+
+    /** {@code FarmBlock.turnToDirt(state, level, pos)}: 1.21.1 names the entity that trampled it first; 1.19.2 callers have none. */
+    public static void turnToDirt(BlockState state, Level level, BlockPos pos) {
+        net.minecraft.world.level.block.FarmBlock.turnToDirt(null, state, level, pos);
+    }
+
+    /** {@code CommonComponents.joinForNarration(a, b)}: 1.21.1 takes any number of parts. */
+    public static net.minecraft.network.chat.MutableComponent joinForNarration(net.minecraft.network.chat.Component a, net.minecraft.network.chat.Component b) {
+        return net.minecraft.network.chat.CommonComponents.joinForNarration(a, b);
+    }
+
+    /** {@code Entity.getAllSlots()}: 1.21.1 keeps it on living entities; any other entity held nothing (1.19.2's default answered an empty list). */
+    public static Iterable<ItemStack> getAllSlots(Entity entity) {
+        return entity instanceof LivingEntity living ? living.getAllSlots() : List.of();
+    }
+
+    /** {@code CombatTracker.getLastEntry()}: the latest damage recorded, or null. */
+    public static net.minecraft.world.damagesource.CombatEntry getLastEntry(net.minecraft.world.damagesource.CombatTracker tracker) {
+        List<net.minecraft.world.damagesource.CombatEntry> entries = tracker.entries;
+        return entries.isEmpty() ? null : entries.get(entries.size() - 1);
+    }
+
+    /** {@code CombatTracker.isInCombat()}. */
+    public static boolean isInCombat(net.minecraft.world.damagesource.CombatTracker tracker) {
+        return tracker.inCombat;
+    }
+
+    /**
+     * {@code CombatTracker.getKiller()}, as 1.19.2 computed it: the living attacker that dealt the most in one hit, or the player that did when the player's
+     * hit was at least a third of that.
+     */
+    public static LivingEntity getKiller(net.minecraft.world.damagesource.CombatTracker tracker) {
+        LivingEntity living = null;
+        Player player = null;
+        float most = 0;
+        float mostByPlayer = 0;
+        for (net.minecraft.world.damagesource.CombatEntry entry : tracker.entries) {
+            Entity attacker = entry.source().getEntity();
+            if (attacker instanceof Player p && (player == null || entry.damage() > mostByPlayer)) {
+                mostByPlayer = entry.damage();
+                player = p;
+            }
+            if (attacker instanceof LivingEntity l && (living == null || entry.damage() > most)) {
+                most = entry.damage();
+                living = l;
+            }
+        }
+        return player != null && mostByPlayer >= most / 3.0F ? player : living;
+    }
+
+    /** {@code CombatEntry.getAttackerName()}: the attacking entity's display name, or null. */
+    public static net.minecraft.network.chat.Component getAttackerName(net.minecraft.world.damagesource.CombatEntry entry) {
+        Entity attacker = entry.source().getEntity();
+        return attacker == null ? null : attacker.getDisplayName();
+    }
+
+    /** {@code CombatEntry.getLocation()}: the fall location's id ("ladder", "water"...), or null. */
+    public static String getLocation(net.minecraft.world.damagesource.CombatEntry entry) {
+        return entry.fallLocation() == null ? null : entry.fallLocation().id();
+    }
 }
