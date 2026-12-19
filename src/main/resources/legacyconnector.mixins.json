@@ -430,6 +430,7 @@
     "AbstractWidgetLegacyTooltipMixin",
     "SpriteLoaderForgeLoader1201Mixin",
     "SpriteContentsUpload1192Mixin",
+    "TextureAtlasSpriteOwner1192Mixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
