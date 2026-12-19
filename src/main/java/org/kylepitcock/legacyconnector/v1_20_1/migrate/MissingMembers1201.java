@@ -63,4 +63,26 @@ public final class MissingMembers1201 {
     public static void updateRegistryTags(net.minecraft.server.ReloadableServerResources resources, net.minecraft.core.RegistryAccess access) {
         resources.updateRegistryTags();
     }
+
+    /** 1.20.1 {@code HolderLookup.filterElements(predicate)}: 1.21.1 offers it on registry lookups, which every lookup a mod is handed is. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.core.HolderLookup filterElements(net.minecraft.core.HolderLookup lookup, java.util.function.Predicate predicate) {
+        return ((net.minecraft.core.HolderLookup.RegistryLookup) lookup).filterElements(predicate);
+    }
+
+    /** 1.20.1 {@code EntityEquipmentPredicate.Builder.mainhand(ItemPredicate)}: 1.21.1 takes a predicate builder; the built predicate is stored as is. */
+    public static net.minecraft.advancements.critereon.EntityEquipmentPredicate.Builder equipmentMainhand(
+            net.minecraft.advancements.critereon.EntityEquipmentPredicate.Builder builder, net.minecraft.advancements.critereon.ItemPredicate predicate) {
+        builder.mainhand = java.util.Optional.ofNullable(predicate);
+        return builder;
+    }
+
+    /** 1.20.1 {@code MobEffectsPredicate.and(effect)}: a copy that also asks for the effect, at any amplifier and duration. */
+    public static net.minecraft.advancements.critereon.MobEffectsPredicate effectsAnd(net.minecraft.advancements.critereon.MobEffectsPredicate predicate,
+            net.minecraft.world.effect.MobEffect effect) {
+        java.util.Map<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>, net.minecraft.advancements.critereon.MobEffectsPredicate.MobEffectInstancePredicate> map =
+                new java.util.LinkedHashMap<>(predicate.effectMap());
+        map.put(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), new net.minecraft.advancements.critereon.MobEffectsPredicate.MobEffectInstancePredicate());
+        return new net.minecraft.advancements.critereon.MobEffectsPredicate(map);
+    }
 }
