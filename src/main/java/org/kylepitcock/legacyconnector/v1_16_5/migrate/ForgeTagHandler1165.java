@@ -67,8 +67,4 @@ public final class ForgeTagHandler1165 {
     private static final Set<ResourceLocation> VANILLA_TAG_TYPES = Set.of(ResourceLocation.withDefaultNamespace("block"),
             ResourceLocation.withDefaultNamespace("item"), ResourceLocation.withDefaultNamespace("fluid"), ResourceLocation.withDefaultNamespace("entity_type"));
 
-    @SuppressWarnings("unused")
-    private static <T> ResourceKey<? extends Registry<T>> key(ResourceLocation name) {
-        return ResourceKey.createRegistryKey(name);
-    }
 }
