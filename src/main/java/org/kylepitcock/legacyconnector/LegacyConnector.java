@@ -389,6 +389,8 @@ public final class LegacyConnector {
         // renamed legacy biomes (core/NameMappings): their old ids resolve in the server's biome registry before any level reads a chunk
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylepitcock.legacyconnector.core.NameMappings.addAliases(
                 org.kylepitcock.legacyconnector.core.NameMappings.Kind.BIOME, e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)));
+        // subtypes renamed since an earlier start keep their former ids as aliases (core/LearnedNames), before any level reads a stack
+        game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylepitcock.legacyconnector.core.NameMappings.aliasRenamedSubtypes());
         // the names legacy content resolved to (core/NameMappings), for the player to look up instead of guessing numbers
         game.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> {
             try {
