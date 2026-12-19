@@ -62,4 +62,17 @@ class TranslatedRenderGuardTest {
         assertEquals(2, calls[0], "it keeps drawing");
         assertSame(top, pose.last());
     }
+
+    /** Around a whole entity draw: entries a layer or listener left are popped back to the entry before the draw ("Pose stack not empty"). */
+    @Test
+    void balanceReturnsToTheEntryBeforeTheDraw() {
+        PoseStack pose = new PoseStack();
+        pose.pushPose();
+        PoseStack.Pose top = pose.last();
+        pose.pushPose();
+        pose.pushPose();
+        assertEquals(2, TranslatedRenderGuard.balance(pose, top, "test:leaky_entity"));
+        assertSame(top, pose.last());
+        assertEquals(0, TranslatedRenderGuard.balance(pose, top, "test:leaky_entity"));
+    }
 }

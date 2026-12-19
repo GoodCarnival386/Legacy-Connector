@@ -63,6 +63,24 @@ public final class TranslatedRenderGuard {
         return TRANSLATED.contains(type);
     }
 
+    private static final Set<Object> LEAKED_BY = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Pops what was pushed above {@code top} since it was read; {@code source} (an entity type, a renderer class...) is named once. Returns how many
+     * entries were popped.
+     */
+    public static int balance(PoseStack pose, PoseStack.Pose top, Object source) {
+        int popped = 0;
+        while (pose.last() != top && !pose.clear()) {
+            pose.popPose();
+            popped++;
+        }
+        if (popped > 0 && LEAKED_BY.add(source))
+            LOG.warn("Legacy Connector: drawing {} left {} pose entr{} pushed (a mod's layer or render listener); popped (logged once)", source, popped,
+                    popped == 1 ? "y" : "ies");
+        return popped;
+    }
+
     /** Whether the renderer was found leaving pose entries pushed (tests). */
     static boolean leaked(Class<?> type) {
         return LEAKED.contains(type);
