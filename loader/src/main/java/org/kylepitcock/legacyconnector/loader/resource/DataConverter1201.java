@@ -443,6 +443,14 @@ public final class DataConverter1201 {
                 root = NoiseSettings1165.approximate(root.getAsJsonObject());
                 c.hit("noise_settings_approximated");
             }
+            if (np.contains("/worldgen/noise_settings/") && root.isJsonObject() && NoiseSettings1182.is1182(root.getAsJsonObject())) {
+                // 1.18.2: the router read slides and sampling from the settings, and there was no spawn target
+                c.hit(NoiseSettings1182.convert(root.getAsJsonObject()) ? "noise_settings_1182_spline" : "noise_settings_1182");
+            }
+            if (np.contains("/worldgen/") || dir.equals("dimension")) {
+                // 1.18.2 shapes 1.19 changed: disks, leave vines, a dimension's inline noise settings
+                for (int i = Worldgen1182.convert(root); i > 0; i--) c.hit("worldgen_1182");
+            }
             if (np.contains("/worldgen/") || dir.equals("dimension_type")) worldgenShapes(root, c);
             if (np.contains("/lithostitched/worldgen_modifier/") && root.isJsonObject()) modLoadedPredicate(root.getAsJsonObject(), c);
             // a tag file with "replace": "false" (a string; 1.20.1 read it leniently) is a boolean in 1.21

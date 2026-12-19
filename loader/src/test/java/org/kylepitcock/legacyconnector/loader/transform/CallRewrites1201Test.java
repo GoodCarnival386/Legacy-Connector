@@ -643,4 +643,24 @@ class CallRewrites1201Test {
         assertFalse(((String) format.cst).contains("pack_format"));
     }
 
+    /** ATM7 run s2: Apotheosis 1.18.2 reads an affix's operation with {@code Operation.valueOf(json string)}, written with the old names. */
+    @Test
+    void aRenamedEnumsOwnValueOfFollowsTheRename() {
+        String op = "net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation";
+        MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "read", "(Ljava/lang/String;)L" + op + ";", null, null);
+        method.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, op, "valueOf", "(Ljava/lang/String;)L" + op + ";", false));
+        method.instructions.add(new InsnNode(Opcodes.ARETURN));
+
+        assertEquals(1, CallRewrites1201.apply(node("example/AttributeAffix", method)));
+
+        AbstractInsnNode[] insns = method.instructions.toArray();
+        assertEquals(org.objectweb.asm.Type.getObjectType(op), ((LdcInsnNode) insns[1]).cst);
+        assertEquals(Opcodes.SWAP, insns[2].getOpcode());
+        MethodInsnNode call = (MethodInsnNode) insns[3];
+        assertEquals("legacyconnector/v1_20_1/Compat1201", call.owner);
+        assertEquals("enumValueOf", call.name);
+        assertEquals(op, ((TypeInsnNode) insns[4]).desc);
+        assertEquals(0, CallRewrites1201.apply(node("example/AttributeAffix", method)), "once");
+    }
 }
