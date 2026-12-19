@@ -45,4 +45,17 @@ class LateNamedRegistry1182Test {
         }
         assertEquals(ChemicalType.class, Registry1182.typeOf(key));
     }
+
+    /** An entry class of a registry a mod makes in the NewRegistry event ({@code event.create(new RegistryBuilder().setType(Type.class))}). */
+    static final class StatType {}
+
+    @Test
+    void aRegistryMadeInTheNewRegistryEventGetsItsLegacyRegisterEvent() {
+        // Silent Gear names and registers its stats in RegistryEvent.Register<ItemStat>: without the event every stat's getRegistryName() was null
+        ResourceLocation name = ResourceLocation.fromNamespaceAndPath("somemod", "stat");
+        // newRegistryCreate makes NeoForge's registry (needs a running mod list, none in a unit test), then types it through this
+        var builder = new legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder<StatType>().setName(name).setType(StatType.class);
+        legacyconnector.v1_20_1.ForgeApi1201.typeForLegacyEvent(ResourceKey.createRegistryKey(name), builder);
+        assertEquals(StatType.class, Registry1182.typeOf(ResourceKey.createRegistryKey(name)));
+    }
 }
