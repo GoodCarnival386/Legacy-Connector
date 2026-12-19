@@ -116,12 +116,12 @@ final class ZenHarness {
             log.add(level + ": " + message);
         }
 
-        /** Liquids with a fluid besides water and lava: {@code fake:<name>}. */
+        /** Liquids with a fluid besides water and lava: {@code fake:<name>} ({@link #allMods}: every mod's liquid). */
         final Set<String> fluids = new HashSet<>(Set.of("oil"));
 
         @Override
         public String fluidId(String version, String liquid) {
-            if (fluids.contains(liquid)) return "fake:" + liquid;
+            if (fluids.contains(liquid) || allMods && legacyFluid(version, liquid)) return "fake:" + liquid;
             return ZenHost.super.fluidId(version, liquid);
         }
 

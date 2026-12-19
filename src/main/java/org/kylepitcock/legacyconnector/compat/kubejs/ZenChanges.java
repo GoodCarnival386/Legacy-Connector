@@ -25,8 +25,16 @@ public final class ZenChanges {
     /** Item tag id to entries added ({@code mod:item} or {@code #tag}). */
     public final Map<String, Set<String>> tagAdds = new LinkedHashMap<>();
     public final Map<String, Set<String>> tagRemoves = new LinkedHashMap<>();
-    /** Modern item id to burn time in ticks; 0 removes the item's fuel value. */
+    /** Modern item id ({@code #tag} for an ore entry's tag) to burn time in ticks; 0 removes the fuel value. */
     public final Map<String, Integer> fuels = new LinkedHashMap<>();
+
+    /**
+     * A language entry ({@code game.setLocalization}): {@code lang} null for the language in use (CraftTweaker wrote the loaded language
+     * table), else only that language ({@code en_us}).
+     */
+    public record Lang(String lang, String key, String value) {}
+
+    public final List<Lang> languages = new ArrayList<>();
 
     /**
      * A tooltip change ({@code addTooltip}, {@code addShiftTooltip}, {@code removeTooltip}, {@code clearTooltip}): the stacks it applies
@@ -158,7 +166,7 @@ public final class ZenChanges {
                 + r.modsCrafting().size() + r.filtered().size() + r.exact().size() + (r.allCrafting() ? 1 : 0);
         int tags = tagAdds.values().stream().mapToInt(Set::size).sum() + tagRemoves.values().stream().mapToInt(Set::size).sum();
         return ran.size() + " file(s) run, " + skipped.size() + " skipped, " + recipes.size() + " recipe(s) added, " + removed
-                + " removal(s), " + tags + " tag change(s), " + fuels.size() + " fuel(s), " + tooltips.size() + " tooltip change(s), "
+                + " removal(s), " + tags + " tag change(s), " + fuels.size() + " fuel(s), " + tooltips.size() + " tooltip change(s), " + languages.size() + " language entr(ies), "
                 + properties.size() + " item propert(ies), " + loot.size() + " loot change(s), " + drops.size() + " entity drop change(s), " + functions.size()
                 + " script function(s), " + unresolved.size() + " unresolved member(s), "
                 + unsupported.size() + " unsupported statement(s), " + errors.size() + " error(s)";

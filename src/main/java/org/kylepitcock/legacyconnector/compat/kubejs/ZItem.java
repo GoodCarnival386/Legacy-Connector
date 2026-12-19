@@ -243,36 +243,7 @@ final class ZItem implements ZenObject {
                 return new Weighted(this, (float) Z.toDouble(a0));
             }
             case "addTooltip", "addShiftTooltip", "removeTooltip", "clearTooltip", "addAdvancedTooltip", "addShiftAdvancedTooltip" -> {
-                // shown by the client from the table the server sends (ZenTooltips); a function's line comes from the client's own run of
-                // the same scripts (core/scripts/ScriptFunctions), as CraftTweaker ran it on the client
-                Object a1 = args.size() > 1 ? Z.norm(args.get(1)) : null;
-                boolean function = member.endsWith("AdvancedTooltip") || member.equals("addShiftTooltip") && Z.norm(a0) instanceof dev.latvian.mods.rhino.Function;
-                String kind = member;
-                String text;
-                String info;
-                if (function) {
-                    kind = member.startsWith("addShift") ? "addShiftAdvancedTooltip" : "addAdvancedTooltip";
-                    text = z.function("tooltip", a0);
-                    info = a1 == null ? null : z.function("tooltip", a1);
-                    if (text == null || a1 != null && info == null) {
-                        z.changes().loss("IItemStack." + kind + " without a script function");
-                        return null;
-                    }
-                } else {
-                    text = a0 == null ? null : Z.str(a0);
-                    info = a1 != null ? Z.str(a1) : null;
-                }
-                if (member.equals("clearTooltip")) info = a0 != null && Z.truthyStatic(a0) ? "leaveName" : null;
-                com.google.gson.JsonElement stacks;
-                try {
-                    stacks = org.kylepitcock.legacyconnector.core.scripts.ScriptRecipeJson.ingredient(ZGlobals.items(z),
-                            ZGlobals.value(z, this, "ingredient"));
-                } catch (RuntimeException e) {
-                    if (!z.ignoreBracketErrors()) z.error("IItemStack." + member + ": " + e.getMessage());
-                    return null;
-                }
-                z.changes().tooltips.add(new ZenChanges.Tooltip(stacks, kind, text, info));
-                return null;
+                return tooltip(z, "IItemStack", this, member, args);
             }
             default -> {
                 return Z.NONE;
@@ -364,5 +335,43 @@ final class ZItem implements ZenObject {
                 default -> Z.NONE;
             };
         }
+    }
+
+    /**
+     * A tooltip change on the stacks a script ingredient names (an item, or a liquid: every container holding it, as CraftTweaker's
+     * {@code ILiquidStack.matches(IItemStack)} asked the stack's contained fluid).
+     */
+    static Object tooltip(Z z, String type, Object self, String member, List<Object> args) {
+        Object a0 = args.isEmpty() ? null : args.get(0);
+        // shown by the client from the table the server sends (ZenTooltips); a function's line comes from the client's own run of
+        // the same scripts (core/scripts/ScriptFunctions), as CraftTweaker ran it on the client
+        Object a1 = args.size() > 1 ? Z.norm(args.get(1)) : null;
+        boolean function = member.endsWith("AdvancedTooltip") || member.equals("addShiftTooltip") && Z.norm(a0) instanceof dev.latvian.mods.rhino.Function;
+        String kind = member;
+        String text;
+        String info;
+        if (function) {
+            kind = member.startsWith("addShift") ? "addShiftAdvancedTooltip" : "addAdvancedTooltip";
+            text = z.function("tooltip", a0);
+            info = a1 == null ? null : z.function("tooltip", a1);
+            if (text == null || a1 != null && info == null) {
+                z.changes().loss(type + "." + kind + " without a script function");
+                return null;
+            }
+        } else {
+            text = a0 == null ? null : Z.str(a0);
+            info = a1 != null ? Z.str(a1) : null;
+        }
+        if (member.equals("clearTooltip")) info = a0 != null && Z.truthyStatic(a0) ? "leaveName" : null;
+        com.google.gson.JsonElement stacks;
+        try {
+            stacks = org.kylepitcock.legacyconnector.core.scripts.ScriptRecipeJson.ingredient(ZGlobals.items(z),
+                    ZGlobals.value(z, self, "ingredient"));
+        } catch (RuntimeException e) {
+            if (!z.ignoreBracketErrors()) z.error(type + "." + member + ": " + e.getMessage());
+            return null;
+        }
+        z.changes().tooltips.add(new ZenChanges.Tooltip(stacks, kind, text, info));
+        return null;
     }
 }

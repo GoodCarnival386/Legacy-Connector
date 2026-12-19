@@ -69,6 +69,8 @@ class ZenCorpusRunTest {
             modern.merge("item properties (default components)", c.properties.size(), Integer::sum);
             modern.merge("loot changes (loot modifiers)", c.loot.size(), Integer::sum);
             modern.merge("entity drop changes (living drops)", c.drops.size(), Integer::sum);
+            modern.merge("language entries (client resources)", c.languages.size(), Integer::sum);
+            modern.merge("fuels on ore entries' tags", (int) c.fuels.keySet().stream().filter(k -> k.startsWith("#")).count(), Integer::sum);
             c.legacyProperties.forEach(p -> modern.merge("legacy-hosted " + p.kind() + " " + p.property(), 1, Integer::sum));
             for (ZenChanges.Recipe r : c.recipes.values()) {
                 String json = r.json().toString();
