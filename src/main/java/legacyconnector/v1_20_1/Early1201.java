@@ -162,7 +162,7 @@ public final class Early1201 {
         // Item.toString() through reflection (a script engine calling it for a script): the item's 1.20.1 name, see RoundCompat.itemName
         if (target != null && method.getParameterCount() == 0 && "toString".equals(method.getName())
                 && method.getDeclaringClass().getName().equals("net.minecraft.world.item.Item")) {
-            return org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.itemName((net.minecraft.world.item.Item) target);
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.itemNameOf(target);
         }
         return method.invoke(target, args);
     }

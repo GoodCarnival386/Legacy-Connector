@@ -411,6 +411,11 @@ public final class RoundCompat {
                 ? item.toString() : id.getPath();
     }
 
+    /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */
+    public static String itemNameOf(Object item) {
+        return itemName((net.minecraft.world.item.Item) item);
+    }
+
     /** Whether an item class declares its own {@code toString} (below {@code Item}). */
     private static final ClassValue<Boolean> OWN_TO_STRING = new ClassValue<>() {
         @Override
