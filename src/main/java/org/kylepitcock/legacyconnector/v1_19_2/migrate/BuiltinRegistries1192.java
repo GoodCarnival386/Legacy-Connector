@@ -303,15 +303,9 @@ public final class BuiltinRegistries1192 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T> void bindVanilla(Holder.Reference<T> reference, ResourceKey<? extends Registry<? extends T>> registry, ResourceKey<T> id) {
-        if (!id.location().getNamespace().equals("minecraft") || vanillaDataFailed) return;
+        if (id.location() == null || !id.location().getNamespace().equals("minecraft") || vanillaDataFailed) return;
         try {
-            net.minecraft.core.HolderLookup.Provider data = vanillaData;
-            if (data == null) {
-                synchronized (BuiltinRegistries1192.class) {
-                    data = vanillaData;
-                    if (data == null) vanillaData = data = net.minecraft.data.registries.VanillaRegistries.createLookup();
-                }
-            }
+            net.minecraft.core.HolderLookup.Provider data = vanillaLookup();
             Optional<? extends net.minecraft.core.HolderLookup.RegistryLookup<T>> lookup = data.lookup((ResourceKey) registry);
             if (lookup.isEmpty()) return;
             Optional<Holder.Reference<T>> vanilla = lookup.get().get(id);
@@ -327,6 +321,47 @@ public final class BuiltinRegistries1192 {
             vanillaDataFailed = true;
             LOG.warn("The game's own world generation entries could not be bound for 1.18.2/1.19.2 holder reads; they stay unbound", e);
         }
+    }
+
+    private static net.minecraft.core.HolderLookup.Provider vanillaLookup() {
+        net.minecraft.core.HolderLookup.Provider data = vanillaData;
+        if (data == null) {
+            synchronized (BuiltinRegistries1192.class) {
+                data = vanillaData;
+                if (data == null) vanillaData = data = net.minecraft.data.registries.VanillaRegistries.createLookup();
+            }
+        }
+        return data;
+    }
+
+    /** The game's own objects {@link #vanillaValue} handed out, by identity: their ids. */
+    private static final Map<Object, ResourceLocation> VANILLA_NAMES = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * One of the game's own world generation entries ({@code minecraft:village/plains/houses}) read by id before a world exists: 1.18.2/1.19.2 built
+     * them in code, so the built-in registry had them while mods loaded (Immersive Engineering copies vanilla's village pools to add its houses); here
+     * they are data. The value from the game's worldgen bootstrap (what 1.21.1 ships), or null.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object vanillaValue(ResourceKey<? extends Registry<?>> registry, ResourceLocation id) {
+        if (id == null || !id.getNamespace().equals("minecraft") || vanillaDataFailed) return null;
+        try {
+            Optional<? extends net.minecraft.core.HolderLookup.RegistryLookup<?>> lookup = vanillaLookup().lookup((ResourceKey) registry);
+            if (lookup.isEmpty()) return null;
+            Optional<? extends Holder.Reference<?>> entry = ((net.minecraft.core.HolderLookup.RegistryLookup) lookup.get()).get(ResourceKey.create((ResourceKey) registry, id));
+            if (entry.isEmpty() || !entry.get().isBound()) return null;
+            Object value = entry.get().value();
+            VANILLA_NAMES.put(value, id);
+            return value;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("1.19.2 {} {}: the game's own entry could not be read before a world", registry.location(), id, e);
+            return null;
+        }
+    }
+
+    /** The id of an object {@link #vanillaValue} handed out, or null. */
+    public static ResourceLocation vanillaName(Object value) {
+        return value == null ? null : VANILLA_NAMES.get(value);
     }
 
     /**
@@ -427,7 +462,26 @@ public final class BuiltinRegistries1192 {
                 Object reference = referenceBeforeWorld(method, args);
                 if (reference != null) return reference;
             }
-            return call(method, target, args);
+            Object out = call(method, target, args);
+            if (target == local && args != null && args.length == 1 && (method.getName().equals("get") && out == null
+                    || method.getName().equals("getOptional") && out instanceof Optional<?> o && o.isEmpty())) {
+                // one of the game's own entries read before a world exists (1.18.2/1.19.2 built them in code): the game's bootstrap value
+                ResourceLocation id = args[0] instanceof ResourceKey<?> k && k.registry().equals(key.location()) ? k.location()
+                        : args[0] instanceof ResourceLocation rl ? rl : null;
+                Object vanilla = vanillaValue(key, id);
+                if (vanilla != null) return method.getName().equals("get") ? vanilla : Optional.of(vanilla);
+            }
+            if (target != local && args != null && args.length == 1 && !(args[0] instanceof ResourceKey<?>) && !(args[0] instanceof ResourceLocation)
+                    && (method.getName().equals("getResourceKey") && out instanceof Optional<?> o && o.isEmpty()
+                        || method.getName().equals("getKey") && out == null)) {
+                // the key of an object a mod registered in code, asked once a world exists: the world's registry holds the entry decoded from the data
+                // file written for it (another object), so it does not know the mod's own object; the key it was registered under is the answer, as
+                // 1.19.2's builtin registry gave it (Artifacts adds its campsite feature to biomes by the key of its own PlacedFeature)
+                synchronized (local) {
+                    return call(method, local, args);
+                }
+            }
+            return out;
         }
 
         /**

@@ -25,6 +25,8 @@ public final class Pools1192 {
     private static final Map<StructureTemplatePool, ResourceLocation> NAMES = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static Holder<StructureTemplatePool> fallback(ResourceLocation id) {
+        // no fallback name (a copy of a pool whose fallback the mod read as null): the empty pool, 1.18.2's own default for village pools
+        if (id == null) id = net.minecraft.data.worldgen.Pools.EMPTY.location();
         return BuiltinRegistries1192.reference(ResourceKey.create(Registries.TEMPLATE_POOL, id));
     }
 
@@ -71,6 +73,8 @@ public final class Pools1192 {
         } catch (RuntimeException e) {
             // no registry reachable yet: the fallback below
         }
+        ResourceLocation vanilla = BuiltinRegistries1192.vanillaName(pool); // one of the game's pools read before a world
+        if (vanilla != null) return vanilla;
         return net.minecraft.data.worldgen.Pools.EMPTY.location();
     }
 
@@ -129,9 +133,15 @@ public final class Pools1192 {
         if (existing != null) return BuiltinRegistries1192.register((Registry) registry, key, value);
         var ops = BuiltinRegistries1192.dataOps(com.mojang.serialization.JsonOps.INSTANCE);
         int added = 0;
+        // a copy of one of the game's pools (read before a world, BuiltinRegistries1192.vanillaValue): its own elements are the world's pool's already
+        java.util.Set<StructurePoolElement> own = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        if (BuiltinRegistries1192.vanillaValue(Registries.TEMPLATE_POOL, key.location()) instanceof StructureTemplatePool vanilla) {
+            for (Pair<StructurePoolElement, Integer> e : rawTemplates(vanilla)) own.add(e.getFirst());
+        }
         synchronized (ADDITIONS) {
             List<Pair<com.google.gson.JsonElement, Integer>> list = ADDITIONS.computeIfAbsent((ResourceKey<StructureTemplatePool>) key, k -> new java.util.ArrayList<>());
             for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) {
+                if (own.contains(e.getFirst())) continue;
                 var json = StructurePoolElement.CODEC.encodeStart(ops, e.getFirst()).result();
                 if (json.isEmpty()) {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").warn("1.19.2 template pool element {} of {} cannot be written as data; left out", e.getFirst(), key.location());

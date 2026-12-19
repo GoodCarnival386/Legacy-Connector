@@ -627,3 +627,11 @@ net/minecraft/world/level/dimension/DimensionType	defaultDimensions	(Lnet/minecr
 net/minecraft/world/level/dimension/DimensionType	defaultDimensions	(Lnet/minecraft/core/RegistryAccess;JZ)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	defaultDimensions	-
 net/minecraft/core/RegistryAccess	builtinCopy	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;	org/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182$View	builtinCopy	-
 net/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result	create	(Lnet/minecraft/core/Registry;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockPredicates1171	create	-
+# Forge 1.18.2 static RecipeBookRegistry (Forge 41: RegisterRecipeBookCategoriesEvent): added to NeoForge's RecipeBookManager maps (RecipeBooks1182)
+net/neoforged/neoforge/client/RecipeBookRegistry	addCategoriesToType	(Lnet/minecraft/world/inventory/RecipeBookType;Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_18_2/client/RecipeBooks1182	addCategoriesToType	-
+net/neoforged/neoforge/client/RecipeBookRegistry	addAggregateCategories	(Lnet/minecraft/client/RecipeBookCategories;Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_18_2/client/RecipeBooks1182	addAggregateCategories	-
+net/neoforged/neoforge/client/RecipeBookRegistry	addCategoriesFinder	(Lnet/minecraft/world/item/crafting/RecipeType;Ljava/util/function/Function;)V	org/kylepitcock/legacyconnector/v1_18_2/client/RecipeBooks1182	addCategoriesFinder	-
+# the running game's data version and DataFixer as a 1.18.2 mod sees them (2975; stage C would answer 1.19.2's): LegacyDataVersion
+net/minecraft/WorldVersion	getDataVersion	()Lnet/minecraft/world/level/storage/DataVersion;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDataVersion	dataVersion1182	-
+net/minecraft/util/datafix/DataFixers	getDataFixer	()Lcom/mojang/datafixers/DataFixer;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDataVersion	dataFixer1182	-
+net/minecraft/WorldVersion	getWorldVersion	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDataVersion	worldVersion1182	-
