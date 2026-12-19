@@ -104,4 +104,46 @@ class InheritedForgeMembersTest {
             assertTrue(read(jar, "x/OwnLivingEvent").methods.stream().anyMatch(m -> m.name.equals("getEntity")));
         }
     }
+    private static MethodNode fieldReader(String owner) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "read", "()Ljava/lang/Object;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC, owner, "INSTANCE", "L" + owner + ";"));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ARETURN));
+        return m;
+    }
+
+    /**
+     * Another jar's enum implementing Forge's IModelData declares its own INSTANCE. After the Forge renames IModelData and EmptyModelData are both
+     * ModelData, but EmptyModelData's INSTANCE -> EMPTY is not the enum's: judged by the peer's own supertype names, its field keeps its name. A peer
+     * event class known by its own names still gets LivingEvent's renames.
+     */
+    @Test
+    void aPeersOwnFieldIsNotRenamedByAForgeClassMergedIntoItsSupertype(@TempDir Path dir) throws Exception {
+        Map<String, byte[]> classes = new java.util.LinkedHashMap<>();
+        classes.put("x/Reader", cls("x/Reader", "java/lang/Object", fieldReader("y/EmptyData")));
+        classes.put("x/PeerHandler", cls("x/PeerHandler", "java/lang/Object", caller("y/PeerEvent")));
+        Path input = dir.resolve("in.jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(input))) {
+            for (var e : classes.entrySet()) {
+                out.putNextEntry(new JarEntry(e.getKey() + ".class"));
+                out.write(e.getValue());
+            }
+        }
+        LegacyJar legacy = new LegacyJar(input);
+        legacy.version = LegacyVersion.V1_20_1;
+        legacy.sourceVersion = LegacyVersion.V1_18_2;
+        Forge1201Transformer t = new Forge1201Transformer(ShimIndex.empty());
+        t.useSourceOf(legacy);
+        ClassInfo data = new ClassInfo("y/EmptyData", "java/lang/Enum", List.of("net/neoforged/neoforge/client/model/data/ModelData"), Opcodes.ACC_PUBLIC);
+        data.originalSupers = new String[] {"java/lang/Enum", "net/minecraftforge/client/model/data/IModelData"};
+        ClassInfo event = new ClassInfo("y/PeerEvent", "net/neoforged/neoforge/event/entity/living/LivingEvent", List.of(), Opcodes.ACC_PUBLIC);
+        event.originalSupers = new String[] {LIVING_EVENT};
+        Path output = dir.resolve("out.jar");
+        var result = t.transform(legacy, output, Map.of("y/EmptyData", data, "y/PeerEvent", event));
+        try (var jar = new JarFile(output.toFile())) {
+            List<String> fields = new ArrayList<>();
+            for (MethodNode m : read(jar, "x/Reader").methods) for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.FieldInsnNode f) fields.add(f.name);
+            assertTrue(fields.contains("INSTANCE") && !fields.contains("EMPTY"), fields + " " + result.notes);
+            assertTrue(calls(read(jar, "x/PeerHandler")).contains("getEntity"), result.notes.toString());
+        }
+    }
 }

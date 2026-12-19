@@ -67,8 +67,24 @@ public abstract class TemplateStructurePiece1165 extends StructurePiece {
         addAdditionalSaveData(tag);
     }
 
-    /** 1.16's placement: the template inside {@code box}, then the data markers and jigsaw blocks it placed. */
+    /** 1.16's placement (a mod's piece overrides it and may call it as {@code super.postProcess}: {@link #superPostProcess}). */
     public boolean postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, Random random, BoundingBox box, ChunkPos chunk,
+            BlockPos reference) {
+        return place1165(level, structures, generator, random, box, chunk, reference);
+    }
+
+    /**
+     * A mod piece's {@code super.postProcess(...)} (1.16's, answering whether it placed): this class's placement, called directly. The stage tables would
+     * otherwise turn the super call into 1.21.1's void form, which calls the 1.16 form virtually, which is the mod's override again
+     * (forward/1.16.5/mc-calls.tsv).
+     */
+    public static boolean superPostProcess(TemplateStructurePiece1165 piece, WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
+            Random random, BoundingBox box, ChunkPos chunk, BlockPos reference) {
+        return piece.place1165(level, structures, generator, random, box, chunk, reference);
+    }
+
+    /** 1.16's placement: the template inside {@code box}, then the data markers and jigsaw blocks it placed. */
+    private boolean place1165(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, Random random, BoundingBox box, ChunkPos chunk,
             BlockPos reference) {
         if (template == null || placeSettings == null) return false;
         RandomSource source = Random1182.source(random);

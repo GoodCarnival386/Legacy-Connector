@@ -35,6 +35,12 @@ public final class ClientRenderChunkInfo1201 {
         this.step = step;
     }
 
+    /** The 1.18-1.20 inner class's constructor as compiled ({@code LevelRenderer.RenderChunkInfo}: the outer renderer first, unused). */
+    public ClientRenderChunkInfo1201(net.minecraft.client.renderer.LevelRenderer renderer, SectionRenderDispatcher.RenderSection chunk,
+            net.minecraft.core.Direction sourceDirection, int step) {
+        this(chunk, sourceDirection, step);
+    }
+
     public void setDirections(byte current, net.minecraft.core.Direction direction) {
         this.directions = (byte) (this.directions | current | 1 << direction.ordinal());
     }

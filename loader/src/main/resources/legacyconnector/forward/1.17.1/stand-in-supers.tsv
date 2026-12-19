@@ -65,3 +65,5 @@ org/kylepitcock/legacyconnector/v1_17_1/world/FuzzyOffsetConstantColumnBiomeZoom
 org/kylepitcock/legacyconnector/v1_17_1/world/NearestNeighborBiomeZoomer1171	java/lang/Enum
 # 1.16/1.17 carving mask decorator configuration
 org/kylepitcock/legacyconnector/v1_17_1/world/CarvingMaskDecoratorConfiguration1171	java/lang/Object
+# static tag helpers (round 10, fork A)
+org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171	java/lang/Object

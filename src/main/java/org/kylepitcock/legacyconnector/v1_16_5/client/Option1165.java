@@ -14,6 +14,29 @@ import net.minecraft.util.FormattedCharSequence;
  * {@link CycleOption1165} stand in for the kinds mods build for their own settings screens. The widgets are 1.21.1 widgets.
  */
 public abstract class Option1165 {
+    /** 1.16's {@code AbstractOption.AUTO_JUMP}. */
+    public static final BooleanOption1165 AUTO_JUMP = new BooleanOption1165("options.autoJump", o -> o.autoJump().get(), (o, v) -> o.autoJump().set(v));
+
+    /** 1.16's {@code AbstractOption.BIOME_BLEND_RADIUS}: 0 to 7, shown as the blend width (1x1 to 15x15); a change rebuilds the chunks. */
+    public static final ProgressOption1165 BIOME_BLEND_RADIUS = new ProgressOption1165("options.biomeBlendRadius", 0.0, 7.0, 1.0F,
+            o -> (double) o.biomeBlendRadius().get(),
+            (o, v) -> {
+                o.biomeBlendRadius().set(Math.max(0, Math.min(7, v.intValue())));
+                net.minecraft.client.Minecraft.getInstance().levelRenderer.allChanged();
+            },
+            (o, option) -> option.genericValueLabel(Component.translatable("options.biomeBlendRadius." + (o.biomeBlendRadius().get() * 2 + 1))));
+
+    /**
+     * 1.16's {@code AbstractOption.AMBIENT_OCCLUSION}: a cycle over off / minimum / maximum. 1.21.1 keeps only on and off, so a step toggles it; a change
+     * rebuilds the chunks.
+     */
+    public static final CycleOption1165 AMBIENT_OCCLUSION = new CycleOption1165("options.ao",
+            (o, step) -> {
+                o.ambientOcclusion().set(!o.ambientOcclusion().get());
+                net.minecraft.client.Minecraft.getInstance().levelRenderer.allChanged();
+            },
+            (o, option) -> option.genericValueLabel(net.minecraft.network.chat.CommonComponents.optionStatus(o.ambientOcclusion().get())));
+
     private final Component caption;
     private Optional<List<FormattedCharSequence>> toolTip = Optional.empty();
 

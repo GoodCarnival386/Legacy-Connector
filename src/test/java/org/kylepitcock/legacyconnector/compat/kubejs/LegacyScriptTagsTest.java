@@ -47,4 +47,13 @@ class LegacyScriptTagsTest {
         assertEquals("forge:pollen`, u = \"c:pollen\"", lines[1]);
         assertEquals("    let s = 'it\\'s forge:pollen', t = `start", lines[0]);
     }
+
+    /** KubeJS's counted ingredient string keeps its count; the tag after it is translated like a whole tag literal. */
+    @org.junit.jupiter.api.Test
+    void countedIngredientKeepsItsCount() {
+        String[] lines = {"event.shaped('a', ['A'], {A: '4x #forge:pollen'}) // '2x forge:pollen' stays: no #", "let n = '2x forge:pollen'"};
+        assertEquals(1, LegacyScriptTags.translate("x.js", lines, MAP));
+        assertEquals("event.shaped('a', ['A'], {A: '4x #c:pollen'}) // '2x forge:pollen' stays: no #", lines[0]);
+        assertEquals("let n = '2x forge:pollen'", lines[1]);
+    }
 }

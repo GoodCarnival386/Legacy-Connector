@@ -16,7 +16,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * <p>
  * NeoForge 1.21.1 refuses to send a payload of a type the other side did not register ("Payload ... may not be sent"), which Forge 1.20.1 did not check, so such
  * a payload travels inside one envelope type of this layer ({@link #TYPE}, registered optional in both phases): sending never throws. Forge delivered a payload
- * of an unknown channel to nobody but the vanilla handler (which ignored it); here it arrives and is dropped with one log line per channel.
+ * of an unknown channel to nobody but the vanilla handler (which ignored it); here it arrives and is dropped with one log line per channel. Mods that read
+ * such channels at the head of the packet listener's {@code handleCustomPayload} (a mixin) see the packet before this, on both sides
+ * ({@code ClientPacketListenerPayload1201Mixin} puts the client method back).
  */
 public record LegacyRawPayload(ResourceLocation id, byte[] data) implements CustomPacketPayload {
     public static final Type<LegacyRawPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_raw_payload"));
@@ -47,8 +49,8 @@ public record LegacyRawPayload(ResourceLocation id, byte[] data) implements Cust
 
     private static void handle(LegacyRawPayload payload, IPayloadContext context) {
         if (REPORTED.add(payload.id())) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector").info("A 1.20.1 mod sent raw packets on channel {}, which no 1.20.1 channel of this side handles: dropped"
-                    + " (Forge 1.20.1 ignored them too)", payload.id());
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector").info("A 1.20.1 mod sent raw packets on channel {}, which no 1.20.1 channel object of this side handles; a mod that"
+                    + " reads them in its own packet-listener mixin has seen them already, otherwise they are ignored as Forge 1.20.1 did", payload.id());
         }
     }
 }
