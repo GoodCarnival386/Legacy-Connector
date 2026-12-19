@@ -164,6 +164,8 @@
     "ReloadableServerRegistriesLegacyLoot1201Mixin",
     "ReloadableServerRegistriesLegacyTables1192Mixin",
     "BlockEntityTypeExtraBlocksMixin",
+    "EntityTypeDimensionsAccessor",
+    "PlayerPassengersSelfSyncMixin",
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",
     "TranslatableArgumentsMixin",
