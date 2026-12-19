@@ -397,3 +397,15 @@ M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInven
 # Forge 1.16's Item.getItemStackTileEntityRenderer() (the item renderer Forge 36 drew a built-in model item with; Forge 37 moved it to the client
 # extensions), put back by LegacyItemStackRendererMixin and asked by the item renderer (ItemRendererLegacyGetterMixin) and 1.16 callers (Client1165)
 E	net/minecraft/world/item/Item	getItemStackTileEntityRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;
+# RepairItemRecipe.matches compared the two stacks itself (both locals, itemstack.is(itemstack1.getItem())); 1.21.1 does it in the static canCombine.
+# The layer's lc$legacyMatches has the old locals at that comparison and is asked when 1.21.1 matches (RepairItemRecipeLegacy1201Mixin)
+E	net/minecraft/world/item/crafting/RepairItemRecipe	lc$legacyMatches	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z
+S	net/minecraft/world/item/crafting/RepairItemRecipe	matches	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z	lc$legacyMatches	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z	Lnet/minecraft/world/item/ItemStack;getItem(	Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;
+M	net/minecraft/world/item/crafting/RepairItemRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	RoundCompat.craftingContainer@0,BridgeHelpers.registryAccess@1
+# the map data packet (a record with a stream codec since 1.20.5): its 1.20.1 write(buf) and buffer constructor are put back by the layer and called by
+# the codec after the packet's own fields (LegacyMapPacket1201); the server's constructor takes a MapId
+E	net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V
+K	net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	lc$read
+M	net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	(IBZLjava/util/Collection;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData$MapPatch;)V	(Lnet/minecraft/world/level/saveddata/maps/MapId;BZLjava/util/Collection;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData$MapPatch;)V	MixinTargetCompat.mapIdInt@0,1,2,3,4
+# MapRenderer.update(int id, data) takes a MapId (ClientPacketListener.handleMapItemData)
+W	net/minecraft/client/gui/MapRenderer	update	(ILnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	net/minecraft/client/gui/MapRenderer	update	(Lnet/minecraft/world/level/saveddata/maps/MapId;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	0,MixinTargetCompat.mapIdInt@1,2	MixinTargetCompat.mapUpdate

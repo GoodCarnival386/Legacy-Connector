@@ -79,6 +79,16 @@ public final class MixinTargetCompat {
     }
 
     /** {@code appendHoverText(ItemStack, Level, ...)} became {@code (ItemStack, Item.TooltipContext, ...)}: the context's level (null on the main menu, like before). */
+    /** The int map id 1.20.1 passed (1.21.1: a {@code MapId}). */
+    public static int mapIdInt(net.minecraft.world.level.saveddata.maps.MapId id) {
+        return id.id();
+    }
+
+    /** {@code Operation} of 1.20.1's {@code mapRenderer.update(int id, data)} over the wrapped {@code update(MapId, data)}. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> mapUpdate(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        return args -> original.call(args[0], new net.minecraft.world.level.saveddata.maps.MapId((Integer) args[1]), args[2]);
+    }
+
     /** The potion 1.20.1's {@code potion.getName(prefix)} was called on, from 1.21.1's {@code Potion.getName(potion, prefix)}: none was 1.20.1's empty potion, which the layer reads as water. */
     public static net.minecraft.world.item.alchemy.Potion potionOf(java.util.Optional<net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion>> potion) {
         return potion.map(net.minecraft.core.Holder::value).orElseGet(() -> net.minecraft.world.item.alchemy.Potions.WATER.value());
