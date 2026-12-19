@@ -205,16 +205,35 @@ public final class Client1165 {
         return OWN.computeIfAbsent(item, i -> java.util.Optional.ofNullable(make(ister))).orElse(null);
     }
 
+    /** Forge 36's {@code Item.getItemStackTileEntityRenderer()}, put back on every item ({@code LegacyItemStackRendererMixin}): a mod's mixin may answer it. */
+    public interface LegacyRendererGetter {
+        BlockEntityWithoutLevelRenderer getItemStackTileEntityRenderer();
+    }
+
     /**
-     * Forge 36 {@code Item.getItemStackTileEntityRenderer()}: the renderer the item was built with, else the one its client extensions give (the vanilla
-     * one when it has none). Forge 36 answered from the item itself, so mods asked while their items registered (Create files the items whose renderer is
-     * its own type); NeoForge's default asks the item renderer, which does not exist yet then: null until it does.
+     * Forge 36 {@code Item.getItemStackTileEntityRenderer()} as a 1.16 mod calls it: the item's own method, so that a mod's mixin of it answers (Forge 36's
+     * item renderer and its callers asked the same method).
      */
     public static BlockEntityWithoutLevelRenderer getItemStackTileEntityRenderer(Item item) {
+        return item instanceof LegacyRendererGetter g ? g.getItemStackTileEntityRenderer() : layerRenderer(item);
+    }
+
+    /**
+     * The renderer the item's put-back {@code getItemStackTileEntityRenderer()} answers when no mixin changes it: the renderer the item was built with,
+     * else the one its client extensions give (the vanilla one when it has none). Forge 36 answered from the item itself, so mods asked while their items
+     * registered (Create files the items whose renderer is its own type); NeoForge's default asks the item renderer, which does not exist yet then: null
+     * until it does.
+     */
+    public static BlockEntityWithoutLevelRenderer layerRenderer(Item item) {
         BlockEntityWithoutLevelRenderer own = ownRenderer(item);
         if (own != null) return own;
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc == null || mc.getItemRenderer() == null) return null;
         return IClientItemExtensions.of(item).getCustomRenderer();
+    }
+
+    /** The renderer the item renderer draws a built-in model item with: the item's put-back method (a mod's mixin may answer it); null: the game's own. */
+    public static BlockEntityWithoutLevelRenderer drawRenderer(Item item) {
+        return item instanceof LegacyRendererGetter g ? g.getItemStackTileEntityRenderer() : null;
     }
 }
