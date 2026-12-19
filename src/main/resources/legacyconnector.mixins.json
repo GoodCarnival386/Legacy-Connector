@@ -10,6 +10,7 @@
     "VillagerOffersNbt1201Mixin",
     "LegacyBeehiveMethodsMixin",
     "BeehiveOccupant1201Mixin",
+    "IngredientCacheGeneration1201Mixin",
     "LegacyEnchantedBookFillMixin",
     "AdvancementHook1122Mixin",
     "ItemStackSameComponentsHook1122Mixin",
@@ -369,7 +370,12 @@
     "CollisionContextOfNullMixin",
     "LevelChunkHeldFluidHook1122r9DMixin",
     "CommandsValidateWindowMixin",
-    "ArgumentTypeInfosValidateMixin"
+    "ArgumentTypeInfosValidateMixin",
+    "VanillaSwapBlock1122Mixin",
+    "VanillaSwapEffect1122Mixin",
+    "VanillaSwapState1122Mixin",
+    "VanillaSwapEntity1122Mixin",
+    "VanillaSwapEffectTick1122Mixin"
   ],
   "client": [
     "SelectionListRenderAccess",
@@ -377,12 +383,19 @@
     "SliderRenderBg1165Mixin",
     "CheckboxRenderBg1165Mixin",
     "LocalPlayerCommands1192Mixin",
+    "BlockEntityRenderGuardMixin",
+    "BufferBuilderStaleForwardMixin",
+    "BufferSourceSuccessorMixin",
+    "TextureAtlasHolderLegacySpritesMixin",
     "ClientPacketListenerCommands1192Mixin",
     "PanoramaRenderer1201Mixin",
     "LegacyJukeboxStreaming1201Mixin",
     "PanoramaRendererAccessor",
     "ScreenMenuBackground1201Mixin",
     "ButtonToolTip1192Mixin",
+    "AbstractWidgetLegacyTooltipMixin",
+    "SpriteLoaderForgeLoader1201Mixin",
+    "SpriteContentsUpload1192Mixin",
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
@@ -540,7 +553,9 @@
     "LegacyGameTestGeneratorGuardMixin",
     "SoundEngineWrappedSoundMixin",
     "RenderChunkRegionHeldFluidHook1122r9DMixin",
-    "SectionCompilerHeldFluidHook1122r9DMixin"
+    "SectionCompilerHeldFluidHook1122r9DMixin",
+    "BlockModelShaperRebuild1201Mixin",
+    "VanillaSwapAnimate1122Mixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",

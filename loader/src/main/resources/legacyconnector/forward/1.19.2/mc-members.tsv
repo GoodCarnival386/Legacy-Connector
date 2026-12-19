@@ -63,7 +63,6 @@ net/minecraft/network/chat/LastSeenMessagesValidator	pendingMessagesCount	()I	tr
 net/minecraft/network/chat/OutgoingPlayerChatMessage	serverContent	()Lnet/minecraft/network/chat/Component;	content	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	:Lnet/minecraft/network/chat/MessageSignature;	signature	gen
-net/minecraft/network/chat/SignedMessageChain	<init>	()V	<clinit>	gen
 net/minecraft/network/chat/SignedMessageChain$Decoder	UNSIGNED	:Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	REJECT_ALL	gen
 net/minecraft/network/chat/SignedMessageValidator$KeyBased	isChainConsistent	:Z	isChainValid	gen
 net/minecraft/network/protocol/game/ClientboundSetEntityDataPacket	getUnpackedData	()Ljava/util/List;	packedItems	gen
@@ -71,7 +70,6 @@ net/minecraft/network/protocol/login/ClientboundHelloPacket	getNonce	()[B	getCha
 net/minecraft/network/protocol/login/ClientboundHelloPacket	nonce	:[B	challenge	gen
 net/minecraft/network/protocol/login/ServerboundKeyPacket	isNonceValid	([BLjava/security/PrivateKey;)Z	isChallengeValid	gen
 net/minecraft/network/protocol/status/ClientboundStatusResponsePacket	getStatus	()Lnet/minecraft/network/protocol/status/ServerStatus;	status	gen
-net/minecraft/network/protocol/status/ServerStatus	<init>	()V	<clinit>	gen
 net/minecraft/network/protocol/status/ServerStatus	getDescription	()Lnet/minecraft/network/chat/Component;	description	gen
 net/minecraft/server/MinecraftServer	getServiceSignatureValidator	()Lnet/minecraft/util/SignatureValidator;	getProfileKeySignatureValidator	gen
 net/minecraft/server/PlayerAdvancements	ensureVisibility	(Lnet/minecraft/advancements/Advancement;)V	markForVisibilityUpdate	gen

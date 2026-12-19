@@ -62,6 +62,10 @@ net/minecraft/core/BlockPos	<init>	(DDD)V	net/minecraft/core/BlockPos	containing
 net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/world/phys/Vec3;)V	net/minecraft/core/BlockPos	containing	(Lnet/minecraft/core/Position;)Lnet/minecraft/core/BlockPos;
 net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/core/Position;)V	net/minecraft/core/BlockPos	containing	-
 net/minecraft/core/Vec3i	<init>	(DDD)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	newVec3i	-
+# --- ATM8 client gaps: a subclass's super(x, y, z) of the floating-point constructors (no factory can stand in for a super call): floored ints
+net/minecraft/core/Vec3i	<init>	(DDD)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@2	(III)V
+net/minecraft/core/BlockPos	<init>	(DDD)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level.floor@2	(III)V
+# --- END ATM8 client gaps
 net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	net/minecraft/sounds/SoundEvent	createVariableRangeEvent	-
 net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;F)V	net/minecraft/sounds/SoundEvent	createFixedRangeEvent	-
 # a mod's own SoundEvent subclass (Astral Sorcery 1.16's CategorizedSoundEvent): its super call is the private constructor the two factories use
@@ -92,6 +96,8 @@ net/minecraft/world/item/ItemStack	tagMatches	(Lnet/minecraft/world/item/ItemSta
 # Blocks: signs have two sides since 1.20 (a 1.19.2 sign is the front side); jukebox items
 net/minecraft/world/level/block/entity/SignBlockEntity	setMessage	(ILnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setMessage	-
 net/minecraft/world/level/block/entity/SignBlockEntity	getMessage	(IZ)Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getMessage	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getRenderMessages	(ZLjava/util/function/Function;)[Lnet/minecraft/util/FormattedCharSequence;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getRenderMessages	-
+net/minecraft/world/level/block/entity/SignBlockEntity	setEditable	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setEditable	-
 net/minecraft/world/level/block/entity/SignBlockEntity	setColor	(Lnet/minecraft/world/item/DyeColor;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setColor	-
 net/minecraft/world/level/block/entity/SignBlockEntity	getColor	()Lnet/minecraft/world/item/DyeColor;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getColor	-
 net/minecraft/world/level/block/entity/SignBlockEntity	hasGlowingText	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	hasGlowingText	-
@@ -129,6 +135,7 @@ net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	ambientLoopSound	(Ln
 net/minecraft/core/Holder$Reference	createStandAlone	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	createStandAlone	-
 net/minecraft/core/Holder$Reference	createIntrusive	(Lnet/minecraft/core/Registry;Ljava/lang/Object;)Lnet/minecraft/core/Holder$Reference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	createIntrusive	-
 net/minecraft/core/Holder$Reference	bind	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	bind	-
+net/minecraft/core/HolderSet$Named	<init>	(Lnet/minecraft/core/Registry;Lnet/minecraft/tags/TagKey;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	named	(Lnet/minecraft/core/Registry;Lnet/minecraft/tags/TagKey;)Lnet/minecraft/core/HolderSet$Named;
 # structure placements took (generator, random state, seed) until 1.19.3 bundled them into the ChunkGeneratorStructureState (Placements1192):
 # a mod's old call, a super call included, goes to the 1.21.1 method with the state of that generator
 net/minecraft/world/level/levelgen/structure/placement/StructurePlacement	isStructureChunk	(Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/RandomState;JII)Z	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Placements1192.state@0+1+2,3,4	(Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;II)Z
@@ -1104,6 +1111,9 @@ net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	matchesBlock	(
 net/minecraft/world/level/levelgen/blockpredicates/BlockPredicate	matchesFluid	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockPredicates1192	matchesFluid
 
 # ==================================================================================================== end
+# --- ATM8 client gaps: 1.19.2 code sees only the smithing recipes 1.19.2 had (it casts each to the upgrade recipe); trim recipes are left out
+net/minecraft/world/item/crafting/RecipeManager	getAllRecipesFor	(Lnet/minecraft/world/item/crafting/RecipeType;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	allRecipesFor	-
+# --- END ATM8 client gaps
 # UpgradeRecipe(id, base, addition, result) (renamed in mc-classes.tsv) -> SmithingTransformRecipe(template = empty, base, addition, result)
 net/minecraft/world/item/crafting/SmithingTransformRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.noTemplate@0,1,2,3	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V
 # 1.19.3 moved structure sets out of chunk generators (ChunkGenerators1192: the codec part reads nothing, the overrides go to createState)
@@ -1243,6 +1253,8 @@ net/minecraft/world/entity/ai/behavior/RandomStroll	<init>	(FII)V	net/minecraft/
 net/minecraft/world/entity/ai/behavior/SetWalkTargetFromLookTarget	<init>	(FI)V	net/minecraft/world/entity/ai/behavior/SetWalkTargetFromLookTarget	create	(FI)Lnet/minecraft/world/entity/ai/behavior/OneShot;
 net/minecraft/world/entity/ai/behavior/SetWalkTargetFromLookTarget	<init>	(Ljava/util/function/Predicate;Ljava/util/function/Function;I)V	net/minecraft/world/entity/ai/behavior/SetWalkTargetFromLookTarget	create	(Ljava/util/function/Predicate;Ljava/util/function/Function;I)Lnet/minecraft/world/entity/ai/behavior/OneShot;
 net/minecraft/world/entity/ai/behavior/InteractWithDoor	<init>	()V	net/minecraft/world/entity/ai/behavior/InteractWithDoor	create	()Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
+net/minecraft/world/entity/ai/behavior/InteractWith	of	(Lnet/minecraft/world/entity/EntityType;ILnet/minecraft/world/entity/ai/memory/MemoryModuleType;FI)Lnet/minecraft/world/entity/ai/behavior/InteractWith;	net/minecraft/world/entity/ai/behavior/InteractWith	of	(Lnet/minecraft/world/entity/EntityType;ILnet/minecraft/world/entity/ai/memory/MemoryModuleType;FI)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
+net/minecraft/world/entity/ai/behavior/InteractWith	of	(Lnet/minecraft/world/entity/EntityType;ILjava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;FI)Lnet/minecraft/world/entity/ai/behavior/InteractWith;	net/minecraft/world/entity/ai/behavior/InteractWith	of	(Lnet/minecraft/world/entity/EntityType;ILjava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;FI)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
 net/minecraft/world/entity/ai/behavior/WakeUp	<init>	()V	net/minecraft/world/entity/ai/behavior/WakeUp	create	()Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
 net/minecraft/world/entity/ai/behavior/SetLookAndInteract	<init>	(Lnet/minecraft/world/entity/EntityType;I)V	net/minecraft/world/entity/ai/behavior/SetLookAndInteract	create	(Lnet/minecraft/world/entity/EntityType;I)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
 net/minecraft/world/entity/ai/behavior/UpdateActivityFromSchedule	<init>	()V	net/minecraft/world/entity/ai/behavior/UpdateActivityFromSchedule	create	()Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
@@ -1296,6 +1308,9 @@ net/minecraft/data/recipes/ShapedRecipeBuilder	shaped	(Lnet/minecraft/world/leve
 net/minecraft/data/recipes/ShapedRecipeBuilder	shaped	(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shaped	-
 net/minecraft/data/recipes/ShapelessRecipeBuilder	shapeless	(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/data/recipes/ShapelessRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shapeless	-
 net/minecraft/data/recipes/ShapelessRecipeBuilder	shapeless	(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/ShapelessRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shapeless	-
+# new XRecipeBuilder(result, count): 1.19.3 added the recipe category, the factories above pick it
+net/minecraft/data/recipes/ShapedRecipeBuilder	<init>	(Lnet/minecraft/world/level/ItemLike;I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shaped	(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;
+net/minecraft/data/recipes/ShapelessRecipeBuilder	<init>	(Lnet/minecraft/world/level/ItemLike;I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	shapeless	(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/ShapelessRecipeBuilder;
 net/minecraft/data/recipes/SimpleCookingRecipeBuilder	smelting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;FI)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	smelting	-
 net/minecraft/data/recipes/SimpleCookingRecipeBuilder	blasting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;FI)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	blasting	-
 net/minecraft/data/recipes/SimpleCookingRecipeBuilder	cooking	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;FILnet/minecraft/world/item/crafting/SimpleCookingSerializer;)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	cooking	-

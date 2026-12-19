@@ -196,6 +196,11 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
         if (m != null && packet != null) m.send(packet);
     }
 
+    /** 1.11.2: the reason as plain text. */
+    public void disconnect(String reason) {
+        disconnect(new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(reason));
+    }
+
     public void disconnect(ITextComponent textComponent) {
         var m = modern();
         if (m != null) m.disconnect(textComponent == null ? net.minecraft.network.chat.Component.empty() : textComponent.mcc$modern());

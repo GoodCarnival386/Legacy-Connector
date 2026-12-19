@@ -69,6 +69,11 @@ public class CompatBufferBuilder implements VertexConsumer {
     }
 
     /** {@code Tesselator.getBuilder()}. */
+    /** The tesselator a 1.20.1 builder stood for (1.21.1's {@code LevelRenderer.buildClouds} takes the tesselator and begins on it itself). */
+    public static Tesselator tesselatorOf(CompatBufferBuilder builder) {
+        return builder != null && builder.tesselator != null ? builder.tesselator : Tesselator.getInstance();
+    }
+
     public static synchronized CompatBufferBuilder of(Tesselator tesselator) {
         return OF_TESSELATOR.computeIfAbsent(tesselator, CompatBufferBuilder::new);
     }
@@ -338,6 +343,39 @@ public class CompatBufferBuilder implements VertexConsumer {
         }
         vertex(x, y, z, (color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F, u, v, overlay, light,
                 nx, ny, nz);
+    }
+
+    // ---- what library mixins into 1.20.1's BufferBuilder added (compat/stand-in-mixins.tsv forwards their methods here) ----------------------
+
+    /** The vertices written since {@link #begin} (1.20.1's private {@code vertices} counter). */
+    public int writtenVertices() {
+        return vertexCount;
+    }
+
+    /** Whole vertices in the builder's format appended at once (a mixin's raw copy into 1.20.1's buffer). */
+    public void appendVertices(java.nio.ByteBuffer data) {
+        if (real == null) throw new IllegalStateException("BufferBuilder not started");
+        int size = format.getVertexSize();
+        if (data.remaining() % size != 0) throw new IllegalArgumentException("Cannot append buffer with non-whole number of vertices");
+        putBulkData(data);
+    }
+
+    /** A builder that holds ready vertex data for one draw: quads of the format, as if written (a mixin that set 1.20.1's buffer fields directly). */
+    public void beginWith(java.nio.ByteBuffer data, VertexFormat format, int vertices) {
+        if (real != null) discard();
+        begin(VertexFormat.Mode.QUADS, format);
+        java.nio.ByteBuffer slice = data.duplicate();
+        slice.limit(Math.min(slice.limit(), slice.position() + vertices * format.getVertexSize()));
+        putBulkData(slice);
+    }
+
+    /** The builder's own memory given back (1.20.1's buffer freed by a mixin); the builder is not used afterwards. */
+    public void freeMemory() {
+        real = null;
+        if (own != null) {
+            own.close();
+            own = null;
+        }
     }
 
     public void discard() {

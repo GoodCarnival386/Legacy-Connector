@@ -157,6 +157,17 @@ public final class MixinTargetCompat {
         return shouldCull ? ((net.minecraft.client.particle.Particle) particle).getBoundingBox() : net.minecraft.world.phys.AABB.INFINITE;
     }
 
+    private static final java.nio.ByteBuffer NO_INDICES = java.nio.ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
+
+    /**
+     * {@code RenderedBuffer.indexBuffer()}: 1.20.1 answered a slice of the builder's memory, empty when the mesh used the shared sequential index
+     * (unsorted quads). 1.21.1's {@code MeshData.indexBuffer()} answers null then; code that copies both buffers gets an empty one, as before.
+     */
+    public static java.nio.ByteBuffer meshIndexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
+        java.nio.ByteBuffer b = mesh.indexBuffer();
+        return b != null ? b : NO_INDICES.duplicate();
+    }
+
     /** {@code BufferUploader.drawWithShader(RenderedBuffer)} of a builder that wrote no vertex: 1.21.1's {@code build()} answers null for it, 1.20.1's empty buffer drew nothing. */
     public static void uploadShader(com.mojang.blaze3d.vertex.MeshData mesh) {
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
@@ -300,5 +311,49 @@ public final class MixinTargetCompat {
             net.minecraft.client.renderer.texture.TextureAtlasSprite> spriteFunction(net.minecraft.client.resources.model.ModelBakery.TextureGetter getter) {
         return getter == null ? null : (location, material) -> getter.get(
                 net.minecraft.client.resources.model.ModelResourceLocation.standalone(location), material);
+    }
+
+    /** 1.20.1's {@code handleDisguisedChat} local: the packet's chat type resolved ({@code Optional}); 1.21.1's packet carries it resolved already. */
+    public static java.util.Optional<net.minecraft.network.chat.ChatType.Bound> disguisedChatType(
+            net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket packet) {
+        return java.util.Optional.ofNullable(packet.chatType());
+    }
+
+    /** A retyped local (mixin-targets.tsv {@code V}): the recipe of a 1.21.1 recipe holder, for a handler of the 1.20.1 recipe local. */
+    public static Object localRecipe(Object holder) {
+        return holder instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h ? h.value() : holder;
+    }
+
+    /** The handler's recipe back as the holder 1.21.1 keeps: the original holder when it is that recipe, else the recipe's holder (its id from the manager). */
+    public static Object localHolder(Object result, Object original) {
+        if (result == null) return null;
+        if (original instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h && h.value() == result) return original;
+        return result instanceof net.minecraft.world.item.crafting.Recipe<?> r ? AbstractGaps1201.recipeHolder(r) : result;
+    }
+
+    /** A retyped list local: 1.21.1's list of recipe holders as the list of recipes 1.20.1 kept (other elements stay as they are). */
+    public static Object localRecipes(Object holders) {
+        if (!(holders instanceof java.util.List<?> list)) return holders;
+        java.util.List<Object> out = new java.util.ArrayList<>(list.size());
+        for (Object o : list) out.add(localRecipe(o));
+        return out;
+    }
+
+    /** The handler's list of recipes back as holders: each recipe's holder from the original list, else its holder from the manager. */
+    public static Object localHolders(Object result, Object original) {
+        if (!(result instanceof java.util.List<?> list)) return result;
+        java.util.List<?> before = original instanceof java.util.List<?> l ? l : java.util.List.of();
+        java.util.Map<Object, Object> byRecipe = new java.util.IdentityHashMap<>();
+        for (Object o : before) if (o instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h) byRecipe.put(h.value(), h);
+        java.util.List<Object> out = new java.util.ArrayList<>(list.size());
+        boolean same = before.size() == list.size();
+        for (int i = 0; i < list.size(); i++) {
+            Object o = list.get(i);
+            Object h = byRecipe.get(o);
+            if (h == null) h = localHolder(o, null);
+            out.add(h);
+            if (same) same = h == before.get(i);
+        }
+        return same ? original : out;
     }
 }

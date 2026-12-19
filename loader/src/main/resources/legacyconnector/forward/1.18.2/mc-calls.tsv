@@ -343,3 +343,27 @@ net/minecraft/server/packs/PackResources	getResources	(Lnet/minecraft/server/pac
 
 # resources a mod made itself (round 10, fork A): new SimpleResource(packName, id, stream, metadataStream)
 net/minecraft/server/packs/resources/Resource	<init>	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;Ljava/io/InputStream;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/SimpleResource1182	newResource	-
+
+# FriendlyByteBuf's collection helpers took BiConsumer writers and Function readers until 1.19 (Writer/Reader, codec interfaces in 1.20.5); same wire format (Buffers1182)
+net/minecraft/network/FriendlyByteBuf	writeCollection	(Ljava/util/Collection;Ljava/util/function/BiConsumer;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	writeCollection	-
+net/minecraft/network/FriendlyByteBuf	readCollection	(Ljava/util/function/IntFunction;Ljava/util/function/Function;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	readCollection	-
+net/minecraft/network/FriendlyByteBuf	readList	(Ljava/util/function/Function;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	readList	-
+net/minecraft/network/FriendlyByteBuf	writeMap	(Ljava/util/Map;Ljava/util/function/BiConsumer;Ljava/util/function/BiConsumer;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	writeMap	-
+net/minecraft/network/FriendlyByteBuf	readMap	(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	readMap	-
+net/minecraft/network/FriendlyByteBuf	readMap	(Ljava/util/function/IntFunction;Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	readMap	-
+net/minecraft/network/FriendlyByteBuf	writeOptional	(Ljava/util/Optional;Ljava/util/function/BiConsumer;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	writeOptional	-
+net/minecraft/network/FriendlyByteBuf	readOptional	(Ljava/util/function/Function;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	readOptional	-
+# a level subclass (a mod's fake or preview level): 1.19 added maxChainedNeighborUpdates to the constructor (stage C adds the registries)
+net/minecraft/world/level/Level	<init>	(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;Ljava/util/function/Supplier;ZZJ)V	=args	0,1,2,3,4,5,6,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.maxChainedNeighborUpdates@	(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;Ljava/util/function/Supplier;ZZJI)V
+# the short gameEvent overloads of levels and entities, removed in 1.19 (GameEvents1182)
+net/minecraft/world/level/LevelAccessor	gameEvent	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/GameEvents1182	gameEvent	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/core/BlockPos;)V
+net/minecraft/world/level/LevelAccessor	gameEvent	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/GameEvents1182	gameEvent	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/entity/Entity;)V
+net/minecraft/world/level/LevelAccessor	gameEvent	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/GameEvents1182	gameEvent	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/entity/Entity;)V
+net/minecraft/world/entity/Entity	gameEvent	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/GameEvents1182	entityGameEvent	-
+net/minecraft/world/entity/Entity	gameEvent	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/GameEvents1182	entityGameEvent	-
+# small members 1.19 removed: ColumnPos(BlockPos) (a record of x and z since), Entity.eyeBlockPosition(), Forge's BlockEntity.getTileData()
+net/minecraft/server/level/ColumnPos	<init>	(Lnet/minecraft/core/BlockPos;)V	=args	0>getX,0>getZ	(II)V
+net/minecraft/world/entity/Entity	eyeBlockPosition	()Lnet/minecraft/core/BlockPos;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	eyeBlockPosition	-
+net/minecraft/world/level/block/entity/BlockEntity	getTileData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	tileData	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/nbt/CompoundTag;
+# Forge 40's condition context answered a tag as a 1.18 Tag of holders (1.19 Forge: a collection of holders)
+net/neoforged/neoforge/common/conditions/ICondition$IContext	getTag	(Lnet/minecraft/tags/TagKey;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	conditionTag	-

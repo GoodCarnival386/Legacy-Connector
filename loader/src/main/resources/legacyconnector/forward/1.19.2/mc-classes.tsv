@@ -7,6 +7,7 @@ net/minecraft/data/BuiltinRegistries$RegistryBootstrap	net/minecraft/core/Regist
 net/minecraft/client/renderer/texture/TextureAtlasSprite$FrameInfo	net/minecraft/client/renderer/texture/SpriteContents$FrameInfo	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$AnimatedTexture	net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	net/minecraft/client/renderer/texture/SpriteContents$InterpolationData	hand
+net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	hand
 net/minecraft/server/level/ChunkHolder$FullChunkStatus	net/minecraft/server/level/FullChunkStatus	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Result	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument	net/minecraft/commands/arguments/ResourceOrTagKeyArgument	hand

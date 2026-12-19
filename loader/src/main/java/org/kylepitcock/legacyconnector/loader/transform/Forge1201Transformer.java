@@ -1200,6 +1200,7 @@ public final class Forge1201Transformer {
         int palladiumSelectionListChanges = 0;
         int palladiumSuitStandChanges = 0;
         int illageAndSpillageRagnoChanges = 0;
+        int createChunkUtilChanges = 0;
         int palladiumRendererRotationChanges = 0;
         int palladiumTailoringScreenChanges = 0;
         int palladiumSheepColorChanges = 0;
@@ -1266,6 +1267,7 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = PalladiumSuitStand1201.apply(node);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += IllageAndSpillageRagno1201.apply(node);
+            createChunkUtilChanges += org.kylepitcock.legacyconnector.loader.transform.compat.CreateChunkUtil1165.apply(node);
             int palladiumRendererRotationChange = PalladiumRendererRotation1201.apply(node);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = PalladiumTailoringScreen1201.apply(node);
@@ -1312,6 +1314,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += FrameNames1192Pass.apply(node, hierarchy);
+                // 1.18.2 / 1.19.2: a sprite class built with 1.19.2's constructor (sprite contents were split off in 1.19.3)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += OldSprite1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: a value type 1.19.4 widened to an interface (Behavior -> BehaviorControl: gates and BehaviorBuilder tasks are no Behavior)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += WidenedTypes.apply(node, source, hierarchy);
                 // 1.18.2: a WorldgenRandom (a Random in 1.18.2) where the mod's own code takes a Random
@@ -1919,6 +1923,10 @@ public final class Forge1201Transformer {
             result.notes.add("Palladium SuitStand migrated to the 1.21.1 SynchedEntityData.Builder lifecycle; DATA_CLIENT_FLAGS setup deferred until after the ArmorStand constructor: "
                     + palladiumSuitStandChanges + " entity class(es)");
         }
+        if (createChunkUtilChanges > 0) {
+            result.notes.add("Create's ChunkUtil.init (a replacement FULL chunk status built from 1.16 chunk tasks) does nothing: the /create chunk unload"
+                    + " feature is unavailable, the rest of Create's setup runs");
+        }
         if (illageAndSpillageRagnoChanges > 0) {
             result.notes.add("Illage and Spillage RagnoEntity initial stun health uses the legacy CRAZY=false value during SynchedEntityData builder initialization: "
                     + illageAndSpillageRagnoChanges + " entity class(es)");
@@ -2067,8 +2075,11 @@ public final class Forge1201Transformer {
         if (jarJarMeta != null && !droppedNested.isEmpty()) {   // nested jars dropped for their installed native build leave the metadata too
             outResources.put("META-INF/jarjar/metadata.json", jarJarMetadata(new String(jarJarMeta, StandardCharsets.UTF_8), droppedNested).getBytes(StandardCharsets.UTF_8));
         }
-        if (org.kylepitcock.legacyconnector.loader.transform.compat.WthitPlugins1201.dropManifests(outResources))
-            result.notes.add("WTHIT plugin manifest left out: the native 1.21.1 WTHIT is installed and the plugin is written against the 1.20.1 WTHIT API");
+        var wthit = org.kylepitcock.legacyconnector.loader.transform.compat.WthitPlugins1201.dropFailingPlugins(outResources, outClasses);
+        if (wthit.changed()) {
+            result.notes.add("WTHIT plugin(s) left out, they use 1.20.1 WTHIT API the installed native WTHIT lacks (" + wthit.kept() + " kept): "
+                    + String.join(", ", wthit.dropped()));
+        }
         if (coremodsConverted > 0) result.notes.add("JavaScript coremods: " + coremodsConverted + " script(s) use NeoForge's ASMAPI, NeoForge class names and Mojang member names");
         if (!plan.isEmpty()) {
             outResources = new LinkedHashMap<>(plan.rewriteResources(sbsVersion(), outResources));
@@ -2151,6 +2162,9 @@ public final class Forge1201Transformer {
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());
         if (mapDecorations != null) outResources.put(MapDecorations1201.RESOURCE, mapDecorations);
+        // shape methods of the jar's blocks asked without a real level (a culling cache built for every state): an unloaded block's shape, not a failed reload
+        java.util.List<String> shapeGuarded = ShapeGuard1201.apply(outClasses);
+        if (!shapeGuarded.isEmpty()) result.notes.add("Shape guard: " + shapeGuarded.size() + " class(es) answer an unloaded block's shape when a shape method fails without a level");
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
             DataConverter1201.Stats stats1192 = new DataConverter1201.Stats();

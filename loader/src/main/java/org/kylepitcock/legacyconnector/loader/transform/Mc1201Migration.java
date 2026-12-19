@@ -133,6 +133,8 @@ public final class Mc1201Migration {
         addDefaults(node, h, t, c);
         // an interface default that mixins of Forge custom ingredients override: a plain Ingredient asks its custom part first (IngredientMixins1201)
         c.calls += IngredientMixins1201.dispatch(node, h);
+        // getClass() == Ingredient.class (a vanilla ingredient): a plain Ingredient carrying a custom part answers the part's class there only
+        c.calls += IngredientClassCompare1201.apply(node);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
         // the 1.21.1 behaviour, so the members that give a legacy subclass that behaviour must not be added there (the background gate of a mixin
         // extending Screen was merged into AbstractContainerScreen: no container screen drew its panel, vanilla's creative inventory included)
@@ -1148,7 +1150,14 @@ public final class Mc1201Migration {
      * was expected", which failed the first resource reload and made NeoForge run every mod's setup twice).
      */
     static boolean isClassNow(String owner, Mc1201Hierarchy h) {
-        return CLASSES_THAT_WERE_INTERFACES.contains(owner) && !Boolean.TRUE.equals(h.isInterface(owner));
+        if (Boolean.TRUE.equals(h.isInterface(owner))) return false;
+        if (CLASSES_THAT_WERE_INTERFACES.contains(owner)) return true;
+        // any other library interface whose installed 1.21.1 build declares a class under that name (a library-table rename onto a class: Jade 11's
+        // IProgressStyle is Jade 15's abstract class ProgressStyle): an interface call there fails when it runs ("Found class ..., but interface was
+        // expected"; GTCEu's Jade provider crashed the client when a machine was looked at), and linking alone never notices
+        if (owner.startsWith("java/") || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/")) return false;
+        NativeClasses1201.Info info = NativeClasses1201.info(owner);
+        return info != null && !info.isInterface();
     }
 
     /**
@@ -1606,6 +1615,10 @@ public final class Mc1201Migration {
         // signature but answers differently for a translated mod (PuzzlesLib's loader query), on a call made through the library's own class
         boolean nativeTarget = nativeRow && NativeClasses1201.info(call.owner) != null;
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && !nativeTarget && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
+        // a row on Object stands for a legacy interface erased to Object (Forge's IForgeRegistryEntry): Object itself declares no such method, so a mod's own
+        // abstract method of that name and descriptor is not an override of it (Registrate's Builder.getRegistryType() went to the registry entry helper and
+        // answered the builder's class: "Unknown registration ... for type BlockBuilder", no block of the mod registered)
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && "java/lang/Object".equals(rule.owner()) && h.modDeclaresAbstract(call.owner, call.name, call.desc)) return false;
         // a static method the mod declares is its own even when an ancestor's instance method has its name and descriptor (Botania's
         // TileCorporeaIndex.clearCache() met the row of BlockEntity.clearCache(): the redirect left no receiver for the helper, a VerifyError)
         if (call.getOpcode() == Opcodes.INVOKESTATIC && !nativeTarget && h.isMod(call.owner) && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
@@ -2096,6 +2109,9 @@ public final class Mc1201Migration {
             }
             MethodNode old = declared(node, b.oldName(), b.oldDesc());
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
+            // a private method overrides nothing: 1.20.1 never called it in place of the vanilla one (an override of a private vanilla method, such as
+            // AbstractWidget.updateTooltip, was widened by the mod's access transformer)
+            if ((old.access & Opcodes.ACC_PRIVATE) != 0) continue;
             if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.mayInherit(node.name, b.owner())) continue;

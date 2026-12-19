@@ -141,6 +141,23 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void anInvokerWithoutAValueThatLostItsTargetGoesAndTheAccessorsStay() {
+        // Balm's screen accessor: @Invoker callRenderSlot(PoseStack, Slot) (1.21.1: renderSlot(GuiGraphics, Slot)) beside @Accessor getImageWidth
+        String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
+        ClassNode n = mixin("m/ScreenAccessor", screen);
+        MethodNode call = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "callRenderSlot",
+                "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/inventory/Slot;)V", null, null);
+        call.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;")));
+        n.methods.add(call);
+        MethodNode width = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "getImageWidth", "()I", null, null);
+        width.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(width);
+        List<String> removed = Mixin1201.removeUnresolvableAccessors(n, List.of(screen), new Mc1201Hierarchy());
+        assertEquals(List.of("callRenderSlot(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/inventory/Slot;)V"), removed);
+        assertEquals(List.of("getImageWidth"), n.methods.stream().map(m -> m.name).toList());
+    }
+
+    @Test
     void aMixinWhoseStaticInitializerCallsAGoneConstructorInvokerIsDropped() {
         // the mixin's static initializer (merged into the target's) would throw there and fail the whole target class
         String icon = "net/minecraft/world/item/Item";

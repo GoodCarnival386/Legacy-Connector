@@ -102,6 +102,22 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals("lc$constructed(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)V", method.get(0));
     }
 
+    /**
+     * The handler a wrapper now calls is a plain method merged into the target as it is: a second mod's handler of the same name and descriptor met it there and
+     * Mixin took it for an overwrite ("cannot reduce visibility"). It goes private and {@code @Unique}, so Mixin renames it on a clash.
+     */
+    @Test
+    void theWrappedHandlerIsAPrivateUniqueMethod() {
+        ClassNode n = mixin("m/RenderMixin", "net/minecraft/client/renderer/GameRenderer");
+        MethodNode h = handler(n, "onRender", "(FJZ" + CI + ")V", "render(FJZ)V");
+        h.access = org.objectweb.asm.Opcodes.ACC_PUBLIC;
+        run(n);
+        assertNotNull(find(n, "onRender$mcc1201"));
+        assertEquals(org.objectweb.asm.Opcodes.ACC_PRIVATE, h.access);
+        assertTrue(h.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Unique;")), "@Unique");
+        assertTrue(h.invisibleAnnotations.stream().noneMatch(a -> a.desc.equals(INJECT)), "the injector moved to the wrapper");
+    }
+
     @Test
     void helperDerivedParameters_gameRendererRender() {
         ClassNode n = mixin("m/RenderMixin", "net/minecraft/client/renderer/GameRenderer");

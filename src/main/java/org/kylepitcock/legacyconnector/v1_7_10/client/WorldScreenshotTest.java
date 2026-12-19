@@ -100,6 +100,8 @@ public final class WorldScreenshotTest {
                 Minecraft.getInstance().options.onboardAccessibility = false;
                 e.setNewScreen(new TitleScreen());
             }
+            if (!started) LOG.info("Screenshot test: screen opening before the test starts: {}",
+                    e.getNewScreen() == null ? "none" : e.getNewScreen().getClass().getName());
             if (started || !(e.getNewScreen() instanceof TitleScreen)) return;
             started = true;
             Minecraft.getInstance().tell(WorldScreenshotTest::begin);
@@ -119,6 +121,22 @@ public final class WorldScreenshotTest {
         } catch (RuntimeException ignored) {
             // the sound engine is not up yet: the zero volumes are enough
         }
+    }
+
+    /**
+     * A screen a mod opens after loading in place of the title screen (a notice that waits for a click) holds an unattended test forever: after a
+     * minute with loading done, it is logged and the title screen is opened, which starts the test.
+     */
+    private static void waitOnForeignScreen() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.getOverlay() != null || mc.screen == null || mc.screen instanceof TitleScreen) {
+            waitingTicks = 0;
+            return;
+        }
+        if (++waitingTicks < 1200) return;
+        waitingTicks = 0;
+        LOG.warn("Screenshot test: {} held the game for a minute after loading; opening the title screen", mc.screen.getClass().getName());
+        mc.setScreen(new TitleScreen());
     }
 
     private static int intProp(Flags key, int def) {
@@ -1338,8 +1356,14 @@ public final class WorldScreenshotTest {
         }
     }
 
+    /** Client ticks with loading done and another screen than the title screen open, before the test starts. */
+    private static int waitingTicks;
+
     private static void onTick() {
-        if (!started) return;
+        if (!started) {
+            waitOnForeignScreen();
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         // (an interactive control session opens the pause screen on purpose)
         if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen && !"control".equals(Flags.SHOT_SCENARIO.get())) mc.setScreen(null);

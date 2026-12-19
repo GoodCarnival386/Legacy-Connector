@@ -76,6 +76,11 @@ public final class Effects1122 {
         }
     }
 
+    /** A modern effect object (never registered) that runs {@code potion}: a swapped vanilla effect forwards its ticks to it. */
+    public static MobEffect runner(Potion potion) {
+        return new LegacyEffect(potion);
+    }
+
     /** The modern effect of a mod potion, or null. */
     public static Holder<MobEffect> holder(Potion potion) {
         return potion == null ? null : EFFECTS.get(potion);

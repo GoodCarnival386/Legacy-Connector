@@ -624,8 +624,18 @@ public final class MiscCompat {
     public static void ingredientToNetwork(Ingredient ingredient, FriendlyByteBuf buf) {
         // a 1.20.1 ingredient with its own serializer goes in that serializer's form, as Forge's toNetwork wrote it (read back by ingredientFromNetwork)
         if (legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.writeLegacy(buf, ingredient)) return;
+        // a 1.21.1 custom ingredient (what a Forge one became: difference, intersection, compound, components): in its own form, as Forge 1.20.1 wrote a
+        // non-vanilla ingredient; its item list may be empty (a difference that leaves nothing) and readers refuse an empty ingredient
+        if (ingredient.isCustom() && buf instanceof net.minecraft.network.RegistryFriendlyByteBuf registry) {
+            buf.writeVarInt(CUSTOM_FORM);
+            Ingredient.CONTENTS_STREAM_CODEC.encode(registry, ingredient);
+            return;
+        }
         ingredientItemsToNetwork(ingredient, buf);
     }
+
+    /** Count marker of a 1.21.1 custom ingredient written in its own form ({@link Ingredient#CONTENTS_STREAM_CODEC}). */
+    static final int CUSTOM_FORM = -2;
 
     /** The plain form: the matching items. */
     public static void ingredientItemsToNetwork(Ingredient ingredient, FriendlyByteBuf buf) {
@@ -638,9 +648,13 @@ public final class MiscCompat {
     public static Ingredient ingredientFromNetwork(FriendlyByteBuf buf) {
         int n = buf.readVarInt();
         if (n == -1) return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getIngredient(buf.readResourceLocation(), buf);
+        if (n == CUSTOM_FORM) return Ingredient.CONTENTS_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
         List<ItemStack> stacks = new ArrayList<>(n);
         for (int i = 0; i < n; i++) stacks.add(readItem(buf));
-        return Ingredient.of(stacks.stream().filter(s -> !s.isEmpty()).map(ItemStack::getItem).toArray(net.minecraft.world.level.ItemLike[]::new));
+        // one item value per stack read, an empty one included, as Forge 1.20.1's fromNetwork built it: a mod reading values[0] of what it sent (Alchemistry's
+        // IngredientStack) found one there. Dropping the empty stacks gave Ingredient.EMPTY, its values[0] failed in the recipe sync and the client was
+        // disconnected (ATM9 pack run)
+        return Ingredient.fromValues(stacks.stream().map(Ingredient.ItemValue::new));
     }
 
     // ------------------------------------------------------------------ small signature changes (milestone 2)

@@ -223,6 +223,14 @@ public final class Round10Compat {
 
     // ---- stem grown blocks --------------------------------------------------------------------------------------------------------------------
 
+    /**
+     * {@code block instanceof StemGrownBlock}: a mod fruit (the stand-in) or vanilla's melon and pumpkin, which were {@code StemGrownBlock}s in 1.20.1 and
+     * are plain blocks in 1.21.1.
+     */
+    public static boolean isStemGrown(Object block) {
+        return block instanceof LegacyStemGrownBlock || block == net.minecraft.world.level.block.Blocks.MELON || block == net.minecraft.world.level.block.Blocks.PUMPKIN;
+    }
+
     /** {@code StemGrownBlock.getStem()} (the class is {@code Block} now): a mod fruit's own answer, the stem of the vanilla melon and pumpkin, null for another block. */
     public static net.minecraft.world.level.block.StemBlock stemOf(net.minecraft.world.level.block.Block block) {
         if (block instanceof LegacyStemGrownBlock fruit) return fruit.getStem();

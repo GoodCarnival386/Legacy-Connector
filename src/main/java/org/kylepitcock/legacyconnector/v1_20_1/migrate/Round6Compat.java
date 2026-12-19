@@ -49,43 +49,10 @@ public final class Round6Compat {
         net.minecraft.advancements.CriterionTrigger trigger = null;
         ResourceLocation id = criterionId(instance);
         if (id != null) trigger = org.kylepitcock.legacyconnector.core.host.HostRegistries.get(net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES, id);
-        // a mod may build its advancements before it registers their triggers (1.20.1's criterion held only the condition, which named its trigger)
-        if (trigger == null && instance instanceof LegacyCriterionInstance && id != null) trigger = new PendingTrigger(id);
-        if (trigger == null) throw new IllegalArgumentException("No advancement trigger known for the condition " + instance);
+        // not registered (yet): 1.20.1 built the criterion from the condition alone, and mods build their advancements before registering the triggers
+        // (Create: AllAdvancements before AllTriggers.register()); the throw here stopped the rest of the mod's setup, the triggers included
+        if (trigger == null) trigger = new LegacyPendingTrigger<>(id);
         return new net.minecraft.advancements.Criterion(trigger, instance);
-    }
-
-    /** The trigger registered under an id later: each call finds it then; before that nothing listens (no trigger can fire yet). */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    record PendingTrigger(ResourceLocation id) implements net.minecraft.advancements.CriterionTrigger {
-        private net.minecraft.advancements.CriterionTrigger target() {
-            return org.kylepitcock.legacyconnector.core.host.HostRegistries.get(net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES, id);
-        }
-
-        @Override
-        public void addPlayerListener(net.minecraft.server.PlayerAdvancements advancements, net.minecraft.advancements.CriterionTrigger.Listener listener) {
-            var t = target();
-            if (t != null) t.addPlayerListener(advancements, listener);
-        }
-
-        @Override
-        public void removePlayerListener(net.minecraft.server.PlayerAdvancements advancements, net.minecraft.advancements.CriterionTrigger.Listener listener) {
-            var t = target();
-            if (t != null) t.removePlayerListener(advancements, listener);
-        }
-
-        @Override
-        public void removePlayerListeners(net.minecraft.server.PlayerAdvancements advancements) {
-            var t = target();
-            if (t != null) t.removePlayerListeners(advancements);
-        }
-
-        @Override
-        public com.mojang.serialization.Codec codec() {
-            var t = target();
-            if (t == null) throw new IllegalStateException("advancement trigger " + id + " was never registered");
-            return t.codec();
-        }
     }
 
     /** {@code WorldGenRegion.writeRadiusCutoff} (field read): the radius around the centre chunk blocks may be written in, now held by the generation step. */
@@ -108,6 +75,7 @@ public final class Round6Compat {
         if (instance instanceof InventoryChangeTrigger.TriggerInstance) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED);
         if (instance == null) return null;
         net.minecraft.advancements.CriterionTrigger<?> made = MADE_BY.get(instance);
+        if (made instanceof LegacyPendingTrigger<?> pending) return pending.id();
         if (made != null) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(made);
         // a vanilla condition is nested in its trigger's class: the one registered trigger of that class (several triggers share a class: no answer)
         Class<?> triggerClass = instance.getClass().getEnclosingClass();
@@ -590,6 +558,64 @@ public final class Round6Compat {
     /** {@code LootPool.entries = array} (field write): the pool draws from that array itself (it reads its list on every roll; later reads answer it). */
     public static void setPoolEntries(net.minecraft.world.level.storage.loot.LootPool pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries) {
         pool.entries = new PoolEntryArray1201(entries);
+    }
+
+    private static volatile java.lang.invoke.MethodHandle modelDataCache;
+
+    /**
+     * Forge 1.20.1's {@code ModelDataManager.modelDataCache} ({@code Map<ChunkPos, Map<BlockPos, ModelData>>}), read through a mixin shadow; NeoForge keys it by
+     * section and block as longs. A read-only view over the live cache: {@code get(chunkPos)} answers a map whose {@code get(blockPos)} looks the block up in its
+     * section, without the refresh that {@code getAt} runs (the shadow read only what was cached). Iteration and writes are not offered (empty, unsupported).
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.Map<net.minecraft.world.level.ChunkPos, java.util.Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.client.model.data.ModelData>>
+            modelDataCacheOf(Object manager) {
+        it.unimi.dsi.fastutil.longs.Long2ObjectMap<it.unimi.dsi.fastutil.longs.Long2ObjectMap<net.neoforged.neoforge.client.model.data.ModelData>> cache;
+        try {
+            java.lang.invoke.MethodHandle h = modelDataCache;
+            if (h == null) {
+                java.lang.reflect.Field f = net.neoforged.neoforge.client.model.data.ModelDataManager.class.getDeclaredField("modelDataCache");
+                f.setAccessible(true);
+                modelDataCache = h = java.lang.invoke.MethodHandles.lookup().unreflectGetter(f);
+            }
+            cache = (it.unimi.dsi.fastutil.longs.Long2ObjectMap<it.unimi.dsi.fastutil.longs.Long2ObjectMap<net.neoforged.neoforge.client.model.data.ModelData>>) h.invoke(manager);
+        } catch (Throwable e) {
+            return java.util.Map.of();
+        }
+        return new java.util.AbstractMap<>() {
+            @Override
+            public java.util.Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.client.model.data.ModelData> get(Object key) {
+                if (!(key instanceof net.minecraft.world.level.ChunkPos)) return null;
+                return new java.util.AbstractMap<>() {
+                    @Override
+                    public net.neoforged.neoforge.client.model.data.ModelData get(Object pos) {
+                        if (!(pos instanceof net.minecraft.core.BlockPos p)) return null;
+                        var section = cache.get(net.minecraft.core.SectionPos.asLong(p));
+                        return section == null ? null : section.get(p.asLong());
+                    }
+
+                    @Override
+                    public boolean containsKey(Object pos) {
+                        return get(pos) != null;
+                    }
+
+                    @Override
+                    public java.util.Set<Entry<net.minecraft.core.BlockPos, net.neoforged.neoforge.client.model.data.ModelData>> entrySet() {
+                        return java.util.Set.of();
+                    }
+                };
+            }
+
+            @Override
+            public boolean containsKey(Object key) {
+                return key instanceof net.minecraft.world.level.ChunkPos;
+            }
+
+            @Override
+            public java.util.Set<Entry<net.minecraft.world.level.ChunkPos, java.util.Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.client.model.data.ModelData>>> entrySet() {
+                return java.util.Set.of();
+            }
+        };
     }
 
     /** The mixin accessor {@code LootPool.entries} (an array in 1.20.1, a List in 1.21.1): the entries as an array. */
