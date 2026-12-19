@@ -123,6 +123,8 @@ final class Forge1201Client {
         var window = Minecraft.getInstance().getWindow();
         var old = new RenderGuiOverlayEvent.Pre(window, e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), overlay.type());
         if (NeoForge.EVENT_BUS.post(old).isCanceled()) e.setCanceled(true);
+        // a handler that moved the bars ((ForgeGui) mc.gui).leftHeight) moves them before the layer draws
+        legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.ForgeGui.mcc$flush();
         restoreBlendFunc();
     }
 
@@ -130,6 +132,7 @@ final class Forge1201Client {
         VanillaGuiOverlay overlay = VanillaGuiOverlay.byLayer(e.getName());
         if (overlay == null) return;
         NeoForge.EVENT_BUS.post(new RenderGuiOverlayEvent.Post(Minecraft.getInstance().getWindow(), e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), overlay.type()));
+        legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.ForgeGui.mcc$flush();
         restoreBlendFunc();
     }
 
