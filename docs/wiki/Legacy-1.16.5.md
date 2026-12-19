@@ -152,7 +152,6 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - A mod's own override of `Entity.remove()` is no longer called: 1.17 replaced it with `remove(RemovalReason)`.
 - Tooltip post events: the lines are the tooltip's text components as drawn (wrapped); image components have no line.
 - `ForgeWorldType`: a mod's world type loads but is not offered on the create-world screen (1.21.1 presets are data; their generator needs a codec).
-- The barrier particle (1.16 `ParticleTypes.BARRIER`) is smoke: since 1.18 the barrier icon is `BLOCK_MARKER` with a block state, not a simple particle type.
 - A mod's decorator in a placed feature that is written out as data (it never is by the game itself) is written as a modifier that keeps the position.
 - A register asked for by class keeps the provisional registry key in any `ResourceKey` the mod read from it before `makeRegistry(name)` named it.
 - A digger's block set makes those blocks correct for drops with the item (1.21.1's tool rule), where Forge 36 left drops to the tier and tool type.

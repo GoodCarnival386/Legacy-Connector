@@ -64,9 +64,9 @@ public final class Features1171 {
         return new legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper(DECORATORS);
     }
 
-    /** 1.18 dropped {@code ParticleTypes.BARRIER} (the barrier icon is {@code BLOCK_MARKER} with a block state now, not a simple type): the nearest simple one. */
+    /** 1.18 dropped {@code ParticleTypes.BARRIER} (the barrier icon is {@code BLOCK_MARKER} with a block state now): the layer's barrier type ({@link BarrierParticle1171}). */
     public static net.minecraft.core.particles.SimpleParticleType barrierParticle() {
-        return net.minecraft.core.particles.ParticleTypes.SMOKE;
+        return BarrierParticle1171.barrier();
     }
 
     /** A 1.17 mushroom block's huge mushroom: none (1.17 grew only the vanilla red and brown ones, by block identity). */
