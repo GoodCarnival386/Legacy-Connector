@@ -532,6 +532,8 @@
     "ModelLoaderProgressMixin",
     "ModelBakeryProgressMixin",
     "GeometryLoaderContainMixin",
+    "PerspectiveTransformMixin",
+    "ObjLoaderEarlyAssetMixin",
     "GeometryParentsContainMixin",
     "GeometryBakeContainMixin",
     "GeometryHelperBakeContainMixin",

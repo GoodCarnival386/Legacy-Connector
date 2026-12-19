@@ -28,10 +28,29 @@ public final class BakeTextures {
         }
     }
 
+    /** The texture getter of the bake whose legacy handler runs on this thread, or null. */
+    public static Function<Material, TextureAtlasSprite> current() {
+        return CURRENT.get();
+    }
+
     /** {@code material.sprite()}: the bake's sprite during a bake handler, the installed atlas's otherwise. */
     public static TextureAtlasSprite sprite(Material material) {
         Function<Material, TextureAtlasSprite> getter = CURRENT.get();
         return getter != null ? getter.apply(material) : material.sprite();
+    }
+
+    /**
+     * {@code atlas.getSprite(name)}: during a bake handler, the bake's sprite of that atlas (IE's wire feedthroughs look their texture up through
+     * {@code getModelManager().getAtlas(blocks)} in the bake event, before 1.21.1 installs the atlas); the atlas's own otherwise.
+     */
+    public static TextureAtlasSprite atlasSprite(net.minecraft.client.renderer.texture.TextureAtlas atlas, net.minecraft.resources.ResourceLocation name) {
+        return atlasSprite(atlas.location(), name, atlas::getSprite);
+    }
+
+    static TextureAtlasSprite atlasSprite(net.minecraft.resources.ResourceLocation atlas, net.minecraft.resources.ResourceLocation name,
+            Function<net.minecraft.resources.ResourceLocation, TextureAtlasSprite> installed) {
+        Function<Material, TextureAtlasSprite> getter = CURRENT.get();
+        return getter != null ? getter.apply(new Material(atlas, name)) : installed.apply(name);
     }
 
     /** {@code minecraft.getTextureAtlas(atlas)}: during a bake handler, the bake's sprites of that atlas. */
