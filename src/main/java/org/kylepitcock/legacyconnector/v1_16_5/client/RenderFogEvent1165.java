@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.level.material.FogType;
-import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -15,9 +14,9 @@ import net.neoforged.neoforge.common.NeoForge;
  * {@code fogMode(LINEAR)}. Vanilla 1.16.5 set exp2 fog under water and left without it, and a cancelled {@code FogDensity} skipped the whole branch,
  * so it is posted ({@link #post}) from NeoForge's fog event when the camera is not in water and the density event was not cancelled
  * ({@link FogDensity1165}). Its listeners' fog calls go into NeoForge's event ({@link GlState1165}). Not cancelable; its result (Forge 36's
- * {@code @HasResult}) was never read. Getters carry the Forge 36 and the later names.
+ * {@code @HasResult}) was never read, but listeners set it ({@code setResult}, from {@code LegacyForgeEvent}). Getters carry the Forge 36 and the later names.
  */
-public class RenderFogEvent1165 extends Event {
+public class RenderFogEvent1165 extends org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyForgeEvent {
     private final ViewportEvent.RenderFog fog;
     private final float farPlaneDistance;
 
