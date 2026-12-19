@@ -20,6 +20,8 @@
     "AdvancementReloadHook1122Mixin",
     "FunctionReloadHook1122Mixin",
     "DimensionStorageFolderMixin",
+    "GenerationChunkHolderLegacyStatusMixin",
+    "ChunkMapWorldGenContextAccess",
     "PlayerJumpTriggerAccess",
     "PlayerFoodDataAccess",
     "FishingHookHookedAccess",
