@@ -599,6 +599,27 @@ class Mc1201MigrationTest implements Opcodes {
         for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
     }
 
+    /** 1.19.2's seven-argument {@code new LootContext(...)} (a recipe viewer rolling mob loot) becomes the stage C factory over {@code LootParams}. */
+    @Test
+    void lootContextConstructorBecomesTheStagedFactory() {
+        String ctx = "net/minecraft/world/level/storage/loot/LootContext";
+        String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        ClassNode c = cls("test/LootRoller", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "roll", "()L" + ctx + ";");
+        m.instructions.add(new TypeInsnNode(NEW, ctx));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_0));
+        for (int i = 0; i < 5; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, ctx, "<init>", desc, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Migration.apply(c, hierarchy(c), Mc1201Tables.forSource("1.19.2"));
+        MethodInsnNode call = find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "newContext");
+        assertNotNull(call, "the constructor goes to the factory");
+        assertEquals(desc.replace(")V", ")L" + ctx + ";"), call.desc);
+        for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
+    }
+
     /** LibX: {@code getClass().getAnnotation(Mod.class)} on a translated mod class goes to the helper that also asks the generated entry class. */
     @Test
     void annotationLookupsGoThroughTheModEntryHelper() {

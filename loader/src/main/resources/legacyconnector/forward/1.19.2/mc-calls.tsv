@@ -496,6 +496,8 @@ net/minecraft/world/level/storage/loot/ValidationContext	hasVisitedTable	(Lnet/m
 net/minecraft/world/level/storage/loot/ValidationContext	resolveLootTable	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootTable;	Loot1192	resolveLootTable
 net/minecraft/world/level/storage/loot/ValidationContext	enterTable	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/ValidationContext;	Loot1192	enterTable
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	serialize	(Lnet/minecraft/world/level/storage/loot/LootTable;)Lcom/google/gson/JsonElement;	Loot1192	serialize
+# 1.19.2 new LootContext(random, luck, level, tables, conditions, params, dynamicDrops): a context over LootParams (Loot1192.newContext)
+net/minecraft/world/level/storage/loot/LootContext	<init>	(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V	Loot1192	newContext	-
 net/minecraft/world/level/storage/loot/LootContext	getLootTable	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootTable;	Loot1192	lootTable
 net/minecraft/world/level/storage/loot/LootTable	fill	(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/storage/loot/LootContext;)V	Loot1192	fill
 net/minecraft/world/level/storage/loot/predicates/AnyOfCondition	alternative	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition$Builder;)Lnet/minecraft/world/level/storage/loot/predicates/AnyOfCondition$Builder;	=	anyOf
