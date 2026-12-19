@@ -35,6 +35,22 @@ public class Legacy1122Item extends net.minecraft.world.item.Item {
         return legacy.getUnlocalizedName() + ".name";
     }
 
+    /**
+     * The stack's key as 1.12's getItemStackDisplayName looked it up: getUnlocalizedNameInefficiently (a subtype's own key, an
+     * ItemBlock that names itself after its block's namespaced key), so vanilla and native code translating the stack find the mod's text.
+     */
+    @Override
+    public String getDescriptionId(ItemStack stack) {
+        try {
+            var legacyStack = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.view(stack);
+            String name = legacyStack == null || legacyStack.isEmpty() ? null : legacy.getUnlocalizedNameInefficiently(legacyStack);
+            if (name != null && !name.isEmpty()) return name + ".name";
+        } catch (RuntimeException | LinkageError e) {
+            // the stack-free key below, as before
+        }
+        return getDescriptionId();
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         Component name = ItemNames1122.name(legacy, stack, meta);

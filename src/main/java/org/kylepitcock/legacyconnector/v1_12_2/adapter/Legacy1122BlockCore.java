@@ -362,8 +362,22 @@ public final class Legacy1122BlockCore {
 
     @HostOverride
     public String getDescriptionId() {
-        return legacy.getUnlocalizedName() + ".name";
+        String key = legacy.getUnlocalizedName() + ".name";
+        if (!aliased) {
+            aliased = true;
+            // 1.12 named a block in the world through its item stack (the item's key: an ItemBlock that adds the mod's namespace); a key no lang
+            // file has falls back to that, the way the stack of the block is named
+            var modernBlock = block;
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> {
+                var item = modernBlock.asItem();
+                if (item == null || item == net.minecraft.world.item.Items.AIR) return java.util.List.of();
+                return java.util.List.of(item.getDescriptionId(new net.minecraft.world.item.ItemStack(item)));
+            });
+        }
+        return key;
     }
+
+    private volatile boolean aliased;
 
     /**
      * The block's name as the game shows it (look-at overlays, the stats screen, commands). A block that overrides 1.12's
