@@ -190,8 +190,8 @@ public enum Flags implements Switch {
     COREMOD_GUARDS("legacyconnector.coremodGuards", Type.TOGGLE, "true", Category.DEBUG, "false switches off the guards around coremod hook calls (for timing)."),
     /** Direct memory in MB above which the guard requests a garbage collection. */
     DIRECT_MEMORY_GC_MB("legacyconnector.directMemoryGcMb", Type.LONG, "1024", Category.PERF, "Direct memory in MB above which the guard requests a garbage collection."),
-    /** false: legacy geometry keeps the modern render types' own alpha cutoff and fog. */
-    FIXED_FUNCTION("legacyconnector.render.fixedFunction", Type.TOGGLE, "true", Category.COMPAT, "false: legacy geometry keeps the modern render types' own alpha cutoff and fog (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters)."),
+    /** false: legacy geometry keeps the core shaders' own alpha cutoff, fog and lighting. */
+    FIXED_FUNCTION("legacyconnector.render.fixedFunction", Type.TOGGLE, "true", Category.COMPAT, "false: legacy geometry keeps the core shaders' own alpha cutoff, fog and lighting (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters, or a 1.16 render type's alpha, fog, lighting and lightmap shards)."),
     /** false turns off the render lock that item rendering forces (measurement switch). */
     ITEM_LOCK("legacyconnector.itemLock", Type.TOGGLE, "true", Category.PERF, "false turns off the render lock that item rendering forces (measurement switch)."),
     /** Instances of a 1.12.2 mod dimension's chunk generator that build terrain at once (0: half the cores, at most 8; 1: one, as before). */

@@ -1,0 +1,90 @@
+package org.kylepitcock.legacyconnector.core.glsl;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/** The generated fixed-function programs: one vertex stage per attribute set, a shader definition that names exactly what the two stages read. */
+class FixedFunctionSourceTest {
+    private static final Pattern UNIFORM = Pattern.compile("(?m)^uniform\\s+\\w+\\s+(\\w+)\\s*;");
+
+    private static String fragment() throws Exception {
+        try (InputStream in = FixedFunctionSourceTest.class.getResourceAsStream("/assets/legacyconnector/shaders/core/legacy_ff.fsh")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static Set<String> declared(String source) {
+        Set<String> out = new TreeSet<>();
+        Matcher m = UNIFORM.matcher(source);
+        while (m.find()) out.add(m.group(1));
+        return out;
+    }
+
+    @Test
+    void attributesComeFromTheFormatsNames() {
+        assertNull(FixedFunctionSource.Attributes.of(List.of("Color", "UV0")), "nothing to draw without a position");
+        FixedFunctionSource.Attributes entity = FixedFunctionSource.Attributes.of(List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal"));
+        assertEquals(new FixedFunctionSource.Attributes(true, true, true, true, true), entity);
+        assertEquals("pctoln", entity.signature());
+        FixedFunctionSource.Attributes custom = FixedFunctionSource.Attributes.of(List.of("Position", "Padding", "Color"));
+        assertEquals(new FixedFunctionSource.Attributes(true, false, false, false, false), custom, "names the programs do not read are left out");
+        assertFalse(custom.shaded());
+    }
+
+    @Test
+    void entityProgramIsLitLightmappedAndOverlaidBySwitches() {
+        String v = FixedFunctionSource.vertex(FixedFunctionSource.Attributes.of(List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal")));
+        assertTrue(v.startsWith("#version 150\n"), v);
+        assertTrue(v.contains("#moj_import <light.glsl>"), v);
+        assertTrue(v.contains("vertexColor = LegacyShading.x > 0.5 ? minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, Color) : Color;"), v);
+        assertTrue(v.contains("lightMapColor = LegacyShading.y > 0.5 ? texelFetch(Sampler2, UV2 / 16, 0) : vec4(1.0);"), v);
+        assertTrue(v.contains("overlayColor = LegacyShading.z > 0.5 ? texelFetch(Sampler1, UV1, 0) : vec4(1.0);"), v);
+        assertTrue(v.contains("texProj = LegacyTexA * vec4(UV0, 0.0, 1.0) + LegacyTexB * vec4(Position, 1.0);"), v);
+    }
+
+    @Test
+    void missingAttributesMeanWhatGlDidWithoutThem() {
+        String v = FixedFunctionSource.vertex(FixedFunctionSource.Attributes.of(List.of("Position", "UV2")));
+        assertFalse(v.contains("in vec4 Color"), v);
+        assertFalse(v.contains("light.glsl"), v);
+        assertTrue(v.contains("vertexColor = vec4(1.0);"), "white: the shader colour still applies");
+        assertTrue(v.contains("texProj = vec4(0.0, 0.0, 0.0, 1.0);"), v);
+        assertTrue(v.contains("overlayColor = vec4(1.0);"), v);
+        assertTrue(v.contains("lightMapColor = LegacyShading.y > 0.5"), v);
+    }
+
+    /** For every attribute set: the JSON lists exactly the uniforms and samplers the generated vertex stage and the shared fragment stage declare. */
+    @Test
+    void definitionNamesExactlyWhatTheStagesRead() throws Exception {
+        String fragment = fragment();
+        String[] names = {"Color", "UV0", "UV1", "UV2", "Normal"};
+        for (int mask = 0; mask < 32; mask++) {
+            List<String> attrs = new ArrayList<>(List.of("Position"));
+            for (int i = 0; i < names.length; i++) if ((mask & (1 << i)) != 0) attrs.add(names[i]);
+            FixedFunctionSource.Attributes a = FixedFunctionSource.Attributes.of(attrs);
+            Set<String> wanted = declared(FixedFunctionSource.vertex(a));
+            wanted.addAll(declared(fragment));
+            JsonObject json = JsonParser.parseString(FixedFunctionSource.json("legacyconnector:x", a)).getAsJsonObject();
+            assertEquals("legacyconnector:legacy_ff", json.get("fragment").getAsString());
+            Set<String> listed = new TreeSet<>();
+            for (JsonElement e : json.getAsJsonArray("uniforms")) listed.add(e.getAsJsonObject().get("name").getAsString());
+            for (JsonElement e : json.getAsJsonArray("samplers")) listed.add(e.getAsJsonObject().get("name").getAsString());
+            assertEquals(wanted, listed, "attributes " + attrs);
+        }
+    }
+}
