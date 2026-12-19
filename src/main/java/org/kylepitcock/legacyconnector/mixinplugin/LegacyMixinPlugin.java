@@ -247,6 +247,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
 
     private static final String JAR_IN_JAR = "_/META-INF/jarjar/";
 
+    private static final String REBUILD_TASK = "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask";
+    /** System property set when a legacy mod's mixin applied to {@link #REBUILD_TASK} (read by RebuildTaskLegacy1201Mixin). */
+    public static final String LEGACY_REBUILD_TASK = "legacyconnector.legacyRebuildTask";
+
     private static String root(String url, String resource) {
         return url.endsWith(resource) ? url.substring(0, url.length() - resource.length()) : url;
     }
@@ -516,7 +520,25 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
             } catch (Throwable t) {
                 // the self check must never disturb class loading
             }
+            noteLegacyRebuildTask(context);
             recomputeLegacyFrames(context);
+        }
+
+        /**
+         * A legacy mod's mixin applied to the section rebuild task (1.20.1's per-task {@code compile}, which the layer puts back): the task compiles
+         * through that copy (RebuildTaskLegacy1201Mixin, {@link #LEGACY_REBUILD_TASK}). Without one the 1.21.1 section compiler runs as it is.
+         */
+        private void noteLegacyRebuildTask(ITargetClassContext context) {
+            try {
+                if (mixinsField == null || !REBUILD_TASK.equals(context.getClassNode().name)) return;
+                for (Object m : (Collection<?>) mixinsField.get(context))
+                    if (isLegacy(((IMixinInfo) m).getClassName().replace('.', '/'))) {
+                        System.setProperty(LEGACY_REBUILD_TASK, "true");
+                        return;
+                    }
+            } catch (Throwable t) {
+                // never disturb class loading; the vanilla compile stays
+            }
         }
 
         /**

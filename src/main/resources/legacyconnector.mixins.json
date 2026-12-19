@@ -462,6 +462,7 @@
     "LevelRendererHook1122r8AMixin",
     "LevelRendererSectionHook1122r8BMixin",
     "RebuildTaskHook1122r8BMixin",
+    "RebuildTaskLegacy1201Mixin",
     "RenderSectionHook1122r8BMixin",
     "ResortTaskHook1122r8BMixin",
     "SectionCompilerHook1122r8BMixin",
