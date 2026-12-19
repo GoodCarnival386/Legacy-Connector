@@ -169,6 +169,8 @@ net/neoforged/neoforge/client/model/IModelBuilder	of	(Lorg/kylepitcock/legacycon
 net/neoforged/neoforge/common/conditions/ICondition	test	()Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	testCondition	(Lnet/neoforged/neoforge/common/conditions/ICondition;)Z
 # StructureTemplatePool.templates was a List in 1.18.2 (an ObjectArrayList since 1.19): reads of the old descriptor get the pool's own list
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$templates	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	poolTemplates	-
+# pool.templates = list (a setter accessor, Repurposed Structures' StructurePoolAccessor): the list's contents go into the pool's own final list (the 1.16.5 row; stage A is not in a 1.18.2 jar's chain)
+net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$templates	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolTemplates	-
 # StructureFeatureManager.startsForFeature(SectionPos, Predicate<ConfiguredStructureFeature>) (1.18.2): startsForStructure(ChunkPos, Predicate<Structure>) since 1.19
 net/minecraft/world/level/StructureManager	startsForFeature	(Lnet/minecraft/core/SectionPos;Ljava/util/function/Predicate;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/world/structure/Structures1182	startsForFeature	-
 # ChunkGenerator.allConfigurations(Registry<ConfiguredStructureFeature>, StructureFeature) (1.18.2, removed in 1.19): the configured structures of a feature
