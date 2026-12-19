@@ -1381,3 +1381,5 @@ net/minecraft/client/Screenshot	takeScreenshot	(IILcom/mojang/blaze3d/pipeline/R
 # 1.16 KeyboardListener.sendRepeatsToGui: 1.19.3 always sends key repeats to screens (Keyboard1165)
 net/minecraft/client/KeyboardHandler	$get$sendRepeatsToGui	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Keyboard1165	sendRepeatsToGui	-
 net/minecraft/client/KeyboardHandler	$set$sendRepeatsToGui	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Keyboard1165	setSendRepeatsToGui	-
+# 1.16 Minecraft.getClientPackSource (its vanilla pack is the game's own since 1.20.5; ClientPackSource1165)
+net/minecraft/client/Minecraft	getClientPackSource	()Lnet/minecraft/client/resources/ClientPackSource;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientPackSource1165	getClientPackSource	-

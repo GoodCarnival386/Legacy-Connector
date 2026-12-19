@@ -78,6 +78,14 @@ class ClientCoreRows1165Test implements Opcodes {
     }
     // end: keyboard
 
+    // cause: packsource
+    @Test
+    void theClientPackSourceGetterReachesTheHelper() {
+        assertEquals(List.of(CLIENT + "ClientPackSource1165.getClientPackSource(L" + MC + ";)Lnet/minecraft/client/resources/ClientPackSource;"),
+                translated("1.16.5", l -> l.add(new MethodInsnNode(INVOKEVIRTUAL, MC, "getClientPackSource",
+                        "()Lnet/minecraft/client/resources/ClientPackSource;", false))));
+    }
+    // end: packsource
 
 
 
