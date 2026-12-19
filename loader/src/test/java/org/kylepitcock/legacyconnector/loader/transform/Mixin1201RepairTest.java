@@ -608,6 +608,20 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void handlerAtTheEndOfTheForgeStackConstructorRunsAtTheEndOfTheOneEveryStackReaches() {
+        // Forge 1.20.1 ItemStack(ItemLike, int, CompoundTag capNbt); 1.21.1 private ItemStack(ItemLike, int, PatchedDataComponentMap)
+        ClassNode n = mixin("m/ItemStackMixin", "net/minecraft/world/item/ItemStack");
+        MethodNode h = handler(n, "init", "(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;" + CI + ")V");
+        injector(h, INJECT, "<init>(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;)V", "TAIL", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/core/component/PatchedDataComponentMap;" + CI + ")V"))
+                .findFirst().orElse(null);
+        assertNotNull(w, "a wrapper in the 1.21.1 shape");
+        assertEquals(List.of("nullTag", "init"), callNames(w));
+    }
+
+    @Test
     void handlerOfTheOldLootTableSetterGetsTheLocationAndTheSeed() {
         // 1.20.1 setLootTable(ResourceLocation, long); 1.21.1 setLootTable(ResourceKey) on the block entity
         ClassNode n = mixin("m/ChestMixin", "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity");

@@ -1138,6 +1138,9 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
   `canBeLeashed(Player)` (`MixinTargetCompat.leashingPlayer@`). An `onlyIf=Helper@` test takes no argument: handlers run only while that player is
   known, never with a null one. `setLootTable(ResourceLocation, long)` handlers run in `setLootTable(ResourceKey)`; the seed is the block entity's as
   it stands there (1.21.1 sets the new seed right after).
+- **The stack constructor every stack passes.** Forge 1.20.1 built stacks from an item and copies through `ItemStack(ItemLike, int, CompoundTag
+  capNbt)`; 1.21.1 does so through the private `ItemStack(ItemLike, int, PatchedDataComponentMap)`, which an `M` row names (no capability data).
+  Decoded stacks pass it too in 1.21.1, so such a handler also sees those (Iron's Spells skips stacks that already hold their data).
 - **Conditions on a reshaped call.** A `W` row also takes a MixinExtras `@WrapWithCondition` of a call that returns nothing: the wrapper of the new
   call answers what the handler answers. An operand token `Helper@` gives a value the new call no longer takes (`GameRenderer.renderItemInHand`
   dropped the pose stack: the handler gets a fresh one).

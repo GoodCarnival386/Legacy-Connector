@@ -359,3 +359,6 @@ M	net/minecraft/client/gui/GuiGraphics	renderTooltipInternal	(Lcom/mojang/blaze3
 M	net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z	()Z	MixinTargetCompat.leashingPlayer@		onlyIf=MixinTargetCompat.hasLeashingPlayer@
 # 1.20.5 split setLootTable(ResourceLocation, long): the block entity takes the key, RandomizableContainer.setLootTable(key, seed) sets the seed after it.
 M	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	setLootTable	(Lnet/minecraft/resources/ResourceLocation;J)V	(Lnet/minecraft/resources/ResourceKey;)V	MixinTargetCompat.lootTableLocation@0,MixinTargetCompat.lootTableSeedOf@this
+# Forge 1.20.1 ItemStack(ItemLike, int, CompoundTag capNbt): ItemStack(ItemLike), (ItemLike, int) and copy() all went through it. 1.21.1's private
+# ItemStack(ItemLike, int, PatchedDataComponentMap) is that point (decoded stacks reach it too); the capability data is gone (none)
+M	net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;)V	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/core/component/PatchedDataComponentMap;)V	0,1,MixinTargetCompat.nullTag@

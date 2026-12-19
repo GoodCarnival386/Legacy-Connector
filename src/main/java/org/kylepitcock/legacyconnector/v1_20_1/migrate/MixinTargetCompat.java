@@ -70,7 +70,10 @@ public final class MixinTargetCompat {
         return 0;
     }
 
-    /** The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data): none. */
+    /**
+     * The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data), and Forge 1.20.1's capability data of
+     * {@code new ItemStack(item, count, capNbt)}: none.
+     */
     public static net.minecraft.nbt.CompoundTag nullTag() {
         return null;
     }
