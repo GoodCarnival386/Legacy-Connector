@@ -171,6 +171,27 @@ def verdict(s, syms):
     return out
 
 
+MOD_METADATA = ("META-INF/mods.toml", "META-INF/neoforge.mods.toml", "mcmod.info", "fabric.mod.json", "quilt.mod.json")
+LAUNCHER_SERVICES = ("META-INF/services/cpw.mods.modlauncher.api.ITransformationService",
+                     "META-INF/services/cpw.mods.modlauncher.serviceapi.ILaunchPluginService")
+
+
+def launcher_service(jar_path):
+    """The launcher service a jar is, or None: a jar with no mod metadata at all whose only way in is a modlauncher transformation or launch plugin
+    service (a 1.16 Mixin bootstrap). It is no mod: Forge never constructs anything of it, and on NeoForge 1.21.1 such a service is an engine part the
+    layer does not host (NeoForge ships its own Mixin), so the survey counts it as engine, not as gaps."""
+    with zipfile.ZipFile(jar_path) as z:
+        names = set(z.namelist())
+        if any(m in names for m in MOD_METADATA):
+            return None
+        for s in LAUNCHER_SERVICES:
+            if s in names:
+                impl = [l.strip() for l in z.read(s).decode("utf-8", "replace").splitlines() if l.strip() and not l.strip().startswith("#")]
+                if impl:
+                    return s.rsplit(".", 1)[1] + " " + ", ".join(impl)
+    return None
+
+
 def find(jar, dirs):
     return next((os.path.join(d, jar) for d in dirs if os.path.isfile(os.path.join(d, jar))), None)
 

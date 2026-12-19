@@ -56,6 +56,11 @@ public final class BlockEntity1165 {
         return p != null ? p.pos() : BlockPos.ZERO;
     }
 
+    /** {@link #pos(Object)} as {@code =args} rows call it: with the constructor's type argument as typed (forward/1.16.5 mc-calls). */
+    public static BlockPos pos(net.minecraft.world.level.block.entity.BlockEntityType<?> type) {
+        return pos((Object) type);
+    }
+
     /**
      * The block state for the legacy constructor: the recorded one when the type accepts it, else the default state of one of the type's blocks (1.21.1's
      * constructor refuses a state the type does not list), else air. {@code typeOrClass} is the constructor's type argument, or the vanilla block entity
@@ -163,7 +168,10 @@ public final class BlockEntity1165 {
     /** The ticker the block gives, or {@link #TICKER} for a legacy ticking block entity when the block gives none. */
     @SuppressWarnings("unchecked")
     public static <T extends BlockEntity> BlockEntityTicker<T> tickerFor(BlockEntityTicker<T> fromBlock, BlockEntity be) {
-        if (fromBlock != null || !(be instanceof TickableBlockEntity1165)) return fromBlock;
+        if (!(be instanceof TickableBlockEntity1165)) return fromBlock;
+        // a 1.16 furnace or hive subclass that overrides tick() (and calls super.tick()) is ticked through it, as 1.16 did, not by the game's ticker
+        if (fromBlock != null && !(be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity)
+                && !(be instanceof net.minecraft.world.level.block.entity.BeehiveBlockEntity)) return fromBlock;
         return (BlockEntityTicker<T>) TICKER;
     }
 

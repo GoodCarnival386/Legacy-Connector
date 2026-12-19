@@ -9,7 +9,7 @@
 # Speed: one Gradle run (writeServerSubTestLaunch) builds the game and writes the server's java command; each suite then starts that command
 # itself instead of a Gradle run of its own (~35 s each). The ticks left after the self tests run at full speed (-PautostopSprint).
 # VERIFY_GRADLE=1: a Gradle run per suite as before; VERIFY_SPRINT=0: no sprint. 1.2.5 suites (-Pmappings125) always run through Gradle.
-# Env: GRADLE_EXTRA (extra Gradle arguments, e.g. "-Pjfr=C:/tmp/a.jfr -PmsptLog=600 -PmemoryLog"), JAR_ROOT (main checkout holding the gitignored jar folders), AUTOSTOP (ticks, default 700), SUITE_TIMEOUT (seconds, default 900).
+# Env: VERIFY_COPY (folders copied into each run folder, e.g. a pack's kubejs/), GRADLE_EXTRA (extra Gradle arguments, e.g. "-Pjfr=C:/tmp/a.jfr -PmsptLog=600 -PmemoryLog"), JAR_ROOT (main checkout holding the gitignored jar folders), AUTOSTOP (ticks, default 700), SUITE_TIMEOUT (seconds, default 900).
 set -u
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
@@ -125,6 +125,8 @@ for s in "${names[@]}"; do
     ver="${e%%|*}"; j="${e#*|}"
     if [ "$ver" = "lib" ]; then cp -f "$j" "$D/mods/"; else mkdir -p "$D/mods/$ver"; cp -f "$j" "$D/mods/$ver/"; fi
   done
+  # VERIFY_COPY: folders copied into the run folder as they are (a pack's kubejs/ or config/), so the pack's own files are never edited
+  for c in ${VERIFY_COPY:-}; do [ -d "$c" ] && { rm -rf "$D/$(basename "$c")"; cp -r "$c" "$D/"; }; done
   [ -f "$JAR_ROOT/run-subtest/eula.txt" ] && cp -f "$JAR_ROOT/run-subtest/eula.txt" "$D/eula.txt" || echo "eula=true" > "$D/eula.txt"
   if [ -f "$JAR_ROOT/run-subtest/server.properties" ]; then
     sed -e "s/^server-port=.*/server-port=$((${VERIFY_PORT_BASE:-25570}+idx))/" -e "s/^query.port=.*/query.port=$((${VERIFY_PORT_BASE:-25570}+idx))/" -e "s/^rcon.port=.*/rcon.port=$((${VERIFY_PORT_BASE:-25570}+100+idx))/" \

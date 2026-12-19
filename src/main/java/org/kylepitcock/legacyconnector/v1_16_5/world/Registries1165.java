@@ -29,12 +29,24 @@ public final class Registries1165 {
 
     public static void register(IEventBus modBus) {
         modBus.addListener((NewRegistryEvent e) -> e.register(WORLD_TYPES));
+        // dimension types and dimensions 1.16 mods add in code, written as data (a mod's mixins of the 1.16 methods run there)
+        ModDimensions1165.install();
     }
 
     /** Forge 36's {@code ForgeRegistries.WORLD_TYPES}. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry worldTypes() {
         return new legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper(WORLD_TYPES);
+    }
+
+    /** The world type a mod registered under {@code id}, or null. */
+    public static Object worldType(ResourceLocation id) {
+        return id == null ? null : WORLD_TYPES.get(id);
+    }
+
+    /** The registry name of a world type, or null when it was never registered. */
+    public static ResourceLocation worldTypeId(Object type) {
+        return type == null ? null : WORLD_TYPES.getKey(type);
     }
 
     /** Forge 36's {@code ForgeRegistries.SURFACE_BUILDERS}. */

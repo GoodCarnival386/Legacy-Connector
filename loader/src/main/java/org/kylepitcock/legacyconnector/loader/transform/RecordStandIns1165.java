@@ -72,6 +72,7 @@ final class RecordStandIns1165 {
      * generated with {@link #generate}), or null when the class extends no host.
      */
     static String swapSuper(ClassNode node) {
+        if (node.superName == null) return null;   // module-info and java/lang/Object have none; Map.of rejects a null key
         Host host = HOSTS.get(node.superName);
         if (host == null) return null;
         String record = node.superName;
