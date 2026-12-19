@@ -174,6 +174,11 @@ public final class Structures1171 {
         return builder instanceof BiomeGenerationSettings.Builder b ? b : null;
     }
 
+    /** A 1.16/1.17 configured structure added to the biome {@code biome} outside a builder (a write to a built biome's settings). */
+    public static void addToBiome(ResourceLocation biome, Object structure) {
+        record(biome, structure);
+    }
+
     private static void record(ResourceLocation biome, Object structure) {
         if (biome == null || !(structure instanceof ConfiguredStructureFeature1182<?> c) || !(c.feature instanceof StructureFeature1171<?> f)) return;
         // 1.16's StructureFeatures constants: the vanilla structure's biome tag gets the biome (StructureFeatures1165)

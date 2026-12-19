@@ -237,6 +237,17 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   a density function router). Unit tests only; not yet run on a server or in a client.
 - Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome is empty
   (since 1.18 structures name their biomes), `addDefaultOverworldLandStructures` adds nothing, and the superflat structure map is kept but not read.
+  A start a mod stores (`setStartForFeature`) is kept under the 1.21.1 structure it was generated as (else the feature's first structure);
+  `addReferenceForFeature` references each structure of the feature (1.21.1 references are per structure). `LocateCommand.locate` uses 1.21.1's
+  search; `LocationPredicate.inFeature` without a running server (a data provider) tests no structure.
+- Built biomes (structure_gel's access helpers): a written structure start joins the structure's biomes and a written surface builder becomes the
+  biome's 1.16 surface; writes to `structuresByStep` and `flowerFeatures` change nothing (1.21.1 structures carry their step, flowers come from the
+  biome's features).
+- `NoiseGeneratorSettings`: 1.16's presets are the game's (overworld, amplified, nether, caves, end, floating islands) with the mod's blocks; the 1.16
+  constructor keeps the mod's heights, blocks, sea level and bedrock positions but takes the noise router of the game's settings of the same kind, not
+  one made from the 1.16 sampling and slides.
+- Forge's `BiomeLoadingEvent.setDepth`/`setScale` reach the terrain of noise settings the loader approximated from 1.16 (`terrain_1165`); vanilla
+  1.21.1 terrain has no per-biome depth.
 - `StructureTemplate.placeInWorldChunk` places within the bounding box `setChunkPos` gave (the chunk's column), like 1.16; without `setChunkPos` it places
   the whole template.
 - 1.16 mods that register command argument types in common setup (after the registries froze) have them left out; a client may not receive those

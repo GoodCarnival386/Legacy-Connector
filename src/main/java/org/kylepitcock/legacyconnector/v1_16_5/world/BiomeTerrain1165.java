@@ -74,6 +74,16 @@ public final class BiomeTerrain1165 {
         if (surface != null) SETTINGS_SURFACE.put(settings, surface);
     }
 
+    /** A surface builder written to the settings of the biome {@code id} after it was built: the biome's surface from now on. */
+    public static void idSurface(String id, Object surface) {
+        if (id != null && surface != null) SURFACE_BY_ID.put(id, surface);
+    }
+
+    /** A vanilla structure written to settings not yet tied to a biome id: it joins the structure's biome tag with the biome built from them. */
+    public static void settingsStart(Object settings, ResourceLocation structure) {
+        SETTINGS_STARTS.computeIfAbsent(settings, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(structure);
+    }
+
     /** A vanilla structure (1.16 {@code StructureFeatures}) added to a biome built in code: it joins the structure's biome tag once the biome has an id. */
     public static void structureStart(Object generationBuilder, ResourceLocation structure) {
         PENDING_STARTS.computeIfAbsent(generationBuilder, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(structure);
