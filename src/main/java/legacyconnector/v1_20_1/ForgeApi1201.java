@@ -798,15 +798,28 @@ public final class ForgeApi1201 {
      * Forge let a handler listen to an abstract event class (every subclass is delivered: {@code ExplosionEvent}, {@code PlayerEvent}, {@code AdvancementEvent});
      * NeoForge refuses it. The concrete subclasses in the jar the class comes from are found once and the handler is registered for each.
      */
+    /**
+     * Whether a class file of the base's jar may hold a concrete subclass worth loading: NeoForge's event packages and the base's own. On a dedicated server
+     * a client package is never loaded (its events cannot be posted there, and loading a client-only class such as {@code ScreenEvent} makes FML's dist
+     * cleaner report an error for each one).
+     */
+    static boolean subclassCandidate(String entry, String own, boolean dedicatedServer) {
+        if (!entry.endsWith(".class")) return false;
+        if (!entry.startsWith("net/neoforged/neoforge/event/") && !entry.startsWith("net/neoforged/neoforge/client/event/") && !entry.startsWith(own)) return false;
+        return !dedicatedServer || !(entry.startsWith("net/neoforged/neoforge/client/") || entry.contains("/client/"));
+    }
+
     @SuppressWarnings("unchecked")
     public static java.util.List<Class<? extends net.neoforged.bus.api.Event>> concreteEvents(Class<? extends net.neoforged.bus.api.Event> abstractType) {
         return CONCRETE.computeIfAbsent(abstractType, base -> {
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> out = new java.util.ArrayList<>();
             // the base's own package too: the layer's abstract facade events (TickEvent, RenderGuiOverlayEvent) keep their subclasses beside them
             String own = base.getPackageName().replace('.', '/') + "/";
+            net.neoforged.api.distmarker.Dist dist = net.neoforged.fml.loading.FMLEnvironment.dist;
+            boolean server = dist != null && !dist.isClient();
             try {
                 for (String n : classNames(base)) {
-                    if (!n.endsWith(".class") || !n.startsWith("net/neoforged/neoforge/event/") && !n.startsWith("net/neoforged/neoforge/client/event/") && !n.startsWith(own)) continue;
+                    if (!subclassCandidate(n, own, server)) continue;
                     String cn = n.substring(0, n.length() - 6).replace('/', '.');
                     try {
                         Class<?> c = Class.forName(cn, false, base.getClassLoader());

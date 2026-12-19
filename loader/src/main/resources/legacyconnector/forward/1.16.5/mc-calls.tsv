@@ -3345,3 +3345,22 @@ net/minecraft/world/entity/LivingEntity	calculateEntityAnimation	(Lnet/minecraft
 # Forge 36's IForgeBlock.getBlock() and IForgeItemStack.getStack() (the object itself), called through a mod interface extending them
 net/neoforged/neoforge/common/extensions/IBlockExtension	getBlock	()Lnet/minecraft/world/level/block/Block;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	self	(Ljava/lang/Object;)Ljava/lang/Object;
 net/neoforged/neoforge/common/extensions/IItemStackExtension	getStack	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	self	(Ljava/lang/Object;)Ljava/lang/Object;
+# #659 group 4: a mod's own EntityPredicate subclass (an anonymous test override); 1.17's constructor takes isCombat (1.16's default, as new EntityPredicate() above: combat)
+net/minecraft/world/entity/ai/targeting/TargetingConditions	<init>	()V@special	=args	true	(Z)V
+# #659 group 4, single-gap tail
+# DisplayEffectsScreen.doRenderEffects written by a screen (false: keep the inventory centred, no effect column; 1.21.1 asks canSeeEffects)
+net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	$set$doRenderEffects	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	setDoRenderEffects	-
+# BiomeProvider.possibleBiomes, the protected field 1.16 sources filled (a method answering holders since 1.18)
+net/minecraft/world/level/biome/BiomeSource	$get$possibleBiomes	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	possibleBiomes	(Lnet/minecraft/world/level/biome/BiomeSource;)Ljava/util/List;
+# TorchBlock.flameParticle (an IParticleData; 1.21.1: a SimpleParticleType; the redstone torch no longer is a TorchBlock and has none: its dust)
+net/minecraft/world/level/block/TorchBlock	$get$flameParticle	()Lnet/minecraft/core/particles/ParticleOptions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	flameParticle	(Ljava/lang/Object;)Lnet/minecraft/core/particles/ParticleOptions;
+net/minecraft/world/level/block/RedstoneTorchBlock	$get$flameParticle	()Lnet/minecraft/core/particles/ParticleOptions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	flameParticle	(Ljava/lang/Object;)Lnet/minecraft/core/particles/ParticleOptions;
+# NeutralMob.readPersistentAngerSaveData took the server level (1.16); a Level since 1.17
+net/minecraft/world/entity/NeutralMob	readPersistentAngerSaveData	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/nbt/CompoundTag;)V	=	-	(Lnet/minecraft/world/level/Level;Lnet/minecraft/nbt/CompoundTag;)V
+# jopt-simple's internal Strings.join (jopt-simple 5 came with 1.16; NeoForge 21.1 ships 6.0, which dropped it)
+joptsimple/internal/Strings	join	([Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	joptJoin	([Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+joptsimple/internal/Strings	join	(Ljava/lang/Iterable;Ljava/lang/String;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	joptJoin	(Ljava/lang/Iterable;Ljava/lang/String;)Ljava/lang/String;
+# 1.16 Widget.narrate() and its nextNarration time (1.17 replaced them with narration output): the widget's narration said at once, as 1.16's
+net/minecraft/client/gui/components/AbstractWidget	narrate	()V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	narrate	(Lnet/minecraft/client/gui/components/AbstractWidget;)V
+net/minecraft/client/gui/components/AbstractWidget	$get$nextNarration	()J	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	nextNarration	-
+net/minecraft/client/gui/components/AbstractWidget	$set$nextNarration	(J)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	setNextNarration	-
