@@ -11,6 +11,7 @@ A scenario file: header lines `mods: <version-folder> <jar fragment>` (folder `.
   logabsent <regex>                fails when logs/latest.log of the game contains the pattern
   # comment
 """
+import json
 import os
 import re
 import shutil
@@ -183,7 +184,13 @@ class Client:
         # screen (the process does not exit) and would never answer, so the run waited out the whole world timeout
         self.started = time.time()
 
+    # Scenarios load their scripts from the checkout as mc.gameDirectory.toPath().resolve("../../tools/..."), which is the checkout only
+    # when the game directory is run-verify-client/<scenario>; with VERIFY_CLIENT_DIR elsewhere the path is made absolute here
+    GAME_RELATIVE = 'mc.gameDirectory.toPath().resolve("../../'
+
     def send(self, line, timeout):
+        if self.GAME_RELATIVE in line:
+            line = line.replace(self.GAME_RELATIVE, 'new java.io.File(%s).toPath().resolve("' % json.dumps(ROOT.replace("\\", "/")))
         self.n += 1
         cid = "v%04d" % self.n
         os.makedirs(self.cin, exist_ok=True)
