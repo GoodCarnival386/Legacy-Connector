@@ -1114,9 +1114,19 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
   body moved unchanged (`Player.checkRidingStatistics` is `ServerPlayer`'s since 1.20): captured locals are allowed, and `@At` targets owned by
   the old class follow to the new one (checked against the 1.21.1 bytecode by `MovedMixinTargets1201Test`). An `M` argument token `this` hands
   the new target instance to a static handler (`NbtUtils.update(fixer, type, ...)` is `type.update(fixer, ...)`).
+- **Moves to GuiGraphics.** 1.20 moved `ItemRenderer.renderGuiItem(stack, x, y, model)`, `renderGuiItemDecorations` and Forge's
+  `Screen.renderTooltipInternal` into `GuiGraphics`. A `C` row's seventh column `this=Helper.method` gives handlers that took the mixin for the old
+  class (`(ItemRenderer) this`) the helper's object for the new instance (the game's item renderer, with that `GuiGraphics` made the one the mod's
+  1.19.2 item calls draw into); without such a helper a class moves only when the new owner extends the old one (a handler would otherwise fail its
+  cast), and the report names it. An `M` row flag `locals` says the new body keeps the old locals: a handler capturing them gets a wrapper that passes
+  them on (LegendaryTooltips' pre-event capture). Iceberg's tooltip mixin stays out: it shadows Forge's `Screen.tooltipFont`, which `GuiGraphics` lacks.
+- **A field write replaced by a call.** 1.19.2 `MerchantScreen.render` set `ItemRenderer.blitOffset` before drawing each offer; 1.21.1 pushes the pose
+  at the same place with the same locals. An `S` row of the method's own name moves an `@Inject` at the field write to that call (FIELD becomes
+  INVOKE), and its locals-capturing handler then follows `render(GuiGraphics, ...)` (Inventory Profiles Next).
 - **Targets that became static.** An `M` row whose new target is static (`Screen.getTooltipFromItem(Minecraft, ItemStack)`) makes a handler that
   never reads the mixin instance static before its wrapper is built; one that reads it is dropped.
 - **Merged methods.** `onlyIf=` takes several tests joined by `&`. `EnchantmentHelper.doPostDamageEffects` / `doPostHurtEffects` handlers run in
   `doPostAttackEffectsWithItemSource` for a living attacker (and a living victim); `getKnockbackBonus` handlers run in `modifyKnockback` for melee
   hits, and the level they add changes the strength by as much; `ClientLevel.addPlayer` handlers run in `addEntity` for players.
-- None of this was checked in a game client; Botania's and Steam 'n' Rails' 1.19.2 mixins were translated offline.
+- None of this was checked in a game client; the 1.19.2 mixins of Botania, Steam 'n' Rails, AE2, AE2WTLib, LegendaryTooltips, Iceberg and Inventory
+  Profiles Next were translated offline.

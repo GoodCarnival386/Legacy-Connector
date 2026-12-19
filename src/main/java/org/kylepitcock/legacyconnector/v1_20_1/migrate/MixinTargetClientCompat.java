@@ -43,4 +43,31 @@ public final class MixinTargetClientCompat {
     public static net.minecraft.client.player.AbstractClientPlayer clientPlayerOf(net.minecraft.world.entity.Entity entity) {
         return (net.minecraft.client.player.AbstractClientPlayer) entity;
     }
+
+    /**
+     * {@code this=} helper of the C rows that moved 1.19.2 {@code ItemRenderer}'s GUI item methods to {@code GuiGraphics}: a handler that took the mixin
+     * for the item renderer gets the game's, and the graphics object becomes the one its 1.19.2 item calls draw with ({@code Gui1192.pose}).
+     */
+    public static net.minecraft.client.renderer.entity.ItemRenderer itemRendererOf(Object graphics) {
+        if (graphics instanceof net.minecraft.client.gui.GuiGraphics g) org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.pose(g);
+        return net.minecraft.client.Minecraft.getInstance().getItemRenderer();
+    }
+
+    /**
+     * 1.19.2 {@code ItemRenderer.renderGuiItem(stack, x, y, model)} took the item's model; 1.21.1 {@code GuiGraphics.renderItem} looks it up itself from
+     * its entity, level and seed. The handler gets the model for the client player and level, which differs only for items whose model overrides read
+     * the holder.
+     */
+    public static net.minecraft.client.resources.model.BakedModel guiModelOf(net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        return mc.getItemRenderer().getModel(stack, mc.level, mc.player, 0);
+    }
+
+    /**
+     * The {@code PoseStack} parameter of a 1.19.2 screen method that 1.20 moved to {@code GuiGraphics} (argmap token {@code @this}): the graphics
+     * object's stack, which also becomes the one the handler's 1.19.2 drawing calls draw with ({@code Gui1192.pose}).
+     */
+    public static com.mojang.blaze3d.vertex.PoseStack graphicsPose(Object graphics) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.pose((net.minecraft.client.gui.GuiGraphics) graphics);
+    }
 }
