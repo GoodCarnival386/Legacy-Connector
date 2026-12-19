@@ -181,6 +181,23 @@ public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
         getContainer().registerConfig(type, spec, legacyconnector.v1_20_1.ForgeApi1201.isolatedConfigName(getContainer(), fileName));
     }
 
+    /** Forge 47's {@code registerDisplayTest} shorthands: the display test becomes the container's {@code DisplayTest} extension point. */
+    public void registerDisplayTest(java.util.function.Supplier<legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest> displayTest) {
+        legacyconnector.v1_20_1.ForgeApi1201.registerDisplayTest(getContainer(), displayTest);
+    }
+
+    public void registerDisplayTest(legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest displayTest) {
+        legacyconnector.v1_20_1.ForgeApi1201.registerDisplayTest(getContainer(), displayTest);
+    }
+
+    public void registerDisplayTest(String version, java.util.function.BiPredicate<String, Boolean> remoteVersionTest) {
+        legacyconnector.v1_20_1.ForgeApi1201.registerDisplayTest(getContainer(), version, remoteVersionTest);
+    }
+
+    public void registerDisplayTest(java.util.function.Supplier<String> suppliedVersion, java.util.function.BiPredicate<String, Boolean> remoteVersionTest) {
+        legacyconnector.v1_20_1.ForgeApi1201.registerDisplayTest(getContainer(), suppliedVersion, remoteVersionTest);
+    }
+
     @Override
     public <T extends net.neoforged.fml.IExtensionPoint> void registerExtensionPoint(Class<T> extension, java.util.function.Supplier<T> factory) {
         getContainer().registerExtensionPoint(extension, factory);
