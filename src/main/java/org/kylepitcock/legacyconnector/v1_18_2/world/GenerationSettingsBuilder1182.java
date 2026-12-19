@@ -72,6 +72,22 @@ public class GenerationSettingsBuilder1182 extends BiomeGenerationSettings.Build
         return target.build();
     }
 
+    /**
+     * Forge 36's {@code getSurfaceBuilder()} (1.16): the surface builder given to this builder, else the loading biome's own (1.16's surface builders:
+     * {@code BiomeTerrain1165}).
+     */
+    public Optional<java.util.function.Supplier<org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165>> getSurfaceBuilder() {
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165 surface =
+                org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.pendingSurface(this);
+        return surface == null ? Optional.empty() : Optional.of(() -> surface);
+    }
+
+    /** 1.16's {@code surfaceBuilder(() -> configured)} on the loading biome's builder: the biome's 1.16 surface builder from now on. */
+    public BiomeGenerationSettings.Builder surfaceBuilder(java.util.function.Supplier<?> surface) {
+        org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.surfaceBuilder(this, surface);
+        return this;
+    }
+
     /** Forge's live feature list of a step (additions and removals change the biome). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public List<Holder<PlacedFeature>> getFeatures(GenerationStep.Decoration step) {

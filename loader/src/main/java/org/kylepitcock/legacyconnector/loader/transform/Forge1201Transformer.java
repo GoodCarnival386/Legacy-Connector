@@ -1098,6 +1098,7 @@ public final class Forge1201Transformer {
         Map<String, byte[]> outClasses = new LinkedHashMap<>();
         int stringsMapped = 0;
         int classStringsMapped = 0;
+        int conditionsKeys = 0;
         int rewrites = 0;
         List<ClassNode> nodes = new ArrayList<>();
         Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nestedClasses = nestedPeers(other);
@@ -1203,7 +1204,6 @@ public final class Forge1201Transformer {
         int palladiumSelectionListChanges = 0;
         int palladiumSuitStandChanges = 0;
         int illageAndSpillageRagnoChanges = 0;
-        int createChunkUtilChanges = 0;
         int palladiumRendererRotationChanges = 0;
         int palladiumTailoringScreenChanges = 0;
         int palladiumSheepColorChanges = 0;
@@ -1254,6 +1254,7 @@ public final class Forge1201Transformer {
             }
             stringsMapped += mapSrgStrings(node);
             classStringsMapped += mapClassNameStrings(node, mapper::map);
+            conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubclasses);
             int palladiumGeckoAnimationChange = PalladiumGeckoRenderLayer1201.apply(node);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
@@ -1270,7 +1271,6 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = PalladiumSuitStand1201.apply(node);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += IllageAndSpillageRagno1201.apply(node);
-            createChunkUtilChanges += org.kylepitcock.legacyconnector.loader.transform.compat.CreateChunkUtil1165.apply(node);
             int palladiumRendererRotationChange = PalladiumRendererRotation1201.apply(node);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = PalladiumTailoringScreen1201.apply(node);
@@ -1836,6 +1836,9 @@ public final class Forge1201Transformer {
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;
         }
+        for (var standIn : mc.recordStandIns.entrySet()) {
+            if (outClasses.putIfAbsent(standIn.getKey() + ".class", RecordStandIns1165.generate(standIn.getKey(), standIn.getValue())) == null) result.classes++;
+        }
         if (alienEvoMolangCompatChanges > 0) {
             for (var helperClass : AlienEvoMolang1201.generateHelperClasses().entrySet()) {
                 outClasses.put(helperClass.getKey(), helperClass.getValue());
@@ -1914,6 +1917,7 @@ public final class Forge1201Transformer {
         result.notes.addAll(mixinStats.repair.notes);
         if (rewrites > 0) result.notes.add(rewrites + " call site(s) rewritten for changed 1.21.1 signatures (ResourceLocation factories, event bus post, PalladiumCore renderer lookup, inventory entity preview)");
         if (stringsMapped > 0) result.notes.add(stringsMapped + " reflection string(s) with SRG names now use Mojang names");
+        if (conditionsKeys > 0) result.notes.add(conditionsKeys + " read(s) of a JSON object's \"conditions\" also find neoforge:conditions (the converted data's key)");
         if (classStringsMapped > 0) result.notes.add(classStringsMapped + " class name string(s) (Class.forName) now name the 1.21.1 class or the layer's facade");
 
         Map<String, byte[]> outResources = new LinkedHashMap<>();
@@ -1925,10 +1929,6 @@ public final class Forge1201Transformer {
         if (palladiumSuitStandChanges > 0) {
             result.notes.add("Palladium SuitStand migrated to the 1.21.1 SynchedEntityData.Builder lifecycle; DATA_CLIENT_FLAGS setup deferred until after the ArmorStand constructor: "
                     + palladiumSuitStandChanges + " entity class(es)");
-        }
-        if (createChunkUtilChanges > 0) {
-            result.notes.add("Create's ChunkUtil.init (a replacement FULL chunk status built from 1.16 chunk tasks) does nothing: the /create chunk unload"
-                    + " feature is unavailable, the rest of Create's setup runs");
         }
         if (illageAndSpillageRagnoChanges > 0) {
             result.notes.add("Illage and Spillage RagnoEntity initial stun health uses the legacy CRAZY=false value during SynchedEntityData builder initialization: "
@@ -2161,6 +2161,9 @@ public final class Forge1201Transformer {
             // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
             byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
             if (registryTypes != null) outResources.put(RegistryTypes1182.RESOURCE, registryTypes);
+            // the command argument types the jar registers by constant name (registered at the registry event, bound when the mod's call comes)
+            byte[] argumentTypes = ArgumentTypes1182.scan(outClasses.values());
+            if (argumentTypes != null) outResources.put(ArgumentTypes1182.RESOURCE, argumentTypes);
         }
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());

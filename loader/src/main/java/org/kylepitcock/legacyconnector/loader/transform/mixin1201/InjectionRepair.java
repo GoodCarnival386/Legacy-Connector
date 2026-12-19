@@ -358,6 +358,12 @@ public final class InjectionRepair {
      * injection becomes an {@code @Inject} at the head of the new method. Its added handler ({@link TargetRemap#headCaptureWrapper}) calls the mod's
      * handler with the old value rebuilt by the row; the answer replaces nothing (the variable is gone), which the report notes. The {@code @Inject}
      * keeps the injector's {@code require} and is visible or invisible as the injector was.</li>
+     * <li>The row names the expression the new method takes the value from instead ({@code expr} flag, {@link TargetRemap.Entry#expression}): the
+     * injector becomes a MixinExtras {@code @ModifyExpressionValue} of that expression (the handler's {@code (T)T} shape is the same), so the handler
+     * replaces the value again.</li>
+     * <li>The row says how a replaced value goes back into the new parameter it is rebuilt from ({@code rewrap} flag, {@link TargetRemap.Entry#rewrap}):
+     * the injector becomes a {@code @ModifyVariable} of that new parameter on an added method ({@link TargetRemap#rewrapWrapper}), so the answer reaches
+     * every use of the value.</li>
      * </ul>
      */
     static boolean headCaptures(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
@@ -404,16 +410,48 @@ public final class InjectionRepair {
                     changed = true;
                     break;
                 }
+                String[] expr = e.expression(p);
+                // (an instance handler: the targets with such rows are instance methods, and a static handler keeps the wrapper of its own)
+                if (expr != null && !e.instance() && (handler.access & Opcodes.ACC_STATIC) == 0 && ret.equals(TargetRemap.Entry.expressionType(expr))) {
+                    // the new method takes the old value at one expression: the handler modifies that value, so its answer is what the method uses
+                    AnnotationNode point = new AnnotationNode(AT);
+                    point.values = new ArrayList<>(List.of("value", expr[0], "target", expr[1], "ordinal", Integer.parseInt(expr[2])));
+                    List<Object> values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(newSel)), "at", point));
+                    Object require = value(a, "require");
+                    if (require != null) values.addAll(List.of("require", require));
+                    a.desc = MODIFY_EXPRESSION;
+                    a.values = values;
+                    counts.repaired++;
+                    counts.notes.add(id + " read parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 takes from " + expr[1] + " instead; it modifies that value in "
+                            + newSel + " (@ModifyExpressionValue), so its answer is what the method goes on with");
+                    changed = true;
+                    break;
+                }
+                MethodNode rw = TargetRemap.rewrapWrapper(node, handler, e, p);
+                if (rw != null) {
+                    // the new parameter carries the value on: the handler's answer goes back into it, so every use sees it as with the old parameter
+                    Type[] na = Type.getArgumentTypes(e.newDesc());
+                    int n = e.source(p);
+                    int newOrdinal = 0;
+                    for (int j = 0; j < n; j++) if (na[j].equals(na[n])) newOrdinal++;
+                    AnnotationNode mv = new AnnotationNode(MODIFY_VARIABLE);
+                    mv.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(newSel)), "at", atHead(), "argsOnly", true, "ordinal", newOrdinal));
+                    Object require = value(a, "require");
+                    if (require != null) mv.values.addAll(List.of("require", require));
+                    moveAnnotation(handler, a, rw, mv);
+                    counts.repaired++;
+                    counts.notes.add(id + " read parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 carries in parameter " + n + " (" + na[n].getClassName()
+                            + "); it modifies that parameter of " + newSel + ", so its answer reaches every use of the value");
+                    changed = true;
+                    break;
+                }
                 MethodNode w = TargetRemap.headCaptureWrapper(node, handler, e, p);
                 if (w == null) continue;
                 AnnotationNode inject = new AnnotationNode(INJECT);
                 inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(newSel)), "at", new ArrayList<>(List.of(atHead()))));
                 Object require = value(a, "require");
                 if (require != null) inject.values.addAll(List.of("require", require));
-                boolean visible = handler.visibleAnnotations != null && handler.visibleAnnotations.remove(a);
-                if (!visible && handler.invisibleAnnotations != null) handler.invisibleAnnotations.remove(a);
-                if (visible) w.visibleAnnotations = new ArrayList<>(List.of(inject));
-                else w.invisibleAnnotations = new ArrayList<>(List.of(inject));
+                moveAnnotation(handler, a, w, inject);
                 counts.repaired++;
                 counts.notes.add(id + " read parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 removed; it runs at the head of " + newSel
                         + " with the value rebuilt for it, and its answer replaces nothing");
@@ -422,6 +460,14 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /** Takes the injector {@code from} off the handler and puts {@code to} on the added method, visible or invisible as the injector was. */
+    private static void moveAnnotation(MethodNode handler, AnnotationNode from, MethodNode added, AnnotationNode to) {
+        boolean visible = handler.visibleAnnotations != null && handler.visibleAnnotations.remove(from);
+        if (!visible && handler.invisibleAnnotations != null) handler.invisibleAnnotations.remove(from);
+        if (visible) added.visibleAnnotations = new ArrayList<>(List.of(to));
+        else added.invisibleAnnotations = new ArrayList<>(List.of(to));
     }
 
     private static AnnotationNode atHead() {
@@ -1216,8 +1262,15 @@ public final class InjectionRepair {
             }
             default -> -1;
         };
-        if (natural < 0 || ha.length != natural) return null;
-        return Outcome.repair(selector, List.of());
+        if (natural < 0) return null;
+        if (ha.length == natural) return Outcome.repair(selector, List.of());
+        // a @Redirect whose handler also captures the target's old parameters (Mixin hands them after the call's values): a wrapper of the new shape
+        // rebuilds them from the row (TargetRemap.wrapCapture); only plain captures of a prefix of the old parameters, no sugar
+        Type[] oldArgs = Type.getArgumentTypes(desc);
+        int captured = ha.length - natural;
+        if (!REDIRECT.equals(injector) || captured > oldArgs.length || handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
+        for (int i = 0; i < captured; i++) if (!ha[natural + i].equals(oldArgs[i])) return null;
+        return Outcome.remap(selector, re.capturing(natural));
     }
 
     /** The target of an {@code INVOKE} point whose method is proven absent in 1.21.1 (no such descriptor on the owner or above), else null. */

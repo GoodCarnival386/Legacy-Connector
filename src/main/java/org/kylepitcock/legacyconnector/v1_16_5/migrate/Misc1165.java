@@ -85,21 +85,6 @@ public final class Misc1165 {
         }
     }
 
-    /** Forge 36 {@code Entity.remove(keepData)}: kept data meant the entity was unloaded, not killed. */
-    public static void remove(Entity entity, boolean keepData) {
-        entity.remove(keepData ? Entity.RemovalReason.UNLOADED_TO_CHUNK : Entity.RemovalReason.DISCARDED);
-    }
-
-    /** The 1.16 field {@code Entity.removed}. */
-    public static boolean isRemoved(Entity entity) {
-        return entity.isRemoved();
-    }
-
-    /** A write of {@code Entity.removed = true}: the entity is discarded (1.17 removes with a reason); clearing it is not possible any more. */
-    public static void setRemoved(Entity entity, boolean removed) {
-        if (removed && !entity.isRemoved()) entity.discard();
-    }
-
     /** 1.16 {@code Entity.hasPassenger(Class)}: 1.17+ replaced it with {@code hasPassenger(Predicate)}. */
     public static boolean hasPassenger(Entity entity, Class<?> cls) {
         if (entity == null || cls == null) return false;
@@ -694,7 +679,7 @@ public final class Misc1165 {
 
     /** 1.16 {@code new SpawnData(weight, entity)}: the entity to spawn (the weight moved to the spawner's list in 1.17). */
     public static net.minecraft.world.level.SpawnData spawnData(int weight, net.minecraft.nbt.CompoundTag entity) {
-        return new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty(), java.util.Optional.empty());
+        return Spawner1165.weighted(new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty(), java.util.Optional.empty()), weight);
     }
 
     /** 1.16 {@code new SpawnData(saved)}: from the tag {@link #spawnDataSave} writes. */
@@ -702,17 +687,17 @@ public final class Misc1165 {
         return spawnData(saved.getInt("Weight"), saved.getCompound("Entity"));
     }
 
-    /** 1.16 {@code spawnData.save()}: its weight (1) and entity. */
+    /** 1.16 {@code spawnData.save()}: its weight ({@link Spawner1165#weightOf}) and entity. */
     public static net.minecraft.nbt.CompoundTag spawnDataSave(net.minecraft.world.level.SpawnData data) {
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         tag.put("Entity", data.entityToSpawn());
-        tag.putInt("Weight", 1);
+        tag.putInt("Weight", Spawner1165.weightOf(data));
         return tag;
     }
 
-    /** 1.16 {@code spawnData.weight}: a single entry weighs 1. */
+    /** 1.16 {@code spawnData.weight}: the weight the entry was made with, or the one its spawner's list gives it ({@link Spawner1165#weightOf}). */
     public static int spawnDataWeight(net.minecraft.world.level.SpawnData data) {
-        return 1;
+        return Spawner1165.weightOf(data);
     }
 
     // ---- batch 10: found by the first 1.16.5 server run
@@ -728,10 +713,16 @@ public final class Misc1165 {
         return builder;
     }
 
-    /** Forge 36 {@code FMLHandshakeHandler.indexFirst/biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
+    /** Forge 36 {@code FMLHandshakeHandler.biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.function.BiConsumer handshake(ThreeConsumer1165 consumer) {
         return legacyconnector.v1_20_1.net.minecraftforge.network.HandshakeHandler.biConsumerFor((h, m, c) -> consumer.accept(h, m, c));
+    }
+
+    /** Forge 36 {@code FMLHandshakeHandler.indexFirst(ThreeConsumer)}: the message's login index is acknowledged, then the consumer runs. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.function.BiConsumer handshakeIndexFirst(ThreeConsumer1165 consumer) {
+        return legacyconnector.v1_20_1.net.minecraftforge.network.HandshakeHandler.indexFirst((h, m, c) -> consumer.accept(h, m, c));
     }
 
     /**

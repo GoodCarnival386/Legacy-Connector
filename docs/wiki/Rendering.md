@@ -30,7 +30,12 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   captures its quads (`RenderBlocks` implements the face renderers) and they become the block's baked quads.
   Tile entity special renderers (`TileEntitySpecialRenderer`) run in the render context like entity renderers.
 - **Items:** Forge `IItemRenderer`s and 3D `ISimpleBlockRenderingHandler` inventory renders draw through a
-  `builtin/entity` model. `AdvancedModelLoader` loads Wavefront OBJ models for renderers.
+  `builtin/entity` model. `AdvancedModelLoader` loads Wavefront OBJ models for renderers. Items whose icon follows the stack
+  draw through that model too; a tool among them (`isFull3D`, no item renderer) gets item/handheld's hand transforms, so it is held
+  upright as 1.7.10's `RenderPlayer` held it. 1.12.2 Forge blockstate `transform`s become display sections read back as XYZ angles
+  from the composed matrix, also at y = 90 degrees (gimbal lock), where a hand view such as `{y: -90}, {z: 25}` used to lose its
+  second turn (a Thermal Innovation Fluxbore was drawn turned towards the camera). Scenarios `held-tools-1710` and `held-tools-1122`
+  shoot held tools in first and third person.
 - **Display lists** (`glGenLists`/`glNewList`/`glCallList`) are recorded and replayed (`DisplayLists`) against the matrix, colour and texture current at the call; a finished list keeps its actions in an array (found by id without boxing) and its Tessellator draws as assembled quads with their face normals (from the second call on), so a call per frame only writes vertices. Lists with state changes replay those changes as they were recorded. `glIsList` answers whether an id was compiled,
   because model libraries (Traincraft's bundled TMT) call their cached list only while it is true and drop their geometry after compiling it.
 - **Immediate mode in the core profile:** `GL11` emulates every vertex, texture coordinate, normal and colour overload (`glVertex2d`/`3i`/`4f`...,
@@ -125,7 +130,7 @@ carry: `gl_Vertex` = `Position`, `gl_Color` = `Color`, `gl_Normal` = `Normal`, `
 (0..240 like the old raw coordinates), `gl_ModelViewMatrix`/`gl_ProjectionMatrix`/`gl_ModelViewProjectionMatrix`/`gl_NormalMatrix`/`ftransform()` =
 the game's `ModelViewMat`/`ProjMat`, `gl_TextureMatrix[0]` = `TextureMat`, `gl_TextureMatrix[1]` = 1.7.10's lightmap matrix (0..240 to texture space), `gl_TexCoord[n]`, `gl_FrontColor`, `gl_FogFragCoord` are declared stage
 interfaces, and `gl_Fog`, `gl_LightSource[]`, `gl_LightModel`, `gl_FrontMaterial`, `gl_FrontLightProduct[]` are uniform structs the layer sets
-(fog from the game's fog; lights, material and light model from the emulated `glLight`/`glMaterial`/`glLightModel` state of `core/glsl/LegacyFixedState`, GL's initial values until legacy code sets them; light positions are kept in eye space, transformed by the modelview of the call). A fragment input the vertex stage never
+(fog: GL's linear range and density as the mod's version layer keeps them, `core/glsl/LegacyGlFog`, the frame's fog and density 1 where it set none; lights, material and light model from the emulated `glLight`/`glMaterial`/`glLightModel` state of `core/glsl/LegacyFixedState`, GL's initial values until legacy code sets them; light positions are kept in eye space, transformed by the modelview of the call; a 1.16 mod's program reads the game's two diffuse lights instead, as 1.16's `setupLevelDiffuseLighting` set them). A fragment input the vertex stage never
 writes becomes a plain variable (as undefined as it was), and a program with only one stage gets the other as the fixed-function pipeline did
 (transform, colour, texture coordinate and fog; colour times texture).
 
@@ -236,7 +241,7 @@ Checked against Iris 1.8.14 and Sodium 0.8.13 (NeoForge 1.21.1) by reading their
 the level goes through a render type whose shader is one of vanilla's `GameRenderer` getters, which Iris overrides with the gbuffers program
 of the current phase (the emulation's own fixed-function programs, see "Fixed-function state" below, are not used then), and through the batched buffer sources (nothing is drawn immediately with `BufferUploader` during the
 level render). The adaptations below apply only while a shader pack is in use and can be switched off with `render.irisCompat`
-(see [Configuration](Configuration.md)); Iris is optional and only reached by reflection (`compat/IrisState`).
+(see [Configuration](Configuration.md)); Iris is optional and only reached by reflection (`compat/IrisState`). Legacy exponential fog of the GL_EXP2 kind reaches a pack as OptiFine's `fogMode`/`fogDensity` (`IrisExpFogMixin`, a `@Pseudo` mixin that does nothing without Iris); GL_EXP has no Iris equation and stays the linear look-alike.
 
 | Legacy path | Without a shader pack | With a shader pack (Iris program) |
 | --- | --- | --- |
@@ -265,11 +270,13 @@ set only what differs from the defaults, so a leftover depth or colour mask made
 
 **Fixed-function state.** What the modern render types cannot express is emulated as GL 1.x drew it (checked by the
 [rendering oracle](Development.md#rendering-oracle-gl-emulation-against-a-cpu-reference)):
-- *Alpha test and fog* (`LegacyFixedFunction`, shaders `legacy_ff*`): a type keeps its own shader while the legacy state is one it draws the
+- *Alpha test and fog* (`LegacyFixedFunction`, shader `legacy_ff.fsh` with generated vertex stages): a type keeps its own shader while the legacy state is one it draws the
   same (the usual `GL_GREATER, 0.1` test; in the world `GL_FOG` on with the frame's fog). Any other alpha function or reference, the alpha
   test off (no 0.1 cutoff: transparent texels drawn with blending off come out opaque, as in 1.7.10), `GL_FOG` off in the world, and fog
   parameters legacy code set itself with `glFog*` (linear, exp or exp2 by eye depth, its colour; kept until the outermost render context
-  ends) wrap the type with one of three fixed-function programs (entity, position/texture/colour and position/colour formats). Untextured
+  ends) wrap the type with the fixed-function program of its vertex format (`FixedFunctionPrograms`: one per format, the vertex stage generated
+  from the format's attributes, shared with the 1.16.5 render types; the lightmap is sampled per pixel from the interpolated coordinate, as GL's
+  lightmap texture unit did, where the core shaders read it per vertex). Untextured
   world geometry with `GL_FOG` on is fogged by the frame's fog. Textured sky geometry drawn with `GL_FOG` on and fog parameters the legacy
   code set itself is fogged with them as well (the Betweenlands' rift overlay); the sky's own fog is unchanged. Not used under an Iris shader
   pack; the system property `-Dlegacyconnector.render.fixedFunction=false` turns the programs off.

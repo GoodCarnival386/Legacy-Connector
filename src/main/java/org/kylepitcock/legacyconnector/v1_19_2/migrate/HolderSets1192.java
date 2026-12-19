@@ -45,6 +45,17 @@ public final class HolderSets1192 {
         }
     }
 
+    /** 1.19.2 {@code holder.getType()}: whether the holder is a stand-alone one or the intrusive one of a built object (a private field since 1.19.3). */
+    public static Holder.Reference.Type referenceType(Holder.Reference<?> holder) {
+        try {
+            return (Holder.Reference.Type) TYPE.get(holder);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final java.lang.reflect.Field TYPE = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(Holder.Reference.class, "type");
+
     private static final java.lang.reflect.Method BIND_KEY = net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(Holder.Reference.class, "bindKey",
             ResourceKey.class);
     private static final java.lang.reflect.Method BIND_VALUE = net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(Holder.Reference.class,

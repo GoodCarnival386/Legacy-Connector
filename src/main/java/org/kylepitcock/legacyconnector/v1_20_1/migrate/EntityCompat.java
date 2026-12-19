@@ -6,17 +6,13 @@ import com.google.common.collect.Multimap;
 import java.lang.reflect.InvocationTargetException;
 import java.util.UUID;
 import java.util.function.Supplier;
-import legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -36,8 +32,6 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.storage.LevelData;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** Entity, item and block signature changes of 1.21.1 that need a helper (called by code the loader rewrote, see {@code mc-calls.tsv}). */
@@ -220,24 +214,6 @@ public final class EntityCompat {
 
     public static EquipmentSlot attrEventSlot(ItemAttributeModifierEvent event) {
         return EquipmentSlot.MAINHAND;
-    }
-
-    public static CompoundTag handlerSerialize(ItemStackHandler handler) {
-        return handler.serializeNBT(MigrateContext.provider());
-    }
-
-    public static void handlerDeserialize(ItemStackHandler handler, CompoundTag tag) {
-        handler.deserializeNBT(MigrateContext.provider(), tag);
-    }
-
-    @SuppressWarnings("unchecked")
-    public static LazyOptional<net.neoforged.neoforge.items.IItemHandlerModifiable>[] sidedWrappers(WorldlyContainer container, Direction... sides) {
-        LazyOptional<net.neoforged.neoforge.items.IItemHandlerModifiable>[] out = new LazyOptional[sides.length];
-        for (int i = 0; i < sides.length; i++) {
-            Direction side = sides[i];
-            out[i] = LazyOptional.of(() -> new SidedInvWrapper(container, side));
-        }
-        return out;
     }
 
     public static boolean addBrewingRecipe(Object recipe) {

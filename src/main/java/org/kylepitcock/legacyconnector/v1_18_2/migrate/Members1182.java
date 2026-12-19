@@ -10,7 +10,6 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
-import java.util.function.Predicate;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.core.BlockPos;
@@ -120,11 +119,6 @@ public final class Members1182 {
 
     public static ImmutableSet<BlockState> poiBlockStates(PoiType type) {
         return ImmutableSet.copyOf(type.matchingStates());
-    }
-
-    /** {@code PoiType.getPredicate()}: a type matched itself (the unemployed and nitwit professions' predicates are VillagerProfession's now). */
-    public static Predicate<PoiType> poiPredicate(PoiType type) {
-        return other -> other == type;
     }
 
     public static Optional<PoiType> poiForState(BlockState state) {

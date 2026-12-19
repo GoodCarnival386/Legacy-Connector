@@ -82,3 +82,29 @@ net/minecraft/world/level/levelgen/placement/NoiseCountFactorDecoratorConfigurat
 net/minecraft/world/level/levelgen/feature/configurations/DecoratedFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	hand
 net/minecraft/world/level/levelgen/feature/DefaultFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/DefaultFlowerFeature1171	hand
 net/minecraft/network/protocol/game/ClientboundLevelChunkPacket	net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	hand
+# round 10 worldgen: 1.16/1.17 vanilla structure feature classes and their starts (VanillaStructureFeature1171 views/subclasses; JigsawFeature1171)
+net/minecraft/world/level/levelgen/feature/JigsawFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JigsawFeature1171	hand
+net/minecraft/world/level/levelgen/feature/JigsawFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JigsawFeature1171$FeatureStart	hand
+net/minecraft/world/level/levelgen/feature/OceanMonumentFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/OceanMonumentFeature1171	hand
+net/minecraft/world/level/levelgen/feature/OceanMonumentFeature$OceanMonumentStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/OceanMonumentFeature1171$OceanMonumentStart	hand
+net/minecraft/world/level/levelgen/feature/SwamplandHutFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171	hand
+net/minecraft/world/level/levelgen/feature/SwamplandHutFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171$FeatureStart	hand
+net/minecraft/world/level/levelgen/feature/WoodlandMansionFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/WoodlandMansionFeature1171	hand
+net/minecraft/world/level/levelgen/feature/WoodlandMansionFeature$WoodlandMansionStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/WoodlandMansionFeature1171$WoodlandMansionStart	hand
+net/minecraft/world/level/levelgen/feature/NetherFortressFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/NetherFortressFeature1171	hand
+net/minecraft/world/level/levelgen/feature/NetherFortressFeature$NetherBridgeStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/NetherFortressFeature1171$NetherBridgeStart	hand
+net/minecraft/world/level/levelgen/feature/StrongholdFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdFeature1171	hand
+net/minecraft/world/level/levelgen/feature/StrongholdFeature$StrongholdStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StrongholdFeature1171$StrongholdStart	hand
+net/minecraft/world/level/levelgen/feature/DesertPyramidFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/DesertPyramidFeature1171	hand
+net/minecraft/world/level/levelgen/feature/DesertPyramidFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/DesertPyramidFeature1171$FeatureStart	hand
+net/minecraft/world/level/levelgen/feature/JunglePyramidFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JunglePyramidFeature1171	hand
+net/minecraft/world/level/levelgen/feature/JunglePyramidFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JunglePyramidFeature1171$FeatureStart	hand
+net/minecraft/world/level/levelgen/feature/EndCityFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/EndCityFeature1171	hand
+net/minecraft/world/level/levelgen/feature/EndCityFeature$EndCityStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/EndCityFeature1171$EndCityStart	hand
+# 1.16/1.17 biome zoomers (1.18: BiomeManager always zooms with the fuzzy offset): stand-ins answering as 1.16's did (BiomeZoomer1171)
+net/minecraft/world/level/biome/BiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/BiomeZoomer1171	hand
+net/minecraft/world/level/biome/FuzzyOffsetBiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/FuzzyOffsetBiomeZoomer1171	hand
+net/minecraft/world/level/biome/FuzzyOffsetConstantColumnBiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/FuzzyOffsetConstantColumnBiomeZoomer1171	hand
+net/minecraft/world/level/biome/NearestNeighborBiomeZoomer	org/kylepitcock/legacyconnector/v1_17_1/world/NearestNeighborBiomeZoomer1171	hand
+# 1.16/1.17 carving mask decorator configuration (1.18: CarvingMaskPlacement with the step; 1.16's probability as the layer's probability filter)
+net/minecraft/world/level/levelgen/placement/CarvingMaskDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/CarvingMaskDecoratorConfiguration1171	hand

@@ -43,6 +43,28 @@ public final class MixinTargetCompat {
         return (argb >>> 24) / 255.0F;
     }
 
+    /** The packed colour with a channel a mixin replaced ({@code rewrap} rows); unchanged while the channel's float is the one it was read as. */
+    public static int withRed(int argb, float red) {
+        return red == colorRed(argb) ? argb : argb & 0xFF00FFFF | channel(red) << 16;
+    }
+
+    public static int withGreen(int argb, float green) {
+        return green == colorGreen(argb) ? argb : argb & 0xFFFF00FF | channel(green) << 8;
+    }
+
+    public static int withBlue(int argb, float blue) {
+        return blue == colorBlue(argb) ? argb : argb & 0xFFFFFF00 | channel(blue);
+    }
+
+    public static int withAlpha(int argb, float alpha) {
+        return alpha == colorAlpha(argb) ? argb : argb & 0x00FFFFFF | channel(alpha) << 24;
+    }
+
+    /** A float channel as the packed colour holds it (1.21.1's {@code FastColor.as8BitChannel}). */
+    private static int channel(float value) {
+        return net.minecraft.util.Mth.clamp(net.minecraft.util.FastColor.as8BitChannel(value), 0, 255);
+    }
+
     /** An {@code int} parameter 1.21.1 dropped (a tick count such as {@code ChatComponent.addMessage}'s): zero. */
     public static int zeroInt() {
         return 0;

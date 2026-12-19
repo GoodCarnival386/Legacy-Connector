@@ -3,13 +3,10 @@ package org.kylepitcock.legacyconnector.v1_7_10.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import java.io.IOException;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import org.kylepitcock.legacyconnector.compat.IrisState;
-import org.kylepitcock.legacyconnector.core.flags.Flags;
+import org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms;
 
 /**
  * The parts of GL 1.x fixed-function state the modern render types cannot express: the alpha test with any comparison and reference
@@ -19,7 +16,7 @@ import org.kylepitcock.legacyconnector.core.flags.Flags;
  *
  * <p>A legacy render type keeps its own shader while the legacy state is one it already draws the same (the usual GL_GREATER 0.1 test,
  * GL_FOG on with the frame's fog): only a different state wraps the type with one of three fixed-function programs (one per vertex
- * format) that replace its shader while it draws. The wrappers are cached by type and state in a bounded table. Not used under an Iris
+ * format, {@link FixedFunctionPrograms}) that replace its shader while it draws. The wrappers are cached by type and state in a bounded table. Not used under an Iris
  * shader pack (the pack's own programs draw the world) or for sky geometry (its fog has its own types), and off with
  * {@code legacyconnector.render.fixedFunction=false}.
  *
@@ -30,53 +27,43 @@ import org.kylepitcock.legacyconnector.core.flags.Flags;
 final class LegacyFixedFunction {
     private LegacyFixedFunction() {}
 
-    private static final boolean ENABLED = !"false".equals(Flags.FIXED_FUNCTION.get());
+    private static final boolean ENABLED = FixedFunctionPrograms.enabled();
 
     /** Fog modes of legacy_ff.fsh. */
-    static final int FOG_NONE = 0, FOG_FRAME = 1, FOG_FRAME_FADE = 2, FOG_LINEAR = 3, FOG_EXP = 4, FOG_EXP2 = 5;
+    static final int FOG_NONE = FixedFunctionPrograms.FOG_NONE, FOG_FRAME = FixedFunctionPrograms.FOG_FRAME,
+            FOG_FRAME_FADE = FixedFunctionPrograms.FOG_FRAME_FADE, FOG_LINEAR = FixedFunctionPrograms.FOG_LINEAR, FOG_EXP = FixedFunctionPrograms.FOG_EXP,
+            FOG_EXP2 = FixedFunctionPrograms.FOG_EXP2;
 
     /** What the base type's own shader does: its vertex format, lighting, its fog and its alpha cutoff. */
     enum Kind {
         /** The vanilla entity shaders (cutout, translucent): lit, lightmapped, overlaid, frame fog, texels below 0.1 alpha dropped. */
-        LIT(0, true, FOG_FRAME, true),
+        LIT(DefaultVertexFormat.NEW_ENTITY, true, FOG_FRAME, true),
         /** The eyes shader: unlit, fading to nothing in the fog. */
-        EYES(0, true, FOG_FRAME_FADE, true),
+        EYES(DefaultVertexFormat.NEW_ENTITY, true, FOG_FRAME_FADE, true),
         /** position_tex_color: no fog, fragments below 0.1 alpha dropped. */
-        TEX(1, true, FOG_NONE, true),
+        TEX(DefaultVertexFormat.POSITION_TEX_COLOR, true, FOG_NONE, true),
         /** position_color: no fog, only fully transparent fragments dropped. */
-        COLOR(2, false, FOG_NONE, false),
+        COLOR(DefaultVertexFormat.POSITION_COLOR, false, FOG_NONE, false),
         /** The lightning shader (untextured additive light): fading to nothing in the fog. */
-        LIGHTNING(2, false, FOG_FRAME_FADE, false);
+        LIGHTNING(DefaultVertexFormat.POSITION_COLOR, false, FOG_FRAME_FADE, false);
 
-        final int program;
+        /** The vertex format of the program that stands in for the shader. */
+        final VertexFormat format;
         final boolean textured;
         final int nativeFog;
         /** Whether the shader drops fragments below 0.1 alpha (the legacy GL_GREATER 0.1 default). */
         final boolean cutoff;
 
-        Kind(int program, boolean textured, int nativeFog, boolean cutoff) {
-            this.program = program;
+        Kind(VertexFormat format, boolean textured, int nativeFog, boolean cutoff) {
+            this.format = format;
             this.textured = textured;
             this.nativeFog = nativeFog;
             this.cutoff = cutoff;
         }
     }
 
-    private static final String[] NAMES = {"legacy_ff_entity", "legacy_ff_tex", "legacy_ff_color"};
-    private static final VertexFormat[] FORMATS = {DefaultVertexFormat.NEW_ENTITY, DefaultVertexFormat.POSITION_TEX_COLOR, DefaultVertexFormat.POSITION_COLOR};
-    private static final ShaderInstance[] SHADERS = new ShaderInstance[3];
-
-    static void register(RegisterShadersEvent event) {
-        for (int i = 0; i < NAMES.length; i++) {
-            int program = i;
-            SHADERS[program] = null; // a resource reload closes the previous programs
-            try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("legacyconnector", NAMES[program]),
-                        FORMATS[program]), loaded -> SHADERS[program] = loaded);
-            } catch (IOException | RuntimeException error) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("Could not load the fixed-function shader {}", NAMES[program], error);
-            }
-        }
+    private static ShaderInstance program(Kind kind) {
+        return FixedFunctionPrograms.get(kind.format);
     }
 
     /**
@@ -133,7 +120,7 @@ final class LegacyFixedFunction {
 
     /** Whether projective texture coordinates are divided per fragment here (else RenderContext divides them per vertex). */
     static boolean projectiveAvailable(boolean world) {
-        return ENABLED && SHADERS[0] != null && SHADERS[1] != null && !(world && IrisState.compatPack());
+        return ENABLED && program(Kind.LIT) != null && program(Kind.TEX) != null && !(world && IrisState.compatPack());
     }
 
     /**
@@ -174,7 +161,7 @@ final class LegacyFixedFunction {
     /** ... and the legacy user clip planes {@code clip} (null: none enabled). */
     static RenderType apply(RenderType type, Kind kind, boolean world, boolean alphaTest, int alphaFunc, float alphaRef, boolean fog, TexProj tex, Clip clip) {
         if (!kind.textured) tex = null;
-        if (!ENABLED || SHADERS[kind.program] == null || world && IrisState.compatPack()) return type;
+        if (!ENABLED || program(kind) == null || world && IrisState.compatPack()) return type;
         int func = alphaTest && alphaFunc >= 512 && alphaFunc <= 519 ? alphaFunc : 519;
         float ref = Math.max(0.0F, Math.min(1.0F, alphaRef));
         boolean alphaSame;
@@ -226,7 +213,7 @@ final class LegacyFixedFunction {
     }
 
     static RenderType applySky(RenderType type, boolean alphaTest, int alphaFunc, float alphaRef, boolean fog, TexProj tex, Clip clip) {
-        if (!ENABLED || SHADERS[Kind.TEX.program] == null || IrisState.compatPack()) return type;
+        if (!ENABLED || program(Kind.TEX) == null || IrisState.compatPack()) return type;
         LegacyFog.WorldFog own = fog ? LegacyFog.worldFog() : null;
         if (own != null && Float.isNaN(own.start()) && Float.isNaN(own.end()) && Float.isNaN(own.density())) own = null;
         if (own == null && tex == null && clip == null) return type;
@@ -248,7 +235,7 @@ final class LegacyFixedFunction {
         RenderType wrapper = new RenderType(name, base.format(), base.mode(),
                 base.bufferSize(), base.affectsCrumbling(), base.sortOnUpload(), () -> {
                     base.setupRenderState();
-                    ShaderInstance shader = SHADERS[ff.kind().program];
+                    ShaderInstance shader = program(ff.kind());
                     if (shader == null) return;
                     RenderSystem.setShader(() -> shader);
                     configure(shader, ff);
@@ -257,24 +244,15 @@ final class LegacyFixedFunction {
         return wrapper;
     }
 
-    private static final org.joml.Matrix4f IDENTITY = new org.joml.Matrix4f(), ZERO = new org.joml.Matrix4f().zero();
-    /** Every column (0, 0, 0, 1): no clip plane. */
-    private static final org.joml.Matrix4f NO_CLIP = new org.joml.Matrix4f().zero().m03(1.0F).m13(1.0F).m23(1.0F).m33(1.0F);
-
     private static void configure(ShaderInstance shader, Ff ff) {
         Kind kind = ff.kind();
         TexProj tex = ff.tex();
-        if (tex != null) {
-            shader.safeGetUniform("LegacyTexA").set(new org.joml.Matrix4f().set(tex.m, 0));
-            shader.safeGetUniform("LegacyTexB").set(new org.joml.Matrix4f().set(tex.m, 16));
-        } else {
-            shader.safeGetUniform("LegacyTexA").set(IDENTITY);
-            shader.safeGetUniform("LegacyTexB").set(ZERO);
-        }
+        if (tex != null) FixedFunctionPrograms.texProj(shader, new org.joml.Matrix4f().set(tex.m, 0), new org.joml.Matrix4f().set(tex.m, 16));
+        else FixedFunctionPrograms.texProj(shader, null, null);
         Clip clip = ff.clip();
-        shader.safeGetUniform("LegacyClipA").set(clip == null ? NO_CLIP : new org.joml.Matrix4f().set(clip.m, 0));
-        shader.safeGetUniform("LegacyClipB").set(clip == null ? NO_CLIP : new org.joml.Matrix4f().set(clip.m, 16));
-        shader.safeGetUniform("LegacyAlpha").set(ff.alphaFunc() - 512.0F, ff.alphaRef() / 1024.0F, kind.textured ? 1.0F : 0.0F, 0.0F);
+        if (clip != null) FixedFunctionPrograms.clip(shader, new org.joml.Matrix4f().set(clip.m, 0), new org.joml.Matrix4f().set(clip.m, 16));
+        else FixedFunctionPrograms.clip(shader, null, null);
+        FixedFunctionPrograms.alpha(shader, ff.alphaFunc(), ff.alphaRef() / 1024.0F, kind.textured);
         float start = RenderSystem.getShaderFogStart(), end = RenderSystem.getShaderFogEnd(), density = 0.0F;
         float[] frame = RenderSystem.getShaderFogColor();
         float r = frame[0], g = frame[1], b = frame[2];
@@ -290,11 +268,9 @@ final class LegacyFixedFunction {
                 b = own.b();
             }
         }
-        shader.safeGetUniform("LegacyFog").set((float) ff.fogMode(), start, end, density);
-        shader.safeGetUniform("LegacyFogColor").set(r, g, b, 1.0F);
-        if (kind.program == 0) {
-            float lit = kind == Kind.LIT ? 1.0F : 0.0F;
-            shader.safeGetUniform("LegacyShading").set(lit, lit, lit, 0.0F);
-        }
+        // GL 1.x fogged by the eye-plane depth (no NVIDIA radial distance in 1.7.10 / 1.12.2)
+        FixedFunctionPrograms.fog(shader, ff.fogMode(), start, end, density, r, g, b, false);
+        boolean lit = kind == Kind.LIT; // EYES: unlit, no lightmap, no overlay, as the eyes shader
+        FixedFunctionPrograms.shading(shader, lit, lit, lit);
     }
 }

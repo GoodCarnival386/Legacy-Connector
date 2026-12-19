@@ -147,6 +147,11 @@ resources/mod/music/      # background music above ground
 resources/mod/cavemusic/  # background music underground
 ```
 
+Beta's own resource folders are read as well, the way `Minecraft.installResource` installed them: `resources/sound/` and
+`resources/newsound/` (effects), `resources/streaming/` (records), `resources/music/` and `resources/newmusic/` (music). Mods
+that told players to copy their sounds into `.minecraft/resources/newsound` (More Creeps and Weirdos) work from the instance's
+`resources/newsound`. A file of the same name under `resources/mod/<kind>` wins.
+
 The root comes from `FMLPaths.GAMEDIR`, with no `%APPDATA%` or home-directory fallback. This works with custom Prism and
 portable instance locations. `Minecraft.getApplicationDirectory("minecraft/resources/...")` resolves against that same
 instance. Explicit `SoundManager.loadSound/loadStreaming/loadMusic` and `SoundEntry.loadStatic` file arguments may point

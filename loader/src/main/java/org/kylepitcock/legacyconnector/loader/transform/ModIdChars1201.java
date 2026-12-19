@@ -13,7 +13,7 @@ import org.objectweb.asm.tree.ClassNode;
  * its namespace: registry names, assets and data stay where they were. Every place FML compares ids follows: the {@code [[mods]]} id, dependency
  * tables of every jar (a dependent names the id too), {@code @Mod} and {@code @EventBusSubscriber(modid)}.
  */
-final class ModIdChars1201 {
+public final class ModIdChars1201 {
     private static final Pattern VALID = Pattern.compile("^[a-z][a-z0-9_]{1,63}$");
     private static final Pattern MOD_ID_LINE = Pattern.compile("^(\\s*modId\\s*=\\s*)([\"'])([^\"']*)\\2(.*)$");
     private static final Pattern HEADER = Pattern.compile("^(\\s*\\[\\[?(?:dependencies|modproperties)\\.)([^\\]]+)(\\]\\]?.*)$");
@@ -23,10 +23,29 @@ final class ModIdChars1201 {
     private ModIdChars1201() {}
 
     /** The id FML 4 accepts for {@code id}: unchanged when valid; else lower case with {@code -} and {@code .} as {@code _}. */
-    static String fmlId(String id) {
+    public static String fmlId(String id) {
         if (id == null || VALID.matcher(id).matches()) return id;
         String fixed = id.toLowerCase(java.util.Locale.ROOT).replace('-', '_').replace('.', '_');
         return VALID.matcher(fixed).matches() ? fixed : id;
+    }
+
+    /**
+     * The key path after {@code dependencies.} in a table header: only its first key is the mod id ({@code [dependencies.gtceu.mc-publish]} is a
+     * table of the {@code gtceu} entry, not a mod {@code gtceu.mc-publish}); an id with a dot is quoted in TOML. The rest of the path stays as written.
+     */
+    static String headerKey(String path) {
+        int end;
+        if (path.startsWith("\"") || path.startsWith("'")) {
+            end = path.indexOf(path.charAt(0), 1);
+            if (end < 0) return path;
+            String id = path.substring(1, end);
+            String fixed = fmlId(id);
+            // a fixed id needs no quotes (letters, digits and _ only)
+            return (fixed.equals(id) ? path.substring(0, end + 1) : fixed) + path.substring(end + 1);
+        }
+        end = path.indexOf('.');
+        String id = end < 0 ? path : path.substring(0, end);
+        return fmlId(id) + (end < 0 ? "" : path.substring(end));
     }
 
     /** mods.toml with every invalid id made valid; a {@code [[mods]]} entry whose id changed keeps the original as its {@code namespace}. */
@@ -46,7 +65,7 @@ final class ModIdChars1201 {
                 hasNamespace = false;
                 inMods = t.matches("\\[\\[mods]]\\s*(#.*)?");
                 Matcher h = HEADER.matcher(line);
-                if (h.matches()) line = h.group(1) + fmlId(h.group(2).strip()) + h.group(3);
+                if (h.matches()) line = h.group(1) + headerKey(h.group(2).strip()) + h.group(3);
             } else {
                 if (inMods && t.matches("namespace\\s*=.*")) hasNamespace = true;
                 Matcher m = MOD_ID_LINE.matcher(line);

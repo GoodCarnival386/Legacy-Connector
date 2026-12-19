@@ -55,7 +55,7 @@ class Render1165LeftoversTest {
         node.methods.add(m);
         migrate(node);
         List<MethodInsnNode> c = calls(m);
-        assertEquals(List.of("pushAttributes", "fogStart", "popAttributes"), c.stream().map(x -> x.name).toList());
+        assertEquals(List.of("pushLightingAttributes", "fogStart", "popAttributes"), c.stream().map(x -> x.name).toList());
         assertTrue(c.stream().allMatch(x -> x.owner.equals(GL)), "every call reaches GlState1165");
     }
 

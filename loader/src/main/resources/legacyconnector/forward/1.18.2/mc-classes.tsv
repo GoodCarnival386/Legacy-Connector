@@ -122,6 +122,9 @@ net/minecraft/world/entity/decoration/Motive	net/minecraft/world/entity/decorati
 net/minecraft/world/level/block/OreBlock	net/minecraft/world/level/block/DropExperienceBlock	hand
 net/minecraft/commands/synchronization/ArgumentSerializer	org/kylepitcock/legacyconnector/v1_18_2/migrate/ArgumentSerializer1182	hand
 net/minecraft/commands/synchronization/EmptyArgumentSerializer	org/kylepitcock/legacyconnector/v1_18_2/migrate/EmptyArgumentSerializer1182	hand
+# 1.19 replaced the static ArgumentTypes registry with the argument type info registry: a class literal of it (a library that looks up
+# register(String, Class, ArgumentSerializer) by reflection) is the helper that registers into it, which has the same static members
+net/minecraft/commands/synchronization/ArgumentTypes	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	hand
 # the 1.19 structure rework: 1.18.2 structure features, configured structure features and piece generators are stand-ins over 1.21.1 structures
 net/minecraft/world/level/levelgen/feature/StructureFeature	org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureFeature1182	hand
 net/minecraft/world/level/levelgen/feature/ConfiguredStructureFeature	org/kylepitcock/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182	hand
