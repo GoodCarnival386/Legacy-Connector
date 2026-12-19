@@ -87,6 +87,8 @@ public final class LegacyConnector {
 
     static {
         DENSITY_FUNCTION_TYPES.register("terrain_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165.CODEC);
+        /** {@code legacyconnector:random_density_1165}: 1.16's random density offset of noise settings the loader approximated (RandomDensity1165). */
+        DENSITY_FUNCTION_TYPES.register("random_density_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.RandomDensity1165.CODEC);
         MATERIAL_RULES.register("surface_builder_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
         // Mod dimensions (see org.kylepitcock.legacyconnector.v1_7_10.dimension): ids "legacyconnector:legacy".
         CHUNK_GENERATORS.register("legacy", () -> org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.CODEC);
