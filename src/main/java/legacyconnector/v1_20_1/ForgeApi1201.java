@@ -798,15 +798,28 @@ public final class ForgeApi1201 {
      * Forge let a handler listen to an abstract event class (every subclass is delivered: {@code ExplosionEvent}, {@code PlayerEvent}, {@code AdvancementEvent});
      * NeoForge refuses it. The concrete subclasses in the jar the class comes from are found once and the handler is registered for each.
      */
+    /**
+     * Whether a class file of the base's jar may hold a concrete subclass worth loading: NeoForge's event packages and the base's own. On a dedicated server
+     * a client package is never loaded (its events cannot be posted there, and loading a client-only class such as {@code ScreenEvent} makes FML's dist
+     * cleaner report an error for each one).
+     */
+    static boolean subclassCandidate(String entry, String own, boolean dedicatedServer) {
+        if (!entry.endsWith(".class")) return false;
+        if (!entry.startsWith("net/neoforged/neoforge/event/") && !entry.startsWith("net/neoforged/neoforge/client/event/") && !entry.startsWith(own)) return false;
+        return !dedicatedServer || !(entry.startsWith("net/neoforged/neoforge/client/") || entry.contains("/client/"));
+    }
+
     @SuppressWarnings("unchecked")
     public static java.util.List<Class<? extends net.neoforged.bus.api.Event>> concreteEvents(Class<? extends net.neoforged.bus.api.Event> abstractType) {
         return CONCRETE.computeIfAbsent(abstractType, base -> {
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> out = new java.util.ArrayList<>();
             // the base's own package too: the layer's abstract facade events (TickEvent, RenderGuiOverlayEvent) keep their subclasses beside them
             String own = base.getPackageName().replace('.', '/') + "/";
+            net.neoforged.api.distmarker.Dist dist = net.neoforged.fml.loading.FMLEnvironment.dist;
+            boolean server = dist != null && !dist.isClient();
             try {
                 for (String n : classNames(base)) {
-                    if (!n.endsWith(".class") || !n.startsWith("net/neoforged/neoforge/event/") && !n.startsWith("net/neoforged/neoforge/client/event/") && !n.startsWith(own)) continue;
+                    if (!subclassCandidate(n, own, server)) continue;
                     String cn = n.substring(0, n.length() - 6).replace('/', '.');
                     try {
                         Class<?> c = Class.forName(cn, false, base.getClassLoader());
@@ -1253,7 +1266,7 @@ public final class ForgeApi1201 {
     /** {@code RegisterHelper.register(String, value)}: the name is in the namespace of the mod being loaded. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerHelper(RegisterEvent.RegisterHelper helper, String name, Object value) {
-        ResourceLocation id = name.contains(":") ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace(), name);
+        ResourceLocation id = name.contains(":") ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
         helper.register(id, value);
     }
 
@@ -1450,6 +1463,13 @@ public final class ForgeApi1201 {
             remove.test(value);
             return value;
         }
+    }
+
+    /** Forge 36-40's {@code KeyBindingMap.lookupActive(key)}: the first binding of the key that is active now, null if none. */
+    public static net.minecraft.client.KeyMapping keyLookupActive(net.neoforged.neoforge.client.settings.KeyMappingLookup lookup,
+            com.mojang.blaze3d.platform.InputConstants.Key key) {
+        java.util.List<net.minecraft.client.KeyMapping> active = lookup.getAll(key);
+        return active.isEmpty() ? null : active.get(0);
     }
 
     /** Forge 36's {@code EnderTeleportEvent.getAttackDamage()}: the ender pearl's damage when the event is a pearl's, else none (0). */
@@ -1847,7 +1867,17 @@ public final class ForgeApi1201 {
         if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
         builder.mcc$runCreate(reg.key());
+        typeForLegacyEvent(reg.key(), builder);
         return () -> ForgeRegistryWrapper.of(reg);
+    }
+
+    /**
+     * Forge 36-40 posted {@code RegistryEvent.Register<type>} for a registry made in the NewRegistry event ({@code setType}) like for a built-in one;
+     * mods fill it there and name each entry ({@code setRegistryName}) before registering it. Without the event the registry stayed empty and every
+     * entry nameless ({@code getRegistryName()} null: a stat registry's entries failed their materials' data and every item scan that asked a tool).
+     */
+    public static void typeForLegacyEvent(net.minecraft.resources.ResourceKey<?> key, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder<?> builder) {
+        if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_18_2.Registry1182.modRegistry(key, builder.mcc$type());
     }
 
     /**
@@ -2162,7 +2192,7 @@ public final class ForgeApi1201 {
         java.nio.file.Path root = java.util.Objects.requireNonNull(
                 modFile.getSecureJar(), "modFile.secureJar").getRootPath();
 
-        return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root);
+        return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root).withModFile(modFile);
     }
 
 

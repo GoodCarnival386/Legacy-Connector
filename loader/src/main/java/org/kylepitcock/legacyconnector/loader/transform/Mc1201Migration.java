@@ -1005,6 +1005,7 @@ public final class Mc1201Migration {
                 registryBufferLambda(d);
                 if (adaptLambda(d, t, c)) c.calls++;
                 redirectHandles(d, h, t, c);
+                if (concatOfItems(d)) c.calls++;
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.owner.equals("net/minecraft/client/Minecraft")
                     && (f.name.equals("gui") || f.name.equals("f_91065_")) && f.getNext() instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST
                     && (cast.desc.endsWith("/gui/overlay/ForgeGui") || cast.desc.equals(FORGE_INGAME_GUI_1182))) {
@@ -1174,6 +1175,28 @@ public final class Mc1201Migration {
      * {@code N} (new parameter N), {@code N:Class.method} (new parameter N through a helper that returns the old type) or {@code -} (null / zero); the
      * converter column then holds only the result converter.
      */
+    /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code RoundCompat.concat}). */
+    static final org.objectweb.asm.Handle ITEM_CONCAT = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC,
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat", "concat",
+            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;", false);
+
+    /**
+     * {@code "" + item} in Java 9+ code is an {@code invokedynamic} of {@code StringConcatFactory.makeConcatWithConstants}, which turns an object into text
+     * with {@code String.valueOf}: an item gave its path up to 1.20.1 and its whole id in 1.21.1. A site with an argument that may hold an item (Object,
+     * a game or mod class) gets the layer's bootstrap, which builds the same concatenation and filters only the arguments whose type can hold an item
+     * through {@code RoundCompat.stringOf}; the stack is untouched. Sites of strings, primitives and boxes stay as they are.
+     */
+    static boolean concatOfItems(org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
+        if (!d.bsm.getOwner().equals("java/lang/invoke/StringConcatFactory") || !d.bsm.getName().equals("makeConcatWithConstants")) return false;
+        for (Type a : Type.getArgumentTypes(d.desc)) {
+            if (a.getSort() == Type.OBJECT && (a.getInternalName().equals("java/lang/Object") || !a.getInternalName().startsWith("java/"))) {
+                d.bsm = ITEM_CONCAT;
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean adaptLambda(org.objectweb.asm.tree.InvokeDynamicInsnNode d, Mc1201Tables t, Counts c) {
         if (t.lambdas.isEmpty() || c.current == null || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || d.bsmArgs.length < 3
                 || !(d.bsmArgs[0] instanceof Type sam) || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl)) return false;
@@ -1596,6 +1619,9 @@ public final class Mc1201Migration {
         };
     }
 
+    /** Methods {@code java.lang.Object} declares that a table row may redirect: only calls whose owner is Object itself. */
+    private static final java.util.Set<String> OBJECT_METHODS = java.util.Set.of("toString()Ljava/lang/String;", "hashCode()I", "equals(Ljava/lang/Object;)Z");
+
     /** The first rule found at the receiver type or one of its Minecraft ancestors, if no mod class declares the method. */
     private static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
@@ -1625,6 +1651,10 @@ public final class Mc1201Migration {
         // abstract method of that name and descriptor is not an override of it (Registrate's Builder.getRegistryType() went to the registry entry helper and
         // answered the builder's class: "Unknown registration ... for type BlockBuilder", no block of the mod registered)
         if (call.getOpcode() != Opcodes.INVOKESTATIC && "java/lang/Object".equals(rule.owner()) && h.modDeclaresAbstract(call.owner, call.name, call.desc)) return false;
+        // a row for a method Object itself declares (toString) is for calls made on a receiver typed Object (a script engine's host object): a call on
+        // any other class resolves to that class's own method, and the rows of Minecraft classes (Item.toString) are found before this one
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && "java/lang/Object".equals(rule.owner()) && !"java/lang/Object".equals(call.owner)
+                && OBJECT_METHODS.contains(call.name + call.desc)) return false;
         // a static method the mod declares is its own even when an ancestor's instance method has its name and descriptor (Botania's
         // TileCorporeaIndex.clearCache() met the row of BlockEntity.clearCache(): the redirect left no receiver for the helper, a VerifyError)
         if (call.getOpcode() == Opcodes.INVOKESTATIC && !nativeTarget && h.isMod(call.owner) && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;

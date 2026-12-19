@@ -457,12 +457,44 @@ public final class RawPrograms1165 {
 
     public static void glDrawArrays(int mode, int first, int count) {
         rawDraw();
+        // GL 1.x client-side arrays on: drawn through the emulation (ClientArrays1165)
+        if (ClientArrays1165.drawArrays(mode, first, count)) return;
         GL11.glDrawArrays(mode, first, count);
     }
 
     public static void glDrawElements(int mode, int count, int type, long indices) {
         rawDraw();
+        if (ClientArrays1165.drawElements(mode, count, type, indices)) return;
         GL11.glDrawElements(mode, count, type, indices);
+    }
+
+    public static void glDrawElements(int mode, int type, java.nio.ByteBuffer indices) {
+        rawDraw();
+        if (ClientArrays1165.drawElements(mode, type, indices)) return;
+        GL11.glDrawElements(mode, type, indices);
+    }
+
+    public static void glDrawElements(int mode, java.nio.ByteBuffer indices) {
+        rawDraw();
+        if (ClientArrays1165.drawElements(mode, indices)) return;
+        GL11.glDrawElements(mode, indices);
+    }
+
+    public static void glDrawElements(int mode, java.nio.ShortBuffer indices) {
+        rawDraw();
+        if (ClientArrays1165.drawElements(mode, indices)) return;
+        GL11.glDrawElements(mode, indices);
+    }
+
+    public static void glDrawElements(int mode, java.nio.IntBuffer indices) {
+        rawDraw();
+        if (ClientArrays1165.drawElements(mode, indices)) return;
+        GL11.glDrawElements(mode, indices);
+    }
+
+    /** The raw program a mod made current ({@code glUseProgram}), 0 for none (fixed function). */
+    static int currentProgram() {
+        return current;
     }
 
     public static void glDrawArraysInstanced(int mode, int first, int count, int instances) {

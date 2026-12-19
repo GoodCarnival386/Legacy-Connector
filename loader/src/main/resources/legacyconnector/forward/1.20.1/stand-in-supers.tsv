@@ -103,3 +103,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDataId	java/lang/Objec
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyUserMigratedException	com/mojang/authlib/exceptions/InvalidCredentialsException
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMemoryTracker	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyForgeEvent	net/neoforged/bus/api/Event
+org/kylepitcock/legacyconnector/v1_18_2/client/PotionShift1182	net/neoforged/bus/api/Event
+org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoadingException1182	java/lang/RuntimeException
+org/kylepitcock/legacyconnector/v1_16_5/migrate/FingerprintViolation1165	net/neoforged/bus/api/Event
+org/kylepitcock/legacyconnector/v1_16_5/migrate/SelectiveReloadState1165	java/lang/Enum

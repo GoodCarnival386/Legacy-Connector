@@ -14,6 +14,45 @@ class NameMappingsTest {
     @AfterEach
     void forget() {
         for (Kind k : Kind.values()) NameMappings.configureForTest(k, null);
+        LearnedNames.resetForTests();
+    }
+
+    // ------------------------------------------------------------------ subtypes renamed between builds
+
+    private static ResourceLocation rl(String path) {
+        return ResourceLocation.fromNamespaceAndPath("testmod", path);
+    }
+
+    @Test
+    void aSubtypeTheModNamesDifferentlyNowTakesTheNewIdAndItsOldIdResolvesToIt() {
+        LearnedNames.useForTests(java.util.Map.of("testmod\tflower_3", "green"));
+        var now = NameMappings.subtype(Kind.BLOCK_ITEM, rl("flower"), 3, null, () -> "Blue Petal", id -> false);
+        assertEquals(rl("blue_petal"), now);
+        assertEquals(java.util.Map.of(rl("green"), rl("blue_petal")), NameMappings.renamedSubtypes(Kind.BLOCK_ITEM));
+        assertEquals(List.of("green"), LearnedNames.formers("testmod", "flower_3"));
+
+        // the next start: the learned file now names it blue_petal, with green as a former name, which still resolves
+        NameMappings.configureForTest(Kind.BLOCK_ITEM, null);
+        assertEquals(rl("blue_petal"), NameMappings.subtype(Kind.BLOCK_ITEM, rl("flower"), 3, null, () -> "Blue Petal", id -> false));
+        assertEquals(java.util.Map.of(rl("green"), rl("blue_petal")), NameMappings.renamedSubtypes(Kind.BLOCK_ITEM));
+    }
+
+    @Test
+    void anUnchangedOrUnnamedSubtypeKeepsItsCachedId() {
+        LearnedNames.useForTests(java.util.Map.of("testmod\tflower_3", "blue_petal", "testmod\tflower_4", "late_name"));
+        assertEquals(rl("blue_petal"), NameMappings.subtype(Kind.BLOCK_ITEM, rl("flower"), 3, null, () -> "Blue Petal", id -> false));
+        // a mod that cannot name the subtype yet (its name was learned later) keeps the learned id
+        assertEquals(rl("late_name"), NameMappings.subtype(Kind.BLOCK_ITEM, rl("flower"), 4, null, () -> null, id -> false));
+        assertTrue(NameMappings.renamedSubtypes(Kind.BLOCK_ITEM).isEmpty());
+    }
+
+    @Test
+    void aFormerIdTwoRenamedSubtypesHadIsAmbiguousAndNotAliased() {
+        LearnedNames.useForTests(java.util.Map.of("testmod\ta_1", "green", "testmod\tb_1", "green"));
+        assertEquals(rl("red_petal"), NameMappings.subtype(Kind.BLOCK_ITEM, rl("a"), 1, null, () -> "Red Petal", id -> false));
+        assertEquals(rl("pink_petal"), NameMappings.subtype(Kind.BLOCK_ITEM, rl("b"), 1, null, () -> "Pink Petal", id -> false));
+        assertFalse(NameMappings.renamedSubtypes(Kind.BLOCK_ITEM).containsKey(rl("green")));
+        assertEquals(java.util.Set.of(rl("green")), NameMappings.ambiguousRenames(Kind.BLOCK_ITEM));
     }
 
     // ------------------------------------------------------------------ parsing (all kinds share it)

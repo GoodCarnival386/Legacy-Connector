@@ -19,7 +19,8 @@ import org.lwjgl.opengl.GL13;
  * <ul>
  *   <li>{@code GL_ENABLE_BIT}: the blend, depth test, cull, scissor test, polygon offset (fill and line), colour logic and stencil test switches, and
  *       fog on or off (1.16's {@code disableFog}, which the layer turns into 1.17's "no fog", see {@code Render1165.noFog});</li>
- *   <li>{@code GL_LIGHTING_BIT}: the two light directions (1.16's fixed-function lights, the shader lights since 1.17);</li>
+ *   <li>{@code GL_LIGHTING_BIT}: the two light directions (1.16's fixed-function lights, the shader lights since 1.17) and the colours and directions a
+ *       mod gave them with {@code glLight} ({@code GameLights});</li>
  *   <li>{@code GL_TEXTURE_BIT}: the active texture unit, the texture bound to each unit and the shader textures (1.16's {@code TextureManager.bind} is
  *       shader texture 0 in the layer).</li>
  * </ul>
@@ -70,8 +71,8 @@ public final class GlAttributes1165 {
     }
 
     /** What one push saved: the push's groups and their state. */
-    private record Saved(int mask, GlStateBackup switches, boolean stencilTest, boolean fogOff, Vector3f[] lights, int activeUnit, int[] bound,
-            int[] shaderTextures) {}
+    private record Saved(int mask, GlStateBackup switches, boolean stencilTest, boolean fogOff, Vector3f[] lights,
+            org.kylepitcock.legacyconnector.core.glsl.GameLights.State lightColors, int activeUnit, int[] bound, int[] shaderTextures) {}
 
     private static final Deque<Saved> STACK = new ArrayDeque<>();
     static Gl gl = new Live();
@@ -87,9 +88,11 @@ public final class GlAttributes1165 {
             fogOff = gl.fogOff();
         }
         Vector3f[] lights = null;
+        org.kylepitcock.legacyconnector.core.glsl.GameLights.State colors = null;
         if ((mask & LIGHTING_BIT) != 0) {
             Vector3f[] now = gl.lights();
             if (now != null && now[0] != null && now[1] != null) lights = new Vector3f[] {new Vector3f(now[0]), new Vector3f(now[1])};
+            colors = org.kylepitcock.legacyconnector.core.glsl.GameLights.save();
         }
         int active = 0;
         int[] bound = null;
@@ -103,7 +106,7 @@ public final class GlAttributes1165 {
                 shader[i] = gl.shaderTexture(i);
             }
         }
-        STACK.push(new Saved(mask, switches, stencil, fogOff, lights, active, bound, shader));
+        STACK.push(new Saved(mask, switches, stencil, fogOff, lights, colors, active, bound, shader));
     }
 
     static void pop() {
@@ -123,7 +126,11 @@ public final class GlAttributes1165 {
             if (gl.stencilTest() != s.stencilTest) gl.stencilTest(s.stencilTest);
             if (gl.fogOff() != s.fogOff) gl.fogOff(s.fogOff);
         }
-        if ((s.mask & LIGHTING_BIT) != 0 && s.lights != null) gl.lights(s.lights[0], s.lights[1]);
+        if ((s.mask & LIGHTING_BIT) != 0) {
+            if (s.lights != null) gl.lights(s.lights[0], s.lights[1]);
+            // the light colours and directions a mod set (after the directions: setting those puts the game's colours back)
+            org.kylepitcock.legacyconnector.core.glsl.GameLights.restore(s.lightColors);
+        }
         if ((s.mask & TEXTURE_BIT) != 0) {
             for (int i = 0; i < UNITS; i++) {
                 if (gl.boundTexture(i) != s.bound[i]) gl.bindTexture(i, s.bound[i]);

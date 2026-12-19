@@ -807,7 +807,11 @@ entity list or a language file their own loader reads), so it is registered unde
 when a world starts (the client's languages are loaded then), the layer asks every numbered subtype for its name and keeps the answers in
 `config/legacyconnector/learned-names.txt` (`core/LearnedNames`, English only): from the next start on those subtypes have their names, the number
 an alias. Names a mod built from an error ("Invalid item: java.lang...Exception") are never used. Every subtype name is kept in that file (a cache, read
-before asking the mod), so an id stays the same on every start, even one where the mod cannot name the subtype. 1.12.2 subtypes are named
+before asking the mod), so an id stays the same on every start, even one where the mod cannot name the subtype. When the mod does name it, and
+differently from the cached name (a later build of the layer names it from the mod's own key where an earlier one used a stand-in's), the new
+name wins as on a fresh install; the cached one stays in the file's fourth column as a former name and becomes an alias of the new id at every
+start (`NameMappings.aliasRenamedSubtypes`), so stacks saved under it load. A former id that two renamed subtypes both had, or that other
+content holds now, cannot be aliased and is logged as lost. 1.12.2 subtypes are named
 the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). Two unregistered 1.6.4 blocks or items with the same
 name get the class name as suffix (`_v2` only when that is taken too).
 

@@ -57,7 +57,6 @@ import net.minecraft.world.item.trading.Merchant;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BubbleColumnBlock;
@@ -78,7 +77,6 @@ import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
@@ -234,11 +232,6 @@ public final class BlockItem1165 {
         } catch (NoSuchMethodException | RuntimeException e) {
             // no seed method of its own: 1.16's default seed stands
         }
-    }
-
-    /** 1.16's {@code stem.getFruit()} (a {@code StemGrownBlock} then; 1.20.2 names it by key): the fruit block, or air before blocks are registered. */
-    public static Block stemFruit(StemBlock stem) {
-        return BuiltInRegistries.BLOCK.get(stem.fruit);
     }
 
     // ---- saplings and tree growers -----------------------------------------------------------------------------------------------------------
@@ -458,14 +451,6 @@ public final class BlockItem1165 {
         return sign.getPlayerWhoMayEdit() != null;
     }
 
-    /**
-     * {@code sign.isEditable = flag}: false ends the editing, as 1.16's sign did once edited; true leaves it to the player the mod lets edit it next
-     * (1.20 keeps the editor, not a flag).
-     */
-    public static void setSignEditable(SignBlockEntity sign, boolean editable) {
-        if (!editable) sign.setAllowedPlayerEditor(null);
-    }
-
     /** 1.16's {@code sign.getRenderMessage(line, formatter)}: the front text's line as shown (unfiltered, as 1.16 showed it). */
     public static net.minecraft.util.FormattedCharSequence signRenderMessage(SignBlockEntity sign, int line,
             java.util.function.Function<net.minecraft.network.chat.Component, net.minecraft.util.FormattedCharSequence> formatter) {
@@ -590,10 +575,6 @@ public final class BlockItem1165 {
         setItemComponent(item, DataComponents.FOOD, food, "food");
     }
 
-    public static boolean itemFireResistant(Item item) {
-        return item.components().has(DataComponents.FIRE_RESISTANT);
-    }
-
     public static void setItemFireResistant(Item item, boolean fireResistant) {
         setItemComponent(item, DataComponents.FIRE_RESISTANT, fireResistant ? net.minecraft.util.Unit.INSTANCE : null, "fire resistance");
     }
@@ -710,6 +691,16 @@ public final class BlockItem1165 {
     /** Forge 36's {@code instance.shouldRenderHUD()}: its effect's answer (a 1.16 override, else shown). */
     public static boolean instanceShownInHud(MobEffectInstance instance) {
         return org.kylepitcock.legacyconnector.v1_16_5.client.EffectRender1165.shouldRenderHUD(instance.getEffect().value(), instance);
+    }
+
+    /** Forge 36's {@code instance.shouldRender()}: its effect's answer (a 1.16 override, else shown). */
+    public static boolean instanceShown(MobEffectInstance instance) {
+        return org.kylepitcock.legacyconnector.v1_16_5.client.EffectRender1165.shouldRender(instance.getEffect().value(), instance);
+    }
+
+    /** Forge 36's {@code IForgeEffectInstance.getEffectInstance()}: the instance itself (the interface type is the instance class here). */
+    public static MobEffectInstance effectInstance(MobEffectInstance instance) {
+        return instance;
     }
 
     /** Forge 36's {@code instance.shouldRenderInvText()}: its effect's answer (a 1.16 override, else shown). */

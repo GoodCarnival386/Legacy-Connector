@@ -42,4 +42,113 @@ class CallShape1201Test {
         for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
         assertEquals(List.of("pose", "toFloat", "toFloat", "drawShadow", "drawItems"), calls);
     }
+
+    @Test
+    void wrapWithConditionOfTheHandDrawWithAPoseStackFollowsTheNewCall() {
+        // 1.20.1 renderItemInHand(poseStack, camera, partialTick); 1.21.1 renderItemInHand(camera, partialTick, projection): the handler answers whether it draws
+        String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)V";
+        CallShape1201.Row row = TargetRemap.callShape("net/minecraft/client/renderer/GameRenderer", "renderItemInHand", old);
+        assertNotNull(row);
+        ClassNode node = new ClassNode();
+        node.name = "mod/GameRendererMixin";
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "drawHand",
+                "(Lnet/minecraft/client/renderer/GameRenderer;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)Z", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand" + old));
+        AnnotationNode wrap = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/WrapWithCondition;");
+        wrap.values = new ArrayList<>(List.of("method", List.of("renderLevel"), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(wrap));
+        node.methods.add(h);
+        assertTrue(CallShape1201.wrap(node, h, wrap, "net/minecraft/client/renderer/GameRenderer", old, row));
+        MethodNode w = node.methods.get(1);
+        assertEquals("(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;FLorg/joml/Matrix4f;)Z", w.desc);
+        assertTrue(w.visibleAnnotations.contains(wrap));
+        assertEquals("Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand(Lnet/minecraft/client/Camera;FLorg/joml/Matrix4f;)V", at.values.get(3));
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("freshPoseStack", "drawHand"), calls);
+        assertEquals(Opcodes.IRETURN, w.instructions.getLast().getOpcode());
+    }
+
+    @Test
+    void wrapWithConditionOfACallReturningAValueIsLeftAlone() {
+        // a condition can only skip a call that returns nothing
+        CallShape1201.Row row = TargetRemap.callShape("net/minecraft/client/gui/Font", "drawShadow", OLD);
+        ClassNode node = new ClassNode();
+        node.name = "mod/ChatMixin";
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "skip",
+                "(Lnet/minecraft/client/gui/Font;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/util/FormattedCharSequence;FFI)Z", null, null);
+        AnnotationNode wrap = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;");
+        wrap.values = new ArrayList<>(List.of("method", List.of("render")));
+        h.visibleAnnotations = new ArrayList<>(List.of(wrap));
+        node.methods.add(h);
+        assertFalse(CallShape1201.wrap(node, h, wrap, "net/minecraft/client/gui/Font", OLD, row));
+    }
+
+    private static final String ACCEPTOR = "net/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor";
+
+    private static MethodNode consumerRedirect(ClassNode node, String method, AnnotationNode[] holder) {
+        MethodNode h = new MethodNode(Opcodes.ACC_PUBLIC, "onSend", "(Ljava/util/function/Consumer;Ljava/lang/Object;)V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V", "ordinal", 3));
+        AnnotationNode redirect = new AnnotationNode(CallShape1201.REDIRECT);
+        redirect.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(method)), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(redirect));
+        node.methods.add(h);
+        holder[0] = at;
+        return h;
+    }
+
+    @Test
+    void redirectOfTheConsumerInSendPairingDataFollowsTheFluentAcceptor() {
+        // 1.20.1 sendPairingData sent through a Consumer; 1.21.1 through NeoForge's acceptor, whose accept answers the acceptor
+        ClassNode node = new ClassNode();
+        node.name = "mod/ServerEntityMixin";
+        AnnotationNode[] at = new AnnotationNode[1];
+        MethodNode h = consumerRedirect(node, "sendPairingData(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V", at);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return "net/minecraft/server/level/ServerEntity".equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!hasClass(owner)) return null;
+                String d = "(Lnet/minecraft/server/level/ServerPlayer;L" + ACCEPTOR + ";)V";
+                return "sendPairingData".equals(name) ? new Lookup(List.of(d), List.of(d), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return hasClass(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        assertTrue(InjectionRepair.run(node, List.of("net/minecraft/server/level/ServerEntity"), idx, java.util.Map.of(), counts));
+        MethodNode w = node.methods.stream().filter(m -> m.name.endsWith("$mcc1201call")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper of the acceptor's call: " + counts.notes);
+        assertEquals("(L" + ACCEPTOR + ";Lnet/minecraft/network/protocol/Packet;)L" + ACCEPTOR + ";", w.desc);
+        assertEquals("L" + ACCEPTOR + ";accept(Lnet/minecraft/network/protocol/Packet;)L" + ACCEPTOR + ";", at[0].values.get(3));
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("packetSink", "onSend"), calls);
+        assertEquals(Opcodes.ARETURN, w.instructions.getLast().getOpcode(), "answers the receiver");
+    }
+
+    @Test
+    void aScopedRowLeavesTheSameCallInOtherMethodsAlone() {
+        ClassNode node = new ClassNode();
+        node.name = "mod/ServerEntityMixin";
+        AnnotationNode[] at = new AnnotationNode[1];
+        MethodNode h = consumerRedirect(node, "sendChanges()V", at);
+        CallShape1201.Row row = TargetRemap.callShape("java/util/function/Consumer", "accept", "(Ljava/lang/Object;)V");
+        assertNotNull(row);
+        assertEquals("sendPairingData", row.scope());
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return "net/minecraft/server/level/ServerEntity".equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!hasClass(owner)) return null;
+                return "sendChanges".equals(name) ? new Lookup(List.of("()V"), List.of("()V"), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return hasClass(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        InjectionRepair.run(node, List.of("net/minecraft/server/level/ServerEntity"), idx, java.util.Map.of(), counts);
+        assertEquals(1, node.methods.size(), "no wrapper");
+        assertEquals("Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V", at[0].values.get(3));
+    }
 }

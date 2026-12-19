@@ -7,7 +7,6 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls;
 import net.neoforged.neoforge.common.NeoForgeMod;
@@ -43,11 +42,6 @@ public final class Entities1165 {
         entity.xOld = x;
         entity.yOld = y;
         entity.zOld = z;
-    }
-
-    /** {@code entity.getAllSlots()}: a living entity's hand and armour stacks; 1.17 moved the method down to {@code LivingEntity}. */
-    public static Iterable<ItemStack> getAllSlots(Entity entity) {
-        return entity instanceof LivingEntity living ? living.getAllSlots() : List.of();
     }
 
     /** Forge 36's {@code IForgeEntity.getEntity()} / {@code IForgeEffect.getEffect()}: the object itself. */
@@ -94,13 +88,6 @@ public final class Entities1165 {
         while (angle >= 180.0) angle -= 360.0;
         while (angle < -180.0) angle += 360.0;
         return (float) angle;
-    }
-
-    /** {@code Mth.average(values)}: the mean of the values. */
-    public static double average(long[] values) {
-        long sum = 0L;
-        for (long v : values) sum += v;
-        return (double) sum / (double) values.length;
     }
 
     // ---- round 4 (wide rows): Mob.lootTable (a ResourceLocation until 1.20.4, a loot table key since; private), read, written or by a mixin accessor

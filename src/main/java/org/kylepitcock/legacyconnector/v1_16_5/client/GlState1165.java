@@ -294,6 +294,7 @@ public final class GlState1165 {
     }
 
     public static void drawArrays(int mode, int first, int count) {
+        if (ClientArrays1165.drawArrays(mode, first, count)) return; // GL 1.x client-side arrays (ClientArrays1165)
         GL11.glDrawArrays(mode, first, count);
     }
 

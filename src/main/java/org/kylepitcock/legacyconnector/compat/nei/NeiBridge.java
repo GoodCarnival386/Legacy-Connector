@@ -88,6 +88,54 @@ public final class NeiBridge {
         return modern.isEmpty() ? null : new Slot(x, y, List.of(), List.of(modern));
     }
 
+    /**
+     * Shows the recipes ({@code usage} false) or uses of a modern item or fluid stack in the recipe viewer; set by the viewer's plugin while its
+     * runtime is up, null otherwise.
+     */
+    public static volatile java.util.function.BiPredicate<Boolean, Object> lookupOpener;
+
+    /**
+     * NEI's {@code GuiCraftingRecipe / GuiUsageRecipe.openRecipeGui(id, objects)}: the first of the objects (legacy item stacks, fluid stacks)
+     * the viewer can show is shown. False when there is no viewer or none could be shown, as NEI answered when no handler had a recipe.
+     */
+    public static boolean openLookup(boolean usage, Object[] legacyObjects) {
+        var opener = lookupOpener;
+        if (opener == null || legacyObjects == null) return false;
+        boolean probe = PROBING.get();
+        for (Object o : legacyObjects) {
+            Object modern = null;
+            try {
+                if (o instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemStack s) {
+                    net.minecraft.world.item.ItemStack m = s.mcc$modern();
+                    if (m != null && !m.isEmpty()) modern = m.copy();
+                } else {
+                    net.neoforged.neoforge.fluids.FluidStack f = modernFluid(o);
+                    if (!f.isEmpty()) modern = f;
+                }
+                if (modern != null && (probe || opener.test(usage, modern))) return true;
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("NEI lookup of {} failed: {}", o, e.toString());
+            }
+        }
+        return false;
+    }
+
+    private static final ThreadLocal<Boolean> PROBING = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Runs a handler's key or click callback only to learn whether it would take it: a lookup it opens answers whether the viewer could
+     * show the ingredient, and nothing is shown (the recipe viewer asks before it sends a click).
+     */
+    public static <T> T probing(java.util.function.Supplier<T> callback) {
+        boolean previous = PROBING.get();
+        PROBING.set(true);
+        try {
+            return callback.get();
+        } finally {
+            PROBING.set(previous);
+        }
+    }
+
     public static net.neoforged.neoforge.fluids.FluidStack modernFluid(Object legacy) {
         try {
             legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack fluid = null;

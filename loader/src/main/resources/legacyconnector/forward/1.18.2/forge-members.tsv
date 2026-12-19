@@ -74,6 +74,8 @@ net/minecraftforge/event/TickEvent$WorldTickEvent	world	level	gen
 net/minecraftforge/event/brewing/PlayerBrewedPotionEvent	getEntityLiving()Lnet/minecraft/world/entity/LivingEntity;	getEntity	gen
 net/minecraftforge/event/brewing/PlayerBrewedPotionEvent	getPlayer()Lnet/minecraft/world/entity/player/Player;	getEntity	gen
 net/minecraftforge/event/enchanting/EnchantmentLevelSetEvent	getLevel()I	getEnchantLevel	gen
+# Forge 41 renamed the event's world getter (checked against Forge 40.3.12 and 43.5.2)
+net/minecraftforge/event/enchanting/EnchantmentLevelSetEvent	getWorld()Lnet/minecraft/world/level/Level;	getLevel	hand
 net/minecraftforge/event/enchanting/EnchantmentLevelSetEvent	setLevel(I)V	setEnchantLevel	gen
 net/minecraftforge/event/entity/EntityJoinWorldEvent	getWorld()Lnet/minecraft/world/level/Level;	getLevel	gen
 net/minecraftforge/event/entity/EntityLeaveWorldEvent	getWorld()Lnet/minecraft/world/level/Level;	getLevel	gen
