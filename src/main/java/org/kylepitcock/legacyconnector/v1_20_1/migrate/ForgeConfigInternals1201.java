@@ -32,6 +32,13 @@ public final class ForgeConfigInternals1201 {
     /** The field {@code Class.getDeclaredField(spec, "childConfig")} answers; {@code Field.get} on it is {@link #childConfig}. */
     public static Config childConfig;
 
+    /**
+     * The field {@code Class.getDeclaredField(ModConfig.class, "configData")} answers: Forge's private data of a {@code ModConfig}, which FML 4 keeps as
+     * its loaded config. A library that opens a config file itself writes it there before handing it to the spec; {@code Field.get} is
+     * {@code getConfigData()}, {@code Field.set} stores the data ({@code ReflectiveAdapters1201.storeConfigData}).
+     */
+    public static CommentedConfig configData;
+
     private static final Map<Object, FileView> VIEWS = new WeakHashMap<>();
     private static volatile MethodHandle loadedConfigGetter;
 
@@ -41,6 +48,33 @@ public final class ForgeConfigInternals1201 {
     /** Whether {@code name} on {@code owner} is Forge's {@code ForgeConfigSpec.childConfig}. */
     public static boolean isChildConfig(Class<?> owner, String name) {
         return "childConfig".equals(name) && owner != null && ModConfigSpec.class.isAssignableFrom(owner);
+    }
+
+    /** Whether {@code name} on {@code owner} is Forge's {@code ModConfig.configData}. */
+    public static boolean isConfigData(Class<?> owner, String name) {
+        return "configData".equals(name) && owner != null && net.neoforged.fml.config.ModConfig.class.isAssignableFrom(owner);
+    }
+
+    /** The stand-in field of {@code configData}. */
+    public static java.lang.reflect.Field configDataField() {
+        try {
+            return ForgeConfigInternals1201.class.getField("configData");
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** {@code Field.get} on a stand-in field of this class. */
+    public static Object get(java.lang.reflect.Field field, Object target) {
+        if ("configData".equals(field.getName())) return RoundCompat.getConfigData(target);
+        return childConfig(target);
+    }
+
+    /** {@code Field.set} on a stand-in field of this class: {@code configData} stores the data; {@code childConfig} is not written (Forge's own loader did). */
+    public static void set(java.lang.reflect.Field field, Object target, Object value) {
+        if ("configData".equals(field.getName()) && target instanceof net.neoforged.fml.config.ModConfig config && value instanceof CommentedConfig data) {
+            ReflectiveAdapters1201.storeConfigData(config, data);
+        }
     }
 
     /** The stand-in field of {@code childConfig}. */
@@ -53,7 +87,7 @@ public final class ForgeConfigInternals1201 {
     }
 
     public static boolean isStandIn(java.lang.reflect.Field field) {
-        return field.getDeclaringClass() == ForgeConfigInternals1201.class && field.getName().equals("childConfig");
+        return field.getDeclaringClass() == ForgeConfigInternals1201.class && (field.getName().equals("childConfig") || field.getName().equals("configData"));
     }
 
     /** {@code spec.childConfig}: the loaded config of the spec as a file config, or null while it is not loaded (as in Forge). */

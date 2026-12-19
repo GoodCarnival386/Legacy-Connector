@@ -1164,6 +1164,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             } finally {
                 mcc$popNbtContext(stack);
             }
+            // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
+            org.kylepitcock.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, modernTag);
         }
         // coremod hook site (no-op unless listed): after the position was set
         org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_READ, this, tag);

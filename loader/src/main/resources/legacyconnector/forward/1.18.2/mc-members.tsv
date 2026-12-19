@@ -102,3 +102,5 @@ net/minecraft/world/entity/npc/VillagerProfession	getRequestedItems	()Lcom/googl
 net/minecraft/world/entity/npc/VillagerProfession	getSecondaryPoi	()Lcom/google/common/collect/ImmutableSet;	secondaryPoi	hand
 net/minecraft/world/entity/ai/village/poi/PoiType	getMaxTickets	()I	maxTickets	hand
 net/minecraft/world/entity/ai/village/poi/PoiType	getValidRange	()I	validRange	hand
+# 1.19 named the router's humidity vegetation
+net/minecraft/world/level/levelgen/NoiseRouter	humidity	()Lnet/minecraft/world/level/levelgen/DensityFunction;	vegetation	hand

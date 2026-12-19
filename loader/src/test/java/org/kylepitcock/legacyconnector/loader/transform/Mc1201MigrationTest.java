@@ -3668,9 +3668,160 @@ class Mc1201MigrationTest implements Opcodes {
         MethodNode bridge = findDeclared(node, "renderBatched", "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)V");
         assertNotNull(bridge, "renderBatched answers the 1.16 override");
         assertNotNull(find(bridge, "mod/Dispatcher", "renderModel"));
-        // the random and the layer go through ClientCalls1165.chunkRandom, which keeps the layer for getRenderLayer and super.renderModel
-        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165", "chunkRandom"));
+        // the random goes through Random1182.random (the layer is Render1165's, set around the section's draws)
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182", "random"));
+        assertNull(find(bridge, "org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165", "chunkRandom"));
         assertNotNull(find(damage, "org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165", "renderBlockDamage"));
+    }
+
+    /**
+     * Forge 37-40 dispatcher subclasses (1.17.1 and 1.18.2 jars) answer the 1.21.1 draw calls too: their {@code renderBatched(..., Random, modelData)},
+     * {@code renderSingleBlock(..., modelData)} and fluid draw overrides get exactly one bridge each, the 1.16 fluid draw too (1.16.5 and 1.17.1).
+     */
+    @Test
+    void a1171And1182DispatcherSubclassOverridesAnswerTheSectionCompiler() {
+        String disp = "net/minecraft/client/renderer/block/BlockRenderDispatcher";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String single = "(Lnet/minecraft/world/level/block/state/BlockState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II" + md;
+        String fluidHead = "(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String fluid = "Lnet/minecraft/world/level/material/FluidState;";
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        for (String source : new String[] {"1.16.5", "1.17.1", "1.18.2"}) {
+            boolean old = !source.equals("1.18.2");
+            ClassNode node = cls("mod/Dispatcher", disp);
+            String[][] overrides = {
+                    {"renderBatched", "(" + head + "ZLjava/util/Random;" + md + ")Z"},
+                    {"renderSingleBlock", single + ")V"},
+                    {"renderLiquid", fluidHead + (old ? "" : state) + fluid + ")Z"}};
+            for (String[] o : overrides) {
+                MethodNode m = method(node, ACC_PUBLIC, o[0], o[1]);
+                m.instructions.add(new InsnNode(o[1].endsWith("Z") ? ICONST_1 : NOP));
+                m.instructions.add(new InsnNode(o[1].endsWith("Z") ? IRETURN : RETURN));
+                m.maxStack = 1;
+                m.maxLocals = 10;
+            }
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+            String[][] bridges = {
+                    {"renderBatched", "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)V"},
+                    {"renderSingleBlock", single + "Lnet/minecraft/client/renderer/RenderType;)V"},
+                    {"renderLiquid", fluidHead + state + fluid + ")V"}};
+            for (String[] b : bridges) {
+                long n = node.methods.stream().filter(x -> x.name.equals(b[0]) && x.desc.equals(b[1])).count();
+                assertEquals(1, n, source + " " + b[0]);
+            }
+        }
+    }
+
+    /**
+     * Calls whose member Forge 36-40, or the log4j of Minecraft 1.16-1.19.2, had and 1.21.1 changed: every source version up to the last one with the
+     * member goes to the helper (the row sits in the latest stage that still had it, so every older source passes it); newer sources keep the call.
+     */
+    @Test
+    void removedServerTextureAndLog4jCallsOfEverySourceGoToTheirHelpers() {
+        String[][] calls = {
+                // owner, name, desc, helper owner, helper name, last source that had the member
+                {"net/minecraft/server/level/ServerLevel", "removeEntity", "(Lnet/minecraft/world/entity/Entity;)V",
+                        "org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165", "removeEntity", "1.18.2"},
+                {"net/minecraft/server/level/ServerLevel", "removeEntity", "(Lnet/minecraft/world/entity/Entity;Z)V",
+                        "org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165", "removeEntity", "1.18.2"},
+                {"net/minecraft/server/level/ServerLevel", "removePlayer", "(Lnet/minecraft/server/level/ServerPlayer;Z)V",
+                        "org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165", "removePlayer", "1.18.2"},
+                {"net/minecraft/client/renderer/texture/MipmapGenerator", "generateMipLevels",
+                        "(Lcom/mojang/blaze3d/platform/NativeImage;I)[Lcom/mojang/blaze3d/platform/NativeImage;",
+                        "org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165", "generateMipLevels", "1.19.2"},
+                {"org/apache/logging/log4j/core/script/ScriptManager", "addScript", "(Lorg/apache/logging/log4j/core/script/AbstractScript;)V",
+                        "org/kylepitcock/legacyconnector/v1_19_2/migrate/Log4j1192", "addScript", "1.19.2"}};
+        java.util.List<String> sources = java.util.List.of("1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1");
+        for (String source : sources) {
+            for (String[] c : calls) {
+                boolean had = sources.indexOf(source) <= sources.indexOf(c[5]);
+                ClassNode node = cls("mod/Caller", "java/lang/Object");
+                MethodNode m = method(node, ACC_PUBLIC | ACC_STATIC, "call", "()V");
+                m.instructions.add(new MethodInsnNode(c[1].equals("generateMipLevels") ? INVOKESTATIC : INVOKEVIRTUAL, c[0], c[1], c[2], false));
+                m.instructions.add(new InsnNode(RETURN));
+                m.maxStack = 4;
+                m.maxLocals = 1;
+                Mc1201Hierarchy h = new Mc1201Hierarchy();
+                h.add(node);
+                Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+                String what = source + " " + c[0] + "." + c[1] + c[2];
+                MethodInsnNode helper = find(m, c[3], c[4]);
+                if (had) {
+                    assertNotNull(helper, what);
+                    assertEquals(INVOKESTATIC, helper.getOpcode(), what);
+                } else {
+                    assertNull(helper, what);
+                }
+            }
+        }
+    }
+
+    /**
+     * A dispatcher subclass's override that calls {@code super} on the old draw method (1.16 {@code renderModel}, Forge 37-40 {@code renderBatched},
+     * {@code renderSingleBlock}, the fluid draws): the super call goes to the helper marked, and the bridge it reaches passes it on to Minecraft's own
+     * method, never back into the override.
+     */
+    @Test
+    void dispatcherSuperCallsOfBridgedDrawsDoNotLoopThroughTheBridge() {
+        String disp = "net/minecraft/client/renderer/block/BlockRenderDispatcher";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String rt = "Lnet/minecraft/client/renderer/RenderType;";
+        String single = "(Lnet/minecraft/world/level/block/state/BlockState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II" + md;
+        String fluidHead = "(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        String fluid = "Lnet/minecraft/world/level/material/FluidState;";
+        String batchedNew = "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + rt + ")V";
+        String liquidNew = fluidHead + state + fluid + ")V";
+        // source, old name, old descriptor, new name, new descriptor
+        String[][] cases = {
+                {"1.16.5", "renderModel", "(" + head + "ZLjava/util/Random;" + md + ")Z", "renderBatched", batchedNew},
+                {"1.16.5", "renderLiquid", fluidHead + fluid + ")Z", "renderLiquid", liquidNew},
+                {"1.16.5", "renderBlockDamage", "(" + head + md + ")V", "renderBreakingTexture", "(" + head + md + ")V"},
+                {"1.16.5", "renderBlock", single + ")V", "renderSingleBlock", single + rt + ")V"},
+                {"1.17.1", "renderLiquid", fluidHead + fluid + ")Z", "renderLiquid", liquidNew},
+                {"1.18.2", "renderBatched", "(" + head + "ZLjava/util/Random;" + md + ")Z", "renderBatched", batchedNew},
+                {"1.18.2", "renderSingleBlock", single + ")V", "renderSingleBlock", single + rt + ")V"},
+                {"1.18.2", "renderLiquid", fluidHead + state + fluid + ")Z", "renderLiquid", liquidNew}};
+        String marks = MIGRATE + "SuperCalls";
+        for (String[] c : cases) {
+            ClassNode node = cls("mod/Dispatcher", disp);
+            MethodNode m = method(node, ACC_PUBLIC, c[1], c[2]);
+            org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(c[2]);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            int slot = 1;
+            for (org.objectweb.asm.Type a : args) {
+                m.instructions.add(new VarInsnNode(a.getOpcode(ILOAD), slot));
+                slot += a.getSize();
+            }
+            m.instructions.add(new MethodInsnNode(INVOKESPECIAL, disp, c[1], c[2], false));
+            m.instructions.add(new InsnNode(c[2].endsWith("Z") ? IRETURN : RETURN));
+            m.maxStack = slot + 1;
+            m.maxLocals = slot;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource(c[0]));
+            String what = c[0] + " " + c[1];
+            assertNotNull(find(m, marks, "enter"), what);
+            // the key is the old name and descriptor (ClientCalls1165.renderModel asks SuperCalls.pending with it)
+            assertTrue(java.util.stream.StreamSupport.stream(m.instructions.spliterator(), false)
+                    .anyMatch(i -> i instanceof org.objectweb.asm.tree.LdcInsnNode l && (c[1] + c[2]).equals(l.cst)), "super call key: " + what);
+            assertNotNull(find(m, marks, "exit"), what);
+            assertNull(find(m, disp, c[1]) != null && find(m, disp, c[1]).desc.equals(c[2]) ? find(m, disp, c[1]) : null,
+                    "the super call of the removed method is gone: " + what);
+            MethodNode bridge = findDeclared(node, c[3], c[4]);
+            assertNotNull(bridge, what);
+            assertNotNull(find(bridge, marks, "forward"), what);
+            MethodInsnNode up = find(bridge, disp, c[3]);
+            assertNotNull(up, what);
+            assertEquals(INVOKESPECIAL, up.getOpcode(), what);
+            assertEquals(c[4], up.desc, what);
+        }
     }
 
     /** Forge 36-40 mods read DimensionSpecialEffects.EFFECTS (to put their own effects): the read answers the layer's view. */

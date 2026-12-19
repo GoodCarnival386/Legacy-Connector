@@ -556,7 +556,7 @@ public final class EventBridge1122 {
      */
     public static void renderTickEnd(float partial) {
         frameEndPosted = true;
-        if (wants(TickEvent.RenderTickEvent.class)) post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, partial));
+        if (wants(TickEvent.RenderTickEvent.class) && !org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, partial));
     }
 
     /** The current frame's END has been posted from the GUI pass. */
@@ -597,11 +597,12 @@ public final class EventBridge1122 {
             });
             bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> {
                 frameEndPosted = false;
-                if (wants(TickEvent.RenderTickEvent.class)) post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+                // not in the frames a world change draws (see LegacyRenderTicks): 1.12 posted no render tick while it loaded a world
+                if (wants(TickEvent.RenderTickEvent.class) && !org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
             });
             bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> {
                 // normally posted from the GUI pass (renderTickEnd); a frame that drew neither a screen nor the HUD (F1) still ends here
-                if (!frameEndPosted && wants(TickEvent.RenderTickEvent.class) && net.minecraft.client.Minecraft.getInstance().screen == null) post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+                if (!frameEndPosted && wants(TickEvent.RenderTickEvent.class) && net.minecraft.client.Minecraft.getInstance().screen == null && !org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
             });
         }
     }

@@ -112,6 +112,24 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         return v;
     }
 
+    /**
+     * Forge 36-47's {@code getRaw(key)}: the entry, or null when there is none; unlike {@link #getValue(ResourceLocation)} never the default of a
+     * defaulted registry (air, pig), so a mod's "unknown id" check still sees the miss.
+     */
+    public V getRaw(ResourceLocation k) {
+        if (k == null) return null;
+        Registry<V> r = mcc$registryOrNull();
+        if (r instanceof net.minecraft.core.DefaultedRegistry<V> && !r.containsKey(k)) return null;
+        return getValue(k);
+    }
+
+    /** Forge 36-47's {@code getRaw(id)}: the entry of a numeric id, null when there is none. */
+    public V getRaw(int id) {
+        Registry<V> r = mcc$registryOrNull();
+        V v = r == null ? null : r.byId(id);
+        return v == null ? null : mcc$legacy(v);
+    }
+
     public ResourceLocation getKey(V value) {
         Registry<V> r = mcc$registryOrNull();
         ResourceLocation id = r == null || value == null ? null : r.getKey(mcc$raw(value));

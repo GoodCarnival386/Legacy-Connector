@@ -57,7 +57,7 @@ public final class Early1201 {
             return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
         }
         if (field.getDeclaringClass().getName().equals(CONFIG_INTERNALS_1201)) {
-            return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.childConfig(target);
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.get(field, target);
         }
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
@@ -108,6 +108,10 @@ public final class Early1201 {
             org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
+        if (field.getDeclaringClass().getName().equals(CONFIG_INTERNALS_1201)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.set(field, target, value);
+            return;
+        }
         if (value instanceof Object[] array && field.getType() == java.util.List.class
                 && (field.getDeclaringClass().getName().equals(LOOT_POOL) || LOOT_NESTED.contains(field.getDeclaringClass().getName()))) {
             value = java.util.List.of(array);
@@ -127,6 +131,13 @@ public final class Early1201 {
     /** {@code Field.getInt} in mod code: a stand-in of an item field that became a data component ({@link ComponentFields1201}) reads the component. */
     public static int fieldGetInt(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.getInt(field, target);
+        // a stand-in of a field 1.21.1 no longer has (an access row's helper answers it, ReflectedFields1165): its value unboxed, as Field.getInt widens
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            Object value = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
+            if (value instanceof Number n) return n.intValue();
+            if (value instanceof Character c) return c;
+            throw new IllegalArgumentException("Legacy Connector: the field is not an int (" + (value == null ? "null" : value.getClass().getName()) + ")");
+        }
         return field.getInt(target);
     }
 
@@ -134,6 +145,10 @@ public final class Early1201 {
     public static void fieldSetInt(java.lang.reflect.Field field, Object target, int value) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.setInt(field, target, value);
+            return;
+        }
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
         field.setInt(target, value);
@@ -154,6 +169,11 @@ public final class Early1201 {
             all[0] = target;
             if (args != null) System.arraycopy(args, 0, all, 1, args.length);
             return method.invoke(null, all);
+        }
+        // Item.toString() through reflection (a script engine calling it for a script): the item's 1.20.1 name, see RoundCompat.itemName
+        if (target != null && method.getParameterCount() == 0 && "toString".equals(method.getName())
+                && method.getDeclaringClass().getName().equals("net.minecraft.world.item.Item")) {
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.itemNameOf(target);
         }
         return method.invoke(target, args);
     }
@@ -224,6 +244,10 @@ public final class Early1201 {
             // Forge's ForgeConfigSpec.childConfig (the loaded file): a stand-in that fieldGet answers with the NeoForge-loaded config as a file config
             if ("childConfig".equals(name) && org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.isChildConfig(owner, name)) {
                 return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.childConfigField();
+            }
+            // Forge's ModConfig.configData (its private data): a stand-in that fieldGet answers with getConfigData() and fieldSet stores as the loaded data
+            if ("configData".equals(name) && owner.getName().equals("net.neoforged.fml.config.ModConfig")) {
+                return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.configDataField();
             }
             // Item.maxDamage / maxStackSize are default data components now: a stand-in that fieldGet/fieldSet turn into the component
             java.lang.reflect.Field component = ComponentFields1201.find(owner, name);

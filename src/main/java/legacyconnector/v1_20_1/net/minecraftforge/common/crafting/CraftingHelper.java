@@ -66,7 +66,9 @@ public final class CraftingHelper {
                         if (parsed instanceof net.minecraft.world.item.crafting.Ingredient i) return com.mojang.serialization.DataResult.success(AbstractIngredient.Bridge.adopt(i, s));
                         return com.mojang.serialization.DataResult.error(() -> "The ingredient serializer did not return an ingredient");
                     } catch (RuntimeException e) {
-                        return com.mojang.serialization.DataResult.error(() -> String.valueOf(e.getMessage()));
+                        // an exception without a message said only "null": name it and where it came from
+                        StackTraceElement top = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
+                        return com.mojang.serialization.DataResult.error(() -> e.getMessage() != null ? e.getMessage() : e + (top == null ? "" : " at " + top));
                     }
                 }
 
@@ -363,11 +365,22 @@ public final class CraftingHelper {
         }
     }
 
-    /** 1.20.1 recipes carried {@code conditions}; the data converter writes them as {@code neoforge:conditions}, which this evaluates. */
+    /**
+     * 1.20.1 recipes carried {@code conditions}; the data converter writes them as {@code neoforge:conditions}, which this evaluates. Forge's condition
+     * type names ({@code forge:mod_loaded}, the {@code conditions} that legacy readers of recipe files see) are read as NeoForge's. A reader that has
+     * no context (one it took from a member 1.21.1 dropped) tests against the running data reload's.
+     */
     public static boolean processConditions(JsonObject json, String memberName, ICondition.IContext context) {
         String member = json.has(memberName) ? memberName : json.has("neoforge:conditions") ? "neoforge:conditions" : null;
         if (member == null) return true;
-        return ICondition.LIST_CODEC.parse(JsonOps.INSTANCE, json.get(member)).result().map(list -> list.stream().allMatch(c -> c.test(context))).orElse(true);
+        ICondition.IContext ctx = context != null ? context : reloadContextOrEmpty();
+        JsonElement conditions = org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat.modernConditions(json.get(member).deepCopy());
+        return ICondition.LIST_CODEC.parse(JsonOps.INSTANCE, conditions).result().map(list -> list.stream().allMatch(c -> c.test(ctx))).orElse(true);
+    }
+
+    private static ICondition.IContext reloadContextOrEmpty() {
+        ICondition.IContext reload = org.kylepitcock.legacyconnector.core.event.GuardedReloadListeners.reloadContext();
+        return reload != null ? reload : ICondition.IContext.EMPTY;
     }
 
     public static JsonObject serialize(ICondition condition) {
@@ -376,12 +389,14 @@ public final class CraftingHelper {
 
     /** A condition from its JSON object ({"type": ...}). */
     public static ICondition getCondition(JsonObject json) {
-        return ICondition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(JsonSyntaxException::new);
+        JsonElement modern = org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat.modernConditions(json.deepCopy());
+        return ICondition.CODEC.parse(JsonOps.INSTANCE, modern).getOrThrow(JsonSyntaxException::new);
     }
 
     public static boolean processConditions(com.google.gson.JsonArray conditions, ICondition.IContext context) {
+        ICondition.IContext ctx = context != null ? context : reloadContextOrEmpty();
         for (JsonElement e : conditions) {
-            if (!getCondition(e.getAsJsonObject()).test(context)) return false;
+            if (!getCondition(e.getAsJsonObject()).test(ctx)) return false;
         }
         return true;
     }

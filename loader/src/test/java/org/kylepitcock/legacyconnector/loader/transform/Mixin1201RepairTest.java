@@ -595,6 +595,103 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void handlerOfAVoidTargetThatNowAnswersAValueKeepsWhatACancelMeant() {
+        // 1.20.1 MobEffect.applyEffectTick returned nothing; 1.21.1 answers whether the effect stays: the handler gets the returnable as its info, then voidCancel=
+        ClassNode n = mixin("m/EffectMixin", "net/minecraft/world/effect/MobEffect");
+        MethodNode h = handler(n, "onTick", "(Lnet/minecraft/world/entity/LivingEntity;I" + CI + ")V");
+        injector(h, INJECT, "applyEffectTick", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/world/entity/LivingEntity;I" + CIR + ")V")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper taking the CallbackInfoReturnable");
+        List<String> calls = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode in : w.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("onTick", "keepEffect"), calls);
+    }
+
+    @Test
+    void instanceHandlerOfAnInstanceTargetThatBecameStaticWithNewParametersIsMadeStatic() {
+        // 1.20 Screen.getTooltipFromItem(ItemStack) is the static getTooltipFromItem(Minecraft, ItemStack) (M row): a handler that never reads the mixin
+        // instance becomes static before its wrapper is built, so the wrapper is static as the target needs
+        ClassNode n = mixin("m/TooltipMixin", "net/minecraft/client/gui/screens/Screen");
+        MethodNode h = handler(n, "onTooltip", "(Lnet/minecraft/world/item/ItemStack;" + CIR + ")V");
+        injector(h, INJECT, "getTooltipFromItem", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertTrue((h.access & ACC_STATIC) != 0, "the handler is static");
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/item/ItemStack;" + CIR + ")V")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper of the 1.21.1 shape");
+        assertTrue((w.access & ACC_STATIC) != 0, "the wrapper is static");
+        for (org.objectweb.asm.tree.AbstractInsnNode in : w.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("onTooltip")) assertEquals(INVOKESTATIC, mi.getOpcode());
+        }
+    }
+
+    @Test
+    void instanceHandlerReadingTheMixinIsDroppedWhenTheRemappedTargetIsStatic() {
+        ClassNode n = mixin("m/TooltipThisMixin", "net/minecraft/client/gui/screens/Screen");
+        MethodNode h = handler(n, "onTooltip", "(Lnet/minecraft/world/item/ItemStack;" + CIR + ")V");
+        h.instructions.insert(new InsnNode(POP));
+        h.instructions.insert(new VarInsnNode(ALOAD, 0));
+        injector(h, INJECT, "getTooltipFromItem", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, st.repair.dropped);
+        assertTrue((h.access & ACC_STATIC) == 0);
+    }
+
+    /** The names the wrapper calls, without their owners. */
+    private static List<String> callNames(MethodNode w) {
+        return calls(w).stream().map(c -> c.substring(c.lastIndexOf('.') + 1)).toList();
+    }
+
+    @Test
+    void postAttackHandlersRunWhereTheOldCallsRan() {
+        // 1.20.1 doPostDamageEffects(attacker, target) / doPostHurtEffects(victim, attacker) are both 1.21.1 doPostAttackEffectsWithItemSource
+        String post = "(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/item/ItemStack;" + CI + ")V";
+        ClassNode n = mixin("m/PostMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode damage = handler(n, "onDamage", "(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;" + CI + ")V");
+        damage.access |= ACC_STATIC;
+        injector(damage, INJECT, "doPostDamageEffects", "TAIL", null);
+        ClassNode n2 = mixin("m/HurtMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode hurt = handler(n2, "onHurt", "(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;" + CI + ")V");
+        hurt.access |= ACC_STATIC;
+        injector(hurt, INJECT, "doPostHurtEffects", "TAIL", null);
+        assertEquals(0, run(n).repair.dropped);
+        assertEquals(0, run(n2).repair.dropped);
+        MethodNode w1 = n.methods.stream().filter(m -> m.desc.equals(post)).findFirst().orElse(null);
+        MethodNode w2 = n2.methods.stream().filter(m -> m.desc.equals(post)).findFirst().orElse(null);
+        assertNotNull(w1);
+        assertNotNull(w2);
+        assertEquals(List.of("hasLivingAttacker", "livingAttackerOf", "onDamage"), callNames(w1));
+        assertEquals(List.of("isLiving", "hasLivingAttacker", "livingOf", "attackerOf", "onHurt"), callNames(w2), "both tests of onlyIf run before the handler");
+    }
+
+    @Test
+    void knockbackBonusHandlerChangesTheStrengthByWhatItAdded() {
+        ClassNode n = mixin("m/KnockbackMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode h = handler(n, "onKnockback", "(Lnet/minecraft/world/entity/LivingEntity;" + CIR + ")V");
+        h.access |= ACC_STATIC;
+        injector(h, INJECT, "getKnockbackBonus", "RETURN", null);
+        assertEquals(0, run(n).repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.startsWith("(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;")).findFirst().orElse(null);
+        assertNotNull(w);
+        List<String> c = callNames(w);
+        assertTrue(c.containsAll(List.of("isMeleeSource", "livingAttackerOf", "knockbackLevel", "onKnockback", "knockbackWithLevel")), c.toString());
+        assertTrue(c.indexOf("isMeleeSource") < c.indexOf("onKnockback"));
+    }
+
+    @Test
+    void addPlayerHandlerRunsForPlayersAddedAsEntities() {
+        ClassNode n = mixin("m/ClientLevelMixin", "net/minecraft/client/multiplayer/ClientLevel");
+        MethodNode h = handler(n, "onAdd", "(ILnet/minecraft/client/player/AbstractClientPlayer;" + CI + ")V");
+        injector(h, INJECT, "addPlayer", "RETURN", null);
+        assertEquals(0, run(n).repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/world/entity/Entity;" + CI + ")V")).findFirst().orElse(null);
+        assertNotNull(w);
+        assertEquals(List.of("isClientPlayer", "entityId", "clientPlayerOf", "onAdd"), callNames(w));
+    }
+
+    @Test
     void instanceHandlerCannotTakeAStaticTargetThatReplacedAnInstanceMethod() {
         // Enchantment.getFullname(int) became the static getFullname(Holder, int): an instance handler cannot be re-signed onto it
         ClassNode n = mixin("m/FullnameMixin", "net/minecraft/world/item/enchantment/Enchantment");

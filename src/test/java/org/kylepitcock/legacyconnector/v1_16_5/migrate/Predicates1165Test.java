@@ -32,11 +32,12 @@ class Predicates1165Test {
 
     @Test
     void floatBounds() {
-        MinMaxBounds.Doubles atLeast = Predicates1165.atLeast(2.5F);
-        assertTrue(Predicates1165.matches(atLeast, 3F));
-        assertFalse(Predicates1165.matches(atLeast, 2F));
-        assertTrue(Predicates1165.matches(Predicates1165.between(1F, 2F), 1.5F));
-        assertTrue(Predicates1165.matches(Predicates1165.exactly(0.5F), 0.5F));
+        MinMaxBounds.Doubles atLeast = Bounds1165.atLeast(2.5F);
+        assertTrue(Bounds1165.matches(atLeast, 3F));
+        assertFalse(Bounds1165.matches(atLeast, 2F));
+        assertTrue(Bounds1165.matches(Bounds1165.between(1F, 2F), 1.5F));
+        assertTrue(Bounds1165.matches(Bounds1165.exactly(0.5F), 0.5F));
+        assertFalse(Bounds1165.matches(Bounds1165.atMost(1F), 1.5F));
     }
 
     @Test

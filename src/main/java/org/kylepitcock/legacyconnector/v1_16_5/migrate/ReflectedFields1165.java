@@ -34,6 +34,24 @@ public final class ReflectedFields1165 {
      */
     public static Object locations;
 
+    /**
+     * 1.16's {@code FlatLevelGeneratorSettings.STRUCTURE_FEATURES} (structure feature -> its configured structure in a superflat world), static: reads
+     * as the live map the layer keeps for it, the one a direct read of the field gets ({@code Structures1165.flatStructureFeatures}). 1.18 superflat
+     * settings list structure sets instead, so the map is read by nothing else. Never holds a value.
+     */
+    public static Object STRUCTURE_FEATURES;
+
+    /**
+     * Any other game field 1.21.1 no longer has that a forward stage's access row answers ({@code FieldAccessRows1201}: {@code SpawnEggItem.color1},
+     * {@code PotionBrewing.POTION_MIXES}, {@code ThrownTrident.tridentItem}...): each lookup gets its own copy of this field, which stands for the row's
+     * helpers ({@link #ACCESSORS}). Never holds a value.
+     */
+    public static Object legacy$accessor;
+
+    /** The accessor each handed-out copy of {@link #legacy$accessor} stands for (weak identity keys: Field copies are equal to each other). */
+    private static final java.util.Map<Field, org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.Accessor> ACCESSORS =
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
     /** Stand-ins of instance fields: a getter handle takes the object the mod read the field of. */
     private static final java.util.Set<String> INSTANCE_FIELDS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont", "locations");
 
@@ -47,11 +65,25 @@ public final class ReflectedFields1165 {
         boolean tooltip = "tooltipFont".equals(name) && extendsClass(owner, "net.minecraft.client.gui.screens.Screen");
         boolean renderChecks = "blockRenderChecks".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemBlockRenderTypes");
         boolean itemModels = "locations".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemModelShaper");
-        if (!server && !capNbt && !tooltip && !renderChecks && !itemModels) return null;
+        boolean flatStructures = "STRUCTURE_FEATURES".equals(name) && owner == net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings.class;
+        if (!server && !capNbt && !tooltip && !renderChecks && !itemModels && !flatStructures) return accessorField(owner, name);
         try {
             return ReflectedFields1165.class.getField(name);
         } catch (NoSuchFieldException e) {
             return null;
+        }
+    }
+
+    /** A copy of {@link #legacy$accessor} standing for the access row of {@code owner.name}, or null when no row answers that field. */
+    static Field accessorField(Class<?> owner, String name) {
+        var accessor = org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.find(owner, name);
+        if (accessor == null) return null;
+        try {
+            Field field = ReflectedFields1165.class.getField("legacy$accessor");
+            ACCESSORS.put(field, accessor);
+            return field;
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -62,10 +94,13 @@ public final class ReflectedFields1165 {
     }
 
     public static Object get(Field field, Object target) {
+        var accessor = ACCESSORS.get(field);
+        if (accessor != null) return accessor.get(target);
         if (field.getName().equals("capNBT")) return null;
         if (field.getName().equals("tooltipFont")) return ClientFont.font();
         if (field.getName().equals("blockRenderChecks")) return ClientRenderChecks.MAP;
         if (field.getName().equals("locations")) return ClientItemModels.MAP;
+        if (field.getName().equals("STRUCTURE_FEATURES")) return org.kylepitcock.legacyconnector.v1_16_5.world.Structures1165.flatStructureFeatures();
         return target instanceof MinecraftServer server ? Misc1165.serverResourcesOf(server) : null;
     }
 
@@ -112,7 +147,8 @@ public final class ReflectedFields1165 {
             java.lang.invoke.MethodHandle get = java.lang.invoke.MethodHandles.lookup().findStatic(ReflectedFields1165.class, "get",
                     java.lang.invoke.MethodType.methodType(Object.class, Field.class, Object.class));
             get = java.lang.invoke.MethodHandles.insertArguments(get, 0, field);
-            if (INSTANCE_FIELDS.contains(field.getName())) return get;
+            var accessor = ACCESSORS.get(field);
+            if (INSTANCE_FIELDS.contains(field.getName()) || accessor != null && accessor.instance()) return get;
             return java.lang.invoke.MethodHandles.insertArguments(get, 0, new Object[] {null});
         } catch (NoSuchMethodException impossible) {
             throw new AssertionError(impossible);
@@ -144,7 +180,9 @@ public final class ReflectedFields1165 {
         }
     }
 
-    /** 1.16 mods only read these; a write has nothing to change. */
+    /** 1.16 mods only read these; a write has nothing to change (an access row's field: its setter, when the row has one). */
     public static void set(Field field, Object target, Object value) {
+        var accessor = ACCESSORS.get(field);
+        if (accessor != null) accessor.set(target, value);
     }
 }

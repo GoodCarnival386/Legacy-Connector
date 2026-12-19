@@ -1099,3 +1099,24 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
 - **`getExpDrop` calls.** `block.getExpDrop(state, level, random, pos, fortune, silkTouch)` asks the block with a tool carrying those levels; a
   super call inside an override answers the game class the block extends (an ore's, a spawner's or a sculk block's experience, none for a plain
   block) without going back through the bridged override. Not checked in a game client.
+
+## Mixin injectors of moved and merged methods (2026-12-19)
+
+- **Effect ticks.** 1.20.1 ticked poison, wither, regeneration, hunger, saturation and instant health/damage in `MobEffect.applyEffectTick`; 1.21.1
+  ticks each in an override that never calls the base. A legacy mixin of the base method gets a copy holding only its `applyEffectTick` injectors,
+  aimed at those six classes (`mixin1201/EffectTickOverrides`), so its handlers run there at the same points; a cancel skips the effect's action and
+  keeps the effect. The base method and native mods' injections into it are untouched.
+- **Some injectors of a class move.** A `C` row moved a mixin only when all its injectors selected the moved method and it had no shadows. Now the
+  moving injectors go into a copy (`Mixin1201.splitMoved`, `mixin1201/InjectorCopy`) that moves on its own, listed beside the original in the
+  mod's mixin config. Shadows the copy uses become plain references to the class that declares them (`mixin1201/ShadowsToSuper`: Mixin looks a
+  shadow up in the target class only), when the 1.21.1 index shows the member as public or protected. A handler that uses a field of its own
+  mixin, an accessor, invoker, overwrite or a super call is not copied; the report names it. A `C` row whose local type is `=` says the method
+  body moved unchanged (`Player.checkRidingStatistics` is `ServerPlayer`'s since 1.20): captured locals are allowed, and `@At` targets owned by
+  the old class follow to the new one (checked against the 1.21.1 bytecode by `MovedMixinTargets1201Test`). An `M` argument token `this` hands
+  the new target instance to a static handler (`NbtUtils.update(fixer, type, ...)` is `type.update(fixer, ...)`).
+- **Targets that became static.** An `M` row whose new target is static (`Screen.getTooltipFromItem(Minecraft, ItemStack)`) makes a handler that
+  never reads the mixin instance static before its wrapper is built; one that reads it is dropped.
+- **Merged methods.** `onlyIf=` takes several tests joined by `&`. `EnchantmentHelper.doPostDamageEffects` / `doPostHurtEffects` handlers run in
+  `doPostAttackEffectsWithItemSource` for a living attacker (and a living victim); `getKnockbackBonus` handlers run in `modifyKnockback` for melee
+  hits, and the level they add changes the strength by as much; `ClientLevel.addPlayer` handlers run in `addEntity` for players.
+- None of this was checked in a game client; Botania's and Steam 'n' Rails' 1.19.2 mixins were translated offline.

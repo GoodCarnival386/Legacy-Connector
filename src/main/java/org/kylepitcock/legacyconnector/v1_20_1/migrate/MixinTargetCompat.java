@@ -272,6 +272,14 @@ public final class MixinTargetCompat {
         return shouldCull ? ((net.minecraft.client.particle.Particle) particle).getBoundingBox() : net.minecraft.world.phys.AABB.INFINITE;
     }
 
+    /**
+     * Forge 1.20.1 {@code Particle.shouldCull()} of Minecraft's own particle classes ({@code super.shouldCull()} in a mod particle's override, which
+     * {@link #renderBox} turns into the render box): Forge's default, true (cull by the bounding box). 1.21.1 has no such method.
+     */
+    public static boolean particleShouldCull(net.minecraft.client.particle.Particle particle) {
+        return true;
+    }
+
     private static final java.nio.ByteBuffer NO_INDICES = java.nio.ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
 
     /**
@@ -345,6 +353,40 @@ public final class MixinTargetCompat {
     }
 
     /** After an old handler of a value-adapted target ran: a cancelled old returnable hands its converted value to the real one (see {@code TargetRemap.Entry.valueAdapted}). */
+    /**
+     * 1.16's {@code TagLoader.load(Map)} returned a {@code TagCollection}; its 1.21.1 place {@code build(Map)} returns the tags as a map. A hook of the old
+     * method gets no value at HEAD and none it could turn into the map: both directions answer null (the 1.21.1 value stands).
+     */
+    public static Object noTagCollection(Object built) {
+        return null;
+    }
+
+    public static Object noBuiltTags(Object collection, Object original) {
+        return null;
+    }
+
+    /**
+     * The entry lists {@code TagLoader.build(Map)} gets, as the hook of 1.16's {@code load(Map)} reads them: each a 1.18.2 {@code Tag.Builder}
+     * ({@code TagBuilder1182}, the list kind 1.21.1's loader makes while the hosting is on). A list another mod put in the map is replaced by such a
+     * builder with the same entries, in place, so the tags 1.21.1 builds are unchanged. A {@code forge:} name shares its {@code c:} twin's list
+     * ({@link ConventionTags1201#shareForgeTwins}), so the hook's edits of {@code forge:x} reach the tag legacy code reads.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.Map legacyTagLists(java.util.Map lists) {
+        if (lists == null || !org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182.hosting()) return lists;
+        for (Object o : lists.entrySet()) {
+            java.util.Map.Entry e = (java.util.Map.Entry) o;
+            if (e.getValue() instanceof java.util.List l && !(l instanceof org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182)) {
+                org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182 b = new org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182();
+                b.addAll(l);
+                e.setValue(b);
+            }
+        }
+        // a forge: name and its c: twin are one tag to the hook, as in 1.16 (the layer folded forge: into c: just before)
+        ConventionTags1201.shareForgeTwins(lists);
+        return lists;
+    }
+
     public static void propagateValue(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> old,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> current, Object converted) {
         if (old.isCancelled() && current.isCancellable() && converted != null) current.setReturnValue(converted);
@@ -489,5 +531,72 @@ public final class MixinTargetCompat {
 
     public static net.minecraft.world.entity.player.Player playerOf(net.minecraft.world.entity.LivingEntity entity) {
         return (net.minecraft.world.entity.player.Player) entity;
+    }
+
+    /*
+     * 1.20.1 ran EnchantmentHelper.doPostHurtEffects(victim, attacker) and doPostDamageEffects(attacker, target) after a hit by a living attacker (melee:
+     * Player.attack, Mob.doHurtTarget; arrows: their owner), the first one only for a living victim. 1.21.1 runs both kinds of effect in one
+     * doPostAttackEffectsWithItemSource(level, target, source, item), for any source: the old handlers run where the old calls ran.
+     */
+
+    /** The attacker of a hit (the source's entity), when it is living; else null. */
+    public static net.minecraft.world.entity.LivingEntity livingAttackerOf(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
+    }
+
+    public static boolean hasLivingAttacker(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity;
+    }
+
+    public static net.minecraft.world.entity.Entity attackerOf(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity();
+    }
+
+    public static boolean isLiving(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity;
+    }
+
+    public static net.minecraft.world.entity.LivingEntity livingOf(net.minecraft.world.entity.Entity entity) {
+        return (net.minecraft.world.entity.LivingEntity) entity;
+    }
+
+    /**
+     * A melee hit: the living attacker struck directly. 1.20.1 asked EnchantmentHelper.getKnockbackBonus(attacker) for those only (Player.attack,
+     * Mob.doHurtTarget); 1.21.1's modifyKnockback also runs for arrows, whose Punch 1.20.1 read elsewhere.
+     */
+    public static boolean isMeleeSource(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity && source.getDirectEntity() == source.getEntity();
+    }
+
+    /**
+     * {@code retOld} of 1.20.1 getKnockbackBonus (the knockback enchantment level, an int) on 1.21.1 modifyKnockback (the knockback strength, a float:
+     * the attack knockback attribute plus one per enchantment level): the whole part. {@link #knockbackWithLevel} adds what a handler changed to the
+     * float, so the fraction the attribute gave stays.
+     */
+    public static Object knockbackLevel(Object knockback) {
+        return (int) Math.floor(((Number) knockback).floatValue());
+    }
+
+    public static Object knockbackWithLevel(Object level, Object original) {
+        float now = ((Number) original).floatValue();
+        return now + (((Number) level).intValue() - (int) Math.floor(now));
+    }
+
+    /**
+     * 1.19.2's {@code WorldGenSettings} constructor took the level stems; their mixins moved to {@code WorldOptions}, which has none (the stems are the
+     * level stem registry, built separately): the handler gets null there.
+     */
+    public static net.minecraft.core.Registry<?> noDimensions() {
+        return null;
+    }
+
+    /**
+     * {@code voidCancel=} of 1.20.1's {@code MobEffect.applyEffectTick} (void; 1.21.1 answers whether the effect stays): a handler that cancelled skipped the
+     * effect's action for this tick and kept the effect, so the answer is {@code true}. In the copies the loader makes for the effects 1.21.1 ticks in their
+     * own overrides (loader {@code EffectTickOverrides}), the early answer skips that override's action as well.
+     */
+    public static void keepEffect(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.isCancelled()) return;
+        cir.setReturnValue(true);
     }
 }

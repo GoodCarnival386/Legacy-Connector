@@ -58,8 +58,12 @@ class WorldTypeGenerator1165Test {
 
     @Test
     void everyOverridableMethodIsForwarded() {
-        assertForwards(ChunkGenerator.class, WorldTypeGenerator1165.class);
-        assertForwards(BiomeSource.class, WorldTypeGenerator1165.Source.class);
+        assertForwards(ChunkGenerator.class, org.kylepitcock.legacyconnector.core.worldgen.SeededChunkGenerator.class);
+        assertForwards(BiomeSource.class, org.kylepitcock.legacyconnector.core.worldgen.SeededChunkGenerator.Source.class);
+        // the codec is each generator's own (it writes what names the legacy generator)
+        for (Class<?> c : List.of(WorldTypeGenerator1165.class, org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator.class)) {
+            assertTrue(java.util.Arrays.stream(c.getDeclaredMethods()).anyMatch(m -> m.getName().equals("codec")), c.getSimpleName() + " has no codec()");
+        }
     }
 
     private static void assertForwards(Class<?> base, Class<?> forwarder) {
@@ -67,6 +71,7 @@ class WorldTypeGenerator1165Test {
         for (Method m : base.getDeclaredMethods()) {
             int mod = m.getModifiers();
             if (Modifier.isStatic(mod) || Modifier.isPrivate(mod) || Modifier.isFinal(mod) || m.isSynthetic()) continue;
+            if (base == ChunkGenerator.class && m.getName().equals("codec")) continue;   // the subclasses' own, checked by the caller
             try {
                 forwarder.getDeclaredMethod(m.getName(), m.getParameterTypes());
             } catch (NoSuchMethodException e) {

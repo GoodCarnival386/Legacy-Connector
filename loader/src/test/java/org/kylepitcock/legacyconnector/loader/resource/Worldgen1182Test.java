@@ -38,6 +38,22 @@ class Worldgen1182Test {
         assertEquals("minecraft:sandstone", rule.getAsJsonObject("then").getAsJsonObject("state").get("Name").getAsString());
     }
 
+    /** 1.18.2 put sandstone under any falling block's disk over air: gravel too; a block that does not fall gets no rule. */
+    @Test
+    void aGravelDiskGetsSandstoneOverAirAndAClayDiskNone() {
+        JsonObject gravel = JsonParser.parseString("""
+                {"type": "minecraft:disk", "config": {"state": {"Name": "minecraft:gravel"}, "radius": 2, "half_height": 2, "targets": [{"Name": "minecraft:dirt"}]}}
+                """).getAsJsonObject();
+        Worldgen1182.convert(gravel);
+        JsonObject rule = gravel.getAsJsonObject("config").getAsJsonObject("state_provider").getAsJsonArray("rules").get(0).getAsJsonObject();
+        assertEquals("minecraft:sandstone", rule.getAsJsonObject("then").getAsJsonObject("state").get("Name").getAsString());
+        JsonObject clay = JsonParser.parseString("""
+                {"type": "minecraft:disk", "config": {"state": {"Name": "minecraft:clay"}, "radius": 2, "half_height": 2, "targets": [{"Name": "minecraft:dirt"}]}}
+                """).getAsJsonObject();
+        Worldgen1182.convert(clay);
+        assertEquals(0, clay.getAsJsonObject("config").getAsJsonObject("state_provider").getAsJsonArray("rules").size());
+    }
+
     @Test
     void leaveVineGetsTheOldChance() {
         JsonObject d = JsonParser.parseString("{\"decorators\": [{\"type\": \"minecraft:leave_vine\"}]}").getAsJsonObject();

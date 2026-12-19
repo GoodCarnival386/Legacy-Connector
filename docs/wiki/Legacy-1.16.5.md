@@ -168,6 +168,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   real ones (Forge 36 had no simulation; vanilla 1.21.1 never simulates).
 - An item's tool types become one `Tool` rule each, with that type's own harvest level (`mineable/<type>` and not `incorrect_for_<level>`); a
   Forge 36 digger's block set only sets the dig speed, as `ToolItem` did (not checked in a game client).
+- A mixin of `DimensionOptions` checking 1.16's experimental-settings warning (`LevelStem.stable`, AE2's `DimensionOptionMixin`) and one of
+  `readWorldGenSettings` fixing an old `level.dat` (AE2's `FixupDimensionsMixin`) are dropped: 1.21.1 has neither step. Opening a 1.16 save in place
+  is not a supported path; a mod's dimensions reach a new world as data (below).
+- The barrier particle (1.16 `ParticleTypes.BARRIER`) is smoke: since 1.18 the barrier icon is `BLOCK_MARKER` with a block state, not a simple particle type.
 - `@CapabilityInject` is filled when the class initializes, not when the capability is registered; a capability of an installed mod is there from the start.
 - Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; one bound after the game built its renderers also goes
   into the live dispatcher (built on the render thread with the dispatcher's own context, `LateRenderers1165`), and other mods' `AddLayers`
@@ -235,8 +239,13 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `RenderType$Type` is `RenderType` (1.21.1's `CompositeRenderType` is package-private) and 1.16's `lines()` is a position-colour line type
   (`RenderTypes1165.lines`: 1.17 added a normal 1.16 mods never write). A dispatcher subclass a mod puts into `Minecraft` (CodeChicken Lib's,
   for multipart blocks) answers the 1.21.1 draw calls: its `renderModel(..., Random, IModelData)`, `renderBlockDamage`, `renderFluid` and
-  `renderBlock` overrides are called from `renderBatched`, `renderBreakingTexture`, `renderLiquid` and `renderSingleBlock`. Sodium meshes
+  `renderBlock` overrides are called from `renderBatched`, `renderBreakingTexture`, `renderLiquid` and `renderSingleBlock`. Inside them
+  `getRenderLayer()` is the layer being meshed, and their `super` calls reach Minecraft's own draw (marked, so they do not come back through the
+  bridge); a `super.renderModel` of a state that is not a model draws nothing, as 1.16's did. Sodium meshes
   sections without the dispatcher, so these blocks are drawn in chunks without Sodium only. Not checked in a client.
+- `forge:multi-layer` block models become NeoForge composites whose children carry the layer as `render_type` (the shared 1.20.1 data
+  conversion, `DataConverter1201`). Forge 36 read only the chunk layer names under `layers`; other keys (a `base` layer, stray `textures`) were
+  never drawn and are left out. Not checked in a client.
 - Client resources left as losses (2026-12-18): a mod that adds its items to the game's creative-name search tree adds them to nothing
   (1.21.1 builds that tree from the creative tabs); `Minecraft.assetIndex` (read only to build a 1.16 server resource pack source, which 1.20.3
   replaced). A variable typed `TextureAtlasHolder` holding a
@@ -470,7 +479,7 @@ Link numbers (strict): ATM 6 141 -> **142 of 343**, Modrinth top 400 221 -> **22
 Round 5 of the same area (2026-12-18, not a client):
 
 - **1.16 biome layers** (`v1_16_5/newbiome`): `Area`, `LazyArea`, `LazyAreaContext`, the transformer traits and the zoom, island, ocean, river, edge, rare-biome and snow layers are stand-ins with 1.16's algorithms; `Layer.get` maps 1.16's numeric biome ids (the game's biomes keep their 1.16 numbers, others from 174 as Forge 36 numbered them; Forge registry `getID`/`getValue`/`getKey` on the biome registry answer them). Twilight Forest's two dimensions load and generate from the mod's own layer stack.
-- **1.16 world types** with their own generator (Biomes O' Plenty): the biomes of the generator's biome source join the overworld through the climate-based biome placement, each next to its nearest vanilla climate; the mod's layer layout is not used there. The 1.16 biomes' surface builders join the overworld's surface rules through TerraBlender (a rule that answers only for those biomes).
+- **1.16 world types** with their own generator (Biomes O' Plenty): the biomes of the generator's biome source join the overworld through the climate-based biome placement, each next to its nearest vanilla climate; the mod's layer layout is not used there (since round 2 of the loss rows the world type is also a world preset of its own, with the mod's layout). The 1.16 biomes' surface builders join the overworld's surface rules through TerraBlender (a rule that answers only for those biomes).
 - **Decorators and configurations:** a mod decorator in a data pack placement keeps its configuration (`legacyconnector:mod_decorator_1171`), and Forge 36's decorator registry gets its legacy event; `spread_32_above`, `heightmap_spread_double`, tree `max_water_depth` and `minecraft:fossil` keep their 1.16 behaviour; `Features.Configs` (patches, springs, nether piles), `HugeFungusConfiguration`'s four fungi and `LeaveVineDecorator.INSTANCE` are built as 1.16 built them (`FeatureConfigs1165`; values checked against the 1.16.5 game classes).
 - **Structure pieces:** a 1.16 `postProcess(.., Random, ..)` is bridged to 1.21.1's `RandomSource` form (YUNG's dungeon pieces threw `AbstractMethodError` in chunk generation).
 - **Registry ops:** a mod's subclass of 1.16's `RegistryReadOps` constructs on 1.21.1's `RegistryOps` with a lookup of the registries it passed (Repurposed Structures' pool merger at server start); its `decodeElement` override is not called by 1.21.1's codecs (only its own error messages are lost).
@@ -513,6 +522,41 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
   element, position, ground level, rotation, box and junctions, so a mod's own pool piece class places and saves them.
 - **Mansions and monuments of a mod:** a mod's own mansion fills its cobblestone foundation in 1.21.1's post-placement step; a mod's own monument read
   back from a chunk gets its rooms built again, as 1.21.1 does for its own (`StructureStartMonument1171Mixin`).
+
+World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and server runs, not a client):
+
+- **World types** (row 4): a Forge 36 `ForgeWorldType` is a world preset in `#minecraft:normal`, named by the mod's own
+  `generator.<namespace>.<path>` translation (Biomes O' Plenty's is `minecraft:biomesoplenty`, as the mod registered it in 1.16; on a server
+  `level-type=minecraft:biomesoplenty`). Its generator (`legacyconnector:forge_world_type_1165`) stores only the world type and builds the mod's own
+  generator through the type's factory once the world seed is known, one per seed (`core/worldgen/SeededChunkGenerator`; vanilla's overworld
+  generator stands in, logged, when the type is gone or its factory throws). Server runs: BOP with seeds 42 and 1165 builds its generator per seed
+  and the log's biome samples differ.
+- **Dimensions made in code** (row 67): a mixin of 1.16's `DimensionType.registerBuiltin` or `defaultDimensions` (AE2's spatial storage) is moved
+  onto `DimensionTypes1165` (C rows of `mixin-targets.tsv`; a moved static `@Invoker` stand-in is renamed `lc$standIn$<name>`, since a private
+  method named like a public one of the target is taken as an overwrite). The dimension types and stems the mod adds are written as data by
+  `core/worldgen/CodeDimensions` (shared with other versions' sources); a written stem's generator `legacyconnector:code_dimension` runs the
+  mod's code again per world seed. Server run: AE2 8.4.7 creates and saves `appliedenergistics2:spatial_storage`.
+- **Noise settings** (row 51): 1.16's `random_density_offset` is a `legacyconnector:random_density_1165` density function added to the written
+  gradient, reproducing 1.16's draws of the depth noise.
+- **Mixins** (rows 66, 102, 112): Forge 36's fake player constructor with a game mode; injections into 1.16's five-argument `Feature.place` run on
+  a wrapper of `place(FeaturePlaceContext)`; an `@Invoker` of `MultiNoiseBiomeSource`'s 1.16 constructor builds a source sampling as 1.16 did
+  (`legacyconnector:multi_noise_1165`).
+- **Biomes O' Plenty world generation** (row 98; server runs with seeds 42 and 1165 start with no errors, every chunk decorated, no feature left
+  out; what the terrain looks like is not checked in a client):
+  - biome numbers from 1.16 layers go back to keys through the same 1.16 numbering they came from (`LinkGaps1165.registryKeyById`);
+  - a feature or carver a mod registered and also added to its biome as the object is named by its registered id;
+  - features built before their feature type's registry event (BOP's, the layer's 1.17 random patch: 306 entries) keep their place; what still
+    cannot be written when the data pack is written is left out of the biome, logged;
+  - a biome object a mod built in code is the world's biome with the id it registered it under (`BiomeSources1192.serverHolder`);
+  - placed features written the same get a pass-through `legacyconnector:distinct` step naming their own id: vanilla's feature sorter lists equal
+    features once and finds them by identity (index -1 when decorating), and one shared id would join the biomes' feature orders into a cycle.
+  - a world type's noise generator gets a random state of its own noise settings (the level makes one only for a noise generator of its own; the
+    forwarding generator got vanilla's dummy router, and the world was water from y -50 to the sea);
+  - a mod's subclass of the game's `TreeFeature` that overrides 1.16's `doPlace(level, random, pos, logs, leaves, box, config)` grows its own tree,
+    followed by 1.16's decorators, leaf distances and edge shape update (`TreeLegacyPlace1165Mixin`, `Trees1165.placeLegacy`; 1.21.1's `place` is
+    final and grew an oak from the configuration instead).
+  Hidden muted client, seed 1165: BOP's redwoods, maples and autumn trees, jacarandas, lavender and violets generate on vanilla-height land;
+  the cherry blossom grove, coniferous forest and marsh were not looked at on land.
 
 ## Testing
 

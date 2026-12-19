@@ -1725,7 +1725,11 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void readFromNBT(NBTTagCompound tag) {
-        if (mcc$entity != null) mcc$entity.load(tag.mcc$modern());
+        if (mcc$entity != null) {
+            mcc$entity.load(tag.mcc$modern());
+            // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
+            org.kylepitcock.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
+        }
         if (!mcc$hosted()) readEntityFromNBT(tag);
     }
 
