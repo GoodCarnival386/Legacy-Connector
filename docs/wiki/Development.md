@@ -790,6 +790,8 @@ keeps the translated jars. Next to the report it writes `<report>.detail.tsv` (j
 ```
 ./gradlew gap1165 -Pgap.translate=true -PgapJars=test-mods-1165/atm6 -PtargetJars=@<targets.txt> -PgapReport=<abs>/atm6.txt -Pgap.translated.dir=<abs>/translated-atm6
 python -I tools/compat/link_rate_1192.py <abs>/atm6.txt.detail.tsv                 # link rate
+python -I tools/compat/link_rate_1192.py --jars <abs>/translated-atm6 --meta test-mods-1165/atm6 <abs>/atm6.txt.detail.tsv   # + checked soft verdict
+python -I tools/compat/multiloader_soft.py <abs>/atm6.txt.detail.tsv --jars <abs>/translated-atm6 --meta test-mods-1165/atm6 --md soft.md   # per-jar guards
 python -I tools/compat/gap_survey_rank.py ATM6=<abs>/atm6.txt.detail.tsv Modrinth=<abs>/modrinth.txt.detail.tsv > ranking.md
 ./gradlew mixinCheck -PcheckJars=<abs>/translated-atm6 -PcheckReport=<abs>/atm6-mixins.txt   # mixin targets of the translated jars
 python -I tools/compat/mixin_check_summary.py ATM6=<abs>/atm6-mixins.txt
@@ -816,8 +818,22 @@ $env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: expo
 
 - **`tools/compat/link_rate_1192.py`**: a jar links when no Minecraft/Forge symbol is unresolved, "fully" when nothing is. Since 2026-12-17 a missing member of the layer's own
   stand-ins and facades (`legacyconnector/...`, `org/kylepitcock/...`) blocks linking (it was counted as "other mods"; the line says how many jars that moves), and Fabric
-  intermediary references of multi-loader jars (`net/minecraft/class_NNNN`, `method_`/`field_`/`comp_NNNN`, `net/fabricmc/`) are left out and reported on their own line: that
-  code never runs on Forge. `--legacy` reproduces the old counting, `--json` prints the counts. Test: `python -I tools/compat/test_link_rate.py`.
+  intermediary references of multi-loader jars (`net/minecraft/class_NNNN`, `method_`/`field_`/`comp_NNNN`, `net/fabricmc/`) are left out and reported on their own line,
+  marked **NOT checked**: without the jars nothing proves that code never runs on Forge. `--legacy` reproduces the old counting, `--json` prints the counts.
+  Test: `python -I tools/compat/test_link_rate.py`.
+  - **Checked soft rule (`--jars <dir> [--meta <dir>]`, since 2026-12-18)**: `--jars` names the folder of the surveyed jars (best the translated ones that
+    `-Pgap.translated.dir` keeps), `--meta` the folder of the original jars (their `fabric.mod.json`, and the names a translation replaced without a trace). With them
+    `tools/compat/multiloader_soft.py` decides class by class: a symbol is soft only when every class of the jar that holds it is outside Forge's reach. Forge's entry
+    points are the `@Mod` classes, `@EventBusSubscriber` classes, `META-INF/services` providers and the mixin classes a Forge-read mixin config lists (MANIFEST
+    `MixinConfigs`, `mods.toml` `[[mixins]]`; a mixin only `fabric.mod.json`'s config lists never applies). Reach follows class references (constant-pool classes, super,
+    interfaces) and every class a reachable class names in a string constant, so a `Class.forName` behind a loader or version switch counts as taken. Holders are found in
+    the translated jar (class references, descriptors, the layer's stand-in text) and else in the same class of the original jar; a symbol no class holds stays hard.
+    Intermediary references then count as gaps unless proven unreachable, and a jar whose every remaining Minecraft, layer and intermediary gap is proven unreachable counts
+    as linking, on its own "soft" line (not in "fully"). Legacy manifest keys (`FMLCorePlugin`, `TweakClass`, `Premain-Class`) are no entry points: NeoForge runs none of them.
+  - **`tools/compat/multiloader_soft.py`** prints per jar how many of its symbols are soft and the guard of each: the `fabric.mod.json` entrypoint or the Fabric-only mixin
+    that reaches the holder class, or "reached from no entry point" (an unused branch of a multi-version library); `--only all` takes every Minecraft/layer gap, not only
+    the Fabric-intermediary and pre-1.17 MCP-named ones; `--md <file>` writes the table of excluded jars. Test: `python -I tools/compat/test_multiloader_soft.py` (compiles a
+    small multi-loader jar with javac: Fabric entrypoint, Fabric-only mixin, Forge mixin, a class loaded by name, an unused branch).
 - **`tools/compat/gap_survey_rank.py`**: ranking of one or more detail files without a corpus index (`gap1201_rank.py` needs the 1.20.1 corpus index of `corpus1201.py`).
   One jar column per sample (`LABEL=path`): summary (distinct symbols, jar x symbol, jars blocked, of which the missing symbols sit in 1 / at most 3 / at most 10 owner classes,
   intermediary left out), areas (rendering and client, world generation, Forge API, level and server, other Minecraft, the layer's stand-ins), top owner classes, top symbols, and
