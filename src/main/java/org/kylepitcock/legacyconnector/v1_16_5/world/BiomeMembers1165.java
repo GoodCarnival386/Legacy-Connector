@@ -226,6 +226,7 @@ public final class BiomeMembers1165 {
 
     /** 1.16 {@code source.seed} of a multi-noise or end source: the seed it was made with, else the world's (1.16 gave the game's sources that one). */
     public static long seed(BiomeSource source) {
+        if (source instanceof MultiNoiseBiomeSource1165 own) return own.seed();
         Long seed = SEEDS.get(source);
         if (seed != null) return seed;
         MinecraftServer server = server();

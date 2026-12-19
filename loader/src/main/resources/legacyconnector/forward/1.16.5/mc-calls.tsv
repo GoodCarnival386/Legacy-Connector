@@ -538,6 +538,10 @@ net/minecraft/server/level/ServerLevel	despawn	(Lnet/minecraft/world/entity/Enti
 net/minecraft/server/level/ServerLevel	updateChunkPos	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Level1165	updateChunkPos	-
 net/minecraft/server/level/ServerLevel	add	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Level1165	add	-
 net/minecraft/server/level/ServerLevel	addFromAnotherDimension	(Lnet/minecraft/world/entity/Entity;)V	=	addDuringTeleport	(Lnet/minecraft/world/entity/Entity;)V
+# 1.16's fake players: new ServerPlayer(server, level, profile, new ServerPlayerGameMode(level)); 1.17 builds the game mode from the player, so the
+# player is built with its own (and 1.20.2's client information) and the mod's game mode, made before it, is dropped (null)
+net/minecraft/server/level/ServerPlayerGameMode	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Level1165	gameModeBeforePlayer
+net/minecraft/server/level/ServerPlayer	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ServerPlayerGameMode;)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_20_1/migrate/MiddleCompat.clientInfo@0	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ClientInformation;)V
 net/minecraft/server/level/ServerPlayer	broadcastCarriedItem	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Level1165	broadcastCarriedItem	-
 net/minecraft/server/level/ServerPlayer	$get$ignoreSlotUpdateHack	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Level1165	ignoreSlotUpdateHack	-
 net/minecraft/server/level/ServerPlayer	$set$ignoreSlotUpdateHack	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Level1165	setIgnoreSlotUpdateHack	-
@@ -1521,6 +1525,8 @@ net/minecraft/world/level/biome/BiomeSource	findBiomeHorizontal	(IIIILjava/util/
 net/minecraft/world/level/biome/BiomeSource	findBiomeHorizontal	(IIIIILjava/util/function/Predicate;Ljava/util/Random;Z)Lnet/minecraft/core/BlockPos;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	findBiomeHorizontal	-
 net/minecraft/world/level/biome/BiomeSource	getSurfaceBlocks	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	getSurfaceBlocks	-
 net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	biomeSource	(Lnet/minecraft/core/Registry;J)Lnet/minecraft/world/level/biome/MultiNoiseBiomeSource;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	presetSource	-
+# 1.16's private MultiNoiseBiomeSource(seed, points, four noises), through a constructor @Invoker: a 1.16 source of the mod's own points with 1.16's sampling
+net/minecraft/world/level/biome/MultiNoiseBiomeSource	<init>	(JLjava/util/List;Lnet/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters;Lnet/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters;Lnet/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters;Lnet/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters;)V	org/kylepitcock/legacyconnector/v1_16_5/world/MultiNoiseBiomeSource1165	create
 net/minecraft/world/level/biome/MultiNoiseBiomeSource	$get$seed	()J	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	seed	(Lnet/minecraft/world/level/biome/BiomeSource;)J
 net/minecraft/world/level/biome/TheEndBiomeSource	$get$seed	()J	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	seed	(Lnet/minecraft/world/level/biome/BiomeSource;)J
 net/minecraft/world/level/biome/TheEndBiomeSource	$get$biomes	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	endBiomes	(Lnet/minecraft/world/level/biome/BiomeSource;)Lnet/minecraft/core/Registry;

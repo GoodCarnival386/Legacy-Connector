@@ -303,7 +303,8 @@ public final class TargetRemap {
     /** The remap of a method target, or null. */
     public static synchronized Entry method(String owner, String name, String oldDesc) {
         load();
-        return METHODS.get(owner + "." + name + oldDesc);
+        Entry e = METHODS.get(owner + "." + name + oldDesc);
+        return e != null ? e : featurePlace(owner, name, oldDesc, List.of());
     }
 
     /**
@@ -317,7 +318,29 @@ public final class TargetRemap {
             e = METHODS.get(a + "." + name + oldDesc);
             if (e != null) return e;
         }
-        return null;
+        return featurePlace(owner, name, oldDesc, ancestors);
+    }
+
+    /** An argmap token suffix: the helper answers {@code Object}, cast to the handler's parameter type (one helper for every subtype). */
+    static final String CAST = ":cast";
+    private static final String FEATURE = "net/minecraft/world/level/levelgen/feature/Feature";
+    private static final String FEATURE_PLACE_CONTEXT = "(Lnet/minecraft/world/level/levelgen/feature/FeaturePlaceContext;)Z";
+    private static final java.util.regex.Pattern FEATURE_PLACE = java.util.regex.Pattern.compile("^\\(Lnet/minecraft/world/level/WorldGenLevel;"
+            + "Lnet/minecraft/world/level/chunk/ChunkGenerator;(Ljava/util/Random;|Lnet/minecraft/util/RandomSource;)Lnet/minecraft/core/BlockPos;L[^;]+;\\)Z$");
+    private static final String FEATURE_HELPERS = "org/kylepitcock/legacyconnector/v1_16_5/world/FeaturePlace1165.";
+
+    /**
+     * 1.16's {@code Feature.place(level, generator, random, origin, config)} of any feature (each with its own configuration type, so no table row can
+     * name them all): 1.17 put the five values in a {@code FeaturePlaceContext}, the one parameter of {@code place} since. The handler gets them back
+     * from the context ({@code FeaturePlace1165}; the random as the type the handler takes). Null for anything else.
+     */
+    static Entry featurePlace(String owner, String name, String oldDesc, List<String> ancestors) {
+        if (!"place".equals(name) || oldDesc == null || !(FEATURE.equals(owner) || ancestors.contains(FEATURE))) return null;
+        java.util.regex.Matcher m = FEATURE_PLACE.matcher(oldDesc);
+        if (!m.matches()) return null;
+        String random = m.group(1).equals("Ljava/util/Random;") ? "javaRandom" : "random";
+        return new Entry(FEATURE_PLACE_CONTEXT, List.of(FEATURE_HELPERS + "level@0", FEATURE_HELPERS + "chunkGenerator@0", FEATURE_HELPERS + random + "@0",
+                FEATURE_HELPERS + "origin@0", FEATURE_HELPERS + "config@0" + CAST), "");
     }
 
     /**
@@ -351,6 +374,13 @@ public final class TargetRemap {
             if (!ok) continue;
             if (found != null) return null;
             found = old;
+        }
+        if (found == null && captured.size() == 5) {
+            // a name-only selector of 1.16's Feature.place whose handler captures all five parameters
+            StringBuilder d = new StringBuilder("(");
+            for (Type t : captured) d.append(t.getDescriptor());
+            String old = d.append(")Z").toString();
+            if (featurePlace(owner, name, old, ancestors) != null) return old;
         }
         return found;
     }
@@ -427,6 +457,7 @@ public final class TargetRemap {
             String cls = helper.substring(0, dot);
             if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
             String hd;
+            boolean cast = false;
             if (arg.isEmpty()) {
                 hd = "()" + want.getDescriptor();
             } else if (arg.equals("this")) {
@@ -435,12 +466,14 @@ public final class TargetRemap {
                 il.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 hd = "(Ljava/lang/Object;)" + want.getDescriptor();
             } else {
-                int i = Integer.parseInt(arg);
-                if (i < 0 || i >= newArgs.length) return null;
+                cast = arg.endsWith(CAST);
+                int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
+                if (i < 0 || i >= newArgs.length || cast && want.getSort() != Type.OBJECT) return null;
                 il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                hd = "(" + newArgs[i].getDescriptor() + ")" + want.getDescriptor();
+                hd = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : want.getDescriptor());
             }
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+            if (cast) il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
@@ -527,9 +560,16 @@ public final class TargetRemap {
                 il.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 hd = "(Ljava/lang/Object;)" + ha[p].getDescriptor();
             } else {
-                int i = Integer.parseInt(arg);
+                boolean cast = arg.endsWith(CAST);
+                int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
+                if (cast && ha[p].getSort() != Type.OBJECT) return false;
                 il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                hd = "(" + newArgs[i].getDescriptor() + ")" + ha[p].getDescriptor();
+                hd = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : ha[p].getDescriptor());
+                if (cast) {
+                    il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+                    il.add(new TypeInsnNode(Opcodes.CHECKCAST, ha[p].getInternalName()));
+                    continue;
+                }
             }
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
         }
