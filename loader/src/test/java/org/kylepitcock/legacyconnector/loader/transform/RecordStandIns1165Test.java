@@ -73,4 +73,14 @@ class RecordStandIns1165Test {
         assertNull(RecordStandIns1165.swapSuper(other));
         assertEquals("java/lang/Object", other.superName);
     }
+
+    @Test
+    void aClassWithoutSuperclassIsLeftAlone() {
+        ClassNode moduleInfo = new ClassNode();
+        moduleInfo.name = "module-info";
+        moduleInfo.access = Opcodes.ACC_MODULE;
+        assertNull(moduleInfo.superName);
+        assertNull(RecordStandIns1165.swapSuper(moduleInfo));
+        assertNull(moduleInfo.superName);
+    }
 }

@@ -378,6 +378,18 @@ public final class Forge1201Transformer {
         }
         var info = peerInfo == null ? null : peerInfo.get(owner);
         if (info == null) return null;
+        if (info.originalSupers != null) {
+            // a class of another jar of the set whose own supertype names are known: judged like a class of this jar. By the renamed names two Forge
+            // classes can be one (IModelData and EmptyModelData both became ModelData), and EmptyModelData's INSTANCE -> EMPTY would rename a mod's own
+            // INSTANCE field of its IModelData enum, which its jar keeps declaring as INSTANCE
+            for (String sup : info.originalSupers) {
+                if (sup == null) continue;
+                String r = forgeMemberOf(sup, name, descriptor);
+                if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+                if (r != null) return r;
+            }
+            return null;
+        }
         // a class of another jar of the set: its supertypes are recorded after the Forge renames, so the rows are looked up by their renamed owner
         List<String> sups = new ArrayList<>();
         if (info.superName != null) sups.add(info.superName);
@@ -609,6 +621,18 @@ public final class Forge1201Transformer {
     }
 
     /** A class name in the packages of an installed native library (not Minecraft, NeoForge or the JDK). */
+    /** The Mojang name of a method SRG id of the jar's version ({@code func_} on 1.16.5, {@code m_} after), or null. */
+    private java.util.function.Function<String, String> srgIds(Mcp1165Names mcp) {
+        if (mcp != null) return n -> n.startsWith("func_") ? mcp.members.get(n) : null;
+        Map<String, String> table = srg;
+        return n -> n.startsWith("m_") && table != null ? table.get(n) : null;
+    }
+
+    /** A class of the side that has SRG ids (the game, Forge, FML, Mojang's libraries), named as the jar names it before the renames. */
+    static boolean srgSideType(String name) {
+        return name.startsWith("net/minecraft/") || name.startsWith("net/minecraftforge/") || name.startsWith("com/mojang/") || name.startsWith("cpw/mods/");
+    }
+
     private static boolean nativeLibraryName(String name) {
         if (name.isEmpty() || name.startsWith("net/minecraft/") || name.startsWith("net/neoforged/") || name.startsWith("com/mojang/") || name.startsWith("java/")) return false;
         return NativeClasses1201.presence(name) != null;
@@ -707,6 +731,7 @@ public final class Forge1201Transformer {
             }
             Mapper mapper = new Mapper(names);
             Mcp1165Names mcp = mcpNames();
+            Map<String, byte[]> raw = new LinkedHashMap<>();
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String name = e.getName();
@@ -718,8 +743,17 @@ public final class Forge1201Transformer {
                 }
                 if (e.isDirectory() || !name.endsWith(".class") || name.startsWith("META-INF/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    byte[] data = in.readAllBytes();
-                    out.add(peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, this::peerMixinStandIns));
+                    raw.put(name.substring(0, name.length() - 6), in.readAllBytes());
+                }
+            }
+            // the methods its translation renames apart from a game method (SelfCallCollisions), published for the jars that call or override them
+            SelfCallCollisions.Result selfCalls = SelfCallCollisions.apply(raw, srgIds(mcp), Forge1201Transformer::srgSideType);
+            for (var c : raw.entrySet()) {
+                try {
+                    byte[] data = c.getValue();
+                    var info = peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, this::peerMixinStandIns);
+                    if (!selfCalls.renamed().isEmpty()) info.selfCallRenamed.addAll(selfCalls.renamedIn(c.getKey()));
+                    out.add(info);
                 } catch (RuntimeException ex) {
                     // reported when the jar itself is translated
                 }
@@ -744,6 +778,12 @@ public final class Forge1201Transformer {
         ClassNode node = new ClassNode();
         new ClassReader(data).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
+        // the supertypes in the jar's own names (as forge-members.tsv rows are keyed): another jar's lookup of an inherited Forge rename goes through them
+        ClassReader header = new ClassReader(data);
+        String[] ifaces = header.getInterfaces();
+        info.originalSupers = new String[1 + ifaces.length];
+        info.originalSupers[0] = header.getSuperName();
+        System.arraycopy(ifaces, 0, info.originalSupers, 1, ifaces.length);
         for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
         for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
         if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node)) mixins.accept(node, info);
@@ -1048,6 +1088,17 @@ public final class Forge1201Transformer {
             }
         }
         Mcp1165Names mcp = mcpNames();
+        // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
+        // (also a method another jar of the set renamed so: this jar's calls and overrides follow it; each peer lookup is a recorded question)
+        final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers0 = peers;
+        SelfCallCollisions.Result selfCalls = SelfCallCollisions.apply(classes, srgIds(mcp), Forge1201Transformer::srgSideType,
+                setPeers0 == null ? null : setPeers0::get);
+        if (!selfCalls.renamed().isEmpty()) result.notes.add("Methods renamed with " + SelfCallCollisions.SUFFIX + " because the class calls the game method of"
+                + " the same name and descriptor by its SRG id (one method once renamed; it would call itself): " + new java.util.TreeSet<>(selfCalls.renamed()));
+        if (!selfCalls.reflected().isEmpty()) result.notes.add("String constants naming a method renamed with " + SelfCallCollisions.SUFFIX + " (reflection by"
+                + " that name now finds the game's method, not the mod's): " + new java.util.TreeSet<>(selfCalls.reflected()));
+        if (!selfCalls.kept().isEmpty()) result.notes.add("Methods that collide with a game method the class calls by SRG id but also implement a type outside"
+                + " the jar and the game, so they keep their name (the SRG call reaches the mod's method): " + new java.util.TreeSet<>(selfCalls.kept()));
         if (mcp != null) {
             // a Forge 1.16.5 jar: MCP class names and func_/field_ ids become Mojang's 1.16.5 names first; stage A1's rows are keyed by those
             int renamed = mcp.renameJar(classes, other);
@@ -1243,6 +1294,8 @@ public final class Forge1201Transformer {
         int alienEvoSlimeDecalMeshChanges = 0;
         int alienEvoMolangCompatChanges = 0;
         int alienEvoMolangMixinDropped = 0;
+        // a compat pass that does not match the class it finds is skipped, loudly, instead of failing the jar
+        org.kylepitcock.legacyconnector.loader.transform.compat.CompatPassGuard1201 compatPasses = new org.kylepitcock.legacyconnector.loader.transform.compat.CompatPassGuard1201(nodes, result.notes);
         for (ClassNode node : nodes) {
             if (PalladiumKubeJS1201.dropLegacyKubejsClass(node.name)) {
                 palladiumKubejsClassesDropped++;
@@ -1256,32 +1309,32 @@ public final class Forge1201Transformer {
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubclasses);
-            int palladiumGeckoAnimationChange = PalladiumGeckoRenderLayer1201.apply(node);
+            int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;
-            int palladiumGeckoModelAnimationChange = PalladiumGeckoRenderLayerModel1201.apply(node);
+            int palladiumGeckoModelAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayerModel1201::apply);
             palladiumGeckoModelAnimationChanges += palladiumGeckoModelAnimationChange;
             viaCalls += palladiumGeckoModelAnimationChange;
-            int alienEvoGeckoRenderLayerChange = AlienEvoGeckoRenderLayer1201.apply(node);
+            int alienEvoGeckoRenderLayerChange = compatPasses.run(node, AlienEvoGeckoRenderLayer1201::apply);
             alienEvoGeckoRenderLayerChanges += alienEvoGeckoRenderLayerChange;
             viaCalls += alienEvoGeckoRenderLayerChange;
-            int alienEvoGeckoRenderLayerModelChange = AlienEvoGeckoRenderLayerModel1201.apply(node);
+            int alienEvoGeckoRenderLayerModelChange = compatPasses.run(node, AlienEvoGeckoRenderLayerModel1201::apply);
             alienEvoGeckoRenderLayerModelChanges += alienEvoGeckoRenderLayerModelChange;
             viaCalls += alienEvoGeckoRenderLayerModelChange;
-            int palladiumSuitStandChange = PalladiumSuitStand1201.apply(node);
+            int palladiumSuitStandChange = compatPasses.run(node, PalladiumSuitStand1201::apply);
             palladiumSuitStandChanges += palladiumSuitStandChange;
-            illageAndSpillageRagnoChanges += IllageAndSpillageRagno1201.apply(node);
-            int palladiumRendererRotationChange = PalladiumRendererRotation1201.apply(node);
+            illageAndSpillageRagnoChanges += compatPasses.run(node, IllageAndSpillageRagno1201::apply);
+            int palladiumRendererRotationChange = compatPasses.run(node, PalladiumRendererRotation1201::apply);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
-            int palladiumTailoringScreenChange = PalladiumTailoringScreen1201.apply(node);
+            int palladiumTailoringScreenChange = compatPasses.run(node, PalladiumTailoringScreen1201::apply);
             palladiumTailoringScreenChanges += palladiumTailoringScreenChange;
-            int palladiumSheepColorChange = PalladiumColor1201.apply(node);
+            int palladiumSheepColorChange = compatPasses.run(node, PalladiumColor1201::apply);
             palladiumSheepColorChanges += palladiumSheepColorChange;
-            int palladiumRenderLayerChange = PalladiumRenderLayer1201.apply(node);
+            int palladiumRenderLayerChange = compatPasses.run(node, PalladiumRenderLayer1201::apply);
             palladiumRenderLayerChanges += palladiumRenderLayerChange;
-            int palladiumChanges = PalladiumKubeJS1201.apply(node);
+            int palladiumChanges = compatPasses.run(node, PalladiumKubeJS1201::apply);
             palladiumKubejsChanges += palladiumChanges;
-            int palladiumAddonPackChange = PalladiumAddonPackManager1201.apply(node);
+            int palladiumAddonPackChange = compatPasses.run(node, PalladiumAddonPackManager1201::apply);
             palladiumAddonPackChanges += palladiumAddonPackChange;
             viaCalls += ForgeApiRewrites1201.apply(node, ForgeApiRewrites1201.table(source), modEvents, baseIsMinecraft, hierarchy);
             if (modEvents.test(node.name) && ForgeApiRewrites1201.markCancelable(node)) viaCalls++;
@@ -1300,11 +1353,11 @@ public final class Forge1201Transformer {
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
             // Replace the removed SkinTextureCallback API before the generic soft-link pass.
-            int palladiumPlayerSkinFetcherChange = PalladiumPlayerSkinFetcher1201.apply(node);
+            int palladiumPlayerSkinFetcherChange = compatPasses.run(node, PalladiumPlayerSkinFetcher1201::apply);
             palladiumPlayerSkinFetcherChanges += palladiumPlayerSkinFetcherChange;
             // Adapt before Mc1201Migration redirects AddLayers.getSkin(String) to ClientCompat.getSkin.
             // The PalladiumCore adapter must see and retarget the original lookup before that generic pass.
-            int palladiumPlayerSkinChange = PalladiumCorePlayerSkin1201.apply(node);
+            int palladiumPlayerSkinChange = compatPasses.run(node, PalladiumCorePlayerSkin1201::apply);
             palladiumPlayerSkinChanges += palladiumPlayerSkinChange;
             // a jar of an older version: the class-to-interface changes of its stages (Registry became an interface in 1.19.3)
             if (olderSource()) {
@@ -1337,6 +1390,10 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RendererContext1165Pass.apply(node, hierarchy);
                 // 1.16.5: a mod's carver keeps its 1.16 hooks, on a stand-in super class; configured(config) takes 1.16's configuration
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += Carver1165Pass.apply(node, hierarchy);
+                // 1.16.5: a mod's subclass of a game class whose 1.16 constructor 1.17 removed extends the class below that still has it
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += SuperStandIn1165Pass.apply(node);
+                // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += NotSet1165Pass.apply(node);
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += CapabilityInjectPass.apply(node);
             }
@@ -1355,92 +1412,92 @@ public final class Forge1201Transformer {
             int vertexBridges = VertexConsumerBridge1201.apply(node);
             rewrites += RegistryBufBridge1201.apply(node, hierarchy);
             if (forgeBusDefaults > 0) result.notes.add(node.name.replace('/', '.') + ": " + forgeBusDefaults + " handler(s) of mod bus events on the default (FORGE) bus of @Mod.EventBusSubscriber never ran in Forge 1.20.1 and are inert here too");
-            int palladiumAddonPackCheckboxChange = PalladiumAddonPackCheckbox1201.apply(node);
+            int palladiumAddonPackCheckboxChange = compatPasses.run(node, PalladiumAddonPackCheckbox1201::apply);
             palladiumAddonPackCheckboxChanges += palladiumAddonPackCheckboxChange;
-            int alienEvoMixinChange = AlienEvoMixins1201.apply(node);
+            int alienEvoMixinChange = compatPasses.run(node, AlienEvoMixins1201::apply);
             alienEvoMixinChanges += alienEvoMixinChange;
-            int alienEvoGeckoMixinChange = AlienEvoGeckoMixins1201.apply(node);
+            int alienEvoGeckoMixinChange = compatPasses.run(node, AlienEvoGeckoMixins1201::apply);
             alienEvoGeckoMixinChanges += alienEvoGeckoMixinChange;
-            int alienEvoGeckoExceptionChange = AlienEvoGeckoException1201.apply(node);
+            int alienEvoGeckoExceptionChange = compatPasses.run(node, AlienEvoGeckoException1201::apply);
             alienEvoGeckoExceptionChanges += alienEvoGeckoExceptionChange;
-            int alienEvoLegacyMixinChange = AlienEvoLegacyMixins1201.apply(node);
+            int alienEvoLegacyMixinChange = compatPasses.run(node, AlienEvoLegacyMixins1201::apply);
             alienEvoLegacyMixinChanges += alienEvoLegacyMixinChange;
-            int alienEvoWorldGenChange = AlienEvoWorldGen1201.apply(node);
+            int alienEvoWorldGenChange = compatPasses.run(node, AlienEvoWorldGen1201::apply);
             alienEvoWorldGenChanges += alienEvoWorldGenChange;
             viaCalls += alienEvoWorldGenChange;
-            int alienEvoForgeEventChange = AlienEvoForgeEvents1201.apply(node);
+            int alienEvoForgeEventChange = compatPasses.run(node, AlienEvoForgeEvents1201::apply);
             alienEvoForgeEventChanges += alienEvoForgeEventChange;
-            int palladiumFlightHandlerChange = PalladiumFlightHandler1201.apply(node);
+            int palladiumFlightHandlerChange = compatPasses.run(node, PalladiumFlightHandler1201::apply);
             palladiumFlightHandlerChanges += palladiumFlightHandlerChange;
-            int palladiumFlightTakeoffGraceChange = PalladiumFlightHandler1201.applyGroundTakeoffGrace(node);
+            int palladiumFlightTakeoffGraceChange = compatPasses.run(node, PalladiumFlightHandler1201::applyGroundTakeoffGrace);
             palladiumFlightTakeoffGraceChanges += palladiumFlightTakeoffGraceChange;
-            int palladiumFlightStateTraceChange = PalladiumFlightHandler1201.applyDiagnostics(node);
+            int palladiumFlightStateTraceChange = compatPasses.run(node, PalladiumFlightHandler1201::applyDiagnostics);
             palladiumFlightStateTraceChanges += palladiumFlightStateTraceChange;
-            int palladiumFlightInputTraceChange = PalladiumFlightInputTrace1201.apply(node);
+            int palladiumFlightInputTraceChange = compatPasses.run(node, PalladiumFlightInputTrace1201::apply);
             palladiumFlightInputTraceChanges += palladiumFlightInputTraceChange;
-            int palladiumCustomProjectileChange = PalladiumCustomProjectile1201.apply(node);
+            int palladiumCustomProjectileChange = compatPasses.run(node, PalladiumCustomProjectile1201::apply);
             palladiumCustomProjectileChanges += palladiumCustomProjectileChange;
-            int palladiumProjectileExplosionChange = PalladiumProjectileExplosion1201.apply(node);
+            int palladiumProjectileExplosionChange = compatPasses.run(node, PalladiumProjectileExplosion1201::apply);
             palladiumProjectileExplosionChanges += palladiumProjectileExplosionChange;
-            int palladiumCustomProjectileRendererChange = PalladiumCustomProjectileRenderer1201.apply(node);
+            int palladiumCustomProjectileRendererChange = compatPasses.run(node, PalladiumCustomProjectileRenderer1201::apply);
             palladiumCustomProjectileRendererChanges += palladiumCustomProjectileRendererChange;
-            int palladiumCoreOverlayChange = PalladiumCoreOverlay1201.apply(node);
+            int palladiumCoreOverlayChange = compatPasses.run(node, PalladiumCoreOverlay1201::apply);
             palladiumCoreOverlayChanges += palladiumCoreOverlayChange;
             // enum-shaped uses of VanillaGuiOverlay that no adapter turned into layer ids: back to the shim enum
             viaCalls += VanillaOverlayLeftovers1201.apply(node);
-            int palladiumCoreLightningMixinChange = PalladiumCoreLightningBoltMixin1201.apply(node);
+            int palladiumCoreLightningMixinChange = compatPasses.run(node, PalladiumCoreLightningBoltMixin1201::apply);
             palladiumCoreLightningMixinChanges += palladiumCoreLightningMixinChange;
             // The generic rule above should cover this call shape. Palladium 4.5.10's command abilities
             // and energy-beam hit handlers are guarded explicitly as well, so a missed site cannot leave
             // its input/action path silently calling the removed synchronous API.
-            int palladiumCommandFunctionChange = PalladiumCommandFunction1201.apply(node);
+            int palladiumCommandFunctionChange = compatPasses.run(node, PalladiumCommandFunction1201::apply);
             palladiumCommandFunctionChanges += palladiumCommandFunctionChange;
             // Runs after GuiGraphics.blitNineSliced has been redirected, but before SoftLink1201
             // would replace Palladium's now-missing inherited Button.WIDGETS_LOCATION with null.
-            int palladiumWidgetButtonChange = PalladiumWidgetButtons1201.apply(node);
+            int palladiumWidgetButtonChange = compatPasses.run(node, PalladiumWidgetButtons1201::apply);
             palladiumWidgetButtonChanges += palladiumWidgetButtonChange;
-            int palladiumMixinChange = PalladiumMixinCompat1201.apply(node);
+            int palladiumMixinChange = compatPasses.run(node, PalladiumMixinCompat1201::apply);
             palladiumMixinChanges += palladiumMixinChange;
-            int palladiumCrossbowChange = PalladiumCrossbowItem1201.apply(node);
+            int palladiumCrossbowChange = compatPasses.run(node, PalladiumCrossbowItem1201::apply);
             palladiumCrossbowChanges += palladiumCrossbowChange;
-            int palladiumCrossbowApiChange = PalladiumCrossbowApi1201.apply(node);
+            int palladiumCrossbowApiChange = compatPasses.run(node, PalladiumCrossbowApi1201::apply);
             palladiumCrossbowApiChanges += palladiumCrossbowApiChange;
-            int palladiumLootChange = PalladiumLootCompat1201.apply(node);
+            int palladiumLootChange = compatPasses.run(node, PalladiumLootCompat1201::apply);
             palladiumLootChanges += palladiumLootChange;
-            int palladiumAccessoryScreenChange = PalladiumAccessoryScreen1201.apply(node);
+            int palladiumAccessoryScreenChange = compatPasses.run(node, PalladiumAccessoryScreen1201::apply);
             palladiumAccessoryScreenChanges += palladiumAccessoryScreenChange;
-            int palladiumAdvancementWidgetChange = PalladiumAdvancementWidget1201.apply(node);
+            int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
-            int palladiumPowersScreenChange = PalladiumPowersScreen1201.apply(node);
+            int palladiumPowersScreenChange = compatPasses.run(node, PalladiumPowersScreen1201::apply);
             palladiumPowersScreenChanges += palladiumPowersScreenChange;
-            int palladiumSelectionListChange = PalladiumSelectionLists1201.apply(node);
+            int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
             palladiumSelectionListChanges += palladiumSelectionListChange;
             int mixinResigned = 0;
-            int alienEvoStepHeightChange = AlienEvoStepHeight1201.apply(node);
+            int alienEvoStepHeightChange = compatPasses.run(node, AlienEvoStepHeight1201::apply);
             alienEvoStepHeightChanges += alienEvoStepHeightChange;
-            int alienEvoVertexConsumerChange = AlienEvoVertexConsumer1201.apply(node);
+            int alienEvoVertexConsumerChange = compatPasses.run(node, AlienEvoVertexConsumer1201::apply);
             alienEvoVertexConsumerChanges += alienEvoVertexConsumerChange;
-            int alienEvoBufferingGlowConsumerChange = AlienEvoBufferingGlowConsumer1201.apply(node);
+            int alienEvoBufferingGlowConsumerChange = compatPasses.run(node, AlienEvoBufferingGlowConsumer1201::apply);
             alienEvoBufferingGlowConsumerChanges += alienEvoBufferingGlowConsumerChange;
-            int alienEvoNoopRenderBufferChange = AlienEvoNoopRenderBuffer1201.apply(node);
+            int alienEvoNoopRenderBufferChange = compatPasses.run(node, AlienEvoNoopRenderBuffer1201::apply);
             alienEvoNoopRenderBufferChanges += alienEvoNoopRenderBufferChange;
-            int alienEvoDynamicColorParticleRenderTypeChange = AlienEvoDynamicColorParticleRenderType1201.apply(node);
+            int alienEvoDynamicColorParticleRenderTypeChange = compatPasses.run(node, AlienEvoDynamicColorParticleRenderType1201::apply);
             alienEvoDynamicColorParticleRenderTypeChanges += alienEvoDynamicColorParticleRenderTypeChange;
-            int alienEvoBoneAnchorsChange = AlienEvoBoneAnchors1201.apply(node);
+            int alienEvoBoneAnchorsChange = compatPasses.run(node, AlienEvoBoneAnchors1201::apply);
             alienEvoBoneAnchorsChanges += alienEvoBoneAnchorsChange;
-            int alienEvoBeamAbilityParticlesChange = AlienEvoBeamAbilityParticles1201.apply(node);
+            int alienEvoBeamAbilityParticlesChange = compatPasses.run(node, AlienEvoBeamAbilityParticles1201::apply);
             alienEvoBeamAbilityParticlesChanges += alienEvoBeamAbilityParticlesChange;
-            int alienEvoColoredProjectileRendererChange = AlienEvoColoredProjectileRenderer1201.apply(node);
+            int alienEvoColoredProjectileRendererChange = compatPasses.run(node, AlienEvoColoredProjectileRenderer1201::apply);
             alienEvoColoredProjectileRendererChanges += alienEvoColoredProjectileRendererChange;
-            int alienEvoSuperheroFlightControllerChange = AlienEvoSuperheroFlightController1201.apply(node);
+            int alienEvoSuperheroFlightControllerChange = compatPasses.run(node, AlienEvoSuperheroFlightController1201::apply);
             alienEvoSuperheroFlightControllerChanges += alienEvoSuperheroFlightControllerChange;
-            int alienEvoLateEffectBuffersChange = AlienEvoLateEffectBuffers1201.apply(node);
+            int alienEvoLateEffectBuffersChange = compatPasses.run(node, AlienEvoLateEffectBuffers1201::apply);
             alienEvoLateEffectBuffersChanges += alienEvoLateEffectBuffersChange;
             viaCalls += alienEvoLateEffectBuffersChange;
-            int alienEvoSlimeDecalMeshChange = AlienEvoSlimeDecalMesh1201.apply(node);
+            int alienEvoSlimeDecalMeshChange = compatPasses.run(node, AlienEvoSlimeDecalMesh1201::apply);
             alienEvoSlimeDecalMeshChanges += alienEvoSlimeDecalMeshChange;
             viaCalls += alienEvoSlimeDecalMeshChange;
-            int alienEvoMolangChange = AlienEvoMolang1201.apply(node);
+            int alienEvoMolangChange = compatPasses.run(node, AlienEvoMolang1201::apply);
             alienEvoMolangCompatChanges += alienEvoMolangChange;
             if (AlienEvoStepHeight1201.isLegacyAccessor(node.name)) {
                 mixinStats.mixinClasses++;
@@ -2124,7 +2181,7 @@ public final class Forge1201Transformer {
             outResources.put("META-INF/accesstransformer.cfg", at.toString().getBytes(StandardCharsets.UTF_8));
             result.notes.add("Access transformer: " + openedMembers.size() + " private game member(s) or final game class(es) used by the code opened");
         }
-        int alienEvoResourceChanges = PalladiumResourceCompat1201.apply(outResources);
+        int alienEvoResourceChanges = org.kylepitcock.legacyconnector.loader.transform.compat.CompatPassGuard1201.runResources(outResources, PalladiumResourceCompat1201::apply, result.notes);
         if (alienEvoResourceChanges > 0) {
             result.notes.add("AlienEvo compatibility rewrote present legacy script resources and/or inspected data and asset resources: "
                     + alienEvoResourceChanges + " resource file(s)");
@@ -2219,6 +2276,9 @@ public final class Forge1201Transformer {
         // custom stat ids the mod makes with constant names: registered while the stat registry is open (runtime CustomStats1201)
         byte[] customStats = CustomStats1201.scan(nodes);
         if (customStats != null) outResources.put(CustomStats1201.RESOURCE, customStats);
+        // the jar names the milk fluid: the runtime enables NeoForge's milk fluid for it (runtime MilkFluid1201)
+        byte[] milk = MilkFluid1201.scan(nodes, outResources);
+        if (milk != null) outResources.put(MilkFluid1201.RESOURCE, milk);
         LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }

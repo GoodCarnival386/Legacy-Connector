@@ -217,6 +217,7 @@ public class RegistryBuilder<T> {
 
     /** The NeoForge builder with this builder's settings. */
     public net.neoforged.neoforge.registries.RegistryBuilder<T> mcc$toNeo(ResourceKey<? extends net.minecraft.core.Registry<T>> key) {
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.TagFolders1165.register(key, tagFolder);
         var b = new net.neoforged.neoforge.registries.RegistryBuilder<T>(key);
         if (defaultKey != null) b.defaultKey(defaultKey);
         if (maxId >= 0) b.maxId(maxId);

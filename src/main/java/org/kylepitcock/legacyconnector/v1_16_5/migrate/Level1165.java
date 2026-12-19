@@ -332,4 +332,13 @@ public final class Level1165 {
     public static int zChunk(Entity entity) {
         return entity.chunkPosition().z;
     }
+
+    /**
+     * 1.16's {@code new ServerPlayerGameMode(level)}, made before its player (1.17 builds a player's game mode from the player): null. 1.16 code hands it
+     * straight to {@code new ServerPlayer(server, level, profile, gameMode)}, whose row builds the player with 1.21.1's own game mode and drops this
+     * argument; the player's game mode is {@code player.gameMode}, as in 1.16 (where the constructor set the passed object's player).
+     */
+    public static net.minecraft.server.level.ServerPlayerGameMode gameModeBeforePlayer(net.minecraft.server.level.ServerLevel level) {
+        return null;
+    }
 }

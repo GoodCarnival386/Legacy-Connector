@@ -34,6 +34,42 @@ public final class ForgeApi1201 {
         legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx).registerConfig(type, spec, isolatedConfigName(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx), fileName));
     }
 
+    /**
+     * Forge 47's {@code registerDisplayTest} on a {@code ModLoadingContext} or a {@code ModContainer}: a shorthand for
+     * {@code registerExtensionPoint(DisplayTest.class, ...)} on the mod's container, which is what it becomes.
+     */
+    public static void registerDisplayTest(net.neoforged.fml.ModContainer container, java.util.function.Supplier<legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest> displayTest) {
+        container.registerExtensionPoint(legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest.class, displayTest);
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.ModContainer container, legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest displayTest) {
+        registerDisplayTest(container, () -> displayTest);
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.ModContainer container, String version, java.util.function.BiPredicate<String, Boolean> remoteVersionTest) {
+        registerDisplayTest(container, new legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest(version, remoteVersionTest));
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.ModContainer container, java.util.function.Supplier<String> suppliedVersion, java.util.function.BiPredicate<String, Boolean> remoteVersionTest) {
+        registerDisplayTest(container, new legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest(suppliedVersion, remoteVersionTest));
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.ModLoadingContext ctx, java.util.function.Supplier<legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest> displayTest) {
+        registerDisplayTest(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx), displayTest);
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.ModLoadingContext ctx, legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest displayTest) {
+        registerDisplayTest(ctx, () -> displayTest);
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.ModLoadingContext ctx, String version, java.util.function.BiPredicate<String, Boolean> remoteVersionTest) {
+        registerDisplayTest(ctx, new legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest(version, remoteVersionTest));
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.ModLoadingContext ctx, java.util.function.Supplier<String> suppliedVersion, java.util.function.BiPredicate<String, Boolean> remoteVersionTest) {
+        registerDisplayTest(ctx, new legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest(suppliedVersion, remoteVersionTest));
+    }
+
     /** The suffix of the FML mod id of a 1.20.1 library that runs side by side with its native build ({@code SideBySide}: {@code citadel_l1201}). */
     static final String ISOLATED_SUFFIX = "_l1201";
 

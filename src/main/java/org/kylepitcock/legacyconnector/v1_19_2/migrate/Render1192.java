@@ -106,18 +106,6 @@ public final class Render1192 {
         return Minecraft.getInstance().getModelManager();
     }
 
-    /** {@code =args} token of {@code TextureAtlasHolder(TextureManager, ResourceLocation, String)} (1.19.2): 1.19.3 replaced the String prefix with atlasInfoLocation. */
-    public static ResourceLocation atlasInfoLocation(ResourceLocation textureLocation, String prefix) {
-        if (prefix != null && prefix.indexOf(':') >= 0) {
-            ResourceLocation parsed = ResourceLocation.tryParse(prefix);
-            if (parsed != null) return parsed;
-        }
-        String ns = textureLocation != null ? textureLocation.getNamespace() : ResourceLocation.DEFAULT_NAMESPACE;
-        String path = (prefix == null || prefix.isEmpty()) ? "blocks" : prefix;
-        ResourceLocation built = ResourceLocation.tryBuild(ns, path);
-        return built != null ? built : ResourceLocation.withDefaultNamespace("blocks");
-    }
-
     /**
      * {@code new BoatModel(root, hasChest)}: 1.19.3 made the chest boat its own model class. A root without the boat's parts (a mod looping over every
      * {@code Boat.Type} bakes the raft layer of the bamboo type 1.20 added) gets a boat built from vanilla's boat layer, so it still renders, with that
