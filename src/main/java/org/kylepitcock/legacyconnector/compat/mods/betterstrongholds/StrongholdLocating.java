@@ -22,13 +22,16 @@ public final class StrongholdLocating {
     public static void install() {
         // asked when the data pack is built (hosted mods are listed by then); late, so the emptied tag replaces what the biome bridges wrote
         // (the mod's 1.16 mixin removed the game's stronghold in every biome, a hosted mod's included)
-        GeneratedPack.addLateContributor((type, out) -> {
-            if (type != PackType.SERVER_DATA || !net.neoforged.fml.ModList.get().isLoaded(MOD)) return;
-            byte[] eye = ("{\"replace\":false,\"values\":[{\"id\":\"" + STRUCTURE + "\",\"required\":false}]}").getBytes(StandardCharsets.UTF_8);
-            out.put(EYE_TAG, () -> eye);
-            byte[] none = "{\"replace\":true,\"values\":[]}".getBytes(StandardCharsets.UTF_8);
-            out.remove(VANILLA_BIOMES); // the pack unites tag files written twice: drop what the biome bridges wrote, then write it empty
-            out.put(VANILLA_BIOMES, () -> none);
-        });
+        GeneratedPack.addLateContributor((type, out) -> contribute(type, net.neoforged.fml.ModList.get().isLoaded(MOD), out));
+    }
+
+    /** The two tag files, only for server data and only with the mod loaded: without it nothing is written and the game keeps its strongholds. */
+    static void contribute(PackType type, boolean loaded, java.util.Map<String, java.util.function.Supplier<byte[]>> out) {
+        if (type != PackType.SERVER_DATA || !loaded) return;
+        byte[] eye = ("{\"replace\":false,\"values\":[{\"id\":\"" + STRUCTURE + "\",\"required\":false}]}").getBytes(StandardCharsets.UTF_8);
+        out.put(EYE_TAG, () -> eye);
+        byte[] none = "{\"replace\":true,\"values\":[]}".getBytes(StandardCharsets.UTF_8);
+        out.remove(VANILLA_BIOMES); // the pack unites tag files written twice: drop what the biome bridges wrote, then write it empty
+        out.put(VANILLA_BIOMES, () -> none);
     }
 }
