@@ -94,7 +94,14 @@ public final class Round7Compat {
                 throw new IllegalStateException("Legacy Connector: could not set the stair base", e);
             }
         }
-        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue((Class<Object>) clazz, instance, value, name);
+        try {
+            net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue((Class<Object>) clazz, instance, value, name);
+        } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
+            // a field 1.21.1 no longer has: the setter of its access row, as a direct write gets (FieldAccessRows1201; none: nothing to change)
+            FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(clazz, name);
+            if (accessor == null) throw e;
+            accessor.set(instance, value);
+        }
     }
 
     @SuppressWarnings("unchecked")

@@ -127,6 +127,13 @@ public final class Early1201 {
     /** {@code Field.getInt} in mod code: a stand-in of an item field that became a data component ({@link ComponentFields1201}) reads the component. */
     public static int fieldGetInt(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.getInt(field, target);
+        // a stand-in of a field 1.21.1 no longer has (an access row's helper answers it, ReflectedFields1165): its value unboxed, as Field.getInt widens
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            Object value = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
+            if (value instanceof Number n) return n.intValue();
+            if (value instanceof Character c) return c;
+            throw new IllegalArgumentException("Legacy Connector: the field is not an int (" + (value == null ? "null" : value.getClass().getName()) + ")");
+        }
         return field.getInt(target);
     }
 
@@ -134,6 +141,10 @@ public final class Early1201 {
     public static void fieldSetInt(java.lang.reflect.Field field, Object target, int value) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.setInt(field, target, value);
+            return;
+        }
+        if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
         field.setInt(target, value);

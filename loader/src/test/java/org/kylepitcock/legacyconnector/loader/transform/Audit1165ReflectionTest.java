@@ -21,12 +21,13 @@ class Audit1165ReflectionTest implements Opcodes {
     private final Mcp1165Names names = new Mcp1165Names(Map.of("net/minecraft/world/gen/FlatGenerationSettings", "net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings"), Map.of(
             "field_202247_j", "STRUCTURE_FEATURES",       // gone in 1.21.1, answered by a reflected stand-in
             "field_70170_p", "level",                     // still a 1.21.1 field
+            "field_195988_c", "color1",                   // gone, answered by the helper of its access row ($get$color1)
             "field_99999_x", "legacyOnlyFieldName",       // gone, nothing answers it
             "func_99999_y_", "legacyOnlyMethodName"));
 
     @Test
     void reflectedNamesWithoutA121MemberAreReported(@TempDir Path dir) throws IOException {
-        byte[] c = constants("field_202247_j", "field_70170_p", "field_99999_x", "func_99999_y_", "field_11111_q", "not an id");
+        byte[] c = constants("field_202247_j", "field_70170_p", "field_195988_c", "field_99999_x", "func_99999_y_", "field_11111_q", "not an id");
         Path jar = dir.resolve("o.jar");
         try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
             z.putNextEntry(new ZipEntry("mod/Refl.class"));
@@ -39,6 +40,7 @@ class Audit1165ReflectionTest implements Opcodes {
         assertTrue(has(r, "field_11111_q  [no 1.16.5 mapping"), r.findings.toString());
         assertFalse(has(r, "STRUCTURE_FEATURES"), r.findings.toString());
         assertFalse(has(r, "level  ["), r.findings.toString());
+        assertFalse(has(r, "color1  ["), r.findings.toString());
     }
 
     private static byte[] constants(String... values) {

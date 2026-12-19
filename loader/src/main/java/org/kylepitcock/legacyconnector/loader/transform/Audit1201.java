@@ -173,6 +173,9 @@ public final class Audit1201 {
     private static boolean exists(String name, boolean method, Mc1201Tables t) {
         Set<String> names = McMembers1201.allNames()[method ? 0 : 1];
         if (names.contains(name)) return true;
+        // a member the layer answers by its access rows: a reflected field by the helper of its $get$/$set$ or mc-fields row (runtime
+        // FieldAccessRows1201), a reflected method by a stand-in of its call row (ReflectiveAdapters1201; any other missing method is a soft link)
+        if (accessRowNames()[method ? 0 : 1].contains(name)) return true;
         for (var e : t.members.entrySet()) {   // renamed by 1.21.1: the new name exists
             String key = e.getKey();
             int dot = key.lastIndexOf('.', key.indexOf('(') < 0 ? key.length() : key.indexOf('('));
@@ -180,6 +183,42 @@ public final class Audit1201 {
             if (from.equals(name) && names.contains(e.getValue())) return true;
         }
         return false;
+    }
+
+    private static volatile Set<String>[] accessRowNames;
+
+    /** Names the forward stages' rows answer when 1.21.1 lacks the member: [0] methods of mc-calls rows, [1] fields of access and mc-fields rows. */
+    @SuppressWarnings("unchecked")
+    static Set<String>[] accessRowNames() {
+        Set<String>[] r = accessRowNames;
+        if (r != null) return r;
+        Set<String> methods = new HashSet<>(), fields = new HashSet<>();
+        for (ForwardStage stage : ForwardStage.ALL) {
+            for (String l : lines(stage, "mc-calls.tsv")) {
+                String[] p = l.split("\t");
+                if (p.length < 4) continue;
+                if (p[1].startsWith("$get$") || p[1].startsWith("$set$")) fields.add(p[1].substring(5));
+                else if (!p[1].startsWith("<")) methods.add(p[1]);
+            }
+            for (String l : lines(stage, "mc-fields.tsv")) {
+                String[] p = l.split("\t");
+                if (p.length >= 6 && p[4].equals("none") && p[5].indexOf('.') > 0) fields.add(p[1]);
+            }
+        }
+        r = new Set[] {methods, fields};
+        accessRowNames = r;
+        return r;
+    }
+
+    private static List<String> lines(ForwardStage stage, String file) {
+        List<String> out = new ArrayList<>();
+        try (InputStream in = stage.open(file)) {
+            if (in == null) return out;
+            for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) if (!l.isBlank() && !l.startsWith("#")) out.add(l);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return out;
     }
 
     /** Minecraft ancestors of a class (original names), nearest first, and whether the chain leaves Minecraft and the jar (another mod's class). */
