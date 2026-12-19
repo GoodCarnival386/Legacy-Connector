@@ -145,3 +145,16 @@ net/minecraftforge/server/permission/context/WorldContext	org/kylepitcock/legacy
 net/minecraftforge/server/permission/context/ContextKey	org/kylepitcock/legacyconnector/v1_16_5/permission/context/ContextKey	hand
 net/minecraftforge/server/permission/context/ContextKeys	org/kylepitcock/legacyconnector/v1_16_5/permission/context/ContextKeys	hand
 net/minecraftforge/fml/loading/LogMarkers	org/kylepitcock/legacyconnector/v1_16_5/migrate/LogMarkers1165	hand
+# Forge 37 classes that Forge 38 moved out of fmllegacy/fmlclient or replaced (checked against NeoForge 21.1's classes of the same members)
+net/minecraftforge/fmllegacy/BrandingControl	net/minecraftforge/internal/BrandingControl	hand
+net/minecraftforge/fmllegacy/MavenVersionStringHelper	net/minecraftforge/common/util/MavenVersionStringHelper	hand
+net/minecraftforge/fmlclient/gui/screen/ModListScreen	net/minecraftforge/client/gui/ModListScreen	hand
+# FMLModIdMappingEvent became RegistryEvent.IdMappingEvent (same members) in Forge 38
+net/minecraftforge/fmllegacy/event/lifecycle/FMLModIdMappingEvent	net/minecraftforge/event/RegistryEvent$IdMappingEvent	hand
+net/minecraftforge/fmllegacy/event/lifecycle/FMLModIdMappingEvent$ModRemapping	net/minecraftforge/event/RegistryEvent$IdMappingEvent$ModRemapping	hand
+# GameRegistry.findRegistry(Class), removed in Forge 38: the registry of that entry class (GameRegistry1171)
+net/minecraftforge/fmllegacy/common/registry/GameRegistry	org/kylepitcock/legacyconnector/v1_17_1/migrate/GameRegistry1171	hand
+# Forge 37 renamed these extension interfaces with the classes they extend (checked against Forge 36.2.42 and 40.3.12; the vanilla classes implement the
+# NeoForge counterparts). The 1.16 effect interface's GUI render hooks moved to the client extensions; its renamed form keeps getCurativeItems.
+net/minecraftforge/common/extensions/IForgeEffect	net/minecraftforge/common/extensions/IForgeMobEffect	hand
+net/minecraftforge/common/extensions/IAbstractRailBlock	net/minecraftforge/common/extensions/IForgeBaseRailBlock	hand

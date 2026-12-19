@@ -124,6 +124,25 @@ class ChunkStatuses1165Test {
                 .get().orElse(null));
     }
 
+    /** A vetoed status fails the holder's pending futures from that status up (getChunk would wait on them forever), and clears them. */
+    @Test
+    void aVetoFailsAndClearsThePendingFutures() {
+        var futures = new java.util.concurrent.atomic.AtomicReferenceArray<CompletableFuture<ChunkResult<String>>>(4);
+        CompletableFuture<ChunkResult<String>> below = new CompletableFuture<>();
+        CompletableFuture<ChunkResult<String>> vetoed = new CompletableFuture<>();
+        CompletableFuture<ChunkResult<String>> done = CompletableFuture.completedFuture(ChunkResult.of("chunk"));
+        futures.set(1, below);
+        futures.set(2, vetoed);
+        futures.set(3, done);
+        ChunkStatuses1165.failPending(futures, 2, UNLOADED);
+        assertTrue(vetoed.isDone());
+        assertFalse(vetoed.join().isSuccess(), "the waiter sees the chunk unloaded");
+        assertNull(futures.get(2), "cleared: a later request schedules the status again");
+        assertSame(done, futures.get(3), "a future completed with a chunk is left alone");
+        assertFalse(below.isDone(), "statuses below the vetoed one keep waiting");
+        assertSame(below, futures.get(1));
+    }
+
     @Test
     void manyThreadsRunTasksAtOnce() throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(8);

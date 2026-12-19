@@ -70,7 +70,10 @@ public final class MixinTargetCompat {
         return 0;
     }
 
-    /** The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data): none. */
+    /**
+     * The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data), and Forge 1.20.1's capability data of
+     * {@code new ItemStack(item, count, capNbt)}: none.
+     */
     public static net.minecraft.nbt.CompoundTag nullTag() {
         return null;
     }
@@ -387,6 +390,16 @@ public final class MixinTargetCompat {
         return lists;
     }
 
+    /** 1.19.2/1.20.1 {@code WorldStem.registryAccess()} (the frozen composite access) from 1.21.1's {@code registries()} (its layers). */
+    public static Object frozenOfLayered(Object layered) {
+        return layered instanceof net.minecraft.core.LayeredRegistryAccess<?> l ? l.compositeAccess() : null;
+    }
+
+    /** A frozen access a handler answered cannot become the layers 1.21.1 answers: the method's own value stays (null keeps it). */
+    public static Object layeredOfFrozen(Object frozen, Object original) {
+        return null;
+    }
+
     public static void propagateValue(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> old,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> current, Object converted) {
         if (old.isCancelled() && current.isCancellable() && converted != null) current.setReturnValue(converted);
@@ -522,6 +535,35 @@ public final class MixinTargetCompat {
     public static net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animationOf(net.minecraft.server.packs.resources.ResourceMetadata metadata) {
         return metadata.getSection(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.SERIALIZER)
                 .orElse(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.EMPTY);
+    }
+
+    /**
+     * 1.20.1 {@code Mob.canBeLeashed(Player)} was asked with the player using a lead; 1.21.1 {@code canBeLeashed()} takes none. Its one 1.21.1 caller is
+     * {@code Entity.interact} (through {@code canHaveALeashAttachedToIt}), where {@code EntityLeashingPlayer1201Mixin} holds the player while it asks;
+     * elsewhere there is none, and handlers that need it do not run ({@link #hasLeashingPlayer}, the row's onlyIf= test).
+     */
+    public static net.minecraft.world.entity.player.Player leashingPlayer() {
+        return LEASHING.get();
+    }
+
+    public static boolean hasLeashingPlayer() {
+        return LEASHING.get() != null;
+    }
+
+    /** The player using a lead, while {@code Entity.interact} asks whether the entity can be leashed (set by {@code EntityLeashingPlayer1201Mixin}). */
+    public static final ThreadLocal<net.minecraft.world.entity.player.Player> LEASHING = new ThreadLocal<>();
+
+    /** 1.20.1 {@code setLootTable(ResourceLocation, long)} took the table's location; 1.21.1 {@code setLootTable(ResourceKey)} its key (null kept). */
+    public static net.minecraft.resources.ResourceLocation lootTableLocation(net.minecraft.resources.ResourceKey<?> key) {
+        return key == null ? null : key.location();
+    }
+
+    /**
+     * The seed of 1.20.1's {@code setLootTable(ResourceLocation, long)}: 1.21.1 sets it after {@code setLootTable(ResourceKey)}
+     * ({@code RandomizableContainer.setLootTable(key, seed)}), so this is the block entity's seed as it stands at that point.
+     */
+    public static long lootTableSeedOf(Object blockEntity) {
+        return ((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) blockEntity).getLootTableSeed();
     }
 
     /** 1.21.1 {@code ArrowItem.isInfinite} takes any shooter; 1.20.1 took a player (onlyIf= test, then the cast). */

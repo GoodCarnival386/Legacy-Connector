@@ -293,7 +293,7 @@ final class Mixin1201 {
         if (targets.size() == 1) {
             // static invokers of the old target's members stand in before the class moves (their rows are keyed by the old target)
             if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0)) != null) standInBeforeMove(node, targets.get(0), st, t);
-            String moved = retargetMovedMethod(node, mixin, targets.get(0), st);
+            String moved = retargetMovedMethod(node, mixin, targets.get(0), st, h);
             if (moved == RETARGETED) {
                 st.shadowsRetargeted++;
                 targets = targets(mixin);
@@ -1382,6 +1382,12 @@ final class Mixin1201 {
                     }
                 }
             }
+            // a method or field typed with an interface that left its config (a helper whose parameter is "(Accessor) manager"): the verifier loads the
+            // interface to check that what is passed fits, and Mixin refuses every class of a config's package, so those descriptors take Object; every use
+            // of the object goes to a helper that takes Object already
+            java.util.Set<String> outOfConfig = new HashSet<>();
+            for (String o : standInOwners) if (st.droppedClasses.contains(o)) outOfConfig.add(o);
+            if (!outOfConfig.isEmpty()) n += retypeToObject(nodes, outOfConfig);
         }
         for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
             if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKESTATIC) continue;
@@ -1394,6 +1400,62 @@ final class Mixin1201 {
             n++;
         }
         return n;
+    }
+
+    /**
+     * Descriptors, signatures and array types of the given classes' code that name one of {@code types} take {@code java/lang/Object} in their place
+     * (the types are mixin interfaces out of their config, which cannot be loaded). Returns the members and instructions changed.
+     */
+    static int retypeToObject(Iterable<ClassNode> nodes, java.util.Set<String> types) {
+        int n = 0;
+        for (ClassNode c : nodes) {
+            if (types.contains(c.name)) continue;
+            for (org.objectweb.asm.tree.FieldNode f : c.fields) {
+                String d = retype(f.desc, types);
+                if (!d.equals(f.desc)) { f.desc = d; n++; }
+                f.signature = retype(f.signature, types);
+            }
+            java.util.Set<String> declared = new HashSet<>();
+            for (MethodNode m : c.methods) declared.add(m.name + m.desc);
+            for (MethodNode m : c.methods) {
+                String d = retype(m.desc, types);
+                // two overloads that differ only in the interface would collide: leave such a method as it is
+                if (!d.equals(m.desc) && declared.add(m.name + d)) { m.desc = d; n++; }
+                m.signature = retype(m.signature, types);
+                if (m.localVariables != null) for (org.objectweb.asm.tree.LocalVariableNode lv : m.localVariables) {
+                    lv.desc = retype(lv.desc, types);
+                    lv.signature = retype(lv.signature, types);
+                }
+                for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
+                        String r = retype(mi.desc, types);
+                        if (!r.equals(mi.desc)) { mi.desc = r; n++; }
+                    } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi) {
+                        String r = retype(fi.desc, types);
+                        if (!r.equals(fi.desc)) { fi.desc = r; n++; }
+                    } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                        indy.desc = retype(indy.desc, types);
+                        for (int i = 0; i < indy.bsmArgs.length; i++) {
+                            if (indy.bsmArgs[i] instanceof Type t && t.getSort() == Type.METHOD) indy.bsmArgs[i] = Type.getMethodType(retype(t.getDescriptor(), types));
+                            else if (indy.bsmArgs[i] instanceof org.objectweb.asm.Handle h) indy.bsmArgs[i] = new org.objectweb.asm.Handle(h.getTag(), h.getOwner(),
+                                    h.getName(), retype(h.getDesc(), types), h.isInterface());
+                        }
+                    } else if (in instanceof org.objectweb.asm.tree.TypeInsnNode ti && ti.getOpcode() == org.objectweb.asm.Opcodes.ANEWARRAY && types.contains(ti.desc)) {
+                        ti.desc = "java/lang/Object";
+                        n++;
+                    } else if (in instanceof org.objectweb.asm.tree.MultiANewArrayInsnNode ma) {
+                        ma.desc = retype(ma.desc, types);
+                    }
+                }
+            }
+        }
+        return n;
+    }
+
+    private static String retype(String desc, java.util.Set<String> types) {
+        if (desc == null) return null;
+        for (String t : types) if (desc.contains(t)) desc = desc.replace("L" + t + ";", "Ljava/lang/Object;");
+        return desc;
     }
 
     /** {@code (Object receiver, args...)}: casts the receiver to the helper's first parameter type and calls the helper (owner, name, descriptor). */
@@ -2643,12 +2705,6 @@ final class Mixin1201 {
     }
 
     /**
-     * A mixin of a method that moved to another class (C rows of mixin-targets.tsv: 1.19 moved the server's resource loading from WorldStem.load to
-     * WorldLoader.load; KubeJS 1.18.2 creates its server script manager from the resource manager stored there): when every injector of the class selects
-     * that method and the class has no shadow, accessor, invoker or overwrite, the class targets the new owner; descriptors of the selectors are dropped
-     * (the method's parameters changed with the move).
-     */
-    /**
      * Before a class with C rows moves ({@link #retargetMovedMethod}): its static {@code @Invoker}s and {@code @Accessor}s of the old target's removed members
      * call the call table's helpers ({@link #standInRemovedStaticMember}: the rows are keyed by the old target, which the class no longer names afterwards)
      * and become private, plain methods its handlers call (1.16 AE2's {@code DimensionTypeMixin} builds its dimension type through a constructor invoker).
@@ -2680,12 +2736,22 @@ final class Mixin1201 {
     static final String RETARGETED = "retargeted";
 
     static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target) {
-        return retargetMovedMethod(node, mixin, target, null);
+        return retargetMovedMethod(node, mixin, target, null, null);
     }
 
-    static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target, Stats st) {
+    /**
+     * A mixin of a method that moved to another class (C rows of mixin-targets.tsv: 1.19 moved the server's resource loading from WorldStem.load to
+     * WorldLoader.load; KubeJS 1.18.2 creates its server script manager from the resource manager stored there): when every injector of the class selects
+     * a moved method and the class has no shadow, accessor, invoker or overwrite (a split-off copy, {@link #splitMoved}, may keep shadows), the class
+     * targets the new owner; descriptors of the selectors are dropped unless the row names one overload (the method's parameters changed with the move).
+     * A handler that takes the mixin for the old class ({@code (OldOwner) this}) gets the row's {@code this=} helper applied to the new instance
+     * instead; without one the class moves only when the new owner extends the old one ({@code h} null: not checked). Answers {@link #RETARGETED},
+     * null (not a moved method) or why the class is left out.
+     */
+    static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target, Stats st, Mc1201Hierarchy h) {
         List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(target);
         if (rows == null || rows.isEmpty()) return null;
+        String[] receiver = null;
         // a split-off copy keeps the shadows its handlers use until it has moved (ShadowsToSuper rewrites them then)
         boolean copy = st != null && st.splitCopies.contains(node.name);
         boolean sameBody = false;
@@ -2711,6 +2777,11 @@ final class Mixin1201 {
                         String[] row = movedRow(rows, selected, paren < 0 ? null : n.substring(paren), m.desc);
                         if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
                         newOwner = row[1];
+                        String[] helper = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.receiverHelper(row);
+                        if (helper != null) {
+                            if (receiver != null && !java.util.Arrays.equals(receiver, helper)) return null;
+                            receiver = helper;
+                        }
                         // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
                         // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
                         // "=": the method's body moved unchanged, so its locals and points are the old ones
@@ -2728,6 +2799,25 @@ final class Mixin1201 {
             }
         }
         if (injectors.isEmpty()) return null;
+        List<org.objectweb.asm.tree.TypeInsnNode> selfCasts = selfCasts(node, target);
+        if (!selfCasts.isEmpty() && receiver == null && h != null && !h.isSubclassOf(newOwner, target)) {
+            return target + " moved to " + newOwner + "; a handler takes the mixin for a " + target.substring(target.lastIndexOf('/') + 1)
+                    + ", which the new target is not, so the mixin is left out";
+        }
+        if (receiver != null) {
+            for (org.objectweb.asm.tree.TypeInsnNode cast : selfCasts) {
+                for (MethodNode m : node.methods) {
+                    if (!m.instructions.contains(cast)) continue;
+                    m.instructions.set(cast, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, receiver[0], receiver[1],
+                            "(Ljava/lang/Object;)L" + target + ";", false));
+                    break;
+                }
+            }
+            if (st != null && !selfCasts.isEmpty()) {
+                st.repair.notes.add("Mixin " + node.name + ": " + selfCasts.size() + " use(s) of the mixin as " + target + " now take "
+                        + receiver[0].substring(receiver[0].lastIndexOf('/') + 1) + "." + receiver[1] + " of the " + newOwner + " instance");
+            }
+        }
         for (AnnotationNode a : injectors) {
             for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(newNames.get(a)));
         }
@@ -2743,6 +2833,21 @@ final class Mixin1201 {
         }
         if (sameBody && st != null) st.sameBodyMoves.put(node.name, new String[] {target, newOwner});
         return RETARGETED;
+    }
+
+    /** The casts of the mixin instance to {@code type} in its instance methods ({@code (Type) (Object) this}: ALOAD 0 then CHECKCAST). */
+    static List<org.objectweb.asm.tree.TypeInsnNode> selfCasts(ClassNode node, String type) {
+        List<org.objectweb.asm.tree.TypeInsnNode> out = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.VarInsnNode v) || v.getOpcode() != org.objectweb.asm.Opcodes.ALOAD || v.var != 0) continue;
+                org.objectweb.asm.tree.AbstractInsnNode next = in.getNext();
+                while (next != null && next.getOpcode() < 0) next = next.getNext();
+                if (next instanceof org.objectweb.asm.tree.TypeInsnNode c && c.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && c.desc.equals(type)) out.add(c);
+            }
+        }
+        return out;
     }
 
     /** The @At targets of the mixin's injectors that name {@code from} as their owner name {@code to} (a body that moved from one class to the other). */
@@ -3020,7 +3125,9 @@ final class Mixin1201 {
         String newOwner = owner;
         if (owner != null) {
             String c = ctx.t.classes.get(owner);
-            if (c != null && !c.startsWith("org/kylepitcock/")) newOwner = c;
+            // a class the layer stands in for keeps its name in strings, unless the stand-in is this mixin's target (1.19.2 LootTables is LegacyLootData):
+            // Mixin rejects a selector naming another class than the target, which fails the whole mixin
+            if (c != null && (!c.startsWith("org/kylepitcock/") || ctx.targets.contains(c))) newOwner = c;
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
         String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);

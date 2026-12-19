@@ -22,6 +22,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every C row of mixin-targets.tsv (a mixin method moved to another class) against the 1.21.1 bytecode: the new method exists once and stores the row's
@@ -48,6 +49,19 @@ class MovedMixinTargets1201Test {
             try (InputStream in = MovedMixinTargets1201Test.class.getClassLoader().getResourceAsStream(owner + ".class")) {
                 assertNotNull(in, owner);
                 new ClassReader(in).accept(node, 0);
+            }
+            // this=Class.method: a static (Object) -> old owner helper of the migrate package
+            String receiver = row.length > 6 ? java.util.Arrays.stream(row[6].split(",")).filter(f -> f.startsWith("this=")).map(f -> f.substring(5)).findFirst().orElse(null) : null;
+            if (receiver != null) {
+                String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + receiver.substring(0, receiver.lastIndexOf('.'));
+                String helperName = receiver.substring(receiver.lastIndexOf('.') + 1);
+                ClassNode helper = new ClassNode();
+                try (InputStream in = MovedMixinTargets1201Test.class.getClassLoader().getResourceAsStream(helperOwner + ".class")) {
+                    assertNotNull(in, helperOwner);
+                    new ClassReader(in).accept(helper, ClassReader.SKIP_CODE);
+                }
+                assertTrue(helper.methods.stream().anyMatch(m -> m.name.equals(helperName) && (m.access & Opcodes.ACC_STATIC) != 0
+                        && m.desc.equals("(Ljava/lang/Object;)L" + row[1] + ";")), receiver + " is a static (Object) -> " + row[1] + " helper");
             }
             List<MethodNode> methods = node.methods.stream().filter(m -> m.name.equals(name) && (desc == null || m.desc.equals(desc))).toList();
             // a constructor row: the injector keeps the old descriptor, and the class's M row picks the one constructor (no local to reach: "-")

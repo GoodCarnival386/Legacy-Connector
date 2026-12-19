@@ -317,7 +317,7 @@ net/minecraft/world/level/block/Block	getLightValue	(Lnet/minecraft/world/level/
 net/minecraft/world/level/block/Block	getLightValue	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I@special	=	getLightEmission
 net/minecraft/world/item/Item	getItemStackLimit	(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	stackLimit	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)I
 net/minecraft/world/item/Item	getItemStackLimit	(Lnet/minecraft/world/item/ItemStack;)I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	defaultStackLimit	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)I
-net/minecraft/world/inventory/AbstractContainerMenu	consideredTheSameItem	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	sameItem	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+net/minecraft/world/inventory/AbstractContainerMenu	consideredTheSameItem	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/ItemStackNbt	isSameItemSameTags	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
 net/minecraft/world/level/block/entity/BlockEntity	clearCache	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	clearCache	(Ljava/lang/Object;)V
 net/minecraft/world/level/block/entity/BlockEntity	clearCache	()V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	clearCache	(Ljava/lang/Object;)V
 net/minecraft/world/level/block/entity/BlockEntityType	isValid	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isValid	(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/world/level/block/Block;)Z
@@ -847,7 +847,7 @@ net/minecraft/world/level/biome/BiomeSource	possibleBiomes	()Ljava/util/List;	or
 net/minecraft/world/level/biome/BiomeSource	getBiomesWithin	(IIII)Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	getBiomesWithin
 net/minecraft/world/level/biome/Biome	getDepth	()F	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	getDepth
 net/minecraft/world/level/biome/Biome	getScale	()F	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	getScale
-net/minecraft/world/level/biome/Biome	isHumid	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	isHumid
+net/minecraft/world/level/biome/Biome	isHumid	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	isHumid
 net/minecraft/world/level/biome/MobSpawnSettings	getMobs	(Lnet/minecraft/world/entity/MobCategory;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	getMobs
 net/minecraft/world/level/biome/MobSpawnSettings$SpawnerData	$get$weight	()I	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	weight	(Lnet/minecraft/world/level/biome/MobSpawnSettings$SpawnerData;)I
 net/minecraft/world/level/biome/MobSpawnSettings$Builder	setPlayerCanSpawn	()Lnet/minecraft/world/level/biome/MobSpawnSettings$Builder;	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165	setPlayerCanSpawn
@@ -998,11 +998,11 @@ net/minecraft/data/recipes/ShapedRecipeBuilder	<init>	(Lnet/minecraft/world/leve
 net/minecraft/data/tags/TagsProvider$TagAppender	add	([Ljava/lang/Object;)Lnet/minecraft/data/tags/TagsProvider$TagAppender;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	add
 net/minecraft/util/Mth	rotlerp	(FFF)F	=	rotLerp	(FFF)F
 net/minecraft/util/Mth	rotWrap	(D)F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	rotWrap
-net/minecraft/util/Mth	average	([J)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	average
+net/minecraft/util/Mth	average	([J)D	org/kylepitcock/legacyconnector/v1_20_1/migrate/Round7Compat	average
 net/minecraft/world/entity/Entity	isGlowing	()Z	=	isCurrentlyGlowing	()Z
 net/minecraft/world/entity/Entity	outOfWorld	()V	=	onBelowWorld	()V
 net/minecraft/world/entity/Entity	setPosAndOldPos	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setPosAndOldPos
-net/minecraft/world/entity/Entity	getAllSlots	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	getAllSlots
+net/minecraft/world/entity/Entity	getAllSlots	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	getAllSlots
 net/minecraft/world/entity/Entity	getEntity	()Lnet/minecraft/world/entity/Entity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	self
 net/minecraft/world/entity/Entity	canBeRiddenInWater	(Lnet/minecraft/world/entity/Entity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	canBeRiddenInWater
 net/minecraft/world/entity/LivingEntity	onEffectAdded	(Lnet/minecraft/world/effect/MobEffectInstance;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.noEntity@	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)V
@@ -1115,7 +1115,7 @@ net/minecraft/server/MinecraftServer	getSingleplayerName	()Ljava/lang/String;	or
 net/minecraft/world/level/block/CampfireBlock	dowse	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	dowse	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V
 net/minecraft/world/level/block/entity/BlockEntity	getTileData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	tileData	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/nbt/CompoundTag;
 net/minecraft/world/level/block/LecternBlock	tryPlaceBook	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	tryPlaceBook	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/ItemStack;)Z
-net/minecraft/world/level/block/LecternBlock	resetBookState	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	resetBookState	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V
+net/minecraft/world/level/block/LecternBlock	resetBookState	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	resetBookState	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V
 net/minecraft/world/level/chunk/EmptyLevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.emptyChunkBiome@0	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/core/Holder;)V
 net/minecraft/world/level/chunk/ChunkSource	isTickingChunk	(Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	isTickingChunk	(Lnet/minecraft/world/level/chunk/ChunkSource;Lnet/minecraft/core/BlockPos;)Z
 net/minecraft/server/level/ColumnPos	<init>	(Lnet/minecraft/core/BlockPos;)V	=args	0>getX,0>getZ	(II)V
@@ -1874,8 +1874,8 @@ org/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171	range	(I)L
 org/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171	countRandom	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	countRandom	(Ljava/lang/Object;I)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171	count	(Lnet/minecraft/util/valueproviders/UniformInt;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	count	(Ljava/lang/Object;Lnet/minecraft/util/valueproviders/UniformInt;)Ljava/lang/Object;
 # 1.16 static feature helpers and the 1.16 place(level, generator, random, pos, config) of the game's features (Features1165); configuredCodec/TreeDecoratorType.codec as codecs (1.20.5: map codecs)
-net/minecraft/world/level/levelgen/feature/Feature	isAir	(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isAir
-net/minecraft/world/level/levelgen/feature/TreeFeature	isAir	(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isAir
+net/minecraft/world/level/levelgen/feature/Feature	isAir	(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	featureIsAir
+net/minecraft/world/level/levelgen/feature/TreeFeature	isAir	(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	featureIsAir
 net/minecraft/world/level/levelgen/feature/Feature	isDirt	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isDirt
 net/minecraft/world/level/levelgen/feature/TreeFeature	isDirt	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isDirt
 net/minecraft/world/level/levelgen/feature/TreeFeature	isGrassOrDirtOrFarmland	(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isGrassOrDirtOrFarmland
@@ -1907,6 +1907,8 @@ net/minecraft/CrashReport	saveToFile	(Ljava/io/File;)Z	org/kylepitcock/legacycon
 net/minecraft/CrashReport	getSaveFile	()Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	getSaveFile	-
 net/minecraft/CrashReport	getSystemDetails	()Lnet/minecraft/CrashReportCategory;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	getSystemDetails	-
 net/minecraft/CrashReportCategory	formatLocation	(DDD)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	formatLocation	-
+net/minecraft/CrashReportCategory	formatLocation	(Lnet/minecraft/core/BlockPos;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	formatLocation	-
+net/minecraft/CrashReportCategory	formatLocation	(III)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	formatLocation	-
 # r10-other-mc: resource and data packs (1.18 asked the pack version per type, 1.19.3 built the vanilla pack with a builder, took root files as path
 # elements and dropped the pack constructor, PackSource.decorating and PackRepository.close; FolderRepositorySource1165 in mc-classes.tsv)
 net/minecraft/WorldVersion	getPackVersion	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackRepositories1165	getPackVersion	-
@@ -1980,7 +1982,7 @@ net/minecraft/world/level/block/entity/BannerBlockEntity	getItem	(Lnet/minecraft
 net/minecraft/world/level/block/entity/BannerPattern	name	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	name
 net/minecraft/world/level/block/entity/JigsawBlockEntity	getPool	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	jigsawPool
 net/minecraft/world/level/block/entity/SignBlockEntity	$get$isEditable	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	signEditable
-net/minecraft/world/level/block/entity/SignBlockEntity	$set$isEditable	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setSignEditable
+net/minecraft/world/level/block/entity/SignBlockEntity	$set$isEditable	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setEditable
 net/minecraft/world/level/block/entity/SignBlockEntity	getRenderMessage	(ILjava/util/function/Function;)Lnet/minecraft/util/FormattedCharSequence;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	signRenderMessage
 net/minecraft/world/level/block/entity/BarrelBlockEntity	<init>	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165.pos@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.barrelState@0;org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.retypeBarrel@0	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V
 net/minecraft/world/level/block/entity/BlockEntity	getTileEntity	()Lnet/minecraft/world/level/block/entity/BlockEntity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	self
@@ -2012,7 +2014,7 @@ net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$drops	(Lnet
 # stems built from their fruit block (1.20.2: fruit, attached stem and seed by key): as the 1.20.1 rows, with 1.16's seed choice; the fruit read back as a block
 net/minecraft/world/level/block/StemBlock	<init>	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat.stemFruitKey@0,org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat.stemAttachedKey@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.stemSeedOf@0,1;org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.stemSeedLater@0	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/AttachedStemBlock	<init>	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat.stemOfFruitKey@0,org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat.stemFruitKey@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.stemSeedOf@0,1;org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.stemSeedLater@0	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
-net/minecraft/world/level/block/StemBlock	getFruit	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	stemFruit	(Lnet/minecraft/world/level/block/StemBlock;)Lnet/minecraft/world/level/block/Block;
+net/minecraft/world/level/block/StemBlock	getFruit	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock;	org/kylepitcock/legacyconnector/v1_20_1/migrate/MissingMembers1201	stemFruit	(Lnet/minecraft/world/level/block/StemBlock;)Lnet/minecraft/world/level/block/Block;
 # saplings: the grower field (a legacy grower, or a view of the game's)
 net/minecraft/world/level/block/SaplingBlock	$get$treeGrower	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	saplingGrower
 # items: book generation, charged crossbow projectiles, spawn egg colours, a tool's base attack damage, an item's durability field, item frames of 1.16
@@ -2029,7 +2031,7 @@ net/minecraft/world/item/Item	$get$rarity	()Lnet/minecraft/world/item/Rarity;	or
 net/minecraft/world/item/Item	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setItemRarity
 net/minecraft/world/item/Item	$get$foodProperties	()Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemFood
 net/minecraft/world/item/Item	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setItemFood
-net/minecraft/world/item/Item	$get$isFireResistant	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemFireResistant
+net/minecraft/world/item/Item	$get$isFireResistant	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/MiddleCompat	isFireResistant
 net/minecraft/world/item/Item	$set$isFireResistant	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setItemFireResistant
 net/minecraft/world/item/ItemFrameItem	<init>	(Lnet/minecraft/world/item/Item$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.itemFrameType@0,0	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/item/Item$Properties;)V
 # Item.Properties fields of 1.16 (1.20.5: default components of the properties; a mod's properties copy reads and writes them)
@@ -2172,7 +2174,7 @@ net/minecraft/server/MinecraftServer	$set$nextTickTime	(J)V	org/kylepitcock/lega
 net/minecraft/server/level/ServerChunkCache	tick	(Ljava/util/function/BooleanSupplier;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	tickChunkCache	-
 net/minecraft/server/level/ChunkHolder	getFullChunkStatus	(I)Lnet/minecraft/server/level/FullChunkStatus;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	fullChunkStatus	-
 net/minecraft/server/level/progress/StoringChunkProgressListener	<init>	(I)V	net/minecraft/server/level/progress/StoringChunkProgressListener	create	-
-net/minecraft/server/level/ServerPlayerGameMode	handleBlockBreakAction	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;Lnet/minecraft/core/Direction;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	handleBlockBreakAction	-
+net/minecraft/server/level/ServerPlayerGameMode	handleBlockBreakAction	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;Lnet/minecraft/core/Direction;I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	handleBlockBreakAction	-
 net/minecraft/server/players/PlayerList	respawn	(Lnet/minecraft/server/level/ServerPlayer;Z)Lnet/minecraft/server/level/ServerPlayer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	respawn	-
 net/minecraft/server/PlayerAdvancements	<init>	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/server/players/PlayerList;Lnet/minecraft/server/ServerAdvancementManager;Ljava/io/File;Lnet/minecraft/server/level/ServerPlayer;)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.path@3,4	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/server/players/PlayerList;Lnet/minecraft/server/ServerAdvancementManager;Ljava/nio/file/Path;Lnet/minecraft/server/level/ServerPlayer;)V
 
