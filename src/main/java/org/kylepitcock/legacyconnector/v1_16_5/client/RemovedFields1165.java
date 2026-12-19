@@ -145,22 +145,6 @@ public final class RemovedFields1165 {
         return STATIC_DEFINITIONS;
     }
 
-    // ------------------------------------------------------------------ ModelRenderer.cubeList
-
-
-    /**
-     * {@code ModelPart.cubes}: a mutable {@code ObjectList} in 1.16 (mods emptied the parts of a model they built on, an armor model clearing the
-     * humanoid's boxes before adding its own); a {@code List}, immutable when baked from a layer definition, since 1.17. The part's list becomes a mutable
-     * fastutil list (once) and is returned live, so changes reach what the part draws.
-     */
-    public static synchronized it.unimi.dsi.fastutil.objects.ObjectList<net.minecraft.client.model.geom.ModelPart.Cube> partCubes(net.minecraft.client.model.geom.ModelPart part) {
-        if (part == null) return new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
-        if (part.cubes instanceof it.unimi.dsi.fastutil.objects.ObjectList<net.minecraft.client.model.geom.ModelPart.Cube> list) return list;
-        var cubes = new it.unimi.dsi.fastutil.objects.ObjectArrayList<net.minecraft.client.model.geom.ModelPart.Cube>(part.cubes);
-        part.cubes = cubes; // not final through the access transformer (rendering round 5)
-        return cubes;
-    }
-
     private static Object read(Field f, Object owner) {
         if (f == null || owner == null) return null;
         try {

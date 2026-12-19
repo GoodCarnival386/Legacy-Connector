@@ -1175,6 +1175,9 @@ public final class Forge1201Transformer {
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
         for (ClassNode node : nodes) nodeByName.put(node.name, node);
+        Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
+        for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
+        mixinStats.jarMixins = jarMixins;
         // super.getCapability(...) naming a class of the jar that does not declare it (nor an ancestor of the jar): Minecraft's parent has none either
         java.util.Set<String> peerNames = peers == null ? java.util.Set.of() : peers.keySet();
         java.util.function.BiPredicate<String, String> baseIsMinecraft = (owner, desc) -> {
@@ -1200,7 +1203,6 @@ public final class Forge1201Transformer {
         int palladiumSelectionListChanges = 0;
         int palladiumSuitStandChanges = 0;
         int illageAndSpillageRagnoChanges = 0;
-        int createChunkUtilChanges = 0;
         int palladiumRendererRotationChanges = 0;
         int palladiumTailoringScreenChanges = 0;
         int palladiumSheepColorChanges = 0;
@@ -1267,7 +1269,6 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = PalladiumSuitStand1201.apply(node);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += IllageAndSpillageRagno1201.apply(node);
-            createChunkUtilChanges += org.kylepitcock.legacyconnector.loader.transform.compat.CreateChunkUtil1165.apply(node);
             int palladiumRendererRotationChange = PalladiumRendererRotation1201.apply(node);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = PalladiumTailoringScreen1201.apply(node);
@@ -1290,7 +1291,7 @@ public final class Forge1201Transformer {
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
             viaCalls += ForgeApiRewrites1201.providerCasts(node);
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
-            viaCalls += PackPaths1201.apply(node);
+            viaCalls += PackPaths1201.apply(node, ownSupers);
             viaCalls += GuardedLookups1201.apply(node);
             // "forge".equals(id.getNamespace()): Forge 1.20.1's ids and registries are NeoForge's under neoforge
             viaCalls += ForgeNamespace1201.apply(node);
@@ -1309,7 +1310,7 @@ public final class Forge1201Transformer {
                 // an interface a stage erased to Object (Forge 1.18.2's IForgeRegistryEntry): a class cannot implement Object
                 if (node.interfaces.removeIf("java/lang/Object"::equals)) viaCalls++;
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet(), Mc1201Tables.forSource(source));
                 // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants
@@ -1833,6 +1834,9 @@ public final class Forge1201Transformer {
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;
         }
+        for (var standIn : mc.recordStandIns.entrySet()) {
+            if (outClasses.putIfAbsent(standIn.getKey() + ".class", RecordStandIns1165.generate(standIn.getKey(), standIn.getValue())) == null) result.classes++;
+        }
         if (alienEvoMolangCompatChanges > 0) {
             for (var helperClass : AlienEvoMolang1201.generateHelperClasses().entrySet()) {
                 outClasses.put(helperClass.getKey(), helperClass.getValue());
@@ -1922,10 +1926,6 @@ public final class Forge1201Transformer {
         if (palladiumSuitStandChanges > 0) {
             result.notes.add("Palladium SuitStand migrated to the 1.21.1 SynchedEntityData.Builder lifecycle; DATA_CLIENT_FLAGS setup deferred until after the ArmorStand constructor: "
                     + palladiumSuitStandChanges + " entity class(es)");
-        }
-        if (createChunkUtilChanges > 0) {
-            result.notes.add("Create's ChunkUtil.init (a replacement FULL chunk status built from 1.16 chunk tasks) does nothing: the /create chunk unload"
-                    + " feature is unavailable, the rest of Create's setup runs");
         }
         if (illageAndSpillageRagnoChanges > 0) {
             result.notes.add("Illage and Spillage RagnoEntity initial stun health uses the legacy CRAZY=false value during SynchedEntityData builder initialization: "
@@ -2158,6 +2158,9 @@ public final class Forge1201Transformer {
             // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
             byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
             if (registryTypes != null) outResources.put(RegistryTypes1182.RESOURCE, registryTypes);
+            // the command argument types the jar registers by constant name (registered at the registry event, bound when the mod's call comes)
+            byte[] argumentTypes = ArgumentTypes1182.scan(outClasses.values());
+            if (argumentTypes != null) outResources.put(ArgumentTypes1182.RESOURCE, argumentTypes);
         }
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());

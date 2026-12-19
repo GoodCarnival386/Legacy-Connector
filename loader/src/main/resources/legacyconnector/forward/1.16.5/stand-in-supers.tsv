@@ -100,6 +100,7 @@ org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165	java/lang/
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/BlockInfo1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165
+org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterSmoothAo1165	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165
 # world generation round 5 (2026-12-18): 1.16's biome layer API
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/area/Area	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/area/AreaFactory	java/lang/Object
@@ -163,3 +164,18 @@ org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/world/OverworldBiomeSource1165	net/minecraft/world/level/biome/MultiNoiseBiomeSource
 org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/BadlandsSurfaceBuilder1165	org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165
+org/kylepitcock/legacyconnector/v1_16_5/world/ClimateParameters1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165	java/lang/Object
+# 1.16 EdgeDecorator
+org/kylepitcock/legacyconnector/v1_16_5/world/EdgeDecorator1165	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171
+# 1.16 carvers and the empty carver configuration
+org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/WorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165
+org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	net/minecraft/world/level/levelgen/carver/CarverConfiguration
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeEdgeLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeInitLayer	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	java/lang/Enum

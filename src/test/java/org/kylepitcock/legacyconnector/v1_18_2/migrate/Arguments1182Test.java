@@ -131,4 +131,55 @@ class Arguments1182Test {
             registered.set(null, false);
         }
     }
+
+    /** An id the loader found: its entry waits, the mod's call in common setup binds its serializer to it and maps the class to it. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    @Test
+    void anExpectedIdTakesTheModsLateCall() throws Exception {
+        var registered = Arguments1182.class.getDeclaredField("registered");
+        registered.setAccessible(true);
+        var expectedField = Arguments1182.class.getDeclaredField("EXPECTED");
+        expectedField.setAccessible(true);
+        Map<ResourceLocation, Arguments1182.Info> expected = (Map<ResourceLocation, Arguments1182.Info>) expectedField.get(null);
+        final class Triple implements ArgumentType<Integer> {
+            @Override
+            public Integer parse(StringReader reader) {
+                return 3;
+            }
+        }
+        Arguments1182.Info waiting = new Arguments1182.Info(null);
+        ResourceLocation id = ResourceLocation.parse("legacytest:triple");
+        expected.put(id, waiting);
+        registered.set(null, true);
+        try {
+            ArgumentSerializer1182<Triple> serializer = new ArgumentSerializer1182<>() {
+                @Override
+                public void serializeToNetwork(Triple argument, FriendlyByteBuf buf) {
+                    buf.writeByte(7);
+                }
+
+                @Override
+                public Triple deserializeFromNetwork(FriendlyByteBuf buf) {
+                    buf.readByte();
+                    return new Triple();
+                }
+
+                @Override
+                public void serializeToJson(Triple argument, JsonObject json) {
+                }
+            };
+            Arguments1182.register("legacytest:triple", Triple.class, serializer);
+            assertTrue(Arguments1182.isTypeRegistered(new Triple()));
+            var template = net.minecraft.commands.synchronization.ArgumentTypeInfos.unpack((ArgumentType) new Triple());
+            assertTrue((Object) template.type() == waiting, "the class maps to the entry registered under its own id");
+            FriendlyByteBuf buf = buf();
+            ((net.minecraft.commands.synchronization.ArgumentTypeInfo) waiting).serializeToNetwork(template, buf);
+            assertEquals(1, buf.readableBytes(), "the mod's own data, no id prefix");
+            assertInstanceOf(Triple.class, waiting.deserializeFromNetwork(buf).instantiate(Arguments1182.buildContext()));
+            assertFalse(waiting.bind(serializer), "bound once");
+        } finally {
+            expected.remove(id);
+            registered.set(null, false);
+        }
+    }
 }

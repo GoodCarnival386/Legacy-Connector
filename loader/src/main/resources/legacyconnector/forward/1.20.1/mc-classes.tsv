@@ -118,10 +118,10 @@ net/minecraft/world/level/storage/loot/functions/CopyNbtFunction$MergeStrategy	n
 net/minecraft/world/level/storage/loot/Deserializers	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDeserializers
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Serializer	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootEntrySerializer
 net/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer$Serializer	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootPoolSingletonSerializer
-net/minecraft/world/item/enchantment/FrostWalkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalker
+net/minecraft/world/item/enchantment/FrostWalkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalkerEnchantment
 net/minecraft/world/item/ItemStack$TooltipPart	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTooltipPart
 net/minecraft/world/level/block/entity/BannerPattern$Builder	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBannerPatternBuilder
-net/minecraft/world/item/enchantment/ThornsEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyThorns
+net/minecraft/world/item/enchantment/ThornsEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyThornsEnchantment
 net/minecraft/server/commands/ResetChunksCommand	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResetChunksCommand
 net/minecraft/world/item/alchemy/PotionBrewing$Mix	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix
 net/minecraft/world/level/storage/loot/functions/SetNbtFunction	net/minecraft/world/level/storage/loot/functions/SetCustomDataFunction
@@ -223,3 +223,8 @@ net/minecraft/data/recipes/SimpleCookingRecipeBuilder$Result	org/kylepitcock/leg
 net/minecraft/data/recipes/SingleItemRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
 net/minecraft/data/recipes/SmithingTransformRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
 net/minecraft/data/recipes/SmithingTrimRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
+# authlib 6 dropped UserMigratedException (legacy accounts are gone); a stand-in with its authlib 4 parent
+com/mojang/authlib/exceptions/UserMigratedException	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyUserMigratedException
+# 1.20.1 classes 1.21 removed, back as layer stand-ins with their old members (2026-12-18 group)
+net/minecraft/client/Timer	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTimer
+com/mojang/blaze3d/platform/MemoryTracker	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMemoryTracker

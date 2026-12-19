@@ -121,4 +121,8 @@ public class StructureFeature1182<C extends FeatureConfiguration> implements Str
         HolderSet<Biome> set = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.tag(Registries.BIOME, biomes);
         return new ConfiguredStructureFeature1182<>(this, config, set, adaptNoise, spawnOverrides);
     }
+
+    /** {@code StructureFeature.bootstrap()} (1.18.2): empty there too; callers ran it to make sure the class (and its features) were initialized. */
+    public static void bootstrap() {
+    }
 }

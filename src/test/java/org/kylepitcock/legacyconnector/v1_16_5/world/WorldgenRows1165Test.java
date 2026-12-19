@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
@@ -92,6 +93,44 @@ class WorldgenRows1165Test {
         assertEquals(ResourceLocation.withDefaultNamespace("shipwreck_beached"), StructureFeatures1165.structureOf(StructureFeatures1165.field("SHIPWRECH_BEACHED")));
         assertEquals(ResourceLocation.withDefaultNamespace("fortress"), StructureFeatures1165.structureOf(StructureFeatures1165.field("NETHER_BRIDGE")));
         assertNull(StructureFeatures1165.structureOf(new Object()));
+    }
+
+    @Test
+    void erodedBadlandsAndFrozenOceanBuildersRaiseTheirExtensions() {
+        var config = org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.CONFIG_HELL;
+        assertSame(SurfaceExtensions1165.ERODED_BADLANDS, SurfaceExtensions1165.tagOf(new org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165(
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.ERODED_BADLANDS, config)));
+        assertSame(SurfaceExtensions1165.FROZEN_OCEAN, SurfaceExtensions1165.tagOf(new org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165(
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.FROZEN_OCEAN, config)));
+        assertNull(SurfaceExtensions1165.tagOf(new org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165(
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.BADLANDS, config)));
+        // a biome outside the tags: the vanilla key test alone decides
+        var plains = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+        assertFalse(SurfaceExtensions1165.extends116(plains, net.minecraft.world.level.biome.Biomes.ERODED_BADLANDS));
+        assertFalse(SurfaceExtensions1165.extends116(plains, net.minecraft.world.level.biome.Biomes.DESERT));
+        assertTrue(SurfaceExtensions1165.json(List.of("m:hoodoos")).contains("\"required\":false"));
+    }
+
+    @Test
+    void defaultLandStructuresAre116s() {
+        var lookup = net.minecraft.data.registries.VanillaRegistries.createLookup();
+        var builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+                lookup.lookupOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE),
+                lookup.lookupOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_CARVER));
+        BiomeMembers1165.addDefaultOverworldLandStructures(builder);
+        // 1.16.5: mineshaft and stronghold, joined to those structures' biome tags once the biome built in code has an id
+        assertEquals(List.of(ResourceLocation.withDefaultNamespace("mineshaft"), ResourceLocation.withDefaultNamespace("stronghold")),
+                BiomeTerrain1165.pendingStarts(builder));
+        var mesa = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+                lookup.lookupOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE),
+                lookup.lookupOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_CARVER));
+        BiomeMembers1165.addDefaultOverworldLandMesaStructures(mesa);
+        assertEquals(List.of(ResourceLocation.withDefaultNamespace("mineshaft_mesa"), ResourceLocation.withDefaultNamespace("stronghold")),
+                BiomeTerrain1165.pendingStarts(mesa));
+        // the reverse lookup's constant for a vanilla structure
+        assertSame(StructureFeatures1165.field("STRONGHOLD"), StructureFeatures1165.constantFor(ResourceLocation.withDefaultNamespace("stronghold")));
+        assertNull(StructureFeatures1165.constantFor(ResourceLocation.withDefaultNamespace("trial_chambers")));
     }
 
     @Test
@@ -245,5 +284,38 @@ class WorldgenRows1165Test {
         public int getMinBuildHeight() {
             return 0;
         }
+    }
+
+    /** A mod's jigsaw piece subclass (1.16's piece factory). */
+    static final class ModPiece extends net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece {
+        ModPiece(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates,
+                net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement element, BlockPos pos, int delta,
+                net.minecraft.world.level.block.Rotation rotation, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+            super(templates, element, pos, delta, rotation, box, net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+        }
+    }
+
+    @Test
+    void assembledPoolPiecesAreMadeThroughTheModsFactory() {
+        var box = new net.minecraft.world.level.levelgen.structure.BoundingBox(1, 2, 3, 9, 8, 7);
+        var piece = new net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece(null,
+                net.minecraft.world.level.levelgen.structure.pools.EmptyPoolElement.INSTANCE, new BlockPos(1, 2, 3), 4,
+                net.minecraft.world.level.block.Rotation.CLOCKWISE_90, box,
+                net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+        var junction = new net.minecraft.world.level.levelgen.structure.pools.JigsawJunction(5, 6, 7, 1,
+                net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID);
+        piece.addJunction(junction);
+        var made = org.kylepitcock.legacyconnector.v1_18_2.world.structure.JigsawPlacement1182.throughFactory(piece, ModPiece::new, null);
+        ModPiece mod = assertInstanceOf(ModPiece.class, made);
+        assertEquals(new BlockPos(1, 2, 3), mod.getPosition());
+        assertEquals(4, mod.getGroundLevelDelta());
+        assertEquals(net.minecraft.world.level.block.Rotation.CLOCKWISE_90, mod.getRotation());
+        assertEquals(box, mod.getBoundingBox());
+        assertEquals(List.of(junction), mod.getJunctions());
+        // vanilla's factory keeps the assembled piece, and a piece the mod made already is not made twice
+        assertSame(piece, org.kylepitcock.legacyconnector.v1_18_2.world.structure.JigsawPlacement1182.throughFactory(piece,
+                (t, e, p, d, r, b) -> new net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece(t, e, p, d, r, b,
+                        net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING), null));
+        assertSame(mod, org.kylepitcock.legacyconnector.v1_18_2.world.structure.JigsawPlacement1182.throughFactory(mod, ModPiece::new, null));
     }
 }

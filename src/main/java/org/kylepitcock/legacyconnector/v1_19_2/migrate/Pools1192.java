@@ -48,9 +48,30 @@ public final class Pools1192 {
         return pool;
     }
 
-    /** {@code StructureTemplatePool.getName()}: the name the pool was made with, or null for one the layer did not make. */
+    /**
+     * After a mod's pool subclass called {@code super(name, fallback, elements[, projection])}: keeps the name it gave (1.21.1's pool has no place for
+     * it), so {@code getName()} and {@code Pools.register(pool)} work for subclasses as for pools the layer made.
+     */
+    public static void named(Object pool, Object name) {
+        if (pool instanceof StructureTemplatePool p && name instanceof ResourceLocation id) NAMES.put(p, id);
+    }
+
+    /**
+     * {@code StructureTemplatePool.getName()}: the name the pool was made with (by the layer or a subclass's super call); for a pool of the world's
+     * data, its key in the template pool registry; the empty pool's name as the last answer (1.19.2 never answered null).
+     */
     public static ResourceLocation getName(StructureTemplatePool pool) {
-        return NAMES.get(pool);
+        ResourceLocation name = NAMES.get(pool);
+        if (name != null || pool == null) return name;
+        try {
+            var registry = BuiltinRegistries1192.registry("TEMPLATE_POOL");
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            ResourceLocation key = registry == null ? null : ((net.minecraft.core.Registry) registry).getKey(pool);
+            if (key != null) return key;
+        } catch (RuntimeException e) {
+            // no registry reachable yet: the fallback below
+        }
+        return net.minecraft.data.worldgen.Pools.EMPTY.location();
     }
 
     /**

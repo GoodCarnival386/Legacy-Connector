@@ -5,7 +5,7 @@ sit where nothing runs (a class no @Mod/mixin class reaches by class references,
 `scan_jar` reads the class files (pure Python), `analyse` finds the classes that hold each symbol and the classes reachable from the @Mod and mixin
 classes (mixin classes count as reachable), `scan_entry` turns that into one record per jar and `soft_verdict` into the verdict.
 """
-import collections, re, struct, zipfile
+import collections, json, re, struct, zipfile
 
 # --- other mods' API packages (internal names, longest prefix wins): (dependency label, mod id as in mods.toml) ----------------------------------------
 DEPS = [
@@ -132,12 +132,51 @@ def scan_jar(path):
                     r = None
                 if r:
                     out[r[0]] = {"sup": r[1], "ifs": r[2], "refs": sorted(r[3]), "members": sorted(r[4]), "mod": r[5], "mixin": r[6]}
+        listed = forge_mixin_classes(z)
+        if listed is not None:   # mixin classes no Forge mixin config lists (another loader's) never apply: no entry points
+            for c, d in out.items():
+                if d["mixin"] and c not in listed:
+                    d["mixin"] = False
         for n in z.namelist():   # service providers are loaded by name: entry points too
             if n.startswith("META-INF/services/") and not n.endswith("/"):
                 for line in z.read(n).decode("utf-8", "replace").splitlines():
                     c = line.split("#", 1)[0].strip().replace(".", "/")
                     if c in out:
                         out[c]["mod"] = True
+    return out
+
+
+def forge_mixin_classes(z):
+    """Internal names of the mixin classes the Forge-read mixin configs list (MANIFEST MixinConfigs, mods.toml [[mixins]] config), or None when the jar
+    names no config (nothing can be ruled out). A multi-loader jar also carries the Fabric side's mixins; Forge never applies those."""
+    names = set(z.namelist())
+    cfgs = []
+    if "META-INF/MANIFEST.MF" in names:
+        man = z.read("META-INF/MANIFEST.MF").decode("utf-8", "replace").replace("\r\n ", "").replace("\n ", "")
+        m = re.search(r"^MixinConfigs:\s*(.+)$", man, re.M)
+        if m:
+            cfgs += [c.strip() for c in m.group(1).split(",") if c.strip()]
+    for toml in ("META-INF/mods.toml", "META-INF/neoforge.mods.toml"):
+        if toml in names:
+            txt = z.read(toml).decode("utf-8", "replace")
+            for blk in re.split(r"\[\[mixins\]\]", txt)[1:]:
+                m = re.search(r"config\s*=\s*[\"']([^\"']+)", blk)
+                if m:
+                    cfgs.append(m.group(1))
+    if not cfgs:
+        return None
+    out = set()
+    for c in cfgs:
+        if c not in names:
+            continue
+        try:
+            j = json.loads(z.read(c).decode("utf-8", "replace"))
+        except Exception:
+            return None   # a config we cannot read: rule nothing out
+        pkg = (j.get("package") or "").replace(".", "/")
+        for key in ("mixins", "client", "server"):
+            for m in j.get(key) or []:
+                out.add((pkg + "/" if pkg else "") + m.replace(".", "/"))
     return out
 
 

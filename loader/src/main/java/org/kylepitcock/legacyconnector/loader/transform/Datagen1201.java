@@ -166,6 +166,37 @@ final class Datagen1201 {
     }
 
     /**
+     * The static loot table helpers of 1.18.2/1.19.2's {@code BlockLoot} that forward stage C sends to the layer ({@code BlockLoot1192}): run-time code
+     * builds tables with them (a library writing the loot tables of its dynamic pack through a static helper of its own {@code BlockLoot} subclass). A call of one
+     * is not data generation; emptied, the helper answered null and the library failed at its first table.
+     */
+    private static final Set<String> BLOCK_LOOT_HELPERS = Set.of(
+            "createSingleItemTable(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createSingleItemTable(Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createSelfDropDispatchTable(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition$Builder;Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createSilkTouchDispatchTable(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createShearsDispatchTable(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createSilkTouchOrShearsDispatchTable(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createSingleItemTableWithSilkTouch(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createSingleItemTableWithSilkTouch(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createSilkTouchOnlyTable(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createPotFlowerItemTable(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createSlabItemTable(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createNameableBlockEntityTable(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createOreDrop(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/item/Item;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createShearsOnlyDrop(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createLeavesDrops(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/Block;[F)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createOakLeavesDrops(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/Block;[F)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createCropDrops(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Item;Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition$Builder;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createDoorTable(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createDoublePlantShearsDrop(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createCandleDrops(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "createCandleCakeDrops(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "noDrop()Lnet/minecraft/world/level/storage/loot/LootTable$Builder;",
+            "applyExplosionDecay(Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/level/storage/loot/functions/FunctionUserBuilder;)Lnet/minecraft/world/level/storage/loot/functions/FunctionUserBuilder;",
+            "applyExplosionCondition(Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/level/storage/loot/predicates/ConditionUserBuilder;)Lnet/minecraft/world/level/storage/loot/predicates/ConditionUserBuilder;");
+
+    /**
      * Static members of vanilla data generation classes that are plain run-time utilities, all still in 1.21.1: the stable JSON key order
      * ({@code DataProvider.KEY_COMPARATOR}, a computer mod pretty-printing its JSON), the cache-less output and the SNBT writer ({@code CachedOutput.NO_CACHE},
      * {@code NbtToSnbt.writeSnbt}: a storage mod exporting a template), {@code DataProvider.saveStable}. Matched by owner and descriptor, not by name.
@@ -178,6 +209,7 @@ final class Datagen1201 {
                     || (f.owner.equals("net/minecraft/data/loot/EntityLootSubProvider") && f.desc.equals("Ljava/util/Set;"));
         }
         if (in instanceof MethodInsnNode m && m.getOpcode() == Opcodes.INVOKESTATIC) {
+            if (m.owner.equals("net/minecraft/data/loot/BlockLoot") && BLOCK_LOOT_HELPERS.contains(m.name + m.desc)) return true;
             return (m.owner.equals("net/minecraft/data/structures/NbtToSnbt") && m.desc.equals("(Lnet/minecraft/data/CachedOutput;Ljava/nio/file/Path;Ljava/lang/String;)V"))
                     || (m.owner.equals("net/minecraft/data/DataProvider") && m.desc.startsWith("(Lnet/minecraft/data/CachedOutput;"));
         }
