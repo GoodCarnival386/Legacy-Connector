@@ -1098,6 +1098,7 @@ public final class Forge1201Transformer {
         Map<String, byte[]> outClasses = new LinkedHashMap<>();
         int stringsMapped = 0;
         int classStringsMapped = 0;
+        int conditionsKeys = 0;
         int rewrites = 0;
         List<ClassNode> nodes = new ArrayList<>();
         Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nestedClasses = nestedPeers(other);
@@ -1242,6 +1243,8 @@ public final class Forge1201Transformer {
         int alienEvoSlimeDecalMeshChanges = 0;
         int alienEvoMolangCompatChanges = 0;
         int alienEvoMolangMixinDropped = 0;
+        // a compat pass that does not match the class it finds is skipped, loudly, instead of failing the jar
+        org.kylepitcock.legacyconnector.loader.transform.compat.CompatPassGuard1201 compatPasses = new org.kylepitcock.legacyconnector.loader.transform.compat.CompatPassGuard1201(nodes, result.notes);
         for (ClassNode node : nodes) {
             if (PalladiumKubeJS1201.dropLegacyKubejsClass(node.name)) {
                 palladiumKubejsClassesDropped++;
@@ -1253,33 +1256,34 @@ public final class Forge1201Transformer {
             }
             stringsMapped += mapSrgStrings(node);
             classStringsMapped += mapClassNameStrings(node, mapper::map);
+            conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubclasses);
-            int palladiumGeckoAnimationChange = PalladiumGeckoRenderLayer1201.apply(node);
+            int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;
-            int palladiumGeckoModelAnimationChange = PalladiumGeckoRenderLayerModel1201.apply(node);
+            int palladiumGeckoModelAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayerModel1201::apply);
             palladiumGeckoModelAnimationChanges += palladiumGeckoModelAnimationChange;
             viaCalls += palladiumGeckoModelAnimationChange;
-            int alienEvoGeckoRenderLayerChange = AlienEvoGeckoRenderLayer1201.apply(node);
+            int alienEvoGeckoRenderLayerChange = compatPasses.run(node, AlienEvoGeckoRenderLayer1201::apply);
             alienEvoGeckoRenderLayerChanges += alienEvoGeckoRenderLayerChange;
             viaCalls += alienEvoGeckoRenderLayerChange;
-            int alienEvoGeckoRenderLayerModelChange = AlienEvoGeckoRenderLayerModel1201.apply(node);
+            int alienEvoGeckoRenderLayerModelChange = compatPasses.run(node, AlienEvoGeckoRenderLayerModel1201::apply);
             alienEvoGeckoRenderLayerModelChanges += alienEvoGeckoRenderLayerModelChange;
             viaCalls += alienEvoGeckoRenderLayerModelChange;
-            int palladiumSuitStandChange = PalladiumSuitStand1201.apply(node);
+            int palladiumSuitStandChange = compatPasses.run(node, PalladiumSuitStand1201::apply);
             palladiumSuitStandChanges += palladiumSuitStandChange;
-            illageAndSpillageRagnoChanges += IllageAndSpillageRagno1201.apply(node);
-            int palladiumRendererRotationChange = PalladiumRendererRotation1201.apply(node);
+            illageAndSpillageRagnoChanges += compatPasses.run(node, IllageAndSpillageRagno1201::apply);
+            int palladiumRendererRotationChange = compatPasses.run(node, PalladiumRendererRotation1201::apply);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
-            int palladiumTailoringScreenChange = PalladiumTailoringScreen1201.apply(node);
+            int palladiumTailoringScreenChange = compatPasses.run(node, PalladiumTailoringScreen1201::apply);
             palladiumTailoringScreenChanges += palladiumTailoringScreenChange;
-            int palladiumSheepColorChange = PalladiumColor1201.apply(node);
+            int palladiumSheepColorChange = compatPasses.run(node, PalladiumColor1201::apply);
             palladiumSheepColorChanges += palladiumSheepColorChange;
-            int palladiumRenderLayerChange = PalladiumRenderLayer1201.apply(node);
+            int palladiumRenderLayerChange = compatPasses.run(node, PalladiumRenderLayer1201::apply);
             palladiumRenderLayerChanges += palladiumRenderLayerChange;
-            int palladiumChanges = PalladiumKubeJS1201.apply(node);
+            int palladiumChanges = compatPasses.run(node, PalladiumKubeJS1201::apply);
             palladiumKubejsChanges += palladiumChanges;
-            int palladiumAddonPackChange = PalladiumAddonPackManager1201.apply(node);
+            int palladiumAddonPackChange = compatPasses.run(node, PalladiumAddonPackManager1201::apply);
             palladiumAddonPackChanges += palladiumAddonPackChange;
             viaCalls += ForgeApiRewrites1201.apply(node, ForgeApiRewrites1201.table(source), modEvents, baseIsMinecraft, hierarchy);
             if (modEvents.test(node.name) && ForgeApiRewrites1201.markCancelable(node)) viaCalls++;
@@ -1298,11 +1302,11 @@ public final class Forge1201Transformer {
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
             // Replace the removed SkinTextureCallback API before the generic soft-link pass.
-            int palladiumPlayerSkinFetcherChange = PalladiumPlayerSkinFetcher1201.apply(node);
+            int palladiumPlayerSkinFetcherChange = compatPasses.run(node, PalladiumPlayerSkinFetcher1201::apply);
             palladiumPlayerSkinFetcherChanges += palladiumPlayerSkinFetcherChange;
             // Adapt before Mc1201Migration redirects AddLayers.getSkin(String) to ClientCompat.getSkin.
             // The PalladiumCore adapter must see and retarget the original lookup before that generic pass.
-            int palladiumPlayerSkinChange = PalladiumCorePlayerSkin1201.apply(node);
+            int palladiumPlayerSkinChange = compatPasses.run(node, PalladiumCorePlayerSkin1201::apply);
             palladiumPlayerSkinChanges += palladiumPlayerSkinChange;
             // a jar of an older version: the class-to-interface changes of its stages (Registry became an interface in 1.19.3)
             if (olderSource()) {
@@ -1353,92 +1357,92 @@ public final class Forge1201Transformer {
             int vertexBridges = VertexConsumerBridge1201.apply(node);
             rewrites += RegistryBufBridge1201.apply(node, hierarchy);
             if (forgeBusDefaults > 0) result.notes.add(node.name.replace('/', '.') + ": " + forgeBusDefaults + " handler(s) of mod bus events on the default (FORGE) bus of @Mod.EventBusSubscriber never ran in Forge 1.20.1 and are inert here too");
-            int palladiumAddonPackCheckboxChange = PalladiumAddonPackCheckbox1201.apply(node);
+            int palladiumAddonPackCheckboxChange = compatPasses.run(node, PalladiumAddonPackCheckbox1201::apply);
             palladiumAddonPackCheckboxChanges += palladiumAddonPackCheckboxChange;
-            int alienEvoMixinChange = AlienEvoMixins1201.apply(node);
+            int alienEvoMixinChange = compatPasses.run(node, AlienEvoMixins1201::apply);
             alienEvoMixinChanges += alienEvoMixinChange;
-            int alienEvoGeckoMixinChange = AlienEvoGeckoMixins1201.apply(node);
+            int alienEvoGeckoMixinChange = compatPasses.run(node, AlienEvoGeckoMixins1201::apply);
             alienEvoGeckoMixinChanges += alienEvoGeckoMixinChange;
-            int alienEvoGeckoExceptionChange = AlienEvoGeckoException1201.apply(node);
+            int alienEvoGeckoExceptionChange = compatPasses.run(node, AlienEvoGeckoException1201::apply);
             alienEvoGeckoExceptionChanges += alienEvoGeckoExceptionChange;
-            int alienEvoLegacyMixinChange = AlienEvoLegacyMixins1201.apply(node);
+            int alienEvoLegacyMixinChange = compatPasses.run(node, AlienEvoLegacyMixins1201::apply);
             alienEvoLegacyMixinChanges += alienEvoLegacyMixinChange;
-            int alienEvoWorldGenChange = AlienEvoWorldGen1201.apply(node);
+            int alienEvoWorldGenChange = compatPasses.run(node, AlienEvoWorldGen1201::apply);
             alienEvoWorldGenChanges += alienEvoWorldGenChange;
             viaCalls += alienEvoWorldGenChange;
-            int alienEvoForgeEventChange = AlienEvoForgeEvents1201.apply(node);
+            int alienEvoForgeEventChange = compatPasses.run(node, AlienEvoForgeEvents1201::apply);
             alienEvoForgeEventChanges += alienEvoForgeEventChange;
-            int palladiumFlightHandlerChange = PalladiumFlightHandler1201.apply(node);
+            int palladiumFlightHandlerChange = compatPasses.run(node, PalladiumFlightHandler1201::apply);
             palladiumFlightHandlerChanges += palladiumFlightHandlerChange;
-            int palladiumFlightTakeoffGraceChange = PalladiumFlightHandler1201.applyGroundTakeoffGrace(node);
+            int palladiumFlightTakeoffGraceChange = compatPasses.run(node, PalladiumFlightHandler1201::applyGroundTakeoffGrace);
             palladiumFlightTakeoffGraceChanges += palladiumFlightTakeoffGraceChange;
-            int palladiumFlightStateTraceChange = PalladiumFlightHandler1201.applyDiagnostics(node);
+            int palladiumFlightStateTraceChange = compatPasses.run(node, PalladiumFlightHandler1201::applyDiagnostics);
             palladiumFlightStateTraceChanges += palladiumFlightStateTraceChange;
-            int palladiumFlightInputTraceChange = PalladiumFlightInputTrace1201.apply(node);
+            int palladiumFlightInputTraceChange = compatPasses.run(node, PalladiumFlightInputTrace1201::apply);
             palladiumFlightInputTraceChanges += palladiumFlightInputTraceChange;
-            int palladiumCustomProjectileChange = PalladiumCustomProjectile1201.apply(node);
+            int palladiumCustomProjectileChange = compatPasses.run(node, PalladiumCustomProjectile1201::apply);
             palladiumCustomProjectileChanges += palladiumCustomProjectileChange;
-            int palladiumProjectileExplosionChange = PalladiumProjectileExplosion1201.apply(node);
+            int palladiumProjectileExplosionChange = compatPasses.run(node, PalladiumProjectileExplosion1201::apply);
             palladiumProjectileExplosionChanges += palladiumProjectileExplosionChange;
-            int palladiumCustomProjectileRendererChange = PalladiumCustomProjectileRenderer1201.apply(node);
+            int palladiumCustomProjectileRendererChange = compatPasses.run(node, PalladiumCustomProjectileRenderer1201::apply);
             palladiumCustomProjectileRendererChanges += palladiumCustomProjectileRendererChange;
-            int palladiumCoreOverlayChange = PalladiumCoreOverlay1201.apply(node);
+            int palladiumCoreOverlayChange = compatPasses.run(node, PalladiumCoreOverlay1201::apply);
             palladiumCoreOverlayChanges += palladiumCoreOverlayChange;
             // enum-shaped uses of VanillaGuiOverlay that no adapter turned into layer ids: back to the shim enum
             viaCalls += VanillaOverlayLeftovers1201.apply(node);
-            int palladiumCoreLightningMixinChange = PalladiumCoreLightningBoltMixin1201.apply(node);
+            int palladiumCoreLightningMixinChange = compatPasses.run(node, PalladiumCoreLightningBoltMixin1201::apply);
             palladiumCoreLightningMixinChanges += palladiumCoreLightningMixinChange;
             // The generic rule above should cover this call shape. Palladium 4.5.10's command abilities
             // and energy-beam hit handlers are guarded explicitly as well, so a missed site cannot leave
             // its input/action path silently calling the removed synchronous API.
-            int palladiumCommandFunctionChange = PalladiumCommandFunction1201.apply(node);
+            int palladiumCommandFunctionChange = compatPasses.run(node, PalladiumCommandFunction1201::apply);
             palladiumCommandFunctionChanges += palladiumCommandFunctionChange;
             // Runs after GuiGraphics.blitNineSliced has been redirected, but before SoftLink1201
             // would replace Palladium's now-missing inherited Button.WIDGETS_LOCATION with null.
-            int palladiumWidgetButtonChange = PalladiumWidgetButtons1201.apply(node);
+            int palladiumWidgetButtonChange = compatPasses.run(node, PalladiumWidgetButtons1201::apply);
             palladiumWidgetButtonChanges += palladiumWidgetButtonChange;
-            int palladiumMixinChange = PalladiumMixinCompat1201.apply(node);
+            int palladiumMixinChange = compatPasses.run(node, PalladiumMixinCompat1201::apply);
             palladiumMixinChanges += palladiumMixinChange;
-            int palladiumCrossbowChange = PalladiumCrossbowItem1201.apply(node);
+            int palladiumCrossbowChange = compatPasses.run(node, PalladiumCrossbowItem1201::apply);
             palladiumCrossbowChanges += palladiumCrossbowChange;
-            int palladiumCrossbowApiChange = PalladiumCrossbowApi1201.apply(node);
+            int palladiumCrossbowApiChange = compatPasses.run(node, PalladiumCrossbowApi1201::apply);
             palladiumCrossbowApiChanges += palladiumCrossbowApiChange;
-            int palladiumLootChange = PalladiumLootCompat1201.apply(node);
+            int palladiumLootChange = compatPasses.run(node, PalladiumLootCompat1201::apply);
             palladiumLootChanges += palladiumLootChange;
-            int palladiumAccessoryScreenChange = PalladiumAccessoryScreen1201.apply(node);
+            int palladiumAccessoryScreenChange = compatPasses.run(node, PalladiumAccessoryScreen1201::apply);
             palladiumAccessoryScreenChanges += palladiumAccessoryScreenChange;
-            int palladiumAdvancementWidgetChange = PalladiumAdvancementWidget1201.apply(node);
+            int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
-            int palladiumPowersScreenChange = PalladiumPowersScreen1201.apply(node);
+            int palladiumPowersScreenChange = compatPasses.run(node, PalladiumPowersScreen1201::apply);
             palladiumPowersScreenChanges += palladiumPowersScreenChange;
-            int palladiumSelectionListChange = PalladiumSelectionLists1201.apply(node);
+            int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
             palladiumSelectionListChanges += palladiumSelectionListChange;
             int mixinResigned = 0;
-            int alienEvoStepHeightChange = AlienEvoStepHeight1201.apply(node);
+            int alienEvoStepHeightChange = compatPasses.run(node, AlienEvoStepHeight1201::apply);
             alienEvoStepHeightChanges += alienEvoStepHeightChange;
-            int alienEvoVertexConsumerChange = AlienEvoVertexConsumer1201.apply(node);
+            int alienEvoVertexConsumerChange = compatPasses.run(node, AlienEvoVertexConsumer1201::apply);
             alienEvoVertexConsumerChanges += alienEvoVertexConsumerChange;
-            int alienEvoBufferingGlowConsumerChange = AlienEvoBufferingGlowConsumer1201.apply(node);
+            int alienEvoBufferingGlowConsumerChange = compatPasses.run(node, AlienEvoBufferingGlowConsumer1201::apply);
             alienEvoBufferingGlowConsumerChanges += alienEvoBufferingGlowConsumerChange;
-            int alienEvoNoopRenderBufferChange = AlienEvoNoopRenderBuffer1201.apply(node);
+            int alienEvoNoopRenderBufferChange = compatPasses.run(node, AlienEvoNoopRenderBuffer1201::apply);
             alienEvoNoopRenderBufferChanges += alienEvoNoopRenderBufferChange;
-            int alienEvoDynamicColorParticleRenderTypeChange = AlienEvoDynamicColorParticleRenderType1201.apply(node);
+            int alienEvoDynamicColorParticleRenderTypeChange = compatPasses.run(node, AlienEvoDynamicColorParticleRenderType1201::apply);
             alienEvoDynamicColorParticleRenderTypeChanges += alienEvoDynamicColorParticleRenderTypeChange;
-            int alienEvoBoneAnchorsChange = AlienEvoBoneAnchors1201.apply(node);
+            int alienEvoBoneAnchorsChange = compatPasses.run(node, AlienEvoBoneAnchors1201::apply);
             alienEvoBoneAnchorsChanges += alienEvoBoneAnchorsChange;
-            int alienEvoBeamAbilityParticlesChange = AlienEvoBeamAbilityParticles1201.apply(node);
+            int alienEvoBeamAbilityParticlesChange = compatPasses.run(node, AlienEvoBeamAbilityParticles1201::apply);
             alienEvoBeamAbilityParticlesChanges += alienEvoBeamAbilityParticlesChange;
-            int alienEvoColoredProjectileRendererChange = AlienEvoColoredProjectileRenderer1201.apply(node);
+            int alienEvoColoredProjectileRendererChange = compatPasses.run(node, AlienEvoColoredProjectileRenderer1201::apply);
             alienEvoColoredProjectileRendererChanges += alienEvoColoredProjectileRendererChange;
-            int alienEvoSuperheroFlightControllerChange = AlienEvoSuperheroFlightController1201.apply(node);
+            int alienEvoSuperheroFlightControllerChange = compatPasses.run(node, AlienEvoSuperheroFlightController1201::apply);
             alienEvoSuperheroFlightControllerChanges += alienEvoSuperheroFlightControllerChange;
-            int alienEvoLateEffectBuffersChange = AlienEvoLateEffectBuffers1201.apply(node);
+            int alienEvoLateEffectBuffersChange = compatPasses.run(node, AlienEvoLateEffectBuffers1201::apply);
             alienEvoLateEffectBuffersChanges += alienEvoLateEffectBuffersChange;
             viaCalls += alienEvoLateEffectBuffersChange;
-            int alienEvoSlimeDecalMeshChange = AlienEvoSlimeDecalMesh1201.apply(node);
+            int alienEvoSlimeDecalMeshChange = compatPasses.run(node, AlienEvoSlimeDecalMesh1201::apply);
             alienEvoSlimeDecalMeshChanges += alienEvoSlimeDecalMeshChange;
             viaCalls += alienEvoSlimeDecalMeshChange;
-            int alienEvoMolangChange = AlienEvoMolang1201.apply(node);
+            int alienEvoMolangChange = compatPasses.run(node, AlienEvoMolang1201::apply);
             alienEvoMolangCompatChanges += alienEvoMolangChange;
             if (AlienEvoStepHeight1201.isLegacyAccessor(node.name)) {
                 mixinStats.mixinClasses++;
@@ -1915,6 +1919,7 @@ public final class Forge1201Transformer {
         result.notes.addAll(mixinStats.repair.notes);
         if (rewrites > 0) result.notes.add(rewrites + " call site(s) rewritten for changed 1.21.1 signatures (ResourceLocation factories, event bus post, PalladiumCore renderer lookup, inventory entity preview)");
         if (stringsMapped > 0) result.notes.add(stringsMapped + " reflection string(s) with SRG names now use Mojang names");
+        if (conditionsKeys > 0) result.notes.add(conditionsKeys + " read(s) of a JSON object's \"conditions\" also find neoforge:conditions (the converted data's key)");
         if (classStringsMapped > 0) result.notes.add(classStringsMapped + " class name string(s) (Class.forName) now name the 1.21.1 class or the layer's facade");
 
         Map<String, byte[]> outResources = new LinkedHashMap<>();
@@ -2121,7 +2126,7 @@ public final class Forge1201Transformer {
             outResources.put("META-INF/accesstransformer.cfg", at.toString().getBytes(StandardCharsets.UTF_8));
             result.notes.add("Access transformer: " + openedMembers.size() + " private game member(s) or final game class(es) used by the code opened");
         }
-        int alienEvoResourceChanges = PalladiumResourceCompat1201.apply(outResources);
+        int alienEvoResourceChanges = org.kylepitcock.legacyconnector.loader.transform.compat.CompatPassGuard1201.runResources(outResources, PalladiumResourceCompat1201::apply, result.notes);
         if (alienEvoResourceChanges > 0) {
             result.notes.add("AlienEvo compatibility rewrote present legacy script resources and/or inspected data and asset resources: "
                     + alienEvoResourceChanges + " resource file(s)");

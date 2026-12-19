@@ -35,6 +35,8 @@ public class RegisterGuiOverlaysEvent extends Event implements IModBusEvent {
             } catch (Exception e) {
                 if (FAILED.add(id)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Overlay").error("Error rendering overlay '{}' (logged once; Forge 1.20.1 skipped a failing overlay the same way)", id, e);
                 org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR, id.getNamespace(), "overlay " + id, e.toString());
+            } finally {
+                ForgeGui.mcc$flush();
             }
         };
     }

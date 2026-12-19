@@ -172,6 +172,10 @@ public final class Generators1165 {
         private final int minY;
         private final int height;
 
+        NoiseColumn column() {
+            return column;
+        }
+
         ColumnGetter(NoiseColumn column, int minY, int height) {
             this.column = column;
             this.minY = minY;
