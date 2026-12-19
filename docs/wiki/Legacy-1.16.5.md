@@ -501,6 +501,15 @@ World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and 
     final and grew an oak from the configuration instead).
   Hidden muted client, seed 1165: BOP's redwoods, maples and autumn trees, jacarandas, lavender and violets generate on vanilla-height land;
   the cherry blossom grove, coniferous forest and marsh were not looked at on land.
+- **Better Strongholds** (row 101, mod-specific under `compat/mods/betterstrongholds`): the mod's 1.16 mixins that cancel the game's stronghold
+  placement and make `/locate stronghold` an error target methods 1.21.1 no longer has and are dropped; the same result is given as data: the
+  mod's stronghold joins `#minecraft:eye_of_ender_located` and `#minecraft:has_structure/stronghold` is written empty (last, replacing what the
+  biome bridges wrote). Server run: the game's stronghold has no biomes, an eye of ender from three far-apart points finds the mod's
+  stronghold; no eye thrown in a client.
+- **Astral Sorcery's collision coremods** (row 104, no loss): `add_custom_voxel_collision` and `add_custom_entity_collision` target 1.16's
+  `VoxelShapeSpliterator` and `Entity.collideBoundingBoxHeuristically`, which 1.17 replaced, so they do not apply. Nothing is lost: in 1.13.12
+  no handler is ever registered with the mod's `CollisionManager` (nothing calls `register`, no class implements its handler interface), so
+  both hooks returned without a change in 1.16 too.
 
 ## Testing
 
