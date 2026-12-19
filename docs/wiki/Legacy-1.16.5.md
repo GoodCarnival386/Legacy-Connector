@@ -235,7 +235,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `RenderType$Type` is `RenderType` (1.21.1's `CompositeRenderType` is package-private) and 1.16's `lines()` is a position-colour line type
   (`RenderTypes1165.lines`: 1.17 added a normal 1.16 mods never write). A dispatcher subclass a mod puts into `Minecraft` (CodeChicken Lib's,
   for multipart blocks) answers the 1.21.1 draw calls: its `renderModel(..., Random, IModelData)`, `renderBlockDamage`, `renderFluid` and
-  `renderBlock` overrides are called from `renderBatched`, `renderBreakingTexture`, `renderLiquid` and `renderSingleBlock`. Sodium meshes
+  `renderBlock` overrides are called from `renderBatched`, `renderBreakingTexture`, `renderLiquid` and `renderSingleBlock`. Inside them
+  `getRenderLayer()` is the layer being meshed, and their `super` calls reach Minecraft's own draw (marked, so they do not come back through the
+  bridge); a `super.renderModel` of a state that is not a model draws nothing, as 1.16's did. Sodium meshes
   sections without the dispatcher, so these blocks are drawn in chunks without Sodium only. Not checked in a client.
 - `forge:multi-layer` block models become NeoForge composites whose children carry the layer as `render_type` (the shared 1.20.1 data
   conversion, `DataConverter1201`). Forge 36 read only the chunk layer names under `layers`; other keys (a `base` layer, stray `textures`) were
