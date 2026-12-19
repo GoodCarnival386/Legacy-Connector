@@ -3584,6 +3584,89 @@ class Mc1201MigrationTest implements Opcodes {
         new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(node.name, init);
     }
 
+    /** A Forge 47 block's isValidSpawn override is marked for the on-ground spawn check; its super call answers Forge's default. */
+    @Test
+    void a1201SpawnRuleOverrideIsMarkedAndItsSuperCallIsTheDefault() {
+        String block = "net/minecraft/world/level/block/Block";
+        String d = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z";
+        ClassNode node = cls("mod/Moss1201", block);
+        MethodNode m = method(node, ACC_PUBLIC, "isValidSpawn", d);
+        for (int i = 0; i < 6; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, block, "isValidSpawn", d, false));
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        m.maxStack = 6;
+        m.maxLocals = 6;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.20.1"));
+        assertTrue(node.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpawnRuleSource"), node.interfaces.toString());
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_20_1/migrate/GapCompat", "blockIsValidSpawnDefault"));
+    }
+
+    /** A Forge 47 experience override's super call answers the game class above it; a plain call on a block asks the block. */
+    @Test
+    void a1201ExperienceSuperCallAndPlainCallAreTold() {
+        String block = "net/minecraft/world/level/block/Block";
+        String d = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/util/RandomSource;"
+                + "Lnet/minecraft/core/BlockPos;II)I";
+        ClassNode node = cls("mod/Ore1201", block);
+        MethodNode m = method(node, ACC_PUBLIC, "getExpDrop", d);
+        for (int i = 0; i < 5; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 5));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 6));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, block, "getExpDrop", d, false));
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        m.maxStack = 7;
+        m.maxLocals = 7;
+        MethodNode other = method(node, ACC_PUBLIC, "askOther", "(Lnet/minecraft/world/level/block/Block;" + d.substring(1));
+        for (int i = 1; i < 6; i++) other.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        other.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 6));
+        other.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 7));
+        other.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, block, "getExpDrop", d, false));
+        other.instructions.add(new InsnNode(Opcodes.IRETURN));
+        other.maxStack = 7;
+        other.maxLocals = 8;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.20.1"));
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_20_1/migrate/GapCompat", "blockExpDropDefault"));
+        assertNotNull(find(other, "org/kylepitcock/legacyconnector/v1_20_1/migrate/GapCompat", "blockExpDrop"));
+    }
+
+    /** A 1.16 point type made with its predicate keeps it; a subclass's getPredicate override is marked, its super call reads the made one. */
+    @Test
+    void a1165PoiTypePredicates() {
+        String type = "net/minecraft/world/entity/ai/village/poi/PoiType";
+        String villagers = "org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182";
+        ClassNode node = cls("mod/Shrine", type);
+        MethodNode pred = method(node, ACC_PUBLIC, "getPredicate", "()Ljava/util/function/Predicate;");
+        pred.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        pred.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, type, "getPredicate", "()Ljava/util/function/Predicate;", false));
+        pred.instructions.add(new InsnNode(Opcodes.ARETURN));
+        pred.maxStack = 1;
+        pred.maxLocals = 1;
+        String old = "(Ljava/lang/String;Ljava/util/Set;ILjava/util/function/Predicate;I)V";
+        MethodNode make = method(node, ACC_PUBLIC | Opcodes.ACC_STATIC, "make", "()Ljava/lang/Object;");
+        make.instructions.add(new TypeInsnNode(Opcodes.NEW, type));
+        make.instructions.add(new InsnNode(Opcodes.DUP));
+        make.instructions.add(new InsnNode(ACONST_NULL));
+        make.instructions.add(new InsnNode(ACONST_NULL));
+        make.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        make.instructions.add(new InsnNode(ACONST_NULL));
+        make.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        make.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, type, "<init>", old, false));
+        make.instructions.add(new InsnNode(ARETURN));
+        make.maxStack = 7;
+        make.maxLocals = 0;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        assertTrue(node.interfaces.contains("org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyPoiPredicate"), node.interfaces.toString());
+        assertNotNull(find(pred, villagers, "predicateDefault"));
+        assertNotNull(find(make, villagers, "newPoiType"));
+    }
+
     /** ATM7 run 106: a mod's trunk placer called 1.18.2's static TrunkPlacer.placeLog (an instance method since 1.19) through its own class. */
     @Test
     void the1182StaticPlaceLogCallGoesToTheHelper() {

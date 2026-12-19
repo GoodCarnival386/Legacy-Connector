@@ -491,12 +491,9 @@ public final class Misc1165 {
         return entity.maxUpStep();
     }
 
-    /** {@code entity.maxUpStep = height}: the base step height of a living entity (other entities have none to set). */
+    /** {@code entity.maxUpStep = height}: the base step height of a living entity; other entities keep it in the layer. */
     public static void setMaxUpStep(Entity entity, float height) {
-        if (entity instanceof LivingEntity living) {
-            var attribute = living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
-            if (attribute != null) attribute.setBaseValue(height);
-        }
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.EntityCompat.setMaxUpStep(entity, height);
     }
 
     /** {@code new TargetingConditions()} (1.16 {@code EntityPredicate}): 1.17's combat conditions, which the plain constructor was. */
@@ -716,10 +713,16 @@ public final class Misc1165 {
         return builder;
     }
 
-    /** Forge 36 {@code FMLHandshakeHandler.indexFirst/biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
+    /** Forge 36 {@code FMLHandshakeHandler.biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.function.BiConsumer handshake(ThreeConsumer1165 consumer) {
         return legacyconnector.v1_20_1.net.minecraftforge.network.HandshakeHandler.biConsumerFor((h, m, c) -> consumer.accept(h, m, c));
+    }
+
+    /** Forge 36 {@code FMLHandshakeHandler.indexFirst(ThreeConsumer)}: the message's login index is acknowledged, then the consumer runs. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.function.BiConsumer handshakeIndexFirst(ThreeConsumer1165 consumer) {
+        return legacyconnector.v1_20_1.net.minecraftforge.network.HandshakeHandler.indexFirst((h, m, c) -> consumer.accept(h, m, c));
     }
 
     /**

@@ -51,6 +51,7 @@ public final class Registries1182 {
             if (!register.getRegistryKey().equals(key)) rename(register, (ResourceKey) key);
         }
         MADE.putIfAbsent(type, key);
+        // holders RegistryObject.of(name, type, modid) gave out for this class (or a subclass) before take the key too
         for (Map.Entry<Class<?>, java.util.List<net.neoforged.neoforge.registries.DeferredHolder<?, ?>>> e : WAITING.entrySet()) {
             if (!type.isAssignableFrom(e.getKey())) continue;
             if (!WAITING.remove(e.getKey(), e.getValue())) continue;

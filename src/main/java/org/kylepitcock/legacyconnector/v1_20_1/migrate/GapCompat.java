@@ -107,15 +107,24 @@ public final class GapCompat {
         return entity instanceof net.minecraft.world.entity.player.Player p ? p : null;
     }
 
-    /** {@code BlockState.isValidSpawn(level, pos, placementType, entityType)}: Forge 47's default, the state's own spawn predicate (the placement type's
-     *  test is the caller's: it asks this about the block under the mob). */
+    /**
+     * {@code BlockState.isValidSpawn(level, pos, placementType, entityType)} (Forge 40-47): the block's own override ({@link LegacySpawnRuleSource}),
+     * else Forge's default, the state's spawn predicate.
+     */
     public static boolean stateIsValidSpawn(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos,
             net.minecraft.world.entity.SpawnPlacementType type, net.minecraft.world.entity.EntityType<?> entityType) {
+        return blockIsValidSpawn(state.getBlock(), state, level, pos, type, entityType);
+    }
+
+    /** {@code block.isValidSpawn(state, level, pos, placementType, entityType)}: the block's own override, else the state's spawn predicate. */
+    public static boolean blockIsValidSpawn(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.entity.SpawnPlacementType type, net.minecraft.world.entity.EntityType<?> entityType) {
+        if (block instanceof LegacySpawnRuleSource own) return own.isValidSpawn(state, level, pos, type, entityType);
         return state.isValidSpawn(level, pos, entityType);
     }
 
-    /** {@code Block.isValidSpawn(state, level, pos, type, entityType)} (a super call): the block's own spawn predicate, vanilla's default for a plain block. */
-    public static boolean blockIsValidSpawn(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
+    /** {@code super.isValidSpawn(...)} inside an override: Forge's default, the state's spawn predicate. */
+    public static boolean blockIsValidSpawnDefault(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.entity.SpawnPlacementType type, net.minecraft.world.entity.EntityType<?> entityType) {
         return state.isValidSpawn(level, pos, entityType);
     }
@@ -134,9 +143,37 @@ public final class GapCompat {
      */
     public static int expDrop(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.LevelReader level, BlockPos pos, int fortune, int silkTouch) {
+        return expDrop(null, block, state, level, pos, fortune, silkTouch);
+    }
+
+    /**
+     * {@code super.getExpDrop(state, level, .., pos, fortune, silkTouch)} inside a legacy override (Forge 1.16-1.20.1): Forge's answer of the game class
+     * the mod's block extends, asked the same way as {@link #expDrop}: no experience for a plain block, the ore's, spawner's or sculk block's own for
+     * those (Forge patched them to override it; NeoForge 1.21.1's classes answer the same through its {@code getExpDrop}, called on the game class
+     * without going back through the mod's bridged override).
+     */
+    public static int expDropAbove(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.LevelReader level, BlockPos pos, int fortune, int silkTouch) {
+        return expDrop(GAME_EXP_DROP.get(block.getClass()), block, state, level, pos, fortune, silkTouch);
+    }
+
+    private static int expDrop(java.lang.invoke.MethodHandle game, net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.LevelReader level, BlockPos pos, int fortune, int silkTouch) {
         if (!(level instanceof net.minecraft.world.level.LevelAccessor accessor)) return 0;
         ItemStack tool = toolWith(level.registryAccess(), fortune, silkTouch);
-        int xp = block.getExpDrop(state, accessor, pos, level.getBlockEntity(pos), null, tool);
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        int xp;
+        if (game == null) {
+            xp = block.getExpDrop(state, accessor, pos, blockEntity, null, tool);
+        } else {
+            try {
+                xp = (int) game.invoke(block, state, accessor, pos, blockEntity, (net.minecraft.world.entity.Entity) null, tool);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new IllegalStateException(e);
+            }
+        }
         if (accessor instanceof net.minecraft.world.level.ServerLevelAccessor server) {
             return net.minecraft.world.item.enchantment.EnchantmentHelper.processBlockExperience(server.getLevel(), tool, xp);
         }
@@ -157,11 +194,36 @@ public final class GapCompat {
         return tool;
     }
 
-    /** {@code Block.getExpDrop(state, level, random, pos, fortune, silkTouch)} (a super call): blocks drop no experience unless they override it. */
+    /** {@code block.getExpDrop(state, level, random, pos, fortune, silkTouch)} (Forge 1.19-1.20.1): as {@link #expDrop}. */
     public static int blockExpDrop(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.LevelReader level, net.minecraft.util.RandomSource random, BlockPos pos, int fortune, int silkTouch) {
-        return 0;
+        return expDrop(block, state, level, pos, fortune, silkTouch);
     }
+
+    /** {@code super.getExpDrop(state, level, random, pos, fortune, silkTouch)} inside an override: as {@link #expDropAbove}. */
+    public static int blockExpDropDefault(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.LevelReader level, net.minecraft.util.RandomSource random, BlockPos pos, int fortune, int silkTouch) {
+        return expDropAbove(block, state, level, pos, fortune, silkTouch);
+    }
+
+    /** NeoForge's {@code getExpDrop} of the nearest game class ({@code net.minecraft}) above a block class: mods' classes never live in that package. */
+    private static final ClassValue<java.lang.invoke.MethodHandle> GAME_EXP_DROP = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            Class<?> game = type;
+            while (game != null && !game.getName().startsWith("net.minecraft.")) game = game.getSuperclass();
+            if (game == null) throw new IllegalStateException(type.getName() + " has no game block class above it");
+            try {
+                GapCompat.class.getModule().addReads(game.getModule());
+                return java.lang.invoke.MethodHandles.privateLookupIn(game, java.lang.invoke.MethodHandles.lookup()).findSpecial(game, "getExpDrop",
+                        java.lang.invoke.MethodType.methodType(int.class, net.minecraft.world.level.block.state.BlockState.class,
+                                net.minecraft.world.level.LevelAccessor.class, BlockPos.class, BlockEntity.class, net.minecraft.world.entity.Entity.class,
+                                ItemStack.class), game);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("getExpDrop of " + game.getName(), e);
+            }
+        }
+    };
 
     /** The random source of the level (the 1.20.1 {@code getExpDrop} got one). */
     public static net.minecraft.util.RandomSource randomOf(net.minecraft.world.level.LevelAccessor level) {

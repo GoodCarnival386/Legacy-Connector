@@ -875,6 +875,7 @@ public abstract class Entity implements ICommandSender {
             }
         } else {
             e.mcc$local_stepHeight = v;
+            if (m != null) org.kylepitcock.legacyconnector.core.LegacyStepHeight.set(m, v);
         }
     }
 

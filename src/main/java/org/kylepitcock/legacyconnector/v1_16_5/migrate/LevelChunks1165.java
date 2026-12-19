@@ -233,11 +233,10 @@ public final class LevelChunks1165 {
     // ------------------------------------------------------------------ sections and their height (1.16 sections knew their bottom y)
 
     /** The bottom y of each section a 1.16 mod was handed (1.21.1 sections do not know theirs): weak, by identity. */
-    private static final java.util.Map<LevelChunkSection, Integer> SECTION_BOTTOM = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static volatile boolean unknownSectionNoted;
 
     private static LevelChunkSection noted(LevelChunkSection section, int bottomY) {
-        if (section != null) SECTION_BOTTOM.put(section, bottomY);
+        if (section != null) org.kylepitcock.legacyconnector.core.SectionBottoms.set(section, bottomY);
         return section;
     }
 
@@ -278,14 +277,16 @@ public final class LevelChunks1165 {
         return noted(new LevelChunkSection(biomeRegistry()), bottomY);
     }
 
-    /** 1.16's {@code section.bottomBlockY()}: the bottom y it was handed out with (0 for a section the layer never handed to a 1.16 mod). */
+    /**
+     * Legacy {@code section.bottomBlockY()} (1.16 to 1.19): the bottom y its chunk or the legacy constructor gave it; 0 for a section no chunk owns, as a
+     * fresh legacy section at y 0.
+     */
     public static int bottomBlockY(LevelChunkSection section) {
-        Integer y = SECTION_BOTTOM.get(section);
-        if (y != null) return y;
+        int y = org.kylepitcock.legacyconnector.core.SectionBottoms.get(section);
+        if (y != Integer.MIN_VALUE) return y;
         if (!unknownSectionNoted) {
             unknownSectionNoted = true;
-            org.slf4j.LoggerFactory.getLogger(LevelChunks1165.class).warn("A 1.16 mod asked a chunk section for its height that it did not get from a chunk's"
-                    + " getSections() or getOrCreateSection(); 1.21.1 sections do not know theirs, it gets 0");
+            org.slf4j.LoggerFactory.getLogger(LevelChunks1165.class).warn("A legacy mod asked a chunk section that no chunk owns for its height; it gets 0");
         }
         return 0;
     }

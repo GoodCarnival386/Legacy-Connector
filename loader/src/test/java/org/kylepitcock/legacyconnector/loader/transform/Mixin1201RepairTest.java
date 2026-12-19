@@ -357,6 +357,29 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void overwriteOfAReSignedTargetMovesToTheNewShape() {
+        // 1.20.1 CombatRules.getDamageAfterAbsorb(damage, armor, toughness); 1.21.1 adds the entity and the damage source (an M row maps 1,3,4)
+        ClassNode n = mixin("m/CombatRulesMixin", "net/minecraft/world/damagesource/CombatRules");
+        MethodNode o = new MethodNode(ACC_PUBLIC | ACC_STATIC, "getDamageAfterAbsorb", "(FFF)F", null, null);
+        o.instructions.add(new org.objectweb.asm.tree.VarInsnNode(FLOAD, 0));
+        o.instructions.add(new org.objectweb.asm.tree.InsnNode(FRETURN));
+        o.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        n.methods.add(o);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        String newDesc = "(Lnet/minecraft/world/entity/LivingEntity;FLnet/minecraft/world/damagesource/DamageSource;FF)F";
+        MethodNode moved = n.methods.stream().filter(m -> m.name.equals("getDamageAfterAbsorb") && m.desc.equals(newDesc)).findFirst().orElse(null);
+        assertNotNull(moved, "an overwrite in the 1.21.1 shape");
+        assertEquals("Lorg/spongepowered/asm/mixin/Overwrite;", moved.visibleAnnotations.get(0).desc);
+        assertTrue((moved.access & ACC_STATIC) != 0 && (moved.access & ACC_PUBLIC) != 0);
+        MethodNode body = n.methods.stream().filter(m -> m.name.equals("legacyconnector$overwritten$getDamageAfterAbsorb")).findFirst().orElse(null);
+        assertNotNull(body, "the mod's body under its own name");
+        assertEquals("(FFF)F", body.desc);
+        assertTrue(body.visibleAnnotations == null || body.visibleAnnotations.isEmpty(), "no longer an overwrite");
+        assertTrue((body.access & ACC_PRIVATE) != 0);
+    }
+
+    @Test
     void yarnNamedInjectorSelectorIsReadThroughTheRefmap() {
         // a Forge jar built from an Architectury common module keeps Yarn names in its annotations (BetterF3: onKey); its refmap ties them to SRG
         ClassNode n = mixin("m/KeyHook", "net/minecraft/client/KeyboardHandler");
@@ -741,5 +764,60 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", pt.invisibleAnnotations.get(0).desc);
         assertTrue(String.valueOf(methods(pt.invisibleAnnotations.get(0)).get(0)).startsWith("renderLevel(Lnet/minecraft/client/DeltaTracker;"));
         assertTrue(String.valueOf(methods(inject).get(0)).startsWith("renderLevel(Lnet/minecraft/client/DeltaTracker;"), String.valueOf(methods(inject)));
+    }
+
+    /** The values an injector annotation holds, by key. */
+    private static Object annotationValue(AnnotationNode a, String key) {
+        for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) return a.values.get(i + 1);
+        return null;
+    }
+
+    private static List<String> calls(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode i : m.instructions) {
+            if (i instanceof org.objectweb.asm.tree.MethodInsnNode mi) out.add(mi.owner.substring(mi.owner.lastIndexOf('/') + 1) + "." + mi.name);
+        }
+        return out;
+    }
+
+    @Test
+    void aReplacedParameterGoesBackIntoTheOneThatCarriesIt() {
+        // 1.16-1.20 passed the frame's partial tick as a float; 1.21.1 passes the DeltaTracker on (row flag rewrap0)
+        ClassNode g = mixin("m/SlowMotionMixin", "net/minecraft/client/renderer/GameRenderer");
+        MethodNode tick = handler(g, "slowTick", "(F)F");
+        tick.instructions.clear();
+        tick.instructions.add(new VarInsnNode(FLOAD, 1));
+        tick.instructions.add(new InsnNode(FRETURN));
+        injector(tick, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "render(FJZ)V", "HEAD", null);
+        Mixin1201.Stats st = run(g);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertTrue(tick.invisibleAnnotations == null || tick.invisibleAnnotations.isEmpty(), "the @ModifyVariable left the handler");
+        MethodNode w = find(g, "slowTick$mcc1201rewrap");
+        assertTrue(w != null, "wrapper added: " + st.repair.notes);
+        assertEquals("(Lnet/minecraft/client/DeltaTracker;)Lnet/minecraft/client/DeltaTracker;", w.desc);
+        AnnotationNode mv = w.invisibleAnnotations.get(0);
+        assertEquals("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", mv.desc);
+        assertEquals(List.of("render(Lnet/minecraft/client/DeltaTracker;Z)V"), methods(mv));
+        assertEquals(Boolean.TRUE, annotationValue(mv, "argsOnly"));
+        assertEquals(0, annotationValue(mv, "ordinal"));
+        assertEquals(List.of("MixinTargetCompat.partialTick", "SlowMotionMixin.slowTick", "MixinTargetClientCompat.withPartialTick"), calls(w));
+
+        // a model's alpha (the fourth float) lives in the packed colour, the third int of the new method
+        ClassNode m = mixin("m/FadeMixin", "net/minecraft/client/model/geom/ModelPart");
+        MethodNode fade = handler(m, "fade", "(F)F");
+        fade.instructions.clear();
+        fade.instructions.add(new VarInsnNode(FLOAD, 1));
+        fade.instructions.add(new InsnNode(FRETURN));
+        AnnotationNode a = injector(fade, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;",
+                "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V", "HEAD", null);
+        a.values.addAll(List.of("ordinal", 3));
+        st = run(m);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode wf = find(m, "fade$mcc1201rewrap");
+        assertTrue(wf != null, "wrapper added: " + st.repair.notes);
+        assertEquals("(I)I", wf.desc);
+        AnnotationNode mf = wf.invisibleAnnotations.get(0);
+        assertEquals(2, annotationValue(mf, "ordinal"));
+        assertEquals(List.of("MixinTargetCompat.colorAlpha", "FadeMixin.fade", "MixinTargetCompat.withAlpha"), calls(wf));
     }
 }
