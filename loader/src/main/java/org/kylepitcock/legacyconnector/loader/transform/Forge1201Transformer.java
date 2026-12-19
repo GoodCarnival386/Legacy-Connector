@@ -1098,6 +1098,7 @@ public final class Forge1201Transformer {
         Map<String, byte[]> outClasses = new LinkedHashMap<>();
         int stringsMapped = 0;
         int classStringsMapped = 0;
+        int conditionsKeys = 0;
         int rewrites = 0;
         List<ClassNode> nodes = new ArrayList<>();
         Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nestedClasses = nestedPeers(other);
@@ -1255,6 +1256,7 @@ public final class Forge1201Transformer {
             }
             stringsMapped += mapSrgStrings(node);
             classStringsMapped += mapClassNameStrings(node, mapper::map);
+            conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubclasses);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
@@ -1917,6 +1919,7 @@ public final class Forge1201Transformer {
         result.notes.addAll(mixinStats.repair.notes);
         if (rewrites > 0) result.notes.add(rewrites + " call site(s) rewritten for changed 1.21.1 signatures (ResourceLocation factories, event bus post, PalladiumCore renderer lookup, inventory entity preview)");
         if (stringsMapped > 0) result.notes.add(stringsMapped + " reflection string(s) with SRG names now use Mojang names");
+        if (conditionsKeys > 0) result.notes.add(conditionsKeys + " read(s) of a JSON object's \"conditions\" also find neoforge:conditions (the converted data's key)");
         if (classStringsMapped > 0) result.notes.add(classStringsMapped + " class name string(s) (Class.forName) now name the 1.21.1 class or the layer's facade");
 
         Map<String, byte[]> outResources = new LinkedHashMap<>();

@@ -471,4 +471,23 @@ public final class MixinTargetCompat {
         }
         return same ? original : out;
     }
+    /** A parameter 1.21.1 dropped that the mod's code does not need to be real: no location (1.19.2 {@code BlockModel.bakeFace}, {@code MultiVariant.bake}). */
+    public static net.minecraft.resources.ResourceLocation nullLocation() {
+        return null;
+    }
+
+    /** 1.21.1 {@code SpriteContents} takes the sprite's whole metadata; the animation section 1.20.1 passed is read from it as the constructor does. */
+    public static net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animationOf(net.minecraft.server.packs.resources.ResourceMetadata metadata) {
+        return metadata.getSection(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.SERIALIZER)
+                .orElse(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.EMPTY);
+    }
+
+    /** 1.21.1 {@code ArrowItem.isInfinite} takes any shooter; 1.20.1 took a player (onlyIf= test, then the cast). */
+    public static boolean isPlayer(net.minecraft.world.entity.LivingEntity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player;
+    }
+
+    public static net.minecraft.world.entity.player.Player playerOf(net.minecraft.world.entity.LivingEntity entity) {
+        return (net.minecraft.world.entity.player.Player) entity;
+    }
 }

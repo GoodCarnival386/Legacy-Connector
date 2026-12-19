@@ -1012,7 +1012,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         org.joml.Vector3f scale = m.getScale(new org.joml.Vector3f());
         if (m.determinant() < 0) scale.x = -scale.x; // a mirrored view (the left hand of an older "thirdperson")
         org.joml.Matrix3f rot = new org.joml.Matrix3f(m.get3x3(new org.joml.Matrix3f())).scale(1 / scale.x, 1 / scale.y, 1 / scale.z);
-        org.joml.Vector3f euler = rot.getNormalizedRotation(new org.joml.Quaternionf()).getEulerAnglesXYZ(new org.joml.Vector3f());
+        org.joml.Vector3f euler = eulerXYZ(rot);
         JsonObject d = new JsonObject();
         com.google.gson.JsonArray ra = new com.google.gson.JsonArray(), ta = new com.google.gson.JsonArray(), sa = new com.google.gson.JsonArray();
         for (float v : new float[] {euler.x, euler.y, euler.z}) ra.add(round(Math.toDegrees(v)));
@@ -1026,6 +1026,29 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     private static double round(double v) {
         return Math.round(v * 10000) / 10000.0;
+    }
+
+    /**
+     * The angles (radians) of a display section's rotation, which vanilla applies as {@code rotationXYZ(x, y, z)} = Rx * Ry * Rz, read from the
+     * rotation matrix. At y = +-90 degrees x and z turn about the same axis (gimbal lock): x is set to 0 and z carries the whole turn. JOML's
+     * quaternion getEulerAnglesXYZ reads x and z independently from values that are both near zero there and returned a wrong pair: Thermal
+     * Innovation's Fluxbore ({y: -90}, {z: 25} in first person) came out as y -90, z 180, turned towards the camera and filling half the screen.
+     */
+    static org.joml.Vector3f eulerXYZ(org.joml.Matrix3f rot) {
+        // rot.get(column, row); with a = x, b = y, c = z the matrix is
+        // [ cb*cc            -cb*sc             sb    ]
+        // [ ca*sc+sa*sb*cc   ca*cc-sa*sb*sc    -sa*cb ]
+        // [ sa*sc-ca*sb*cc   sa*cc+ca*sb*sc     ca*cb ]
+        float sb = Math.max(-1, Math.min(1, rot.get(2, 0)));
+        float y = (float) Math.asin(sb);
+        if (Math.abs(sb) < 0.9999999F) {
+            float x = (float) Math.atan2(-rot.get(2, 1), rot.get(2, 2));
+            float z = (float) Math.atan2(-rot.get(1, 0), rot.get(0, 0));
+            return new org.joml.Vector3f(x, y, z);
+        }
+        // gimbal lock (cb = 0): with a = 0 the middle row is [sc, cc, 0]
+        float z = (float) Math.atan2(rot.get(0, 1), rot.get(1, 1));
+        return new org.joml.Vector3f(0, y, z);
     }
 
     /** Forge 1.12's named item transforms (ForgeBlockStateV1): the display sections of vanilla's block, generated-item and handheld models. */
