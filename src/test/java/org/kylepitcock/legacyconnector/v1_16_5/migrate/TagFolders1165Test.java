@@ -45,4 +45,19 @@ class TagFolders1165Test {
         assertEquals("tags/block", Registries.tagsDirPath(Registries.BLOCK));
         assertEquals("tags/item", Registries.tagsDirPath(Registries.ITEM));
     }
+
+    @Test
+    void tagLoadersAnswerTheir116NameAndFolder() {
+        TagFolders1165.clear();
+        net.minecraft.tags.TagLoader<Object> items = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/item");
+        assertEquals("tags/items", TagFolders1165.tagLoaderDirectory(items));
+        assertEquals("item", TagFolders1165.tagLoaderName(items));
+        net.minecraft.tags.TagLoader<Object> biomes = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/worldgen/biome");
+        assertEquals("tags/worldgen/biome", TagFolders1165.tagLoaderDirectory(biomes));
+        TagFolders1165.register(ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("somemod", "gas")), "gases");
+        net.minecraft.tags.TagLoader<Object> gases = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/somemod/gas");
+        assertEquals("tags/gases", TagFolders1165.tagLoaderDirectory(gases));
+        assertEquals("gases", TagFolders1165.tagLoaderName(gases));
+        TagFolders1165.clear();
+    }
 }

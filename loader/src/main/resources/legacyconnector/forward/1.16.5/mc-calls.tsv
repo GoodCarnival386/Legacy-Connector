@@ -2330,3 +2330,6 @@ net/minecraft/world/level/chunk/storage/ChunkStorage	<init>	(Ljava/io/File;Lcom/
 net/minecraft/commands/arguments/item/ItemArgument	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Defaults1165.itemContext@	(Lnet/minecraft/commands/CommandBuildContext;)V
 net/minecraft/network/protocol/game/ClientboundLevelParticlesPacket	read	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EmptyPackets1165	readParticles	-
 net/minecraft/network/protocol/game/ClientboundLevelParticlesPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EmptyPackets1165	writeParticles	-
+# TagLoader fields of 1.16: the kind of tags ("item") and the folder as 1.16 named it ("tags/items"; 1.21 made the folders singular)
+net/minecraft/tags/TagLoader	$get$name	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/TagFolders1165	tagLoaderName
+net/minecraft/tags/TagLoader	$get$directory	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/TagFolders1165	tagLoaderDirectory
