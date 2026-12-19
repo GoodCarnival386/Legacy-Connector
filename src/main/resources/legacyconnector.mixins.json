@@ -161,6 +161,7 @@
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
     "RecipeManagerReloadContextMixin",
+    "TagLoaderLegacyFolderMixin",
     "RecipeJsonAliasMixin",
     "TieredItemZeroUsesMixin",
     "ReloadableResourcesContextMixin",

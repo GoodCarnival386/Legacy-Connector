@@ -94,11 +94,15 @@ public class RegistryBuilder<T> {
 
     /**
      * Forge 36's {@code tagFolder(folder)}: tags of a mod's own registry read from {@code tags/<folder>}. A NeoForge registry has tags under its own
-     * name ({@code tags/<namespace>/<path>}), so the folder is not kept: such tags are not read unless the folder matches.
+     * name ({@code tags/<namespace>/<path>}); the tag loader of the registry reads the legacy folder too (LegacyTagFolders1165, recorded once the
+     * registry's key is known).
      */
     public RegistryBuilder<T> tagFolder(String folder) {
+        this.tagFolder = folder;
         return this;
     }
+
+    private String tagFolder;
 
     public RegistryBuilder<T> add(IForgeRegistry.AddCallback<T> cb) {
         add.add(cb);
@@ -205,12 +209,14 @@ public class RegistryBuilder<T> {
     public synchronized void mcc$runCreate(ResourceKey<? extends net.minecraft.core.Registry<T>> key) {
         if (created || key == null) return;
         created = true;
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.LegacyTagFolders1165.register(key, tagFolder);
         ForgeRegistryWrapper<T> handle = new ForgeRegistryWrapper<>(key);
         for (var cb : create) cb.onCreate(handle, RegistryManager.ACTIVE);
     }
 
     /** The NeoForge builder with this builder's settings. */
     public net.neoforged.neoforge.registries.RegistryBuilder<T> mcc$toNeo(ResourceKey<? extends net.minecraft.core.Registry<T>> key) {
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.LegacyTagFolders1165.register(key, tagFolder);
         var b = new net.neoforged.neoforge.registries.RegistryBuilder<T>(key);
         if (defaultKey != null) b.defaultKey(defaultKey);
         if (maxId >= 0) b.maxId(maxId);
