@@ -22,6 +22,18 @@ public final class ClientCompat {
         registerItemColor(event.getItemColors(), handler, items);
     }
 
+    /** The profile name of a listed player (the score holder name 1.20.1's {@code PlayerTabOverlay.renderTablistScore} took); "" when not listed. */
+    public static String listedPlayerName(java.util.UUID player) {
+        net.minecraft.client.multiplayer.PlayerInfo info = listedPlayer(player);
+        return info == null ? "" : info.getProfile().getName();
+    }
+
+    /** The tab list entry of a player (1.19.2's {@code renderTablistScore} took it; 1.20.1 passes the id); null when not listed. */
+    public static net.minecraft.client.multiplayer.PlayerInfo listedPlayer(java.util.UUID player) {
+        net.minecraft.client.multiplayer.ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        return connection == null ? null : connection.getPlayerInfo(player);
+    }
+
     private static volatile java.lang.reflect.Field blockColorsField;
     private static volatile java.lang.reflect.Field itemColorsField;
 
