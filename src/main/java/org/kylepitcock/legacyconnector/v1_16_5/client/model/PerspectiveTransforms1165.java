@@ -22,8 +22,10 @@ import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
  * "gui": {...}}) beside or instead of the root transformation ({@code ModelLoaderRegistry.deserializeTransform}): the model's custom state was then a
  * {@code SimpleModelTransform} of those parts, read by a geometry through {@code IModelConfiguration.getCombinedTransform()} (IE's OBJ items, through
  * {@code PerspectiveMapWrapper}). NeoForge reads {@code "transform"} as the root transformation only and refuses such a file, so the model is missing.
- * <p>Here the parts are read as Forge read them (each one {@code blockCenterToCorner}, {@code thirdperson}/{@code firstperson} for the right hand), the
- * rest is the root transformation, and the parts are kept with the model for {@link #combined}.</p>
+ * <p>Here the parts are read as Forge read them ({@code thirdperson}/{@code firstperson} for the right hand), the rest is the root transformation, and
+ * the parts are kept with the model for {@link #combined}. Origins: Forge 36's TRSR reader moved a transformation by {@code origin - center}, NeoForge's
+ * by {@code origin}; Forge then put each part {@code blockCenterToCorner} (by {@code +center}), so a part is exactly NeoForge's reading, and a root
+ * beside parts (left as read) is NeoForge's reading moved by {@code -center}.</p>
  */
 public final class PerspectiveTransforms1165 {
     private PerspectiveTransforms1165() {}
@@ -48,9 +50,9 @@ public final class PerspectiveTransforms1165 {
         Map<ItemDisplayContext, Transformation> parts = new EnumMap<>(ItemDisplayContext.class);
         for (int i = 0; i < KEYS.length; i++) {
             JsonElement part = rest.remove(KEYS[i]);
-            if (part != null) parts.put(CONTEXTS[i], root.apply(part, context).blockCenterToCorner());
+            if (part != null) parts.put(CONTEXTS[i], root.apply(part, context));
         }
-        Transformation base = rest.entrySet().isEmpty() ? Transformation.identity() : root.apply(rest, context);
+        Transformation base = rest.entrySet().isEmpty() ? Transformation.identity() : root.apply(rest, context).applyOrigin(new org.joml.Vector3f(-0.5F));
         if (model != null) PARTS.put(model, ImmutableMap.copyOf(parts));
         return base;
     }

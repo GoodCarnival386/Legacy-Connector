@@ -534,6 +534,7 @@
     "GeometryLoaderContainMixin",
     "PerspectiveTransformMixin",
     "ObjLoaderEarlyAssetMixin",
+    "PerspectiveStackMixin",
     "GeometryParentsContainMixin",
     "GeometryBakeContainMixin",
     "GeometryHelperBakeContainMixin",
