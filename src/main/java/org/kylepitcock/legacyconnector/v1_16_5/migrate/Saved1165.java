@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat;
@@ -59,6 +60,14 @@ public final class Saved1165 {
      */
     public static void loadData(SavedData data, CompoundTag tag) {
         load(data, tag);
+    }
+
+    /**
+     * 1.16's {@code readTagFromDisk(name, version)} read a mod's file through the one generic SAVED_DATA fix type, whose fixes target vanilla's saved-data
+     * layouts. 1.21.1 split that type per vanilla file and reads a file unfixed when given none, which is how a mod's own file reads here.
+     */
+    public static DataFixTypes noFix() {
+        return null;
     }
 
     /**
