@@ -160,7 +160,7 @@ public final class Geometry1182 implements IUnbakedGeometry<Geometry1182> {
 
         @Override
         public ModelState getCombinedTransform() {
-            return new SimpleModelState(context.getRootTransform());
+            return org.kylepitcock.legacyconnector.v1_16_5.client.model.PerspectiveTransforms1165.combined(context); // with a Forge 36-40 per display context "transform"
         }
 
         @Override

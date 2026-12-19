@@ -1,6 +1,6 @@
 # 1.16.5 Gaia head (Botania + Patchouli + Curios from ATM 6): a 1.16.5 mod's own skull type is drawn through 1.16's static skull render method, which
 # the layer puts back (SkullRenderLegacy1165Mixin), so Botania's injection there draws the head of the viewer (the player's own skin). Run quiet, e.g.
-#   NOPERF=1 SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165-client VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client \
+#   NOPERF=1 SEARCH_EXTRA=<dir with the 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh botania1165-gaia
 mods: 1.16.5 Botania-1.16.5
 mods: 1.16.5 Patchouli-1.16

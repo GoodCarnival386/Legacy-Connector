@@ -627,3 +627,7 @@ net/minecraft/world/level/dimension/DimensionType	defaultDimensions	(Lnet/minecr
 net/minecraft/world/level/dimension/DimensionType	defaultDimensions	(Lnet/minecraft/core/RegistryAccess;JZ)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	defaultDimensions	-
 net/minecraft/core/RegistryAccess	builtinCopy	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;	org/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182$View	builtinCopy	-
 net/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result	create	(Lnet/minecraft/core/Registry;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockPredicates1171	create	-
+
+# Block.pushEntitiesUp takes a LevelAccessor since 1.19 (1.18.2: Level; a Level is one). One row on Block covers calls through a mod's own
+# block class (the redirect walks the Minecraft ancestors of the call's owner).
+net/minecraft/world/level/block/Block	pushEntitiesUp	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	=	-	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;

@@ -1,7 +1,7 @@
 # 1.16.5 Connected Textures Mod hosted with a mod whose block models use its "ctm:ctm" model loader (Twilight Forest's ctm/* and castle block
 # models; force fields, whose textures carry CTM metadata: CTM wraps their models at the bake). The models must load through the hosted
 # loader, the wall of force fields is drawn by CTM's models, and the blocks draw in a world. Run quiet and off the system drive:
-#   NOPERF=1 SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165/atm6 VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client \
+#   NOPERF=1 SEARCH_EXTRA=<dir with the ATM6 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh ctm1165
 mods: 1.16.5 CTM-MC1.16.1
 mods: 1.16.5 twilightforest-1.16.5

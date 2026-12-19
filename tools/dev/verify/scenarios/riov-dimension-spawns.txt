@@ -1,7 +1,7 @@
 # #644 The Mists of RioV: the mod's own mobs spawn naturally inside its own dimensions (1.7.10's spawner asked the dimension's chunk
 # provider for its creatures). Lists the potential spawns the modern spawner sees in each RioV dimension, then waits in one at night
 # and counts the mod's mobs there.
-mods: 1.7.10 Mists of RioV
+mods: 1.7.10 RioV
 cmd /gamerule doMobSpawning true
 cmd /difficulty hard
 cmd /gamemode creative

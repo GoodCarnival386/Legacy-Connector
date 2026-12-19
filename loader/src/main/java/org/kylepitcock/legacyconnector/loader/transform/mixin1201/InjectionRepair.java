@@ -916,6 +916,17 @@ public final class InjectionRepair {
         List<String> own = new ArrayList<>(lk.declared());
         own.removeAll(TargetRemap.emulated(owner, renamedName));
         if (own.size() != 1) return false;
+        if (INJECT.equals(injector)) {
+            // a table row rebuilds the old arguments of this name for these captured parameters: its remap keeps the handler on the method it hooked
+            // (1.16's renderEntityInInventory is 1.21.1's renderEntityInInventoryFollowsMouse, not the raw draw that kept the name)
+            try {
+                Type[] h = Type.getArgumentTypes(handler.desc);
+                int cb = HandlerResigner.callbackIndex(h);
+                if (cb > 0 && TargetRemap.uniqueOldDescriptor(owner, m.group(2), Arrays.asList(h).subList(0, cb), idx.allSupers(owner)) != null) return false;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         boolean pin = lk.declared().size() > 1;
         Type[] ha;
         try {
@@ -1350,11 +1361,13 @@ public final class InjectionRepair {
         if (remapOld != null) {
             // a vanilla method whose parameters 1.21.1 reordered or removed: the table gives the new descriptor and the sources of the old arguments
             TargetRemap.Entry re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
-            if (re != null && (!localsCapture || re.keepsLocals()) && lk.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld)))
+            // a row that also renames the target (name=) is proved against the new name's overloads
+            HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
+            if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
                             : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
-                return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
+                return Outcome.remap(prefix + (re.newName() != null ? re.newName() : TargetRemap.renamed(owner, name, idx.allSupers(owner))) + re.newDesc(), re);
             }
         }
         if (old == null && !voidCb && !localsCapture) {

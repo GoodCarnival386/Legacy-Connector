@@ -358,6 +358,20 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void legacyTextColorFromRgbKeepsTheHighByte() {
+        // up to 1.20.1 a TextColor kept the whole int (a mod's #AARRGGBB tooltip colour kept its alpha); 1.21.1 masks it to 24 bits
+        ClassNode node = cls("test/Colors", "java/lang/Object");
+        MethodNode m = method(node, ACC_PUBLIC | ACC_STATIC, "parse", "(I)Lnet/minecraft/network/chat/TextColor;");
+        m.instructions.add(new VarInsnNode(ILOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/network/chat/TextColor", "fromRgb", "(I)Lnet/minecraft/network/chat/TextColor;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        MethodInsnNode call = find(m, MIGRATE + "RoundCompat", "fromRgb");
+        assertNotNull(call);
+        assertEquals("(I)Lnet/minecraft/network/chat/TextColor;", call.desc);
+    }
+
+    @Test
     void adaptsLegacyHolderSetFactoryLambdaWithoutReplacingItsCallback() {
         String owner = "test/Registry";
         String target = "Lnet/neoforged/neoforge/registries/holdersets/HolderSetType;";

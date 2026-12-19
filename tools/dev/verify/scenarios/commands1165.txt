@@ -2,7 +2,7 @@
 # (1.16-1.18's ArgumentTypes.register / serialize, the layer's late argument info); the client decodes the tree into the mods' own argument
 # classes, parses commands with them on its side, and the server runs them. (Tinkers' Construct, Astral Sorcery and FTB Quests were tried here
 # too; each stopped on a load gap of its own, not on arguments.) Run quiet and off the system drive, e.g.
-#   NOPERF=1 SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165-client VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client \
+#   NOPERF=1 SEARCH_EXTRA=<dir with the 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
 #     VERIFY_WORLD_TIMEOUT=1200 tools/dev/verify-client.sh commands1165
 mods: 1.16.5 cc-tweaked-1.16.5
 mods: 1.16.5 curios-forge-1.16.5
