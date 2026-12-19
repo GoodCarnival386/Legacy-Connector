@@ -227,7 +227,11 @@ public class CraftingManager {
 
     /**
      * The list as 1.7.10 showed it once a server runs: vanilla's recipes first (read-only views, see {@link VanillaRecipes1710}), then what
-     * legacy mods registered. Additions go to the mods' list (and so to the recipe bridge); a vanilla entry cannot be removed or replaced.
+     * legacy mods registered. Additions go to the mods' list (and so to the recipe bridge). A vanilla entry a mod removes leaves the list (every
+     * remover pattern: {@code remove(i--)} loops, iterators, {@code removeIf}): 1.7.10's list shrank, and a loop that removes by index and steps
+     * back revisited the same entry forever when it stayed (TConstruct 1.6.4's recipe remover hung in preInit). The game keeps that recipe: the
+     * layer cannot take a vanilla recipe out of the modern recipe manager yet, which is reported as degraded behaviour. A vanilla entry cannot be
+     * replaced.
      * It is an {@code ArrayList}, as 1.7.10's was: mods cast it (Enchiridion's recipe pages: {@code (ArrayList) getRecipeList()}; a
      * ClassCastException there closed the book as it opened). Its elements are a copy of both sides, refreshed by {@link #sync} whenever
      * {@code getRecipeList()} is called and either side changed; every change made through it is applied to the mods' list as well.
@@ -238,17 +242,19 @@ public class CraftingManager {
         private List<IRecipe> vanilla = List.of();
         private int backingMods = -1;
         private int vanillaSize;
+        /** Vanilla views mods removed: left out of every later refresh. */
+        private final java.util.Set<Object> dropped = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
         WithVanilla(RecipeList backing) {
             this.backing = backing;
         }
 
         void sync(List<IRecipe> current) {
-            if (current == vanilla && backingMods == backing.mcc$mods() && size() == current.size() + backing.size()) return;
+            if (current == vanilla && backingMods == backing.mcc$mods() && size() == vanillaSize + backing.size()) return;
             vanilla = current;
-            vanillaSize = current.size();
             super.clear();
-            super.addAll(current);
+            for (Object o : current) if (!dropped.contains(o)) super.add(o);
+            vanillaSize = size();
             super.addAll(backing);
             backingMods = backing.mcc$mods();
         }
@@ -292,7 +298,13 @@ public class CraftingManager {
 
         @Override
         public Object remove(int index) {
-            if (isVanilla(index)) return get(index);
+            if (isVanilla(index)) {
+                Object o = super.remove(index);
+                vanillaSize--;
+                dropped.add(o);
+                droppedVanilla(o);
+                return o;
+            }
             Object o = super.remove(index);
             backing.remove(index - vanillaSize);
             synced();
@@ -302,10 +314,6 @@ public class CraftingManager {
         @Override
         public boolean remove(Object o) {
             int i = indexOf(o);
-            while (isVanilla(i)) {
-                int next = subList(i + 1, size()).indexOf(o);
-                i = next < 0 ? -1 : i + 1 + next;
-            }
             if (i < 0) return false;
             remove(i);
             return true;
@@ -323,7 +331,7 @@ public class CraftingManager {
         @Override
         public boolean removeIf(java.util.function.Predicate filter) {
             boolean changed = false;
-            for (int i = size() - 1; i >= vanillaSize; i--) {
+            for (int i = size() - 1; i >= 0; i--) {
                 if (filter.test(get(i))) {
                     remove(i);
                     changed = true;
@@ -344,12 +352,27 @@ public class CraftingManager {
 
         @Override
         public void clear() {
-            for (int i = size() - 1; i >= vanillaSize; i--) remove(i);
+            for (int i = size() - 1; i >= 0; i--) remove(i);
         }
 
         @Override
         protected void removeRange(int from, int to) {
-            for (int i = to - 1; i >= Math.max(from, vanillaSize); i--) remove(i);
+            for (int i = to - 1; i >= from; i--) remove(i);
+        }
+
+        private static void droppedVanilla(Object recipe) {
+            var active = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
+            String owner = active != null ? active.getModId() : "legacy mods";
+            String what;
+            try {
+                what = recipe instanceof IRecipe r && r.getRecipeOutput() != null ? String.valueOf(r.getRecipeOutput()) : String.valueOf(recipe);
+            } catch (RuntimeException | LinkageError e) {
+                what = String.valueOf(recipe);
+            }
+            String result = what;
+            org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.OTHER, owner,
+                    "vanilla recipe removed", () -> "removed vanilla recipe(s) from CraftingManager's list (e.g. " + result
+                            + "): they left the list, but the game still has them");
         }
 
         @Override
@@ -357,7 +380,7 @@ public class CraftingManager {
             for (int i = vanillaSize; i < size(); i++) set(i, op.apply(get(i)));
         }
 
-        /** remove() of a vanilla entry keeps it; the cursor then moves on instead of returning the same entry again. */
+        /** The cursor steps back after a removal, as ArrayList's does; a remove() that removed nothing moves on. */
         @Override
         public java.util.Iterator<Object> iterator() {
             return new java.util.Iterator<>() {
