@@ -653,4 +653,12 @@ public final class ClientCalls1165 {
                 data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, CHUNK_LAYER.get());
         return true;
     }
+
+    /**
+     * 1.16's {@code RenderType.Type.state} (the composite state of a render type built from one), read on {@code RenderType} since the 1.16.5 class
+     * rows make {@code RenderType$Type} the render type itself: 1.21.1's composite type's state, null for a type that has none.
+     */
+    public static net.minecraft.client.renderer.RenderType.CompositeState renderTypeState(net.minecraft.client.renderer.RenderType type) {
+        return type instanceof net.minecraft.client.renderer.RenderType.CompositeRenderType composite ? composite.state() : null;
+    }
 }
