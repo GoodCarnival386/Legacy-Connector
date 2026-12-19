@@ -2098,3 +2098,7 @@ net/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder	mainhand	(
 net/minecraft/advancements/critereon/MobEffectsPredicate	and	(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/advancements/critereon/MobEffectsPredicate;	MissingMembers1201	effectsAnd	-
 net/minecraft/client/renderer/RenderType	asOptional	()Ljava/util/Optional;	MissingMembersClient1201	renderTypeOptional	-
 net/minecraft/client/gui/MapRenderer	getOrCreateMapInstance	(ILnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)Lnet/minecraft/client/gui/MapRenderer$MapInstance;	MissingMembersClient1201	mapInstance	-
+# fields whose job 1.21.1 does itself (RemovedFields1201; reflection by name reaches the same helpers, FieldAccessRows1201)
+net/minecraft/world/entity/Entity	$get$forceChunkAddition	()Z	RemovedFields1201	forceChunkAddition	-
+net/minecraft/world/entity/Entity	$set$forceChunkAddition	(Z)V	RemovedFields1201	setForceChunkAddition	-
+net/minecraft/server/packs/resources/ReloadableResourceManager	$get$recentlyRegistered	()Ljava/util/List;	RemovedFields1201	recentlyRegistered	-

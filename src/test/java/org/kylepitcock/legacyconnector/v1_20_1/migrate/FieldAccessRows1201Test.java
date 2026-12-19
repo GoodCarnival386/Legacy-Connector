@@ -87,6 +87,22 @@ class FieldAccessRows1201Test {
         assertEquals("pig", ReflectiveFields1201.getPrivateValue(Egg.class, egg, "nameId"));
     }
 
+    /** Fields whose job 1.21.1 does itself (RemovedFields1201): Blue Skies' forceChunkAddition write, Abnormals Core's recentlyRegistered list. */
+    @Test
+    void removedFieldsAnswerNeutrally() {
+        var force = FieldAccessRows1201.find(net.minecraft.world.entity.Entity.class, "forceChunkAddition");
+        assertNotNull(force);
+        assertTrue(force.instance());
+        force.set(null, true);
+        assertEquals(false, force.get(null));
+        var recent = FieldAccessRows1201.find(net.minecraft.server.packs.resources.ReloadableResourceManager.class, "recentlyRegistered");
+        assertNotNull(recent);
+        @SuppressWarnings("unchecked")
+        List<Object> list = (List<Object>) recent.get(null);
+        list.add(new Object());
+        assertEquals(List.of(), recent.get(null), "additions change nothing");
+    }
+
     /** A name no row answers fails as before: NeoForge's UnableToFindFieldException, from every by-name route. */
     @Test
     void fieldWithoutARowStillFails() {
