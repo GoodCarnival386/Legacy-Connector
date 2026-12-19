@@ -150,6 +150,40 @@ class ScanGaps1201Test {
     }
 
     @Test
+    void anItemsToStringIsItsPathAsIn1201() throws Exception {
+        assertEquals("oak_planks", RoundCompat.itemName(net.minecraft.world.item.Items.OAK_PLANKS));
+        assertEquals("stick", RoundCompat.itemName(net.minecraft.world.item.Items.STICK));
+        // a script engine calls it by reflection
+        assertEquals("oak_planks", legacyconnector.v1_20_1.Early1201.methodInvoke(net.minecraft.world.item.Item.class.getMethod("toString"),
+                net.minecraft.world.item.Items.OAK_PLANKS));
+        // other toString calls are unchanged
+        assertEquals("abc", legacyconnector.v1_20_1.Early1201.methodInvoke(Object.class.getMethod("toString"), "abc"));
+    }
+
+    @Test
+    void aFluidStackGetsNoItemKey() {
+        var stack = com.google.gson.JsonParser.parseString("{\"id\":\"minecraft:lava\",\"amount\":50}");
+        RecipeCompat.aliasResult(stack);
+        assertFalse(stack.getAsJsonObject().has("item"), "a fluid result is no item stack");
+    }
+
+    @Test
+    void aHostedRecipeShowsItsOriginalToFileReaders() {
+        var recipe = com.google.gson.JsonParser.parseString("{\"type\":\"somemod:mixing\",\"ingredients\":[{\"type\":\"neoforge:tag\",\"tag\":\"c:milk\","
+                + "\"amount\":250}],\"neoforge:conditions\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"x\"}],"
+                + "\"legacyconnector:original\":{\"ingredients\":[{\"fluidTag\":\"forge:milk\",\"amount\":250}]}}").getAsJsonObject();
+        RecipeCompat.showOriginal(recipe);
+        assertEquals("somemod:mixing", recipe.get("type").getAsString());
+        assertEquals("forge:milk", recipe.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("fluidTag").getAsString());
+        assertFalse(recipe.has("legacyconnector:original"), "the top level is the original now");
+        assertEquals("forge:mod_loaded", recipe.getAsJsonArray("conditions").get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals("neoforge:mod_loaded", recipe.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
+        // vanilla's serializers are 1.21.1's: their recipes keep the converted shape
+        assertFalse(RecipeCompat.hostedSerializer(new com.google.gson.JsonPrimitive("minecraft:crafting_shaped")));
+        assertFalse(RecipeCompat.hostedSerializer(new com.google.gson.JsonPrimitive("nomod:none")));
+    }
+
+    @Test
     void vanillaEnchantmentIdsAnswerBeforeAWorldExists() {
         var registry = HolderCompat.enchantmentRegistry();
         var unbreaking = net.minecraft.resources.ResourceLocation.withDefaultNamespace("unbreaking");

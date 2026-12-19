@@ -593,19 +593,54 @@ public final class RecipeCompat {
     /**
      * Every recipe file's object result {@code {id, count, components}} also gets 1.20.1's keys: {@code item} (the id) and {@code nbt} (the custom data),
      * for 1.20.1 readers of the file (a recipe framework that loads recipes itself, pack tools reading outputs). The 1.21.1 keys stay; its codecs ignore
-     * the added ones. Lists of results ({@code results: [...]}) get the same.
+     * the added ones. Lists of results ({@code results: [...]}) get the same. A file's {@code neoforge:conditions} is also there under Forge's
+     * {@code conditions} key with Forge's condition type names, as {@link #legacyFile} gives it: such a framework skipped a recipe whose conditions
+     * fail only when the file had {@code conditions} (it asks {@code json.has("conditions")} before it tests them), and otherwise parsed recipes of
+     * absent mods. NeoForge reads only its own key.
      */
     public static void addLegacyResultKeys(java.util.Map<net.minecraft.resources.ResourceLocation, com.google.gson.JsonElement> files) {
         if (files == null) return;
         for (com.google.gson.JsonElement file : files.values()) {
             if (!(file instanceof com.google.gson.JsonObject recipe)) continue;
+            if (recipe.get("neoforge:conditions") instanceof com.google.gson.JsonArray conditions && !recipe.has("conditions"))
+                recipe.add("conditions", legacyConditions(conditions.deepCopy()));
+            if (recipe.get(ORIGINAL_KEY) instanceof com.google.gson.JsonObject && hostedSerializer(recipe.get("type"))) showOriginal(recipe);
             aliasResult(recipe.get("result"));
             if (recipe.get("results") instanceof com.google.gson.JsonArray results) for (com.google.gson.JsonElement r : results) aliasResult(r);
         }
     }
 
+    /**
+     * Whether a recipe type's serializer is a hosted mod's own (it has the legacy {@code fromJson}): its codec reads the kept original
+     * ({@link #legacyView}), never the reshaped top level.
+     */
+    static boolean hostedSerializer(com.google.gson.JsonElement type) {
+        if (!(type instanceof com.google.gson.JsonPrimitive p) || !p.isString()) return false;
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(p.getAsString());
+        if (id == null) return false;
+        Object serializer = net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.get(id);
+        return serializer != null && (legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class) != null
+                || legacyWithContext(serializer) != null);
+    }
+
+    /**
+     * A recipe of a hosted serializer with its kept original as the file's top level, as {@link #legacyFile} gives it: a recipe framework that reads the
+     * files itself (KubeJS's handlers of a mod's types read its fluid ingredients, results ...) saw the 1.21.1 reshaping ({@code neoforge:tag} fluid
+     * ingredients, {@code {id, amount}} fluid stacks) the hosted mod never wrote. The serializer read the original before and reads the top level now (the
+     * same JSON); the kept copy goes, so a recipe the framework edits (replaced inputs) is read as edited. NeoForge's conditions stay.
+     */
+    static void showOriginal(com.google.gson.JsonObject recipe) {
+        com.google.gson.JsonObject legacy = legacyFile(recipe);
+        com.google.gson.JsonElement conditions = recipe.get("neoforge:conditions");
+        for (String k : new java.util.ArrayList<>(recipe.keySet())) recipe.remove(k);
+        for (var e : legacy.entrySet()) recipe.add(e.getKey(), e.getValue());
+        if (conditions != null) recipe.add("neoforge:conditions", conditions);
+    }
+
     static void aliasResult(com.google.gson.JsonElement result) {
         if (!(result instanceof com.google.gson.JsonObject stack) || stack.has("item") || !(stack.get("id") instanceof com.google.gson.JsonPrimitive id)) return;
+        // a fluid stack ({id, amount}) is no item stack: an "item" key made 1.20.1 readers take it for one ("... is not a valid result")
+        if (stack.has("amount") && !stack.has("count")) return;
         stack.add("item", id);
         if (!stack.has("nbt") && stack.get("components") instanceof com.google.gson.JsonObject c && c.get("minecraft:custom_data") != null)
             stack.add("nbt", c.get("minecraft:custom_data"));
@@ -624,6 +659,23 @@ public final class RecipeCompat {
             }
         }
         return out;
+    }
+
+    /** Forge's condition types ({@code forge:mod_loaded}, {@code forge:not} ...) under NeoForge's names, nested ones too: the reverse of {@link #legacyConditions}. */
+    public static com.google.gson.JsonElement modernConditions(com.google.gson.JsonElement e) {
+        if (e instanceof com.google.gson.JsonArray a) {
+            for (int i = 0; i < a.size(); i++) a.set(i, modernConditions(a.get(i)));
+        } else if (e instanceof com.google.gson.JsonObject o) {
+            for (String k : new java.util.ArrayList<>(o.keySet())) {
+                com.google.gson.JsonElement v = o.get(k);
+                if (k.equals("type") && v.isJsonPrimitive() && v.getAsString().startsWith("forge:")) {
+                    o.addProperty("type", "neoforge:" + v.getAsString().substring("forge:".length()));
+                } else {
+                    o.add(k, modernConditions(v));
+                }
+            }
+        }
+        return e;
     }
 
     /** NeoForge's condition types ({@code neoforge:mod_loaded}, {@code neoforge:not} ...) under Forge's names, nested ones too. */

@@ -210,6 +210,25 @@ public final class ReflectiveAdapters1201 {
     public static void setConfigData(ModConfig config, CommentedConfig data, Path path) {
         if (config == null || data == null) return;
         IConfigSpec spec = config.getSpec();
+        IConfigSpec.ILoadedConfig loaded = storeConfigData(config, data, path);
+        if (!spec.isCorrect(data)) {
+            spec.correct(data);
+            loaded.save();
+        }
+        spec.acceptConfig(loaded);
+    }
+
+    /**
+     * A write of Forge's private {@code ModConfig.configData} field (a library that loads a config file itself, then hands it to the spec on its own):
+     * the data becomes the config's loaded data, which {@code getConfigData()} answers. Nothing else: Forge's field held the data only.
+     */
+    public static void storeConfigData(ModConfig config, CommentedConfig data) {
+        if (config == null || data == null) return;
+        storeConfigData(config, data, data instanceof FileConfig file ? file.getNioPath()
+                : net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(config.getFileName()));
+    }
+
+    private static IConfigSpec.ILoadedConfig storeConfigData(ModConfig config, CommentedConfig data, Path path) {
         IConfigSpec.ILoadedConfig loaded;
         try {
             loaded = (IConfigSpec.ILoadedConfig) loadedConfig().invoke(data, path, config);
@@ -222,11 +241,7 @@ public final class ReflectiveAdapters1201 {
         } catch (Throwable t) {
             throw new IllegalStateException("Cannot hand the config data of " + config.getFileName() + " to its config", t);
         }
-        if (!spec.isCorrect(data)) {
-            spec.correct(data);
-            loaded.save();
-        }
-        spec.acceptConfig(loaded);
+        return loaded;
     }
 
     private static volatile java.lang.invoke.MethodHandle loadedConfig;
