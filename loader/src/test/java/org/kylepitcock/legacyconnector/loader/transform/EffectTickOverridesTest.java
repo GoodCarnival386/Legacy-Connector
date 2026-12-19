@@ -31,6 +31,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 class EffectTickOverridesTest implements Opcodes {
     private static final String CI = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
     private static final String CIR = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+    private static final java.util.function.Function<String, List<String>> NO_SUPERS = s -> List.of();
     private static final String TICK = "(Lnet/minecraft/world/entity/LivingEntity;I" + CI + ")V";
 
     private static ClassNode mixin(String name) {
@@ -102,7 +103,7 @@ class EffectTickOverridesTest implements Opcodes {
         inject(other, "getDisplayName", "HEAD", false);
         translated(n);
         List<String> notes = new ArrayList<>();
-        ClassNode copy = EffectTickOverrides.copy(n, notes);
+        ClassNode copy = EffectTickOverrides.copy(n, NO_SUPERS, notes);
         assertNotNull(copy);
         assertEquals("m/TickMixin" + EffectTickOverrides.SUFFIX, copy.name);
         List<?> targets = (List<?>) value(annotation(copy.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Mixin;"), "value");
@@ -129,7 +130,7 @@ class EffectTickOverridesTest implements Opcodes {
     void cancelSkipsTheEffectsActionAndKeepsTheEffect() {
         ClassNode n = mixin("m/CancelMixin");
         inject(method(n, "onTick", TICK), "applyEffectTick", "HEAD", true);
-        ClassNode copy = EffectTickOverrides.copy(translated(n), null);
+        ClassNode copy = EffectTickOverrides.copy(translated(n), NO_SUPERS, null);
         assertNotNull(copy);
         MethodNode wrapper = copy.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/world/entity/LivingEntity;I" + CIR + ")V")).findFirst().orElse(null);
         assertNotNull(wrapper, "the injector in the copy takes the override's CallbackInfoReturnable");
@@ -152,10 +153,10 @@ class EffectTickOverridesTest implements Opcodes {
         ClassNode other = mixin("m/OtherMixin");
         ((List<Object>) value(other.invisibleAnnotations.get(0), "value")).set(0, Type.getObjectType("net/minecraft/world/effect/PoisonMobEffect"));
         inject(method(other, "onTick", "(Lnet/minecraft/world/entity/LivingEntity;I" + CIR + ")V"), "applyEffectTick", "HEAD", false);
-        assertNull(EffectTickOverrides.copy(other, null));
+        assertNull(EffectTickOverrides.copy(other, NO_SUPERS, null));
         ClassNode noTick = mixin("m/NameMixin");
         inject(method(noTick, "onName", "(" + CI + ")V"), "getDisplayName", "HEAD", false);
-        assertNull(EffectTickOverrides.copy(noTick, null));
+        assertNull(EffectTickOverrides.copy(noTick, NO_SUPERS, null));
     }
 
     @Test
@@ -167,9 +168,30 @@ class EffectTickOverridesTest implements Opcodes {
         h.instructions.insert(new FieldInsnNode(GETSTATIC, "m/FieldMixin", "count", "I"));
         inject(h, "applyEffectTick", "HEAD", false);
         List<String> notes = new ArrayList<>();
-        assertNull(EffectTickOverrides.copy(translated(n), notes));
+        assertNull(EffectTickOverrides.copy(translated(n), NO_SUPERS, notes));
         assertEquals(1, notes.size());
         assertTrue(notes.get(0).contains("base method only"));
+    }
+
+    @Test
+    void shadowOfAMobEffectMemberBecomesAPlainCallInTheCopy() {
+        // the overrides extend MobEffect: a shadow of its public getCategory() is called on MobEffect itself, the shadow leaves the copy
+        ClassNode n = mixin("m/ShadowMixin");
+        MethodNode shadow = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getCategory", "()Lnet/minecraft/world/effect/MobEffectCategory;", null, null);
+        shadow.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(shadow);
+        MethodNode h = method(n, "onTick", TICK);
+        h.instructions.insert(new InsnNode(POP));
+        h.instructions.insert(new MethodInsnNode(INVOKEVIRTUAL, "m/ShadowMixin", "getCategory", "()Lnet/minecraft/world/effect/MobEffectCategory;", false));
+        h.instructions.insert(new VarInsnNode(ALOAD, 0));
+        inject(h, "applyEffectTick", "HEAD", false);
+        ClassNode copy = EffectTickOverrides.copy(translated(n), NO_SUPERS, null);
+        assertNotNull(copy);
+        assertTrue(copy.methods.stream().noneMatch(m -> m.name.equals("getCategory")), "the shadow is not in the copy");
+        MethodInsnNode call = null;
+        for (MethodNode m : copy.methods) for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c && c.name.equals("getCategory")) call = c;
+        assertNotNull(call);
+        assertEquals(EffectTickOverrides.BASE, call.owner);
     }
 
     @Test

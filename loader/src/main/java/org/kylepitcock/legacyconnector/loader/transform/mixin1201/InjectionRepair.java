@@ -234,19 +234,31 @@ public final class InjectionRepair {
         }
         // a target that 1.21.1 made static (calculateState of the trip wire hook) needs a static handler: one that never reads the mixin instance
         // (local 0) becomes static; one that does cannot be served without faking an instance, so that injection is dropped
+        // an M row's new target may be static where the old one was not (Screen.getTooltipFromItem(ItemStack) is the static
+        // getTooltipFromItem(Minecraft, ItemStack)): the same rule, applied before the wrapper is built, as the wrapper takes the handler's modifier
         boolean makeStatic = false;
+        boolean remapStatic = false;
         if ((handler.access & Opcodes.ACC_STATIC) == 0) {
             boolean usesThis = readsThis(handler);
             for (Item it : items) {
                 for (int i = 0; i < it.outcomes.size(); i++) {
                     Outcome o = it.outcomes.get(i);
-                    if (o.kind == Kind.DEAD || o.kind == Kind.REMAP) continue;
-                    String sel = o.kind == Kind.REPAIR ? o.selector : it.methods.get(i) instanceof String s ? s : null;
+                    if (o.kind == Kind.DEAD) continue;
+                    String sel = o.kind == Kind.REPAIR || o.kind == Kind.REMAP ? o.selector : it.methods.get(i) instanceof String s ? s : null;
                     if (sel == null || !staticTarget(sel, hosts, idx)) continue;
                     if (usesThis) it.outcomes.set(i, Outcome.dead("target " + sel + " is static in 1.21.1 and the handler " + handler.name + " reads the mixin instance"));
-                    else makeStatic = true;
+                    else {
+                        makeStatic = true;
+                        remapStatic |= o.kind == Kind.REMAP;
+                    }
                 }
             }
+        }
+        if (makeStatic && remapStatic) {
+            makeStatic(handler);
+            makeStatic = false;
+            counts.handlersChanged++;
+            counts.notes.add("Mixin " + id + ": handler made static, as its target is static in 1.21.1 (the handler never reads the mixin instance)");
         }
         boolean resign = handlerInserts != null && !conflict;
         if (resign && !HandlerResigner.canResign(handler, handlerInserts)) {
@@ -311,7 +323,7 @@ public final class InjectionRepair {
         if (resign && changed && HandlerResigner.resign(handler, handlerInserts)) counts.handlersChanged++;
         // the mirror case: a static handler of a target 1.21.1 made an instance method (DamageSource.playerAttack is DamageSources.playerAttack):
         // a static handler never reads an instance, so it becomes an instance method of the same body (callback injectors need the same modifier)
-        if ((handler.access & Opcodes.ACC_STATIC) != 0 && !makeStatic) {
+        if ((handler.access & Opcodes.ACC_STATIC) != 0 && !makeStatic && !remapStatic) {
             boolean instance = false;
             for (Item it : items) {
                 if (!INJECT.equals(it.a.desc)) continue;
@@ -399,6 +411,7 @@ public final class InjectionRepair {
                 String newSel = prefix + newName + e.newDesc();
                 String tok = e.argMap().get(p).trim();
                 String id = "Mixin " + node.name + "." + handler.name + ": @ModifyVariable at the head of " + sel;
+                if (tok.equals(TargetRemap.THIS)) continue;
                 if (tok.indexOf('@') < 0) {
                     // the parameter is still there: the same selection picks it when the new parameters hold the type in the same order
                     Type[] na = Type.getArgumentTypes(e.newDesc());

@@ -31,15 +31,19 @@ class MovedMixinTargets1201Test {
     @Test
     void eachMovedMethodStoresItsLocalTypeOnce() throws Exception {
         List<String[]> rows = new ArrayList<>();
+        java.util.Map<String, String> reshaped = new java.util.HashMap<>();
         for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv"))) {
             if (l.startsWith("C\t")) rows.add(l.split("\t"));
+            String[] f = l.split("\t");
+            if (l.startsWith("M\t") && f.length > 4) reshaped.put(f[1] + "." + f[2] + f[3], f[4]);
         }
         assertFalse(rows.isEmpty());
         for (String[] row : rows) {
             // a row of one overload (name(desc)) names the method of that descriptor
             int paren = row[2].indexOf('(');
-            String desc = paren < 0 ? null : row[2].substring(paren);
             String owner = row[3], type = row[4], name = row.length > 5 && !row[5].isBlank() ? row[5] : paren < 0 ? row[2] : row[2].substring(0, paren);
+            // the overload keeps its old descriptor on the new owner, where an M row of that owner gives the 1.21.1 one (NbtUtils.update -> DataFixTypes.update)
+            String desc = paren < 0 ? null : reshaped.getOrDefault(owner + "." + name + row[2].substring(paren), row[2].substring(paren));
             ClassNode node = new ClassNode();
             try (InputStream in = MovedMixinTargets1201Test.class.getClassLoader().getResourceAsStream(owner + ".class")) {
                 assertNotNull(in, owner);
@@ -54,6 +58,14 @@ class MovedMixinTargets1201Test {
             }
             assertEquals(1, methods.size(), owner + "." + name + (desc == null ? "" : desc) + " methods");
             MethodNode m = methods.get(0);
+            if (type.equals("=")) {
+                // the body moved unchanged: every call or field access on the old class is on this and follows to the new owner (Mixin1201.moveAtOwners)
+                for (AbstractInsnNode insn : m.instructions) {
+                    String o = insn instanceof org.objectweb.asm.tree.MethodInsnNode c ? c.owner : insn instanceof org.objectweb.asm.tree.FieldInsnNode f ? f.owner : null;
+                    assertFalse(row[1].equals(o), owner + "." + name + " still names " + row[1] + ": its @At owners would not all move");
+                }
+                continue;
+            }
             if (type.equals("-")) continue;   // no local a @ModifyVariable may reach: such mixins are left out, not retargeted
             Frame<BasicValue>[] frames = new Analyzer<>(new SimpleVerifier()).analyze(owner, m);
             int stores = 0;
