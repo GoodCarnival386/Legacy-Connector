@@ -268,12 +268,27 @@ class Mixin1201Test implements Opcodes {
         use.visitInsn(ARETURN);
         use.visitMaxs(2, 2);
         caller.methods.add(use);
+        // a method typed with the accessor, called with the manager: the verifier would load the interface to check the argument
+        MethodNode typed = new MethodNode(ACC_PUBLIC | ACC_STATIC, "inject", "(Lm/RecipeManagerAccessor;)V", null, null);
+        typed.visitInsn(RETURN);
+        typed.visitMaxs(0, 1);
+        caller.methods.add(typed);
+        MethodNode passes = new MethodNode(ACC_PUBLIC | ACC_STATIC, "passes", "(L" + mgr + ";)V", null, null);
+        passes.visitVarInsn(ALOAD, 0);
+        passes.visitMethodInsn(INVOKESTATIC, "m/Caller", "inject", "(Lm/RecipeManagerAccessor;)V", false);
+        passes.visitInsn(RETURN);
+        passes.visitMaxs(1, 1);
+        caller.methods.add(passes);
         Mixin1201.Stats st = new Mixin1201.Stats();
 
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
         Mixin1201.redirectStandIns(List.of(n, caller), st);
 
         assertTrue(st.droppedClasses.contains("m/RecipeManagerAccessor"), "the interface keeps no annotation: out of the config");
+        assertEquals("(Ljava/lang/Object;)V", typed.desc, "a parameter typed with the out-of-config interface takes Object");
+        boolean retypedCall = false;
+        for (var in : passes.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("inject")) retypedCall = mi.desc.equals("(Ljava/lang/Object;)V");
+        assertTrue(retypedCall, "its call sites follow the new descriptor");
         boolean viaBridge = false;
         for (var in : use.instructions) {
             assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the stood-in interface goes");
