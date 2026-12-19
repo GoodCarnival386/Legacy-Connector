@@ -602,15 +602,6 @@ net/minecraft/tags/GameEventTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/
 net/minecraft/tags/BiomeTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	biomeTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;
 net/minecraft/tags/StructureTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	structureTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;
 # round 10 worldgen: a 1.16/1.17 super postProcess call (void since forward/1.17.1/mc-calls.tsv) passes a RandomSource since 1.19
-# mc1165-tooling (r10 layer): PotionBrewing.Mix from/to: IRegistryDelegate in Forge 36-40 (the value itself in vanilla 1.16), a holder since 1.19
-net/minecraft/world/item/alchemy/PotionBrewing$Mix	$get$from	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromDelegate	-
-net/minecraft/world/item/alchemy/PotionBrewing$Mix	$get$to	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toDelegate	-
-net/minecraft/world/item/alchemy/PotionBrewing$Mix	$get$from	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromValue	-
-net/minecraft/world/item/alchemy/PotionBrewing$Mix	$get$to	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toValue	-
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$from	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromDelegate	-
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$to	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toDelegate	-
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$from	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromValue	-
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$to	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toValue	-
 # StructurePiece.getNoiseEffect() of 1.18.2: a piece's own choice, and the base answer of a super call (NoiseEffect1182)
 net/minecraft/world/level/levelgen/structure/StructurePiece	getNoiseEffect	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182;@special	org/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182	base	(Lnet/minecraft/world/level/levelgen/structure/StructurePiece;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182;
 net/minecraft/world/level/levelgen/structure/StructurePiece	getNoiseEffect	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182;	org/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182	of	(Lnet/minecraft/world/level/levelgen/structure/StructurePiece;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182;
