@@ -49,7 +49,9 @@ public final class BlockSelfTest {
     /**
      * A tile entity block whose legacy {@code createTileEntity} gives nothing for this metadata: the mod never places that value (ReactorCraft's
      * pipe block has machines at 2 and 3 only, BetterStorage's door and armor stand keep their container in the lower half), and 1.7.10 fails
-     * there the same way. Placing it only reports the mod's own null tile entity as a problem.
+     * there the same way. Placing it only reports the mod's own null tile entity as a problem. Such a value is still tried: a mod may make the tile
+     * entity itself when the block is placed (Thermal Expansion 2's conduits return none from createTileEntity on a server and set theirs in
+     * onBlockAdded), and the value is left out only when no tile entity of the mod's own stands there afterwards.
      */
     private static boolean unusedTileMeta(ServerLevel level, LegacyBlockAdapter adapter, int meta) {
         try {
@@ -59,6 +61,30 @@ public final class BlockSelfTest {
             return false; // unknown: test it
         }
     }
+    /**
+     * Places a value {@link #unusedTileMeta} found no tile entity for at the trial spot, tells whether the mod's own tile entity stands there afterwards
+     * and takes the block away again. Failures count as none made: the value is then left out as before.
+     */
+    private static boolean makesOwnTile(ServerLevel level, BlockPos pos, BlockState state, net.minecraft.world.level.block.Block modernBlock) {
+        boolean made;
+        try {
+            level.setBlock(pos, state, 3);
+            if (!level.getBlockState(pos).is(modernBlock)) {
+                level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(pos, state, 3);
+            }
+            made = level.getBlockEntity(pos) instanceof LegacyBlockEntity l && l.legacy() != null;
+        } catch (RuntimeException | LinkageError e) {
+            made = false;
+        }
+        try {
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
+        } catch (RuntimeException | LinkageError e) {
+            // left as it is: the trial spot is not in the test's list
+        }
+        return made;
+    }
+
     private static boolean stopping;
 
     private BlockSelfTest() {}
@@ -94,6 +120,9 @@ public final class BlockSelfTest {
         List<net.minecraft.world.level.block.Block> blocks = new ArrayList<>();
         for (Block legacy : BlockBridge.modBlocks()) if (legacy.mcc$modern != null) blocks.add(legacy.mcc$modern);
         for (var b : BuiltInRegistries.BLOCK) if (b instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) blocks.add(b);
+        java.util.List<String> leftOut = new java.util.ArrayList<>();
+        // where a value without a tile entity is tried: 12 below the grid's middle, so the try and its removal touch no tested block
+        BlockPos trial = new BlockPos(baseX + 41, y0 - 12, baseZ + 41);
         for (var modernBlock : blocks) {
             var key = BuiltInRegistries.BLOCK.getKey(modernBlock);
             if (key == null) continue;
@@ -108,15 +137,16 @@ public final class BlockSelfTest {
                         skipped++;
                         continue;
                     }
-                    if (modernBlock instanceof LegacyBlockAdapter adapter && unusedTileMeta(level, adapter, meta)) {
-                        unusedMetas++;
-                        continue;
-                    }
                     BlockState state = modernBlock.defaultBlockState();
                     if (modernBlock instanceof LegacyBlockAdapter) {
                         state = state.setValue(LegacyBlockAdapter.META, meta);
                     } else if (modernBlock instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block m) {
                         state = m.stateForMeta(meta);
+                    }
+                    if (modernBlock instanceof LegacyBlockAdapter adapter && unusedTileMeta(level, adapter, meta) && !makesOwnTile(level, trial, state, modernBlock)) {
+                        unusedMetas++;
+                        if (leftOut.size() < 40) leftOut.add(name);
+                        continue;
                     }
                     level.setBlock(pos, state, 3);
                     if (!level.getBlockState(pos).is(modernBlock)) {
@@ -151,8 +181,8 @@ public final class BlockSelfTest {
         biomeArrayTest(level, spawn);
         ticks = 0;
         SelfTestClock.begin(server, "block", 60);
-        LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area, {} metadata values without the mod's own tile entity left out)",
-                placed, skipped, unusedMetas);
+        LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area, {} metadata values without the mod's own tile entity left out{})",
+                placed, skipped, unusedMetas, leftOut.isEmpty() ? "" : ": " + String.join(", ", leftOut));
     }
 
     /**

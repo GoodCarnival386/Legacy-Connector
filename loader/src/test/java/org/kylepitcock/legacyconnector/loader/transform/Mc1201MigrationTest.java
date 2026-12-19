@@ -358,6 +358,20 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void legacyTextColorFromRgbKeepsTheHighByte() {
+        // up to 1.20.1 a TextColor kept the whole int (a mod's #AARRGGBB tooltip colour kept its alpha); 1.21.1 masks it to 24 bits
+        ClassNode node = cls("test/Colors", "java/lang/Object");
+        MethodNode m = method(node, ACC_PUBLIC | ACC_STATIC, "parse", "(I)Lnet/minecraft/network/chat/TextColor;");
+        m.instructions.add(new VarInsnNode(ILOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/network/chat/TextColor", "fromRgb", "(I)Lnet/minecraft/network/chat/TextColor;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        MethodInsnNode call = find(m, MIGRATE + "RoundCompat", "fromRgb");
+        assertNotNull(call);
+        assertEquals("(I)Lnet/minecraft/network/chat/TextColor;", call.desc);
+    }
+
+    @Test
     void adaptsLegacyHolderSetFactoryLambdaWithoutReplacingItsCallback() {
         String owner = "test/Registry";
         String target = "Lnet/neoforged/neoforge/registries/holdersets/HolderSetType;";
@@ -599,6 +613,50 @@ class Mc1201MigrationTest implements Opcodes {
         for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
     }
 
+    /** 1.19.2's seven-argument {@code new LootContext(...)} (a recipe viewer rolling mob loot) becomes the stage C factory over {@code LootParams}. */
+    @Test
+    void lootContextConstructorBecomesTheStagedFactory() {
+        String ctx = "net/minecraft/world/level/storage/loot/LootContext";
+        String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        ClassNode c = cls("test/LootRoller", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "roll", "()L" + ctx + ";");
+        m.instructions.add(new TypeInsnNode(NEW, ctx));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_0));
+        for (int i = 0; i < 5; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, ctx, "<init>", desc, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Migration.apply(c, hierarchy(c), Mc1201Tables.forSource("1.19.2"));
+        MethodInsnNode call = find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "newContext");
+        assertNotNull(call, "the constructor goes to the factory");
+        assertEquals(desc.replace(")V", ")L" + ctx + ";"), call.desc);
+        for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
+    }
+
+    /** A subclass of {@code LootContext} calling the 1.19.2 constructor as its super call extends the stand-in, and the super call stays a super call. */
+    @Test
+    void lootContextSubclassExtendsTheStandIn() {
+        String ctx = "net/minecraft/world/level/storage/loot/LootContext";
+        String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContext1192";
+        String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        ClassNode c = cls("test/RandomContext", ctx);
+        MethodNode m = method(c, ACC_PUBLIC, "<init>", "()V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_0));
+        for (int i = 0; i < 5; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, ctx, "<init>", desc, false));
+        m.instructions.add(new InsnNode(RETURN));
+        Mc1201Migration.apply(c, hierarchy(c), Mc1201Tables.forSource("1.19.2"));
+        assertEquals(standIn, c.superName);
+        MethodInsnNode sup = specialCall(m, standIn);
+        assertNotNull(sup, "the super call goes to the stand-in's constructor");
+        assertEquals("<init>", sup.name);
+        assertEquals(desc, sup.desc);
+        assertNull(find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "newContext"), "no factory call in a constructor");
+    }
+
     /** LibX: {@code getClass().getAnnotation(Mod.class)} on a translated mod class goes to the helper that also asks the generated entry class. */
     @Test
     void annotationLookupsGoThroughTheModEntryHelper() {
@@ -755,6 +813,62 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(superCall);
         assertEquals(INVOKESPECIAL, superCall.getOpcode());
         assertEquals(desc, superCall.desc);
+    }
+
+    @Test
+    void damageSourceSubclassWithTheMessageIdConstructorExtendsTheStandIn() {
+        // a 1.19.2 source subclass made in a static field while the mod loads: the stand-in looks its type up per use, so a damage packet sends a
+        // registered type instead of the unregistered one fixed before any world existed
+        String source = "net/minecraft/world/damagesource/DamageSource";
+        String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192";
+        String desc = "(Ljava/lang/String;)V";
+        ClassNode c = cls("test/ExcludedSource", source);
+        MethodNode init = method(c, ACC_PUBLIC, "<init>", desc);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "<init>", desc, false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = 2;
+        init.maxStack = 2;
+        // the mod's own builder override calling super.bypassArmor(): the super call stays a super call, on the stand-in
+        String builderDesc = "()L" + source + ";";
+        MethodNode override = method(c, ACC_PUBLIC, "bypassArmor", builderDesc);
+        override.instructions.add(new VarInsnNode(ALOAD, 0));
+        override.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "bypassArmor", builderDesc, false));
+        override.instructions.add(new InsnNode(ARETURN));
+        override.maxLocals = 1;
+        override.maxStack = 1;
+        apply(c);
+        assertEquals(standIn, c.superName);
+        assertNotNull(find(init, standIn, "<init>"));
+        MethodInsnNode superCall = find(override, standIn, "bypassArmor");
+        assertNotNull(superCall, "super.bypassArmor() goes to the stand-in");
+        assertEquals(INVOKESPECIAL, superCall.getOpcode());
+
+        // with the 1.19.2 rows (stage C: DamageSource.bypassArmor has a static row), the super call still keeps no row
+        ClassNode staged = cls("test/StagedSource", source);
+        MethodNode stagedInit = method(staged, ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V");
+        stagedInit.instructions.add(new VarInsnNode(ALOAD, 0));
+        stagedInit.instructions.add(new VarInsnNode(ALOAD, 1));
+        stagedInit.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "<init>", "(Ljava/lang/String;)V", false));
+        stagedInit.instructions.add(new InsnNode(RETURN));
+        stagedInit.maxLocals = 2;
+        stagedInit.maxStack = 2;
+        MethodNode stagedOverride = method(staged, ACC_PUBLIC, "bypassArmor", "()Ltest/StagedSource;");
+        stagedOverride.instructions.add(new VarInsnNode(ALOAD, 0));
+        stagedOverride.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "bypassArmor", builderDesc, false));
+        stagedOverride.instructions.add(new InsnNode(POP));
+        stagedOverride.instructions.add(new VarInsnNode(ALOAD, 0));
+        stagedOverride.instructions.add(new InsnNode(ARETURN));
+        stagedOverride.maxLocals = 1;
+        stagedOverride.maxStack = 1;
+        Mc1201Migration.apply(staged, hierarchy(staged), Mc1201Tables.forSource("1.19.2"));
+        MethodInsnNode stagedSuper = find(stagedOverride, standIn, "bypassArmor");
+        assertNotNull(stagedSuper, "the staged super call still names the stand-in");
+        assertEquals(INVOKESPECIAL, stagedSuper.getOpcode());
+        for (var in : stagedOverride.instructions) {
+            assertFalse(in instanceof MethodInsnNode call && call.getOpcode() == INVOKESTATIC, "no static row replaced the super call");
+        }
     }
 
     @Test
@@ -2037,6 +2151,31 @@ class Mc1201MigrationTest implements Opcodes {
         assertSame(draw, findDeclared(node, "mcc$legacy$renderWidget", desc));
         assertEquals(INVOKEVIRTUAL, find(render, node.name, draw.name).getOpcode());
         assertNull(find(render, button, "render"));
+    }
+
+    @Test
+    void widgetOverridingOnlyRenderKeepsCallingTheInheritedDrawingWithoutRecursion() {
+        // a 1.16 button overriding render(...) and drawn by this.renderButton(...) inherited from Button
+        String button = "net/minecraft/client/gui/components/Button";
+        String desc = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
+        ClassNode node = cls("test/SortButton", button);
+        MethodNode render = method(node, ACC_PUBLIC, "render", desc);
+        render.instructions.add(new VarInsnNode(ALOAD, 0));
+        render.instructions.add(new VarInsnNode(ALOAD, 1));
+        render.instructions.add(new VarInsnNode(ILOAD, 2));
+        render.instructions.add(new VarInsnNode(ILOAD, 3));
+        render.instructions.add(new VarInsnNode(FLOAD, 4));
+        render.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, node.name, "renderWidget", desc, false));
+        render.instructions.add(new InsnNode(RETURN));
+        render.maxStack = render.maxLocals = 5;
+
+        apply(node);
+
+        assertSame(render, findDeclared(node, "renderWidget", desc));
+        MethodInsnNode drawing = find(render, button, "renderWidget");
+        assertNotNull(drawing, "the inherited drawing is called on the superclass");
+        assertEquals(INVOKESPECIAL, drawing.getOpcode());
+        assertNull(find(render, node.name, "renderWidget"), "no call of the renamed override itself (it recursed)");
     }
 
     @Test

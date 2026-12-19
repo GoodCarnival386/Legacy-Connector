@@ -375,6 +375,31 @@ public final class BlockItem1165 {
     }
 
     /** The opener count of a chest ({@code chest.openCount} of 1.16; 1.17 counts the players through {@code ContainerOpenersCounter}). */
+    /**
+     * 1.16's {@code chest.openness} / {@code oOpenness} (the lid angle this tick and the last; 1.17 moved them into the chest's lid controller, which the
+     * renderer reads): a subclass that runs 1.16's own lid tick on them moves the lid the renderer draws.
+     */
+    public static float chestOpenness(ChestBlockEntity chest) {
+        return chest.chestLidController.openness;
+    }
+
+    public static void setChestOpenness(ChestBlockEntity chest, float value) {
+        chest.chestLidController.openness = value;
+    }
+
+    public static float chestOOpenness(ChestBlockEntity chest) {
+        return chest.chestLidController.oOpenness;
+    }
+
+    public static void setChestOOpenness(ChestBlockEntity chest, float value) {
+        chest.chestLidController.oOpenness = value;
+    }
+
+    /** 1.16's {@code anvil.updateItemName(name)} (void; 1.20 named it {@code setItemName} and answers whether the name was valid). */
+    public static void anvilItemName(net.minecraft.world.inventory.AnvilMenu menu, String name) {
+        menu.setItemName(name);
+    }
+
     public static int chestOpenCount(ChestBlockEntity chest) {
         ContainerOpenersCounter counter = chest.openersCounter;
         return counter == null ? 0 : counter.getOpenerCount();

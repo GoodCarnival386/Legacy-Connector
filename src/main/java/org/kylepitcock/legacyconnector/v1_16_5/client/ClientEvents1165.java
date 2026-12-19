@@ -136,6 +136,25 @@ public final class ClientEvents1165 {
                 components(lines));
     }
 
+    /** Argument helpers of the {@code =args} rows of Forge 36's tooltip event constructors (a mod's subclass passes the same arguments to super). */
+    public static ItemStack tooltipStack(ItemStack stack) {
+        return stack == null ? ItemStack.EMPTY : stack;
+    }
+
+    @SuppressWarnings("rawtypes")
+    public static List<ClientTooltipComponent> tooltipComponents(List lines) {
+        return components(lines);
+    }
+
+    /** The handled flag of Forge 36's {@code MouseClickedEvent.Post}, posted only for a click the screen had not handled. */
+    public static boolean notHandled() {
+        return false;
+    }
+
+    public static net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner defaultPositioner() {
+        return DefaultTooltipPositioner.INSTANCE;
+    }
+
     private static GuiGraphics graphics(PoseStack pose) {
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());

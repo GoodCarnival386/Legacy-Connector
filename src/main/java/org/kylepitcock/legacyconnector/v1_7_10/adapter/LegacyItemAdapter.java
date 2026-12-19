@@ -129,6 +129,19 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         return binding.legacy().getUnlocalizedName() + ".name";
     }
 
+    /** The stack's key as 1.7.10's getItemStackDisplayName looked it up (getUnlocalizedNameInefficiently: a subtype's own key), so native code translating the stack finds the mod's text. */
+    @Override
+    public String getDescriptionId(ItemStack stack) {
+        try {
+            var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
+            String name = view == null ? null : binding.legacy().getUnlocalizedNameInefficiently(view);
+            if (name != null && !name.isEmpty()) return name + ".name";
+        } catch (RuntimeException | LinkageError e) {
+            // the stack-free key below, as before
+        }
+        return getDescriptionId();
+    }
+
     @Override
     public boolean isFoil(ItemStack stack) {
         var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);

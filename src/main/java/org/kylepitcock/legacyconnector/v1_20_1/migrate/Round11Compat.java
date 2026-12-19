@@ -365,13 +365,15 @@ public final class Round11Compat {
     }
 
     /**
-     * {@code new ClientboundMapItemDataPacket(id, scale, locked, decorations, patch)}: the map id is a component, decorations and patch are optional.
+     * {@code new ClientboundMapItemDataPacket(id, scale, locked, decorations, patch)}: the map id is a component. Made through the packet's own
+     * (MapId, scale, locked, decorations, patch) constructor, its counterpart of the old one, so legacy injections at the end of the old constructor
+     * (moved there by mixin-targets.tsv) run for it as for the game's own packets; the record's canonical constructor would skip them.
      */
     public static net.minecraft.network.protocol.game.ClientboundMapItemDataPacket mapItemPacket(int id, byte scale, boolean locked,
             java.util.Collection<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations,
             net.minecraft.world.level.saveddata.maps.MapItemSavedData.MapPatch patch) {
         return new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(new net.minecraft.world.level.saveddata.maps.MapId(id), scale, locked,
-                decorations == null ? Optional.empty() : Optional.of(List.copyOf(decorations)), Optional.ofNullable(patch));
+                decorations, patch);
     }
 
     /** {@code scoreboard.addObjective(name, criteria, displayName, renderType)}: auto-update off and no number format, as 1.20.1 had neither. */

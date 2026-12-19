@@ -249,6 +249,132 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void staticArrowFactoryBecameTheInstanceProjectileFactory_crossbowGetArrow() {
+        // 1.20.1's static CrossbowItem.getArrow(level, shooter, crossbow, ammo); 1.21.1's instance createProjectile(level, shooter, weapon, ammo, crit)
+        ClassNode n = mixin("m/CrossbowMixin", "net/minecraft/world/item/CrossbowItem");
+        String args = "Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;";
+        MethodNode h = handler(n, "markArrows", "(" + args + CIR + ")V", "getArrow(" + args + ")Lnet/minecraft/world/entity/projectile/AbstractArrow;");
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "markArrows$mcc1201");
+        assertNotNull(w);
+        assertEquals("(" + args + "Z" + CIR + ")V", w.desc);
+        assertEquals(0, w.access & ACC_STATIC, "createProjectile is an instance method: the wrapper is one too");
+        assertEquals("createProjectile(" + args + "Z)Lnet/minecraft/world/entity/projectile/Projectile;", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void damageBonusOfAMobTypeIsTheDamageAgainstTheTarget_enchantmentHelperGetDamageBonus() {
+        ClassNode n = mixin("m/EnchantmentHelperMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        String old = "(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;)F";
+        MethodNode h = handler(n, "bonus", "(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;" + CIR + ")V", "getDamageBonus" + old);
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "bonus$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;"
+                + "Lnet/minecraft/world/damagesource/DamageSource;F" + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "mobTypeOf"));
+        assertEquals("modifyDamage(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;"
+                + "Lnet/minecraft/world/damagesource/DamageSource;F)F", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void wrapOperationAtABareNewInAMovedMethodFollowsTheRow_repairItemRecipeAssemble() {
+        // the handler wraps `new ItemStack(item)` (NEW naming the class only) in assemble(CraftingContainer, RegistryAccess), which 1.21.1 made
+        // assemble(CraftingInput, HolderLookup.Provider); the constructor is still ItemStack(ItemLike), so the point is the same
+        ClassNode n = mixin("m/RepairItemRecipeMixin", "net/minecraft/world/item/crafting/RepairItemRecipe");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "copyTool", "(Lnet/minecraft/world/level/ItemLike;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)"
+                + "Lnet/minecraft/world/item/ItemStack;", null, null);
+        h.instructions.add(new InsnNode(ACONST_NULL));
+        h.instructions.add(new InsnNode(ARETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "NEW", "target", "net/minecraft/world/item/ItemStack"));
+        AnnotationNode w = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+        w.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(
+                "assemble(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;")),
+                "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(w));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("assemble(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;",
+                String.valueOf(((List<?>) w.values.get(w.values.indexOf("method") + 1)).get(0)));
+    }
+
+    @Test
+    void lookupWithTheLastRecipeIdFollowsTheHolderOverload_recipeManagerGetRecipeFor() {
+        // 1.20.1 getRecipeFor(type, container, level, lastRecipeId) -> Optional<Pair<id, recipe>>, HEAD cancellable (a mod choosing the recipe)
+        ClassNode n = mixin("m/RecipeManagerMixin", "net/minecraft/world/item/crafting/RecipeManager");
+        String type = "Lnet/minecraft/world/item/crafting/RecipeType;";
+        String old = "(" + type + "Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;";
+        handler(n, "pick", "(" + type + "Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;Lnet/minecraft/resources/ResourceLocation;" + CIR + ")V",
+                "getRecipeFor" + old);
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "pick$mcc1201");
+        assertNotNull(w);
+        assertEquals("getRecipeFor(" + type + "Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;"
+                + "Lnet/minecraft/world/item/crafting/RecipeHolder;)Ljava/util/Optional;", selector(w));
+        assertEquals(1, calls(w, "container"));
+        assertEquals(1, calls(w, "holderId"));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void packConstructorHookReadsTheOldArgumentsFromLocationAndSelection_pack() {
+        // 1.20.1 Pack(id, required, resources, title, info, compatibility, position, fixedPosition, source), hooked at its end; 1.21.1
+        // Pack(location, resources, metadata, selectionConfig). The resources supplier is the layer's one-method stand-in
+        ClassNode n = mixin("m/PackMixin", "net/minecraft/server/packs/repository/Pack");
+        String old = "Ljava/lang/String;ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;Lnet/minecraft/network/chat/Component;"
+                + "Lnet/minecraft/server/packs/repository/Pack$Metadata;Lnet/minecraft/server/packs/repository/PackCompatibility;"
+                + "Lnet/minecraft/server/packs/repository/Pack$Position;ZLnet/minecraft/server/packs/repository/PackSource;";
+        handler(n, "init", "(" + old + CI + ")V", "<init>");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "init$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/server/packs/PackLocationInfo;Lnet/minecraft/server/packs/repository/Pack$ResourcesSupplier;"
+                + "Lnet/minecraft/server/packs/repository/Pack$Metadata;Lnet/minecraft/server/packs/PackSelectionConfig;" + CI + ")V", w.desc);
+        assertEquals(1, calls(w, "legacyPackSupplier"));
+        assertEquals(1, calls(w, "packId"));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void modifyVariableOfTheModelGetterAtHeadFollowsParentResolution_blockModelGetMaterials() {
+        ClassNode n = mixin("m/BlockModelMixin", "net/minecraft/client/renderer/block/model/BlockModel");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "adjust", "(Ljava/util/function/Function;)Ljava/util/function/Function;", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(ARETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode mv = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;");
+        mv.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("getMaterials(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;")),
+                "at", at, "ordinal", 0));
+        h.visibleAnnotations = new ArrayList<>(List.of(mv));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("resolveParents(Ljava/util/function/Function;)V", String.valueOf(((List<?>) mv.values.get(mv.values.indexOf("method") + 1)).get(0)));
+    }
+
+    @Test
+    void forge1192PackConstructorHookFollowsToo_pack() {
+        ClassNode n = mixin("m/PackMixin", "net/minecraft/server/packs/repository/Pack");
+        String old = "Ljava/lang/String;ZLjava/util/function/Supplier;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;"
+                + "Lnet/minecraft/server/packs/repository/PackCompatibility;Lnet/minecraft/server/packs/repository/Pack$Position;Z"
+                + "Lnet/minecraft/server/packs/repository/PackSource;Z";
+        handler(n, "init", "(" + old + CI + ")V", "<init>");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "init$mcc1201");
+        assertNotNull(w);
+        assertEquals(1, calls(w, "packResourcesSupplier"));
+        assertEquals(1, calls(w, "packHidden"));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
     void handlerThatDoesNotMatchTheOldShapeIsNotWrapped() {
         ClassNode n = mixin("m/BadMixin", "net/minecraft/client/renderer/GameRenderer");
         // captures (long) where the old target has (float): not a prefix of the old signature

@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
-    "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin",
+    "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin", "RepairItemRecipeLegacy1201Mixin", "MapItemDataPacketLegacy1201Mixin",
     "LegacyMerchantOffersMethodsMixin",
     "ItemStackLegacyDurability1201Mixin",
     "VillagerOffersNbt1201Mixin",
@@ -205,6 +205,7 @@
     "DataFixTypesAccess1192",
     "ItemStackItemAccess",
     "AdvancementFieldsAccess",
+    "TextColorValueAccess",
     "OversizedCraftingMenuMixin",
     "SlotSyncListsMixin",
     "PlayerStepSoundMixin",
@@ -218,6 +219,7 @@
     "TrackedEntityRangeHookMixin",
     "PressurePlateEntitiesHookMixin",
     "LevelSetBlockHookMixin",
+    "LevelLegacyOffThreadRandomMixin",
     "TargetingCandidatesHookMixin",
     "PlayerEntityReachHookMixin",
     "CrossCollisionHookMixin",
@@ -407,7 +409,10 @@
     "VanillaSwapEffect1122Mixin",
     "VanillaSwapState1122Mixin",
     "VanillaSwapEntity1122Mixin",
-    "VanillaSwapEffectTick1122Mixin"
+    "VanillaSwapEffectTick1122Mixin",
+    "ServerMainFailedStartMixin",
+    "MinecraftServerSpinMixin",
+    "AbstractVillagerClientOffers1201Mixin"
   ],
   "client": [
     "ModelBakerImplAccessor",
@@ -449,6 +454,7 @@
     "RenderSystemGameLightsMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
+    "GuiGraphicsTooltipTextFirstMixin",
     "GuiGraphicsTooltipStyle1165Mixin",
     "LevelRendererHandlers1165Mixin",
     "AccessibilityOptions1165Mixin",

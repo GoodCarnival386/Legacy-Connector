@@ -520,7 +520,7 @@ public final class ItemBridge {
     /**
      * Items a numeric-id mod (1.4.7 to 1.6.4) constructed with {@code new Item(id)} and never passed to a registry: before 1.7 nothing
      * required it (the constructor put the item in {@code Item.itemsList}; More Swords never registers its swords). They are registered under
-     * their unlocalized name for the mod whose package owns the class.
+     * their unlocalized name for the mod whose phase constructed them (see {@link BlockBridge#implicitOwner}).
      */
     public static synchronized int registerImplicit() {
         int[] total = {0};
@@ -537,9 +537,7 @@ public final class ItemBridge {
         for (int id = 256; id < list.length; id++) {
             Item item = list[id];
             if (item == null || item instanceof ItemBlock || NAMES.containsKey(item) || !item.mcc$variants.isEmpty()) continue;
-            // an instance of a shim class itself (new Item(id), new ItemFood(...)): owned by the mod whose phase constructed it, if any
-            var owner = item.getClass().getName().startsWith("legacyconnector.") ? legacyconnector.v1_6_4.net.minecraft.util.Ids.constructedBy(item)
-                    : BlockBridge.ownerOf(item.getClass());
+            var owner = BlockBridge.implicitOwner(item);
             if (owner == null) continue;
             String name = null;
             try {

@@ -100,4 +100,20 @@ class LegacyMixinPluginTest {
         org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("m.A.onCreate createPackForMod return type changed", "m.B.onTick tick gone", "class m/C"),
                 LegacyMixinPlugin.droppedEntries(text));
     }
+    @Test
+    void aDeclaredDependencyCoversTheLibrariesNestedInItsJar() {
+        // a library jar-in-jar inside the declared mod's jar ships with it: the mod's mixin on a library class applies, as on Forge 1.20.1
+        String outer = "union:/cache/host-1.0.jar%23216!/";
+        String nested = "union:/cache/host-1.0.jar%23216_/META-INF/jarjar/lib-2.0.jar%23255!/";
+        String deeper = "union:/cache/host-1.0.jar%23216_/META-INF/jarjar/lib-2.0.jar%23255_/META-INF/jarjar/inner-3.0.jar%23300!/";
+        Map<String, Set<String>> ids = Map.of(outer, Set.of("host"), nested, Set.of("lib"), deeper, Set.of("inner"));
+        Map<String, Set<String>> dependencies = Map.of("addon", Set.of("host"));
+        assertTrue(LegacyMixinPlugin.declaresDependency(Set.of("addon"), LegacyMixinPlugin.shippedWith(nested, ids), dependencies));
+        assertTrue(LegacyMixinPlugin.declaresDependency(Set.of("addon"), LegacyMixinPlugin.shippedWith(deeper, ids), dependencies));
+        assertEquals(Set.of("lib", "host"), LegacyMixinPlugin.shippedWith(nested, ids));
+        // a jar of its own is not covered by another mod's dependency, nor is the outer jar by a dependency on its library
+        assertFalse(LegacyMixinPlugin.declaresDependency(Set.of("addon"),
+                LegacyMixinPlugin.shippedWith("union:/cache/other-1.0.jar%23217!/", Map.of("union:/cache/other-1.0.jar%23217!/", Set.of("other"))), dependencies));
+        assertFalse(LegacyMixinPlugin.declaresDependency(Set.of("addon"), LegacyMixinPlugin.shippedWith(outer, ids), Map.of("addon", Set.of("lib"))));
+    }
 }
