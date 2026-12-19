@@ -120,4 +120,88 @@ public final class Packets1165 {
     public static Vec3 getLocation(ServerboundInteractPacket packet) {
         return values(packet).location;
     }
+
+    /**
+     * 1.16's {@code packet.read(buf)} / {@code packet.write(buf)} on the packet interface (1.20.5 moved reading and writing into each packet type's
+     * stream codec): a packet class of a mod that declares the method runs its own; a vanilla packet is written with its {@code STREAM_CODEC}, and
+     * read by decoding a copy whose fields fill this one (a record packet, whose fields are final, keeps its own values). 1.16 threw
+     * {@code IOException}; a packet with neither is left as it is.
+     */
+    public static void read(net.minecraft.network.protocol.Packet<?> packet, net.minecraft.network.FriendlyByteBuf buf) {
+        java.lang.reflect.Method own = own(packet.getClass(), "read");
+        if (own != null) {
+            call(own, packet, buf);
+            return;
+        }
+        net.minecraft.network.codec.StreamCodec<Object, Object> codec = codec(packet.getClass());
+        if (codec == null || packet.getClass().isRecord()) return;
+        Object copy = codec.decode(org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registryBuf(buf));
+        for (Class<?> c = packet.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                try {
+                    field.setAccessible(true);
+                    field.set(packet, field.get(copy));
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    // a field the module system keeps closed stays as it was
+                }
+            }
+        }
+    }
+
+    public static void write(net.minecraft.network.protocol.Packet<?> packet, net.minecraft.network.FriendlyByteBuf buf) {
+        java.lang.reflect.Method own = own(packet.getClass(), "write");
+        if (own != null) {
+            call(own, packet, buf);
+            return;
+        }
+        net.minecraft.network.codec.StreamCodec<Object, Object> codec = codec(packet.getClass());
+        if (codec != null) codec.encode(org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registryBuf(buf), packet);
+    }
+
+    /** A public {@code name(FriendlyByteBuf)} a class outside the game declares (a mod's 1.16 packet keeps the method it implemented), or null. */
+    private static java.lang.reflect.Method own(Class<?> type, String name) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            if (c.getName().startsWith("net.minecraft.") || c.getName().startsWith("net.neoforged.")) return null;
+            try {
+                java.lang.reflect.Method m = c.getDeclaredMethod(name, net.minecraft.network.FriendlyByteBuf.class);
+                if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) return null;
+                m.setAccessible(true);
+                return m;
+            } catch (NoSuchMethodException e) {
+                // look further up
+            }
+        }
+        return null;
+    }
+
+    private static void call(java.lang.reflect.Method m, Object packet, net.minecraft.network.FriendlyByteBuf buf) {
+        try {
+            m.invoke(packet, buf);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The packet class's (or its nearest superclass's) static {@code STREAM_CODEC}, or null. */
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.network.codec.StreamCodec<Object, Object> codec(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField("STREAM_CODEC");
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                return f.get(null) instanceof net.minecraft.network.codec.StreamCodec<?, ?> codec ? (net.minecraft.network.codec.StreamCodec<Object, Object>) codec : null;
+            } catch (NoSuchFieldException e) {
+                // look further up
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
+        return null;
+    }
 }

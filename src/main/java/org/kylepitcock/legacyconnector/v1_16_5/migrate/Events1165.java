@@ -80,6 +80,23 @@ public final class Events1165 {
         return !EventHooks.fireBlockGrowFeature(level, Random1182.source(random), pos, null).isCanceled();
     }
 
+    /**
+     * {@code ForgeEventFactory.onPlaySoundAtEntity(entity, sound, category, volume, pitch)}: Forge 36 posted {@code PlaySoundAtEntityEvent} and returned
+     * it, and the mod played what it ended with (or nothing when it was cancelled). NeoForge's own event is posted, which native listeners see and
+     * from which the legacy event is posted to legacy listeners ({@link PlaySoundAtEntity1165}); the legacy event returned carries the result.
+     */
+    public static PlaySoundAtEntity1165 onPlaySoundAtEntity(net.minecraft.world.entity.Entity entity, net.minecraft.sounds.SoundEvent sound,
+            net.minecraft.sounds.SoundSource category, float volume, float pitch) {
+        net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity event = EventHooks.onPlaySoundAtEntity(entity,
+                net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), category, volume, pitch);
+        PlaySoundAtEntity1165 result = new PlaySoundAtEntity1165(entity, event.getSound() == null ? null : event.getSound().value(), event.getSource(),
+                volume, pitch);
+        result.setVolume(event.getNewVolume());
+        result.setPitch(event.getNewPitch());
+        if (event.isCanceled()) result.setCanceled(true);
+        return result;
+    }
+
     /** {@code getItemBurnTime(stack, burnTime)}: the fuel burn time event with no recipe type (Forge 36 had none). */
     public static int getItemBurnTime(ItemStack stack, int burnTime) {
         return EventHooks.getItemBurnTime(stack, burnTime, null);

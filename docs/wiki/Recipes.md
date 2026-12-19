@@ -17,11 +17,17 @@ they are changed like any mod's recipes:
   the server starts (after data packs loaded), so the data packs are reloaded once when a script changed the recipes;
   `/minetweaker reload` is picked up the same way within a few seconds. For 1.12.2, recipes removed from the legacy recipe
   registry or smelting list are left out the same way (CraftTweaker 1.12 itself is not tested yet).
+- **Vanilla crafting recipes a legacy mod removes (1.7.10 and older):** `CraftingManager.getRecipeList()` holds the vanilla crafting
+  recipes as views. A mod that removes one (TConstruct 1.6.4 takes out the sticky piston recipe and adds its own) takes it out of the
+  game: the generated pack overrides that recipe's file with `{"neoforge:conditions":[{"type":"neoforge:false"}]}`, and a removal
+  after the data packs loaded reloads them, as for MineTweaker (`VanillaRecipes1710.remove`; checked in a client by the scenario
+  `tconstruct164-removed-recipe`). Vanilla smelting recipes removed from the legacy smelting list are not taken out yet.
 
 KubeJS needs nothing else: what it (or a data pack) does to a legacy recipe also applies to the legacy crafting and smelting
 lookups that mod crafting tables, autocrafters and furnaces use (`CraftingManager.findMatchingRecipe`,
 `FurnaceRecipes.getSmeltingResult`): a removed recipe no longer crafts there, a changed one crafts as changed. Not yet:
-MineTweaker removing vanilla recipes (they are not in the legacy lists; remove them with a data pack or KubeJS),
+MineTweaker removing vanilla smelting recipes (remove them with a data pack or KubeJS; its removal of vanilla crafting recipes goes
+through the list above but is not tested),
 `replaceInput` on custom legacy recipe classes (`legacyconnector:legacy_recipe`, and 1.12.2's custom recipes: the legacy class
 matches its own inputs, so there is nothing to rewrite; remove the recipe and add a new one), and machine recipes kept in a mod's
 own API (IC2 macerator, Thermal pulverizer), which are not modern recipes. Input filters (`event.remove({input: ...})`, recipe

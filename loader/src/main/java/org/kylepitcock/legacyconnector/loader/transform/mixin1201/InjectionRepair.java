@@ -1508,6 +1508,7 @@ public final class InjectionRepair {
             default -> -1;
         };
         if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector))) natural = callShapeNatural(injector, at, name);
+        if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
         if (natural < 0) return null;
         if (ha.length == natural) return Outcome.repair(selector, List.of());
         // a @Redirect whose handler also captures the target's old parameters (Mixin hands them after the call's values): a wrapper of the new shape
@@ -1517,6 +1518,23 @@ public final class InjectionRepair {
         if (!REDIRECT.equals(injector) || captured > oldArgs.length || handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
         for (int i = 0; i < captured; i++) if (!ha[natural + i].equals(oldArgs[i])) return null;
         return Outcome.remap(selector, re.capturing(natural));
+    }
+
+    /**
+     * A {@code @WrapOperation} at {@code NEW} naming the class only (no constructor descriptor): the constructor's operands are the handler's parameters
+     * before its {@code Operation}, so its count is known when 1.21.1's class still has that constructor (RepairItemRecipe.assemble's
+     * {@code new ItemStack(ItemLike)}), else -1.
+     */
+    private static int bareNewNatural(HostIndex idx, AnnotationNode at, Type[] ha) {
+        if (at == null || !"NEW".equals(string(at, "value"))) return -1;
+        String target = string(at, "target");
+        if (target == null || target.contains("(")) return -1;
+        String cls = target.startsWith("L") && target.endsWith(";") ? target.substring(1, target.length() - 1) : target;
+        int op = -1;
+        for (int i = 0; i < ha.length; i++) if (ha[i].getDescriptor().equals("Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;")) { op = i; break; }
+        if (op < 0 || !idx.hasClass(cls)) return -1;
+        String ctor = Type.getMethodDescriptor(Type.VOID_TYPE, Arrays.copyOfRange(ha, 0, op));
+        return idx.methods(cls, "<init>").declared().contains(ctor) ? op + 1 : -1;
     }
 
     /** The target of an {@code INVOKE} point whose method is proven absent in 1.21.1 (no such descriptor on the owner or above), else null. */

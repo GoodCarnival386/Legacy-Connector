@@ -42,7 +42,9 @@ public class LegacyLootContext1192 extends LootContext {
     /** The client's connection registries; its own class so a server never loads client classes. */
     private static final class ClientRegistries {
         static RegistryAccess access() {
-            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            // a static initializer can run before the client exists (mod construction): no instance, no connection
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var connection = mc != null ? mc.getConnection() : null;
             return connection != null ? connection.registryAccess() : null;
         }
     }
