@@ -65,6 +65,30 @@ public final class Biomes1165 {
         return BiomeTerrain1165.scale(idOf(biome));
     }
 
+    /** 1.16 Forge {@code BiomeLoadingEvent.getDepth()}: the depth the loading biome was built or set with (else the one its name suggests). */
+    public static float loadingDepth(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event) {
+        net.minecraft.resources.ResourceLocation id = event.getName();
+        return BiomeTerrain1165.depth(id == null ? null : id.toString());
+    }
+
+    /** 1.16 Forge {@code BiomeLoadingEvent.getScale()}. */
+    public static float loadingScale(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event) {
+        net.minecraft.resources.ResourceLocation id = event.getName();
+        return BiomeTerrain1165.scale(id == null ? null : id.toString());
+    }
+
+    /** 1.16 Forge {@code BiomeLoadingEvent.setDepth(depth)}: the terrain of the biome follows it (Terrain1165). */
+    public static void setLoadingDepth(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event, float depth) {
+        net.minecraft.resources.ResourceLocation id = event.getName();
+        BiomeTerrain1165.setTerrain(id == null ? null : id.toString(), depth, Float.NaN);
+    }
+
+    /** 1.16 Forge {@code BiomeLoadingEvent.setScale(scale)}. */
+    public static void setLoadingScale(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event, float scale) {
+        net.minecraft.resources.ResourceLocation id = event.getName();
+        BiomeTerrain1165.setTerrain(id == null ? null : id.toString(), Float.NaN, scale);
+    }
+
     /** 1.16 {@code biome.isHumid()}: downfall above 0.85. */
     public static boolean isHumid(Biome biome) {
         return biome.getModifiedClimateSettings().downfall() > 0.85F;

@@ -661,7 +661,9 @@ public final class EventBridge1710 {
                 active.put(e.getEntity(), e.getAmount());
                 try {
                     LivingHurtEvent legacy = new LivingHurtEvent(victim, source, e.getAmount());
-                    if (forge().post(legacy)) e.setCanceled(true);
+                    // a cancelled LivingHurtEvent only skipped damageEntity in 1.7.10: the hurt-resistance time, the hurt animation and the
+                    // knockback of the hit stood (armour that absorbs whole hits still grants i-frames), so the hit goes on with no damage
+                    if (forge().post(legacy)) e.setAmount(0.0F);
                     else e.setAmount(legacy.ammount);
                 } finally {
                     if (outer == null) active.remove(e.getEntity());

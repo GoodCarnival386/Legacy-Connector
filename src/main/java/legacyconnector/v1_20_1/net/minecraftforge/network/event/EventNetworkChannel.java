@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange;
 import legacyconnector.v1_20_1.net.minecraftforge.network.NetworkEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.network.RawChannels;
 import net.minecraft.network.FriendlyByteBuf;
@@ -12,12 +13,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.BusBuilder;
-import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.IEventBus;
-import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
-import net.minecraft.server.network.ConfigurationTask;
-import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
-import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -29,9 +25,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * network thread's timing needs nothing more, {@code enqueueWork} runs at once on the main thread).
  * <p>
  * Login payloads: Forge posted {@link NetworkEvent.GatherLoginPayloadsEvent} on every channel while a client logged in and sent what the listeners added,
- * each to the channel it names, where it arrived as {@link NetworkEvent.LoginPayloadEvent}. The configuration phase took the login phase's role, so a
- * configuration task ({@link #registerLoginTasks}) posts the gather event and sends the payloads there; a channel with login listeners is registered for that
- * phase too, and what arrives on it in that phase is posted as {@code LoginPayloadEvent}.
+ * each to the channel it names with its index, where it arrived as {@link NetworkEvent.LoginPayloadEvent}. The configuration phase took the login phase's
+ * role: {@link LoginExchange} posts the gather event there and carries the payloads and the answers with their indices; a channel with login listeners is
+ * registered for that phase too.
  */
 public class EventNetworkChannel {
     private static final List<EventNetworkChannel> CHANNELS = new ArrayList<>();
@@ -43,8 +39,6 @@ public class EventNetworkChannel {
     private boolean registered;
     /** Whether a listener of the login events was added: the channel then also carries payloads in the configuration phase. */
     private volatile boolean login;
-    /** The login payloads received per connection so far, on this side (the index of the next one). */
-    private static final java.util.Map<net.minecraft.network.Connection, int[]> LOGIN_INDEX = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector");
 
     public EventNetworkChannel(ResourceLocation name) {
@@ -61,6 +55,18 @@ public class EventNetworkChannel {
             return new Payload(bytes);
         });
         RawChannels.registerWire(name, Payload::new);
+        LoginExchange.receiver(name, this::receiveLogin);
+        LoginExchange.source(new LoginExchange.Source() {
+            @Override
+            public boolean active() {
+                return login;
+            }
+
+            @Override
+            public List<LoginExchange.Outgoing> payloads(boolean isLocal) {
+                return outgoing(gather(isLocal));
+            }
+        });
         synchronized (CHANNELS) {
             CHANNELS.add(this);
         }
@@ -116,18 +122,24 @@ public class EventNetworkChannel {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(payload.data));
         NetworkEvent.Context context = new NetworkEvent.Context(ctx);
         if (ctx.protocol() == net.minecraft.network.ConnectionProtocol.CONFIGURATION) {
-            // a login payload (or the answer to one): Forge posted LoginPayloadEvent for both
-            net.minecraft.network.Connection connection = ctx.connection();
-            int index;
-            synchronized (LOGIN_INDEX) {
-                index = LOGIN_INDEX.computeIfAbsent(connection, c -> new int[1])[0]++;
-            }
-            org.kylepitcock.legacyconnector.v1_16_5.migrate.LoginListener1165.dispatching(connection,
-                    () -> bus.post(new NetworkEvent.LoginPayloadEvent(buf, context, index)));
+            // sent on the channel itself during login, outside the exchange (no index): still a login payload, as Forge posted it
+            postLogin(buf, context, -1, ctx);
             return;
         }
         // Forge names the event after the SENDER: ClientCustomPayloadEvent = sent by the client (arrives at the server), ServerCustomPayloadEvent = sent by the server
         bus.post(ctx.flow().isServerbound() ? new NetworkEvent.ClientCustomPayloadEvent(buf, context) : new NetworkEvent.ServerCustomPayloadEvent(buf, context));
+    }
+
+    /** A payload {@link LoginExchange} carried to this channel with its index. */
+    private void receiveLogin(FriendlyByteBuf buf, int index, IPayloadContext ctx) {
+        postLogin(buf, new NetworkEvent.Context(ctx, index), index, ctx);
+    }
+
+    private void postLogin(FriendlyByteBuf buf, NetworkEvent.Context context, int index, IPayloadContext ctx) {
+        Runnable post = () -> bus.post(new NetworkEvent.LoginPayloadEvent(buf, context, index));
+        // a client handler of Forge 36 saw the login listener as the connection's listener (LoginListener1165)
+        if (ctx.flow().isServerbound()) post.run();
+        else org.kylepitcock.legacyconnector.v1_16_5.migrate.LoginListener1165.dispatching(ctx.connection(), post);
     }
 
     /** {@code registerObject(this)}: the {@code @SubscribeEvent} methods of the object (static ones for a class) listen to the channel's events. */
@@ -149,6 +161,11 @@ public class EventNetworkChannel {
     public <T> void addGatherListener(Consumer<T> eventListener) {
         bus.addListener(NetworkEvent.GatherLoginPayloadsEvent.class, (Consumer) eventListener);
         loginListenerAdded();
+    }
+
+    /** Whether a login listener was added (the channel takes part in the login exchange). */
+    boolean loginChannel() {
+        return login;
     }
 
     private void loginListenerAdded() {
@@ -180,63 +197,23 @@ public class EventNetworkChannel {
         return false;
     }
 
-    /**
-     * Called by the runtime on {@link RegisterConfigurationTasksEvent} (once per connecting client): when any event channel has login listeners, one task
-     * gathers the login payloads of every channel and sends them, then finishes at once (answers arrive as {@code LoginPayloadEvent} whenever they come).
-     */
-    public static void registerLoginTasks(RegisterConfigurationTasksEvent event) {
-        List<EventNetworkChannel> login = loginChannels();
-        if (!login.isEmpty()) event.register(new LoginTask(event.getListener(), login));
-    }
-
-    static List<EventNetworkChannel> loginChannels() {
-        List<EventNetworkChannel> login = new ArrayList<>();
-        synchronized (CHANNELS) {
-            for (EventNetworkChannel c : CHANNELS) if (c.login) login.add(c);
-        }
-        return login;
-    }
-
-    /** Posts the gather event on every channel with login listeners, in creation order (Forge asked its channels in registration order). */
-    static List<NetworkEvent.GatherLoginPayloadsEvent.Gathered> gather(List<EventNetworkChannel> channels, boolean isLocal) {
+    /** Posts the gather event on this channel (Forge asked its channels in registration order: {@link LoginExchange} asks them in creation order). */
+    List<NetworkEvent.GatherLoginPayloadsEvent.Gathered> gather(boolean isLocal) {
         List<NetworkEvent.GatherLoginPayloadsEvent.Gathered> collected = new ArrayList<>();
-        for (EventNetworkChannel c : channels) c.bus.post(new NetworkEvent.GatherLoginPayloadsEvent(collected, isLocal));
+        bus.post(new NetworkEvent.GatherLoginPayloadsEvent(collected, isLocal));
         return collected;
     }
 
-    private static final class LoginTask implements ICustomConfigurationTask {
-        private static final ConfigurationTask.Type TYPE = new ConfigurationTask.Type("legacyconnector:legacy_login_payloads");
-        private final ServerConfigurationPacketListener listener;
-        private final List<EventNetworkChannel> channels;
-
-        LoginTask(ServerConfigurationPacketListener listener, List<EventNetworkChannel> channels) {
-            this.listener = listener;
-            this.channels = channels;
+    /** What the listeners added, as the exchange sends it: each payload to the channel it names. */
+    static List<LoginExchange.Outgoing> outgoing(List<NetworkEvent.GatherLoginPayloadsEvent.Gathered> gathered) {
+        List<LoginExchange.Outgoing> out = new ArrayList<>();
+        for (NetworkEvent.GatherLoginPayloadsEvent.Gathered g : gathered) {
+            FriendlyByteBuf data = g.data();
+            byte[] bytes = new byte[data.readableBytes()];
+            data.getBytes(data.readerIndex(), bytes);
+            out.add(new LoginExchange.Outgoing(g.channel(), g.context(), g.needsResponse(), index -> bytes));
         }
-
-        @Override
-        public void run(Consumer<CustomPacketPayload> sender) {
-            try {
-                for (NetworkEvent.GatherLoginPayloadsEvent.Gathered g : gather(channels, listener.getConnection().isMemoryConnection())) {
-                    CustomPacketPayload payload = RawChannels.fromWire(g.channel(), g.data());
-                    // a client without the channel (another mod set) gets nothing, as Forge skipped channels the client did not have
-                    if (payload == null || !listener.hasChannel(payload.type())) {
-                        LOG.debug("Login payload {} on channel {} was not sent: the client has no such channel in the configuration phase", g.context(), g.channel());
-                        continue;
-                    }
-                    sender.accept(payload);
-                }
-            } catch (RuntimeException e) {
-                LOG.warn("Login payloads could not be sent: {}", e.toString());
-            } finally {
-                listener.finishCurrentTask(TYPE);
-            }
-        }
-
-        @Override
-        public ConfigurationTask.Type type() {
-            return TYPE;
-        }
+        return out;
     }
 
     /** Forge 1.20.1's answer from the connection's channel list: whether the other side has this channel (NeoForge negotiates the payload types the same way). */

@@ -21,7 +21,7 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
 /**
- * Every {@code expr<p>=} flag of an M row of mixin-targets.tsv against the 1.21.1 bytecode: the new method makes the named call (or object) at least
+ * The {@code expr} and {@code rewrap} flags of mixin-targets.tsv. Every {@code expr<p>=} flag of an M row of mixin-targets.tsv against the 1.21.1 bytecode: the new method makes the named call (or object) at least
  * {@code ordinal + 1} times, and its value has the type of old parameter {@code p}, so a {@code @ModifyVariable} of that parameter converted to a
  * {@code @ModifyExpressionValue} of it finds its point and keeps its handler's shape.
  */
@@ -53,6 +53,85 @@ class ExpressionMixinTargets1201Test {
             }
         }
         assertFalse(checked == 0, "no expr flags");
+    }
+
+    /**
+     * Every {@code rewrap<p>=} flag: the helper exists as {@code static (NewType, OldType) -> NewType}, with the type of the new parameter the argmap
+     * rebuilds old parameter {@code p} from, and a value the handler leaves alone gives the new parameter back unchanged.
+     */
+    @Test
+    void eachRewrapHelperTakesTheNewParameterAndTheOldValue() throws Exception {
+        int checked = 0;
+        for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv"))) {
+            if (!l.startsWith("M\t")) continue;
+            String[] row = l.split("\t", -1);
+            if (row.length < 8 || row[7].isBlank()) continue;
+            for (String flag : row[7].split(",")) {
+                if (!flag.startsWith("rewrap")) continue;
+                int eq = flag.indexOf('=');
+                int p = Integer.parseInt(flag.substring(6, eq));
+                String tok = row[5].split(",")[p].trim();
+                int at = tok.indexOf('@');
+                assertTrue(at > 0, row[1] + "." + row[2] + " " + flag + ": parameter " + p + " is not rebuilt by a helper");
+                int n = Integer.parseInt(tok.substring(at + 1));
+                Type now = Type.getArgumentTypes(row[4])[n];
+                Type was = Type.getArgumentTypes(row[3])[p];
+                String helper = flag.substring(eq + 1);
+                Class<?> owner = Class.forName("org.kylepitcock.legacyconnector.v1_20_1.migrate." + helper.substring(0, helper.lastIndexOf('.')));
+                java.lang.reflect.Method m = owner.getMethod(helper.substring(helper.lastIndexOf('.') + 1), classOf(now), classOf(was));
+                assertTrue(java.lang.reflect.Modifier.isStatic(m.getModifiers()), flag);
+                assertEquals(now.getClassName(), m.getReturnType().getName(), flag);
+                checked++;
+            }
+        }
+        assertFalse(checked == 0, "no rewrap flags");
+    }
+
+    @Test
+    void aReplacedChannelOrPartialTickGoesBackIntoWhatCarriesIt() {
+        int argb = 0x80C04020;
+        assertEquals(argb, org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.withAlpha(argb,
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.colorAlpha(argb)), "unchanged");
+        assertEquals(0x00C04020, org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.withAlpha(argb, 0F));
+        assertEquals(0x80FF4020, org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.withRed(argb, 1F));
+        assertEquals(0x80C08020, org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.withGreen(argb, 0.5F + 0.5F / 255));
+        assertEquals(0x80C040FF, org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.withBlue(argb, 2F), "clamped");
+        net.minecraft.client.DeltaTracker frame = new net.minecraft.client.DeltaTracker() {
+            @Override
+            public float getGameTimeDeltaTicks() {
+                return 0.3F;
+            }
+
+            @Override
+            public float getGameTimeDeltaPartialTick(boolean runsNormally) {
+                return runsNormally ? 0.7F : 0.25F;
+            }
+
+            @Override
+            public float getRealtimeDeltaTicks() {
+                return 0.4F;
+            }
+        };
+        assertTrue(frame == org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetClientCompat.withPartialTick(frame, 0.25F), "unchanged: the same tracker");
+        net.minecraft.client.DeltaTracker slow = org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetClientCompat.withPartialTick(frame, 0.5F);
+        assertEquals(0.5F, slow.getGameTimeDeltaPartialTick(true));
+        assertEquals(0.5F, slow.getGameTimeDeltaPartialTick(false));
+        assertEquals(0.3F, slow.getGameTimeDeltaTicks(), "the frame's tick delta stays");
+        assertEquals(0.4F, slow.getRealtimeDeltaTicks());
+    }
+
+    private static Class<?> classOf(Type t) throws ClassNotFoundException {
+        return switch (t.getSort()) {
+            case Type.INT -> int.class;
+            case Type.FLOAT -> float.class;
+            case Type.LONG -> long.class;
+            case Type.DOUBLE -> double.class;
+            case Type.BOOLEAN -> boolean.class;
+            case Type.BYTE -> byte.class;
+            case Type.SHORT -> short.class;
+            case Type.CHAR -> char.class;
+            default -> Class.forName(t.getClassName(), false, ExpressionMixinTargets1201Test.class.getClassLoader());
+        };
     }
 
     private static MethodNode method(String owner, String name, String desc) throws Exception {

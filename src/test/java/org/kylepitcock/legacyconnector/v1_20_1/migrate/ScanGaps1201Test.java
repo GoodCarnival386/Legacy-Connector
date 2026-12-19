@@ -168,22 +168,6 @@ class ScanGaps1201Test {
     }
 
     @Test
-    void aHostedRecipeShowsItsOriginalToFileReaders() {
-        var recipe = com.google.gson.JsonParser.parseString("{\"type\":\"somemod:mixing\",\"ingredients\":[{\"type\":\"neoforge:tag\",\"tag\":\"c:milk\","
-                + "\"amount\":250}],\"neoforge:conditions\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"x\"}],"
-                + "\"legacyconnector:original\":{\"ingredients\":[{\"fluidTag\":\"forge:milk\",\"amount\":250}]}}").getAsJsonObject();
-        RecipeCompat.showOriginal(recipe);
-        assertEquals("somemod:mixing", recipe.get("type").getAsString());
-        assertEquals("forge:milk", recipe.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("fluidTag").getAsString());
-        assertFalse(recipe.has("legacyconnector:original"), "the top level is the original now");
-        assertEquals("forge:mod_loaded", recipe.getAsJsonArray("conditions").get(0).getAsJsonObject().get("type").getAsString());
-        assertEquals("neoforge:mod_loaded", recipe.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
-        // vanilla's serializers are 1.21.1's: their recipes keep the converted shape
-        assertFalse(RecipeCompat.hostedSerializer(new com.google.gson.JsonPrimitive("minecraft:crafting_shaped")));
-        assertFalse(RecipeCompat.hostedSerializer(new com.google.gson.JsonPrimitive("nomod:none")));
-    }
-
-    @Test
     void vanillaEnchantmentIdsAnswerBeforeAWorldExists() {
         var registry = HolderCompat.enchantmentRegistry();
         var unbreaking = net.minecraft.resources.ResourceLocation.withDefaultNamespace("unbreaking");

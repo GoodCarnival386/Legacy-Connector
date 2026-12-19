@@ -19,6 +19,7 @@ net/minecraft/world/entity/npc/VillagerProfession	getJobPoiType	()Lnet/minecraft
 net/minecraft/world/entity/npc/VillagerProfession	getJobPoiType	()Lnet/minecraft/world/entity/ai/village/poi/PoiType;	acquirableJobSite	()Ljava/util/function/Predicate;	-	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.jobSite	-
 net/minecraft/world/entity/ai/village/poi/PoiType	getMaxTickets	()I	maxTickets	()I	-	-	-
 net/minecraft/world/entity/ai/village/poi/PoiType	getValidRange	()I	validRange	()I	-	-	-
+net/minecraft/world/entity/ai/village/poi/PoiType	getPredicate	()Ljava/util/function/Predicate;	getPredicate	()Ljava/util/function/Predicate;	-	mark:org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyPoiPredicate	-
 # Forge 36 to 40 overrides 1.19 or Forge 41 renamed (same rows as forward/1.16.5/mc-bridges.tsv, which 1.17.1 and 1.18.2 jars do not pass):
 # handlePerspective -> applyTransform, Block.getExpDrop(LevelReader) -> getExpDrop(LevelAccessor)
 net/minecraft/client/resources/model/BakedModel	handlePerspective	(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;)Lnet/minecraft/client/resources/model/BakedModel;	applyTransform	(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Z)Lnet/minecraft/client/resources/model/BakedModel;	0,1	-	-

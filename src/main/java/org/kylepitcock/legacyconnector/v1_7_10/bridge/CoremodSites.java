@@ -103,6 +103,11 @@ public final class CoremodSites {
             new Class<?>[] {ENTITY, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class, PLAYER},
             "net/minecraft/entity/player/EntityPlayer.func_71059_n(Lnet/minecraft/entity/Entity;)V#replace:func_70097_a(Lnet/minecraft/util/DamageSource;F)Z");
 
+    /** EntityMob.attackEntityAsMob (a hostile mob's melee hit): stands in for {@code target.attackEntityFrom(source, amount)}. Values: target, source, amount, attacker. */
+    public static final Site MOB_ATTACK = site("hostile mob melee damage",
+            new Class<?>[] {ENTITY, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class, ENTITY},
+            "net/minecraft/entity/monster/EntityMob.func_70652_k(Lnet/minecraft/entity/Entity;)Z#replace:func_70097_a(Lnet/minecraft/util/DamageSource;F)Z");
+
     /**
      * The gravity constants themselves, where a hook stands in for the number (0.08 living, 0.04 item, 0.05 arrow): the modern gravity is scaled by
      * the hook's answer over that number, so attributes and other mods' changes stay. Value: entity.
@@ -648,6 +653,13 @@ public final class CoremodSites {
             net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (!PLAYER_ATTACK.active()) return null;
         return PLAYER_ATTACK.replace(null, EntityBridge.wrap(target), EventBridge1710.legacySource(source), amount, EntityBridge.wrap(attacker)) instanceof Boolean b ? b : null;
+    }
+
+    /** {@link #MOB_ATTACK}: the hook's answer, or null when there is none (the game then damages the target itself). */
+    public static Boolean mobAttack(net.minecraft.world.entity.Mob attacker, net.minecraft.world.entity.Entity target,
+            net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!MOB_ATTACK.active()) return null;
+        return MOB_ATTACK.replace(null, EntityBridge.wrap(target), EventBridge1710.legacySource(source), amount, EntityBridge.wrap(attacker)) instanceof Boolean b ? b : null;
     }
 
     /** {@link #GRAVITY_LIVING}, {@link #GRAVITY_ITEM}, {@link #GRAVITY_ARROW}. */

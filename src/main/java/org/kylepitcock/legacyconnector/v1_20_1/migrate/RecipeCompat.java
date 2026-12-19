@@ -153,7 +153,7 @@ public final class RecipeCompat {
         return out;
     }
 
-    public static boolean contains(net.minecraft.stats.ServerRecipeBook book, Recipe recipe) {
+    public static boolean contains(net.minecraft.stats.RecipeBook book, Recipe recipe) {
         if (book == null || recipe == null) return false;
         net.minecraft.resources.ResourceLocation id = getId(recipe);
         return id != null && book.contains(id);
@@ -604,37 +604,44 @@ public final class RecipeCompat {
             if (!(file instanceof com.google.gson.JsonObject recipe)) continue;
             if (recipe.get("neoforge:conditions") instanceof com.google.gson.JsonArray conditions && !recipe.has("conditions"))
                 recipe.add("conditions", legacyConditions(conditions.deepCopy()));
-            if (recipe.get(ORIGINAL_KEY) instanceof com.google.gson.JsonObject && hostedSerializer(recipe.get("type"))) showOriginal(recipe);
             aliasResult(recipe.get("result"));
             if (recipe.get("results") instanceof com.google.gson.JsonArray results) for (com.google.gson.JsonElement r : results) aliasResult(r);
         }
     }
 
     /**
-     * Whether a recipe type's serializer is a hosted mod's own (it has the legacy {@code fromJson}): its codec reads the kept original
-     * ({@link #legacyView}), never the reshaped top level.
+     * Every recipe file the converter reshaped for a 1.21.1 build of its mod ({@code DataConverter1201.ORIGINAL_KEY}) while the serializer of its type is
+     * the hosted legacy mod's own: the file becomes the recipe as its mod wrote it (its type and NeoForge conditions kept). That serializer reads the
+     * original anyway ({@link #legacyView}); a legacy reader of the recipe files (a recipe scripting mod that parses every recipe of the pack with its
+     * own per-type readers) read the reshaped form and failed on each such recipe ("is not a valid result": a hosted 1.16 Create's fluid results).
      */
-    static boolean hostedSerializer(com.google.gson.JsonElement type) {
-        if (!(type instanceof com.google.gson.JsonPrimitive p) || !p.isString()) return false;
-        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(p.getAsString());
-        if (id == null) return false;
-        Object serializer = net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.get(id);
-        return serializer != null && (legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class) != null
-                || legacyWithContext(serializer) != null);
+    public static void useHostedOriginals(java.util.Map<net.minecraft.resources.ResourceLocation, com.google.gson.JsonElement> files) {
+        useHostedOriginals(files, RecipeCompat::hostedSerializer);
     }
 
-    /**
-     * A recipe of a hosted serializer with its kept original as the file's top level, as {@link #legacyFile} gives it: a recipe framework that reads the
-     * files itself (KubeJS's handlers of a mod's types read its fluid ingredients, results ...) saw the 1.21.1 reshaping ({@code neoforge:tag} fluid
-     * ingredients, {@code {id, amount}} fluid stacks) the hosted mod never wrote. The serializer read the original before and reads the top level now (the
-     * same JSON); the kept copy goes, so a recipe the framework edits (replaced inputs) is read as edited. NeoForge's conditions stay.
-     */
-    static void showOriginal(com.google.gson.JsonObject recipe) {
-        com.google.gson.JsonObject legacy = legacyFile(recipe);
-        com.google.gson.JsonElement conditions = recipe.get("neoforge:conditions");
-        for (String k : new java.util.ArrayList<>(recipe.keySet())) recipe.remove(k);
-        for (var e : legacy.entrySet()) recipe.add(e.getKey(), e.getValue());
-        if (conditions != null) recipe.add("neoforge:conditions", conditions);
+    static void useHostedOriginals(java.util.Map<net.minecraft.resources.ResourceLocation, com.google.gson.JsonElement> files,
+            java.util.function.Predicate<String> hostedType) {
+        if (files == null) return;
+        java.util.Map<String, Boolean> hosted = new java.util.HashMap<>();
+        for (com.google.gson.JsonElement file : files.values()) {
+            if (!(file instanceof com.google.gson.JsonObject recipe) || !(recipe.get(ORIGINAL_KEY) instanceof com.google.gson.JsonObject)) continue;
+            if (!(recipe.get("type") instanceof com.google.gson.JsonPrimitive type) || !type.isString()) continue;
+            if (!hosted.computeIfAbsent(type.getAsString(), hostedType::test)) continue;
+            com.google.gson.JsonObject original = legacyView(recipe);
+            com.google.gson.JsonElement conditions = recipe.get("neoforge:conditions");
+            for (String k : new java.util.ArrayList<>(recipe.keySet())) recipe.remove(k);
+            for (var e : original.entrySet()) recipe.add(e.getKey(), e.getValue());
+            if (conditions != null) recipe.add("neoforge:conditions", conditions);
+        }
+    }
+
+    /** Whether the serializer registered under {@code type} is a hosted legacy one (it has a legacy {@code fromJson}), not a 1.21.1 codec serializer. */
+    static boolean hostedSerializer(String type) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(type);
+        Object serializer = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.get(id);
+        if (serializer == null) return false;
+        return legacyWithContext(serializer) != null
+                || legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class) != null;
     }
 
     static void aliasResult(com.google.gson.JsonElement result) {
@@ -1030,5 +1037,13 @@ public final class RecipeCompat {
         net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> out = net.minecraft.core.NonNullList.create();
         for (net.minecraft.world.item.crafting.Ingredient in : list) out.add(in == null ? net.minecraft.world.item.crafting.Ingredient.EMPTY : in);
         return out;
+    }
+
+    /**
+     * The key 1.20.1 code reads a data JSON's load conditions under ({@code ConditionsKey1201}): Forge's {@code conditions} moved to
+     * {@code neoforge:conditions} when the data was converted; any other object keeps its own {@code conditions}.
+     */
+    public static String conditionsKey(com.google.gson.JsonObject json, String key) {
+        return json != null && !json.has(key) && json.has("neoforge:conditions") ? "neoforge:conditions" : key;
     }
 }

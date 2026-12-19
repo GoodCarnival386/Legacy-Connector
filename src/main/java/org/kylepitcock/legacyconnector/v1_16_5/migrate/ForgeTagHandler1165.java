@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import org.kylepitcock.legacyconnector.v1_17_1.migrate.NamedTag1171;
 import org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171;
+import org.kylepitcock.legacyconnector.v1_17_1.migrate.TagCollection1171;
 
 /**
  * Forge 36's {@code ForgeTagHandler} (removed in Forge 37 with the tag rewrite): a named tag of any registry, now a tag key of that registry
@@ -66,5 +67,4 @@ public final class ForgeTagHandler1165 {
 
     private static final Set<ResourceLocation> VANILLA_TAG_TYPES = Set.of(ResourceLocation.withDefaultNamespace("block"),
             ResourceLocation.withDefaultNamespace("item"), ResourceLocation.withDefaultNamespace("fluid"), ResourceLocation.withDefaultNamespace("entity_type"));
-
 }

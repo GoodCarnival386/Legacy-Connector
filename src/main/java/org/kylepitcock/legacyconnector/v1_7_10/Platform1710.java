@@ -310,6 +310,7 @@ public final class Platform1710 implements LegacyPlatform {
                     }
                 }
             }
+            legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$postToChannel(mod.legacyId, event);
         } finally {
             LegacyModContainer1710.setActive(null);
         }

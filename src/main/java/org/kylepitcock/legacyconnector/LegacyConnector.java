@@ -85,8 +85,15 @@ public final class LegacyConnector {
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.DensityFunction>> DENSITY_FUNCTION_TYPES =
             DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, MOD_ID);
 
+    // 1.16's BlockStateProviderType.FOREST_FLOWER_PROVIDER, a unit of vanilla's flower forest provider (ForestFlowerProvider1165)
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType<?>> BLOCK_STATE_PROVIDER_TYPES =
+            DeferredRegister.create(Registries.BLOCK_STATE_PROVIDER_TYPE, MOD_ID);
+
     static {
         DENSITY_FUNCTION_TYPES.register("terrain_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165.CODEC);
+        /** {@code legacyconnector:random_density_1165}: 1.16's random density offset of noise settings the loader approximated (RandomDensity1165). */
+        DENSITY_FUNCTION_TYPES.register("random_density_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.RandomDensity1165.CODEC);
+        BLOCK_STATE_PROVIDER_TYPES.register("forest_flower_provider_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.ForestFlowerProvider1165.TYPE);
         MATERIAL_RULES.register("surface_builder_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
         // Mod dimensions (see org.kylepitcock.legacyconnector.v1_7_10.dimension): ids "legacyconnector:legacy".
         CHUNK_GENERATORS.register("legacy", () -> org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.CODEC);
@@ -100,6 +107,11 @@ public final class LegacyConnector {
         BIOME_SOURCES.register("legacy_b173", () -> org.kylepitcock.legacyconnector.vb1_7_3.dimension.BiomeSourceB173.CODEC);
         // World presets of legacy mod world types: the overworld multi-noise source with the world type's legacy biome layers.
         BIOME_SOURCES.register("overworld_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.OverworldBiomeSource1165.CODEC);
+        // Forge 36 world types as world presets: the type's generator, built with the world's seed (WorldTypeGenerator1165).
+        CHUNK_GENERATORS.register("forge_world_type_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeGenerator1165.CODEC);
+        BIOME_SOURCES.register("forge_world_type_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeGenerator1165.Source.CODEC);
+        // 1.16 multi-noise sources of a mod's own biome points (1.16's sampling, see the class).
+        BIOME_SOURCES.register("multi_noise_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.MultiNoiseBiomeSource1165.CODEC);
         BIOME_SOURCES.register("legacy_layers", () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource.CODEC);
     }
 
@@ -221,6 +233,7 @@ public final class LegacyConnector {
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
         DENSITY_FUNCTION_TYPES.register(modBus);
+        BLOCK_STATE_PROVIDER_TYPES.register(modBus);
         MATERIAL_RULES.register(modBus);
         STRUCTURE_TYPES.register(modBus);
         STRUCTURE_PIECES.register(modBus);

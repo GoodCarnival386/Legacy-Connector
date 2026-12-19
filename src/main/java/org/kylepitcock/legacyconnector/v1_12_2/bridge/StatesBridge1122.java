@@ -48,7 +48,7 @@ public final class StatesBridge1122 {
     private static IBlockState toLegacyRead(BlockState state) {
         if (state.getBlock() instanceof Legacy1122Block b) {
             try {
-                return b.legacy().getStateFromMeta(state.getValue(Legacy1122Block.META));
+                return stateOfMeta(b.legacy(), state.getValue(Legacy1122Block.META));
             } catch (RuntimeException | LinkageError e) {
                 return b.legacy().getDefaultState();
             }
@@ -119,6 +119,53 @@ public final class StatesBridge1122 {
         return meta;
     }
 
+    private static final IBlockState[] NO_META_FIXES = new IBlockState[0];
+    private static final int META_FIX_STATE_LIMIT = 4096;
+
+    /**
+     * The legacy state a mod block's metadata stands for. 1.12 kept the state object in the world, so a block whose getStateFromMeta does not
+     * read back what its getMetaFromState wrote still kept its state until the chunk reloaded; here every read goes through the metadata. For
+     * such a metadata (a powered beam relay writes {@code facing | 8} and reads the facing as {@code byIndex(meta % 6)}) the answer is the
+     * block's valid state that writes it, the one sharing most properties with what getStateFromMeta answered; otherwise getStateFromMeta.
+     */
+    public static IBlockState stateOfMeta(Block block, int meta) {
+        IBlockState[] fixes = block.mcc$metaReads;
+        if (fixes == null) block.mcc$metaReads = fixes = metaFixes(block);
+        IBlockState fix = fixes.length == 0 ? null : fixes[meta & 15];
+        return fix != null ? fix : block.getStateFromMeta(meta);
+    }
+
+    static IBlockState[] metaFixes(Block block) {
+        try {
+            var valid = block.getBlockState().getValidStates();
+            if (valid.size() > META_FIX_STATE_LIMIT) return NO_META_FIXES;
+            IBlockState[] out = null;
+            for (int m = 0; m < 16; m++) {
+                IBlockState read = canonical(block.getStateFromMeta(m));
+                if (read == null || (block.getMetaFromState(read) & 15) == m) continue;
+                IBlockState best = null;
+                int bestShared = -1;
+                for (IBlockState candidate : valid) {
+                    if ((block.getMetaFromState(candidate) & 15) != m) continue;
+                    int shared = 0;
+                    for (var e : candidate.getProperties().entrySet()) {
+                        if (java.util.Objects.equals(e.getValue(), read.getProperties().get(e.getKey()))) shared++;
+                    }
+                    if (shared > bestShared) {
+                        best = candidate;
+                        bestShared = shared;
+                    }
+                }
+                if (best == null) continue;
+                if (out == null) out = new IBlockState[16];
+                out[m] = best;
+            }
+            return out == null ? NO_META_FIXES : out;
+        } catch (RuntimeException | LinkageError e) {
+            return NO_META_FIXES;
+        }
+    }
+
     /**
      * Whether the block's metadata stands for this exact state, so that {@link #toModern} keeps all of it. A state with properties
      * the metadata does not store (a render part only the mod's renderer asks for, a connection from getActualState) is not.
@@ -129,7 +176,7 @@ public final class StatesBridge1122 {
         try {
             Block block = state.getBlock();
             // an ExtendedBlockState's getStateFromMeta answers with its extended wrapper of the plain state (CoFH's machines): compared plain
-            return state.equals(canonical(block.getStateFromMeta(block.getMetaFromState(state))));
+            return state.equals(canonical(stateOfMeta(block, block.getMetaFromState(state))));
         } catch (RuntimeException | LinkageError e) {
             return true;
         }

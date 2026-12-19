@@ -150,6 +150,11 @@ net/minecraft/world/level/dimension/DimensionType	OVERWORLD_CAVES_LOCATION	Lnet/
 net/minecraft/world/level/dimension/DimensionType	OVERWORLD_EFFECTS	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/world/level/dimension/BuiltinDimensionTypes.OVERWORLD_EFFECTS	-	-
 net/minecraft/world/level/dimension/DimensionType	NETHER_EFFECTS	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/world/level/dimension/BuiltinDimensionTypes.NETHER_EFFECTS	-	-
 net/minecraft/world/level/dimension/DimensionType	END_EFFECTS	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/world/level/dimension/BuiltinDimensionTypes.END_EFFECTS	-	-
+# r10-entity-ai: the non-job types (no type since 1.19: null, what a profession without a job site answers), every type, every type's states
+net/minecraft/world/entity/ai/village/poi/PoiType	UNEMPLOYED	Lnet/minecraft/world/entity/ai/village/poi/PoiType;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182.none
+net/minecraft/world/entity/ai/village/poi/PoiType	NITWIT	Lnet/minecraft/world/entity/ai/village/poi/PoiType;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182.none
+net/minecraft/world/entity/ai/village/poi/PoiType	ALL	Ljava/util/function/Predicate;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182.all
+net/minecraft/world/entity/ai/village/poi/PoiType	ALL_STATES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182.allStates
 # ATM 7 lane (2026-12-18): fields of stages A1/A2 for API that lasted to 1.18.2 (as the mc-calls rows above)
 net/minecraft/client/resources/model/ModelBakery	STATIC_DEFINITIONS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.staticDefinitions
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
@@ -188,3 +193,7 @@ net/minecraft/world/level/levelgen/NoiseSettings	NETHER_NOISE_SETTINGS	Lnet/mine
 net/minecraft/world/level/levelgen/NoiseSettings	END_NOISE_SETTINGS	Lnet/minecraft/world/level/levelgen/NoiseSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_18_2/world/Noise1182.settings
 net/minecraft/world/level/levelgen/NoiseSettings	CAVES_NOISE_SETTINGS	Lnet/minecraft/world/level/levelgen/NoiseSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_18_2/world/Noise1182.settings
 net/minecraft/world/level/levelgen/NoiseSettings	FLOATING_ISLANDS_NOISE_SETTINGS	Lnet/minecraft/world/level/levelgen/NoiseSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_18_2/world/Noise1182.settings
+# Forge 36-40's DimensionSpecialEffects.EFFECTS (made public by mods' access transformers, or read through a static accessor): mods put their own
+# effects there for their dimensions' ids. 1.21.1's forType asks NeoForge's DimensionSpecialEffectsManager instead, so the field is a view whose
+# entries the manager answers too (DimensionEffects1165, DimensionEffects1165Mixin). In stage B so 1.16.5, 1.17.1 and 1.18.2 jars share it
+net/minecraft/client/renderer/DimensionSpecialEffects	EFFECTS	Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/DimensionEffects1165.effects

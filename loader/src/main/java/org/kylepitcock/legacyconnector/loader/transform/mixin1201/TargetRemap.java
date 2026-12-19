@@ -47,7 +47,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code instance} (the old target was static, the new one is an instance method: the wrapper is an instance method calling the static handler) and
  * {@code cancel=Class.method@N} (after the handler, a static helper taking the callback and new parameter N; it undoes what the caller of the new target
  * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
- * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}).
+ * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
+ * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}).
  */
 public final class TargetRemap {
     /** A method target: its new descriptor and the old parameters' sources. */
@@ -102,6 +103,15 @@ public final class TargetRemap {
             return flags.contains("adapt");
         }
 
+        /**
+         * {@code onlyIf=Class.method@N}: the handler runs only when the static {@code (new argument N)Z} test answers true. For a new target that also runs
+         * where the old one never ran (1.21.1 {@code ArrowItem.isInfinite} takes any LivingEntity; 1.20.1 asked it for players only): elsewhere the target
+         * keeps vanilla's result, as before.
+         */
+        public String onlyIf() {
+            return flag("onlyIf=");
+        }
+
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
         public boolean narrowed() {
             return flags.contains("narrowed");
@@ -140,6 +150,29 @@ public final class TargetRemap {
             List<String> f = new ArrayList<>(flags);
             f.add("capture=" + natural);
             return new Entry(newDesc, argMap, oldReturn, List.copyOf(f));
+        }
+
+        /**
+         * {@code rewrap<p>=Class.method}: old parameter {@code p} is rebuilt from new parameter {@code N} (argmap {@code Helper.method@N}), which carries the
+         * value on to every use (the partial tick in a {@code DeltaTracker}, the colour channels in a packed colour). The static helper
+         * {@code (NewType current, OldType replaced) -> NewType} gives the new parameter holding a replaced value, so a {@code @ModifyVariable} at the
+         * head of the old parameter modifies the new one ({@link TargetRemap#rewrapWrapper}). Null without such a flag.
+         */
+        public String rewrap(int p) {
+            return flag("rewrap" + p + "=");
+        }
+
+        /** The new parameter old parameter {@code p} is rebuilt from ({@code Helper.method@N}), or -1. */
+        public int source(int p) {
+            if (p < 0 || p >= argMap.size()) return -1;
+            String tok = argMap.get(p).trim();
+            int at = tok.indexOf('@');
+            if (at < 0) return -1;
+            try {
+                return Integer.parseInt(tok.substring(at + 1));
+            } catch (NumberFormatException e) {
+                return -1;
+            }
         }
 
         /** The type of an {@link #expression} value: the call's return type, or the class a {@code NEW} makes. */
@@ -268,7 +301,7 @@ public final class TargetRemap {
                 }
                 if (f[0].equals("C") && f.length >= 5) {
                     String newName = f.length > 5 && !f[5].isBlank() ? f[5].trim() : f[2].trim();
-                    MOVED.put(f[1], new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
+                    MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
                     continue;
                 }
                 if (f[0].equals("O") && f.length >= 5) {
@@ -314,7 +347,7 @@ public final class TargetRemap {
         }
     }
 
-    private static final Map<String, String[]> MOVED = new HashMap<>();
+    private static final Map<String, List<String[]>> MOVED = new HashMap<>();
     private static final Map<String, Integer> PINNED = new HashMap<>();
 
     /**
@@ -340,13 +373,21 @@ public final class TargetRemap {
      */
     public static synchronized String[] movedMethod(String owner) {
         load();
+        List<String[]> rows = MOVED.get(owner);
+        return rows == null ? null : rows.get(0);
+    }
+
+    /** Every C row of a mixin target class (one per moved method; a class may have several), or null. */
+    public static synchronized List<String[]> movedMethods(String owner) {
+        load();
         return MOVED.get(owner);
     }
 
     /** The remap of a method target, or null. */
     public static synchronized Entry method(String owner, String name, String oldDesc) {
         load();
-        return METHODS.get(owner + "." + name + oldDesc);
+        Entry e = METHODS.get(owner + "." + name + oldDesc);
+        return e != null ? e : featurePlace(owner, name, oldDesc, List.of());
     }
 
     /**
@@ -360,7 +401,29 @@ public final class TargetRemap {
             e = METHODS.get(a + "." + name + oldDesc);
             if (e != null) return e;
         }
-        return null;
+        return featurePlace(owner, name, oldDesc, ancestors);
+    }
+
+    /** An argmap token suffix: the helper answers {@code Object}, cast to the handler's parameter type (one helper for every subtype). */
+    static final String CAST = ":cast";
+    private static final String FEATURE = "net/minecraft/world/level/levelgen/feature/Feature";
+    private static final String FEATURE_PLACE_CONTEXT = "(Lnet/minecraft/world/level/levelgen/feature/FeaturePlaceContext;)Z";
+    private static final java.util.regex.Pattern FEATURE_PLACE = java.util.regex.Pattern.compile("^\\(Lnet/minecraft/world/level/WorldGenLevel;"
+            + "Lnet/minecraft/world/level/chunk/ChunkGenerator;(Ljava/util/Random;|Lnet/minecraft/util/RandomSource;)Lnet/minecraft/core/BlockPos;L[^;]+;\\)Z$");
+    private static final String FEATURE_HELPERS = "org/kylepitcock/legacyconnector/v1_16_5/world/FeaturePlace1165.";
+
+    /**
+     * 1.16's {@code Feature.place(level, generator, random, origin, config)} of any feature (each with its own configuration type, so no table row can
+     * name them all): 1.17 put the five values in a {@code FeaturePlaceContext}, the one parameter of {@code place} since. The handler gets them back
+     * from the context ({@code FeaturePlace1165}; the random as the type the handler takes). Null for anything else.
+     */
+    static Entry featurePlace(String owner, String name, String oldDesc, List<String> ancestors) {
+        if (!"place".equals(name) || oldDesc == null || !(FEATURE.equals(owner) || ancestors.contains(FEATURE))) return null;
+        java.util.regex.Matcher m = FEATURE_PLACE.matcher(oldDesc);
+        if (!m.matches()) return null;
+        String random = m.group(1).equals("Ljava/util/Random;") ? "javaRandom" : "random";
+        return new Entry(FEATURE_PLACE_CONTEXT, List.of(FEATURE_HELPERS + "level@0", FEATURE_HELPERS + "chunkGenerator@0", FEATURE_HELPERS + random + "@0",
+                FEATURE_HELPERS + "origin@0", FEATURE_HELPERS + "config@0" + CAST), "");
     }
 
     /**
@@ -395,6 +458,13 @@ public final class TargetRemap {
             if (found != null) return null;
             found = old;
         }
+        if (found == null && captured.size() == 5) {
+            // a name-only selector of 1.16's Feature.place whose handler captures all five parameters
+            StringBuilder d = new StringBuilder("(");
+            for (Type t : captured) d.append(t.getDescriptor());
+            String old = d.append(")Z").toString();
+            if (featurePlace(owner, name, old, ancestors) != null) return old;
+        }
         return found;
     }
 
@@ -427,11 +497,6 @@ public final class TargetRemap {
         return n == null ? null : n[0] + n[1];
     }
 
-    /**
-     * Gives {@code annotation} a wrapper handler with the 1.21.1 parameters: the wrapper takes the new target parameters and the callback, rebuilds the
-     * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Returns false (nothing changed)
-     * when the handler's shape is not the one the table describes.
-     */
     /**
      * A {@code @ModifyVariable} at the head of a method whose parameter it reads 1.21.1 removed (an {@code M} row rebuilds it): a method
      * {@code (new parameters..., CallbackInfo)V} added to the mixin class that calls the mod's handler with the old parameter {@code p} rebuilt by the
@@ -470,6 +535,7 @@ public final class TargetRemap {
             String cls = helper.substring(0, dot);
             if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
             String hd;
+            boolean cast = false;
             if (arg.isEmpty()) {
                 hd = "()" + want.getDescriptor();
             } else if (arg.equals("this")) {
@@ -478,12 +544,14 @@ public final class TargetRemap {
                 il.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 hd = "(Ljava/lang/Object;)" + want.getDescriptor();
             } else {
-                int i = Integer.parseInt(arg);
-                if (i < 0 || i >= newArgs.length) return null;
+                cast = arg.endsWith(CAST);
+                int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
+                if (i < 0 || i >= newArgs.length || cast && want.getSort() != Type.OBJECT) return null;
                 il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                hd = "(" + newArgs[i].getDescriptor() + ")" + want.getDescriptor();
+                hd = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : want.getDescriptor());
             }
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+            if (cast) il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
@@ -497,6 +565,56 @@ public final class TargetRemap {
         return w;
     }
 
+    /** A static call of a table helper ({@code Class.method}; a class without a package is in the migrate package). */
+    private static MethodInsnNode helperCall(String helper, String desc) {
+        int dot = helper.lastIndexOf('.');
+        String cls = helper.substring(0, dot);
+        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+        return new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), desc, false);
+    }
+
+    /**
+     * A {@code @ModifyVariable} at the head of old parameter {@code p}, which a {@code rewrap} row rebuilds from new parameter {@code N}
+     * ({@link Entry#rewrap}): a method {@code (NewType)NewType} added to the mixin class that rebuilds the old value from the new parameter, lets the mod's
+     * handler replace it and answers the new parameter holding the answer. It becomes a {@code @ModifyVariable} of new parameter {@code N}, so the
+     * handler's answer reaches every use of the value, as it did through the old parameter. Null when the row has no such flag or the handler does not fit.
+     */
+    public static MethodNode rewrapWrapper(ClassNode node, MethodNode handler, Entry e, int p) {
+        String rewrap = e.rewrap(p);
+        int n = e.source(p);
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        if (rewrap == null || n < 0 || n >= newArgs.length || e.instance()) return null;
+        String tok = e.argMap().get(p).trim();
+        Type now = newArgs[n];
+        Type was = Type.getReturnType(handler.desc);
+        String name = handler.name + "$mcc1201rewrap";
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return null;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        int slot = isStatic ? 0 : 1;
+        InsnList il = new InsnList();
+        // the current new parameter, for the helper that puts the answer into it
+        il.add(new VarInsnNode(now.getOpcode(Opcodes.ILOAD), slot));
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        il.add(new VarInsnNode(now.getOpcode(Opcodes.ILOAD), slot));
+        il.add(helperCall(tok.substring(0, tok.indexOf('@')), "(" + now.getDescriptor() + ")" + was.getDescriptor()));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        il.add(helperCall(rewrap, "(" + now.getDescriptor() + was.getDescriptor() + ")" + now.getDescriptor()));
+        il.add(new InsnNode(now.getOpcode(Opcodes.IRETURN)));
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | (isStatic ? Opcodes.ACC_STATIC : 0) | Opcodes.ACC_SYNTHETIC, name,
+                "(" + now.getDescriptor() + ")" + now.getDescriptor(), null, null);
+        w.instructions = il;
+        w.maxLocals = slot + now.getSize();
+        w.maxStack = 2 * now.getSize() + 1 + was.getSize();
+        node.methods.add(w);
+        return w;
+    }
+
+    /**
+     * Gives {@code annotation} a wrapper handler with the 1.21.1 parameters: the wrapper takes the new target parameters and the callback, rebuilds the
+     * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Returns false (nothing changed)
+     * when the handler's shape is not the one the table describes.
+     */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
@@ -524,6 +642,20 @@ public final class TargetRemap {
             slot += newArgs[i].getSize();
         }
         slots[newArgs.length] = slot;
+        String onlyIf = e.onlyIf();
+        org.objectweb.asm.tree.LabelNode run = null;
+        if (onlyIf != null) {
+            int at = onlyIf.indexOf('@');
+            if (at < 0) return false;
+            int i = Integer.parseInt(onlyIf.substring(at + 1));
+            if (i < 0 || i >= newArgs.length) return false;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            il.add(helper(onlyIf.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+            run = new org.objectweb.asm.tree.LabelNode();
+            il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));
+            il.add(new InsnNode(Opcodes.RETURN));
+            il.add(run);
+        }
         // the new target returns void (CallbackInfo), the old one returned a value (CallbackInfoReturnable): the handler gets a returnable made from the info
         int cirSlot = slot + 1;
         if (convert) {
@@ -571,9 +703,16 @@ public final class TargetRemap {
                 il.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 hd = "(Ljava/lang/Object;)" + ha[p].getDescriptor();
             } else {
-                int i = Integer.parseInt(arg);
+                boolean cast = arg.endsWith(CAST);
+                int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
+                if (cast && ha[p].getSort() != Type.OBJECT) return false;
                 il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                hd = "(" + newArgs[i].getDescriptor() + ")" + ha[p].getDescriptor();
+                hd = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : ha[p].getDescriptor());
+                if (cast) {
+                    il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+                    il.add(new TypeInsnNode(Opcodes.CHECKCAST, ha[p].getInternalName()));
+                    continue;
+                }
             }
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
         }
@@ -688,6 +827,95 @@ public final class TargetRemap {
         }
         if (handler.invisibleAnnotations == null) handler.invisibleAnnotations = new ArrayList<>();
         handler.invisibleAnnotations.add(new AnnotationNode(UNIQUE));
+    }
+
+    /**
+     * An {@code @Overwrite} of a target whose 1.21.1 descriptor an M row gives (G2): the mod's method keeps its old descriptor under a unique name, and a new
+     * overwrite with the new name and descriptor rebuilds the old arguments (the row's argmap) and returns its answer (converted by {@code retNew}, which
+     * gets null as the new original: an overwrite replaces the original), so the mod's body replaces the 1.21.1 method as it replaced the 1.20.1 one.
+     * False, and nothing changed, when the row cannot carry it (old static to new instance, an argument of another type, an unconvertible return).
+     */
+    public static boolean overwrite(ClassNode node, MethodNode m, AnnotationNode overwrite, Entry e, String newName, List<MethodNode> added) {
+        if (e.instance()) return false;
+        boolean isStatic = (m.access & Opcodes.ACC_STATIC) != 0;
+        Type[] oldArgs = Type.getArgumentTypes(m.desc);
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        Type oldRet = Type.getReturnType(m.desc);
+        Type newRet = Type.getReturnType(e.newDesc());
+        if (e.argMap().size() != oldArgs.length) return false;
+        boolean sameRet = oldRet.equals(newRet);
+        boolean toVoid = !sameRet && newRet.getSort() == Type.VOID;
+        boolean adapt = !sameRet && !toVoid && e.retNew() != null;
+        if (!sameRet && !toVoid && !adapt) return false;
+        for (MethodNode other : node.methods) if (other.name.equals(newName) && other.desc.equals(e.newDesc())) return false;
+        int[] slots = new int[newArgs.length];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < newArgs.length; i++) {
+            slots[i] = slot;
+            slot += newArgs[i].getSize();
+        }
+        InsnList il = new InsnList();
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int p = 0; p < oldArgs.length; p++) {
+            String tok = e.argMap().get(p).trim();
+            int at = tok.indexOf('@');
+            if (at < 0) {
+                int i = Integer.parseInt(tok);
+                if (i < 0 || i >= newArgs.length) return false;
+                if (!newArgs[i].equals(oldArgs[p]) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && oldArgs[p].getSort() == Type.OBJECT)) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                if (!newArgs[i].equals(oldArgs[p])) il.add(new TypeInsnNode(Opcodes.CHECKCAST, oldArgs[p].getInternalName()));
+                continue;
+            }
+            String helper = tok.substring(0, at);
+            String arg = tok.substring(at + 1);
+            String hd;
+            if (arg.isEmpty()) {
+                hd = "()" + oldArgs[p].getDescriptor();
+            } else if (arg.equals("this")) {
+                if (isStatic) return false;
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                hd = "(Ljava/lang/Object;)" + oldArgs[p].getDescriptor();
+            } else {
+                int i = Integer.parseInt(arg);
+                if (i < 0 || i >= newArgs.length) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                hd = "(" + newArgs[i].getDescriptor() + ")" + oldArgs[p].getDescriptor();
+            }
+            il.add(helper(helper, hd));
+        }
+        String oldName = m.name;
+        String body = "legacyconnector$overwritten$" + oldName;
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, body, m.desc, itf));
+        if (sameRet) {
+            il.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
+        } else if (toVoid) {
+            if (oldRet.getSort() != Type.VOID) il.add(new InsnNode(oldRet.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+            il.add(new InsnNode(Opcodes.RETURN));
+        } else {
+            box(il, oldRet);
+            il.add(new InsnNode(Opcodes.ACONST_NULL));
+            il.add(helper(e.retNew(), "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"));
+            unbox(il, newRet);
+            il.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
+        }
+        // the mod's method: same body, old descriptor, a name of its own; the overwrite takes its access (Mixin lets an overwrite widen a target's, not narrow it)
+        int access = m.access & ~(Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE);
+        m.name = body;
+        m.access = (m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE;
+        boolean visible = m.visibleAnnotations != null && m.visibleAnnotations.remove(overwrite);
+        if (!visible && m.invisibleAnnotations != null) m.invisibleAnnotations.remove(overwrite);
+        if (m.invisibleAnnotations == null) m.invisibleAnnotations = new ArrayList<>();
+        m.invisibleAnnotations.add(new AnnotationNode(UNIQUE));
+        MethodNode w = new MethodNode(access, newName, e.newDesc(), null, null);
+        w.instructions = il;
+        w.maxLocals = slot;
+        w.maxStack = Math.max(4, oldArgs.length * 2 + 2);
+        if (visible) w.visibleAnnotations = new ArrayList<>(List.of(overwrite));
+        else w.invisibleAnnotations = new ArrayList<>(List.of(overwrite));
+        added.add(w);
+        return true;
     }
 
     /** A static helper call {@code Class.method} (a bare class name is of the migrate package). */

@@ -114,6 +114,23 @@ public class LegacySearchRegistry {
         INSTANCE.populate(key, values);
     }
 
-    /** {@code tree.refresh()} of 1.20.1's {@code RefreshableSearchTree}: 1.21.1's trees are built in one go, nothing to refresh. */
-    public static void refresh(SearchTree<?> tree) {}
+    /**
+     * {@code tree.refresh()} of 1.20.1's {@code RefreshableSearchTree} (and 1.16-1.18.2's {@code MutableSearchTree}): 1.21.1's trees are built in one go,
+     * nothing to refresh; a tree that still has a {@code refresh()} of its own (a mod's tree, the layer's 1.18.2 {@code ReloadableIdSearchTree}) runs it.
+     */
+    public static void refresh(SearchTree<?> tree) {
+        if (tree == null) return;
+        java.lang.reflect.Method refresh;
+        try {
+            refresh = tree.getClass().getMethod("refresh");
+        } catch (NoSuchMethodException e) {
+            return;
+        }
+        refresh.trySetAccessible(); // a mod's tree class need not be public
+        try {
+            refresh.invoke(tree);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("search tree refresh failed: " + tree.getClass().getName(), e);
+        }
+    }
 }

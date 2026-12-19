@@ -182,6 +182,8 @@ final class Mixin1201 {
         st.mixinClasses++;
         List<String> targets = targets(mixin);
         if (targets.size() == 1) {
+            // static invokers of the old target's members stand in before the class moves (their rows are keyed by the old target)
+            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0)) != null) standInBeforeMove(node, targets.get(0), st, t);
             String moved = retargetMovedMethod(node, mixin, targets.get(0));
             if (moved == RETARGETED) {
                 st.shadowsRetargeted++;
@@ -397,6 +399,7 @@ final class Mixin1201 {
     static int removeUnlocatedOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx, Stats st) {
         if (targets.size() != 1 || !idx.hasClass(targets.get(0))) return 0;
         int removed = 0;
+        List<MethodNode> resigned = new ArrayList<>();
         for (java.util.Iterator<MethodNode> it = node.methods.iterator(); it.hasNext(); ) {
             MethodNode m = it.next();
             AnnotationNode ow = find(m.invisibleAnnotations, OVERWRITE);
@@ -408,12 +411,29 @@ final class Mixin1201 {
             if (lk.gone()) why = "method " + m.name + " does not exist in " + targets.get(0).replace('/', '.') + " (1.21.1)";
             else if (!lk.declared().isEmpty() && !lk.declared().contains(m.desc)) why = "signature of " + m.name + m.desc + " changed in 1.21.1";
             if (why == null) continue;
+            // an M row of mixin-targets.tsv gives the 1.21.1 shape (and an R row its new name): the overwrite moves there, rebuilding the old arguments
+            String target = targets.get(0);
+            List<String> supers = idx.allSupers(target);
+            var row = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.method(target, m.name, m.desc, supers);
+            if (row != null) {
+                String newName = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.renamed(target, m.name, supers);
+                var nl = idx.methods(target, newName);
+                String oldSpec = m.name + m.desc;
+                if (nl != null && nl.declared().contains(row.newDesc())
+                        && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.overwrite(node, m, ow, row, newName, resigned)) {
+                    st.repair.handlersChanged++;
+                    st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + oldSpec + " moved to " + newName + row.newDesc() + " (1.21.1), which rebuilds the old"
+                            + " arguments and runs the mod's method");
+                    continue;
+                }
+            }
             it.remove();
             removed++;
             st.repair.dropped++;
             st.repair.droppedTargets.add("method\t" + targets.get(0) + "." + m.name + m.desc + "\t" + why + "\tOverwrite;");
             st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " dropped: " + why + " (that method keeps vanilla's behaviour; the rest of the mixin applies)");
         }
+        node.methods.addAll(resigned);
         return removed;
     }
 
@@ -452,6 +472,7 @@ final class Mixin1201 {
             Map.entry("net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries"),
             Map.entry("net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "containerLootTableOf"),
             Map.entry("net/minecraft/world/item/ArmorItem.defaultModifiers", "armorDefaultModifiers"),
+            Map.entry("net/minecraft/client/gui/components/PlayerTabOverlay.visibilityId", "tabOverlayVisibilityId"),
             // Forge's chunk-keyed model data cache; NeoForge keys it by section (a read-only lookup view)
             Map.entry("net/neoforged/neoforge/client/model/data/ModelDataManager.modelDataCache", "modelDataCacheOf"),
             // Forge's StrictNBTIngredient.stack (the class maps onto Ingredient): the stack of a LegacyStrictNBTIngredient subclass, else the ingredient's first item
@@ -2514,16 +2535,43 @@ final class Mixin1201 {
      * that method and the class has no shadow, accessor, invoker or overwrite, the class targets the new owner; descriptors of the selectors are dropped
      * (the method's parameters changed with the move).
      */
+    /**
+     * Before a class with C rows moves ({@link #retargetMovedMethod}): its static {@code @Invoker}s and {@code @Accessor}s of the old target's removed members
+     * call the call table's helpers ({@link #standInRemovedStaticMember}: the rows are keyed by the old target, which the class no longer names afterwards)
+     * and become private, plain methods its handlers call (1.16 AE2's {@code DimensionTypeMixin} builds its dimension type through a constructor invoker).
+     * They get a name of their own (calls inside the class follow): the new target may have a method of the same name and descriptor (the stand-in's own
+     * {@code create}), which Mixin takes for an overwrite of it (server run: "cannot reduce visibility of PUBLIC target method"; {@code @Unique} did not
+     * prevent it).
+     */
+    static void standInBeforeMove(ClassNode node, String target, Stats st, Mc1201Tables t) {
+        java.util.Map<String, String> renamed = new java.util.HashMap<>();
+        for (MethodNode m : node.methods) {
+            if (standInRemovedStaticMember(m, target, node.name, st, t)) {
+                m.access = (m.access & ~(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_PROTECTED)) | org.objectweb.asm.Opcodes.ACC_PRIVATE;
+                String old = m.name + m.desc;
+                m.name = "lc$standIn$" + m.name;
+                renamed.put(old, m.name);
+            }
+        }
+        if (renamed.isEmpty()) return;
+        for (MethodNode m : node.methods) {
+            for (var in : m.instructions) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals(node.name) && renamed.containsKey(c.name + c.desc)) {
+                    c.name = renamed.get(c.name + c.desc);
+                }
+            }
+        }
+    }
+
     /** {@link #retargetMovedMethod}: the class now targets the new owner. */
     static final String RETARGETED = "retargeted";
 
     static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target) {
-        String[] moved = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethod(target);
-        if (moved == null) return null;
-        String name = moved[0];
-        String newOwner = moved[1];
-        String storedOnce = moved[2];
-        String newName = moved.length > 3 ? moved[3] : name;
+        List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(target);
+        if (rows == null || rows.isEmpty()) return null;
+        String newOwner = null;
+        // each injector with the rows its selectors name (every row of one class must move to the same new owner)
+        java.util.Map<AnnotationNode, List<String>> newNames = new java.util.LinkedHashMap<>();
         List<AnnotationNode> injectors = new ArrayList<>();
         for (FieldNode f : node.fields) if (hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations)) return null;
         for (MethodNode m : node.methods) {
@@ -2535,22 +2583,30 @@ final class Mixin1201 {
                     List<?> methods = null;
                     for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i)) && a.values.get(i + 1) instanceof List<?> l) methods = l;
                     if (methods == null || methods.isEmpty()) return null;
+                    List<String> names = new ArrayList<>();
                     for (Object sel : methods) {
                         String n = String.valueOf(sel);
                         int paren = n.indexOf('(');
-                        if (!(paren < 0 ? n : n.substring(0, paren)).equals(name)) return null;
+                        String selected = paren < 0 ? n : n.substring(0, paren);
+                        String[] row = null;
+                        for (String[] r : rows) if (r[0].equals(selected)) row = r;
+                        if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
+                        newOwner = row[1];
+                        // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
+                        // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
+                        String unsafe = localReach(a, m, row[2]);
+                        if (unsafe != null) return target + "." + selected + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
+                        String newName = row.length > 3 ? row[3] : row[0];
+                        if (!names.contains(newName)) names.add(newName);
                     }
-                    // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
-                    // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
-                    String unsafe = localReach(a, m, storedOnce);
-                    if (unsafe != null) return target + "." + name + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
+                    newNames.put(a, names);
                     injectors.add(a);
                 }
             }
         }
         if (injectors.isEmpty()) return null;
         for (AnnotationNode a : injectors) {
-            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(List.of(newName)));
+            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(newNames.get(a)));
         }
         for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
             if (!(mixin.values.get(i + 1) instanceof List<?> list)) continue;

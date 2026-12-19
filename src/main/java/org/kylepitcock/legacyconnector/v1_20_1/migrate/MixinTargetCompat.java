@@ -43,6 +43,28 @@ public final class MixinTargetCompat {
         return (argb >>> 24) / 255.0F;
     }
 
+    /** The packed colour with a channel a mixin replaced ({@code rewrap} rows); unchanged while the channel's float is the one it was read as. */
+    public static int withRed(int argb, float red) {
+        return red == colorRed(argb) ? argb : argb & 0xFF00FFFF | channel(red) << 16;
+    }
+
+    public static int withGreen(int argb, float green) {
+        return green == colorGreen(argb) ? argb : argb & 0xFFFF00FF | channel(green) << 8;
+    }
+
+    public static int withBlue(int argb, float blue) {
+        return blue == colorBlue(argb) ? argb : argb & 0xFFFFFF00 | channel(blue);
+    }
+
+    public static int withAlpha(int argb, float alpha) {
+        return alpha == colorAlpha(argb) ? argb : argb & 0x00FFFFFF | channel(alpha) << 24;
+    }
+
+    /** A float channel as the packed colour holds it (1.21.1's {@code FastColor.as8BitChannel}). */
+    private static int channel(float value) {
+        return net.minecraft.util.Mth.clamp(net.minecraft.util.FastColor.as8BitChannel(value), 0, 255);
+    }
+
     /** An {@code int} parameter 1.21.1 dropped (a tick count such as {@code ChatComponent.addMessage}'s): zero. */
     public static int zeroInt() {
         return 0;
@@ -111,6 +133,34 @@ public final class MixinTargetCompat {
             case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
             case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
         };
+    }
+
+    /** Forge's {@code changeDimension(ServerLevel, ITeleporter)}: 1.21.1's {@code DimensionTransition} holds what the teleporter decided; no teleporter object. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter noTeleporter() {
+        return null;
+    }
+
+    /** Forge's trade loading got the server start event; NeoForge's {@code postVillagerEvents} gets the registries: no event object exists there. */
+    public static net.neoforged.neoforge.event.server.ServerAboutToStartEvent noServerAboutToStart() {
+        return null;
+    }
+
+    /** 1.20.1 {@code IOWorker}'s name argument: the storage type of 1.21.1's {@code RegionStorageInfo} ({@code chunk}, {@code poi}, {@code entities}). */
+    public static String storageName(net.minecraft.world.level.chunk.storage.RegionStorageInfo info) {
+        return info == null ? null : info.type();
+    }
+
+    /** The colour of a 1.21.1 {@code TextColor.parseColor} result, as 1.20.1 answered it: the colour, or null when the text was not one. */
+    public static Object colorOfResult(Object result) {
+        return result instanceof com.mojang.serialization.DataResult<?> r ? r.result().orElse(null) : null;
+    }
+
+    /** The {@code DataResult} of a colour a 1.20.1 {@code parseColor} handler answered: the colour as a success, null as an error; unchanged keeps 1.21.1's own. */
+    public static Object colorResult(Object color, Object original) {
+        if (original instanceof com.mojang.serialization.DataResult<?> o && o.result().orElse(null) == color) return original;
+        if (color instanceof net.minecraft.network.chat.TextColor c) return com.mojang.serialization.DataResult.success(c, com.mojang.serialization.Lifecycle.stable());
+        return original instanceof com.mojang.serialization.DataResult<?> o && o.isError() ? original
+                : com.mojang.serialization.DataResult.error(() -> "Invalid color");
     }
 
     /**
@@ -420,5 +470,24 @@ public final class MixinTargetCompat {
             if (same) same = h == before.get(i);
         }
         return same ? original : out;
+    }
+    /** A parameter 1.21.1 dropped that the mod's code does not need to be real: no location (1.19.2 {@code BlockModel.bakeFace}, {@code MultiVariant.bake}). */
+    public static net.minecraft.resources.ResourceLocation nullLocation() {
+        return null;
+    }
+
+    /** 1.21.1 {@code SpriteContents} takes the sprite's whole metadata; the animation section 1.20.1 passed is read from it as the constructor does. */
+    public static net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animationOf(net.minecraft.server.packs.resources.ResourceMetadata metadata) {
+        return metadata.getSection(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.SERIALIZER)
+                .orElse(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.EMPTY);
+    }
+
+    /** 1.21.1 {@code ArrowItem.isInfinite} takes any shooter; 1.20.1 took a player (onlyIf= test, then the cast). */
+    public static boolean isPlayer(net.minecraft.world.entity.LivingEntity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player;
+    }
+
+    public static net.minecraft.world.entity.player.Player playerOf(net.minecraft.world.entity.LivingEntity entity) {
+        return (net.minecraft.world.entity.player.Player) entity;
     }
 }

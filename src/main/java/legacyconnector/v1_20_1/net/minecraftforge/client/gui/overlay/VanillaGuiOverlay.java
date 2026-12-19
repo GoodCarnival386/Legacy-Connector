@@ -117,6 +117,7 @@ public enum VanillaGuiOverlay {
                     replaced.render(ForgeGui.mcc$instance(), graphics, delta.getGameTimeDeltaPartialTick(false), mc.getWindow().getGuiScaledWidth(),
                             mc.getWindow().getGuiScaledHeight());
                 } finally {
+                    ForgeGui.mcc$flush();
                     currentLayer = outerLayer;
                     currentDelta = outerDelta;
                 }
