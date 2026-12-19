@@ -141,3 +141,5 @@ net/minecraft/client/gui/components/SliderButton	org/kylepitcock/legacyconnector
 net/minecraft/client/gui/components/OptionButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	hand
 net/minecraft/world/level/levelgen/synth/SurfaceNoise	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	hand
 net/minecraft/world/level/levelgen/Decoratable	net/minecraft/world/level/levelgen/feature/Decoratable	hand
+# r10-entity-ai: 1.17 renamed the dolphin's look control (same constructor)
+net/minecraft/world/entity/ai/control/DolphinLookControl	net/minecraft/world/entity/ai/control/SmoothSwimmingLookControl	hand

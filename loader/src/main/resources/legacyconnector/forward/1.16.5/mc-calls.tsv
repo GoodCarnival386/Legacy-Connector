@@ -1501,3 +1501,15 @@ net/minecraft/world/entity/Entity	$set$pushthrough	(F)V	org/kylepitcock/legacyco
 net/minecraft/world/entity/Entity	$get$forcedLoading	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	forcedLoading	-
 net/minecraft/world/entity/Entity	$set$forcedLoading	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setForcedLoading	-
 net/minecraft/world/entity/player/Inventory	hurtArmor	(Lnet/minecraft/world/damagesource/DamageSource;F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	hurtArmor	-
+# r10-entity-ai: pathfinding 1.17-1.20 reshaped: the evaluator's path type of a mob at a spot (1.20.5: a context, the size from the mob),
+# canMoveDirectly without the size (1.18), the navigation's and the mob's corner test, delayed recomputation, look angles as Optional (1.19.3),
+# Forge 36's Block.getAiPathNodeType (NeoForge getBlockPathType)
+net/minecraft/world/level/pathfinder/NodeEvaluator	getBlockPathType	(Lnet/minecraft/world/level/BlockGetter;IIILnet/minecraft/world/entity/Mob;IIIZZ)Lnet/minecraft/world/level/pathfinder/PathType;	=args:getPathTypeOfMob	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165.context@0+4,1,2,3,4	(Lnet/minecraft/world/level/pathfinder/PathfindingContext;IIILnet/minecraft/world/entity/Mob;)Lnet/minecraft/world/level/pathfinder/PathType;
+net/minecraft/world/entity/ai/navigation/PathNavigation	canMoveDirectly	(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;III)Z	=args	0,1	(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Z
+net/minecraft/world/entity/Mob	canCutCorner	(Lnet/minecraft/world/level/pathfinder/PathType;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165	canCutCorner	-
+net/minecraft/world/entity/ai/navigation/PathNavigation	isInLiquid	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165	isInLiquid	-
+net/minecraft/world/entity/ai/navigation/PathNavigation	hasDelayedRecomputation	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165	hasDelayedRecomputation	-
+net/minecraft/world/entity/ai/navigation/PathNavigation	recomputePath	(Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165	recomputePath	-
+net/minecraft/world/entity/ai/control/LookControl	getXRotD	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165	xRotD	-
+net/minecraft/world/entity/ai/control/LookControl	getYRotD	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165	yRotD	-
+net/minecraft/world/level/block/Block	getAiPathNodeType	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/world/level/pathfinder/PathType;	=	getBlockPathType	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/world/level/pathfinder/PathType;
