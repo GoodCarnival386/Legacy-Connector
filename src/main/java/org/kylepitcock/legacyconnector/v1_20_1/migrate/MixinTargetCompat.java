@@ -79,6 +79,63 @@ public final class MixinTargetCompat {
     }
 
     /** {@code appendHoverText(ItemStack, Level, ...)} became {@code (ItemStack, Item.TooltipContext, ...)}: the context's level (null on the main menu, like before). */
+    // 1.20.1's Pack(id, required, resources, title, info, compatibility, position, fixedPosition, source) is 1.21.1's
+    // Pack(location, resources, metadata, selectionConfig): the old arguments, read from the new ones
+
+    public static String packId(net.minecraft.server.packs.PackLocationInfo location) {
+        return location.id();
+    }
+
+    public static net.minecraft.network.chat.Component packTitle(net.minecraft.server.packs.PackLocationInfo location) {
+        return location.title();
+    }
+
+    public static net.minecraft.server.packs.repository.PackSource packSource(net.minecraft.server.packs.PackLocationInfo location) {
+        return location.source();
+    }
+
+    public static boolean packRequired(net.minecraft.server.packs.PackSelectionConfig config) {
+        return config.required();
+    }
+
+    public static net.minecraft.server.packs.repository.Pack.Position packPosition(net.minecraft.server.packs.PackSelectionConfig config) {
+        return config.defaultPosition();
+    }
+
+    public static boolean packFixedPosition(net.minecraft.server.packs.PackSelectionConfig config) {
+        return config.fixedPosition();
+    }
+
+    public static net.minecraft.server.packs.repository.PackCompatibility packCompatibility(net.minecraft.server.packs.repository.Pack.Metadata metadata) {
+        return metadata.compatibility();
+    }
+
+    /** Forge 1.19.2's pack supplier ({@code Supplier<PackResources>}): 1.21.1's opened at the pack's location. */
+    public static java.util.function.Supplier<net.minecraft.server.packs.PackResources> packResourcesSupplier(
+            net.minecraft.server.packs.repository.Pack.ResourcesSupplier resources, net.minecraft.server.packs.PackLocationInfo location) {
+        return () -> resources.openPrimary(location);
+    }
+
+    public static net.minecraft.network.chat.Component packDescription(net.minecraft.server.packs.repository.Pack.Metadata metadata) {
+        return metadata.description();
+    }
+
+    public static boolean packHidden(net.minecraft.server.packs.repository.Pack.Metadata metadata) {
+        return metadata.isHidden();
+    }
+
+    /** The 1.20.1 one-method supplier ({@code open(id)}) over 1.21.1's, which opens a pack by its location. */
+    public static LegacyResourcesSupplier legacyPackSupplier(net.minecraft.server.packs.repository.Pack.ResourcesSupplier resources,
+            net.minecraft.server.packs.PackLocationInfo location) {
+        return id -> resources.openPrimary(id.equals(location.id()) ? location
+                : new net.minecraft.server.packs.PackLocationInfo(id, location.title(), location.source(), location.knownPackInfo()));
+    }
+
+    /** 1.19.2's {@code BlockModel.getMaterials(getter, missingTextures)} collected missing textures into the set; 1.21.1's resolveParents reports none. */
+    public static java.util.Set<?> noMissingMaterials() {
+        return new java.util.HashSet<>();
+    }
+
     /** The int map id 1.20.1 passed (1.21.1: a {@code MapId}). */
     public static int mapIdInt(net.minecraft.world.level.saveddata.maps.MapId id) {
         return id.id();
