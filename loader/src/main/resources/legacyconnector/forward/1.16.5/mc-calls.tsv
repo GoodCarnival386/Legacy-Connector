@@ -1013,6 +1013,12 @@ net/minecraft/world/effect/MobEffect	getEffect	()Lnet/minecraft/world/effect/Mob
 net/minecraft/world/effect/MobEffect	shouldRender	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	shouldRender
 net/minecraft/world/effect/MobEffect	shouldRenderHUD	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	shouldRenderHUD
 net/minecraft/world/entity/player/Player	createPlayerUUID	(Ljava/lang/String;)Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	offlineUuid
+# 1.16 MinMaxBounds.Floats is 1.17 Doubles (mc-classes.tsv): its members that took floats take doubles
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	matches	(F)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	matches
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	exactly	(F)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	exactly	-
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	between	(FF)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	between	-
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	atLeast	(F)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	atLeast	-
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	atMost	(F)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	atMost	-
 # the 1.17-1.20.1 durability trigger factory of a player predicate, an item predicate and the durability range (1.20.2 took optionals)
 net/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance	changedDurability	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)Lnet/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	changedDurability
 # batch other-mc-members (2026-12-17, round 3), second part: 1.16's BannerPatternItem named one pattern, 1.19's names its item tag (BannerItems1165)
@@ -1741,10 +1747,6 @@ net/minecraft/nbt/Tag	getPrettyDisplay	(Ljava/lang/String;I)Lnet/minecraft/netwo
 net/minecraft/nbt/NbtUtils	update	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/util/datafix/DataFixTypes;Lnet/minecraft/nbt/CompoundTag;I)Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/NbtDisplay1165	update	-
 
 # advancement predicates (round 10, fork C): 1.16's float bounds are Doubles (mc-classes), builders that took built predicates or a biome key, BlockPredicate JSON (Predicates1165)
-net/minecraft/advancements/critereon/MinMaxBounds$Doubles	matches	(F)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	matches	-
-net/minecraft/advancements/critereon/MinMaxBounds$Doubles	atLeast	(F)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	atLeast	-
-net/minecraft/advancements/critereon/MinMaxBounds$Doubles	between	(FF)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	between	-
-net/minecraft/advancements/critereon/MinMaxBounds$Doubles	exactly	(F)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	exactly	-
 net/minecraft/advancements/critereon/EntityPredicate$Builder	fishingHook	(Lnet/minecraft/advancements/critereon/FishingHookPredicate;)Lnet/minecraft/advancements/critereon/EntityPredicate$Builder;	=	subPredicate	(Lnet/minecraft/advancements/critereon/EntitySubPredicate;)Lnet/minecraft/advancements/critereon/EntityPredicate$Builder;
 net/minecraft/advancements/critereon/LocationPredicate$Builder	setBiome	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	setBiome	-
 net/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder	head	(Lnet/minecraft/advancements/critereon/ItemPredicate;)Lnet/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	head	-
@@ -2315,3 +2317,6 @@ net/minecraft/world/level/chunk/storage/ChunkStorage	<init>	(Ljava/io/File;Lcom/
 net/minecraft/commands/arguments/item/ItemArgument	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Defaults1165.itemContext@	(Lnet/minecraft/commands/CommandBuildContext;)V
 net/minecraft/network/protocol/game/ClientboundLevelParticlesPacket	read	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EmptyPackets1165	readParticles	-
 net/minecraft/network/protocol/game/ClientboundLevelParticlesPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EmptyPackets1165	writeParticles	-
+# TagLoader fields of 1.16: the kind of tags ("item") and the folder as 1.16 named it ("tags/items"; 1.21 made the folders singular)
+net/minecraft/tags/TagLoader	$get$name	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/TagFolders1165	tagLoaderName
+net/minecraft/tags/TagLoader	$get$directory	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/TagFolders1165	tagLoaderDirectory

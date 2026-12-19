@@ -34,6 +34,13 @@ public final class ReflectedFields1165 {
      */
     public static Object locations;
 
+    /**
+     * 1.16's {@code FlatLevelGeneratorSettings.STRUCTURE_FEATURES} (structure feature -> its configured structure in a superflat world), static: reads
+     * as the live map the layer keeps for it, the one a direct read of the field gets ({@code Structures1165.flatStructureFeatures}). 1.18 superflat
+     * settings list structure sets instead, so the map is read by nothing else. Never holds a value.
+     */
+    public static Object STRUCTURE_FEATURES;
+
     /** Stand-ins of instance fields: a getter handle takes the object the mod read the field of. */
     private static final java.util.Set<String> INSTANCE_FIELDS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont", "locations");
 
@@ -47,7 +54,8 @@ public final class ReflectedFields1165 {
         boolean tooltip = "tooltipFont".equals(name) && extendsClass(owner, "net.minecraft.client.gui.screens.Screen");
         boolean renderChecks = "blockRenderChecks".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemBlockRenderTypes");
         boolean itemModels = "locations".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemModelShaper");
-        if (!server && !capNbt && !tooltip && !renderChecks && !itemModels) return null;
+        boolean flatStructures = "STRUCTURE_FEATURES".equals(name) && owner == net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings.class;
+        if (!server && !capNbt && !tooltip && !renderChecks && !itemModels && !flatStructures) return null;
         try {
             return ReflectedFields1165.class.getField(name);
         } catch (NoSuchFieldException e) {
@@ -66,6 +74,7 @@ public final class ReflectedFields1165 {
         if (field.getName().equals("tooltipFont")) return ClientFont.font();
         if (field.getName().equals("blockRenderChecks")) return ClientRenderChecks.MAP;
         if (field.getName().equals("locations")) return ClientItemModels.MAP;
+        if (field.getName().equals("STRUCTURE_FEATURES")) return org.kylepitcock.legacyconnector.v1_16_5.world.Structures1165.flatStructureFeatures();
         return target instanceof MinecraftServer server ? Misc1165.serverResourcesOf(server) : null;
     }
 
