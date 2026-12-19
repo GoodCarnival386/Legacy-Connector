@@ -23,9 +23,11 @@ public final class LegacyDrawHook {
         if (armed == hook) armed = null;
     }
 
-    /** The draw with vertex format {@code format} is about to read its shader. */
-    public static void beforeDraw(VertexFormat format) {
+    /** The draw with vertex format {@code format} is about to read its shader; true when a legacy render state set it up. */
+    public static boolean beforeDraw(VertexFormat format) {
         Consumer<VertexFormat> hook = armed;
-        if (hook != null && format != null) hook.accept(format);
+        if (hook == null || format == null) return false;
+        hook.accept(format);
+        return true;
     }
 }
