@@ -381,15 +381,63 @@ public final class LinkGaps1192 {
         return horse.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH);
     }
 
-    /** 1.19.2 {@code PlayerList.broadcastSystemMessage(message, chatType)}: 1.21.1 sends system messages to chat (overlay false). */
+    /**
+     * 1.19 {@code PlayerList.broadcastSystemMessage(message, chatType)}: the chat type picked chat or the action bar, which is 1.21.1's overlay
+     * flag ({@link #overlay}).
+     */
     public static void broadcastSystemMessage(net.minecraft.server.players.PlayerList list, net.minecraft.network.chat.Component message,
             ResourceKey<?> chatType) {
-        list.broadcastSystemMessage(message, false);
+        list.broadcastSystemMessage(message, overlay(chatType));
+    }
+
+    private static final ResourceLocation GAME_INFO = ResourceLocation.withDefaultNamespace("game_info");
+
+    /** A 1.19 system message's chat type as 1.21.1's overlay flag: {@code ChatType.GAME_INFO} was the action bar, every other type chat. */
+    public static boolean overlay(ResourceKey<?> chatType) {
+        return chatType != null && GAME_INFO.equals(chatType.location());
     }
 
     /** {@code PlayerList.getPlayerForLogin(profile, publicKey)}: 1.21.1 takes the client's settings; a new player has the defaults. */
     public static ServerPlayer getPlayerForLogin(net.minecraft.server.players.PlayerList list, com.mojang.authlib.GameProfile profile,
             net.minecraft.world.entity.player.ProfilePublicKey publicKey) {
         return list.getPlayerForLogin(profile, net.minecraft.server.level.ClientInformation.createDefault());
+    }
+
+    // ---- group 4 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /** {@code RegistryAccess.knownRegistries()}: the data-driven registries a world loads from data packs (1.21.1 keeps the list on the loader). */
+    public static Iterable<net.minecraft.resources.RegistryDataLoader.RegistryData<?>> knownRegistries() {
+        return net.minecraft.resources.RegistryDataLoader.WORLDGEN_REGISTRIES;
+    }
+
+    /** {@code RegistryData.codec()}: the codec of one entry. */
+    public static com.mojang.serialization.Codec<?> registryDataCodec(net.minecraft.resources.RegistryDataLoader.RegistryData<?> data) {
+        return data.elementCodec();
+    }
+
+    /** {@code TropicalFish.getBaseVariant(variant)}: the low byte (the body shape). */
+    public static int getBaseVariant(int variant) {
+        return variant & 255;
+    }
+
+    /** {@code TropicalFish.getPatternVariant(variant)}: the second byte (the pattern). */
+    public static int getPatternVariant(int variant) {
+        return (variant & 0xFF00) >> 8;
+    }
+
+    /** {@code NbtUtils.update(fixer, type, tag, version)}: the tag brought up to the running game's version. */
+    public static net.minecraft.nbt.CompoundTag nbtUpdate(com.mojang.datafixers.DataFixer fixer, net.minecraft.util.datafix.DataFixTypes type,
+            net.minecraft.nbt.CompoundTag tag, int version) {
+        return type.updateToCurrentVersion(fixer, tag, version);
+    }
+
+    /** {@code StructurePlaceSettings.shouldKeepLiquids()}: keeping the liquids is 1.21.1's waterlogging setting. */
+    public static boolean shouldKeepLiquids(net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings settings) {
+        return settings.shouldApplyWaterlogging();
+    }
+
+    /** {@code MushroomCow.getMushroomType()}: the variant. */
+    public static net.minecraft.world.entity.animal.MushroomCow.MushroomType getMushroomType(net.minecraft.world.entity.animal.MushroomCow cow) {
+        return cow.getVariant();
     }
 }
