@@ -313,6 +313,16 @@ public final class RemovedCalls1201 {
         net.minecraft.network.protocol.game.ClientboundMapItemDataPacket.STREAM_CODEC.encode(MigrateContext.registryBuf(buf), packet);
     }
 
+    /** {@code new ClientboundAddEntityPacket(buf)}: read with the packet's codec. */
+    public static net.minecraft.network.protocol.game.ClientboundAddEntityPacket addEntityPacket(net.minecraft.network.FriendlyByteBuf buf) {
+        return net.minecraft.network.protocol.game.ClientboundAddEntityPacket.STREAM_CODEC.decode(MigrateContext.registryBuf(buf));
+    }
+
+    /** {@code ClientboundAddEntityPacket.write(buf)}: written with the packet's codec. */
+    public static void write(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet, net.minecraft.network.FriendlyByteBuf buf) {
+        net.minecraft.network.protocol.game.ClientboundAddEntityPacket.STREAM_CODEC.encode(MigrateContext.registryBuf(buf), packet);
+    }
+
     /** {@code new ClientboundRespawnPacket(dimensionType, dimension, seed, mode, previousMode, debug, flat, keep, deathPos, portalCooldown)}: the spawn info is one record. */
     public static net.minecraft.network.protocol.game.ClientboundRespawnPacket respawnPacket(net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.DimensionType> type,
             net.minecraft.resources.ResourceKey<Level> dimension, long seed, net.minecraft.world.level.GameType mode, net.minecraft.world.level.GameType previous, boolean debug,
