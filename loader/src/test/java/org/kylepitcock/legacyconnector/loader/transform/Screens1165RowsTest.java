@@ -162,4 +162,17 @@ class Screens1165RowsTest {
         assertTrue(entry.methods.stream().anyMatch(m -> m.name.equals("refreshEntry") && m.desc.equals("()V")),
                 "the entry answers 1.21.1's abstract refreshEntry");
     }
+
+    @Test
+    void clientConnectionCallsReachHelpers() {
+        ClassNode node = modClass("mod/Net", "java/lang/Object");
+        MethodNode score = call(Opcodes.INVOKEVIRTUAL, "net/minecraft/client/multiplayer/ClientLevel", "setScoreboard",
+                "(Lnet/minecraft/world/scores/Scoreboard;)V", "net/minecraft/client/multiplayer/ClientLevel");
+        MethodNode add = call(Opcodes.INVOKEVIRTUAL, "net/minecraft/client/multiplayer/ServerList", "add",
+                "(Lnet/minecraft/client/multiplayer/ServerData;)V", "net/minecraft/client/multiplayer/ServerList");
+        node.methods.addAll(List.of(score, add));
+        migrate(node);
+        assertEquals(List.of(CLIENT + "ClientNet1165.setScoreboard"), names(score));
+        assertEquals(List.of(CLIENT + "ClientNet1165.addServer"), names(add));
+    }
 }
