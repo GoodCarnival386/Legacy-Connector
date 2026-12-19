@@ -798,15 +798,28 @@ public final class ForgeApi1201 {
      * Forge let a handler listen to an abstract event class (every subclass is delivered: {@code ExplosionEvent}, {@code PlayerEvent}, {@code AdvancementEvent});
      * NeoForge refuses it. The concrete subclasses in the jar the class comes from are found once and the handler is registered for each.
      */
+    /**
+     * Whether a class file of the base's jar may hold a concrete subclass worth loading: NeoForge's event packages and the base's own. On a dedicated server
+     * a client package is never loaded (its events cannot be posted there, and loading a client-only class such as {@code ScreenEvent} makes FML's dist
+     * cleaner report an error for each one).
+     */
+    static boolean subclassCandidate(String entry, String own, boolean dedicatedServer) {
+        if (!entry.endsWith(".class")) return false;
+        if (!entry.startsWith("net/neoforged/neoforge/event/") && !entry.startsWith("net/neoforged/neoforge/client/event/") && !entry.startsWith(own)) return false;
+        return !dedicatedServer || !(entry.startsWith("net/neoforged/neoforge/client/") || entry.contains("/client/"));
+    }
+
     @SuppressWarnings("unchecked")
     public static java.util.List<Class<? extends net.neoforged.bus.api.Event>> concreteEvents(Class<? extends net.neoforged.bus.api.Event> abstractType) {
         return CONCRETE.computeIfAbsent(abstractType, base -> {
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> out = new java.util.ArrayList<>();
             // the base's own package too: the layer's abstract facade events (TickEvent, RenderGuiOverlayEvent) keep their subclasses beside them
             String own = base.getPackageName().replace('.', '/') + "/";
+            net.neoforged.api.distmarker.Dist dist = net.neoforged.fml.loading.FMLEnvironment.dist;
+            boolean server = dist != null && !dist.isClient();
             try {
                 for (String n : classNames(base)) {
-                    if (!n.endsWith(".class") || !n.startsWith("net/neoforged/neoforge/event/") && !n.startsWith("net/neoforged/neoforge/client/event/") && !n.startsWith(own)) continue;
+                    if (!subclassCandidate(n, own, server)) continue;
                     String cn = n.substring(0, n.length() - 6).replace('/', '.');
                     try {
                         Class<?> c = Class.forName(cn, false, base.getClassLoader());
@@ -1253,7 +1266,7 @@ public final class ForgeApi1201 {
     /** {@code RegisterHelper.register(String, value)}: the name is in the namespace of the mod being loaded. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerHelper(RegisterEvent.RegisterHelper helper, String name, Object value) {
-        ResourceLocation id = name.contains(":") ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace(), name);
+        ResourceLocation id = name.contains(":") ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
         helper.register(id, value);
     }
 
@@ -1399,6 +1412,88 @@ public final class ForgeApi1201 {
     }
 
     private static final java.util.Map<Object, Object> RESULTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * Forge 36's {@code WorldEvent.PotentialSpawns.getList()}: the spawns the event offers, which listeners changed in place (InControl adds and removes
+     * entries). NeoForge's {@code getSpawnerDataList()} is a read-only view; this list reads it and writes through {@code addSpawnerData} and
+     * {@code removeSpawnerData}.
+     */
+    public static java.util.List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> potentialSpawnsList(
+            net.neoforged.neoforge.event.level.LevelEvent.PotentialSpawns event) {
+        return writeThrough(event::getSpawnerDataList, event::addSpawnerData, event::removeSpawnerData);
+    }
+
+    /** A list that reads {@code view} and changes through {@code add} (at the end only) and {@code remove}: an event's read-only list made editable. */
+    static <T> java.util.List<T> writeThrough(java.util.function.Supplier<java.util.List<T>> view, java.util.function.Consumer<T> add,
+            java.util.function.Predicate<T> remove) {
+        return new WriteThroughList<>(view, add, remove);
+    }
+
+    /** {@link #writeThrough}'s list (a named class: an anonymous one here would renumber the class's other anonymous classes, which mods link). */
+    private static final class WriteThroughList<T> extends java.util.AbstractList<T> {
+        private final java.util.function.Supplier<java.util.List<T>> view;
+        private final java.util.function.Consumer<T> add;
+        private final java.util.function.Predicate<T> remove;
+
+        WriteThroughList(java.util.function.Supplier<java.util.List<T>> view, java.util.function.Consumer<T> add, java.util.function.Predicate<T> remove) {
+            this.view = view;
+            this.add = add;
+            this.remove = remove;
+        }
+
+        @Override
+        public T get(int index) {
+            return view.get().get(index);
+        }
+
+        @Override
+        public int size() {
+            return view.get().size();
+        }
+
+        @Override
+        public void add(int index, T value) {
+            if (index != size()) throw new UnsupportedOperationException("this list only grows at its end");
+            add.accept(value);
+        }
+
+        @Override
+        public T remove(int index) {
+            T value = get(index);
+            remove.test(value);
+            return value;
+        }
+    }
+
+    /** Forge 36-40's {@code KeyBindingMap.lookupActive(key)}: the first binding of the key that is active now, null if none. */
+    public static net.minecraft.client.KeyMapping keyLookupActive(net.neoforged.neoforge.client.settings.KeyMappingLookup lookup,
+            com.mojang.blaze3d.platform.InputConstants.Key key) {
+        java.util.List<net.minecraft.client.KeyMapping> active = lookup.getAll(key);
+        return active.isEmpty() ? null : active.get(0);
+    }
+
+    /** Forge 36's {@code EnderTeleportEvent.getAttackDamage()}: the ender pearl's damage when the event is a pearl's, else none (0). */
+    public static float teleportGetAttackDamage(net.neoforged.neoforge.event.entity.EntityTeleportEvent event) {
+        return event instanceof net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl pearl ? pearl.getAttackDamage() : 0;
+    }
+
+    /** Forge 36's {@code EnderTeleportEvent.setAttackDamage(float)}: the ender pearl's damage when the event is a pearl's; other teleports deal none. */
+    public static void teleportSetAttackDamage(net.neoforged.neoforge.event.entity.EntityTeleportEvent event, float damage) {
+        if (event instanceof net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl pearl) pearl.setAttackDamage(damage);
+    }
+
+    /** Forge 36-40's {@code LivingSpawnEvent.getWorld()} (a {@code LevelAccessor}): the spawn event's level. */
+    public static net.minecraft.world.level.LevelAccessor mobSpawnLevel(net.neoforged.neoforge.event.entity.living.MobSpawnEvent event) {
+        return event.getLevel();
+    }
+
+    /**
+     * Forge's {@code Event.getListenerList()}: the event class's listener table, which NeoForge's bus does not expose; the detached, empty table of
+     * {@code EventListenerHelper} (Registrate's one-time receivers clear it after unregistering through the bus, which NeoForge does).
+     */
+    public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.ListenerList eventGetListenerList(Object event) {
+        return legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.EventListenerHelper.getListenerList(event.getClass());
+    }
 
     /**
      * Forge's {@code Event.getPhase()} outside a {@code @SubscribeEvent} method (there the loader puts the method's own priority): NeoForge does not say
@@ -1772,7 +1867,17 @@ public final class ForgeApi1201 {
         if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
         builder.mcc$runCreate(reg.key());
+        typeForLegacyEvent(reg.key(), builder);
         return () -> ForgeRegistryWrapper.of(reg);
+    }
+
+    /**
+     * Forge 36-40 posted {@code RegistryEvent.Register<type>} for a registry made in the NewRegistry event ({@code setType}) like for a built-in one;
+     * mods fill it there and name each entry ({@code setRegistryName}) before registering it. Without the event the registry stayed empty and every
+     * entry nameless ({@code getRegistryName()} null: a stat registry's entries failed their materials' data and every item scan that asked a tool).
+     */
+    public static void typeForLegacyEvent(net.minecraft.resources.ResourceKey<?> key, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder<?> builder) {
+        if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_18_2.Registry1182.modRegistry(key, builder.mcc$type());
     }
 
     /**
@@ -2087,7 +2192,7 @@ public final class ForgeApi1201 {
         java.nio.file.Path root = java.util.Objects.requireNonNull(
                 modFile.getSecureJar(), "modFile.secureJar").getRootPath();
 
-        return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root);
+        return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root).withModFile(modFile);
     }
 
 

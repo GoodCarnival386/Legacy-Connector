@@ -337,7 +337,23 @@ public final class EventBridge1122 {
             if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity)
                     || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent.class)) return;
             var entity = living(e.getEntity());
-            if (entity != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(entity))) e.setCanceled(true);
+            if (entity == null) return;
+            // a hosted entity's host sets prevPos around its own update; a view answers the previous tick's start position during the event
+            boolean view = !entity.mcc$hosted();
+            if (view) entity.mcc$beginEventTick();
+            try {
+                if (post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(entity))) e.setCanceled(true);
+            } finally {
+                if (view) entity.mcc$endEventTick();
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity)
+                    || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent.class)) return;
+            // this tick's start position is the next LivingUpdateEvent's prevPos (only views that exist: no view is made here)
+            if (EntityBridge1122.existing(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living && !living.mcc$hosted()) {
+                living.mcc$endTick();
+            }
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.Clone.class)) return;

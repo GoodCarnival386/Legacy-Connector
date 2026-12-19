@@ -171,4 +171,111 @@ class MovedInjectorSplitTest implements Opcodes {
         assertTrue(st.dropped.stream().anyMatch(d -> d.startsWith("m/RideMixin") && d.contains("checkRidingStatistics")), String.valueOf(st.dropped));
         assertEquals(List.of(List.of("attack")), injectors(n).stream().map(a -> value(a, "method")).toList());
     }
+
+    private static final String ITEM_RENDERER = "net/minecraft/client/renderer/entity/ItemRenderer";
+
+    @Test
+    void handlerTakingTheMixinForTheOldClassGetsTheRowsHelperOfTheNewInstance() {
+        // 1.19.2 AE2 shape: ItemRendererHooks.onRenderGuiItemModel((ItemRenderer) (Object) this, stack, x, y) at the HEAD of renderGuiItem(stack, x, y, model)
+        ClassNode n = mixin("m/ItemRendererMixin", ITEM_RENDERER, "java/lang/Object");
+        MethodNode h = method(n, ACC_PROTECTED, "renderGuiItem",
+                "(Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/client/resources/model/BakedModel;" + CI + ")V");
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ALOAD, 0));
+        h.instructions.add(new TypeInsnNode(CHECKCAST, ITEM_RENDERER));
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/Hooks", "onRender", "(L" + ITEM_RENDERER + ";Lnet/minecraft/world/item/ItemStack;)Z", false));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        inject(h, "renderGuiItem(Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/client/resources/model/BakedModel;)V", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), st.dropped.toString());
+        assertEquals(List.of("net/minecraft/client/gui/GuiGraphics"), targets(n));
+        boolean cast = false, helper = false;
+        for (MethodNode m : n.methods) {
+            for (AbstractInsnNode in : m.instructions) {
+                if (in instanceof TypeInsnNode t && t.getOpcode() == CHECKCAST && t.desc.equals(ITEM_RENDERER)) cast = true;
+                if (in instanceof MethodInsnNode c && c.name.equals("itemRendererOf")) helper = true;
+            }
+        }
+        assertFalse(cast, "the GuiGraphics instance is never cast to ItemRenderer");
+        assertTrue(helper);
+    }
+
+    @Test
+    void classTakingTheMixinForAnOldClassTheNewOwnerDoesNotExtendIsLeftOut() {
+        // WorldGenSettings' constructor moved to WorldOptions (C row without this=): (WorldGenSettings) this would fail there
+        String wgs = "net/minecraft/world/level/levelgen/WorldGenSettings";
+        ClassNode n = mixin("m/WorldGenSettingsMixin", wgs, "java/lang/Object");
+        MethodNode h = method(n, ACC_PRIVATE, "onInit", "(" + CI + ")V");
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ALOAD, 0));
+        h.instructions.add(new TypeInsnNode(CHECKCAST, wgs));
+        h.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/Hooks", "remember", "(Ljava/lang/Object;)V", false));
+        h.instructions.add(new InsnNode(RETURN));
+        inject(h, "<init>", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, st.dropped.size(), st.dropped.toString());
+        assertTrue(st.dropped.get(0).contains("which the new target is not"), st.dropped.get(0));
+    }
+
+    @Test
+    void tooltipHandlerCapturingThePreEventMovesToGuiGraphicsWithItsLocals() {
+        // 1.19.2 LegendaryTooltips shape: Screen.renderTooltipInternal(poseStack, components, x, y), INVOKE List.size, captures the pre event
+        String pre = "Lnet/neoforged/neoforge/client/event/RenderTooltipEvent$Pre;";
+        ClassNode n = mixin("m/ScreenMixin", "net/minecraft/client/gui/screens/Screen", "java/lang/Object");
+        MethodNode h = method(n, ACC_PRIVATE, "centerTitle", "(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;II" + CI + pre + ")V");
+        AnnotationNode a = inject(h, "renderTooltipInternal", "INVOKE", "Ljava/util/List;size()I");
+        a.values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILEXCEPTION"}));
+        MethodNode width = method(n, ACC_PRIVATE, "setMinimumWidth", "(I)I");
+        width.instructions.clear();
+        width.instructions.add(new VarInsnNode(ILOAD, 1));
+        width.instructions.add(new InsnNode(IRETURN));
+        AnnotationNode mv = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;");
+        AnnotationNode point = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        point.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Ljava/util/List;size()I", "ordinal", 0));
+        mv.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("renderTooltipInternal")), "ordinal", 2, "at", point));
+        width.invisibleAnnotations = new ArrayList<>(List.of(mv));
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), st.dropped.toString());
+        assertEquals(List.of("net/minecraft/client/gui/GuiGraphics"), targets(n));
+        String wrapped = "(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;" + CI + pre + ")V";
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals(wrapped)).findFirst().orElse(null);
+        assertNotNull(w, () -> "a wrapper of the 1.21.1 shape that passes the captured pre event on: " + st.repair.notes + " " + n.methods.stream().map(m -> m.name + m.desc).toList());
+        boolean pose = false;
+        for (AbstractInsnNode in : w.instructions) if (in instanceof MethodInsnNode c && c.name.equals("graphicsPose")) pose = true;
+        assertTrue(pose);
+        assertTrue(injectors(n).stream().noneMatch(i -> h.invisibleAnnotations != null && h.invisibleAnnotations.contains(i)), "the injector moved to the wrapper");
+    }
+
+    @Test
+    void handlerCapturingLocalsGetsNoWrapperFromARowThatDoesNotKeepThem() {
+        // doPostDamageEffects -> doPostAttackEffectsWithItemSource reshaped the body: its locals are not the old ones (row without "locals")
+        ClassNode n = mixin("m/EnchantmentHelperMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper", "java/lang/Object");
+        MethodNode h = method(n, ACC_PRIVATE | ACC_STATIC, "onDamage",
+                "(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;" + CI + "Ljava/lang/Object;)V");
+        AnnotationNode a = inject(h, "doPostDamageEffects", "TAIL", null);
+        a.values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+        run(n);
+        assertTrue(n.methods.stream().noneMatch(m -> m.desc.startsWith("(Lnet/minecraft/server/level/ServerLevel;")), "no wrapper passes old locals on");
+    }
+
+    @Test
+    void injectAtARemovedFieldWriteMovesToTheCallAtTheSamePlaceAndKeepsItsLocals() {
+        // 1.19.2 IPN shape: MerchantScreen.render at FIELD ItemRenderer.blitOffset, capturing the offer loop's locals (S row: the first pushPose)
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        String locals = "Lnet/minecraft/world/item/trading/MerchantOffers;IIIIILjava/util/Iterator;Lnet/minecraft/world/item/trading/MerchantOffer;" + stack + stack + stack + stack;
+        ClassNode n = mixin("m/MerchantScreenMixin", "net/minecraft/client/gui/screens/inventory/MerchantScreen", "java/lang/Object");
+        MethodNode h = method(n, 0, "render", "(Lcom/mojang/blaze3d/vertex/PoseStack;IIF" + CI + locals + ")V");
+        AnnotationNode a = inject(h, "render(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V", "FIELD", "Lnet/minecraft/client/renderer/entity/ItemRenderer;blitOffset:F");
+        a.values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), st.dropped.toString());
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/client/gui/GuiGraphics;IIF" + CI + locals + ")V")).findFirst().orElse(null);
+        assertNotNull(w, () -> "a render(GuiGraphics, ...) wrapper passing the captured locals on: " + st.repair.notes);
+        AnnotationNode moved = injectors(n).get(0);
+        AnnotationNode at = (AnnotationNode) ((List<?>) moved.values.get(moved.values.indexOf("at") + 1)).get(0);
+        assertEquals("INVOKE", at.values.get(at.values.indexOf("value") + 1));
+        assertEquals("Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", at.values.get(at.values.indexOf("target") + 1));
+    }
 }

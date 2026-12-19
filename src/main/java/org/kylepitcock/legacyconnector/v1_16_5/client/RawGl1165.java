@@ -1,0 +1,120 @@
+package org.kylepitcock.legacyconnector.v1_16_5.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import java.nio.FloatBuffer;
+import org.joml.Matrix4f;
+import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
+
+/**
+ * The GL 1.x matrix, colour and texture unit calls 1.16 mods make through the raw LWJGL classes ({@code GL11.glMatrixMode}, {@code glLoadMatrixf},
+ * {@code glColor4f}, {@code GL13.glActiveTexture}, ...): 1.21.1's core profile has no matrix stacks or current colour, so they go where the
+ * layer keeps those of 1.16's {@code RenderSystem} calls ({@link Render1165}: the model-view stack, the projection, the texture matrix of the
+ * active unit; the shader colour), and the active unit through {@code GlStateManager} so its cache stays true.
+ */
+public final class RawGl1165 {
+    private RawGl1165() {}
+
+    public static void glMatrixMode(int mode) {
+        Render1165.matrixMode(mode);
+    }
+
+    public static void glPushMatrix() {
+        Render1165.pushMatrix();
+    }
+
+    public static void glPopMatrix() {
+        Render1165.popMatrix();
+    }
+
+    public static void glLoadIdentity() {
+        Render1165.loadIdentity();
+    }
+
+    /** {@code glLoadMatrixf}: sixteen floats in column order replace the current matrix. */
+    public static void glLoadMatrixf(FloatBuffer m) {
+        Render1165.loadIdentity();
+        Render1165.multMatrix(new Matrix4f().set(m.position(), m));
+    }
+
+    public static void glLoadMatrixf(float[] m) {
+        Render1165.loadIdentity();
+        Render1165.multMatrix(new Matrix4f().set(m));
+    }
+
+    public static void glLoadMatrixd(java.nio.DoubleBuffer m) {
+        Render1165.loadIdentity();
+        Render1165.multMatrix(matrix(m));
+    }
+
+    public static void glMultMatrixf(FloatBuffer m) {
+        Render1165.multMatrix(new Matrix4f().set(m.position(), m));
+    }
+
+    public static void glMultMatrixf(float[] m) {
+        Render1165.multMatrix(new Matrix4f().set(m));
+    }
+
+    public static void glMultMatrixd(java.nio.DoubleBuffer m) {
+        Render1165.multMatrix(matrix(m));
+    }
+
+    private static Matrix4f matrix(java.nio.DoubleBuffer m) {
+        float[] f = new float[16];
+        for (int i = 0; i < 16; i++) f[i] = (float) m.get(m.position() + i);
+        return new Matrix4f().set(f);
+    }
+
+    public static void glTranslatef(float x, float y, float z) {
+        Render1165.translatef(x, y, z);
+    }
+
+    public static void glTranslated(double x, double y, double z) {
+        Render1165.translated(x, y, z);
+    }
+
+    public static void glScalef(float x, float y, float z) {
+        Render1165.scalef(x, y, z);
+    }
+
+    public static void glScaled(double x, double y, double z) {
+        Render1165.scaled(x, y, z);
+    }
+
+    public static void glRotatef(float angle, float x, float y, float z) {
+        Render1165.rotatef(angle, x, y, z);
+    }
+
+    public static void glRotated(double angle, double x, double y, double z) {
+        Render1165.rotatef((float) angle, (float) x, (float) y, (float) z);
+    }
+
+    /** {@code glOrtho}: GL's orthographic matrix multiplied onto the current one. */
+    public static void glOrtho(double left, double right, double bottom, double top, double near, double far) {
+        Render1165.multMatrix(new Matrix4f().setOrtho((float) left, (float) right, (float) bottom, (float) top, (float) near, (float) far));
+    }
+
+    /** {@code glFrustum}: GL's perspective matrix multiplied onto the current one. */
+    public static void glFrustum(double left, double right, double bottom, double top, double near, double far) {
+        Render1165.multMatrix(new Matrix4f().setFrustum((float) left, (float) right, (float) bottom, (float) top, (float) near, (float) far));
+    }
+
+    public static void glColor4f(float r, float g, float b, float a) {
+        Render1165.color4f(r, g, b, a);
+    }
+
+    public static void glColor3f(float r, float g, float b) {
+        Render1165.color3f(r, g, b);
+    }
+
+    public static void glColor4ub(byte r, byte g, byte b, byte a) {
+        Render1165.color4f((r & 255) / 255.0F, (g & 255) / 255.0F, (b & 255) / 255.0F, (a & 255) / 255.0F);
+    }
+
+    public static void glColor4d(double r, double g, double b, double a) {
+        Render1165.color4f((float) r, (float) g, (float) b, (float) a);
+    }
+
+    public static void glActiveTexture(int unit) {
+        GlStateManager._activeTexture(unit);
+    }
+}

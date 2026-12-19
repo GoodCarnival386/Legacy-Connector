@@ -39,6 +39,24 @@ public final class LegacyDurability1201 {
         if (stack.isEmpty()) return null;
         Item item = stack.getItem();
         if (!DECLARES.get(item.getClass())) return null;
-        return item.isDamageable(stack) && !stack.has(DataComponents.UNBREAKABLE);
+        return ask(item::isDamageable, stack);
+    }
+
+    /** True while this thread is asking an item; a nested question gets 1.21.1's answer. */
+    private static final ThreadLocal<Boolean> ASKING = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * The item's own answer, asked once per thread at a time: an item that reads its stack's tag inside {@code isDamageable(stack)} reaches
+     * {@code getTag}, which asks {@code isDamageableItem} again (a 1.20.1 tag existed for a damageable stack); that nested question is answered
+     * by the components (null), as the item's hook did not recurse in 1.20.1 either.
+     */
+    static Boolean ask(java.util.function.Predicate<ItemStack> isDamageable, ItemStack stack) {
+        if (ASKING.get()) return null;
+        ASKING.set(true);
+        try {
+            return isDamageable.test(stack) && !stack.has(DataComponents.UNBREAKABLE);
+        } finally {
+            ASKING.set(false);
+        }
     }
 }

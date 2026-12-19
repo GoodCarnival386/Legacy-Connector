@@ -30,6 +30,10 @@ public abstract class GenerationChunkHolderLegacyStatusMixin {
     private AtomicReference<ChunkStatus> startedWork;
 
     @Shadow
+    @Final
+    private java.util.concurrent.atomic.AtomicReferenceArray<CompletableFuture<ChunkResult<ChunkAccess>>> futures;
+
+    @Shadow
     abstract CompletableFuture<ChunkResult<ChunkAccess>> applyStep(ChunkStep step, GeneratingChunkMap chunkMap, StaticCache2D<GenerationChunkHolder> cache);
 
     @Shadow
@@ -49,6 +53,10 @@ public abstract class GenerationChunkHolderLegacyStatusMixin {
         CompletableFuture<ChunkResult<ChunkAccess>> replaced = ChunkStatuses1165.apply((GenerationChunkHolder) (Object) this, step,
                 chunkMap instanceof ChunkMap map ? ((ChunkMapWorldGenContextAccess) map).legacyconnector$worldGenContext() : null, cache,
                 () -> this.applyStep(step, chunkMap, cache));
-        if (replaced != null) cir.setReturnValue(replaced);
+        // an "unloaded" answer must reach those waiting on the holder's own futures, as vanilla's step would have completed them
+        if (replaced != null) cir.setReturnValue(replaced.thenApply(result -> {
+            if (!result.isSuccess()) ChunkStatuses1165.failPending(this.futures, status.getIndex(), GenerationChunkHolder.UNLOADED_CHUNK);
+            return result;
+        }));
     }
 }

@@ -112,10 +112,14 @@ public class CreativeTabs {
         return false;
     }
 
+    /**
+     * 1.12 asked every item for its stacks in this tab ({@code Item.getSubItems} checks the item's tabs itself): an item that never set a tab and
+     * lists its stacks only when asked for a given one ({@code if (tab == MyTabs.ITEMS)}) showed there.
+     */
     public void displayAllRelevantItems(NonNullList<ItemStack> items) {
         for (Item item : org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.getValues()) {
             try {
-                if (java.util.Arrays.asList(item.getCreativeTabs()).contains(this)) item.getSubItems(this, items);
+                item.getSubItems(this, items);
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Item {} failed to list its stacks", item.getRegistryName(), e);
             }

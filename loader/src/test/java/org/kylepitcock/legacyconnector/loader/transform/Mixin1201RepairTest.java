@@ -595,6 +595,59 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void handlerOfAPlayerTheNewTargetNoLongerTakesRunsOnlyWhereThePlayerIsKnown() {
+        // 1.20.1 Mob.canBeLeashed(Player); 1.21.1 canBeLeashed(): the player using a lead comes from the layer (no-argument onlyIf= test and helper)
+        ClassNode n = mixin("m/MobMixin", "net/minecraft/world/entity/Mob");
+        MethodNode h = handler(n, "onLeash", "(Lnet/minecraft/world/entity/player/Player;" + CIR + ")V");
+        injector(h, INJECT, "canBeLeashed", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(" + CIR + ")V")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper in the 1.21.1 shape");
+        assertEquals(List.of("hasLeashingPlayer", "leashingPlayer", "onLeash"), callNames(w));
+    }
+
+    @Test
+    void handlerAtTheEndOfTheForgeStackConstructorRunsAtTheEndOfTheOneEveryStackReaches() {
+        // Forge 1.20.1 ItemStack(ItemLike, int, CompoundTag capNbt); 1.21.1 private ItemStack(ItemLike, int, PatchedDataComponentMap)
+        ClassNode n = mixin("m/ItemStackMixin", "net/minecraft/world/item/ItemStack");
+        MethodNode h = handler(n, "init", "(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;" + CI + ")V");
+        injector(h, INJECT, "<init>(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;)V", "TAIL", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/core/component/PatchedDataComponentMap;" + CI + ")V"))
+                .findFirst().orElse(null);
+        assertNotNull(w, "a wrapper in the 1.21.1 shape");
+        assertEquals(List.of("nullTag", "init"), callNames(w));
+    }
+
+    @Test
+    void handlerOfTheFrozenRegistryAccessReadsTheCompositeOfTheNewLayers() {
+        // 1.19.2/1.20.1 WorldStem.registryAccess()Frozen; 1.21.1 the record component registries()LayeredRegistryAccess
+        ClassNode n = mixin("m/WorldStemMixin", "net/minecraft/server/WorldStem");
+        MethodNode h = handler(n, "onAccess", "(" + CIR + ")V");
+        injector(h, INJECT, "registryAccess()Lnet/minecraft/core/RegistryAccess$Frozen;", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.name.equals("onAccess$mcc1201")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper converting the value");
+        assertTrue(callNames(w).contains("frozenOfLayered") && callNames(w).contains("onAccess"), callNames(w).toString());
+    }
+
+    @Test
+    void handlerOfTheOldLootTableSetterGetsTheLocationAndTheSeed() {
+        // 1.20.1 setLootTable(ResourceLocation, long); 1.21.1 setLootTable(ResourceKey) on the block entity
+        ClassNode n = mixin("m/ChestMixin", "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity");
+        MethodNode h = handler(n, "onSet", "(Lnet/minecraft/resources/ResourceLocation;J" + CI + ")V");
+        injector(h, INJECT, "setLootTable", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/resources/ResourceKey;" + CI + ")V")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper in the 1.21.1 shape");
+        assertEquals(List.of("lootTableLocation", "lootTableSeedOf", "onSet"), callNames(w));
+    }
+
+    @Test
     void handlerOfAVoidTargetThatNowAnswersAValueKeepsWhatACancelMeant() {
         // 1.20.1 MobEffect.applyEffectTick returned nothing; 1.21.1 answers whether the effect stays: the handler gets the returnable as its info, then voidCancel=
         ClassNode n = mixin("m/EffectMixin", "net/minecraft/world/effect/MobEffect");
@@ -751,6 +804,189 @@ class Mixin1201RepairTest implements Opcodes {
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
         assertEquals("(" + CONTEXT + PLAYER + CIR + ")V", h.desc);
         assertEquals(1, st.repair.repaired);
+    }
+
+    private static Mixin1201.Stats runWithRefmap(ClassNode n, String selector, String refmapValue) {
+        Map<String, byte[]> files = Map.of("m.refmap.json", ("{\"mappings\":{\"" + n.name + "\":{\"" + selector + "\":\"" + refmapValue + "\"}}}").getBytes());
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmaps = Refmaps.parse(files);
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        return st;
+    }
+
+    @Test
+    void aNameOnlySelectorIsPinnedToTheRefmapOverloadWhen1211DeclaresSeveral() {
+        // Botania: getRandomItemsRaw(LootContext, Consumer); 1.21.1 declares getRandomItemsRaw(LootParams, Consumer) first, which Mixin would take
+        String loot = "net/minecraft/world/level/storage/loot/";
+        String old = "(L" + loot + "LootContext;Ljava/util/function/Consumer;)V";
+        ClassNode n = mixin("m/LootRawMixin", loot + "LootTable");
+        MethodNode h = handler(n, "onRaw", "(L" + loot + "LootContext;Ljava/util/function/Consumer;" + CI + ")V");
+        AnnotationNode a = injector(h, INJECT, "getRandomItemsRaw", "RETURN", null);
+        Mixin1201.Stats st = runWithRefmap(n, "getRandomItemsRaw", "m_79131_" + old);
+        assertEquals("getRandomItemsRaw" + old, methods(a).get(0));
+        assertEquals("(L" + loot + "LootContext;Ljava/util/function/Consumer;" + CI + ")V", h.desc, "the handler is unchanged");
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void aNameOnlySelectorOfASingleOverloadStaysAsItIs() {
+        ClassNode n = mixin("m/EmptyMixin", ITEM_STACK);
+        MethodNode h = handler(n, "onEmpty", "(" + CIR + ")V");
+        AnnotationNode a = injector(h, INJECT, "isEmpty", "HEAD", null);
+        Mixin1201.Stats st = runWithRefmap(n, "isEmpty", "m_41619_()Z");
+        assertEquals("isEmpty", methods(a).get(0));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void aGetDropsHandlerCapturingThe1192BuilderGetsItOverTheNewParameters() {
+        // Steam 'n' Rails: getDrops(BlockState, LootContext.Builder) at RETURN; stage C made the capture LegacyLootContextBuilder1192, 1.21.1 takes LootParams.Builder
+        String legacy = "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;";
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        ClassNode n = mixin("m/DropsMixin", "net/minecraft/world/level/block/state/BlockBehaviour");
+        MethodNode h = handler(n, "onDrops", "(" + state + legacy + CIR + ")V");
+        AnnotationNode a = injector(h, INJECT, "getDrops", "RETURN", null);
+        Mixin1201.Stats st = runWithRefmap(n, "getDrops", "m_7381_(" + state + legacy + ")Ljava/util/List;");
+        assertEquals(0, st.repair.dropped);
+        // 1.21.1 declares one getDrops, which the name-only selector takes
+        assertEquals("getDrops", methods(a).get(0));
+        assertEquals("(" + state + "Lnet/minecraft/world/level/storage/loot/LootParams$Builder;" + CIR + ")V", h.desc);
+        assertTrue(callNames(h).contains("wrap"), callNames(h).toString());
+    }
+
+    @Test
+    void anOwnerQualifiedSelectorFollowsItsClassOntoTheStandInTheMixinTargets() {
+        // Steam 'n' Rails 1.19.2: @Mixin(LootTables) is a mixin of the layer's LegacyLootData; its refmap selectors still name LootTables, which Mixin
+        // rejects for the whole class ("target class not supported")
+        String data = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData";
+        String old = "Lnet/minecraft/world/level/storage/loot/LootTables;";
+        ClassNode n = mixin("m/LootTablesMixin", data);
+        MethodNode h = handler(n, "cancelError", "(Lcom/google/common/collect/ImmutableMap$Builder;Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;" + CI + ")V");
+        AnnotationNode a = injector(h, INJECT, old + "lambda$apply$0(Lcom/google/common/collect/ImmutableMap$Builder;Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;)V",
+                "INVOKE", "Lorg/slf4j/Logger;error(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        assertTrue(h.invisibleAnnotations != null && h.invisibleAnnotations.contains(a));
+        assertTrue(String.valueOf(methods(a).get(0)).startsWith("L" + data + ";lambda$apply$0("), "the selector names the target: " + methods(a));
+        // a selector of a class the mixin does not target keeps the stand-in's original name (the stand-in is never named in strings otherwise)
+        ClassNode other = mixin("m/OtherMixin", ITEM_STACK);
+        MethodNode h2 = handler(other, "onEmpty", "(" + CIR + ")V");
+        AnnotationNode a2 = injector(h2, INJECT, "isEmpty", "HEAD", null);
+        Mixin1201.apply(other, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), new Mixin1201.Stats());
+        assertEquals("isEmpty", methods(a2).get(0));
+    }
+
+    /** A handler that reads only {@code this} and its callback (its last parameter). */
+    private static MethodNode thisOnlyHandler(ClassNode n, String name, String desc) {
+        MethodNode m = new MethodNode(ACC_PRIVATE, name, desc, null, null);
+        int slot = 1;
+        Type[] args = Type.getArgumentTypes(desc);
+        for (int i = 0; i < args.length - 1; i++) slot += args[i].getSize();
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, slot));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = slot + 1;
+        m.maxStack = 1;
+        n.methods.add(m);
+        return m;
+    }
+
+    @Test
+    void anInjectHandlerReadingNoneOfItsCapturesFitsAReshapedConstructor() {
+        // Steam 'n' Rails: TextureAtlasSprite(TextureAtlas, Info, mips, w, h, x, y, NativeImage) at RETURN, the handler registers this only;
+        // 1.21.1's constructor is (ResourceLocation, SpriteContents, int, int, int, int)
+        String sprite = "net/minecraft/client/renderer/texture/TextureAtlasSprite";
+        String captures = "Lnet/minecraft/client/renderer/texture/TextureAtlas;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192;IIIII"
+                + "Lcom/mojang/blaze3d/platform/NativeImage;";
+        ClassNode n = mixin("m/SpriteMixin", sprite);
+        MethodNode h = thisOnlyHandler(n, "onInit", "(" + captures + CI + ")V");
+        AnnotationNode a = injector(h, INJECT, "<init>", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("(" + CI + ")V", h.desc, "only the callback");
+        // the callback is copied from slot 1 into the slot the body reads (after this and 1+1+5+1 captured slots)
+        assertTrue(h.instructions.getFirst() instanceof VarInsnNode l && l.getOpcode() == ALOAD && l.var == 1);
+        assertTrue(h.instructions.getFirst().getNext() instanceof VarInsnNode s2 && s2.getOpcode() == ASTORE && s2.var == 9);
+        // a handler that reads a capture keeps it (and the injection is judged as before)
+        ClassNode n2 = mixin("m/SpriteMixin2", sprite);
+        MethodNode h2 = handler(n2, "onInit", "(" + captures + CI + ")V");
+        injector(h2, INJECT, "<init>", "RETURN", null);
+        run(n2);
+        assertEquals("(" + captures + CI + ")V", h2.desc);
+    }
+
+    @Test
+    void aShadowOfTheOldOuterSpriteReadsTheContentsAndItsOwnerAndTheFrameOrdinalFollows() {
+        // Steam 'n' Rails: @Mixin(TextureAtlasSprite.AnimatedTexture) shadows its outer sprite and modifies uploadFrame(frame)'s frame (ordinal 0 int);
+        // 1.21.1: SpriteContents.AnimatedTexture, outer SpriteContents, uploadFrame(x, y, frame)
+        String tex = "net/minecraft/client/renderer/texture/";
+        ClassNode n = mixin("m/AnimatedMixin", tex + "SpriteContents$AnimatedTexture");
+        org.objectweb.asm.tree.FieldNode shadow = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "f_174747_", "L" + tex + "TextureAtlasSprite;", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(shadow);
+        MethodNode h = new MethodNode(ACC_PRIVATE, "modifyFrame", "(I)I", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 0));
+        h.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "f_174747_", "L" + tex + "TextureAtlasSprite;"));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new VarInsnNode(ILOAD, 1));
+        h.instructions.add(new InsnNode(IRETURN));
+        h.maxLocals = 2;
+        h.maxStack = 1;
+        n.methods.add(h);
+        AnnotationNode a = injector(h, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "uploadFrame", "LOAD", null);
+        a.values.addAll(List.of("argsOnly", true, "ordinal", 0));
+        runWithRefmap(n, "uploadFrame", "L" + tex + "SpriteContents$AnimatedTexture;uploadFrame(I)V");
+        assertTrue(n.methods.contains(h), "the handler stays");
+        assertEquals("this$0", shadow.name);
+        assertEquals("L" + tex + "SpriteContents;", shadow.desc);
+        var get = (org.objectweb.asm.tree.FieldInsnNode) h.instructions.get(1);
+        assertEquals("this$0", get.name);
+        var lookup = (org.objectweb.asm.tree.MethodInsnNode) get.getNext();
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/client/SpriteOwners1192", lookup.owner);
+        assertEquals("(L" + tex + "SpriteContents;)L" + tex + "TextureAtlasSprite;", lookup.desc);
+        assertEquals(List.of("uploadFrame(III)V"), methods(a));
+        int ord = -1;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) if ("ordinal".equals(a.values.get(i))) ord = (Integer) a.values.get(i + 1);
+        assertEquals(2, ord, "the frame is the third int of 1.21.1's uploadFrame(x, y, frame)");
+        // FrameInfo is a static class in both versions: a sprite shadow there is not an outer read and is left to the usual missing-shadow handling
+        ClassNode n2 = mixin("m/FrameInfoMixin", tex + "SpriteContents$FrameInfo");
+        org.objectweb.asm.tree.FieldNode s2 = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "sprite", "L" + tex + "TextureAtlasSprite;", null, null);
+        s2.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n2.fields.add(s2);
+        run(n2);
+        assertFalse(n2.fields.stream().anyMatch(f -> f.name.equals("this$0")));
+    }
+
+    @Test
+    void aShadowOfTheSpritesOldAnimatedTextureReadsItFromTheContentsAndItsFirstFrameUploadGoesThroughTheSprite() {
+        // Steam 'n' Rails: a TextureAtlasSprite mixin reads the sprite's animatedTexture (1.19.3: SpriteContents.animatedTexture) and calls its
+        // uploadFirstFrame() (1.21.1: uploadFirstFrame(x, y), the sprite's origin)
+        String tex = "net/minecraft/client/renderer/texture/";
+        String at = tex + "SpriteContents$AnimatedTexture";
+        ClassNode n = mixin("m/SpriteToggleMixin", tex + "TextureAtlasSprite");
+        org.objectweb.asm.tree.FieldNode shadow = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "animatedTexture", "L" + at + ";", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(shadow);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "uploadFrame", "(Z)V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "animatedTexture", "L" + at + ";"));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, at, "uploadFirstFrame", "()V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = 2;
+        m.maxStack = 1;
+        n.methods.add(m);
+        run(n);
+        assertEquals("contents", shadow.name);
+        assertEquals("L" + tex + "SpriteContents;", shadow.desc);
+        List<String> code = new ArrayList<>();
+        for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi) code.add(fi.owner + "." + fi.name);
+            else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) code.add(mi.owner + "." + mi.name + mi.desc);
+        }
+        assertEquals(List.of(n.name + ".contents", tex + "SpriteContents.animatedTexture", at + ".this$0",
+                "org/kylepitcock/legacyconnector/v1_19_2/client/SpriteOwners1192.uploadFirstFrame(L" + tex + "SpriteContents;)V"), code, "not stubbed to a default");
     }
 
     @Test

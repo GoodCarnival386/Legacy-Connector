@@ -532,7 +532,10 @@ net/minecraft/world/level/block/entity/BannerPattern	<init>	(Ljava/lang/String;)
 net/minecraft/world/item/Rarity	create	(Ljava/lang/String;Lnet/minecraft/ChatFormatting;)Lnet/minecraft/world/item/Rarity;	RoundCompat	createRarity	-
 net/minecraft/world/item/Rarity	name	()Ljava/lang/String;	RoundCompat	rarityName	-
 net/minecraft/world/item/Rarity	toString	()Ljava/lang/String;	RoundCompat	rarityName	-
-net/minecraft/world/item/Item	toString	()Ljava/lang/String;	RoundCompat	itemName	-
+net/minecraft/world/item/Item	toString	()Ljava/lang/String;@virtual	RoundCompat	itemName	-
+net/minecraft/world/item/Item	toString	()Ljava/lang/String;@special	RoundCompat	itemPath	-
+java/lang/Object	toString	()Ljava/lang/String;@virtual	RoundCompat	objectName	-
+java/lang/String	valueOf	(Ljava/lang/Object;)Ljava/lang/String;	RoundCompat	stringOf	-
 # --- round 2 batch 4
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z@special	MiddleCompat	superCanSustainPlant
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z	MiddleCompat	blockCanSustainPlant
@@ -2131,3 +2134,4 @@ net/minecraft/advancements/critereon/ItemPredicate	$get$enchantments	()[Lnet/min
 net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;	PredicateCompat	itemPredicateStoredEnchantments	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-
+net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/compat/kubejs/HostedKubeJSFiles	findResource	-

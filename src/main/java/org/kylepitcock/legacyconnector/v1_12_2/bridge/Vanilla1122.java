@@ -233,6 +233,13 @@ public final class Vanilla1122 {
         if (modern instanceof net.minecraft.world.item.BlockItem blockItem) {
             ensureLoaded(); // the Blocks constants first, so the item shares their legacy block
             Block block = blockForModern(blockItem.getBlock());
+            // an edible block item (sweet and glow berries) is food that plants, as 1.12's carrots and potatoes were: legacy code that
+            // tests instanceof ItemFood (a mod's food-eating machine) sees it as food
+            var edible = modern.components().get(net.minecraft.core.component.DataComponents.FOOD);
+            if (block != null && edible != null) {
+                int nutrition = edible.nutrition();
+                return new VanillaSeedFood(nutrition, nutrition == 0 ? 0F : edible.saturation() / (nutrition * 2F), block);
+            }
             if (block != null) return new VanillaItemBlock(block);
         }
         if (modern instanceof net.minecraft.world.item.TieredItem tiered) {
@@ -931,6 +938,67 @@ public final class Vanilla1122 {
             return state.getPropertyKeys().contains(META) ? state.getValue(META) : 0;
         }
 
+        /**
+         * The 1.12 class of this block (BlockTorch for minecraft:torch, named after the registry path), made once to read its properties: a
+         * mod writing {@code TORCH.getDefaultState().withProperty(BlockTorch.FACING, EAST)} meant that class's metadata for the value. This stand-in
+         * has only {@link #META}, so the property was dropped and every such torch faced the default way. Null when the shim has no such class
+         * or the class does not carry the property.
+         */
+        private volatile Object prototype;
+
+        private Block prototype() {
+            Object p = prototype;
+            if (p == null) {
+                p = Boolean.FALSE;
+                var id = getRegistryName();
+                if (id != null && "minecraft".equals(id.getNamespace())) {
+                    StringBuilder name = new StringBuilder("legacyconnector.v1_12_2.net.minecraft.block.Block");
+                    for (String part : id.getPath().split("_")) {
+                        if (!part.isEmpty()) name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+                    }
+                    try {
+                        Class<?> c = Class.forName(name.toString(), true, VanillaBlock.class.getClassLoader());
+                        if (Block.class.isAssignableFrom(c) && !java.lang.reflect.Modifier.isAbstract(c.getModifiers())) {
+                            var ctor = c.getDeclaredConstructor();
+                            ctor.setAccessible(true);
+                            p = ctor.newInstance();
+                        }
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                        // no shim class of that name, or one that cannot be made without arguments: the property stays unknown
+                    }
+                }
+                prototype = p;
+            }
+            return p instanceof Block b ? b : null;
+        }
+
+        /** {@code state.withProperty(property, value)} for a property of the block's 1.12 class, through that class's metadata; null if unknown. */
+        public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState mcc$withClassProperty(
+                legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+                legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<?> property, Comparable<?> value) {
+            Block proto = prototype();
+            if (proto == null || !proto.getBlockState().getProperties().contains(property)) return null;
+            try {
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                var protoState = proto.getStateFromMeta(getMetaFromState(state)).withProperty((legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty) property, (Comparable) value);
+                return getStateFromMeta(proto.getMetaFromState(protoState));
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+
+        /** {@code state.getValue(property)} for a property of the block's 1.12 class; null if unknown. */
+        public Comparable<?> mcc$classValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+                legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<?> property) {
+            Block proto = prototype();
+            if (proto == null || !proto.getBlockState().getProperties().contains(property)) return null;
+            try {
+                return proto.getStateFromMeta(getMetaFromState(state)).getValue(property);
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+
         // Preserve the published wrapper and metadata state while answering the old vanilla ore API.
         private boolean legacyOre() {
             var id = getRegistryName();
@@ -1215,6 +1283,30 @@ public final class Vanilla1122 {
         };
     }
 
+    /** An edible vanilla block item (sweet berries, glow berries) as a legacy {@code ItemSeedFood}; it plants the way the modern item does. */
+    public static final class VanillaSeedFood extends legacyconnector.v1_12_2.net.minecraft.item.ItemSeedFood {
+        VanillaSeedFood(int amount, float saturation, Block plant) {
+            super(amount, saturation, plant, null);
+            setCreativeTab(null);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+                legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+                legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
+                float hitZ) {
+            var r = VanillaItemBlock.placeModern(player, world, pos, hand, facing, hitX, hitY, hitZ);
+            return r != null ? r : legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
+        }
+
+        /** Not a farmland crop: the modern block decides where it stands (berry bushes on dirt, glow berries under a block). */
+        @Override
+        public legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType getPlantType(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
+                legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            return legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Plains;
+        }
+    }
+
     /** A vanilla block item as a legacy object. */
     public static final class VanillaItemBlock extends legacyconnector.v1_12_2.net.minecraft.item.ItemBlock {
         VanillaItemBlock(Block block) {
@@ -1236,13 +1328,22 @@ public final class Vanilla1122 {
                 legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
                 legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
                 float hitZ) {
+            var r = placeModern(player, world, pos, hand, facing, hitX, hitY, hitZ);
+            return r != null ? r : super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
+        }
+
+        /** The held modern block item placed against the named face; null when there is no modern player, level or block item to place with. */
+        static legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult placeModern(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+                legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+                legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
+                float hitZ) {
             var p = player == null ? null : player.mcc$player();
             var level = world == null ? null : world.mcc$level();
-            if (p == null || level == null || pos == null) return super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
+            if (p == null || level == null || pos == null) return null;
             var mh = hand == legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND
                     : net.minecraft.world.InteractionHand.MAIN_HAND;
             var stack = p.getItemInHand(mh);
-            if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem)) return super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
+            if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem)) return null;
             var mp = pos.mcc$modern();
             var dir = facing == null ? net.minecraft.core.Direction.UP : facing.mcc$modern();
             // hit offsets inside the block (some callers pass the absolute hit vector)

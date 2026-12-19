@@ -85,6 +85,34 @@ public final class Structures1182 {
         return manager.startsForStructure(section.chunk(), p);
     }
 
+    /**
+     * {@code ChunkGenerator.allConfigurations(registry, feature)} (1.18.2): the configured structures of a feature in the registry of configured
+     * structures (since 1.19 the registry of {@code Structure}s, which the stand-in is). The caller's code is typed for {@link ConfiguredStructureFeature1182}
+     * (a lambda over the stream casts to it), so for a view of a vanilla feature only the 1.18.2 structures of its type are given: 1.21.1's own structures
+     * of that type are no 1.18.2 configured features (noted once as degraded when there are some).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.stream.Stream allConfigurations(net.minecraft.core.Registry registry, StructureFeature1182<?> feature) {
+        java.util.stream.Stream<Object> all = ((net.minecraft.core.Registry<Object>) registry).stream();
+        return configurationsOf(all, feature);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static java.util.stream.Stream configurationsOf(java.util.stream.Stream<?> structures, StructureFeature1182<?> feature) {
+        if (feature instanceof VanillaStructureFeature1182 vanilla) {
+            return structures.filter(s -> {
+                if (!(s instanceof net.minecraft.world.level.levelgen.structure.Structure structure) || structure.type() != vanilla.type()) return false;
+                if (s instanceof ConfiguredStructureFeature1182) return true;
+                org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.OTHER,
+                        "legacyconnector", "1.18.2 allConfigurations of a vanilla feature",
+                        () -> "A mod listed the configured structures of 1.18.2's " + vanilla.getRegistryName() + " feature; 1.21.1's own "
+                                + vanilla.getRegistryName() + " structures are no 1.18.2 configured features and are left out");
+                return false;
+            });
+        }
+        return structures.filter(s -> s instanceof ConfiguredStructureFeature1182<?> c && c.feature == feature);
+    }
+
     /** Registers 1.18.2's vanilla jigsaw features as structure types of the layer (their structures are written as data with these type ids). */
     public static void install(net.neoforged.bus.api.IEventBus layerBus) {
         layerBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> e.register(net.minecraft.core.registries.Registries.STRUCTURE_TYPE, helper -> {
