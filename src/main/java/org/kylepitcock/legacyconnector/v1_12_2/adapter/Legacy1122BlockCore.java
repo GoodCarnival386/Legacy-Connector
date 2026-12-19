@@ -367,14 +367,47 @@ public final class Legacy1122BlockCore {
             aliased = true;
             // 1.12 named a block in the world through its item stack (the item's key: an ItemBlock that adds the mod's namespace); a key no lang
             // file has falls back to that, the way the stack of the block is named
-            var modernBlock = block;
-            org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> {
-                var item = modernBlock.asItem();
-                if (item == null || item == net.minecraft.world.item.Items.AIR) return java.util.List.of();
-                return java.util.List.of(item.getDescriptionId(new net.minecraft.world.item.ItemStack(item)));
-            });
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> nameCandidates(key));
+            // a block nothing names (no lang key, no item: a technical block) shows a readable name, never the raw key
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(key,
+                    org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.readable(legacy.getUnlocalizedName()));
         }
         return key;
+    }
+
+    /**
+     * The keys a 1.12 block with no text under its own key is named by, as 1.12's tools named it: its item's key (an ItemBlock that adds the
+     * mod's namespace), its key with the registry namespace added (the same convention, for a block without an item: a double slab), its
+     * pick item's key.
+     */
+    private java.util.List<String> nameCandidates(String key) {
+        java.util.List<String> keys = new java.util.ArrayList<>(3);
+        var item = block.asItem();
+        if (item != null && item != net.minecraft.world.item.Items.AIR) keys.add(item.getDescriptionId(new net.minecraft.world.item.ItemStack(item)));
+        String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace();
+        int dot = key.indexOf('.');
+        if (dot > 0 && key.indexOf(':') < 0) {
+            keys.add(key.substring(0, dot + 1) + ns + ":" + key.substring(dot + 1));
+            keys.add(key.substring(0, dot + 1) + legacyNamespace() + ":" + key.substring(dot + 1));
+        }
+        try {
+            var pick = legacy.getItem(null, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.ORIGIN, legacy.getDefaultState());
+            var modern = pick == null || pick.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(pick);
+            if (modern != null && !modern.isEmpty() && modern.getItem() != item) keys.add(modern.getDescriptionId());
+        } catch (RuntimeException | LinkageError e) {
+            // a pick item that needs the world: not a candidate
+        }
+        return keys;
+    }
+
+    /** The block's legacy registry namespace (the mod id as the mod wrote it; the modern id may be lower-cased or renamed). */
+    private String legacyNamespace() {
+        try {
+            var rn = legacy.getRegistryName();
+            return rn == null ? "" : rn.getNamespace();
+        } catch (RuntimeException | LinkageError e) {
+            return "";
+        }
     }
 
     private volatile boolean aliased;

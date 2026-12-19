@@ -27,6 +27,28 @@ public final class LegacyLang {
         if (key != null && candidates != null) ALIASES.putIfAbsent(key, candidates);
     }
 
+    /** Text shown for a key when neither the languages nor its aliases have any (a technical block the mod never named). */
+    private static final java.util.Map<String, String> FALLBACK_TEXT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Lets a {@code key} that nothing translates show {@code text} rather than the raw key. */
+    public static void fallbackText(String key, String text) {
+        if (key != null && text != null && !text.isEmpty()) FALLBACK_TEXT.putIfAbsent(key, text);
+    }
+
+    /** "fakeAir", "tile.gaia_head" to "Fake Air", "Gaia Head": a readable name from an identifier. */
+    public static String readable(String id) {
+        if (id == null) return null;
+        String s = id.substring(id.lastIndexOf('.') + 1);
+        s = s.substring(s.indexOf(':') + 1).replaceAll("([a-z0-9])([A-Z])", "$1 $2").replace('_', ' ').trim();
+        StringBuilder b = new StringBuilder(s.length());
+        for (String w : s.split("\\s+")) {
+            if (w.isEmpty()) continue;
+            if (b.length() > 0) b.append(' ');
+            b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return b.length() == 0 ? null : b.toString();
+    }
+
     private static String aliased(Language lang, String key) {
         var candidates = ALIASES.get(key);
         if (candidates == null || IN_ALIAS.get() != null) return null;
@@ -62,7 +84,8 @@ public final class LegacyLang {
         String generic = VanillaNames.genericName(key);
         if (generic != null) return generic;
         String modern = legacyconnector.v1_7_10.net.minecraft.util.StatCollector.mcc$modernKey(key);
-        if (modern == null || modern.equals(key) || !lang.has(modern)) return org.kylepitcock.legacyconnector.core.VanillaLangKeys.text(lang, key);
-        return lang.getOrDefault(modern, key);
+        if (modern != null && !modern.equals(key) && lang.has(modern)) return lang.getOrDefault(modern, key);
+        String vanilla = org.kylepitcock.legacyconnector.core.VanillaLangKeys.text(lang, key);
+        return vanilla != null ? vanilla : FALLBACK_TEXT.get(key);
     }
 }

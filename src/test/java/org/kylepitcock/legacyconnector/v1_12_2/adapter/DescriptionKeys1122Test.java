@@ -41,6 +41,20 @@ class DescriptionKeys1122Test {
     }
 
     @Test
+    void unnamedKeyShowsItsFallbackTextLast() {
+        Language lang = language(Map.of("tile.fbfixture:fakeAir.name", "Named"));
+        LegacyLang.fallbackText("tile.fbfixtureOther.name", LegacyLang.readable("tile.fbfixtureOther"));
+        assertEquals("Fbfixture Other", LegacyLang.lookup(lang, "tile.fbfixtureOther.name"));
+        // an alias with text wins over the fallback
+        LegacyLang.alias("tile.fakeAirFb.name", () -> List.of("tile.fbfixture:fakeAir.name"));
+        LegacyLang.fallbackText("tile.fakeAirFb.name", "Fake Air");
+        assertEquals("Named", LegacyLang.lookup(lang, "tile.fakeAirFb.name"));
+        assertEquals("Fake Air", LegacyLang.readable("fakeAir"));
+        assertEquals("Gaia Head Block", LegacyLang.readable("tile.mymod:gaiaHeadBlock"));
+        assertEquals("Solid Vine", LegacyLang.readable("solid_vine"));
+    }
+
+    @Test
     void aliasThatPointsBackAtItselfDoesNotLoop() {
         Language lang = language(Map.of());
         LegacyLang.alias("tile.loopfixture_a.name", () -> List.of("tile.loopfixture_b.name"));
