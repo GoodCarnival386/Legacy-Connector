@@ -530,6 +530,13 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   an invalid mixin (missing shadow member or accessor target) is then logged and skipped by Mixin itself.
 - **Dropped**: a mixin whose targets are all Minecraft/NeoForge classes that do not exist in 1.21.1 (`PotionUtils`, `LootDataManager`, `ForgeGui`...) is removed from its config with a report note (12 in the corpus).
 - After translation: 1 unresolved target class and 1 unresolved member (down from 17 and 24; the name-only check does not see changed signatures, so a mixin can still fail to apply at runtime and is then skipped, not fatal).
+- **Selectors the refmap used to pin** (`InjectionRepair`, `Mixin1201.mapMember`): the translated jar carries no refmap, and a name-only selector takes
+  the first method of that name. Where 1.21.1 declares several (`LootTable.getRandomItemsRaw(LootParams, Consumer)` before the `(LootContext, Consumer)`
+  Botania meant), the selector is pinned to the refmap's descriptor; a single overload keeps the bare name. An owner-qualified selector follows its class
+  onto a layer stand-in when that stand-in is the mixin's target (1.19.2 `LootTables` is `LegacyLootData`): Mixin rejects a selector naming another class
+  than the target, which failed the whole mixin. A 1.19.2 `getDrops(state, LootContext.Builder)` handler gets `Loot1192.wrap` of 1.21.1's
+  `LootParams.Builder`. An `@Inject` handler that reads none of its captured parameters drops them all (Mixin takes all or none), so it fits a reshaped
+  method or constructor (Steam 'n' Rails' `TextureAtlasSprite` constructor hook, which only registers the sprite).
 - **Retyped captures** (`InjectionRepair`): a MixinExtras `@ModifyReturnValue` handler captures a prefix of its target's parameters. When 1.21.1 retyped
   one it captured, a parameter that still carries the old value is converted back on entry into the same slot, so the handler reads what it read in
   1.20.1: a map id `int` is a `MapId` (`id()`), a registry object is a `Holder` of it (`value()`). A retyped parameter the handler never reads is

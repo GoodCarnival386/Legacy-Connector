@@ -3125,7 +3125,9 @@ final class Mixin1201 {
         String newOwner = owner;
         if (owner != null) {
             String c = ctx.t.classes.get(owner);
-            if (c != null && !c.startsWith("org/kylepitcock/")) newOwner = c;
+            // a class the layer stands in for keeps its name in strings, unless the stand-in is this mixin's target (1.19.2 LootTables is LegacyLootData):
+            // Mixin rejects a selector naming another class than the target, which fails the whole mixin
+            if (c != null && (!c.startsWith("org/kylepitcock/") || ctx.targets.contains(c))) newOwner = c;
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
         String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);
