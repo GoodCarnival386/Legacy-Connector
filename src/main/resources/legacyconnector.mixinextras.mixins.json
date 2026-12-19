@@ -18,6 +18,12 @@
     "StructureStartMonument1171Mixin",
     "WorldGenRegionEmulationMixin"
   ],
+  "client": [
+    "RenderLayer1165FallingMixin",
+    "RenderLayer1165ItemMixin",
+    "RenderLayer1165PistonMixin",
+    "RenderLayer1165SectionMixin"
+  ],
   "injectors": {
     "defaultRequire": 0
   }
