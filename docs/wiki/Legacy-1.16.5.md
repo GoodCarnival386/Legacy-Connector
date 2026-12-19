@@ -159,8 +159,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - A block's tool modification override is asked for NeoForge's simulated questions too, and gets a null tool type for abilities 1.16 did not have.
 - An item with several tool types gets one `Tool` component; blocks above its best harvest level are denied for all of them.
 - `@CapabilityInject` is filled when the class initializes, not when the capability is registered; a capability of an installed mod is there from the start.
-- Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; if NeoForge has already built the renderers by then,
-  they appear after the next resource reload (not checked in a client).
+- Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; one bound after the game built its renderers also goes
+  into the live dispatcher (built on the render thread with the dispatcher's own context, `LateRenderers1165`). Other mods' `AddLayers` listeners reach
+  such a renderer at the next resource reload (not checked in a client).
 - Render types: the shader is the core one for the format, not one matching the mod's exact state. A 1.16 alpha cut-off is honoured on the block
   format only (cutout below 0.1 for any cut-off under 0.5, cutout mipped at 0.5 and above); the entity shaders discard below 0.1 whatever the shard,
   the position formats only fully transparent pixels. Fog shards run around the type's draws (no fog, black fog, a mod's own). An entity-format
@@ -185,7 +186,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   the target's old parameters stays dropped.
 - `BakedModel` methods 1.17 removed (`isAmbientOcclusion(state)`, `isLayered`, `getLayerModels`): calls are adapted, and since round 4 a mod model's
   override is asked by the game through NeoForge's `useAmbientOcclusion(state, data, type)` and `getRenderPasses(stack, fabulous)` (one pass per
-  layer pair when the model is layered). The pair's render type is the pass's only one; Forge 36 also read `isLayered` for blocks, which 1.21.1 never asks.
+  layer pair when the model is layered). The pair's render type is the pass's only one. Forge 36 read `isLayered`/`getLayerModels` for items only (`ForgeHooksClient.drawItemLayered`); a block's layers came from `RenderTypeLookup` and its multi-layer model picked quads by the layer being built (`MinecraftForgeClient.getRenderLayer()`).
 - Forge 36's OBJ loader is NeoForge's underneath (`OBJLoader1165`, `OBJModel1165`): the parse, the quads and the material library are NeoForge's,
   Forge 36's shape (plain maps of groups and objects, `ModelMesh` faces and materials, `makeQuad`) is a view of the same lists. A mod that edits the
   parsed lists edits NeoForge's model. `VertexLighterFlat` and `VertexLighterSmoothAo` light with NeoForge's `FlatQuadLighter`/`SmoothQuadLighter`

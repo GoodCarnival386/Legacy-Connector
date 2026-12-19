@@ -1004,8 +1004,8 @@ net/minecraft/client/Minecraft	crash	(Lnet/minecraft/CrashReport;)V	org/kylepitc
 net/minecraft/client/multiplayer/MultiPlayerGameMode	handleInventoryMouseClick	(IIILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	handleInventoryMouseClick	-
 net/minecraft/client/model/ElytraModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.elytraRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/BoatModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.boatRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
-net/minecraft/client/model/VillagerModel	<init>	(FII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.villagerRoot@0+1+2	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/VillagerModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.villagerRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/VillagerModel	<init>	(FII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.villagerRoot@0+1+2	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/resources/language/LanguageInfo	getJavaLocale	()Ljava/util/Locale;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	javaLocale	-
 net/minecraft/client/model/SkullModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/SkullModel	<init>	(IIII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
@@ -1321,8 +1321,8 @@ net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	$get$inventor
 # rendering, round 5 (session mc1165-render, 2026-12-18): 1.16 entity model constructors mods call or subclass (vanilla's layer baked with the 1.16 arguments)
 net/minecraft/client/model/ZombieModel	<init>	(FZ)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.zombieRoot@0+1	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/ZombieModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.zombieRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
-net/minecraft/client/model/IllagerModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.illagerRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/QuadrupedModel	<init>	(IFZFFFFI)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.quadrupedRoot@0+1,2,3,4,5,6,7	(Lnet/minecraft/client/model/geom/ModelPart;ZFFFFI)V
+net/minecraft/client/model/IllagerModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.illagerRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/SheepModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.sheepRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/SheepFurModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.sheepFurRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/SilverfishModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.silverfishRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
