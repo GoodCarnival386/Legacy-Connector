@@ -44,6 +44,18 @@ class Mcp1165ForwardFieldTest {
         assertEquals("field_70170_p", names.forwardConstant("field_70170_p"), "left to renameString");
     }
 
+    /**
+     * Only 1.16 field ids move: a string that is already a name (a native mod's own field, or the 1.16.5 name a later stage renames) stays as it
+     * is, even when it equals a renamed Minecraft field's old name, and so does an id the 1.16 table does not know (a mod's own SRG-like name).
+     */
+    @Test
+    void namesThatAreNotIdsStay() {
+        assertEquals("earRight", names.forwardConstant("earRight"), "a plain name, though a stage renames a Minecraft field of that name");
+        assertEquals("myModField", names.forwardConstant("myModField"));
+        assertEquals("com.example.NativeModel;earRight", names.forwardConstant("com.example.NativeModel;earRight"));
+        assertEquals("field_999999_zz", names.forwardConstant("field_999999_zz"), "not a 1.16 id the table knows");
+    }
+
     /** With the real stage tables and 1.21.1's members: the rabbit model's ears reach 1.21.1's names; a field 1.21.1 still has stays. */
     @Test
     void realTables() {
