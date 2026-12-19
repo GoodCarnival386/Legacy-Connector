@@ -7,6 +7,7 @@
   "mixins": [
     "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin",
     "LegacyMerchantOffersMethodsMixin",
+    "ItemStackLegacyDurability1201Mixin",
     "VillagerOffersNbt1201Mixin",
     "LegacyBeehiveMethodsMixin",
     "BeehiveOccupant1201Mixin",
