@@ -751,6 +751,25 @@ public final class FluidBridge1122 {
             return FluidRegistry.getFluid(name);
         }
 
+        // what a legacy script set on the legacy fluid after it was built (core/scripts/ScriptLegacyProperties): every reading asks it
+        @Override
+        public int getTemperature() {
+            var legacy = legacy();
+            return legacy == null ? super.getTemperature() : legacy.getTemperature();
+        }
+
+        @Override
+        public int getDensity() {
+            var legacy = legacy();
+            return legacy == null ? super.getDensity() : legacy.getDensity();
+        }
+
+        @Override
+        public int getViscosity() {
+            var legacy = legacy();
+            return legacy == null ? super.getViscosity() : Math.max(1, legacy.getViscosity());
+        }
+
         @Override
         public net.minecraft.network.chat.Component getDescription(FluidStack stack) {
             var legacy = legacy();

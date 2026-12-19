@@ -109,6 +109,7 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
             if (zen == null || zen.registered() == 0) return;
             ScriptItemProperties.source(() -> {
                 ZenChanges quiet = zen.runQuiet(manager.contextFactory.enter());
+                applyLegacyProperties(quiet);
                 // a client's own run of the scripts: its functions draw the script tooltips and test script ingredients on this side
                 if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
                     ScriptFunctions.client(quiet.functions.isEmpty() ? null : new ZenFunctions(zen, quiet.functions, manager.contextFactory::enter));
@@ -138,6 +139,7 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         }
         ScriptTooltips.set(result.tooltipEntries());
         ScriptEntityDrops.set(result.dropChanges());
+        applyLegacyProperties(result);
         ScriptFunctions.server(result.functions.isEmpty() ? null : new ZenFunctions(zen, result.functions, manager.contextFactory::enter));
         if (!result.functions.isEmpty()) LOG.info("Legacy ZenScript: {} script function(s) kept for crafting, tooltips and drops", result.functions.size());
         ServerEvents.RECIPES.listenJava(ScriptType.SERVER, null, event -> {
@@ -234,6 +236,20 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
     }
 
     /** The item properties of a startup pass, with modern ids. */
+    /** Block and fluid properties of legacy-hosted blocks and fluids, set on the legacy objects (each run sets them again). */
+    static void applyLegacyProperties(ZenChanges c) {
+        int set = 0;
+        for (ZenChanges.LegacyProperty p : c.legacyProperties) {
+            Object v = Z.norm(p.value());
+            if (!(v instanceof Number n)) continue;
+            boolean done = p.kind().equals("block")
+                    ? org.kylepitcock.legacyconnector.core.scripts.ScriptLegacyProperties.setHardness(p.version(), p.name(), n.floatValue())
+                    : org.kylepitcock.legacyconnector.core.scripts.ScriptLegacyProperties.setFluid(p.version(), p.name(), p.property(), Math.round(n.floatValue()));
+            if (done) set++;
+        }
+        if (set > 0) LOG.info("Legacy ZenScript: {} block and fluid propert(ies) set on legacy-hosted blocks and fluids", set);
+    }
+
     static List<ScriptItemProperties.Property> properties(LegacyZen zen, ZenChanges c) {
         List<ScriptItemProperties.Property> out = new ArrayList<>();
         for (ZenChanges.Property p : c.properties) {

@@ -198,12 +198,31 @@ class ZenModernFormsTest {
                 c.properties.stream().map(ZenChanges.Property::property).toList());
         assertEquals(500, ((Number) Z.norm(c.properties.get(1).value())).intValue());
         assertEquals("Tome", c.properties.get(3).value());
-        assertTrue(anyLoss(c, "hardness assignment"), c.losses.toString());
+        // the game's own stone keeps its hardness: a loss with its reason
+        assertTrue(anyLoss(c, "hardness assignment on a vanilla or native block"), c.losses.toString());
         assertFalse(anyLoss(c, "maxStackSize") || anyLoss(c, "displayName"), c.losses.toString());
         int logged = host.log.size();
         ZenChanges quiet = loaded.zen().runQuiet(loaded.cx());
         assertEquals(4, quiet.properties.size());
         assertEquals(logged, host.log.size(), "the startup pass logs nothing: " + host.log);
+    }
+
+    @Test
+    void blockAndFluidPropertiesOfLegacyHostedOnesAreKept() {
+        ZenChanges c = ZenHarness.run(new FakeHost(), "1.12.2", String.join("\n",
+                "<somemod:machine>.hardness = 8;",
+                "<liquid:pyrotheum>.definition.temperature = 4000;",
+                "<liquid:oil>.density = 900;",
+                "<liquid:lava>.definition.temperature = 2000;",
+                "<minecraft:obsidian>.hardness = 1;"));
+        assertEquals(List.of(), c.errors);
+        assertEquals(List.of("block:somemod:machine:hardness", "fluid:pyrotheum:temperature", "fluid:oil:density"),
+                c.legacyProperties.stream().map(p -> p.kind() + ":" + p.name() + ":" + p.property()).toList());
+        assertEquals(4000, ((Number) Z.norm(c.legacyProperties.get(1).value())).intValue());
+        // the game's own lava and obsidian keep what they were built with
+        assertTrue(anyLoss(c, "ILiquidStack.temperature assignment on a vanilla or native fluid"), c.losses.toString());
+        assertTrue(anyLoss(c, "hardness assignment on a vanilla or native block"), c.losses.toString());
+        assertEquals(2, c.losses.size(), c.losses.toString());
     }
 
     @Test
