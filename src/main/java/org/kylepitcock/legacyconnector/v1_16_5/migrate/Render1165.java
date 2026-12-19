@@ -318,12 +318,11 @@ public final class Render1165 {
     private static final ThreadLocal<RenderType> RENDER_LAYER = new ThreadLocal<>();
 
     /**
-     * {@code MinecraftForgeClient.getRenderLayer()}: the layer this thread draws now; inside a mod's own 1.16 dispatcher override, the layer its bridge
-     * was called with ({@link ClientCalls1165#chunkLayer}); null outside a per-layer draw.
+     * {@code MinecraftForgeClient.getRenderLayer()}: the layer this thread draws now (a mod's own 1.16 dispatcher override is called inside the
+     * section's per-layer draw, so it sees that layer); null outside a per-layer draw, as in Forge 36.
      */
     public static RenderType getRenderLayer() {
-        RenderType layer = RENDER_LAYER.get();
-        return layer != null ? layer : ClientCalls1165.chunkLayer();
+        return RENDER_LAYER.get();
     }
 
     /** {@code ForgeHooksClient.setRenderLayer(layer)}: sets this thread's current layer (null clears it), as Forge 36 did. */

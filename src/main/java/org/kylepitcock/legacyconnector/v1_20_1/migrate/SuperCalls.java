@@ -100,6 +100,15 @@ public final class SuperCalls {
         return h.bindTo(self).invokeWithArguments(args);
     }
 
+    /**
+     * For a helper that must answer as the super class's own body would before it dispatches: true while the super call {@code super.<key>} on
+     * {@code self} is pending (the mark stays for the bridge it reaches).
+     */
+    public static boolean pending(Object self, String key) {
+        Pending p = PENDING.get();
+        return p != null && p.self == self && p.key.equals(key);
+    }
+
     /** At the start of a bridge of class {@code bridge}: true when the bridge must hand the call to its superclass instead of running the old method. */
     public static boolean forward(Object self, String key, String bridge) {
         Pending p = PENDING.get();
