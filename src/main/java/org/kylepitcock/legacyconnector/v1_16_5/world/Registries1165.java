@@ -37,6 +37,16 @@ public final class Registries1165 {
         return new legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper(WORLD_TYPES);
     }
 
+    /** The world type a mod registered under {@code id}, or null. */
+    public static Object worldType(ResourceLocation id) {
+        return id == null ? null : WORLD_TYPES.get(id);
+    }
+
+    /** The registry name of a world type, or null when it was never registered. */
+    public static ResourceLocation worldTypeId(Object type) {
+        return type == null ? null : WORLD_TYPES.getKey(type);
+    }
+
     /** Forge 36's {@code ForgeRegistries.SURFACE_BUILDERS}. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry surfaceBuilders() {
