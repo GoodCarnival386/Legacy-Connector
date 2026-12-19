@@ -125,7 +125,7 @@ public class GL11 extends GL11Guard {
     public static void glGetFloat(int pname, FloatBuffer params) {
         if (pname == GL_MODELVIEW_MATRIX) {
             if (RenderContext.pose() != null) RenderContext.readModelView(params);
-            else if (RenderSystem.isOnRenderThread()) RenderSystem.getModelViewMatrix().get(params.position(), params);
+            else if (RenderSystem.isOnRenderThread()) org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers.put(RenderSystem.getModelViewMatrix(), params);
         } else if (pname == GL_PROJECTION_MATRIX) {
             RenderContext.readProjection(params);
         } else if (pname == GL_CURRENT_COLOR) {
@@ -386,7 +386,7 @@ public class GL11 extends GL11Guard {
     public static void glLoadMatrix(FloatBuffer m) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glLoadMatrix", m);
         if (m == null || m.remaining() < 16) return;
-        org.joml.Matrix4f matrix = new org.joml.Matrix4f().set(m.position(), m);
+        org.joml.Matrix4f matrix = org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers.read(m);
         if (DisplayLists.recording() && DisplayLists.record(() -> RenderContext.loadModelViewMatrix(matrix))) return;
         RenderContext.loadModelViewMatrix(matrix);
     }
@@ -394,7 +394,7 @@ public class GL11 extends GL11Guard {
     public static void glLoadMatrix(java.nio.DoubleBuffer m) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glLoadMatrix", m);
         if (m == null || m.remaining() < 16) return;
-        org.joml.Matrix4f matrix = new org.joml.Matrix4f(new org.joml.Matrix4d().set(m.position(), m));
+        org.joml.Matrix4f matrix = org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers.read(m);
         if (DisplayLists.recording() && DisplayLists.record(() -> RenderContext.loadModelViewMatrix(matrix))) return;
         RenderContext.loadModelViewMatrix(matrix);
     }
@@ -673,14 +673,14 @@ public class GL11 extends GL11Guard {
     public static void glMultMatrix(FloatBuffer m) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glMultMatrix", m);
         if (m == null || m.remaining() < 16) return;
-        org.joml.Matrix4f matrix = new org.joml.Matrix4f().set(m.position(), m);
+        org.joml.Matrix4f matrix = org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers.read(m);
         mcc$multMatrix(matrix);
     }
 
     public static void glMultMatrix(java.nio.DoubleBuffer m) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glMultMatrix", m);
         if (m == null || m.remaining() < 16) return;
-        org.joml.Matrix4f matrix = new org.joml.Matrix4f(new org.joml.Matrix4d().set(m.position(), m));
+        org.joml.Matrix4f matrix = org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers.read(m);
         mcc$multMatrix(matrix);
     }
 
