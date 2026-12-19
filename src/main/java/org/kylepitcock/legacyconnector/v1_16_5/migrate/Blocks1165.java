@@ -26,13 +26,9 @@ public final class Blocks1165 {
 
     // ---- block state calls --------------------------------------------------------------------------------------------------------------------
 
-    /**
-     * {@code state.getExpDrop(level, pos, fortune, silkTouch)}: NeoForge asks with the breaker's tool instead of its enchantment levels. Silk touch
-     * drops no experience, as Forge 36's blocks answered; fortune does not change any vanilla block's experience.
-     */
+    /** {@code state.getExpDrop(level, pos, fortune, silkTouch)}: the block asked with a tool carrying those levels ({@code GapCompat.expDrop}). */
     public static int expDrop(BlockState state, LevelReader level, BlockPos pos, int fortune, int silkTouch) {
-        if (silkTouch > 0 || !(level instanceof LevelAccessor accessor)) return 0;
-        return state.getExpDrop(accessor, pos, level.getBlockEntity(pos), null, ItemStack.EMPTY);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.GapCompat.expDrop(state.getBlock(), state, level, pos, fortune, silkTouch);
     }
 
     /** {@code state.getPickBlock(hit, world, pos, player)}: {@code getCloneItemStack}, which takes a level reader. */
@@ -101,22 +97,27 @@ public final class Blocks1165 {
         return state.getBlockPathType(level, pos, null);
     }
 
-    /** {@code state.canCreatureSpawn(world, pos, placement, type)}: the spawn placement's own test, as {@code isValidSpawn} answers it. */
+    /** {@code state.canCreatureSpawn(world, pos, placement, type)}: the block's own 1.16 override, else Forge 36's default, the state's spawn predicate. */
     public static boolean canCreatureSpawn(BlockState state, LevelReader level, BlockPos pos, SpawnPlacementType placement, EntityType<?> type) {
-        return placement.isSpawnPositionOk(level, pos, type);
+        return canCreatureSpawn(state.getBlock(), state, level, pos, placement, type);
     }
 
-    /** {@code block.canCreatureSpawn(state, world, pos, placement, type)}, also as a super call: the state's vanilla spawn test. */
+    /** {@code block.canCreatureSpawn(state, world, pos, placement, type)}: the block's own 1.16 override, else the state's spawn predicate. */
     public static boolean canCreatureSpawn(Block block, BlockState state, BlockGetter level, BlockPos pos, SpawnPlacementType placement, EntityType<?> type) {
-        return level instanceof LevelReader reader ? placement.isSpawnPositionOk(reader, pos, type) : state.isValidSpawn(level, pos, type);
+        if (block instanceof Hooks1165.CreatureSpawn own) return own.canCreatureSpawn(state, level, pos, placement, type);
+        return state.isValidSpawn(level, pos, type);
+    }
+
+    /** {@code super.canCreatureSpawn(...)} inside an override: Forge 36's default, the state's spawn predicate. */
+    public static boolean canCreatureSpawnDefault(Block block, BlockState state, BlockGetter level, BlockPos pos, SpawnPlacementType placement, EntityType<?> type) {
+        return state.isValidSpawn(level, pos, type);
     }
 
     // ---- block calls --------------------------------------------------------------------------------------------------------------------------
 
-    /** {@code block.getExpDrop(state, world, pos, fortune, silkTouch)} (a call or a super call): as {@link #expDrop(BlockState, LevelReader, BlockPos, int, int)}. */
+    /** {@code block.getExpDrop(state, world, pos, fortune, silkTouch)}: as {@link #expDrop(BlockState, LevelReader, BlockPos, int, int)}. */
     public static int expDrop(Block block, BlockState state, LevelReader level, BlockPos pos, int fortune, int silkTouch) {
-        if (silkTouch > 0 || !(level instanceof LevelAccessor accessor)) return 0;
-        return block.getExpDrop(state, accessor, pos, level.getBlockEntity(pos), null, ItemStack.EMPTY);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.GapCompat.expDrop(block, state, level, pos, fortune, silkTouch);
     }
 
     /** {@code super.getExpDrop(state, world, pos, fortune, silkTouch)}: Forge's default, no experience. */
@@ -152,10 +153,23 @@ public final class Blocks1165 {
         return true;
     }
 
-    /** {@code block.getOffsetType()}: 1.20 keeps only the offset function; a block with one is offset horizontally (vertical offsets are rare). */
+    /**
+     * {@code block.getOffsetType()}: 1.20 keeps only the offset function. {@code XYZ} is the only offset that moves a block up or down (by up to 0.2, from
+     * the position's hash), so the function is asked at a few positions: a vertical move at any of them is {@code XYZ}, else {@code XZ}.
+     */
     public static net.minecraft.world.level.block.state.BlockBehaviour.OffsetType offsetType(Block block) {
-        return block.defaultBlockState().hasOffsetFunction() ? net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.XZ
-                : net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE;
+        BlockState state = block.defaultBlockState();
+        if (!state.hasOffsetFunction()) return net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE;
+        try {
+            for (int i = 0; i < 16; i++) {
+                if (state.getOffset(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, new BlockPos(i * 7, 64, i * 13)).y != 0) {
+                    return net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.XYZ;
+                }
+            }
+        } catch (RuntimeException e) {
+            // an offset function that needs a world: horizontal, as nearly every offset block is
+        }
+        return net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.XZ;
     }
 
     /** {@code block.isPossibleToRespawnInThis()}: 1.20 asks with a state. */
