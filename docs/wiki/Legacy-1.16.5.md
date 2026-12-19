@@ -160,8 +160,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - An item with several tool types gets one `Tool` component; blocks above its best harvest level are denied for all of them.
 - `@CapabilityInject` is filled when the class initializes, not when the capability is registered; a capability of an installed mod is there from the start.
 - Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; one bound after the game built its renderers also goes
-  into the live dispatcher (built on the render thread with the dispatcher's own context, `LateRenderers1165`). Other mods' `AddLayers` listeners reach
-  such a renderer at the next resource reload (not checked in a client).
+  into the live dispatcher (built on the render thread with the dispatcher's own context, `LateRenderers1165`), and other mods' `AddLayers`
+  listeners get an event holding only that renderer, so they add their layers to it and to nothing twice; a listener that fails on it (expecting a
+  vanilla renderer there) is logged and skipped (not checked in a client).
 - Render types: the shader is the core one for the format, not one matching the mod's exact state. A 1.16 alpha cut-off is honoured on the block
   format only (cutout below 0.1 for any cut-off under 0.5, cutout mipped at 0.5 and above); the entity shaders discard below 0.1 whatever the shard,
   the position formats only fully transparent pixels. Fog shards run around the type's draws (no fog, black fog, a mod's own). An entity-format
@@ -172,7 +173,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   reads are live views of the part's own list and map; a baked vanilla part gets mutable copies the first time a 1.16 call reaches it, so its boxes and
   children can be changed and children inserted anywhere (`Parts1165.own`). Vanilla models built in code get vanilla's layer mesh rebuilt with the 1.16
   arguments: the inflation on every box 1.16 inflated (`VillagerModel`, `EndermanModel` except the head, `SkeletonModel`), the slime cube's texture
-  offset, and the illager's inflation and y offset (`IllagerModel(inflate, yOffset, w, h)`, which mods extend). Not seen in a game client.
+  offset, and the illager's and drowned's inflation and y offset (`IllagerModel(inflate, yOffset, w, h)`, `DrownedModel`, which mods extend);
+  `ChickenModel()`, `ArmorStandModel(inflate)` and the armour-stand armour model's texture size are adapted too. Not seen in a game client.
 - `MultiPlayerGameMode.handleInventoryMouseClick` returns the stack the slot held before the click, which is what 1.16 reported for a plain click,
   not the exact result of every click type. Chat messages by id are found again only if they were added through the adapted `addMessage(c, id)`.
 - Fog: exponential fog is drawn as the linear fog that looks like it (1.17's shaders have linear fog only), and only when set from a fog event
@@ -190,7 +192,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Forge 36's OBJ loader is NeoForge's underneath (`OBJLoader1165`, `OBJModel1165`): the parse, the quads and the material library are NeoForge's,
   Forge 36's shape (plain maps of groups and objects, `ModelMesh` faces and materials, `makeQuad`) is a view of the same lists. A mod that edits the
   parsed lists edits NeoForge's model. `VertexLighterFlat` and `VertexLighterSmoothAo` light with NeoForge's `FlatQuadLighter`/`SmoothQuadLighter`
-  (Forge 36's override points kept; `BlockInfo` keeps Forge 36's flat light but not its smooth-light matrix getters) and nothing pipes a world's quads
+  (Forge 36's override points kept; `BlockInfo` keeps Forge 36's flat light and computes its smooth-light matrix for the getters) and nothing pipes a world's quads
   through them; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
 - Scorge mods (CB Multipart, ProjectRed) run on a dedicated server (2026-12-18: CB Multipart, ProjectRed Core, CodeChicken Lib and the native
   Scalable Cats Force; the trait compiler generates its tile classes, the registries fill, recipes load), not tested in a client. Needed for it,
