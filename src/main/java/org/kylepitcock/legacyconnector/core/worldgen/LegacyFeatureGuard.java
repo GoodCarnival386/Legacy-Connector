@@ -20,6 +20,25 @@ public final class LegacyFeatureGuard {
 
     private LegacyFeatureGuard() {}
 
+    /** How deep the calling thread is in legacy features ({@link #enter} / {@link #exit}); see {@link LegacyLevelRandom}. */
+    private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+
+    /** A hosted legacy mod's feature starts placing on this thread. */
+    public static void enter() {
+        DEPTH.get()[0]++;
+    }
+
+    /** That feature is done (placed, or threw). */
+    public static void exit() {
+        int[] d = DEPTH.get();
+        if (d[0] > 0) d[0]--;
+    }
+
+    /** Whether a hosted legacy mod's feature is placing on this thread. */
+    public static boolean inLegacyFeature() {
+        return DEPTH.get()[0] > 0;
+    }
+
     public static boolean isLegacy(Object feature) {
         return feature != null && LEGACY.computeIfAbsent(feature.getClass(), LegacyFeatureGuard::ofLegacyMod);
     }
