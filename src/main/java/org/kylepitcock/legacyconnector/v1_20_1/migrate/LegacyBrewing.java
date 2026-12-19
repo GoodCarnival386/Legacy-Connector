@@ -70,6 +70,28 @@ public final class LegacyBrewing {
             return mix.to.value();
         }
 
+        /**
+         * 1.16 to 1.18's constructor {@code MixPredicate(T from, Ingredient, T to)} (Forge 36 to 40: {@code T extends ForgeRegistryEntry}, which is
+         * {@code Object} here): a potion or a container item, resolved to its registered holder. Quark builds its mixes through it by reflection
+         * ({@code Class.forName} of the old class, {@code getConstructor(ForgeRegistryEntry, Ingredient, ForgeRegistryEntry)}) and adds them to
+         * {@code POTION_MIXES}.
+         */
+        @SuppressWarnings("unchecked")
+        public Mix(Object from, Ingredient ingredient, Object to) {
+            this((Holder.Reference<T>) registeredHolder(from), ingredient, (Holder.Reference<T>) registeredHolder(to));
+        }
+
+        /** The registered holder of a potion or an item; anything else (or a value not registered yet) fails, as the old registry delegate lookup did. */
+        static Holder.Reference<?> registeredHolder(Object value) {
+            if (value instanceof Holder.Reference<?> holder) return holder;
+            if (value instanceof Potion potion) return net.minecraft.core.registries.BuiltInRegistries.POTION.getResourceKey(potion)
+                    .flatMap(net.minecraft.core.registries.BuiltInRegistries.POTION::getHolder)
+                    .orElseThrow(() -> new IllegalArgumentException("Legacy Connector: potion not registered: " + potion));
+            if (value instanceof Item item) return item.builtInRegistryHolder();
+            throw new IllegalArgumentException("Legacy Connector: a brewing mix of " + (value == null ? "null" : value.getClass().getName())
+                    + " (a potion or an item was expected)");
+        }
+
         /** 1.20.1 Forge's constructor: the registry resolves the values to their holders. */
         public Mix(IForgeRegistry<T> registry, T from, Ingredient ingredient, T to) {
             this(registry.getDelegateOrThrow(from), ingredient, registry.getDelegateOrThrow(to));

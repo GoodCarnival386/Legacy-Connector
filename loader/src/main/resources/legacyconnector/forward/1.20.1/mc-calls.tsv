@@ -2117,3 +2117,7 @@ net/minecraft/recipebook/ServerPlaceRecipe	recipeClicked	(Lnet/minecraft/server/
 # Entity and Player (EntityPortalWaitMixin, PlayerPortalWaitMixin), called through its interface; a mod's super call answers Minecraft's own value
 net/minecraft/world/entity/Entity	getPortalWaitTime	()I@virtual	org/kylepitcock/legacyconnector/v1_20_1/migrate/PortalWait1201	waitTime	(Lnet/minecraft/world/entity/Entity;)I
 net/minecraft/world/entity/Entity	getPortalWaitTime	()I@special	org/kylepitcock/legacyconnector/v1_20_1/migrate/PortalWait1201	base	(Lnet/minecraft/world/entity/Entity;)I
+# fields whose job 1.21.1 does itself (RemovedFields1201; reflection by name reaches the same helpers, FieldAccessRows1201)
+net/minecraft/world/entity/Entity	$get$forceChunkAddition	()Z	RemovedFields1201	forceChunkAddition	-
+net/minecraft/world/entity/Entity	$set$forceChunkAddition	(Z)V	RemovedFields1201	setForceChunkAddition	-
+net/minecraft/server/packs/resources/ReloadableResourceManager	$get$recentlyRegistered	()Ljava/util/List;	RemovedFields1201	recentlyRegistered	-
