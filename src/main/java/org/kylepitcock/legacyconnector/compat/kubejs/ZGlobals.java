@@ -1,0 +1,658 @@
+package org.kylepitcock.legacyconnector.compat.kubejs;
+
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptParser;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptRecipeJson;
+
+/**
+ * The global objects of MineTweaker 3 / CraftTweaker 4 scripts: {@code recipes}, {@code furnace}, {@code oreDict}, {@code game},
+ * {@code itemUtils}, {@code format}, {@code logger}, {@code print}, {@code loadedMods}, {@code server}, {@code client} and {@code events}.
+ * Crafting, smelting and ore changes become the same recipe JSON, removals and tag edits as on the data path
+ * ({@code core/scripts/ScriptRecipeJson}); the KubeJS plugin hands them to KubeJS's recipe and tag events.
+ */
+final class ZGlobals {
+    private ZGlobals() {}
+
+    /** The global of that name, or null. */
+    static Object get(String name) {
+        return switch (name) {
+            case "recipes" -> RECIPES;
+            case "furnace" -> FURNACE;
+            case "oreDict" -> ORE_DICT;
+            case "game" -> GAME;
+            case "itemUtils" -> ITEM_UTILS;
+            case "format" -> FORMAT;
+            case "logger" -> LOGGER;
+            case "print" -> PRINT;
+            case "loadedMods" -> LOADED_MODS;
+            case "server" -> SERVER;
+            case "events" -> EVENTS;
+            case "vanilla" -> ZVanilla.INSTANCE;
+            case "client" -> new ZPath.Unknown("client (a server has no client)");
+            case "isNull", "max", "min", "pow", "totalActions", "enableDebug" -> new GlobalFunction(name);
+            default -> null;
+        };
+    }
+
+    static final Recipes RECIPES = new Recipes();
+    static final Furnace FURNACE = new Furnace();
+    static final OreDict ORE_DICT = new OreDict();
+    static final Game GAME = new Game();
+    static final ItemUtils ITEM_UTILS = new ItemUtils();
+    static final Formatter FORMAT = new Formatter();
+    static final Logger LOGGER = new Logger();
+    static final Print PRINT = new Print();
+    static final LoadedMods LOADED_MODS = new LoadedMods();
+    static final Server SERVER = new Server();
+    static final Events EVENTS = new Events();
+
+    // ------------------------------------------------------------------ recipes
+
+    /** A script value as the data path's recipe value; an {@link IllegalArgumentException} for one a recipe cannot hold. */
+    static ScriptParser.Value value(Z z, Object v, String what) {
+        v = Z.norm(v);
+        if (v == null) return new ScriptParser.Null();
+        if (v instanceof ZItem i) return itemValue(z, i, what);
+        if (v instanceof ZItem.Weighted w) return value(z, w.item(), what);
+        if (v instanceof ZOre o) return new ScriptParser.Ore(o.name(), o.amount());
+        if (v instanceof ZOr or) {
+            List<ScriptParser.Value> options = new ArrayList<>();
+            for (Object o : or.options()) options.add(value(z, o, what));
+            return new ScriptParser.Alt(options);
+        }
+        if (v instanceof List<?> l) {
+            List<ScriptParser.Value> items = new ArrayList<>();
+            for (Object o : l) items.add(value(z, o, what));
+            return new ScriptParser.ListV(items);
+        }
+        if (v instanceof ZLiquid l) {
+            // CraftTweaker matched a liquid ingredient with any container holding it (legacyconnector:script ingredient)
+            if (what.equals("result")) throw new IllegalArgumentException("a liquid is not an item: " + l);
+            if (l.tag() != null) z.changes().loss("data tag on a liquid ingredient (matched by the liquid only)");
+            return new ScriptParser.Liquid(l.name(), l.amount());
+        }
+        throw new IllegalArgumentException("not an item: " + Z.str(v));
+    }
+
+    /** Conditions and transformers that have no modern form (script functions, stack sizes): counted as losses. */
+    private static final Set<String> LOST = Set.of("transformNew", "transform", "only", "onlyStack", "condition");
+
+    private static ScriptParser.Value itemValue(Z z, ZItem i, String what) {
+        ScriptParser.Value base = new ScriptParser.Item(i.name, i.meta, i.amount);
+        Map<String, Object> tag = i.tag instanceof Map<?, ?> m ? plainMap(m) : null;
+        if (what.equals("result")) {
+            return tag == null || tag.isEmpty() ? base : new ScriptParser.Tagged((ScriptParser.Item) base, tag);
+        }
+        // onlyWithTag(tag): the stack must contain that tag, as the ingredient's own tag must
+        Object only = i.flags.get("onlyWithTag");
+        if (only instanceof Map<?, ?> m) {
+            Map<String, Object> merged = tag == null ? new java.util.LinkedHashMap<>() : new java.util.LinkedHashMap<>(tag);
+            merged.putAll(plainMap(m));
+            tag = merged;
+        }
+        if (tag != null && !tag.isEmpty()) base = new ScriptParser.Tagged((ScriptParser.Item) base, tag);
+        int min = -1;
+        int max = -1;
+        String remainder = null;
+        int damage = 0;
+        ScriptParser.Value replace = null;
+        for (Map.Entry<String, Object> f : i.flags.entrySet()) {
+            Object arg = f.getValue();
+            switch (f.getKey()) {
+                case "onlyDamaged" -> min = Math.max(min, 1);
+                case "onlyDamageAtLeast" -> min = Math.max(min, Z.toInt(arg));
+                case "onlyDamageAtMost" -> max = max < 0 ? Z.toInt(arg) : Math.min(max, Z.toInt(arg));
+                case "onlyDamageBetween" -> {
+                    List<?> range = (List<?>) arg;
+                    min = Math.max(min, Z.toInt(range.get(0)));
+                    max = Z.toInt(range.get(1));
+                }
+                case "reuse" -> remainder = "keep";
+                case "noReturn" -> remainder = "none";
+                case "giveBack" -> {
+                    if (arg == null) remainder = "keep";
+                    else {
+                        remainder = "replace";
+                        replace = value(z, arg, "result");
+                    }
+                }
+                case "transformReplace" -> {
+                    remainder = "replace";
+                    replace = arg == null ? null : value(z, arg, "result");
+                }
+                case "transformDamage" -> {
+                    remainder = "damage";
+                    damage = arg == null ? 1 : Math.max(1, Z.toInt(arg));
+                }
+                case "onlyWithTag", "marked", "copy" -> {
+                    // above, or no effect on the recipe
+                }
+                default -> {
+                    if (LOST.contains(f.getKey())) z.changes().loss("ingredient " + (f.getKey().startsWith("transform") ? "transformer" : "condition")
+                            + " ." + f.getKey() + "() (a script function or stack size a modern recipe cannot run)");
+                }
+            }
+        }
+        if (min < 0 && max < 0 && remainder == null) return base;
+        return new ScriptParser.Conditioned(base, min, max, remainder, damage, replace);
+    }
+
+    /** A data tag with Rhino's wrappers removed, nested maps and lists included. */
+    static Map<String, Object> plainMap(Map<?, ?> m) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<?, ?> e : m.entrySet()) out.put(String.valueOf(Z.norm(e.getKey())), plain(e.getValue()));
+        return out;
+    }
+
+    static Object plain(Object v) {
+        v = Z.norm(v);
+        if (v instanceof ZData d) v = d.value;
+        if (v instanceof Map<?, ?> m) return plainMap(m);
+        if (v instanceof List<?> l) {
+            List<Object> out = new ArrayList<>();
+            for (Object o : l) out.add(plain(o));
+            return out;
+        }
+        if (v != null && v.getClass().isArray()) return plain(Z.args(v));
+        return v;
+    }
+
+    static ScriptRecipeJson.Items items(Z z) {
+        return new ScriptRecipeJson.Items() {
+            @Override public String modernId(String name, int meta) { return z.host().modernItemId(z.version(), name, meta); }
+            @Override public ResourceLocation tag(String ore) { return ResourceLocation.parse(z.host().oreTag(ore)); }
+            @Override public ScriptRecipeJson.TagForm tagged(String name, int meta, Map<String, Object> tag) {
+                return z.host().tagged(z.version(), name, meta, tag);
+            }
+            @Override public String fluid(String liquid) { return z.host().fluidId(z.version(), liquid); }
+        };
+    }
+
+    static void addRecipe(Z z, String name, JsonObject json) {
+        String file = z.version() + "/" + z.path();
+        String path = ScriptRecipeJson.recipePath(file, name != null ? name : "recipe_" + z.nextRecipe());
+        z.changes().recipes.put(path, new ZenChanges.Recipe(file, path, json));
+    }
+
+    /** Runs a recipe statement; an unknown item drops the statement with an error line (none with {@code #ignoreBracketErrors}). */
+    private static Object guarded(Z z, String kind, Runnable r) {
+        try {
+            r.run();
+        } catch (IllegalArgumentException e) {
+            if (!z.ignoreBracketErrors()) z.error(kind + ": " + e.getMessage());
+        } catch (RuntimeException e) {
+            // a name the modern registries reject (an ore name with a colon, ...): this statement only, the file goes on
+            z.error(kind + ": " + e);
+        }
+        return null;
+    }
+
+    static final class Recipes implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IRecipeManager";
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> argsIn) {
+            List<Object> args = new ArrayList<>();
+            for (Object a : argsIn) args.add(Z.norm(a));
+            String name = null;
+            if (member.startsWith("add") && !args.isEmpty() && args.get(0) instanceof String s) {
+                name = s; // CraftTweaker 4 recipe name
+                args.remove(0);
+            }
+            String recipeName = name;
+            String kind = "recipes." + member;
+            switch (member) {
+                case "addShaped", "addShapedMirrored", "addMirrored", "addHiddenShaped", "addShapedHidden" -> {
+                    z.changes().count(kind);
+                    functions(z, args, 2);
+                    if (args.size() < 2 || !(args.get(1) instanceof List<?> grid)) return badArgs(z, kind);
+                    return guarded(z, kind, () -> {
+                        List<ScriptParser.Value> rows = new ArrayList<>();
+                        for (Object row : grid) rows.add(value(z, row, "ingredient"));
+                        addRecipe(z, recipeName, ScriptRecipeJson.shaped(items(z), value(z, args.get(0), "result"), rows));
+                    });
+                }
+                case "addShapeless", "addHiddenShapeless", "addShapelessHidden" -> {
+                    z.changes().count(kind);
+                    functions(z, args, 2);
+                    if (args.size() < 2 || !(args.get(1) instanceof List<?> list)) return badArgs(z, kind);
+                    return guarded(z, kind, () -> {
+                        List<ScriptParser.Value> inputs = new ArrayList<>();
+                        for (Object o : list) inputs.add(value(z, o, "ingredient"));
+                        addRecipe(z, recipeName, ScriptRecipeJson.shapeless(items(z), value(z, args.get(0), "result"), inputs));
+                    });
+                }
+                case "remove", "removeShaped", "removeShapeless", "removeByOutput" -> {
+                    z.changes().count(kind);
+                    if (args.isEmpty()) return badArgs(z, kind);
+                    if (args.size() > 1 && args.get(1) != null) z.changes().loss("recipes." + member + " ingredient filter (removed by output)");
+                    if (args.get(0) instanceof String s) {
+                        ResourceLocation id = ResourceLocation.tryParse(s);
+                        if (id != null) z.changes().removals.ids().add(id);
+                        return null;
+                    }
+                    return guarded(z, kind, () -> {
+                        List<String> ids = outputIds(z, args.get(0));
+                        if (ids.isEmpty() && !(args.get(0) instanceof ZOre)) throw new IllegalArgumentException("unknown item " + Z.str(args.get(0)));
+                        z.changes().removals.outputsCrafting().addAll(ids);
+                    });
+                }
+                case "removeByRecipeName", "removeByName" -> {
+                    z.changes().count(kind);
+                    ResourceLocation id = args.isEmpty() ? null : ResourceLocation.tryParse(Z.str(args.get(0)));
+                    if (id == null) return badArgs(z, kind);
+                    z.changes().removals.ids().add(id);
+                    return null;
+                }
+                case "removeByMod" -> {
+                    z.changes().count(kind);
+                    if (args.isEmpty()) return badArgs(z, kind);
+                    z.changes().removals.modsCrafting().add(Z.str(args.get(0)).toLowerCase(java.util.Locale.ROOT));
+                    return null;
+                }
+                case "removeAll" -> {
+                    z.changes().count(kind);
+                    z.changes().removals = z.changes().removals.withAllCrafting(true);
+                    return null;
+                }
+                default -> {
+                    return Z.NONE;
+                }
+            }
+        }
+
+        /** Recipe functions and actions (the arguments after the grid) run per craft in CraftTweaker; a data recipe cannot hold them. */
+        private static void functions(Z z, List<Object> args, int from) {
+            for (int i = from; i < args.size(); i++) {
+                if (args.get(i) != null) z.changes().loss("recipe function or action");
+            }
+        }
+    }
+
+    /** The items an output filter names: an ore entry is every item it holds now (CraftTweaker matched outputs against it). */
+    private static List<String> outputIds(Z z, Object v) {
+        if (v instanceof ZOre o) {
+            List<String> ids = new ArrayList<>();
+            for (ZenHost.ItemRef r : z.host().oreItems(z.version(), o.name())) {
+                String id = z.host().modernItemId(z.version(), r.name(), r.meta());
+                if (id != null) ids.add(id);
+            }
+            return ids;
+        }
+        if (v instanceof ZOr or) {
+            List<String> ids = new ArrayList<>();
+            for (Object o : or.options()) ids.addAll(outputIds(z, o));
+            return ids;
+        }
+        return ScriptRecipeJson.itemIds(items(z), value(z, v, "ingredient"));
+    }
+
+    /** CraftTweaker 4's global functions. */
+    record GlobalFunction(String name) implements ZenObject, ZenObject.Callable {
+        @Override
+        public String typeName() {
+            return "function";
+        }
+
+        @Override
+        public Object zinvoke(Z z, List<Object> argsIn) {
+            List<Object> args = new ArrayList<>();
+            for (Object a : argsIn) args.add(Z.norm(a));
+            z.changes().count(name + "()");
+            return switch (name) {
+                case "isNull" -> args.isEmpty() || args.get(0) == null || args.get(0) instanceof ZPath.Unknown;
+                case "max", "min" -> {
+                    if (args.size() < 2) yield null;
+                    boolean integral = Z.isIntegral(args.get(0)) && Z.isIntegral(args.get(1));
+                    double a = Z.toDouble(args.get(0)), b = Z.toDouble(args.get(1));
+                    double r = name.equals("max") ? Math.max(a, b) : Math.min(a, b);
+                    yield integral ? (Object) (int) r : Z.floating(r);
+                }
+                case "pow" -> args.size() < 2 ? null : Math.pow(Z.toDouble(args.get(0)), Z.toDouble(args.get(1)));
+                case "totalActions" -> z.changes().calls.values().stream().mapToInt(Integer::intValue).sum();
+                default -> null; // enableDebug
+            };
+        }
+    }
+
+    private static Object badArgs(Z z, String kind) {
+        z.error(kind + ": arguments not understood");
+        return null;
+    }
+
+    static final class Furnace implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IFurnaceManager";
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> argsIn) {
+            List<Object> args = new ArrayList<>();
+            for (Object a : argsIn) args.add(Z.norm(a));
+            String kind = "furnace." + member;
+            switch (member) {
+                case "addRecipe" -> {
+                    z.changes().count(kind);
+                    if (args.size() < 2) return badArgs(z, kind);
+                    float xp = args.size() > 2 && Z.isNumber(args.get(2)) ? (float) Z.toDouble(args.get(2)) : 0f;
+                    return guarded(z, kind, () -> addRecipe(z, null,
+                            ScriptRecipeJson.smelting(items(z), value(z, args.get(0), "result"), value(z, args.get(1), "ingredient"), xp)));
+                }
+                case "remove", "removeByOutput" -> {
+                    z.changes().count(kind);
+                    if (args.isEmpty()) return badArgs(z, kind);
+                    return guarded(z, kind, () -> {
+                        z.changes().removals.outputsSmelting().addAll(outputIds(z, args.get(0)));
+                        if (args.size() > 1 && args.get(1) != null) {
+                            z.changes().removals.inputsSmelting().addAll(ScriptRecipeJson.itemIds(items(z), value(z, args.get(1), "ingredient")));
+                        }
+                    });
+                }
+                case "removeByInput" -> {
+                    z.changes().count(kind);
+                    if (args.isEmpty()) return badArgs(z, kind);
+                    return guarded(z, kind, () -> z.changes().removals.inputsSmelting()
+                            .addAll(ScriptRecipeJson.itemIds(items(z), value(z, args.get(0), "ingredient"))));
+                }
+                case "setFuel" -> {
+                    z.changes().count(kind);
+                    if (args.size() < 2) return badArgs(z, kind);
+                    int burn = Z.toInt(args.get(1));
+                    return guarded(z, kind, () -> {
+                        List<String> ids = ScriptRecipeJson.itemIds(items(z), value(z, args.get(0), "ingredient"));
+                        if (ids.isEmpty()) {
+                            if (args.get(0) instanceof ZOre) z.changes().loss("furnace.setFuel on an ore entry");
+                            else throw new IllegalArgumentException("unknown item " + Z.str(args.get(0)));
+                        }
+                        for (String id : ids) z.changes().fuels.put(id, Math.max(0, burn));
+                    });
+                }
+                case "getFuel" -> {
+                    z.changes().count(kind);
+                    return 0;
+                }
+                default -> {
+                    return Z.NONE;
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ ore dictionary, game, item utilities
+
+    static final class OreDict implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IOreDict";
+        }
+
+        @Override
+        public Object zget(Z z, String member) {
+            if (member.equals("entries")) return new ArrayList<>();
+            return new ZOre(member, 1);
+        }
+
+        @Override
+        public Object zindex(Z z, Object key) {
+            return new ZOre(Z.str(key), 1);
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> args) {
+            if (member.equals("get") && !args.isEmpty()) return new ZOre(Z.str(args.get(0)), 1);
+            // MineTweaker's oreDict.add("name", item) form (the data path reads it too)
+            if ((member.equals("add") || member.equals("remove")) && args.size() >= 2 && Z.norm(args.get(0)) instanceof String s) {
+                return new ZOre(s, 1).zcall(z, member, args.subList(1, args.size()));
+            }
+            return Z.NONE;
+        }
+    }
+
+    static final class Game implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IGame";
+        }
+
+        @Override
+        public Object zget(Z z, String member) {
+            return switch (member) {
+                case "items", "liquids", "blocks", "entities", "enchantments", "potions", "biomes" -> new ArrayList<>();
+                default -> Z.NONE;
+            };
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> args) {
+            switch (member) {
+                case "getLiquid" -> {
+                    String name = args.isEmpty() ? "" : Z.str(args.get(0));
+                    if (!z.host().liquidExists(name)) z.warnOnce("unknown liquid " + name);
+                    return new ZLiquid(name, 1);
+                }
+                case "getItem" -> {
+                    return args.isEmpty() ? null : ZItem.of(z.version(), Z.str(args.get(0)), args.size() > 1 ? Z.toInt(args.get(1)) : 0);
+                }
+                case "setLocalization", "setLocalisation" -> {
+                    z.changes().loss("game.setLocalization (language entries are client resources; not translated)");
+                    return null;
+                }
+                case "getLocalization", "localize" -> {
+                    return args.isEmpty() ? "" : Z.str(args.get(args.size() - 1));
+                }
+                default -> {
+                    return Z.NONE;
+                }
+            }
+        }
+    }
+
+    static final class ItemUtils implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IItemUtils";
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> args) {
+            switch (member) {
+                case "getItem" -> {
+                    if (args.isEmpty()) return null;
+                    String name = Z.str(args.get(0));
+                    int meta = args.size() > 1 ? Z.toInt(args.get(1)) : 0;
+                    if (args.size() == 1 && name.split(":").length >= 3) {
+                        String[] p = name.split(":");
+                        name = p[0] + ":" + p[1];
+                        meta = p[2].equals("*") ? -1 : Z.toInt(p[2]);
+                    }
+                    if (z.host().modernItemId(z.version(), name, meta) == null) return null; // CraftTweaker returns null for an unknown name
+                    return ZItem.of(z.version(), name, meta);
+                }
+                case "getItemsByRegexRegistryName" -> {
+                    List<Object> out = new ArrayList<>();
+                    for (ZenHost.ItemRef r : z.host().itemsByRegex(args.isEmpty() ? ".*" : Z.str(args.get(0)))) {
+                        out.add(ZItem.of(z.version(), r.name(), r.meta()));
+                    }
+                    return out;
+                }
+                default -> {
+                    return Z.NONE;
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ text, logging, mods, server
+
+    private static final Map<String, String> FORMAT_CODES = Map.ofEntries(Map.entry("black", "0"), Map.entry("darkBlue", "1"),
+            Map.entry("darkGreen", "2"), Map.entry("darkAqua", "3"), Map.entry("darkRed", "4"), Map.entry("darkPurple", "5"),
+            Map.entry("gold", "6"), Map.entry("gray", "7"), Map.entry("darkGray", "8"), Map.entry("blue", "9"), Map.entry("green", "a"),
+            Map.entry("aqua", "b"), Map.entry("red", "c"), Map.entry("lightPurple", "d"), Map.entry("yellow", "e"), Map.entry("white", "f"),
+            Map.entry("obfuscated", "k"), Map.entry("bold", "l"), Map.entry("strikethrough", "m"), Map.entry("underline", "n"),
+            Map.entry("italic", "o"), Map.entry("reset", "r"));
+
+    static final class Formatter implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IFormatter";
+        }
+
+        @Override
+        public Object zget(Z z, String member) {
+            String code = FORMAT_CODES.get(member);
+            return code == null ? Z.NONE : "§" + code;
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> args) {
+            String code = FORMAT_CODES.get(member);
+            if (code == null) return Z.NONE;
+            StringBuilder sb = new StringBuilder("§").append(code);
+            for (Object a : args) sb.append(Z.str(a));
+            return sb.append("§r").toString();
+        }
+    }
+
+    static final class Logger implements ZenObject {
+        @Override
+        public String typeName() {
+            return "ILogger";
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> args) {
+            String text = args.isEmpty() ? "" : Z.str(args.get(0));
+            switch (member) {
+                case "logInfo", "logCommand", "logDefault", "logPlayer", "info", "log" -> z.host().log("info", "[" + z.path() + "] " + text);
+                case "logWarning", "warning", "warn" -> z.host().log("warn", "[" + z.path() + "] " + text);
+                case "logError", "error" -> z.host().log("error", "[" + z.path() + "] " + text);
+                default -> {
+                    return Z.NONE;
+                }
+            }
+            return null;
+        }
+    }
+
+    static final class Print implements ZenObject, ZenObject.Callable {
+        @Override
+        public String typeName() {
+            return "function";
+        }
+
+        @Override
+        public Object zinvoke(Z z, List<Object> args) {
+            z.host().log("info", "[" + z.path() + "] " + (args.isEmpty() ? "" : Z.str(args.get(0))));
+            return null;
+        }
+    }
+
+    static final class LoadedMods implements ZenObject {
+        @Override
+        public String typeName() {
+            return "ILoadedMods";
+        }
+
+        @Override
+        public Object zop(Z z, String op, Object other) {
+            if (op.equals("in") || op.equals("has")) return z.host().modLoaded(Z.str(other));
+            return Z.NONE;
+        }
+
+        @Override
+        public Object zget(Z z, String member) {
+            if (member.equals("length")) return z.host().loadedMods().size();
+            return z.host().modLoaded(member) ? new Mod(member) : null;
+        }
+
+        @Override
+        public Object zindex(Z z, Object key) {
+            return zget(z, Z.str(key));
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> args) {
+            if (member.equals("contains") && !args.isEmpty()) return z.host().modLoaded(Z.str(args.get(0)));
+            return Z.NONE;
+        }
+
+        List<Object> all(Z z) {
+            List<Object> out = new ArrayList<>();
+            for (String id : z.host().loadedMods()) out.add(new Mod(id));
+            return out;
+        }
+    }
+
+    record Mod(String id) implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IMod";
+        }
+
+        @Override
+        public Object zget(Z z, String member) {
+            return switch (member) {
+                case "id", "name" -> id;
+                case "version" -> "";
+                case "items" -> new ArrayList<>();
+                default -> Z.NONE;
+            };
+        }
+
+        @Override
+        public String toString() {
+            return id;
+        }
+    }
+
+    static final class Server implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IServer";
+        }
+
+        @Override
+        public Object zget(Z z, String member) {
+            return member.equals("commandManager") ? this : Z.NONE;
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> args) {
+            switch (member) {
+                case "addCommand", "addMineTweakerCommand", "registerCommand" -> {
+                    z.changes().loss("server." + member + " (script commands are not translated)");
+                    return null;
+                }
+                case "isOp", "isCommandAdded" -> {
+                    return false;
+                }
+                default -> {
+                    return Z.NONE;
+                }
+            }
+        }
+    }
+
+    /** CraftTweaker 4 event handlers ({@code events.onPlayerLoggedIn(function...)}): world events, not recipe data. */
+    static final class Events implements ZenObject {
+        @Override
+        public String typeName() {
+            return "IEventManager";
+        }
+
+        @Override
+        public Object zcall(Z z, String member, List<Object> args) {
+            z.changes().loss("event handler events." + member + " (not translated)");
+            return null;
+        }
+    }
+}

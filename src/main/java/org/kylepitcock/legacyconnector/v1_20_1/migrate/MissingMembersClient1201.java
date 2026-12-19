@@ -53,4 +53,34 @@ public final class MissingMembersClient1201 {
     public static net.minecraft.client.gui.MapRenderer.MapInstance mapInstance(net.minecraft.client.gui.MapRenderer renderer, int id, net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
         return renderer.getOrCreateMapInstance(new net.minecraft.world.level.saveddata.maps.MapId(id), data);
     }
+
+    /**
+     * Forge 1.20.1 {@code DimensionSpecialEffects.renderSky(level, ticks, partialTick, poseStack, camera, projection, foggy, fogSetup)}: NeoForge 1.21.1 takes the
+     * model-view matrix in place of the stack (the stack's current pose, as {@code MiscCompat.renderSky} hands it to the level renderer).
+     */
+    public static boolean effectsRenderSky(net.neoforged.neoforge.client.extensions.IDimensionSpecialEffectsExtension effects, net.minecraft.client.multiplayer.ClientLevel level,
+            int ticks, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.Camera camera, org.joml.Matrix4f projection, boolean foggy, Runnable fogSetup) {
+        return effects.renderSky(level, ticks, partialTick, pose.last().pose(), camera, projection, foggy, fogSetup);
+    }
+
+    /**
+     * Forge 1.20.1 {@code DimensionSpecialEffects.renderClouds(level, ticks, partialTick, poseStack, camX, camY, camZ, projection)}: NeoForge 1.21.1 also takes the
+     * model-view matrix, which 1.20.1 carried in the stack: the stack's pose becomes the model view and the stack starts clean, as 1.21.1's level renderer passes them.
+     */
+    public static boolean effectsRenderClouds(net.neoforged.neoforge.client.extensions.IDimensionSpecialEffectsExtension effects, net.minecraft.client.multiplayer.ClientLevel level,
+            int ticks, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, double camX, double camY, double camZ, org.joml.Matrix4f projection) {
+        return effects.renderClouds(level, ticks, partialTick, new com.mojang.blaze3d.vertex.PoseStack(), camX, camY, camZ, new org.joml.Matrix4f(pose.last().pose()), projection);
+    }
+
+    /** {@link #effectsRenderSky} called on the class (an {@code invokevirtual} of {@code DimensionSpecialEffects}). */
+    public static boolean effectsRenderSky(net.minecraft.client.renderer.DimensionSpecialEffects effects, net.minecraft.client.multiplayer.ClientLevel level, int ticks,
+            float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.Camera camera, org.joml.Matrix4f projection, boolean foggy, Runnable fogSetup) {
+        return effectsRenderSky((net.neoforged.neoforge.client.extensions.IDimensionSpecialEffectsExtension) effects, level, ticks, partialTick, pose, camera, projection, foggy, fogSetup);
+    }
+
+    /** {@link #effectsRenderClouds} called on the class (an {@code invokevirtual} of {@code DimensionSpecialEffects}). */
+    public static boolean effectsRenderClouds(net.minecraft.client.renderer.DimensionSpecialEffects effects, net.minecraft.client.multiplayer.ClientLevel level, int ticks,
+            float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, double camX, double camY, double camZ, org.joml.Matrix4f projection) {
+        return effectsRenderClouds((net.neoforged.neoforge.client.extensions.IDimensionSpecialEffectsExtension) effects, level, ticks, partialTick, pose, camX, camY, camZ, projection);
+    }
 }
