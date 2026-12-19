@@ -547,3 +547,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$from	()Lo
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$to	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toDelegate	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$from	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromValue	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$to	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toValue	-
+# Forge 37-40 renderSingleBlock(..., modelData) (NeoForge also takes the render type) and 1.18.2's renderLiquid(pos, level, consumer, state, fluid),
+# which answered a boolean
+net/minecraft/client/renderer/block/BlockRenderDispatcher	renderSingleBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/neoforged/neoforge/client/model/data/ModelData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	renderBlock	-
+net/minecraft/client/renderer/block/BlockRenderDispatcher	renderLiquid	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	renderLiquid	-

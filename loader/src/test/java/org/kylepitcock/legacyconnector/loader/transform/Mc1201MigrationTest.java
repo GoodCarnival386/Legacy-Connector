@@ -3672,6 +3672,48 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(damage, "org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165", "renderBlockDamage"));
     }
 
+    /**
+     * Forge 37-40 dispatcher subclasses (1.17.1 and 1.18.2 jars) answer the 1.21.1 draw calls too: their {@code renderBatched(..., Random, modelData)},
+     * {@code renderSingleBlock(..., modelData)} and fluid draw overrides get exactly one bridge each, the 1.16 fluid draw too (1.16.5 and 1.17.1).
+     */
+    @Test
+    void a1171And1182DispatcherSubclassOverridesAnswerTheSectionCompiler() {
+        String disp = "net/minecraft/client/renderer/block/BlockRenderDispatcher";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String single = "(Lnet/minecraft/world/level/block/state/BlockState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II" + md;
+        String fluidHead = "(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String fluid = "Lnet/minecraft/world/level/material/FluidState;";
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        for (String source : new String[] {"1.16.5", "1.17.1", "1.18.2"}) {
+            boolean old = !source.equals("1.18.2");
+            ClassNode node = cls("mod/Dispatcher", disp);
+            String[][] overrides = {
+                    {"renderBatched", "(" + head + "ZLjava/util/Random;" + md + ")Z"},
+                    {"renderSingleBlock", single + ")V"},
+                    {"renderLiquid", fluidHead + (old ? "" : state) + fluid + ")Z"}};
+            for (String[] o : overrides) {
+                MethodNode m = method(node, ACC_PUBLIC, o[0], o[1]);
+                m.instructions.add(new InsnNode(o[1].endsWith("Z") ? ICONST_1 : NOP));
+                m.instructions.add(new InsnNode(o[1].endsWith("Z") ? IRETURN : RETURN));
+                m.maxStack = 1;
+                m.maxLocals = 10;
+            }
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+            String[][] bridges = {
+                    {"renderBatched", "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)V"},
+                    {"renderSingleBlock", single + "Lnet/minecraft/client/renderer/RenderType;)V"},
+                    {"renderLiquid", fluidHead + state + fluid + ")V"}};
+            for (String[] b : bridges) {
+                long n = node.methods.stream().filter(x -> x.name.equals(b[0]) && x.desc.equals(b[1])).count();
+                assertEquals(1, n, source + " " + b[0]);
+            }
+        }
+    }
+
     /** Forge 36-40 mods read DimensionSpecialEffects.EFFECTS (to put their own effects): the read answers the layer's view. */
     @Test
     void a1165DimensionEffectsMapIsTheLayersView() {

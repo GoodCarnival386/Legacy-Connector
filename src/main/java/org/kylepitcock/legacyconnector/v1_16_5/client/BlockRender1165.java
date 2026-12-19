@@ -111,6 +111,13 @@ public final class BlockRender1165 {
         return true;
     }
 
+    /** 1.18.2 {@code renderLiquid(pos, level, consumer, state, fluidState)}: answered a boolean until 1.19. */
+    public static boolean renderLiquid(BlockRenderDispatcher dispatcher, BlockPos pos, BlockAndTintGetter level, VertexConsumer consumer, BlockState state,
+            FluidState fluid) {
+        dispatcher.renderLiquid(pos, level, consumer, state, fluid);
+        return true;
+    }
+
     /** 1.16 {@code TntMinecartRenderer.renderWhiteSolidBlock(state, pose, buffers, light, white)}: 1.19.3 added the block renderer. */
     public static void renderWhiteSolidBlock(BlockState state, PoseStack pose, MultiBufferSource buffers, int light, boolean white) {
         TntMinecartRenderer.renderWhiteSolidBlock(Minecraft.getInstance().getBlockRenderer(), state, pose, buffers, light, white);
