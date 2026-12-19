@@ -338,4 +338,58 @@ public final class LinkGaps1192 {
     public static String getLocation(net.minecraft.world.damagesource.CombatEntry entry) {
         return entry.fallLocation() == null ? null : entry.fallLocation().id();
     }
+
+    // ---- group 3 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /** 1.19.2 {@code new Advancement(id, parent, display, rewards, criteria, requirements)}: 1.20 added the telemetry flag, which 1.19.2 never sent. */
+    public static net.minecraft.advancements.AdvancementHolder newAdvancement(ResourceLocation id, net.minecraft.advancements.AdvancementHolder parent,
+            net.minecraft.advancements.DisplayInfo display, net.minecraft.advancements.AdvancementRewards rewards,
+            java.util.Map<String, net.minecraft.advancements.Criterion<?>> criteria, String[][] requirements) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.AdvancementCompat.newAdvancement(id, parent, display, rewards, criteria, requirements, false);
+    }
+
+    /** {@code Advancement.getMaxCriteraRequired()}: the number of requirement groups (each needs one of its criteria). */
+    public static int getMaxCriteraRequired(net.minecraft.advancements.AdvancementHolder holder) {
+        return holder.value().requirements().size();
+    }
+
+    /**
+     * {@code Advancement.getChildren()}: 1.19.2 advancements held their children; 1.21.1 keeps them in the advancement tree, looked up where the holder
+     * lives (the server's manager, else the connected client's tree). Empty when neither knows it.
+     */
+    public static Iterable<net.minecraft.advancements.AdvancementHolder> getChildren(net.minecraft.advancements.AdvancementHolder holder) {
+        net.minecraft.advancements.AdvancementTree tree = null;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) tree = server.getAdvancements().tree();
+        else if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) tree = ClientTree.get();
+        net.minecraft.advancements.AdvancementNode node = tree == null ? null : tree.get(holder);
+        if (node == null) return List.of();
+        List<net.minecraft.advancements.AdvancementHolder> children = new java.util.ArrayList<>();
+        for (net.minecraft.advancements.AdvancementNode child : node.children()) children.add(child.holder());
+        return children;
+    }
+
+    private static final class ClientTree {
+        static net.minecraft.advancements.AdvancementTree get() {
+            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            return connection == null ? null : connection.getAdvancements().getTree();
+        }
+    }
+
+    /** {@code Horse.getCustomJump()}: the horse's jump strength (1.19.2 read the same attribute). */
+    public static double getCustomJump(net.minecraft.world.entity.animal.horse.AbstractHorse horse) {
+        return horse.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH);
+    }
+
+    /** 1.19.2 {@code PlayerList.broadcastSystemMessage(message, chatType)}: 1.21.1 sends system messages to chat (overlay false). */
+    public static void broadcastSystemMessage(net.minecraft.server.players.PlayerList list, net.minecraft.network.chat.Component message,
+            ResourceKey<?> chatType) {
+        list.broadcastSystemMessage(message, false);
+    }
+
+    /** {@code PlayerList.getPlayerForLogin(profile, publicKey)}: 1.21.1 takes the client's settings; a new player has the defaults. */
+    public static ServerPlayer getPlayerForLogin(net.minecraft.server.players.PlayerList list, com.mojang.authlib.GameProfile profile,
+            net.minecraft.world.entity.player.ProfilePublicKey publicKey) {
+        return list.getPlayerForLogin(profile, net.minecraft.server.level.ClientInformation.createDefault());
+    }
 }
