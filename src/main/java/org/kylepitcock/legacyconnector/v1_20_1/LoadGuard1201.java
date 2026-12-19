@@ -478,6 +478,16 @@ public final class LoadGuard1201 {
     }
 
     /** The translated mod an object belongs to: its class's jar, else the mod whose code built it ({@link #noteBuilt}). */
+    /**
+     * An object a translated mod built and left out of its registry ON PURPOSE: the mod bound its intrusive holder itself (to a placeholder key), the
+     * way 1.18.2 and 1.19.2 mods dismissed an object they would not register; up to 1.19.2 the freeze failed only on unbound intrusive holders,
+     * 1.20+ fails on every unregistered one. Such an object is no failure of the mod.
+     */
+    public static boolean dismissedByTranslatedMod(Object value, net.minecraft.core.Holder.Reference<?> holder) {
+        return value != null && holder != null && holder.isBound() && !loadingDone && enabled() && !Forge1201Runtime.modIds().isEmpty()
+                && builderOf(value) != null;
+    }
+
     static String builderOf(Object value) {
         String mod = translatedModOf(value.getClass());
         return mod != null ? mod : BUILT_BY.get(value);
