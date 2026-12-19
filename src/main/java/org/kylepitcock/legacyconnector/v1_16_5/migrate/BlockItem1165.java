@@ -201,6 +201,11 @@ public final class BlockItem1165 {
         return EntityType.ITEM_FRAME;
     }
 
+    /** {@link #itemFrameType(Object)} as the {@code ItemFrameItem} row calls it, with the properties as typed. */
+    public static EntityType<net.minecraft.world.entity.decoration.ItemFrame> itemFrameType(net.minecraft.world.item.Item.Properties properties) {
+        return itemFrameType((Object) properties);
+    }
+
     /** 1.16's {@code BlockPredicate.Builder.of(block)}: one block (1.17 takes any number). */
     public static BlockPredicate.Builder blockPredicateOf(BlockPredicate.Builder builder, Block block) {
         return builder.of(block);
@@ -297,6 +302,11 @@ public final class BlockItem1165 {
         BlockState wanted = BlockEntity1165.state(type);
         RETYPED_STATE.set(wanted);
         return BlockEntityType.BARREL.isValid(wanted) ? wanted : Blocks.BARREL.defaultBlockState();
+    }
+
+    /** {@link #barrelState(Object)} as the barrel constructor row calls it, with the type as typed. */
+    public static BlockState barrelState(BlockEntityType<?> type) {
+        return barrelState((Object) type);
     }
 
     /** After that constructor: the block entity has the mod's type and the state that type accepts, as 1.16's {@code super(type)} made it. */
