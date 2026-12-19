@@ -34,16 +34,22 @@ public final class LightTint {
     public static MeshData prepare(MeshData mesh) {
         Predicate<VertexFormat> test = armed;
         if (test == null || mesh == null || GameLights.isDefault()) return mesh;
+        if (test.test(mesh.drawState().format())) apply(mesh);
+        return mesh;
+    }
+
+    /** Tints {@code mesh}'s vertex colours by the lights a mod changed (nothing when they are the game's, or the format has no colour or normal). */
+    public static void apply(MeshData mesh) {
+        if (mesh == null || GameLights.isDefault()) return;
         VertexFormat format = mesh.drawState().format();
-        if (!format.contains(VertexFormatElement.COLOR) || !format.contains(VertexFormatElement.NORMAL) || !test.test(format)) return mesh;
+        if (!format.contains(VertexFormatElement.COLOR) || !format.contains(VertexFormatElement.NORMAL)) return;
         Vector3f[] game = RenderSystem.shaderLightDirections;
-        if (game == null || game[0] == null || game[1] == null) return mesh;
+        if (game == null || game[0] == null || game[1] == null) return;
         Matrix4f modelView = RenderSystem.getModelViewMatrix();
         GameLights.State s = GameLights.current();
         Vector3f d0 = s.direction(0, modelView), d1 = s.direction(1, modelView);
         scale(mesh.vertexBuffer(), mesh.drawState().vertexCount(), format.getVertexSize(), format.getOffset(VertexFormatElement.COLOR),
                 format.getOffset(VertexFormatElement.NORMAL), game[0], game[1], d0 == null ? game[0] : d0, d1 == null ? game[1] : d1, s);
-        return mesh;
     }
 
     static void scale(ByteBuffer buf, int count, int stride, int color, int normal, Vector3f g0, Vector3f g1, Vector3f l0, Vector3f l1,
