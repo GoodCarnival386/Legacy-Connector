@@ -1253,7 +1253,7 @@ public final class ForgeApi1201 {
     /** {@code RegisterHelper.register(String, value)}: the name is in the namespace of the mod being loaded. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerHelper(RegisterEvent.RegisterHelper helper, String name, Object value) {
-        ResourceLocation id = name.contains(":") ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace(), name);
+        ResourceLocation id = name.contains(":") ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
         helper.register(id, value);
     }
 

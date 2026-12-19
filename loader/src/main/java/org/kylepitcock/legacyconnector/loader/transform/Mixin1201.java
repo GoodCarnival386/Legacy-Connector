@@ -1382,6 +1382,12 @@ final class Mixin1201 {
                     }
                 }
             }
+            // a method or field typed with an interface that left its config (a helper whose parameter is "(Accessor) manager"): the verifier loads the
+            // interface to check that what is passed fits, and Mixin refuses every class of a config's package, so those descriptors take Object; every use
+            // of the object goes to a helper that takes Object already
+            java.util.Set<String> outOfConfig = new HashSet<>();
+            for (String o : standInOwners) if (st.droppedClasses.contains(o)) outOfConfig.add(o);
+            if (!outOfConfig.isEmpty()) n += retypeToObject(nodes, outOfConfig);
         }
         for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
             if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKESTATIC) continue;
@@ -1394,6 +1400,62 @@ final class Mixin1201 {
             n++;
         }
         return n;
+    }
+
+    /**
+     * Descriptors, signatures and array types of the given classes' code that name one of {@code types} take {@code java/lang/Object} in their place
+     * (the types are mixin interfaces out of their config, which cannot be loaded). Returns the members and instructions changed.
+     */
+    static int retypeToObject(Iterable<ClassNode> nodes, java.util.Set<String> types) {
+        int n = 0;
+        for (ClassNode c : nodes) {
+            if (types.contains(c.name)) continue;
+            for (org.objectweb.asm.tree.FieldNode f : c.fields) {
+                String d = retype(f.desc, types);
+                if (!d.equals(f.desc)) { f.desc = d; n++; }
+                f.signature = retype(f.signature, types);
+            }
+            java.util.Set<String> declared = new HashSet<>();
+            for (MethodNode m : c.methods) declared.add(m.name + m.desc);
+            for (MethodNode m : c.methods) {
+                String d = retype(m.desc, types);
+                // two overloads that differ only in the interface would collide: leave such a method as it is
+                if (!d.equals(m.desc) && declared.add(m.name + d)) { m.desc = d; n++; }
+                m.signature = retype(m.signature, types);
+                if (m.localVariables != null) for (org.objectweb.asm.tree.LocalVariableNode lv : m.localVariables) {
+                    lv.desc = retype(lv.desc, types);
+                    lv.signature = retype(lv.signature, types);
+                }
+                for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
+                        String r = retype(mi.desc, types);
+                        if (!r.equals(mi.desc)) { mi.desc = r; n++; }
+                    } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi) {
+                        String r = retype(fi.desc, types);
+                        if (!r.equals(fi.desc)) { fi.desc = r; n++; }
+                    } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                        indy.desc = retype(indy.desc, types);
+                        for (int i = 0; i < indy.bsmArgs.length; i++) {
+                            if (indy.bsmArgs[i] instanceof Type t && t.getSort() == Type.METHOD) indy.bsmArgs[i] = Type.getMethodType(retype(t.getDescriptor(), types));
+                            else if (indy.bsmArgs[i] instanceof org.objectweb.asm.Handle h) indy.bsmArgs[i] = new org.objectweb.asm.Handle(h.getTag(), h.getOwner(),
+                                    h.getName(), retype(h.getDesc(), types), h.isInterface());
+                        }
+                    } else if (in instanceof org.objectweb.asm.tree.TypeInsnNode ti && ti.getOpcode() == org.objectweb.asm.Opcodes.ANEWARRAY && types.contains(ti.desc)) {
+                        ti.desc = "java/lang/Object";
+                        n++;
+                    } else if (in instanceof org.objectweb.asm.tree.MultiANewArrayInsnNode ma) {
+                        ma.desc = retype(ma.desc, types);
+                    }
+                }
+            }
+        }
+        return n;
+    }
+
+    private static String retype(String desc, java.util.Set<String> types) {
+        if (desc == null) return null;
+        for (String t : types) if (desc.contains(t)) desc = desc.replace("L" + t + ";", "Ljava/lang/Object;");
+        return desc;
     }
 
     /** {@code (Object receiver, args...)}: casts the receiver to the helper's first parameter type and calls the helper (owner, name, descriptor). */
