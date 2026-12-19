@@ -95,12 +95,39 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
     private void apply(java.util.Map<net.minecraft.world.level.storage.loot.LootDataType<?>, java.util.Map<ResourceLocation, ?>> collected) {
         com.google.common.collect.ImmutableMap.Builder<LegacyLootDataId<?>, Object> all = com.google.common.collect.ImmutableMap.builder();
         com.google.common.collect.ImmutableMultimap.Builder<net.minecraft.world.level.storage.loot.LootDataType<?>, ResourceLocation> keys = com.google.common.collect.ImmutableMultimap.builder();
-        collected.forEach((type, values) -> values.forEach((id, value) -> {
-            all.put(new LegacyLootDataId<>(type, id), value);
-            keys.put(type, id);
-        }));
+        // a loop, not Map.forEach: 1.19.2 hooks redirect the Map.forEach of every "apply" method of the loot class, meant for the one below
+        for (var byType : collected.entrySet()) {
+            for (var value : byType.getValue().entrySet()) {
+                all.put(new LegacyLootDataId<>(byType.getKey(), value.getKey()), value.getValue());
+                keys.put(byType.getKey(), value.getKey());
+            }
+        }
         this.elements = all.build();
         this.typeKeys = keys.build();
+    }
+
+    /** What parses one loot table's JSON during {@link #apply(java.util.Map, net.minecraft.server.packs.resources.ResourceManager, net.minecraft.util.profiling.ProfilerFiller)}. */
+    private java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> tableParser = (id, json) -> {};
+
+    /**
+     * 1.19.2 {@code LootTables.apply(json, resources, profiler)}: the loot tables' JSON by id, each handed to the parser with {@code json.forEach}. Mods
+     * hook that call (a script mod's loot table events read and change the JSON, add tables and remove them, then pass each on); it runs at each 1.21.1
+     * loot load on the loot tables' JSON, before 1.21.1 parses it ({@link #applyTables}).
+     */
+    protected void apply(java.util.Map<ResourceLocation, com.google.gson.JsonElement> json, net.minecraft.server.packs.resources.ResourceManager resources,
+            net.minecraft.util.profiling.ProfilerFiller profiler) {
+        json.forEach(tableParser);
+    }
+
+    /**
+     * Called by the layer where 1.21.1 parses the loot tables' JSON ({@code ReloadableServerRegistries}): runs the 1.19.2 step above with 1.21.1's own
+     * parser, so what mods' hooks on it do to the JSON reaches the loot table registry. Without such hooks it is 1.21.1's own {@code json.forEach(parse)}.
+     */
+    public static void applyTables(java.util.Map<ResourceLocation, com.google.gson.JsonElement> json,
+            java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> parse, net.minecraft.server.packs.resources.ResourceManager resources) {
+        LegacyLootData step = new LegacyLootData();
+        step.tableParser = parse;
+        step.apply(json, resources, net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
     }
 
     /** 1.20.1's loaded loot data by key, as {@link #apply} and the hooks on it left it (package-private for tests). */

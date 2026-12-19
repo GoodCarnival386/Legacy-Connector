@@ -229,6 +229,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - A 1.16 villager profession or point type made by subclassing keeps its overrides: both records lose their final flag (access transformer), the
   super call takes the record's constructor, and the 1.16 getters answer the accessors (`getJobPoiType` both job site predicates). A point type's
   1.16 acceptance predicate has no place since 1.19 (as for one made with the constructor). Not checked in a game client.
+- `RegistryBuilder.tagFolder`: a mod registry's tags are read from NeoForge's folder for its name, not the mod's old folder.
 - AE2 8: its mixin accessor of 1.16's `Features` (gone) stops its feature registration; the failure is contained and AE2 is left out.
 - Banner patterns a 1.16 mod names (`BannerPattern.RHOMBUS_MIDDLE` and the like) are the vanilla patterns; a mod's own pattern made with
   `BannerPattern.create` is not offered on looms.
