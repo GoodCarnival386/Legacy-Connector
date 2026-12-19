@@ -10,12 +10,26 @@ import sun.misc.Unsafe;
 
 /** Verifies {@link ItemRenderer#mcc$isItemToRenderOverridden()} detects reflective overrides of {@code itemToRender}. */
 class ItemRendererOverrideTest {
-    /**
-     * ItemRenderer builds a RenderBlocks, which reads the client when the distribution is the client. Other tests of the same JVM set the
-     * distribution and FML's paths or leave them unset, so the result depended on the test order: this test runs as a dedicated server
-     * (RenderBlocks then needs no client) and restores the distribution afterwards.
-     */
-    private static void setDist(net.neoforged.api.distmarker.Dist d) throws Exception {
+    // the renderer reads the client only on a client dist, so this test runs on the server side. FMLEnvironment.dist is copied from FMLLoader
+    // once, when FMLEnvironment first loads: set FMLLoader's CLIENT first, as the other tests do, so this test never fixes it at null for later ones.
+    private static net.neoforged.api.distmarker.Dist before;
+
+    @org.junit.jupiter.api.BeforeAll
+    static void serverSide() throws Exception {
+        var loaderDist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        loaderDist.setAccessible(true);
+        if (loaderDist.get(null) == null) loaderDist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        before = net.neoforged.fml.loading.FMLEnvironment.dist;
+        setEnvironmentDist(net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void restoreSide() throws Exception {
+        setEnvironmentDist(before);
+    }
+
+    @SuppressWarnings("removal")
+    private static void setEnvironmentDist(net.neoforged.api.distmarker.Dist d) throws Exception {
         var uf = Unsafe.class.getDeclaredField("theUnsafe");
         uf.setAccessible(true);
         Unsafe u = (Unsafe) uf.get(null);
@@ -25,16 +39,6 @@ class ItemRendererOverrideTest {
 
     @Test
     void detectsReflectiveItemToRenderOverride() throws Exception {
-        var before = net.neoforged.fml.loading.FMLEnvironment.dist;
-        setDist(net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
-        try {
-            check();
-        } finally {
-            setDist(before);
-        }
-    }
-
-    private static void check() throws Exception {
         ItemRenderer ir = new ItemRenderer();
         assertFalse(ir.mcc$isItemToRenderOverridden());
 

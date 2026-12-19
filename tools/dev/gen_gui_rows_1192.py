@@ -64,6 +64,8 @@ MEMBERS = [
     ("blit", f"({P}IIIFFIIII)V", True),
     ("blit", f"({P}IIIIFFIIII)V", True),
     ("blit", f"({P}IIFFIIII)V", True),
+    # private static in 1.16-1.19.2, opened by mods' access transformers (screens and widgets call it through their own class)
+    ("innerBlit", "(Lorg/joml/Matrix4f;IIIIIFFFF)V", True),
     ("getBlitOffset", "()I", False),
     ("setBlitOffset", "(I)V", False),
 ]
