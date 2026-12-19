@@ -21,10 +21,12 @@ they are changed like any mod's recipes:
 KubeJS needs nothing else: what it (or a data pack) does to a legacy recipe also applies to the legacy crafting and smelting
 lookups that mod crafting tables, autocrafters and furnaces use (`CraftingManager.findMatchingRecipe`,
 `FurnaceRecipes.getSmeltingResult`): a removed recipe no longer crafts there, a changed one crafts as changed. Not yet:
-MineTweaker removing vanilla recipes (they are not in the legacy lists; remove them with a data pack or KubeJS), input filters
-and `replaceInput` on custom legacy recipe classes (`legacyconnector:legacy_recipe`: KubeJS sees their output, not their
-inputs; remove them by id or output and add a new recipe), and machine recipes kept in a mod's own API (IC2 macerator, Thermal
-pulverizer), which are not modern recipes.
+MineTweaker removing vanilla recipes (they are not in the legacy lists; remove them with a data pack or KubeJS),
+`replaceInput` on custom legacy recipe classes (`legacyconnector:legacy_recipe`, and 1.12.2's custom recipes: the legacy class
+matches its own inputs, so there is nothing to rewrite; remove the recipe and add a new one), and machine recipes kept in a mod's
+own API (IC2 macerator, Thermal pulverizer), which are not modern recipes. Input filters (`event.remove({input: ...})`, recipe
+viewers' uses lookups) do see a custom legacy recipe's inputs: the recipe lists them from the legacy class (Forge's ore recipes,
+vanilla's shaped and shapeless lists, or a mod class's own input arrays and lists; not its output fields).
 
 ## The same thing from different mods
 
