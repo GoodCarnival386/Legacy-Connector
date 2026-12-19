@@ -100,12 +100,20 @@ public final class InjectorCopy {
             for (AbstractInsnNode in : m.instructions) {
                 if (in instanceof MethodInsnNode c && c.owner.equals(node.name)) c.owner = name;
                 if (in instanceof FieldInsnNode f && f.owner.equals(node.name)) f.owner = name;
+                if (in instanceof org.objectweb.asm.tree.TypeInsnNode t && t.desc.equals(node.name)) t.desc = name;
+                if (in instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof Type t && t.getSort() == Type.OBJECT && t.getInternalName().equals(node.name))
+                    l.cst = Type.getObjectType(name);
                 if (in instanceof InvokeDynamicInsnNode d) {
                     for (int i = 0; i < d.bsmArgs.length; i++) {
                         if (d.bsmArgs[i] instanceof Handle h && h.getOwner().equals(node.name))
                             d.bsmArgs[i] = new Handle(h.getTag(), name, h.getName(), h.getDesc(), h.isInterface());
                     }
                 }
+            }
+            // the debug table types the handler's "this" as the class it was compiled in: Mixin checks that type against the target's hierarchy
+            // ("unable to find corresponding type ... in hierarchy of" the new target), so the copy's own name goes there
+            if (m.localVariables != null) {
+                for (org.objectweb.asm.tree.LocalVariableNode v : m.localVariables) if (v.desc.equals("L" + node.name + ";")) v.desc = "L" + name + ";";
             }
         }
         copy.interfaces.clear();

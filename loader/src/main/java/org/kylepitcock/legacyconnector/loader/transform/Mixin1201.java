@@ -2231,7 +2231,13 @@ final class Mixin1201 {
     static boolean rerouteShadowedField(ClassNode node, FieldNode f, String target, Mc1201Tables t) {
         Mc1201Tables.Call get = t.calls.get(target + ".$get$" + f.name + "()" + f.desc);
         Mc1201Tables.Call set = t.calls.get(target + ".$set$" + f.name + "(" + f.desc + ")V");
-        if (get == null || set == null || get.helper().startsWith("=") || set.helper().startsWith("=") || f.desc.equals("J") || f.desc.equals("D")) return false;
+        // a field the mixin only reads needs only the read helper (1.16's final BoatRenderer.model, ModelPart.children)
+        boolean writes = false;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+            writes |= in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD && fi.owner.equals(node.name)
+                    && fi.name.equals(f.name) && fi.desc.equals(f.desc);
+        }
+        if (get == null || writes && set == null || get.helper().startsWith("=") || set != null && set.helper().startsWith("=") || f.desc.equals("J") || f.desc.equals("D")) return false;
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
             if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
             int op = fi.getOpcode();

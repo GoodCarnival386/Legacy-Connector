@@ -410,6 +410,8 @@
     "VanillaSwapEffectTick1122Mixin"
   ],
   "client": [
+    "ModelBakerImplAccessor",
+    "BoatRendererLegacyModelMixin",
     "LegacyItemStackRendererMixin",
     "ItemRendererLegacyGetterMixin",
     "PlayerTabOverlayVisibilityMixin",
