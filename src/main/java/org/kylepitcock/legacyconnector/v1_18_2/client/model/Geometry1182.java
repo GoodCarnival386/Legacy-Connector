@@ -113,6 +113,11 @@ public final class Geometry1182 implements IUnbakedGeometry<Geometry1182> {
             this.context = context;
         }
 
+        /** The NeoForge baking context this configuration reads (a stand-in of a Forge geometry bakes its modern counterpart with it). */
+        IGeometryBakingContext context() {
+            return context;
+        }
+
         @Override
         public UnbakedModel getOwnerModel() {
             return context instanceof BlockGeometryBakingContext block ? block.owner : null;

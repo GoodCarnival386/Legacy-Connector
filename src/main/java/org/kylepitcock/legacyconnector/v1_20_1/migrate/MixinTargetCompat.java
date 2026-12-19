@@ -462,6 +462,14 @@ public final class MixinTargetCompat {
         return value;
     }
 
+    /**
+     * The float parameter holding the double a {@code @ModifyVariable} of the old double parameter answered ({@code rewrap} row of
+     * {@code Camera.getMaxZoom}); unchanged while the answer is the value it was read as.
+     */
+    public static float withDouble(float current, double replaced) {
+        return replaced == (double) current ? current : (float) replaced;
+    }
+
     /** The old handler's double result as the new float result. */
     public static Object doubleToFloat(Object value, Object original) {
         return value instanceof Number n ? (Object) n.floatValue() : null;
