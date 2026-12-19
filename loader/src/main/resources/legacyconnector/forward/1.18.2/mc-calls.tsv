@@ -347,8 +347,6 @@ net/minecraft/world/item/alchemy/PotionBrewing$Mix	$get$from	()Lorg/kylepitcock/
 net/minecraft/world/item/alchemy/PotionBrewing$Mix	$get$to	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toDelegate	-
 net/minecraft/world/item/alchemy/PotionBrewing$Mix	$get$from	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromValue	-
 net/minecraft/world/item/alchemy/PotionBrewing$Mix	$get$to	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toValue	-
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$from	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromDelegate	-
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$to	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toDelegate	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$from	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromValue	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$to	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toValue	-
 # round 10 worldgen: a 1.16/1.17 super postProcess call (void since forward/1.17.1/mc-calls.tsv) passes a RandomSource since 1.19
@@ -399,8 +397,6 @@ net/minecraft/world/entity/Entity	eyeBlockPosition	()Lnet/minecraft/core/BlockPo
 net/minecraft/world/level/block/entity/BlockEntity	getTileData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	tileData	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/nbt/CompoundTag;
 # Forge 40's condition context answered a tag as a 1.18 Tag of holders (1.19 Forge: a collection of holders)
 net/neoforged/neoforge/common/conditions/ICondition$IContext	getTag	(Lnet/minecraft/tags/TagKey;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	conditionTag	-
-# 1.16 SChunkDataPacket(chunk, sectionMask), renamed ClientboundLevelChunkWithLightPacket by stage A2; 1.17 dropped partial chunk packets
-net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	<init>	(Lnet/minecraft/world/level/chunk/LevelChunk;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelCalls1165	chunkPacket	(Lnet/minecraft/world/level/chunk/LevelChunk;I)Lnet/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket;
 
 # ATM 7 lane (2026-12-18): rows of stages A1/A2 (forward/1.16.5, forward/1.17.1 mc-calls.tsv) for API that lasted to 1.18.2: calls the ATM 7 survey left
 # unresolved, and the calls on the layer classes mapped above; 1.17.1 and 1.18.2 jars do not pass those stages
@@ -498,10 +494,6 @@ net/minecraft/world/entity/decoration/Painting	$get$motive	()Lnet/minecraft/worl
 net/minecraft/world/entity/decoration/Painting	$set$motive	(Lnet/minecraft/world/entity/decoration/PaintingVariant;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	setPaintingMotive	(Lnet/minecraft/world/entity/decoration/Painting;Lnet/minecraft/world/entity/decoration/PaintingVariant;)V
 # point of interest types (a record since 1.19: no name, states and predicate under other names, lookups by key)
 net/minecraft/world/entity/ai/village/poi/PoiType	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiName	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;)Ljava/lang/String;
-net/minecraft/world/entity/ai/village/poi/PoiType	getBlockStates	()Lcom/google/common/collect/ImmutableSet;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiBlockStates	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;)Lcom/google/common/collect/ImmutableSet;
-net/minecraft/world/entity/ai/village/poi/PoiType	getPredicate	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiPredicate	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;)Ljava/util/function/Predicate;
-net/minecraft/world/entity/ai/village/poi/PoiType	forState	(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiForState	(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional;
-net/minecraft/world/entity/ai/village/poi/PoiManager	existsAtPosition	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	poiExistsAt	(Lnet/minecraft/world/entity/ai/village/poi/PoiManager;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/core/BlockPos;)Z
 # advancements (1.20.2: children live in the advancement tree's nodes, requirements are their own type)
 net/minecraft/advancements/AdvancementHolder	getChildren	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	advancementChildren	(Lnet/minecraft/advancements/AdvancementHolder;)Ljava/lang/Iterable;
 net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancements/AdvancementHolder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	advancementAddChild	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/AdvancementHolder;)V
