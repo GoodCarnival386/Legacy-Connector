@@ -1290,7 +1290,7 @@ public final class Forge1201Transformer {
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
             viaCalls += ForgeApiRewrites1201.providerCasts(node);
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
-            viaCalls += PackPaths1201.apply(node);
+            viaCalls += PackPaths1201.apply(node, ownSupers);
             viaCalls += GuardedLookups1201.apply(node);
             // "forge".equals(id.getNamespace()): Forge 1.20.1's ids and registries are NeoForge's under neoforge
             viaCalls += ForgeNamespace1201.apply(node);
@@ -1309,7 +1309,7 @@ public final class Forge1201Transformer {
                 // an interface a stage erased to Object (Forge 1.18.2's IForgeRegistryEntry): a class cannot implement Object
                 if (node.interfaces.removeIf("java/lang/Object"::equals)) viaCalls++;
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet(), Mc1201Tables.forSource(source));
                 // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants

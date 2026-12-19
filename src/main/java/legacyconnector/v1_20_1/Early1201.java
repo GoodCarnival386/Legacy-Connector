@@ -69,14 +69,16 @@ public final class Early1201 {
     }
 
     /**
-     * Whether the mod code that read a {@code LootPool} list was written for 1.16.5 to 1.18.2: Forge 36 to 40 had patched the pool's entries and
-     * conditions into lists, which their mods cast to (functions stayed an array). 1.20.1 code gets arrays.
+     * Whether the mod code that read a {@code LootPool} list was written for 1.16.5 or 1.17.1: Forge 36 had patched the pool's entries and
+     * conditions into lists, which its mods cast to (functions stayed an array). Forge 40 (1.18.2) kept vanilla's arrays (its patched
+     * {@code LootPool} only adds a name and a frozen flag; Aquaculture casts the entries to an array), as 1.19 and 1.20.1 did, so that code gets
+     * arrays. 1.17.1 is kept with 1.16.5 (not checked against Forge 37).
      */
     private static boolean forgeLootListsCaller() {
         Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
                 .walk(frames -> frames.map(StackWalker.StackFrame::getDeclaringClass).filter(c -> c != Early1201.class).findFirst().orElse(null));
         String v = org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(caller);
-        return v.startsWith("1.16") || v.startsWith("1.17") || v.startsWith("1.18");
+        return v.startsWith("1.16") || v.startsWith("1.17");
     }
 
     private static final String GUAVA_MEMOIZER = "com.google.common.base.Suppliers$";

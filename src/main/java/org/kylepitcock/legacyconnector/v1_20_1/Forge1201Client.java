@@ -38,6 +38,9 @@ final class Forge1201Client {
 
         NeoForge.EVENT_BUS.addListener(Forge1201Client::onClientTickPre);
         NeoForge.EVENT_BUS.addListener(Forge1201Client::onClientTickPost);
+        // Forge's per-frame RenderTickEvent (START before the frame is drawn, END after) is NeoForge's RenderFrameEvent.Pre/Post
+        NeoForge.EVENT_BUS.addListener(Forge1201Client::onRenderFramePre);
+        NeoForge.EVENT_BUS.addListener(Forge1201Client::onRenderFramePost);
         modBus.addListener(Forge1201Client::onRegisterLayers);
         // Forge 1.20.1's custom sprite loaders are registered where Forge did it, early in client start (NeoForge registers sprite source types there)
         modBus.addListener(Forge1201Client::onRegisterSpriteSourceTypes);
@@ -68,10 +71,19 @@ final class Forge1201Client {
         NeoForge.EVENT_BUS.post(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
     }
 
+    private static void onRenderFramePre(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
+        NeoForge.EVENT_BUS.post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
+    }
+
+    private static void onRenderFramePost(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) {
+        NeoForge.EVENT_BUS.post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
+    }
+
     /** Forge's overlay registration event goes to the mods that listen to it, on their own mod buses. */
     private static void onRegisterLayers(RegisterGuiLayersEvent event) {
         for (String id : Forge1201Runtime.modIds()) {
             ModList.get().getModContainerById(id).ifPresent(c -> {
+                if (c.getEventBus() == null) return; // a data-only mod has no event bus
                 try {
                     c.getEventBus().post(new RegisterGuiOverlaysEvent(event, id));
                 } catch (RuntimeException ex) {
@@ -87,6 +99,7 @@ final class Forge1201Client {
     private static void onRegisterSpriteSourceTypes(net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent event) {
         for (String id : Forge1201Runtime.modIds()) {
             ModList.get().getModContainerById(id).ifPresent(c -> {
+                if (c.getEventBus() == null) return; // a data-only mod has no event bus
                 try {
                     c.getEventBus().post(new legacyconnector.v1_20_1.net.minecraftforge.client.event.RegisterTextureAtlasSpriteLoadersEvent(id));
                 } catch (RuntimeException ex) {

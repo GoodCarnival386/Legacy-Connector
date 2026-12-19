@@ -87,4 +87,18 @@ class JadeProgressRows1201Test implements Opcodes {
             if (in.getOpcode() == NEW) throw new AssertionError("the NEW of the arrow element is left");
         }
     }
+
+    @Test
+    void aPluginsBooleanOptionGoesThroughTheHelper() {
+        MethodNode m = method("(Lsnownee/jade/api/IWailaClientRegistration;Lnet/minecraft/resources/ResourceLocation;)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, "snownee/jade/api/IWailaClientRegistration", "addConfig",
+                "(Lnet/minecraft/resources/ResourceLocation;Z)V", true));
+        m.instructions.add(new InsnNode(RETURN));
+        MethodInsnNode call = migrated(m);
+        assertEquals(COMPAT + ".addConfig(Lsnownee/jade/api/IWailaClientRegistration;Lnet/minecraft/resources/ResourceLocation;Z)V",
+                call.owner + "." + call.name + call.desc);
+    }
 }

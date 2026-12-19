@@ -2054,3 +2054,28 @@ net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/
 net/minecraft/client/renderer/LevelRenderer	buildClouds	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;@virtual	=args	CompatBufferBuilder.tesselatorOf@0,1,2,3,4	(Lcom/mojang/blaze3d/vertex/Tesselator;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;
 # 1.20.1's RenderChunk.beginLayer started a chunk layer buffer (block quads); 1.21.1's section compiler starts its own and the section has no such method
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	beginLayer	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	ReshapedInvokers1201	beginLayer	-
+# authlib 4 -> 6 (1.20.2+): response classes became records (accessors without get), errors throw, textures are a record (AuthlibCompat)
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getId	()Ljava/util/UUID;	=	id
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getName	()Ljava/lang/String;	=	name
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getProperties	()Lcom/mojang/authlib/properties/PropertyMap;	=	properties
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getError	()Ljava/lang/String;	AuthlibCompat	noError	-
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getErrorMessage	()Ljava/lang/String;	AuthlibCompat	noError	-
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getCause	()Ljava/lang/String;	AuthlibCompat	noError	-
+com/mojang/authlib/yggdrasil/response/MinecraftTexturesPayload	getTextures	()Ljava/util/Map;	=	textures
+com/mojang/authlib/Environment	getSessionHost	()Ljava/lang/String;	=	sessionHost
+com/mojang/authlib/Environment	getServicesHost	()Ljava/lang/String;	=	servicesHost
+com/mojang/authlib/Environment	getName	()Ljava/lang/String;	=	name
+com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService	performGetRequest	(Ljava/net/URL;)Ljava/lang/String;	AuthlibCompat	performGetRequest	-
+com/mojang/authlib/minecraft/MinecraftSessionService	getTextures	(Lcom/mojang/authlib/GameProfile;Z)Ljava/util/Map;	AuthlibCompat	getTextures	-
+# 1.20.1 members 1.21.1 removed that mods call at run time (2026-12-18 group): bundle contents are a data component, spawn checks are the placement
+# type's, functions run without a count, menu screen factories take only the type, clouds take a separate view matrix, disconnects carry details
+net/minecraft/world/item/BundleItem	add	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)I	MissingMembers1201	bundleAdd	-
+net/minecraft/world/item/BundleItem	removeOne	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Optional;	MissingMembers1201	bundleRemoveOne	-
+net/minecraft/world/item/BundleItem	getContents	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/stream/Stream;	MissingMembers1201	bundleContents	-
+net/minecraft/world/level/NaturalSpawner	canSpawnAtBody	(Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z	MissingMembers1201	canSpawnAtBody	-
+net/minecraft/world/level/block/StemBlock	getFruit	()Lnet/minecraft/world/level/block/Block;	MissingMembers1201	stemFruit	-
+net/minecraft/server/ReloadableServerResources	updateRegistryTags	(Lnet/minecraft/core/RegistryAccess;)V	MissingMembers1201	updateRegistryTags	-
+net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)Ljava/util/Optional;	MissingMembersClient1201	screenFactory	-
+net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	MissingMembersClient1201	renderClouds	-
+net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
+net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-

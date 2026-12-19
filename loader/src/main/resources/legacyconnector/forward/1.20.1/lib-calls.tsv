@@ -161,6 +161,8 @@ com/illusivesoulworks/caelus/api/CaelusApi	getFlightAttribute	()Lnet/minecraft/w
 # BEGIN library bridges from the 1.21.1 API diff (Jade 15, JEI 19, Architectury 13; helpers JadeCompat/JeiCompat/ArchitecturyCompat)
 # Jade 15: providers are IComponentProvider<Accessor>; the block/entity provider interfaces are sub-interfaces of it
 # Jade 11 ran every provider registered under one uid for a class; Jade 15 refuses duplicates: JadeCompat merges them
+# Jade 11 added a plugin's option at once; Jade 15's session adds them after the providers' own, so an option named like a provider was added twice
+snownee/jade/api/IWailaClientRegistration	addConfig	(Lnet/minecraft/resources/ResourceLocation;Z)V@native	JadeCompat	addConfig	(Lsnownee/jade/api/IWailaClientRegistration;Lnet/minecraft/resources/ResourceLocation;Z)V
 snownee/jade/api/IWailaClientRegistration	registerBlockComponent	(Lsnownee/jade/api/IBlockComponentProvider;Ljava/lang/Class;)V	JadeCompat	registerBlockComponent	-
 snownee/jade/api/IWailaClientRegistration	registerBlockIcon	(Lsnownee/jade/api/IBlockComponentProvider;Ljava/lang/Class;)V	JadeCompat	registerBlockIcon	-
 snownee/jade/api/IWailaClientRegistration	registerEntityComponent	(Lsnownee/jade/api/IEntityComponentProvider;Ljava/lang/Class;)V	JadeCompat	registerEntityComponent	-

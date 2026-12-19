@@ -74,16 +74,42 @@ public class ConfiguredStructureFeature1182<C extends FeatureConfiguration> exte
         PieceGeneratorSupplier1182.Context<C> supplierContext = new PieceGeneratorSupplier1182.Context<>(context.chunkGenerator(), context.biomeSource(),
                 context.seed(), context.chunkPos(), config, context.heightAccessor(), context.validBiome(), context.structureTemplateManager(),
                 context.registryAccess(), context);
-        Optional<PieceGenerator1182<C>> generator = Generators1182.with(context.randomState(), () -> feature.pieceGeneratorSupplier().createGenerator(supplierContext));
+        Optional<PieceGenerator1182<C>> generator;
+        try {
+            generator = Generators1182.with(context.randomState(), () -> feature.pieceGeneratorSupplier().createGenerator(supplierContext));
+        } catch (RuntimeException | LinkageError e) {
+            failed(e);
+            return Optional.empty();
+        }
         if (generator.isEmpty()) return Optional.empty();
         PieceGenerator1182<C> pieces = generator.get();
         ChunkPos chunk = context.chunkPos();
-        return Optional.of(new GenerationStub(chunk.getMiddleBlockPosition(context.heightAccessor().getMinBuildHeight()), builder -> Generators1182.with(
-                context.randomState(), () -> {
+        return Optional.of(new GenerationStub(chunk.getMiddleBlockPosition(context.heightAccessor().getMinBuildHeight()), builder -> {
+            try {
+                Generators1182.with(context.randomState(), () -> {
                     pieces.generatePieces(builder, new PieceGenerator1182.Context<>(config, context.chunkGenerator(), context.structureTemplateManager(), chunk,
                             context.heightAccessor(), context.random(), context.seed()));
                     return null;
-                })));
+                });
+            } catch (RuntimeException | LinkageError e) {
+                builder.clear();   // no half structure: an empty start is no structure
+                failed(e);
+            }
+        }));
+    }
+
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("LegacyConnector");
+    private volatile boolean reported;
+
+    /**
+     * A failure in the 1.18.2 structure's own start or piece code: the structure is left out of this chunk, and the first failure of each structure is
+     * logged (attributed to its mod). A chunk generation task that throws is never finished, which stalls a world (the server waits for the chunk).
+     */
+    private void failed(Throwable e) {
+        if (reported) return;
+        reported = true;
+        LOGGER.error("1.18.2 structure {} ({}) failed to generate and is left out where it fails",
+                net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_TYPE.getKey(feature), feature.getClass().getName(), e);
     }
 
     @Override

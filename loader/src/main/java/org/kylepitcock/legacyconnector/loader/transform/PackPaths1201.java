@@ -22,7 +22,17 @@ final class PackPaths1201 {
     private PackPaths1201() {}
 
     static int apply(ClassNode node) {
-        if (!node.interfaces.contains(PACK) || (node.access & (Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT)) != 0) return 0;
+        return apply(node, java.util.Map.of());
+    }
+
+    /**
+     * {@code ownSupers}: the jar's own classes to their super class and interfaces. A pack reaches {@code PackResources} through the mod's own types too
+     * (a scripting mod: its abstract generated pack implements the mod's own pack interface, which extends {@code PackResources}; it serves
+     * a modpack's data folder in the 1.20.1 layout, so a recipe the pack empties to remove it stayed, and its recipes were not seen).
+     * Vanilla pack classes above a mod's class are not followed: a mod pack over its own (translated) jar keeps its answers.
+     */
+    static int apply(ClassNode node, java.util.Map<String, String[]> ownSupers) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0 || !isPack(node, ownSupers)) return 0;
         MethodNode get = find(node, "getResource", GET_DESC);
         MethodNode list = find(node, "listResources", LIST_DESC);
         if (get == null && list == null) return 0;
@@ -73,6 +83,20 @@ final class PackPaths1201 {
             n++;
         }
         return n;
+    }
+
+    private static boolean isPack(ClassNode node, java.util.Map<String, String[]> ownSupers) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(node.interfaces);
+        if (node.superName != null) todo.add(node.superName);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String t = todo.poll();
+            if (t.equals(PACK)) return true;
+            if (!seen.add(t)) continue;
+            String[] up = ownSupers.get(t);
+            if (up != null) java.util.Collections.addAll(todo, up);
+        }
+        return false;
     }
 
     private static MethodNode find(ClassNode node, String name, String desc) {

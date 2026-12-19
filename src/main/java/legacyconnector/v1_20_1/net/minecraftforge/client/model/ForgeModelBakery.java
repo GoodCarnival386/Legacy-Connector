@@ -54,6 +54,11 @@ public final class ForgeModelBakery {
         return mc == null || mc.getModelManager() == null ? null : mc.getModelManager().getModelBakery();
     }
 
+    /** Forge 36 to 40 {@code getSpriteMap()} (the bakery's {@code ModelBakery.getSpriteMap()}): the texture atlases, the model manager's since 1.19.3. */
+    public net.minecraft.client.resources.model.AtlasSet getSpriteMap() {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.ClientGaps1192.getAtlasSet(bakery());
+    }
+
     private ModelBaker baker(ResourceLocation location) {
         ModelBaker inProgress = org.kylepitcock.legacyconnector.v1_19_2.client.model.Bakery1192.current();
         if (inProgress != null) return inProgress;

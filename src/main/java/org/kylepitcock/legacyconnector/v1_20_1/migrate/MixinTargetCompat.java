@@ -128,6 +128,21 @@ public final class MixinTargetCompat {
         if (cir.isCancelled() && ci.isCancellable()) ci.cancel();
     }
 
+    /** 1.20.1 {@code ReloadableServerResources.loadResources} took the frozen registry access that 1.21.1's layered one composes. */
+    public static net.minecraft.core.RegistryAccess.Frozen compositeAccess(net.minecraft.core.LayeredRegistryAccess<?> layered) {
+        return layered == null ? null : layered.compositeAccess();
+    }
+
+    /** 1.20.1 {@code ReloadableServerResources.updateRegistryTags(RegistryAccess)}: the access 1.21.1's no-argument method updates (the resources' full registries). */
+    public static net.minecraft.core.RegistryAccess registryAccessOf(Object resources) {
+        return ((net.minecraft.server.ReloadableServerResources) resources).fullRegistries().get();
+    }
+
+    /** 1.20.1 {@code RegistryDataLoader.loadRegistryContents} was given the registry's key next to the registry. */
+    public static net.minecraft.resources.ResourceKey<?> registryKey(net.minecraft.core.WritableRegistry<?> registry) {
+        return registry.key();
+    }
+
     /** {@code renderLevel}'s {@code long finishNanoTime} (a frame limiter budget): gone in 1.21.1, no deadline. */
     public static long noTime() {
         return 0L;

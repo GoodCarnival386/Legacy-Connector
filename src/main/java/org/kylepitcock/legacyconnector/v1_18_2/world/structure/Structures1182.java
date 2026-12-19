@@ -103,4 +103,32 @@ public final class Structures1182 {
     public static ConfiguredStructureFeature1182<?> getFeature(StructureStart start) {
         return start.getStructure() instanceof ConfiguredStructureFeature1182<?> c ? c : null;
     }
+
+    /**
+     * 1.18.2's {@code StructureFeatures.register(key, structure)}: the structure goes into the built-in structure registry, the way 1.18.2's
+     * {@code BuiltinRegistries.register} put it there.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.core.Holder<ConfiguredStructureFeature1182<?>> register(net.minecraft.resources.ResourceKey key,
+            ConfiguredStructureFeature1182 structure) {
+        net.minecraft.core.Registry registry = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("STRUCTURES");
+        return (net.minecraft.core.Holder) org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.register(registry, key, structure);
+    }
+
+    private static final Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration>
+            FOREIGN_CONFIGS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** The configuration of a structure that is no 1.18.2 one: its own, equal to no other (1.18.2's vanilla structures had configurations no mod made). */
+    private static final class ForeignConfiguration implements net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration {
+    }
+
+    /**
+     * {@code ((ConfiguredStructureFeature) structure).config} (StructureFeatureRead1182Pass): a 1.18.2 structure's configuration; any other structure
+     * (vanilla's, a native mod's) has one of its own that matches no mod's, where the cast threw.
+     */
+    public static net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration configOf(
+            net.minecraft.world.level.levelgen.structure.Structure structure) {
+        if (structure instanceof ConfiguredStructureFeature1182<?> legacy) return legacy.config;
+        return FOREIGN_CONFIGS.computeIfAbsent(structure, s -> new ForeignConfiguration());
+    }
 }
