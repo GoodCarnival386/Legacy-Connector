@@ -193,6 +193,33 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(own, reference.bsmArgs[1]);
     }
 
+    /** Forge's DyeColor.getColor(ItemStack) also read the colour dye tags; NeoForge's answers only for DyeItems: direct calls and method references go to the helper. */
+    @Test
+    void dyeColorOfAStackKeepsForgesTagLookup() {
+        String dye = "net/minecraft/world/item/DyeColor";
+        String desc = "(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;";
+        ClassNode user = cls("test/DyeUser", "java/lang/Object");
+        MethodNode direct = method(user, ACC_STATIC, "direct", desc);
+        direct.instructions.add(new VarInsnNode(ALOAD, 0));
+        direct.instructions.add(new MethodInsnNode(INVOKESTATIC, dye, "getColor", desc, false));
+        direct.instructions.add(new InsnNode(ARETURN));
+        direct.maxLocals = 1;
+        MethodNode make = method(user, ACC_STATIC, "make", "()Ljava/util/function/Function;");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        InvokeDynamicInsnNode reference = new InvokeDynamicInsnNode("apply", make.desc, bootstrap,
+                Type.getMethodType("(Ljava/lang/Object;)Ljava/lang/Object;"), new Handle(H_INVOKESTATIC, dye, "getColor", desc, false), Type.getMethodType(desc));
+        make.instructions.add(reference);
+        make.instructions.add(new InsnNode(ARETURN));
+
+        apply(user);
+
+        assertEquals(INVOKESTATIC, find(direct, MIGRATE + "MiscCompat", "dyeColorOf").getOpcode());
+        Handle target = (Handle) reference.bsmArgs[1];
+        assertEquals("dyeColorOf", target.getName(), "the method reference points at the helper");
+        assertEquals(MIGRATE + "MiscCompat", target.getOwner());
+    }
+
     @Test
     void superCallOfAResourceLocationSubclassUsesTheNamespaceAndPathConstructor() {
         String location = "net/minecraft/resources/ResourceLocation";
