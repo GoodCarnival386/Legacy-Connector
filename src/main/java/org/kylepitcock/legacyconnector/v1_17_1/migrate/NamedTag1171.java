@@ -12,7 +12,8 @@ import net.minecraft.tags.TagKey;
 /**
  * A 1.17 named tag over the host's {@link TagKey}: membership and values come from the registry's tag of that name on every call. Tags reload with
  * data packs, and 1.17 swapped a tag's contents in place, so a tag a mod keeps in a static field followed reloads too. Before tags are bound, or for a
- * registry that is not a built-in one, the tag is empty, as an unbound 1.17 tag was.
+ * registry that is not a built-in one, the tag is empty, as an unbound 1.17 tag was. While a reload's tags are loaded but not bound yet (recipes parse
+ * then), the loaded tag answers ({@link PendingTags1171}).
  */
 public final class NamedTag1171<T> implements Tag1171.Named<T> {
     private final TagKey<T> key;
@@ -43,6 +44,11 @@ public final class NamedTag1171<T> implements Tag1171.Named<T> {
     public boolean contains(T value) {
         Registry<T> r = registry();
         if (r == null || value == null) return false;
+        // not bound yet (recipes parse before 1.21.1 binds the reload's tags): the tag this reload loaded
+        if (r.getTag(key).isEmpty()) {
+            Boolean pending = PendingTags1171.contains(key.registry(), key.location(), value);
+            if (pending != null) return pending;
+        }
         try {
             return r.wrapAsHolder(value).is(key);
         } catch (RuntimeException e) {
@@ -54,14 +60,17 @@ public final class NamedTag1171<T> implements Tag1171.Named<T> {
     public List<T> getValues() {
         Registry<T> r = registry();
         if (r == null) return List.of();
-        return r.getTag(key).map(set -> set.stream().map(Holder::value).toList()).orElse(List.of());
+        var bound = r.getTag(key);
+        if (bound.isPresent()) return bound.get().stream().map(Holder::value).toList();
+        var pending = PendingTags1171.of(key.registry()).get(key.location());
+        return pending == null ? List.of() : pending.stream().filter(Holder::isBound).map(Holder::value).toList();
     }
 
     /** No data pack defined the tag: the registry has no bound tag of that name (the defaults Forge 36 would add are not kept, see ForgeTagHandler1165). */
     @Override
     public boolean isDefaulted() {
         Registry<T> r = registry();
-        return r == null || r.getTag(key).isEmpty();
+        return r == null || r.getTag(key).isEmpty() && !PendingTags1171.of(key.registry()).containsKey(key.location());
     }
 
     @Override

@@ -160,6 +160,7 @@
     "ItemStackOversizedResultMixin",
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
+    "RecipeManagerReloadContextMixin",
     "RecipeJsonAliasMixin",
     "TieredItemZeroUsesMixin",
     "ReloadableResourcesContextMixin",

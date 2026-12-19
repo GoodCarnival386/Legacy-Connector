@@ -77,6 +77,8 @@ public final class Tags1171 {
         } catch (RuntimeException ignored) {
             // tags not bound yet: the declared ones only
         }
+        // while recipes parse, the tags this reload loaded (1.21.1 binds them only once the reload is done)
+        for (ResourceLocation name : PendingTags1171.of(registry).keySet()) keys.add(TagKey.create(registry, name));
         java.util.List<Tag1171.Named<T>> out = new java.util.ArrayList<>(keys.size());
         for (TagKey<T> k : keys) out.add(new NamedTag1171<>(k));
         return out;
