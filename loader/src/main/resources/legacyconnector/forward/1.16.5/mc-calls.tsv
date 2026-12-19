@@ -1386,3 +1386,5 @@ net/minecraft/client/Minecraft	getClientPackSource	()Lnet/minecraft/client/resou
 # 1.16 Minecraft.fillReport without the game argument, getProfileProperties (the user's game profile since 1.20.2; Minecraft1165)
 net/minecraft/client/Minecraft	fillReport	(Lnet/minecraft/client/resources/language/LanguageManager;Ljava/lang/String;Lnet/minecraft/client/Options;Lnet/minecraft/CrashReport;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Minecraft1165	fillReport	(Lnet/minecraft/client/resources/language/LanguageManager;Ljava/lang/String;Lnet/minecraft/client/Options;Lnet/minecraft/CrashReport;)V
 net/minecraft/client/Minecraft	getProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	org/kylepitcock/legacyconnector/v1_16_5/client/Minecraft1165	getProfileProperties	-
+# 1.16 Minecraft.selectMainFont: the default font looked up as the uniform one while on (MainFont1165)
+net/minecraft/client/Minecraft	selectMainFont	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/MainFont1165	selectMainFont	-

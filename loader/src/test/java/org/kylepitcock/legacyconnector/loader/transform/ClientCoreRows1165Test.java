@@ -99,5 +99,12 @@ class ClientCoreRows1165Test implements Opcodes {
     }
     // end: minecraft
 
+    // cause: font
+    @Test
+    void selectMainFontReachesTheHelper() {
+        assertEquals(List.of(CLIENT + "MainFont1165.selectMainFont(L" + MC + ";Z)V"),
+                translated("1.16.5", l -> l.add(new MethodInsnNode(INVOKEVIRTUAL, MC, "selectMainFont", "(Z)V", false))));
+    }
+    // end: font
 
 }
