@@ -1,0 +1,157 @@
+package org.kylepitcock.legacyconnector.v1_20_1.migrate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.kylepitcock.legacyconnector.loader.transform.ForwardStage;
+import org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165;
+
+/**
+ * A 1.16 field 1.21.1 no longer has, looked up by name, answers as a direct read of it does: through the helper of its access row (survey r29's
+ * reflection audit: Quark's {@code PotionBrewing.POTION_MIXES} in a class initializer, Sophisticated Backpacks' {@code SpawnEggItem.color1}).
+ */
+class FieldAccessRows1201Test {
+    /**
+     * A game class as the tests' stand-in: no game class can be built in this JVM without FML's mod list (Bootstrap). Its fields are gone, as
+     * 1.16's SpawnEggItem.color1 is; the rows the test adds point at its helpers, as an access row of a stage table does.
+     */
+    public static final class Egg {
+        int background = 0x112233;
+        String name = "pig";
+    }
+
+    public static int eggBackground(Egg egg) {
+        return egg.background;
+    }
+
+    public static void setEggBackground(Egg egg, int value) {
+        egg.background = value;
+    }
+
+    public static String eggName(Egg egg) {
+        return egg.name;
+    }
+
+    private static final String OWNER = Egg.class.getName().replace('.', '/');
+
+    @org.junit.jupiter.api.BeforeAll
+    static void rows() {
+        String helpers = FieldAccessRows1201Test.class.getName();
+        // a field with a getter and a setter row ($get$color1, $set$color1) and a final one with a getter only
+        FieldAccessRows1201.rows().put(OWNER + ".color1", new FieldAccessRows1201.Row(OWNER, helpers, "eggBackground", null, helpers, "setEggBackground", null));
+        FieldAccessRows1201.rows().put(OWNER + ".nameId", new FieldAccessRows1201.Row(OWNER, helpers, "eggName", null, null, null, null));
+    }
+
+    /** An instance field by name, each way a 1.16 mod reads one: findField + getInt / get (rewritten to Early1201), and getPrivateValue. */
+    @Test
+    void instanceFieldByName() throws Exception {
+        Egg egg = new Egg();
+        var color1 = Round7Compat.findField(Egg.class, "color1");
+        assertSame(ReflectedFields1165.class, color1.getDeclaringClass());
+        assertEquals(0x112233, legacyconnector.v1_20_1.Early1201.fieldGetInt(color1, egg));
+        assertEquals(0x112233, ReflectiveFields1201.getPrivateValue(Egg.class, egg, "color1"));
+        // the setter row: a write by name reaches it, each way
+        legacyconnector.v1_20_1.Early1201.fieldSetInt(color1, egg, 5);
+        assertEquals(5, egg.background);
+        Round7Compat.setPrivateValue(Egg.class, egg, 6, "color1");
+        assertEquals(6, egg.background);
+        // two lookups of two fields: each copy stands for its own
+        var name = Round7Compat.findField(Egg.class, "nameId");
+        assertEquals(6, legacyconnector.v1_20_1.Early1201.fieldGet(color1, egg));
+        assertEquals("pig", legacyconnector.v1_20_1.Early1201.fieldGet(name, egg));
+        var handle = ReflectedFields1165.unreflectGetter(java.lang.invoke.MethodHandles.lookup(), name);
+        try {
+            assertEquals("pig", handle.invoke(egg));
+        } catch (Throwable t) {
+            throw new AssertionError(t);
+        }
+    }
+
+    /** A final field (a getter row only, static or instance): a write by name changes nothing, the read still answers. */
+    @Test
+    void finalFieldIgnoresWrites() throws Exception {
+        var mixes = Round7Compat.findField(net.minecraft.world.item.alchemy.PotionBrewing.class, "POTION_MIXES");
+        legacyconnector.v1_20_1.Early1201.fieldSet(mixes, null, List.of());
+        Round7Compat.setPrivateValue(net.minecraft.world.item.alchemy.PotionBrewing.class, null, List.of(), "POTION_MIXES");
+        assertSame(LegacyBrewing.potionMixes(), ReflectedFields1165.get(mixes, null));
+        Egg egg = new Egg();
+        Round7Compat.setPrivateValue(Egg.class, egg, "cow", "nameId");
+        legacyconnector.v1_20_1.Early1201.fieldSet(Round7Compat.findField(Egg.class, "nameId"), egg, "cow");
+        assertEquals("pig", ReflectiveFields1201.getPrivateValue(Egg.class, egg, "nameId"));
+    }
+
+    /** A name no row answers fails as before: NeoForge's UnableToFindFieldException, from every by-name route. */
+    @Test
+    void fieldWithoutARowStillFails() {
+        assertThrows(net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException.class,
+                () -> Round7Compat.findField(Egg.class, "noSuchField"));
+        assertThrows(net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException.class,
+                () -> ReflectiveFields1201.getPrivateValue(Egg.class, new Egg(), "noSuchField"));
+        assertThrows(net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException.class,
+                () -> Round7Compat.setPrivateValue(Egg.class, new Egg(), 1, "noSuchField"));
+        assertNull(ReflectedFields1165.standIn(Egg.class, "noSuchField"));
+        // a real field is found as itself, never through a row
+        assertEquals("background", Round7Compat.findField(Egg.class, "background").getName());
+    }
+
+    @Test
+    void stagesAreTheLoadersForwardStages() {
+        assertEquals(ForwardStage.ALL.stream().map(s -> s.dir() + "|" + s.helperPackage().replace('/', '.')).toList(),
+                FieldAccessRows1201.STAGES.stream().map(s -> s[0] + "|" + s[1]).toList());
+    }
+
+    @Test
+    void everyAccessRowNamesAnExistingHelper() {
+        int checked = 0;
+        List<String> missing = new java.util.ArrayList<>();
+        for (var e : FieldAccessRows1201.rows().entrySet()) {
+            var row = e.getValue();
+            if (row.owner().equals(OWNER)) continue;
+            if (row.getter() != null) {
+                if (FieldAccessRows1201.helper(row.owner(), row.getterClass(), row.getter(), row.getterDesc(), 0) == null)
+                    missing.add("get " + e.getKey() + " -> " + row.getterClass() + "." + row.getter() + " " + row.getterDesc());
+                checked++;
+            }
+            if (row.setter() != null && FieldAccessRows1201.helper(row.owner(), row.setterClass(), row.setter(), row.setterDesc(), 1) == null)
+                missing.add("set " + e.getKey() + " -> " + row.setterClass() + "." + row.setter() + " " + row.setterDesc());
+        }
+        assertEquals(List.of(), missing);
+        assertTrue(checked > 10, "rows read: " + checked);
+    }
+
+    @Test
+    void staticFieldReadsAsItsHelper() throws Throwable {
+        Class<?> brewing = net.minecraft.world.item.alchemy.PotionBrewing.class;
+        var field = Round7Compat.findField(brewing, "POTION_MIXES");
+        assertSame(ReflectedFields1165.class, field.getDeclaringClass());
+        assertSame(LegacyBrewing.potionMixes(), ReflectedFields1165.get(field, null));
+        // Quark: lookup().unreflectGetter(field).asType(()List)
+        var handle = ReflectedFields1165.unreflectGetter(java.lang.invoke.MethodHandles.lookup(), field)
+                .asType(java.lang.invoke.MethodType.methodType(List.class));
+        assertSame(LegacyBrewing.potionMixes(), (List<?>) handle.invokeExact());
+    }
+
+    @Test
+    void instanceFieldTakesItsObject() {
+        var accessor = FieldAccessRows1201.find(net.minecraft.world.item.SpawnEggItem.class, "color1");
+        assertNotNull(accessor);
+        assertTrue(accessor.instance());
+        var trident = FieldAccessRows1201.find(net.minecraft.world.entity.projectile.ThrownTrident.class, "tridentItem");
+        assertNotNull(trident);
+        assertTrue(trident.instance());
+    }
+
+    @Test
+    void onlyFieldsWithARow() {
+        assertNull(FieldAccessRows1201.find(net.minecraft.world.item.SpawnEggItem.class, "noSuchField"));
+        assertNull(ReflectedFields1165.standIn(Object.class, "color1"));
+        assertFalse(FieldAccessRows1201.find(net.minecraft.world.item.alchemy.PotionBrewing.class, "POTION_MIXES").instance());
+    }
+}
