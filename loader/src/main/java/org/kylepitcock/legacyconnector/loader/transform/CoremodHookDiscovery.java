@@ -122,7 +122,9 @@ public final class CoremodHookDiscovery {
             MethodNode old = methods.get(m.name + m.desc);
             if (old == null) continue;
             Map<String, Integer> seen = new HashMap<>();
-            for (Run run : runs(text(old), text(m))) {
+            List<String> was = text(old);
+            for (Run found : runs(was, text(m))) {
+                Run run = canonical(found, was);
                 for (int i = 0; i < run.added.size(); i++) {
                     String insn = run.added.get(i);
                     if (!insn.startsWith("invokestatic ")) continue;
@@ -139,6 +141,26 @@ public final class CoremodHookDiscovery {
             }
         }
         return out;
+    }
+
+    /**
+     * The same insertion, moved to the place its {@code after:} key names. The diff matches the first instruction a transformer inserted (often
+     * {@code aload 0}, the hook's first argument) with an equal instruction the method has right after the insertion, so the run starts one later and
+     * its key says {@code after:aload 0}; such a key without {@code @n} names the first {@code aload 0} of the method, the head, while the call runs
+     * further down (a hook put right after a call in the method's body was replayed before it). Only then is the insertion moved back over the
+     * instructions it repeats, to the instruction the transformer put it after; a key that already names the right place stays as it is.
+     */
+    static Run canonical(Run run, List<String> was) {
+        Run r = run;
+        while (r.removed().isEmpty() && r.previous() != null && !r.added().isEmpty() && r.added().getLast().equals(r.previous())
+                && was.indexOf(r.previous()) < r.index() - 1) {
+            List<String> added = new ArrayList<>(r.added().size());
+            added.add(r.previous());
+            added.addAll(r.added().subList(0, r.added().size() - 1));
+            int at = r.index() - 1;
+            r = new Run(at, at == 0 ? null : was.get(at - 1), was.get(at), List.of(), List.copyOf(added));
+        }
+        return r;
     }
 
     private static boolean isPlatform(String owner) {
