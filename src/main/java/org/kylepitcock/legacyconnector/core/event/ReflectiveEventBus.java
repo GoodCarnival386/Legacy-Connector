@@ -72,7 +72,7 @@ public final class ReflectiveEventBus {
             int z = k.indexOf('\u0000');
             now.add(k);
             org.kylepitcock.legacyconnector.core.degraded.Degraded.set(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.EVENT_NEVER_POSTED,
-                    k.substring(0, z), k.substring(z + 1), e.getValue(), () -> "subscribed (handlers listed as the count) but the layer never posted this event");
+                    k.substring(0, z), k.substring(z + 1), e.getValue(), () -> "subscribed (handlers listed as the count) and not posted during this session: what triggers it may not have happened while the game ran (a respawn, a dimension change, bone meal), or the layer has no source for it");
         }
         for (String old : NEVER_POSTED_KEYS) {
             if (!now.contains(old)) {
