@@ -237,3 +237,8 @@ net/minecraftforge/client/model/CompositeModelState	org/kylepitcock/legacyconnec
 # constructors and static quad helpers; the Forge 36 stand-ins cover both
 net/minecraftforge/client/model/SimpleModelState	org/kylepitcock/legacyconnector/v1_16_5/client/model/SimpleModelTransform1165	hand
 net/minecraftforge/client/model/ItemLayerModel	org/kylepitcock/legacyconnector/v1_16_5/client/model/ItemLayerModel1165	hand
+# Forge 40's deprecated slider widget: the same class as Forge 36's
+net/minecraftforge/client/gui/widget/Slider	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Slider1165	hand
+net/minecraftforge/client/gui/widget/Slider$ISlider	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Slider1165$ISlider	hand
+# Forge 40's fog density event (NeoForge has none): the Forge 36 stand-in, posted from the fog event
+net/minecraftforge/client/event/EntityViewRenderEvent$FogDensity	org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	hand

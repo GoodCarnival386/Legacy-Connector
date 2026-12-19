@@ -121,6 +121,14 @@ final class Random1182Pass {
      * again, {@code ItemStack.hurt}): a call converted to that form reaches the row as if the host declared it.
      */
     static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
+        return apply(node, h, rewritten, null);
+    }
+
+    /**
+     * {@code tables}: the jar's composed tables, whose member renames run after this pass ({@code ChangeOverTimeBlock.onRandomTick} is
+     * {@code changeOverTime} in 1.21.1): a call reaches the host method under its later name too. Null: no renames.
+     */
+    static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten, Mc1201Tables tables) {
         int n = injectHandlers(node, h);
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : node.methods) {
@@ -128,7 +136,7 @@ final class Random1182Pass {
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; ) {
                 AbstractInsnNode next = insn.getNext();
                 if (insn instanceof MethodInsnNode call && call.desc.contains(RANDOM)) {
-                    if (convertCall(m, call, h, rewritten)) n++;
+                    if (convertCall(m, call, h, rewritten, tables)) n++;
                 } else if (insn instanceof FieldInsnNode f && f.desc.equals(RANDOM)) {
                     if (convertField(m, f, h)) n++;
                 } else if (insn instanceof InvokeDynamicInsnNode indy && lambda(indy)) {
@@ -138,7 +146,7 @@ final class Random1182Pass {
             }
         }
         node.methods.addAll(added);
-        n += bridges(node, h);
+        n += bridges(node, h, tables);
         return n;
     }
 
@@ -250,11 +258,12 @@ final class Random1182Pass {
         return null;
     }
 
-    private static boolean convertCall(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
+    private static boolean convertCall(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, java.util.Set<String> rewritten, Mc1201Tables tables) {
         if (call.owner.startsWith("[") || call.owner.equals("java/util/Random")) return false;
         String newDesc = call.desc.replace(RANDOM, SOURCE);
         if (h.declaredIn(call.owner, call.name, call.desc) == Mc1201Hierarchy.Origin.MOD) return false;
-        if (hostDeclaring(call.owner, call.name + newDesc, false, h) == null && !rewrittenOnTheWayUp(call.owner, call.name + newDesc, h, rewritten)) return false;
+        if (hostDeclaring(call.owner, call.name + newDesc, false, h) == null && !rewrittenOnTheWayUp(call.owner, call.name + newDesc, h, rewritten)
+                && !renamedOnTheWayUp(call.owner, call.name, newDesc, h, tables)) return false;
         Type[] args = Type.getArgumentTypes(call.desc);
         int randoms = 0;
         for (Type t : args) if (t.getDescriptor().equals(RANDOM)) randoms++;
@@ -286,6 +295,18 @@ final class Random1182Pass {
         return true;
     }
 
+    /** A host class on the way up whose method of that descriptor a later member rename gives the call ({@code tables} may be null). */
+    private static boolean renamedOnTheWayUp(String owner, String name, String desc, Mc1201Hierarchy h, Mc1201Tables tables) {
+        if (tables == null) return false;
+        for (String a : h.minecraftAncestors(owner)) {
+            String renamed = tables.renamedMember(a, name, desc);
+            if (renamed.equals(name)) continue;
+            McMembers1201.Members members = McMembers1201.get(a);
+            if (members != null && members.methods().contains(renamed + desc)) return true;
+        }
+        return false;
+    }
+
     private static boolean rewrittenOnTheWayUp(String owner, String nameAndDesc, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
         if (rewritten.isEmpty()) return false;
         for (String a : h.minecraftAncestors(owner)) if (rewritten.contains(a + "." + nameAndDesc)) return true;
@@ -306,15 +327,19 @@ final class Random1182Pass {
         return true;
     }
 
-    /** Host-shaped methods for the mod's overrides that still take (or answer) {@code Random}. */
-    private static int bridges(ClassNode node, Mc1201Hierarchy h) {
+    /**
+     * Host-shaped methods for the mod's overrides that still take (or answer) {@code Random}: where the host declares the {@code RandomSource}
+     * form, or where a later stage's bridge row starts from it (1.19.2's {@code FoliagePlacer.createFoliage} took a setter 1.20 replaced: the
+     * {@code RandomSource} form is what that row turns into 1.21.1's).
+     */
+    private static int bridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables tables) {
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC)) != 0 || m.name.startsWith("<") || !m.desc.contains(RANDOM)) continue;
             String newDesc = m.desc.replace(RANDOM, SOURCE);
             if (declares(node, m.name, newDesc) || declares(added, m.name, newDesc)) continue;
-            if (hostDeclaring(node.name, m.name + newDesc, false, h) == null) continue;
+            if (hostDeclaring(node.name, m.name + newDesc, false, h) == null && !bridgedOnTheWayUp(node.name, m.name, newDesc, h, tables)) continue;
             int access = (m.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_SYNTHETIC;
             if (access == Opcodes.ACC_SYNTHETIC) access |= Opcodes.ACC_PUBLIC;
             MethodNode b = new MethodNode(access, m.name, newDesc, null, m.exceptions == null ? null : m.exceptions.toArray(new String[0]));
@@ -336,6 +361,16 @@ final class Random1182Pass {
         }
         node.methods.addAll(added);
         return added.size();
+    }
+
+    /** A bridge row of the jar's tables on a Minecraft class on the way up whose old form is {@code name+desc} ({@code tables} may be null). */
+    private static boolean bridgedOnTheWayUp(String owner, String name, String desc, Mc1201Hierarchy h, Mc1201Tables tables) {
+        if (tables == null || tables.bridges.isEmpty()) return false;
+        List<String> ancestors = h.minecraftAncestors(owner);
+        for (Mc1201Tables.Bridge b : tables.bridges) {
+            if (b.oldName().equals(name) && b.oldDesc().equals(desc) && ancestors.contains(b.owner())) return true;
+        }
+        return false;
     }
 
     private static boolean declares(ClassNode node, String name, String desc) {

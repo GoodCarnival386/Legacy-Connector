@@ -49,3 +49,8 @@ org/kylepitcock/legacyconnector/v1_18_2/world/structure/LegacyStructurePlacement
 org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTagEntry1182	net/minecraft/tags/TagEntry
 org/kylepitcock/legacyconnector/v1_18_2/client/RenderProperties1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/client/model/CompositeModelState1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/migrate/ItemParser1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/VolumeSlider1182	net/minecraft/client/gui/components/AbstractSliderButton
+org/kylepitcock/legacyconnector/v1_18_2/world/NoiseSlider1182	java/lang/Record
+org/kylepitcock/legacyconnector/v1_18_2/world/NoiseSamplingSettings1182	java/lang/Record
+org/kylepitcock/legacyconnector/v1_18_2/world/TerrainShaper1182	java/lang/Object

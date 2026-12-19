@@ -148,3 +148,11 @@ net/minecraft/client/gui/chat/NarratorChatListener	org/kylepitcock/legacyconnect
 net/minecraft/client/gui/components/SliderButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	hand
 net/minecraft/server/packs/FolderPackResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	hand
 net/minecraft/server/packs/ResourcePackFileNotFoundException	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourcePackFileNotFound1165	hand
+# ATM 7 lane (2026-12-18), group 2: 1.18.2's item string parser (NBT syntax; 1.20.5 parses components) and the volume slider (gone in 1.19)
+net/minecraft/commands/arguments/item/ItemParser	org/kylepitcock/legacyconnector/v1_18_2/migrate/ItemParser1182	hand
+net/minecraft/client/gui/components/VolumeSlider	org/kylepitcock/legacyconnector/v1_18_2/client/gui/VolumeSlider1182	hand
+# 1.18.2 noise settings parts 1.19 folded into the density functions (Noise1182); the router of noises only is 1.19's NoiseRouter (same 15 functions)
+net/minecraft/world/level/levelgen/NoiseSlider	org/kylepitcock/legacyconnector/v1_18_2/world/NoiseSlider1182	hand
+net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyconnector/v1_18_2/world/NoiseSamplingSettings1182	hand
+net/minecraft/world/level/biome/TerrainShaper	org/kylepitcock/legacyconnector/v1_18_2/world/TerrainShaper1182	hand
+net/minecraft/world/level/levelgen/NoiseRouterWithOnlyNoises	net/minecraft/world/level/levelgen/NoiseRouter	hand
