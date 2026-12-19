@@ -9,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
 /**
@@ -137,6 +138,102 @@ public final class Entities1165 {
         }
     }
 
+    // ---- Entity.remove() and remove(keepData) (Forge 36; 1.17 removes with a reason)
+
+    /** The removals running on this thread, innermost last: the entity and the reason 1.21.1 gave. */
+    private static final ThreadLocal<java.util.ArrayDeque<Object[]>> REMOVING = ThreadLocal.withInitial(java.util.ArrayDeque::new);
+
+    /**
+     * {@code remove(reason)} of a class with a 1.16 {@code remove()} or {@code remove(keepData)} override ({@code self:} rows of mc-bridges.tsv): the game
+     * killed or discarded the entity, where Forge 36 called {@code remove()}, whose default is {@code remove(false)}. The reason is kept for the overrides'
+     * super calls, which hand it to 1.21.1's own {@code remove(reason)}.
+     */
+    public static void remove(Object self, Entity.RemovalReason reason) {
+        java.util.ArrayDeque<Object[]> removing = REMOVING.get();
+        removing.addLast(new Object[] {self, reason});
+        try {
+            if (self instanceof Hooks1165.Remove r) r.remove();
+            else ((Hooks1165.RemoveKeep) self).remove(false);
+        } finally {
+            removing.removeLast();
+        }
+    }
+
+    /** {@code super.remove()}: Forge 36's {@code remove(false)}, which a 1.16 {@code remove(keepData)} override of the entity answers. */
+    public static void removeDefault(Entity entity) {
+        SuperCalls.consume(entity, "remove()V");
+        if (entity instanceof Hooks1165.RemoveKeep keep) keep.remove(false);
+        else removeAsGame(entity, reasonOf(entity, Entity.RemovalReason.DISCARDED));
+    }
+
+    /** {@code super.remove(keepData)}: Forge 36 marked the entity removed; 1.21.1 removes it with the reason of the removal running (see {@link #keepReason}). */
+    public static void removeKeepDefault(Entity entity, boolean keepData) {
+        SuperCalls.consume(entity, "remove(Z)V");
+        removeAsGame(entity, reasonOf(entity, keepReason(keepData)));
+    }
+
+    /** {@code entity.remove(keepData)}: the entity's own 1.16 override, else 1.21.1's removal (Forge 36's method never called {@code remove()}). */
+    public static void remove(Entity entity, boolean keepData) {
+        if (entity instanceof Hooks1165.RemoveKeep keep) keep.remove(keepData);
+        else removeAsGame(entity, keepReason(keepData));
+    }
+
+    /** The 1.16 field {@code Entity.removed}. */
+    public static boolean isRemoved(Entity entity) {
+        return entity.isRemoved();
+    }
+
+    /**
+     * A write of {@code Entity.removed = true} (Forge 36 deprecated the field for {@code remove(keepData)}, whose override often writes it): the entity is
+     * removed as 1.21.1 does, without the 1.16 overrides, as the bare write never ran them; clearing it is not possible any more.
+     */
+    public static void setRemoved(Entity entity, boolean removed) {
+        if (removed && !entity.isRemoved()) removeAsGame(entity, reasonOf(entity, Entity.RemovalReason.DISCARDED));
+    }
+
+    /** A removal that kept the entity's data (Forge 36 {@code remove(true)}, its capabilities left valid) was an unload, not a kill. */
+    private static Entity.RemovalReason keepReason(boolean keepData) {
+        return keepData ? Entity.RemovalReason.UNLOADED_TO_CHUNK : Entity.RemovalReason.DISCARDED;
+    }
+
+    /** The reason of the removal of {@code entity} running on this thread, or {@code fallback} (a mod's own call, outside any removal). */
+    static Entity.RemovalReason reasonOf(Entity entity, Entity.RemovalReason fallback) {
+        java.util.Iterator<Object[]> it = REMOVING.get().descendingIterator();
+        while (it.hasNext()) {
+            Object[] r = it.next();
+            if (r[0] == entity) return (Entity.RemovalReason) r[1];
+        }
+        return fallback;
+    }
+
+    /** For each class: 1.21.1's {@code remove(reason)} as the super class of its topmost 1.16 override has it (unbound), or null without one. */
+    private static final ClassValue<java.lang.invoke.MethodHandle> GAME_REMOVE = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            return Hooks1165.aboveOverrides(type, "remove", java.lang.invoke.MethodType.methodType(void.class, Entity.RemovalReason.class),
+                    Hooks1165.Remove.class, Hooks1165.RemoveKeep.class);
+        }
+    };
+
+    /**
+     * 1.21.1's {@code remove(reason)} of the entity without its 1.16 overrides: what Forge 36's own {@code Entity.remove(keepData)} did (mark it removed),
+     * with the reason, through any 1.21.1 override above them ({@code LivingEntity}'s). Calling {@code remove(reason)} virtually would run the overrides again.
+     */
+    static void removeAsGame(Entity entity, Entity.RemovalReason reason) {
+        java.lang.invoke.MethodHandle h = GAME_REMOVE.get(entity.getClass());
+        if (h == null) {
+            entity.remove(reason);
+            return;
+        }
+        try {
+            h.invoke(entity, reason);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     // ---- round 4 (wide rows): LivingEntity.flyingSpeed (a field until 1.19.3, the protected getFlyingSpeed() since)
 
     /** Implemented by every living entity ({@code mixin/LivingEntityFlyingSpeed1165Mixin}). */
@@ -157,14 +254,13 @@ public final class Entities1165 {
     }
 
     /**
-     * {@code AbstractFish.checkFishSpawnRules(type, level, reason, pos, random)} (1.16; 1.17 moved it to {@code WaterAnimal} as
-     * {@code checkSurfaceWaterAnimalSpawnRules}): water at the position, between the sea level's band, as 1.21.1 decides for its own fish.
+     * {@code AbstractFish.checkFishSpawnRules(type, level, reason, pos, random)} (1.16; 1.17 replaced it with {@code WaterAnimal}'s surface rule, which adds
+     * a height band): 1.16's own rule, water at the position and above it.
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static boolean checkFishSpawnRules(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelAccessor level,
             net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos, java.util.Random random) {
-        return net.minecraft.world.entity.animal.WaterAnimal.checkSurfaceWaterAnimalSpawnRules((net.minecraft.world.entity.EntityType) type, level, reason, pos,
-                level.getRandom());
+        return level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.WATER)
+                && level.getBlockState(pos.above()).is(net.minecraft.world.level.block.Blocks.WATER);
     }
 
     // ---- round 4 (wide rows): LivingEntity.DATA_EFFECT_COLOR_ID (1.20.5 syncs a list of effect particles instead of one colour)

@@ -93,6 +93,9 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
 - `./gradlew compileJava` is the compile check. It is incremental (a change recompiles the changed sources and what depends on them):
   javac's output (`build/classes/java/main`) stays as compiled, and `widenShimClasses` copies it to `build/classes/java/widened` and makes
   the shim public and non-final there (`ShimAccessWidener`); that copy is the main source set's classes (runs, jars, the shim index).
+  The widening is incremental too (`build/widen-state.txt`): when the set of class files and the widener's own classes are unchanged,
+  only the changed class files are copied and widened (seconds instead of several minutes); a class added or removed, a changed
+  widener or a missing state widens everything again.
   `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.
