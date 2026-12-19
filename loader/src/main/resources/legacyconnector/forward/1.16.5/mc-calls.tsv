@@ -1428,6 +1428,7 @@ net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lcom/mojang/blaze3d
 # 1.16 TooltipAccessor.getTooltip() of the option slider and button (1.21.1 AbstractWidget.getTooltip() has the name); OptionsRowList.Row.big
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	getTooltip	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltip	(Ljava/lang/Object;)Ljava/util/Optional;
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	getTooltip	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltip	(Ljava/lang/Object;)Ljava/util/Optional;
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/TooltipAccessor1165	getTooltip	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltip	(Ljava/lang/Object;)Ljava/util/Optional;
 net/minecraft/client/gui/components/OptionsList$Entry	big	(Lnet/minecraft/client/Options;ILorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)Lnet/minecraft/client/gui/components/OptionsList$Entry;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	bigRow	-
 # rendering round 9 (session mc1165-render): Forge 36 IForgeBakedModel.getBakedModel() (Forge 37 made it private): the model, unless its class declares it (ClientCalls1165)
 net/minecraft/client/resources/model/BakedModel	getBakedModel	()Lnet/minecraft/client/resources/model/BakedModel;@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	baseGetBakedModel	-

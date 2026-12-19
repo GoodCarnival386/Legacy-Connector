@@ -126,6 +126,39 @@ class GuiGaps1165Test implements Opcodes {
     }
 
     @Test
+    void hudChatAndListCallsBecomeHelpers() {
+        String gui = "net/minecraft/client/gui/Gui";
+        String chat = "net/minecraft/client/gui/components/ChatComponent";
+        String list = "net/minecraft/client/gui/components/AbstractSelectionList";
+        String dir = "Lnet/minecraft/client/gui/navigation/ScreenDirection;";
+        ClassNode n = cls("test/Hud", "java/lang/Object");
+        MethodNode m = body(n,
+                new MethodInsnNode(INVOKEVIRTUAL, gui, "renderSlot", "(IIFLnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V", false),
+                new MethodInsnNode(INVOKEVIRTUAL, gui, "setTitles", "(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;III)V", false),
+                new MethodInsnNode(INVOKEVIRTUAL, chat, "scrollChat", "(D)V", false),
+                new MethodInsnNode(INVOKEVIRTUAL, chat, "render", "(Lcom/mojang/blaze3d/vertex/PoseStack;I)V", false),
+                new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/client/GuiMessage", "getMessage", "()Ljava/lang/Object;", false),
+                new MethodInsnNode(INVOKEVIRTUAL, list, "moveSelection", "(" + dir + "Ljava/util/function/Predicate;)V", false),
+                new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/client/gui/components/CommandSuggestions", "getNarrationMessage", "()Ljava/lang/String;", false),
+                new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/client/gui/MapRenderer", "getMapInstanceIfExists",
+                        "(Ljava/lang/String;)Lnet/minecraft/client/gui/MapRenderer$MapInstance;", false),
+                new MethodInsnNode(INVOKEINTERFACE, "org/kylepitcock/legacyconnector/v1_16_5/client/gui/TooltipAccessor1165", "getTooltip",
+                        "()Ljava/util/Optional;", true));
+        apply(n);
+
+        String gui1165 = "org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiCalls1165";
+        assertNotNull(find(m, gui1165, "renderSlot"));
+        assertNotNull(find(m, gui1165, "setTitles"));
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182", "scrollChat", "(L" + chat + ";D)V"));
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182", "getMessage", "(Ljava/lang/Object;)Ljava/lang/Object;"));
+        assertNotNull(find(m, MIG1192 + "GuiCalls1192", "renderChat"));
+        assertNotNull(find(m, MIG1192 + "GuiCalls1192", "moveSelection", "(L" + list + ";" + dir + "Ljava/util/function/Predicate;)V"));
+        assertNotNull(find(m, MIG1192 + "GuiCalls1192", "getNarrationMessage"));
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165", "getMapInstanceIfExists"));
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165", "tooltip"));
+    }
+
+    @Test
     void aButtonsTooltipFieldWriteIsKept() {
         String button = "net/minecraft/client/gui/components/Button";
         ClassNode n = cls("test/MyButton", button);
@@ -138,5 +171,24 @@ class GuiGaps1165Test implements Opcodes {
         apply(n);
 
         assertNotNull(find(m, MIG1192 + "Gui1192Widgets", "setOnTooltip"));
+    }
+
+    @Test
+    void aBossBarSubclassBuildsItsSuperFromThePacketAndTheListBackgroundHookIsEmpty() {
+        String boss = "net/minecraft/client/gui/components/LerpingBossEvent";
+        ClassNode n = cls("test/MyBossBar", boss);
+        MethodNode m = body(n,
+                new MethodInsnNode(INVOKESPECIAL, boss, "<init>", "(Lnet/minecraft/network/protocol/game/ClientboundBossEventPacket;)V", false));
+        ClassNode list = cls("test/MyList", "net/minecraft/client/gui/components/ObjectSelectionList");
+        MethodNode bg = body(list,
+                new MethodInsnNode(INVOKESPECIAL, "net/minecraft/client/gui/components/ObjectSelectionList", "renderBackground",
+                        "(Lcom/mojang/blaze3d/vertex/PoseStack;)V", false));
+        apply(n, list);
+
+        assertNotNull(find(m, boss, "<init>", "(Ljava/util/UUID;Lnet/minecraft/network/chat/Component;FLnet/minecraft/world/BossEvent$BossBarColor;"
+                + "Lnet/minecraft/world/BossEvent$BossBarOverlay;ZZZ)V"));
+        long reads = calls(m).stream().filter(c -> c.owner.equals("org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiCalls1165")).count();
+        assertEquals(8, reads);
+        assertNotNull(find(bg, MIG1192 + "GuiCalls1192", "listBackgroundHook"));
     }
 }
