@@ -161,3 +161,7 @@ net/minecraft/world/level/levelgen/placement/DecoratedDecorator	org/kylepitcock/
 net/minecraft/world/level/levelgen/carver/UnderwaterCanyonWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	hand
 net/minecraft/world/level/levelgen/carver/UnderwaterCaveWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	hand
 net/minecraft/world/level/levelgen/carver/NoneCarverConfiguration	org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	hand
+# 1.16 chunk statuses mods build (ChunkStatuses1165): GenerationTask/LoadingTask/SimpleGenerationTask are the interfaces their lambdas implement
+net/minecraft/world/level/chunk/ChunkStatus$GenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$GenerationTask	hand
+net/minecraft/world/level/chunk/ChunkStatus$LoadingTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$LoadingTask	hand
+net/minecraft/world/level/chunk/ChunkStatus$SimpleGenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$SimpleGenerationTask	hand

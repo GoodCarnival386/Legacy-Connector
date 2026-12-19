@@ -173,3 +173,6 @@ net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/level
 net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.outpostStart
 # 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
 net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre
+# 1.16 chunk statuses 1.18 removed read as the status at their place in 1.21.1's list: HEIGHTMAPS was the last before FULL (SPAWN), LIQUID_CARVERS followed CARVERS
+net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-
+net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-

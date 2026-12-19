@@ -151,6 +151,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 
 - A mod's own override of `Entity.remove()` is no longer called: 1.17 replaced it with `remove(RemovalReason)`.
 - Tooltip post events: the lines are the tooltip's text components as drawn (wrapped); image components have no line.
+- Chunk statuses: no 1.21.1 extension point; mods' statuses load inert, their tasks never run (e.g. Create's chunk unload command). A 1.16 `new ChunkStatus(...)`, `ChunkStatus.register`/`registerSimple` gives a status that keeps its name, parent and heightmaps but is not in the status list or either chunk pyramid; a write to a vanilla status field (`ChunkStatus.FULL = ...`) keeps vanilla's status. One warning per status and per field (`ChunkStatuses1165`). `HEIGHTMAPS` reads as `SPAWN` (the last status before `FULL`), `LIQUID_CARVERS` as `CARVERS`.
 - `ForgeWorldType`: a mod's world type loads but is not offered on the create-world screen (1.21.1 presets are data; their generator needs a codec).
 - The barrier particle (1.16 `ParticleTypes.BARRIER`) is smoke: since 1.18 the barrier icon is `BLOCK_MARKER` with a block state, not a simple particle type.
 - A mod's decorator in a placed feature that is written out as data (it never is by the game itself) is written as a modifier that keeps the position.
