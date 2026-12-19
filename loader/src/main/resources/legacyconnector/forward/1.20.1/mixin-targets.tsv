@@ -386,3 +386,7 @@ M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInven
 # Forge 1.16's Item.getItemStackTileEntityRenderer() (the item renderer Forge 36 drew a built-in model item with; Forge 37 moved it to the client
 # extensions), put back by LegacyItemStackRendererMixin and asked by the item renderer (ItemRendererLegacyGetterMixin) and 1.16 callers (Client1165)
 E	net/minecraft/world/item/Item	getItemStackTileEntityRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;
+# 1.16's GlStateManager._drawArrays(mode, first, count): every buffer draw of 1.16 (BufferUploader) ended there; 1.21.1 draws every buffer with
+# _drawElements(mode, count, type, indices). A handler at its return (a mod drawing its own buffers right after the game's draw of a render type)
+# follows the draw there; the old first vertex was always 0.
+M	com/mojang/blaze3d/platform/GlStateManager	_drawArrays	(III)V	(IIIJ)V	0,MixinTargetCompat.zeroInt@,1		name=_drawElements
