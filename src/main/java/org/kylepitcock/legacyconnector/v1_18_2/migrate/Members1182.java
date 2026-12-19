@@ -179,8 +179,9 @@ public final class Members1182 {
     private static volatile Method updateLeaves;
 
     /**
-     * 1.18.2's private {@code TreeFeature.updateLeaves(level, box, logs, decorations)} (a mod's access transformer opened it): 1.19 put the root
-     * positions first, which a 1.18.2 tree has none of.
+     * 1.18.2's private {@code TreeFeature.updateLeaves(level, box, logs, decorations)} (a mod's access transformer opened it). 1.21.1's takes
+     * (level, box, logs, decorations, roots), as its own {@code place} passes them: the first set is the one the leaf distances count from (distance 0),
+     * the other two only occupy the box. A 1.18.2 tree has no roots.
      */
     public static DiscreteVoxelShape updateLeaves(LevelAccessor level, BoundingBox box, Set<BlockPos> logs, Set<BlockPos> decorations) {
         try {
@@ -190,7 +191,7 @@ public final class Members1182 {
                 m.setAccessible(true);
                 updateLeaves = m;
             }
-            return (DiscreteVoxelShape) m.invoke(null, level, box, new HashSet<BlockPos>(), logs, decorations);
+            return (DiscreteVoxelShape) m.invoke(null, level, box, logs, decorations, new HashSet<BlockPos>());
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("TreeFeature.updateLeaves is not reachable", e);
         }
