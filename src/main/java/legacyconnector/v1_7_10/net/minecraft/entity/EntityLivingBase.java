@@ -850,9 +850,13 @@ public abstract class EntityLivingBase extends Entity {
         return getSoundPitch();
     }
 
-    /** 1.7.10 {@code !worldObj.isRemote}: despite the name, true on the logical server. */
+    /**
+     * 1.7.10 {@code !worldObj.isRemote}: despite the name, true on the logical server; {@code EntityClientPlayerMP} answers true as well (the local
+     * player moves itself), which mods read to run their own movement for the entity this side controls (a flight modifier's travel hook). 1.21.1 says
+     * the same of the local player with {@code isEffectiveAi}; on the server the answer stays the plain side check (a mob's NoAI flag is not 1.7.10's).
+     */
     public boolean isClientWorld() {
-        return mcc$entity != null && !mcc$entity.level().isClientSide();
+        return mcc$entity != null && (!mcc$entity.level().isClientSide() || mcc$entity.isEffectiveAi());
     }
 
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon getItemIcon(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int pass) {

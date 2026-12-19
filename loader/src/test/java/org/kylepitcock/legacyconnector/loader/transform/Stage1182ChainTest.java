@@ -61,6 +61,26 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void theServerLifecycleBaseEventFollowsItsSubclassesThroughForge37() {
+        // Forge 36 kept the base class of FMLServer*Event in fml/event/server, Forge 37 in fmlserverevents, Forge 38 in event/server: a mod
+        // class typed by the base (a listener for any server lifecycle event) must reach the Forge 1.20.1 name like the events themselves
+        String target = "net/minecraftforge/event/server/ServerLifecycleEvent";
+        assertEquals(target, Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/fml/event/server/ServerLifecycleEvent"));
+        assertEquals(target, Forge1201Transformer.forgeClasses("1.17.1").get("net/minecraftforge/fmlserverevents/ServerLifecycleEvent"));
+        assertEquals("net/minecraftforge/event/server/ServerStartedEvent",
+                Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/fml/event/server/FMLServerStartedEvent"));
+    }
+
+    @Test
+    void forgeDynamicBucketModelBecomesTheLayersStandIn() {
+        // Forge 36-40's bucket geometry (Forge 41 renamed it and dropped its tint flag): a mod that builds one inside its own bucket model (a 1.16.5
+        // potion bucket) links to the layer's stand-in, which bakes NeoForge's DynamicFluidContainerModel
+        String standIn = "org/kylepitcock/legacyconnector/v1_18_2/client/model/DynamicBucketModel1182";
+        assertEquals(standIn, Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/client/model/DynamicBucketModel"));
+        assertEquals(standIn, transformer(LegacyVersion.V1_18_2).mapClass("net/minecraftforge/client/model/DynamicBucketModel"));
+    }
+
+    @Test
     void forgeWorldPresetBecomesTheLayersStandIn() {
         // Forge 40's world type entry class (dropped in Forge 41): libraries compare the last registry event's type with it
         Forge1201Transformer older = transformer(LegacyVersion.V1_18_2);
@@ -235,6 +255,57 @@ class Stage1182ChainTest {
         // the old result was Object (the erased entry interface): no cast is added, the mod's own cast to Block follows
         assertFalse(calls.get(1).getNext() instanceof org.objectweb.asm.tree.TypeInsnNode);
         assertEquals(helper + ".keyRegistryName", calls.get(2).owner + "." + calls.get(2).name);
+    }
+
+    @Test
+    void pushEntitiesUpThroughAModsBlockTakesALevelAccessor() {
+        // ATM7 audit: 1.18.2 Block.pushEntitiesUp took a Level, 1.19 a LevelAccessor; mods call it through their own block class
+        String old = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;";
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKESTATIC, "x/ModBlock", "pushEntitiesUp", old, false);
+        ClassNode node = classWith(call);
+        ClassNode block = new ClassNode();
+        block.name = "x/ModBlock";
+        block.superName = "net/minecraft/world/level/block/Block";
+        block.version = Opcodes.V17;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        h.add(block);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        assertEquals("pushEntitiesUp", call.name);
+        assertEquals(old.replace("Lnet/minecraft/world/level/Level;", "Lnet/minecraft/world/level/LevelAccessor;"), call.desc);
+    }
+
+    @Test
+    void theMobSpawnPacketIsTheEntitySpawnPacket() {
+        // ATM7 audit: 1.19 merged ClientboundAddMobPacket into ClientboundAddEntityPacket; mods build one from a buffer, write it, override
+        // recreateFromPacket with it. The class is renamed in stage B, the buffer forms (private in 1.21.1) go through the packet's codec
+        String packet = "net/minecraft/network/protocol/game/ClientboundAddEntityPacket";
+        assertEquals(packet, Mc1201Tables.forSource("1.18.2").classes.get("net/minecraft/network/protocol/game/ClientboundAddMobPacket"));
+        org.objectweb.asm.tree.TypeInsnNode created = new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, packet);
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "(Lnet/minecraft/network/FriendlyByteBuf;)V", null, null);
+        m.instructions.add(created);
+        m.instructions.add(new InsnNode(Opcodes.DUP));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, packet, "<init>", "(Lnet/minecraft/network/FriendlyByteBuf;)V", false));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, packet, "write", "(Lnet/minecraft/network/FriendlyByteBuf;)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        ClassNode node = new ClassNode();
+        node.name = "x/Y";
+        node.superName = "java/lang/Object";
+        node.version = Opcodes.V17;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        String helper = "org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201";
+        java.util.List<String> calls = new java.util.ArrayList<>();
+        for (var insn : m.instructions) {
+            if (insn instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+            assertFalse(insn.getOpcode() == Opcodes.NEW, "the helper creates the packet");
+        }
+        assertEquals(List.of(helper + ".addEntityPacket(Lnet/minecraft/network/FriendlyByteBuf;)L" + packet + ";",
+                helper + ".write(L" + packet + ";Lnet/minecraft/network/FriendlyByteBuf;)V"), calls);
     }
 
     @Test

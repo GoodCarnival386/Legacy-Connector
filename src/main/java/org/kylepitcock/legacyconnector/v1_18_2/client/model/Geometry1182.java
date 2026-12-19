@@ -113,6 +113,11 @@ public final class Geometry1182 implements IUnbakedGeometry<Geometry1182> {
             this.context = context;
         }
 
+        /** The NeoForge baking context this configuration reads (a stand-in of a Forge geometry bakes its modern counterpart with it). */
+        IGeometryBakingContext context() {
+            return context;
+        }
+
         @Override
         public UnbakedModel getOwnerModel() {
             return context instanceof BlockGeometryBakingContext block ? block.owner : null;
@@ -155,7 +160,7 @@ public final class Geometry1182 implements IUnbakedGeometry<Geometry1182> {
 
         @Override
         public ModelState getCombinedTransform() {
-            return new SimpleModelState(context.getRootTransform());
+            return org.kylepitcock.legacyconnector.v1_16_5.client.model.PerspectiveTransforms1165.combined(context); // with a Forge 36-40 per display context "transform"
         }
 
         @Override
