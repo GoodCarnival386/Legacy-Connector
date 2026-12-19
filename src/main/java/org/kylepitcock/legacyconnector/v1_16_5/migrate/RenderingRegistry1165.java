@@ -4,7 +4,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -37,7 +36,7 @@ public final class RenderingRegistry1165 {
             }
             return new NoopEntityRenderer(context);
         };
-        EntityRenderers.register(type, provider);
+        legacyconnector.v1_20_1.ForgeApiTailClient1201.registerEntityProvider(type, provider);
         LateRenderers1165.entity(type, provider);
     }
 

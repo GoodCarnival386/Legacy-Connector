@@ -95,6 +95,16 @@ class FieldAccessRows1201Test {
     }
 
     /** Fields whose job 1.21.1 does itself (RemovedFields1201): Blue Skies' forceChunkAddition write, Abnormals Core's recentlyRegistered list. */
+    /** 1.20.1's {@code DisconnectedScreen.reason}, looked up by reflection (a reconnect helper's class initializer): the screen's details' reason. */
+    @Test
+    void disconnectedScreenReasonByName() throws Exception {
+        var field = legacyconnector.v1_20_1.Early1201.classGetDeclaredField(net.minecraft.client.gui.screens.DisconnectedScreen.class, "reason");
+        assertSame(ReflectedFields1165.class, field.getDeclaringClass());
+        var reason = net.minecraft.network.chat.Component.literal("kicked");
+        var screen = new net.minecraft.client.gui.screens.DisconnectedScreen(null, net.minecraft.network.chat.Component.literal("title"), reason);
+        assertSame(reason, legacyconnector.v1_20_1.Early1201.fieldGet(field, screen));
+    }
+
     @Test
     void removedFieldsAnswerNeutrally() {
         var force = FieldAccessRows1201.find(net.minecraft.world.entity.Entity.class, "forceChunkAddition");
