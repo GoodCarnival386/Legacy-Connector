@@ -389,7 +389,10 @@ public final class InjectionRepair {
             if (!MODIFY_VARIABLE.equals(a.desc) || has(a, "index") || has(a, "name")) continue;
             List<Object> methods = stringList(a, "method");
             AnnotationNode at = singleAt(a);
-            if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel) || at == null || !"HEAD".equals(string(at, "value"))) continue;
+            if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel) || at == null) continue;
+            // a parameter-only selection (argsOnly) picks the same parameter at any point of the method: the kept-parameter case below applies to it too
+            boolean head = "HEAD".equals(string(at, "value"));
+            if (!head && !Boolean.TRUE.equals(value(a, "argsOnly"))) continue;
             Matcher m = SELECTOR.matcher(sel);
             if (!m.matches()) continue;
             Integer ordinal = intValue(a, "ordinal");
@@ -411,19 +414,28 @@ public final class InjectionRepair {
                 String prefix = m.group(1) == null ? "" : m.group(1);
                 String newSel = prefix + newName + e.newDesc();
                 String tok = e.argMap().get(p).trim();
-                String id = "Mixin " + node.name + "." + handler.name + ": @ModifyVariable at the head of " + sel;
+                String id = "Mixin " + node.name + "." + handler.name + ": @ModifyVariable " + (head ? "at the head of " : "of a parameter of ") + sel;
                 if (tok.equals(TargetRemap.THIS)) continue;
                 if (tok.indexOf('@') < 0) {
-                    // the parameter is still there: the same selection picks it when the new parameters hold the type in the same order
+                    // the parameter is still there: the same selection picks it when the new parameters hold the type in the same order; where 1.21.1 put
+                    // parameters of that type before it (AnimatedTexture.uploadFrame(frame) -> (x, y, frame)), the ordinal follows it
                     Type[] na = Type.getArgumentTypes(e.newDesc());
                     int i = Integer.parseInt(tok);
-                    if (i < 0 || i >= na.length || !na[i].equals(ret) || nthOfType(na, ret, ord) != i) continue;
+                    if (i < 0 || i >= na.length || !na[i].equals(ret)) continue;
+                    int newOrd = 0;
+                    for (int j = 0; j < i; j++) if (na[j].equals(ret)) newOrd++;
+                    boolean reordinal = nthOfType(na, ret, ord) != i;
+                    // only a parameter-only selection (argsOnly) is re-counted; a plain one also sees locals, so it stays unmoved (as before)
+                    if (reordinal && !Boolean.TRUE.equals(value(a, "argsOnly"))) continue;
                     setList(a, "method", new ArrayList<>(List.of(newSel)));
+                    if (reordinal) setValue(a, "ordinal", newOrd);
                     counts.repaired++;
-                    counts.notes.add(id + " reads parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 keeps as parameter " + i + "; it follows to " + newSel);
+                    counts.notes.add(id + " reads parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 keeps as parameter " + i + "; it follows to " + newSel
+                            + (reordinal ? " (ordinal " + newOrd + ")" : ""));
                     changed = true;
                     break;
                 }
+                if (!head) continue;
                 String[] expr = e.expression(p);
                 // (an instance handler: the targets with such rows are instance methods, and a static handler keeps the wrapper of its own)
                 if (expr != null && !e.instance() && (handler.access & Opcodes.ACC_STATIC) == 0 && ret.equals(TargetRemap.Entry.expressionType(expr))) {
@@ -2007,6 +2019,14 @@ public final class InjectionRepair {
             }
         }
         return null;
+    }
+
+    private static void setValue(AnnotationNode a, String key, Object value) {
+        for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) {
+            a.values.set(i + 1, value);
+            return;
+        }
+        a.values.addAll(List.of(key, value));
     }
 
     private static void setList(AnnotationNode a, String key, List<Object> value) {
