@@ -282,6 +282,29 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void wrapOperationAtABareNewInAMovedMethodFollowsTheRow_repairItemRecipeAssemble() {
+        // the handler wraps `new ItemStack(item)` (NEW naming the class only) in assemble(CraftingContainer, RegistryAccess), which 1.21.1 made
+        // assemble(CraftingInput, HolderLookup.Provider); the constructor is still ItemStack(ItemLike), so the point is the same
+        ClassNode n = mixin("m/RepairItemRecipeMixin", "net/minecraft/world/item/crafting/RepairItemRecipe");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "copyTool", "(Lnet/minecraft/world/level/ItemLike;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)"
+                + "Lnet/minecraft/world/item/ItemStack;", null, null);
+        h.instructions.add(new InsnNode(ACONST_NULL));
+        h.instructions.add(new InsnNode(ARETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "NEW", "target", "net/minecraft/world/item/ItemStack"));
+        AnnotationNode w = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+        w.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(
+                "assemble(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;")),
+                "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(w));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("assemble(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;",
+                String.valueOf(((List<?>) w.values.get(w.values.indexOf("method") + 1)).get(0)));
+    }
+
+    @Test
     void handlerThatDoesNotMatchTheOldShapeIsNotWrapped() {
         ClassNode n = mixin("m/BadMixin", "net/minecraft/client/renderer/GameRenderer");
         // captures (long) where the old target has (float): not a prefix of the old signature
