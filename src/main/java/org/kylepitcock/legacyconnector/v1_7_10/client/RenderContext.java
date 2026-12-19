@@ -1150,6 +1150,16 @@ public final class RenderContext {
         return st().depthTest;
     }
 
+    /** glEnable(GL_BLEND) as the legacy code left it. */
+    public static boolean blendEnabled() {
+        return st().blend;
+    }
+
+    /** The alpha of the current colour (glColor), 0 to 1. */
+    public static float colorAlpha() {
+        return st().a;
+    }
+
     /**
      * A screen's legacy code switched the depth test off (glDisable(GL_DEPTH_TEST)): what it draws next goes over everything drawn before,
      * items included. The modern GUI fill and text types depth test whatever the GL state says, so those draws need the no-depth type:
