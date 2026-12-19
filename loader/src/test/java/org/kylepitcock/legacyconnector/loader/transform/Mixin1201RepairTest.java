@@ -574,6 +574,27 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void handlerOfANarrowerOldParameterRunsOnlyWhereTheOldTargetRan() {
+        // 1.20.1 ArrowItem.isInfinite(ammo, bow, Player); 1.21.1 takes any LivingEntity: the handler runs for players only (onlyIf=)
+        ClassNode n = mixin("m/ArrowMixin", "net/minecraft/world/item/ArrowItem");
+        MethodNode h = handler(n, "onInfinite", "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;" + CIR + ")V");
+        injector(h, INJECT, "isInfinite", "RETURN", null);
+        run(n);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.startsWith("(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;"))
+                .findFirst().orElse(null);
+        assertNotNull(w, "a wrapper in the 1.21.1 shape");
+        List<String> calls = new ArrayList<>();
+        boolean guarded = false;
+        for (org.objectweb.asm.tree.AbstractInsnNode in : w.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
+            if (in.getOpcode() == IFNE) guarded = true;
+        }
+        assertTrue(guarded, "the handler call is guarded");
+        assertEquals("isPlayer", calls.get(0));
+        assertTrue(calls.contains("playerOf") && calls.contains("onInfinite"));
+    }
+
+    @Test
     void instanceHandlerCannotTakeAStaticTargetThatReplacedAnInstanceMethod() {
         // Enchantment.getFullname(int) became the static getFullname(Holder, int): an instance handler cannot be re-signed onto it
         ClassNode n = mixin("m/FullnameMixin", "net/minecraft/world/item/enchantment/Enchantment");
