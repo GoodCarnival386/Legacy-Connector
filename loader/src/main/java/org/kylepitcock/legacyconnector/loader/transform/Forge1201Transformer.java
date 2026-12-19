@@ -801,6 +801,7 @@ public final class Forge1201Transformer {
             Mixin1201.peerStandIns(node, tables, h, scratch);
             info.staticStandIns.putAll(scratch.standIns);
             info.instanceStandIns.putAll(scratch.instanceStandIns);
+            scratch.reshapedInvokers.forEach((k, r) -> info.reshapedInvokers.put(k, r.encode()));
         } catch (RuntimeException ex) {
             // reported when the peer jar is translated
         }
@@ -823,6 +824,7 @@ public final class Forge1201Transformer {
                 if (info == null) continue;
                 st.standIns.putAll(info.staticStandIns);
                 st.instanceStandIns.putAll(info.instanceStandIns);
+                info.reshapedInvokers.forEach((k, line) -> st.reshapedInvokers.put(k, Mixin1201.Reshaped.decode(line)));
             }
         }
     }
