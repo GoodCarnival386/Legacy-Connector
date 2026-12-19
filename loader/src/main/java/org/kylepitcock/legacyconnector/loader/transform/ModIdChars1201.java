@@ -29,6 +29,25 @@ public final class ModIdChars1201 {
         return VALID.matcher(fixed).matches() ? fixed : id;
     }
 
+    /**
+     * The key path after {@code dependencies.} in a table header: only its first key is the mod id ({@code [dependencies.gtceu.mc-publish]} is a
+     * table of the {@code gtceu} entry, not a mod {@code gtceu.mc-publish}); an id with a dot is quoted in TOML. The rest of the path stays as written.
+     */
+    static String headerKey(String path) {
+        int end;
+        if (path.startsWith("\"") || path.startsWith("'")) {
+            end = path.indexOf(path.charAt(0), 1);
+            if (end < 0) return path;
+            String id = path.substring(1, end);
+            String fixed = fmlId(id);
+            // a fixed id needs no quotes (letters, digits and _ only)
+            return (fixed.equals(id) ? path.substring(0, end + 1) : fixed) + path.substring(end + 1);
+        }
+        end = path.indexOf('.');
+        String id = end < 0 ? path : path.substring(0, end);
+        return fmlId(id) + (end < 0 ? "" : path.substring(end));
+    }
+
     /** mods.toml with every invalid id made valid; a {@code [[mods]]} entry whose id changed keeps the original as its {@code namespace}. */
     static String rewriteToml(String toml) {
         if (toml == null) return null;
@@ -46,7 +65,7 @@ public final class ModIdChars1201 {
                 hasNamespace = false;
                 inMods = t.matches("\\[\\[mods]]\\s*(#.*)?");
                 Matcher h = HEADER.matcher(line);
-                if (h.matches()) line = h.group(1) + fmlId(h.group(2).strip()) + h.group(3);
+                if (h.matches()) line = h.group(1) + headerKey(h.group(2).strip()) + h.group(3);
             } else {
                 if (inMods && t.matches("namespace\\s*=.*")) hasNamespace = true;
                 Matcher m = MOD_ID_LINE.matcher(line);
