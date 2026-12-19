@@ -138,3 +138,7 @@ net/minecraft/advancements/critereon/ItemUsedOnBlockTrigger	net/minecraft/advanc
 net/minecraft/advancements/critereon/ItemUsedOnBlockTrigger$TriggerInstance	net/minecraft/advancements/critereon/ItemInteractWithBlockTrigger$TriggerInstance	hand
 # 1.19 made the location trigger (CriteriaTriggers.LOCATION) a PlayerTrigger; its instance class already maps there
 net/minecraft/advancements/critereon/LocationTrigger	net/minecraft/advancements/critereon/PlayerTrigger	hand
+# 1.19 made search trees immutable (built from their sources): MutableSearchTree is the SearchTree it extended (add: mc-calls.tsv, refresh: the
+# 1.20.1 row), ReloadableIdSearchTree a stand-in that is refreshed from the values added to it
+net/minecraft/client/searchtree/MutableSearchTree	net/minecraft/client/searchtree/SearchTree	hand
+net/minecraft/client/searchtree/ReloadableIdSearchTree	org/kylepitcock/legacyconnector/v1_18_2/client/ReloadableIdSearchTree1182	hand

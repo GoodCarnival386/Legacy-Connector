@@ -175,6 +175,8 @@ net/minecraft/client/searchtree/SearchRegistry	org/kylepitcock/legacyconnector/v
 net/minecraft/client/searchtree/SearchRegistry$Key	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key
 net/minecraft/client/searchtree/SearchRegistry$TreeBuilderSupplier	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$TreeBuilderSupplier
 net/minecraft/client/searchtree/RefreshableSearchTree	net/minecraft/client/searchtree/SearchTree
+# 1.20.2 dropped SkinManager's callback API (skins are answered as CompletableFuture<PlayerSkin>); the callback type is the layer's own
+net/minecraft/client/resources/SkinManager$SkinTextureCallback	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkinTextureCallback
 net/minecraft/world/item/enchantment/ArrowDamageEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowDamageEnchantment
 net/minecraft/world/item/enchantment/ArrowFireEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowFireEnchantment
 net/minecraft/world/item/enchantment/ArrowInfiniteEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowInfiniteEnchantment
@@ -212,6 +214,8 @@ net/minecraft/world/level/storage/loot/LootDataManager$CompositePredicate	net/mi
 net/minecraft/client/particle/EnchantmentTableParticle	net/minecraft/client/particle/FlyTowardsPositionParticle
 net/minecraft/client/particle/EnchantmentTableParticle$Provider	net/minecraft/client/particle/FlyTowardsPositionParticle$EnchantProvider
 net/minecraft/client/particle/EnchantmentTableParticle$NautilusProvider	net/minecraft/client/particle/FlyTowardsPositionParticle$NautilusProvider
+# 1.20.5 made the mob spell particle a coloured ParticleOptions (SpellParticle.MobProvider is gone): a stand-in provider of the 1.20.1 one
+net/minecraft/client/particle/SpellParticle$MobProvider	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobSpellProvider
 # 1.20.1's atlas source list (load(manager, atlas), list(manager)) is SpriteSourceList in 1.21.1, which reuses the old name for the sprite loader interface
 net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader	net/minecraft/client/renderer/texture/atlas/SpriteSourceList
 # the vanilla recipe builders' outputs (FinishedRecipe implementations 1.21.1 removed): what save(Consumer) hands the consumer

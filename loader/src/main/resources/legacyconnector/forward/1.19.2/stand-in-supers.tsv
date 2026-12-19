@@ -25,3 +25,6 @@ org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192	java/lang/Record
 org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockMaterialPredicate1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/WaterFallProvider1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/TextureAtlasHolder1192	net/minecraft/server/packs/resources/SimplePreparableReloadListener

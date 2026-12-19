@@ -374,6 +374,9 @@ com/mojang/blaze3d/vertex/VertexConsumer	addVertexData	(Lcom/mojang/blaze3d/vert
 com/mojang/blaze3d/vertex/VertexConsumer	addVertexData	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFFIIZ)V	=	putBulkData
 net/minecraft/client/renderer/block/model/BakedQuad	pipe	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/pipeline/IVertexConsumer1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/LightUtil1165	pipe	(Lnet/minecraft/client/renderer/block/model/BakedQuad;Lorg/kylepitcock/legacyconnector/v1_16_5/client/pipeline/IVertexConsumer1165;)V
 net/minecraft/client/particle/TerrainParticle	init	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/client/particle/TerrainParticle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	particleAt	(Lnet/minecraft/client/particle/TerrainParticle;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/client/particle/TerrainParticle;
+# 1.17: a SuspendedParticle picks its sprite of a set it is given (1.16: none, the provider picked one); TerrainParticle.init() was folded into the constructor
+net/minecraft/client/particle/SuspendedParticle	<init>	(Lnet/minecraft/client/multiplayer/ClientLevel;DDD)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/client/Particles1165.noSprites@,1,2,3	(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/particle/SpriteSet;DDD)V
+net/minecraft/client/particle/TerrainParticle	init	()Lnet/minecraft/client/particle/TerrainParticle;	org/kylepitcock/legacyconnector/v1_16_5/client/Particles1165	init	-
 net/minecraft/server/MinecraftServer	getDataPackRegistries	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	serverResourcesOf	(Lnet/minecraft/server/MinecraftServer;)Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165;
 # ---- batch 10
 # Forge 36 ToolItem(damage, speed, tier, Set<Block> effectiveBlocks, props): the set becomes a generated block tag (Harvest1165.diggerBlocks); the later
@@ -460,6 +463,8 @@ net/minecraft/client/resources/model/ModelBakery	defaultTextureGetter	()Ljava/ut
 net/minecraft/client/resources/model/ModelBakery	defaultModelGetter	()Ljava/util/function/Function;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	defaultModelGetter	-
 net/minecraft/client/resources/model/ModelBakery	getInventoryVariant	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getInventoryVariant	-
 net/minecraft/client/resources/model/ModelBakery	getSpriteMap	()Lnet/minecraft/client/resources/model/AtlasSet;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	getAtlasSet	-
+# mods replaced ModelBakery.STATIC_DEFINITIONS with a mutable copy (1.21.1 has no such field): the layer's map (RemovedFields1165) takes the one they put
+net/minecraft/client/resources/model/ModelBakery	$put$STATIC_DEFINITIONS	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	setStaticDefinitions	-
 # 1.16 BannerPattern enum members (a data registry since 1.20.5): Banners1165 (session mc1165-forge-client, found by the first client start)
 net/minecraft/world/level/block/entity/BannerPattern	values	()[Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	values	-
 net/minecraft/world/level/block/entity/BannerPattern	getFilename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
@@ -1012,6 +1017,9 @@ net/minecraft/client/model/ElytraModel	<init>	()V	=args	org/kylepitcock/legacyco
 net/minecraft/client/model/BoatModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.boatRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/VillagerModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.villagerRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/resources/language/LanguageInfo	getJavaLocale	()Ljava/util/Locale;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	javaLocale	-
+# texture animation frames (1.17): AnimationFrame.getTime takes the default time (ClientResources1165)
+net/minecraft/client/resources/metadata/animation/AnimationFrame	getTime	()I	org/kylepitcock/legacyconnector/v1_16_5/client/ClientResources1165	frameTime	-
+net/minecraft/client/resources/metadata/animation/AnimationFrame	isTimeUnknown	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/ClientResources1165	frameTimeUnknown	-
 net/minecraft/client/model/SkullModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/SkullModel	<init>	(IIII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/geom/ModelPart$Cube	<init>	(IIFFFFFFFFFZFF)V	=args	0,1,2,3,4,5,6,7,8,9,10,11,12,13,org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165.allFaces@	(IIFFFFFFFFFZFFLjava/util/Set;)V
