@@ -99,11 +99,25 @@ public final class DimensionTypes1165 {
     public static MappedRegistry<LevelStem> defaultDimensions(Registry<DimensionType> types, Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings,
             long seed) {
         MappedRegistry<LevelStem> out = new MappedRegistry<>(Registries.LEVEL_STEM, com.mojang.serialization.Lifecycle.experimental());
+        // asked by the layer for the stems mods add at the end (ModDimensions1165): theirs only
+        if (COLLECTING.get()) return out;
         out.register(LevelStem.NETHER, new LevelStem(types.getHolderOrThrow(BuiltinDimensionTypes.NETHER), defaultNetherGenerator(biomes, settings, seed)),
                 RegistrationInfo.BUILT_IN);
         out.register(LevelStem.END, new LevelStem(types.getHolderOrThrow(BuiltinDimensionTypes.END), defaultEndGenerator(biomes, settings, seed)),
                 RegistrationInfo.BUILT_IN);
         return out;
+    }
+
+    /** While {@link ModDimensions1165} asks mods' additions: {@link #defaultDimensions} leaves the game's own stems out. */
+    static final ThreadLocal<Boolean> COLLECTING = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * 1.16's {@code DimensionType.registerBuiltin(registries)}: registered the game's dimension types into the registry holder and returned it. 1.21.1's
+     * types are data; this answers the holder as it is. A mod's mixin of the 1.16 method applies here (mixin-targets C row), and the layer calls it
+     * when it writes the data pack ({@link ModDimensions1165}), so what the mod registers becomes a {@code dimension_type} file.
+     */
+    public static net.minecraft.core.RegistryAccess registerBuiltin(net.minecraft.core.RegistryAccess registries) {
+        return registries;
     }
 
     /** A dimension type as the holder 1.18+ takes: the registered holder when the server knows the type, else a direct one. */

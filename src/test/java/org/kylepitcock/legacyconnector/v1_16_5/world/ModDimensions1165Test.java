@@ -1,0 +1,86 @@
+package org.kylepitcock.legacyconnector.v1_16_5.world;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.Lifecycle;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalLong;
+import java.util.function.Supplier;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.FixedBiomeSource;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Loss row 67: the dimension types and dimensions 1.16 mods' handlers register while the layer asks them (AE2's spatial storage) are written as
+ * {@code dimension_type} and {@code dimension} files, the generator through 1.21.1's generator codec (ids for the holders it names).
+ */
+class ModDimensions1165Test {
+    @BeforeAll
+    static void bootstrap() {
+        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    @Test
+    void recordedTypesAndStemsBecomeDataFiles() {
+        HolderLookup.Provider lookup = VanillaRegistries.createLookup();
+        DimensionType spatial = DimensionTypes1165.create(OptionalLong.of(12000), false, false, false, false, 1.0, false, false, false, false, 256,
+                ResourceLocation.withDefaultNamespace("infiniburn_overworld"), ResourceLocation.fromNamespaceAndPath("m", "sky"), 1.0F);
+        MappedRegistry<DimensionType> types = new MappedRegistry<>(Registries.DIMENSION_TYPE, Lifecycle.stable());
+        types.register(ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.fromNamespaceAndPath("m", "spatial")), spatial, RegistrationInfo.BUILT_IN);
+        MappedRegistry<LevelStem> stems = new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable());
+        // holders as the registries the ops write against hand them out (a built lookup's own context; at run time the layer's registries)
+        RegistryOps<com.google.gson.JsonElement> ops = lookup.createSerializationContext(JsonOps.INSTANCE);
+        var plains = ops.getter(Registries.BIOME).orElseThrow().getOrThrow(Biomes.PLAINS);
+        var settings = ops.getter(Registries.NOISE_SETTINGS).orElseThrow().getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        // a 1.16 handler gives the stem the type it registered, not a registered holder (Generators1165.dimensionType without a server)
+        stems.register(ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.fromNamespaceAndPath("m", "spatial")),
+                new LevelStem(Holder.direct(spatial), new NoiseBasedChunkGenerator(new FixedBiomeSource(plains), settings)), RegistrationInfo.BUILT_IN);
+        Map<String, Supplier<byte[]>> out = new LinkedHashMap<>();
+        assertEquals(2, ModDimensions1165.write(out, types, stems, ops));
+        JsonObject type = json(out, "data/m/dimension_type/spatial.json");
+        assertEquals(12000, type.get("fixed_time").getAsInt());
+        assertEquals("m:sky", type.get("effects").getAsString());
+        JsonObject stem = json(out, "data/m/dimension/spatial.json");
+        assertEquals("m:spatial", stem.get("type").getAsString());
+        JsonObject generator = stem.getAsJsonObject("generator");
+        assertEquals("minecraft:noise", generator.get("type").getAsString());
+        assertEquals("minecraft:overworld", generator.get("settings").getAsString());
+        assertEquals("minecraft:plains", generator.getAsJsonObject("biome_source").get("biome").getAsString());
+        assertTrue(DimensionType.DIRECT_CODEC.parse(JsonOps.INSTANCE, type).result().isPresent(), "the type reads back");
+    }
+
+    @Test
+    void nothingRecordedWritesNothing() {
+        Map<String, Supplier<byte[]>> out = new LinkedHashMap<>();
+        assertEquals(0, ModDimensions1165.write(out, new MappedRegistry<>(Registries.DIMENSION_TYPE, Lifecycle.stable()), null,
+                RegistryOps.create(JsonOps.INSTANCE, VanillaRegistries.createLookup())));
+        assertTrue(out.isEmpty());
+    }
+
+    private static JsonObject json(Map<String, Supplier<byte[]>> out, String path) {
+        return JsonParser.parseString(new String(out.get(path).get(), StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+}

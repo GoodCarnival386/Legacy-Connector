@@ -225,7 +225,7 @@ public final class TargetRemap {
                 }
                 if (f[0].equals("C") && f.length >= 5) {
                     String newName = f.length > 5 && !f[5].isBlank() ? f[5].trim() : f[2].trim();
-                    MOVED.put(f[1], new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
+                    MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
                     continue;
                 }
                 if (f[0].equals("O") && f.length >= 5) {
@@ -271,7 +271,7 @@ public final class TargetRemap {
         }
     }
 
-    private static final Map<String, String[]> MOVED = new HashMap<>();
+    private static final Map<String, List<String[]>> MOVED = new HashMap<>();
     private static final Map<String, Integer> PINNED = new HashMap<>();
 
     /**
@@ -296,6 +296,13 @@ public final class TargetRemap {
      * retargeted), the method's name in the new owner}, or null.
      */
     public static synchronized String[] movedMethod(String owner) {
+        load();
+        List<String[]> rows = MOVED.get(owner);
+        return rows == null ? null : rows.get(0);
+    }
+
+    /** Every C row of a mixin target class (one per moved method; a class may have several), or null. */
+    public static synchronized List<String[]> movedMethods(String owner) {
         load();
         return MOVED.get(owner);
     }
