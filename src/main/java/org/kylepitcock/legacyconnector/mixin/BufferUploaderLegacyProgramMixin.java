@@ -22,10 +22,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(BufferUploader.class)
 public abstract class BufferUploaderLegacyProgramMixin {
-    /** A legacy render state with flat shading armed it for this draw: made flat before the upload, whichever shader draws. */
+    /**
+     * A legacy render state with flat shading armed it for this draw: made flat before the upload, whichever shader draws; a lit legacy state a core
+     * shader draws takes the lights a mod recoloured through its vertex colours ({@code LightTint}).
+     */
     @ModifyVariable(method = "drawWithShader", at = @At("HEAD"), argsOnly = true, require = 0)
     private static MeshData legacyconnector$flatShading(MeshData mesh) {
-        return RenderSystem.isOnRenderThread() ? FlatShading.prepare(mesh) : mesh;
+        return RenderSystem.isOnRenderThread() ? org.kylepitcock.legacyconnector.core.glsl.LightTint.prepare(FlatShading.prepare(mesh)) : mesh;
     }
 
     /** The legacy render state drawing now sets the shader and the GL state its own setup set after its shards ({@link LegacyDrawHook}). */
