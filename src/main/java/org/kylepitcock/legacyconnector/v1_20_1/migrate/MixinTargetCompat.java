@@ -219,6 +219,40 @@ public final class MixinTargetCompat {
     }
 
     /** After an old handler of a value-adapted target ran: a cancelled old returnable hands its converted value to the real one (see {@code TargetRemap.Entry.valueAdapted}). */
+    /**
+     * 1.16's {@code TagLoader.load(Map)} returned a {@code TagCollection}; its 1.21.1 place {@code build(Map)} returns the tags as a map. A hook of the old
+     * method gets no value at HEAD and none it could turn into the map: both directions answer null (the 1.21.1 value stands).
+     */
+    public static Object noTagCollection(Object built) {
+        return null;
+    }
+
+    public static Object noBuiltTags(Object collection, Object original) {
+        return null;
+    }
+
+    /**
+     * The entry lists {@code TagLoader.build(Map)} gets, as the hook of 1.16's {@code load(Map)} reads them: each a 1.18.2 {@code Tag.Builder}
+     * ({@code TagBuilder1182}, the list kind 1.21.1's loader makes while the hosting is on). A list another mod put in the map is replaced by such a
+     * builder with the same entries, in place, so the tags 1.21.1 builds are unchanged. A {@code forge:} name shares its {@code c:} twin's list
+     * ({@link ConventionTags1201#shareForgeTwins}), so the hook's edits of {@code forge:x} reach the tag legacy code reads.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.Map legacyTagLists(java.util.Map lists) {
+        if (lists == null || !org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182.hosting()) return lists;
+        for (Object o : lists.entrySet()) {
+            java.util.Map.Entry e = (java.util.Map.Entry) o;
+            if (e.getValue() instanceof java.util.List l && !(l instanceof org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182)) {
+                org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182 b = new org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182();
+                b.addAll(l);
+                e.setValue(b);
+            }
+        }
+        // a forge: name and its c: twin are one tag to the hook, as in 1.16 (the layer folded forge: into c: just before)
+        ConventionTags1201.shareForgeTwins(lists);
+        return lists;
+    }
+
     public static void propagateValue(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> old,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> current, Object converted) {
         if (old.isCancelled() && current.isCancellable() && converted != null) current.setReturnValue(converted);

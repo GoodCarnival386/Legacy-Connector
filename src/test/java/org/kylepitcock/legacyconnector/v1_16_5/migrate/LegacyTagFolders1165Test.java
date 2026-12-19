@@ -30,4 +30,18 @@ class LegacyTagFolders1165Test {
         LegacyTagFolders1165.register(key, null);
         assertNull(LegacyTagFolders1165.legacyFolder("tags/examplemod/gas"));
     }
+    @Test
+    void tagLoadersAnswerTheir116NameAndFolder() {
+        LegacyTagFolders1165.clear();
+        net.minecraft.tags.TagLoader<Object> items = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/item");
+        assertEquals("tags/items", LegacyTagFolders1165.tagLoaderDirectory(items));
+        assertEquals("item", LegacyTagFolders1165.tagLoaderName(items));
+        net.minecraft.tags.TagLoader<Object> biomes = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/worldgen/biome");
+        assertEquals("tags/worldgen/biome", LegacyTagFolders1165.tagLoaderDirectory(biomes));
+        LegacyTagFolders1165.register(net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("somemod", "gas")), "gases");
+        net.minecraft.tags.TagLoader<Object> gases = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/somemod/gas");
+        assertEquals("tags/gases", LegacyTagFolders1165.tagLoaderDirectory(gases));
+        assertEquals("gases", LegacyTagFolders1165.tagLoaderName(gases));
+        LegacyTagFolders1165.clear();
+    }
 }

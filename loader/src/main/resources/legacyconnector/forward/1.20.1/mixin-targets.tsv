@@ -179,3 +179,7 @@ T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/u
 # here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
 # MapRenderer.MapInstance.draw: Forge 1.20.1 asked each decoration's render(int) before drawing its icon; 1.21.1 asks the NeoForge decoration renderers at
 # the same point (MapDecoration1201Mixin puts render(int) back and a renderer per legacy subclass type calls it)
+# TagLoader.load(Map) of 1.16 (a TagCollection, 1.17: build(Map)) is 1.21.1's build(Map) returning the tags as a map: a hook gets the same map of
+# entry lists, each a TagBuilder1182 while the hosting is on (legacyTagLists turns another mod's plain list into one); no value converts
+M	net/minecraft/tags/TagLoader	build	(Ljava/util/Map;)Lnet/minecraft/tags/TagCollection;	(Ljava/util/Map;)Ljava/util/Map;	MixinTargetCompat.legacyTagLists@0	Lnet/minecraft/tags/TagCollection;	retOld=MixinTargetCompat.noTagCollection,retNew=MixinTargetCompat.noBuiltTags
+M	net/minecraft/tags/TagLoader	build	(Ljava/util/Map;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171;	(Ljava/util/Map;)Ljava/util/Map;	MixinTargetCompat.legacyTagLists@0	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171;	retOld=MixinTargetCompat.noTagCollection,retNew=MixinTargetCompat.noBuiltTags

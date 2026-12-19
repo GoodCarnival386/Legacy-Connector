@@ -54,7 +54,6 @@ net/minecraft/server/packs/VanillaPackResources	JAR_FILESYSTEM_BY_TYPE	:Ljava/ut
 net/minecraft/server/packs/resources/ReloadableResourceManager	createFullReload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/minecraft/server/packs/resources/ReloadInstance;	createReload	gen
 net/minecraft/server/packs/resources/SimpleReloadableResourceManager	createFullReload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/minecraft/server/packs/resources/ReloadInstance;	createReload	gen
 net/minecraft/tags/FluidTags	getWrappers	()Ljava/util/List;	getStaticTags	gen
-net/minecraft/tags/TagLoader	name	:Ljava/lang/String;	PATH_SUFFIX	gen
 net/minecraft/util/Mth	roundUp	(II)I	roundToward	gen
 net/minecraft/util/datafix/fixes/JigsawRotationFix	renames	:Ljava/util/Map;	RENAMES	gen
 net/minecraft/world/BossEvent	percent	:F	progress	gen
@@ -112,3 +111,7 @@ net/minecraft/client/model/QuadrupedModel	leg0	:Lnet/minecraft/client/model/geom
 net/minecraft/client/model/QuadrupedModel	leg1	:Lnet/minecraft/client/model/geom/ModelPart;	leftHindLeg	hand
 net/minecraft/client/model/QuadrupedModel	leg2	:Lnet/minecraft/client/model/geom/ModelPart;	rightFrontLeg	hand
 net/minecraft/client/model/QuadrupedModel	leg3	:Lnet/minecraft/client/model/geom/ModelPart;	leftFrontLeg	hand
+# TagLoader: 1.16 load(Map) built the tag collection, 1.17 named it build(Map); 1.16's name field ("item") has no 1.17 counterpart (the gen row
+# matched it to the static PATH_SUFFIX ".json"): it stays name and is answered by a helper (mc-calls)
+net/minecraft/tags/TagLoader	load	(Ljava/util/Map;)Lnet/minecraft/tags/TagCollection;	build	hand
+net/minecraft/tags/TagLoader	name	:Ljava/lang/String;	name	hand
