@@ -159,3 +159,32 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD	Lnet/minecra
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_NETHER	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_END	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
+# r10-entity-ai: 1.16's TropicalFish.COMMON_VARIANTS were packed ints (Variants1165)
+net/minecraft/world/entity/animal/TropicalFish	COMMON_VARIANTS	[I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.fishCommonVariants
+# r10-entity-ai: 1.16's Motive constants (painting variants; 1.19 a data registry: the vanilla variant of the name, Variants1165.motive)
+net/minecraft/world/entity/decoration/PaintingVariant	KEBAB	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	AZTEC	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	ALBAN	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	AZTEC2	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	BOMB	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	PLANT	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	WASTELAND	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	POOL	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	COURBET	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	SEA	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	SUNSET	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	CREEBET	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	WANDERER	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	GRAHAM	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	MATCH	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	BUST	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	STAGE	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	VOID	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	SKULL_AND_ROSES	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	WITHER	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	FIGHTERS	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	POINTER	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	PIGSCENE	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	BURNING_SKULL	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	SKELETON	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	DONKEY_KONG	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
