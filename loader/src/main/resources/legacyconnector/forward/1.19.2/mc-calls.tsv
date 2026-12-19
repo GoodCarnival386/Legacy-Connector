@@ -1610,3 +1610,5 @@ net/minecraft/commands/arguments/selector/EntitySelector	$get$predicate	()Ljava/
 net/minecraft/world/item/DiggerItem	$get$speed	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	diggerSpeed	(Lnet/minecraft/world/item/DiggerItem;)F
 # LivingEntity.calculateEntityAnimation(entity, flying): the entity's own calculateEntityAnimation(flying) since 1.20
 net/minecraft/world/entity/LivingEntity	calculateEntityAnimation	(Lnet/minecraft/world/entity/LivingEntity;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	calculateEntityAnimation	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;Z)V
+# up to 1.19.2 a sprite lookup on an atlas not stitched yet answered null (TextureStitchEvent.Pre); 1.19.3 throws
+net/minecraft/client/renderer/texture/TextureAtlas	getSprite	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	getSprite	-
