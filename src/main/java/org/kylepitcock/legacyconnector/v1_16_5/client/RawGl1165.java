@@ -116,6 +116,57 @@ public final class RawGl1165 {
         Render1165.color4f((float) r, (float) g, (float) b, (float) a);
     }
 
+    // ------------------------------------------------------------------ matrix queries
+
+    static final int GL_MODELVIEW_MATRIX = 0x0BA6, GL_PROJECTION_MATRIX = 0x0BA7, GL_TEXTURE_MATRIX = 0x0BA8;
+
+    /**
+     * The matrix {@code glGet*(pname)} asks for, or null for any other query: the core profile has no matrix queries (it answered nothing, and a
+     * mod that builds its transform on the read-back model-view, as one that draws its own vertex buffers does, drew nowhere). The model-view
+     * the game draws with now (in 1.21.1 it holds what 1.16 kept in the pose stack it handed out, and the pose stack does not: the product a
+     * mod forms is the same), the projection, the texture matrix of the active unit.
+     */
+    static Matrix4f queried(int pname) {
+        return switch (pname) {
+            case GL_MODELVIEW_MATRIX -> new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+            case GL_PROJECTION_MATRIX -> new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix());
+            case GL_TEXTURE_MATRIX -> new Matrix4f(org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165.textureMatrix());
+            default -> null;
+        };
+    }
+
+    public static void glGetFloatv(int pname, FloatBuffer out) {
+        Matrix4f m = queried(pname);
+        if (m != null) MatrixBuffers.put(m, out);
+        else org.lwjgl.opengl.GL11.glGetFloatv(pname, out);
+    }
+
+    public static void glGetFloatv(int pname, float[] out) {
+        Matrix4f m = queried(pname);
+        if (m != null) m.get(out);
+        else org.lwjgl.opengl.GL11.glGetFloatv(pname, out);
+    }
+
+    public static void glGetDoublev(int pname, java.nio.DoubleBuffer out) {
+        Matrix4f m = queried(pname);
+        if (m == null) {
+            org.lwjgl.opengl.GL11.glGetDoublev(pname, out);
+            return;
+        }
+        float[] f = m.get(new float[16]);
+        for (int i = 0; i < 16; i++) out.put(out.position() + i, f[i]);
+    }
+
+    public static void glGetDoublev(int pname, double[] out) {
+        Matrix4f m = queried(pname);
+        if (m == null) {
+            org.lwjgl.opengl.GL11.glGetDoublev(pname, out);
+            return;
+        }
+        float[] f = m.get(new float[16]);
+        for (int i = 0; i < 16; i++) out[i] = f[i];
+    }
+
     public static void glActiveTexture(int unit) {
         GlStateManager._activeTexture(unit);
     }
