@@ -6,6 +6,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
+import org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165;
 
 /**
  * The 1.16 depth and scale of biomes a mod builds in code ({@code new Biome.Builder().depth(d).scale(s)...build()}): 1.18 dropped both, so the builder
@@ -55,6 +56,9 @@ public final class BiomeTerrain1165 {
     /** 1.16 {@code BiomeGenerationSettings.Builder.surfaceBuilder(surface)} (a {@code ConfiguredSurfaceBuilder1165}). */
     public static void surfaceBuilder(Object generationBuilder, Object surface) {
         PENDING_SURFACE.put(generationBuilder, surface);
+        // a biome being loaded (Forge's BiomeLoadingEvent let a mod change its surface builder): the biome's surface from now on
+        ResourceLocation loading = org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182.biomeOf(generationBuilder);
+        if (loading != null && surface != null) SURFACE_BY_ID.put(loading.toString(), surface);
     }
 
     /** {@code BiomeGenerationSettings.Builder.build()} (every legacy jar's, through the 1.19.2 stage): the settings keep the builder's surface. */
@@ -65,19 +69,118 @@ public final class BiomeTerrain1165 {
         if (starts != null) SETTINGS_STARTS.put(settings, starts);
     }
 
+    /** Generation settings made with 1.16's constructor: they keep the surface builder they were given. */
+    public static void settingsSurface(Object settings, Object surface) {
+        if (surface != null) SETTINGS_SURFACE.put(settings, surface);
+    }
+
     /** A vanilla structure (1.16 {@code StructureFeatures}) added to a biome built in code: it joins the structure's biome tag once the biome has an id. */
     public static void structureStart(Object generationBuilder, ResourceLocation structure) {
         PENDING_STARTS.computeIfAbsent(generationBuilder, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(structure);
     }
 
-    /** The configured surface builder (a {@code ConfiguredSurfaceBuilder1165}) the biome {@code id} was built with in code, or null. */
     /** Whether any 1.16 biome brought its own surface builder. */
     public static boolean hasSurfaces() {
         return !SURFACE_BY_ID.isEmpty();
     }
 
+    /** The configured surface builder (a {@code ConfiguredSurfaceBuilder1165}) the biome {@code id} was built with in code, or null. */
     public static Object surface(String id) {
-        return SURFACE_BY_ID.get(id);
+        Object surface = SURFACE_BY_ID.get(id);
+        Object resolved = resolve(surface);
+        if (resolved != surface && resolved != null) SURFACE_BY_ID.put(id, resolved);
+        return resolved;
+    }
+
+    /** A surface given as 1.16 did ({@code builder.surfaceBuilder(() -> configured)}): the configured builder, read when first needed. */
+    private static Object resolve(Object surface) {
+        if (surface instanceof java.util.function.Supplier<?> supplier && !(surface instanceof ConfiguredSurfaceBuilder1165)) {
+            try {
+                return supplier.get();
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+        return surface;
+    }
+
+    /** The surface the generation settings were built with in code, or null. */
+    public static ConfiguredSurfaceBuilder1165 surfaceOfSettings(Object settings) {
+        return resolve(SETTINGS_SURFACE.get(settings)) instanceof ConfiguredSurfaceBuilder1165 configured ? configured : null;
+    }
+
+    /** The surface given to a generation builder that has not been built yet (Forge's {@code getSurfaceBuilder()}), or null. */
+    public static ConfiguredSurfaceBuilder1165 pendingSurface(Object generationBuilder) {
+        Object surface = resolve(PENDING_SURFACE.get(generationBuilder));
+        if (surface instanceof ConfiguredSurfaceBuilder1165 configured) return configured;
+        // a biome being loaded (Forge's BiomeLoadingEvent): the builder starts with the biome's own surface, as Forge 36's did
+        ResourceLocation loading = org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182.biomeOf(generationBuilder);
+        return loading != null ? surfaceOfId(loading.toString()) : null;
+    }
+
+    /**
+     * The surface builder of a biome, as 1.16's {@code biome.getGenerationSettings().getSurfaceBuilder().get()}: the one it was built with in code,
+     * else 1.16 vanilla's for a vanilla biome, else grass (1.16's default).
+     */
+    public static ConfiguredSurfaceBuilder1165 surfaceOf(Biome biome) {
+        Object built = resolve(BUILT_SURFACE.get(biome));
+        if (built instanceof ConfiguredSurfaceBuilder1165 configured) return configured;
+        return surfaceOfId(Biomes1165.idOf(biome));
+    }
+
+    /** The surface builder of the biome {@code id} (see {@link #surfaceOf(Biome)}). */
+    public static ConfiguredSurfaceBuilder1165 surfaceOfId(String id) {
+        if (id != null && surface(id) instanceof ConfiguredSurfaceBuilder1165 configured) return configured;
+        return ConfiguredSurfaceBuilder1165.named(vanillaSurface(id));
+    }
+
+    /** 1.16 vanilla's {@code ConfiguredSurfaceBuilders} constant of a vanilla biome (1.16's or 1.18's id; 1.16's VanillaBiomes), grass for any other. */
+    static String vanillaSurface(String id) {
+        if (id == null || !id.startsWith("minecraft:")) return "GRASS";
+        return switch (id.substring("minecraft:".length())) {
+            case "desert", "desert_hills", "desert_lakes", "beach", "snowy_beach" -> "DESERT";
+            case "warm_ocean", "deep_warm_ocean" -> "FULL_SAND";
+            case "lukewarm_ocean", "deep_lukewarm_ocean" -> "OCEAN_SAND";
+            case "frozen_ocean", "deep_frozen_ocean" -> "FROZEN_OCEAN";
+            case "stone_shore", "stony_shore" -> "STONE";
+            case "mushroom_fields", "mushroom_field_shore" -> "MYCELIUM";
+            case "badlands", "badlands_plateau", "modified_badlands_plateau" -> "BADLANDS";
+            case "wooded_badlands_plateau", "modified_wooded_badlands_plateau", "wooded_badlands" -> "WOODED_BADLANDS";
+            case "eroded_badlands" -> "ERODED_BADLANDS";
+            case "mountains", "wooded_mountains", "windswept_hills", "windswept_forest" -> "MOUNTAIN";
+            case "gravelly_mountains", "modified_gravelly_mountains", "windswept_gravelly_hills" -> "GRAVELLY_MOUNTAIN";
+            case "shattered_savanna", "shattered_savanna_plateau", "windswept_savanna" -> "SHATTERED_SAVANNA";
+            case "giant_tree_taiga", "giant_tree_taiga_hills", "giant_spruce_taiga", "giant_spruce_taiga_hills", "old_growth_pine_taiga",
+                    "old_growth_spruce_taiga" -> "GIANT_TREE_TAIGA";
+            case "swamp", "swamp_hills" -> "SWAMP";
+            case "ice_spikes" -> "ICE_SPIKES";
+            case "nether_wastes" -> "NETHER";
+            case "crimson_forest" -> "CRIMSON_FOREST";
+            case "warped_forest" -> "WARPED_FOREST";
+            case "soul_sand_valley" -> "SOUL_SAND_VALLEY";
+            case "basalt_deltas" -> "BASALT_DELTAS";
+            case "the_end", "small_end_islands", "end_midlands", "end_highlands", "end_barrens" -> "END";
+            case "the_void" -> "NOPE";
+            default -> "GRASS";
+        };
+    }
+
+    /** The depth and scale a biome object was built or set with ({@code NaN} where not given), or null. */
+    public static float[] builtTerrain(Biome biome) {
+        return BUILT.get(biome);
+    }
+
+    /** 1.16 {@code biome.depth = d} / {@code biome.scale = s} (a NaN keeps that value): the terrain the biome is generated with from now on. */
+    public static void setTerrain(Biome biome, float depth, float scale) {
+        String id = Biomes1165.idOf(biome);
+        float[] terrain = BUILT.computeIfAbsent(biome, b -> new float[] {Float.NaN, Float.NaN});
+        if (!Float.isNaN(depth)) terrain[0] = depth;
+        if (!Float.isNaN(scale)) terrain[1] = scale;
+        if (id != null) {
+            float[] byId = BY_ID.computeIfAbsent(id, k -> new float[] {Float.NaN, Float.NaN});
+            if (!Float.isNaN(depth)) byId[0] = depth;
+            if (!Float.isNaN(scale)) byId[1] = scale;
+        }
     }
 
     /** A biome object registered under {@code id} (any registration path of the layer): its recorded terrain, if any, gets the id. */

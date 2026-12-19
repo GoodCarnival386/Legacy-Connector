@@ -21,13 +21,71 @@ public final class Placements1171 {
     public static final PlacementModifierType<HeightmapSpreadDouble> HEIGHTMAP_SPREAD_DOUBLE = () -> HeightmapSpreadDouble.CODEC;
     public static final PlacementModifierType<Spread32Above> SPREAD_32_ABOVE = () -> Spread32Above.CODEC;
     public static final PlacementModifierType<ModDecorator> MOD_DECORATOR = () -> ModDecorator.CODEC;
+    public static final PlacementModifierType<ProbabilityFilter> PROBABILITY = () -> ProbabilityFilter.CODEC;
+    public static final PlacementModifierType<StateConditions> STATE_CONDITIONS = () -> StateConditions.CODEC;
 
     static void register(IEventBus modBus) {
         DeferredRegister<PlacementModifierType<?>> types = DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, "legacyconnector");
         types.register("heightmap_spread_double_1171", () -> HEIGHTMAP_SPREAD_DOUBLE);
         types.register("spread_32_above_1171", () -> SPREAD_32_ABOVE);
         types.register("mod_decorator_1171", () -> MOD_DECORATOR);
+        types.register("probability_1171", () -> PROBABILITY);
+        types.register("state_conditions_1165", () -> STATE_CONDITIONS);
         types.register(modBus);
+    }
+
+    /** 1.16's per-position probability (its carving mask decorator kept each carved block with it): the position stays when {@code nextFloat() < probability}. */
+    public static final class ProbabilityFilter extends net.minecraft.world.level.levelgen.placement.PlacementFilter {
+        static final MapCodec<ProbabilityFilter> CODEC = com.mojang.serialization.Codec.FLOAT.fieldOf("probability").xmap(ProbabilityFilter::new, f -> f.probability);
+        private final float probability;
+
+        public ProbabilityFilter(float probability) {
+            this.probability = probability;
+        }
+
+        @Override
+        protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
+            return random.nextFloat() < probability;
+        }
+
+        @Override
+        public PlacementModifierType<?> type() {
+            return PROBABILITY;
+        }
+    }
+
+    /**
+     * 1.16's simple block conditions: the position stays when the state below is one of {@code placeOn}, the state there one of {@code placeIn} and the
+     * state above one of {@code placeUnder} (exact states, as 1.16 compared them).
+     */
+    public static final class StateConditions extends net.minecraft.world.level.levelgen.placement.PlacementFilter {
+        private static final com.mojang.serialization.Codec<java.util.List<net.minecraft.world.level.block.state.BlockState>> STATES =
+                net.minecraft.world.level.block.state.BlockState.CODEC.listOf();
+        static final MapCodec<StateConditions> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(i -> i.group(
+                STATES.fieldOf("place_on").forGetter(c -> c.placeOn),
+                STATES.fieldOf("place_in").forGetter(c -> c.placeIn),
+                STATES.fieldOf("place_under").forGetter(c -> c.placeUnder)).apply(i, StateConditions::new));
+        private final java.util.List<net.minecraft.world.level.block.state.BlockState> placeOn;
+        private final java.util.List<net.minecraft.world.level.block.state.BlockState> placeIn;
+        private final java.util.List<net.minecraft.world.level.block.state.BlockState> placeUnder;
+
+        public StateConditions(java.util.List<net.minecraft.world.level.block.state.BlockState> placeOn, java.util.List<net.minecraft.world.level.block.state.BlockState> placeIn,
+                java.util.List<net.minecraft.world.level.block.state.BlockState> placeUnder) {
+            this.placeOn = java.util.List.copyOf(placeOn);
+            this.placeIn = java.util.List.copyOf(placeIn);
+            this.placeUnder = java.util.List.copyOf(placeUnder);
+        }
+
+        @Override
+        protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
+            return placeOn.contains(context.getBlockState(pos.below())) && placeIn.contains(context.getBlockState(pos))
+                    && placeUnder.contains(context.getBlockState(pos.above()));
+        }
+
+        @Override
+        public PlacementModifierType<?> type() {
+            return STATE_CONDITIONS;
+        }
     }
 
     /** 1.17's heightmap_spread_double: a height between the world's bottom and twice the heightmap's height above it. */

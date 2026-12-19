@@ -146,3 +146,18 @@ net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconne
 # 1.16 noise sampling and slide settings (gone in 1.19): plain stand-ins a 1.16 mod builds and reads back (NoiseSettings1165)
 net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	hand
 net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand
+# round 10 worldgen: 1.16's badlands surface builder (a port of 1.16's, SurfaceBuilder.BADLANDS)
+net/minecraft/world/level/levelgen/surfacebuilders/BadlandsSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/BadlandsSurfaceBuilder1165	hand
+# round 10 worldgen: 1.16 multi-noise climate point (1.18: Climate.ParameterPoint) and noise parameters (1.18: NormalNoise.NoiseParameters)
+net/minecraft/world/level/biome/Biome$ClimateParameters	org/kylepitcock/legacyconnector/v1_16_5/world/ClimateParameters1165	hand
+net/minecraft/world/level/biome/MultiNoiseBiomeSource$NoiseParameters	net/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters	hand
+# 1.16 world type editors (WorldPreset.PresetEditor; 1.19: PresetEditor of a data preset): a stand-in that links (Forge world types are not offered)
+net/minecraft/client/gui/screens/worldselection/WorldPreset$PresetEditor	org/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165	hand
+# 1.16 EdgeDecorator (gone in 1.17): the super class of a mod's heightmap decorator, a mod decorator of the layer
+net/minecraft/world/level/levelgen/placement/EdgeDecorator	org/kylepitcock/legacyconnector/v1_16_5/world/EdgeDecorator1165	hand
+# 1.16 DecoratedDecorator (gone in 1.17; ConfiguredDecorator.decorated nests decorators): what mods read through it are FeatureDecorator's constants (NOPE)
+net/minecraft/world/level/levelgen/placement/DecoratedDecorator	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171	hand
+# 1.16 underwater carvers and the empty carver configuration (gone in 1.17/1.18): 1.16's carving on WorldCarver1165
+net/minecraft/world/level/levelgen/carver/UnderwaterCanyonWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	hand
+net/minecraft/world/level/levelgen/carver/UnderwaterCaveWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	hand
+net/minecraft/world/level/levelgen/carver/NoneCarverConfiguration	org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	hand
