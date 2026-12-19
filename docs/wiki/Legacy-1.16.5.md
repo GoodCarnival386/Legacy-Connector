@@ -494,6 +494,13 @@ World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and 
   - a biome object a mod built in code is the world's biome with the id it registered it under (`BiomeSources1192.serverHolder`);
   - placed features written the same get a pass-through `legacyconnector:distinct` step naming their own id: vanilla's feature sorter lists equal
     features once and finds them by identity (index -1 when decorating), and one shared id would join the biomes' feature orders into a cycle.
+  - a world type's noise generator gets a random state of its own noise settings (the level makes one only for a noise generator of its own; the
+    forwarding generator got vanilla's dummy router, and the world was water from y -50 to the sea);
+  - a mod's subclass of the game's `TreeFeature` that overrides 1.16's `doPlace(level, random, pos, logs, leaves, box, config)` grows its own tree,
+    followed by 1.16's decorators, leaf distances and edge shape update (`TreeLegacyPlace1165Mixin`, `Trees1165.placeLegacy`; 1.21.1's `place` is
+    final and grew an oak from the configuration instead).
+  Hidden muted client, seed 1165: BOP's redwoods, maples and autumn trees, jacarandas, lavender and violets generate on vanilla-height land;
+  the cherry blossom grove, coniferous forest and marsh were not looked at on land.
 
 ## Testing
 
