@@ -1,0 +1,62 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.ClassNode;
+
+/** The 1.16.5 rows for removed or reshaped {@code Minecraft}, options, keyboard and screenshot members reach their helpers. */
+class ClientCoreRows1165Test implements Opcodes {
+    private static final String CLIENT = "org/kylepitcock/legacyconnector/v1_16_5/client/";
+    private static final String MC = "net/minecraft/client/Minecraft";
+    private static final String TARGET = "com/mojang/blaze3d/pipeline/RenderTarget";
+
+    private static List<String> translated(String source, Consumer<InsnList> body) {
+        ClassNode n = new ClassNode();
+        n.version = V1_8;
+        n.access = ACC_PUBLIC;
+        n.name = "test/ClientUser";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "()V", null, null);
+        body.accept(m.instructions);
+        m.instructions.add(new InsnNode(RETURN));
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource(source));
+        List<String> out = new ArrayList<>();
+        for (AbstractInsnNode i : m.instructions) {
+            if (i instanceof MethodInsnNode c) out.add(c.owner + "." + c.name + c.desc);
+            else if (i instanceof FieldInsnNode f) out.add(f.owner + "." + f.name + ":" + f.desc);
+        }
+        return out;
+    }
+
+    // cause: screenshot
+    @Test
+    void screenshotCallsWithTheWindowSizeReachTheHelper() {
+        String grab = "(Ljava/io/File;IIL" + TARGET + ";Ljava/util/function/Consumer;)V";
+        String take = "(IIL" + TARGET + ";)Lcom/mojang/blaze3d/platform/NativeImage;";
+        assertEquals(List.of(CLIENT + "Screenshot1165.grab" + grab, CLIENT + "Screenshot1165.takeScreenshot" + take), translated("1.16.5", l -> {
+            l.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/client/Screenshot", "grab", grab, false));
+            l.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/client/Screenshot", "takeScreenshot", take, false));
+        }));
+    }
+    // end: screenshot
+
+
+
+
+
+
+}
