@@ -9,7 +9,9 @@ public final class AdvancementsClient1165 {
     private AdvancementsClient1165() {}
 
     static AdvancementNode node(AdvancementHolder holder) {
-        var connection = Minecraft.getInstance().getConnection();
+        // no game yet (a client still starting, or no client at all where the dist says client): no client tree
+        Minecraft mc = Minecraft.getInstance();
+        var connection = mc == null ? null : mc.getConnection();
         return connection == null ? null : Advancements1165.of(connection.getAdvancements().getTree(), holder);
     }
 }

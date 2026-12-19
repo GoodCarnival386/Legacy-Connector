@@ -31,20 +31,26 @@ class Advancements1165Test {
         Bootstrap.bootStrap();
     }
 
-    private static final ResourceLocation TABLE = ResourceLocation.fromNamespaceAndPath("mod", "chests/a");
-    private static final ResourceLocation RECIPE = ResourceLocation.fromNamespaceAndPath("mod", "r");
+    // ids built when used: a Minecraft class loaded before the bootstrap above would fix FMLEnvironment's dist as null for the other tests of the JVM
+    private static ResourceLocation table() {
+        return ResourceLocation.fromNamespaceAndPath("mod", "chests/a");
+    }
+
+    private static ResourceLocation recipe() {
+        return ResourceLocation.fromNamespaceAndPath("mod", "r");
+    }
 
     @Test
     void builderListsReadAndAddThroughTheBuilder() {
         AdvancementRewards.Builder builder = new AdvancementRewards.Builder();
         List<ResourceLocation> loot = Advancements1165.builderLoot(builder);
         assertTrue(loot.isEmpty());
-        loot.add(TABLE);
-        Advancements1165.builderRecipes(builder).add(RECIPE);
-        assertEquals(List.of(TABLE), Advancements1165.builderLoot(builder));
+        loot.add(table());
+        Advancements1165.builderRecipes(builder).add(recipe());
+        assertEquals(List.of(table()), Advancements1165.builderLoot(builder));
         AdvancementRewards rewards = builder.build();
-        assertArrayEquals(new ResourceLocation[] {TABLE}, Advancements1165.rewardLoot(rewards));
-        assertArrayEquals(new ResourceLocation[] {RECIPE}, Advancements1165.rewardRecipes(rewards));
+        assertArrayEquals(new ResourceLocation[] {table()}, Advancements1165.rewardLoot(rewards));
+        assertArrayEquals(new ResourceLocation[] {recipe()}, Advancements1165.rewardRecipes(rewards));
     }
 
     @Test
