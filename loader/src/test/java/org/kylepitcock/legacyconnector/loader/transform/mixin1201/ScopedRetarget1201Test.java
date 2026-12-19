@@ -90,6 +90,21 @@ class ScopedRetarget1201Test {
     }
 
     @Test
+    void anInjectorAtTheRepairPairCheckMovesIntoTheLayersMethod() {
+        // 1.20.1 RepairItemRecipe.matches compared the two stacks (locals) with itemstack.is(itemstack1.getItem()); 1.21.1 does it in the static
+        // canCombine. The layer's lc$legacyMatches has the old locals at that call
+        String recipe = "net/minecraft/world/item/crafting/RepairItemRecipe";
+        String desc = "(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z";
+        String getItem = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;";
+        AnnotationNode a = inject("matches" + desc, getItem);
+        ((AnnotationNode) value(a, "at")).values.addAll(List.of("ordinal", 0));
+        assertTrue(InjectionRepair.scopedInject(a, List.of(recipe), null, "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("lc$legacyMatches" + desc), value(a, "method"));
+        assertEquals(getItem, value((AnnotationNode) value(a, "at"), "target"));
+        assertEquals(0, value((AnnotationNode) value(a, "at"), "ordinal"));
+    }
+
+    @Test
     void aNameOnlySelectorIsNotRenamedToAMethodTheLayerDoesNotAdd() {
         // drawInBatch is a 1.21.1 method, not an E row: a name-only selector keeps its name (the refmap still maps it)
         AnnotationNode a = inject("drawInternal", OLD_AT);

@@ -66,6 +66,61 @@ class Mixin1201InvokerTypeMapTest {
         return m;
     }
 
+    /**
+     * A 1.19.2 library's invoker of the protected {@code AbstractContainerScreen.renderSlot(PoseStack, Slot)} (1.21.1: GuiGraphics, Slot): the call
+     * table's plain in-place row gives the graphics from the pose stack ({@code Gui1192.graphics@0}), so the invoker keeps a target instead of
+     * being removed (a caller in another mod failed with NoSuchMethodError while a container screen drew).
+     */
+    @Test
+    void renderSlotInvokerGetsItsGraphicsFromThePlainCallRow() {
+        String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/inventory/Slot;)V";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "callRenderSlot", old, null);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.reshapeBridgedInvoker(m, "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen",
+                "m/AbstractContainerScreenAccessor", st, Mc1201Tables.forSource("1.19.2"), new Mc1201Hierarchy()));
+        assertEquals("(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V", m.desc);
+        Mixin1201.Reshaped r = st.reshapedInvokers.get("m/AbstractContainerScreenAccessor.callRenderSlot" + old);
+        assertArrayEquals(new int[] {-1, 1}, r.from());
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0", r.supply()[0]);
+    }
+
+    /**
+     * The same invoker in a library's accessor, called from another jar of the set (a 1.19.2 addon calling its library's {@code callRenderSlot}): the
+     * peer scan carries the reshape through the library's ClassInfo, so the addon's call goes through the bridge with the 1.21.1 descriptor too.
+     */
+    @Test
+    void aPeerJarsReshapedInvokerReachesTheCallingJar() {
+        String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
+        String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/inventory/Slot;)V";
+        org.objectweb.asm.tree.ClassNode accessor = new org.objectweb.asm.tree.ClassNode();
+        accessor.version = org.objectweb.asm.Opcodes.V17;
+        accessor.access = org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        accessor.name = "lib/mixin/ScreenAccessor";
+        accessor.superName = "java/lang/Object";
+        org.objectweb.asm.tree.AnnotationNode mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        mixin.values = new java.util.ArrayList<>(java.util.List.of("value", java.util.List.of(Type.getObjectType(screen))));
+        accessor.invisibleAnnotations = new java.util.ArrayList<>(java.util.List.of(mixin));
+        accessor.methods.add(invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "callRenderSlot", old, null));
+
+        var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(accessor.name, "java/lang/Object", java.util.List.of(), accessor.access);
+        Forge1201Transformer.peerMixinStandIns(accessor, info, Mc1201Tables.forSource("1.19.2"), new Mc1201Hierarchy());
+        assertEquals(old, accessor.methods.get(0).desc, "the peer's own class is only read");
+
+        org.objectweb.asm.tree.ClassNode caller = new org.objectweb.asm.tree.ClassNode();
+        caller.name = "addon/Handler";
+        org.objectweb.asm.tree.MethodNode draw = new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC, "draw", "()V", null, null);
+        draw.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEINTERFACE, accessor.name, "callRenderSlot", old, true));
+        caller.methods.add(draw);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Forge1201Transformer.peerStandIns(java.util.List.of(caller), java.util.Set.of(caller.name), java.util.Map.of(accessor.name, info), st);
+        Mixin1201.Reshaped r = st.reshapedInvokers.get(accessor.name + ".callRenderSlot" + old);
+        org.junit.jupiter.api.Assertions.assertNotNull(r, "the calling jar knows the reshape");
+        assertEquals("(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V", r.newDesc());
+        assertArrayEquals(new int[] {-1, 1}, r.from());
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0", r.supply()[0]);
+        assertNull(r.supply()[1]);
+    }
+
     /** 1.20.1's clouds were built into a BufferBuilder; 1.21.1's private {@code buildClouds} takes the tesselator: the builder's tesselator is passed. */
     @Test
     void buildCloudsGetsTheBuildersTesselator() {
