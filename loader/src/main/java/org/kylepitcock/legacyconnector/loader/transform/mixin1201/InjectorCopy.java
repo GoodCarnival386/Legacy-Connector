@@ -100,12 +100,27 @@ public final class InjectorCopy {
             for (AbstractInsnNode in : m.instructions) {
                 if (in instanceof MethodInsnNode c && c.owner.equals(node.name)) c.owner = name;
                 if (in instanceof FieldInsnNode f && f.owner.equals(node.name)) f.owner = name;
+                if (in instanceof org.objectweb.asm.tree.TypeInsnNode ti && ti.desc.equals(node.name)) ti.desc = name;
+                if (in instanceof org.objectweb.asm.tree.FrameNode fr) {
+                    renameIn(fr.local, node.name, name);
+                    renameIn(fr.stack, node.name, name);
+                }
                 if (in instanceof InvokeDynamicInsnNode d) {
                     for (int i = 0; i < d.bsmArgs.length; i++) {
                         if (d.bsmArgs[i] instanceof Handle h && h.getOwner().equals(node.name))
                             d.bsmArgs[i] = new Handle(h.getTag(), name, h.getName(), h.getDesc(), h.isInterface());
                     }
                 }
+            }
+        }
+        // the local variable table types this (and any other local of the mixin's own type) as the original class: Mixin resolves those types in the
+        // target's hierarchy, where only the copy is ("unable to find corresponding type ... in hierarchy of" the new target)
+        String oldDesc = "L" + node.name + ";";
+        for (MethodNode m : copy.methods) {
+            if (m.localVariables == null) continue;
+            for (org.objectweb.asm.tree.LocalVariableNode v : m.localVariables) {
+                if (v.desc.equals(oldDesc)) v.desc = "L" + name + ";";
+                if (v.signature != null && v.signature.contains(oldDesc)) v.signature = v.signature.replace(oldDesc, "L" + name + ";");
             }
         }
         copy.interfaces.clear();
@@ -212,5 +227,10 @@ public final class InjectorCopy {
         }
         a.values.add(key);
         a.values.add(value);
+    }
+
+    private static void renameIn(java.util.List<Object> types, String from, String to) {
+        if (types == null) return;
+        for (int i = 0; i < types.size(); i++) if (from.equals(types.get(i))) types.set(i, to);
     }
 }

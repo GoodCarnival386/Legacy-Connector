@@ -445,6 +445,7 @@
     "RenderSystemGameLightsMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
+    "GuiGraphicsTooltipTextFirstMixin",
     "GuiGraphicsTooltipStyle1165Mixin",
     "LevelRendererHandlers1165Mixin",
     "AccessibilityOptions1165Mixin",
