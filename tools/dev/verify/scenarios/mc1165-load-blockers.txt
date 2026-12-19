@@ -1,0 +1,31 @@
+# 1.16.5 world joins that load losses blocked (each fixed generically in the translation tables):
+# - a cooking recipe serializer whose factory is a 1.16 lambda or Recipe::new (six parameters): 1.19.3 gave CookieBaker.create a book category, so
+#   reading such a recipe threw AbstractMethodError and the client's reload task died before a world opened (stage C lib-lambdas row; here the
+#   furniture mod's freezing recipes);
+# - a listener class typed by Forge 37's fmlserverevents.ServerLifecycleEvent (the base of the server lifecycle events) failed to link at ServerStarted
+#   (stage A2 forge-classes row);
+# - an accessor mixin on PotionBrewing$MixPredicate: the layer lists each mix as its own LegacyBrewing$Mix, which the accessor could not target, so the
+#   mixin was dropped and the mod's cast to its accessor failed with Mixin's IllegalClassLoadError while update_recipes was sent on join (the stand-in
+#   is now a mixin target: stand-in-mixin-targets.tsv);
+# - Forge 36's VersionChecker.CheckResult fields (a record since Forge 37) read in common setup: IllegalAccessError ended the handler before it
+#   registered the mod's command argument type, so sending the command tree on join threw "Unrecognized argument type" (stage A1 $get$ rows).
+# Run quiet and off the system drive:
+#   NOPERF=1 SEARCH_EXTRA=<dir with the three jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh mc1165-load-blockers
+mods: 1.16.5 paladin-furniture-mod-1.5.1-forge-mc1.16.5
+mods: 1.16.5 armourersworkshop-forge-1.16.5-3.4.0-beta.3
+mods: 1.16.5 ImmersiveEngineering-1.16.5-5.0.7
+cmd /fill -6 148 -6 6 148 6 minecraft:stone
+cmd /tp @s 0.5 149 0.5
+wait 40
+expect ^pfm armourers_workshop immersiveengineering$ :: ['pfm','armourers_workshop','immersiveengineering'].map(function(id){ return Java.type('net.neoforged.fml.ModList').get().getModContainerById(id).map(function(c){ return c.getModId(); }).orElse('missing:' + id); }).join(' ')
+expect ^freezing [1-9][0-9]*$ :: (function(){ var R=Java.type('net.minecraft.core.registries.BuiltInRegistries').RECIPE_SERIALIZER; var n=0; var it=server.getRecipeManager().getRecipes().iterator(); while (it.hasNext()) { var h=it.next(); var k=R.getKey(h.value().getSerializer()); if (k != null && String(k) == 'pfm:freezing') n++; } return 'freezing ' + n; })()
+expect ^mix accessor true$ :: (function(){ var c=Java.type('org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyBrewing$Mix').class; var names=[]; var is=c.getInterfaces(); for (var i=0;i<is.length;i++) names.push(String(is[i].getName())); return 'mix accessor ' + (names.indexOf('blusunrize.immersiveengineering.mixin.accessors.MixPredicateAccess') >= 0); })()
+shot mc1165-load-blockers
+logabsent AbstractMethodError
+logabsent Error executing task on Client
+logabsent ServerLifecycleEvent
+logabsent fmlserverevents
+logabsent VersionChecker\$CheckResult
+logabsent Unrecognized argument type
+logabsent IllegalClassLoadError
+logabsent MixPredicateAccess

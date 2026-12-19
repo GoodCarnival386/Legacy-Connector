@@ -307,10 +307,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The write's legacy position (the generator's own coordinates) decides which pass keeps an ore, see {@code OreSpread}. */
     static boolean mcc$refuseOrePartition(BlockState current, BlockState state, int pass, boolean bottomPass, int deepPasses, int x, int legacyY, int z) {
-        boolean ore = state != null && !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+        // a block with a block entity is never an ore: a dungeon's chest or spawner, a mod's marker block that a later tick reads back where
+        // the generator put it (ApocalypseCraft's city grid on the bedrock layer, #339)
+        boolean entity = state != null && state.hasBlockEntity();
+        boolean ore = !entity && state != null && !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 && !state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
         // a bedrock ore (bedrock replaced by a solid block) belongs to the floor only the bottom pass reaches (#380)
-        boolean bedrockOre = state != null && !state.isAir() && current.is(net.minecraft.world.level.block.Blocks.BEDROCK)
+        boolean bedrockOre = !entity && state != null && !state.isAir() && current.is(net.minecraft.world.level.block.Blocks.BEDROCK)
                 && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK);
         int vein = ore ? (legacyY == Integer.MIN_VALUE ? deepPasses : org.kylepitcock.legacyconnector.core.worldgen.OreSpread.veinPass(x, legacyY, z, deepPasses)) : 0;
         return org.kylepitcock.legacyconnector.core.worldgen.OreSpread.refuse(ore, bedrockOre, pass, bottomPass, vein);
@@ -707,6 +710,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return modern >= min ? 0 : modern == min - 1 ? 1 : 2;
     }
 
+    /**
+     * The bedrock layer at legacy y=0, as generators saw it: a 1.12 overworld always had bedrock at y=0, and generators rely on it
+     * (ApocalypseCraft lays its city grid on that layer: a cell is free while it still reads bedrock, #339). A modern overworld goes on below 0,
+     * so while a legacy generator runs its normal pass in a generation region whose real floor (the lowest build height) is bedrock, natural
+     * stone at y=0 reads as bedrock. Whatever a generator writes there reads back as written; outside generation y=0 is what it is.
+     */
+    private boolean mcc$generatedBedrockLayer(BlockPos pos, BlockState read) {
+        if (!read.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return false;
+        if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
+        int min = region.getMinBuildHeight();
+        if (min >= 0) return false;
+        var floor = new net.minecraft.core.BlockPos(pos.getX(), min, pos.getZ());
+        return region.hasChunkAt(floor) && region.getBlockState(floor).is(net.minecraft.world.level.block.Blocks.BEDROCK);
+    }
+
     private IBlockState mcc$readState(BlockPos pos, boolean internal) {
         int under = mcc$underWorld(pos);
         if (under == 2) return org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
@@ -715,6 +733,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return floor != null ? floor : org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
         }
         BlockState read = internal ? mcc$stateInternal(modern(pos)) : mcc$state(modern(pos));
+        if (pos.getY() == 0 && !shifted() && mcc$generatedBedrockLayer(pos, read)) read = net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState();
         if (read.is(net.minecraft.world.level.block.Blocks.DEEPSLATE) && shifted()) read = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         IBlockState state = StatesBridge1122.toLegacy(read);
         if (state == null) state = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
@@ -759,12 +778,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return false; // into a modern structure / observed as a build
         }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            net.minecraft.world.level.block.Block before = region.getBlockState(p).getBlock();
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed) {
                 region.getChunk(p).markPosForPostprocessing(p);
                 // 1.12's liquids scheduled their first flow tick in onBlockAdded, which a generation region does not run
                 legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(region, p, modernState);
                 ensureGeneratedBlockEntity(region, p, modernState);
+                // 1.12's Chunk.setBlockState ran onBlockAdded when the block changed, in population too
+                if (before != modernState.getBlock()) mcc$generatedBlockAdded(pos, state);
             }
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (modernState.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
             return placed;
@@ -774,6 +796,32 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return acc().setBlock(p, modernState, flags);
         } finally {
             org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(null);
+        }
+    }
+
+    private static final java.util.Map<Class<?>, Boolean> GENERATED_ON_ADDED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<Class<?>> FAILED_GENERATED_ADDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * 1.12 ran {@code onBlockAdded} for every block a generator wrote (Chunk.setBlockState, when the block changed): a Forge fluid schedules
+     * its first flow tick there, a mod's marker block schedules the tick that builds what it marks (ApocalypseCraft's city slots, #339), a
+     * placeholder replaces itself. A generation region calls nothing, so it runs here for blocks whose class has its own, with this world
+     * still routed through the region (what it reads, writes and schedules lands in the chunk being generated).
+     */
+    private void mcc$generatedBlockAdded(BlockPos pos, IBlockState state) {
+        if (state == null) return;
+        Block block = state.getBlock();
+        if (block == null) return;
+        boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.overrides(block,
+                "onBlockAdded", World.class, BlockPos.class, IBlockState.class));
+        if (!own) return;
+        try {
+            block.onBlockAdded(this, pos, state);
+        } catch (RuntimeException | LinkageError e) {
+            if (FAILED_GENERATED_ADDED.add(block.getClass())) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen").warn("onBlockAdded of the generated block {} failed (logged once)",
+                        block.getClass().getName(), e);
+            }
         }
     }
 

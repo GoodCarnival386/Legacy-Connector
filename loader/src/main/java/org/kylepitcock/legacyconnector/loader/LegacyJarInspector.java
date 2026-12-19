@@ -65,11 +65,20 @@ public final class LegacyJarInspector {
     /**
      * Returns null if the jar is not a legacy Forge mod (e.g. it is a modern NeoForge/Forge/Fabric mod).
      */
+    /** FML's version file next to its loader class: a Forge or FML release jar, not a mod built against it. */
+    static boolean legacyPlatformJar(ZipFile zip) {
+        return zip.getEntry("fmlversion.properties") != null
+                && (zip.getEntry("cpw/mods/fml/common/Loader.class") != null || zip.getEntry("net/minecraftforge/fml/common/Loader.class") != null);
+    }
+
     public static LegacyJar inspect(Path path) throws IOException {
         try (ZipFile zip = new ZipFile(path.toFile())) {
             // Legacy Connector itself, whatever the file is called (a second copy of the jar in mods/ is not a legacy mod:
             // translating it puts the loader's packages in two modules and the game does not start).
             if (zip.getEntry("org/kylepitcock/legacyconnector/loader/LegacyModLocator.class") != null) return null;
+            // A legacy Forge or FML distribution itself (the universal or server jar a 1.2.5-1.12.2 pack ships): it is the platform the layer
+            // stands in for, not a mod. Hosting it puts a second copy of FML's loader classes next to the shim's.
+            if (legacyPlatformJar(zip)) return null;
             // A translated jar out of someone's cache (see Provenance): reported to the locator, which refuses it.
             if (zip.getEntry(Provenance.RESOURCE) != null) {
                 DERIVATIVES.add(path);

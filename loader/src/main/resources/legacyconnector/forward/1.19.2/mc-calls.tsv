@@ -431,6 +431,7 @@ net/minecraft/world/level/block/state/BlockBehaviour	defaultMaterialColor	()Lnet
 net/minecraft/world/item/Item$Properties	tab	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)Lnet/minecraft/world/item/Item$Properties;	Tabs1192	tab
 net/minecraft/world/item/Item	getItemCategory	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;	Tabs1192	getItemCategory
 net/minecraft/world/item/Item	$get$category	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;	Tabs1192	getItemCategory
+net/minecraft/world/item/Item	$set$category	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)V	Tabs1192	setItemCategory	-
 net/minecraft/world/item/Item	fillItemCategory	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;Lnet/minecraft/core/NonNullList;)V@special	Tabs1192	fillItemCategory
 net/minecraft/world/item/Item	fillItemCategory	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;Lnet/minecraft/core/NonNullList;)V	Tabs1192	dispatchFill
 net/minecraft/world/level/block/Block	fillItemCategory	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;Lnet/minecraft/core/NonNullList;)V@special	Tabs1192	fillItemCategory
