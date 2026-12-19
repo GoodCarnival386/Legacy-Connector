@@ -18,7 +18,8 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import org.kylepitcock.legacyconnector.v1_18_2.world.structure.PostPlacementProcessor1182;
 import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionPieces;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
@@ -26,7 +27,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * 1.16's and 1.17's {@code WoodlandMansionFeature} (forward stage A2). {@code StructureFeature.WOODLAND_MANSION} is the view of the game's mansions as
  * this class (a mod's {@code instanceof} holds); a mod's own subclass is a mansion structure of its own, placed as 1.16 placed one: every biome within
  * 32 blocks of the chunk's centre is one of the structure's, the lowest surface under the mansion's corners is at least 60, the start is the game's
- * mansion there, and placing it fills the ground under it with cobblestone.
+ * mansion there, and placing it fills the ground under it with cobblestone (in world generation through the structure's post-placement step).
  */
 public class WoodlandMansionFeature1171 extends VanillaStructureFeature1171 {
     public WoodlandMansionFeature1171(Codec<NoneFeatureConfiguration> codec) {
@@ -49,6 +50,39 @@ public class WoodlandMansionFeature1171 extends VanillaStructureFeature1171 {
             if (!validStart(near)) return false;
         }
         return true;
+    }
+
+    /**
+     * World generation places the start through 1.21.1's {@code StructureStart.placeInChunk}, which ends in the structure's {@code afterPlace} (this
+     * processor): the foundation is filled there, as 1.21.1's own mansion does it.
+     */
+    @Override
+    public PostPlacementProcessor1182 getPostPlacementProcessor() {
+        return (level, structures, generator, random, box, chunk, pieces) -> fillFoundation(level, box, pieces);
+    }
+
+    /**
+     * 1.16's mansion foundation (1.21.1's {@code WoodlandMansionStructure.afterPlace} is the same code): in {@code box}, under every block of the
+     * mansion's lowest floor that lies in one of its pieces, cobblestone down to the first solid block that is not a liquid, ending above the level's
+     * lowest block (1.16: above y 1).
+     */
+    static void fillFoundation(WorldGenLevel level, BoundingBox box, PiecesContainer pieces) {
+        if (pieces.isEmpty()) return;
+        BoundingBox own = pieces.calculateBoundingBox();
+        int floor = own.minY();
+        int bottom = level.getMinBuildHeight();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = box.minX(); x <= box.maxX(); ++x) {
+            for (int z = box.minZ(); z <= box.maxZ(); ++z) {
+                pos.set(x, floor, z);
+                if (level.isEmptyBlock(pos) || !own.isInside(pos) || !pieces.isInsidePiece(pos)) continue;
+                for (int y = floor - 1; y > bottom; --y) {
+                    pos.setY(y);
+                    if (!level.isEmptyBlock(pos) && !level.getBlockState(pos).liquid()) break;
+                    level.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 2);
+                }
+            }
+        }
     }
 
     @Override
@@ -90,27 +124,7 @@ public class WoodlandMansionFeature1171 extends VanillaStructureFeature1171 {
         public void placeInChunk(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, java.util.Random random, BoundingBox box,
                 ChunkPos chunk) {
             super.placeInChunk(level, structures, generator, random, box, chunk);
-            BoundingBox own = getBoundingBox();
-            int floor = own.minY();
-            for (int x = box.minX(); x <= box.maxX(); ++x) {
-                for (int z = box.minZ(); z <= box.maxZ(); ++z) {
-                    BlockPos pos = new BlockPos(x, floor, z);
-                    if (level.isEmptyBlock(pos) || !own.isInside(pos)) continue;
-                    boolean inPiece = false;
-                    for (StructurePiece piece : this.pieces) {
-                        if (piece.getBoundingBox().isInside(pos)) {
-                            inPiece = true;
-                            break;
-                        }
-                    }
-                    if (!inPiece) continue;
-                    for (int y = floor - 1; y > 1; --y) {
-                        BlockPos below = new BlockPos(x, y, z);
-                        if (!level.isEmptyBlock(below) && !level.getBlockState(below).liquid()) break;
-                        level.setBlock(below, Blocks.COBBLESTONE.defaultBlockState(), 2);
-                    }
-                }
-            }
+            fillFoundation(level, box, new PiecesContainer(this.pieces));
         }
     }
 }

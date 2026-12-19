@@ -1175,6 +1175,9 @@ public final class Forge1201Transformer {
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
         for (ClassNode node : nodes) nodeByName.put(node.name, node);
+        Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
+        for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
+        mixinStats.jarMixins = jarMixins;
         // super.getCapability(...) naming a class of the jar that does not declare it (nor an ancestor of the jar): Minecraft's parent has none either
         java.util.Set<String> peerNames = peers == null ? java.util.Set.of() : peers.keySet();
         java.util.function.BiPredicate<String, String> baseIsMinecraft = (owner, desc) -> {
@@ -1200,7 +1203,6 @@ public final class Forge1201Transformer {
         int palladiumSelectionListChanges = 0;
         int palladiumSuitStandChanges = 0;
         int illageAndSpillageRagnoChanges = 0;
-        int createChunkUtilChanges = 0;
         int palladiumRendererRotationChanges = 0;
         int palladiumTailoringScreenChanges = 0;
         int palladiumSheepColorChanges = 0;
@@ -1267,7 +1269,6 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = PalladiumSuitStand1201.apply(node);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += IllageAndSpillageRagno1201.apply(node);
-            createChunkUtilChanges += org.kylepitcock.legacyconnector.loader.transform.compat.CreateChunkUtil1165.apply(node);
             int palladiumRendererRotationChange = PalladiumRendererRotation1201.apply(node);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = PalladiumTailoringScreen1201.apply(node);
@@ -1928,10 +1929,6 @@ public final class Forge1201Transformer {
             result.notes.add("Palladium SuitStand migrated to the 1.21.1 SynchedEntityData.Builder lifecycle; DATA_CLIENT_FLAGS setup deferred until after the ArmorStand constructor: "
                     + palladiumSuitStandChanges + " entity class(es)");
         }
-        if (createChunkUtilChanges > 0) {
-            result.notes.add("Create's ChunkUtil.init (a replacement FULL chunk status built from 1.16 chunk tasks) does nothing: the /create chunk unload"
-                    + " feature is unavailable, the rest of Create's setup runs");
-        }
         if (illageAndSpillageRagnoChanges > 0) {
             result.notes.add("Illage and Spillage RagnoEntity initial stun health uses the legacy CRAZY=false value during SynchedEntityData builder initialization: "
                     + illageAndSpillageRagnoChanges + " entity class(es)");
@@ -2163,6 +2160,9 @@ public final class Forge1201Transformer {
             // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
             byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
             if (registryTypes != null) outResources.put(RegistryTypes1182.RESOURCE, registryTypes);
+            // the command argument types the jar registers by constant name (registered at the registry event, bound when the mod's call comes)
+            byte[] argumentTypes = ArgumentTypes1182.scan(outClasses.values());
+            if (argumentTypes != null) outResources.put(ArgumentTypes1182.RESOURCE, argumentTypes);
         }
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());

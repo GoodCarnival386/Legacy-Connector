@@ -117,6 +117,8 @@ public final class Forge1201Runtime {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyItemModifiers::onModifyDefaultComponents);
         // Item.maxDamage / maxStackSize written by reflection while mods load: the item's default max_damage / max_stack_size components
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201::onModifyDefaultComponents);
+        // Forge 36 tool types and digger block sets: the item's default tool component (rules per tool type and harvest level)
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.migrate.Harvest1165::onModifyDefaultComponents);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyJukeboxSongs::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
@@ -131,6 +133,7 @@ public final class Forge1201Runtime {
         // raw custom payloads on channels no 1.20.1 channel object owns; login messages of SimpleChannels (configuration phase)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRawPayload::register);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.simple.SimpleChannel::registerLoginTasks);
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.event.EventNetworkChannel::registerLoginTasks);
         // loot tables are parsed before the server exists: the handlers of legacy mods read enchantments through the registries of this reload
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.LootTableLoadEvent e) ->
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistries()));

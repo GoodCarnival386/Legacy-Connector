@@ -72,6 +72,36 @@ class VanillaStructureFeatures1171Test {
     }
 
     @Test
+    void aModMonumentReadBackGetsItsRoomsBuiltAgain() {
+        OceanMonumentFeature1171 own = new OceanMonumentFeature1171(NoneFeatureConfiguration.CODEC) {};
+        var structure = new org.kylepitcock.legacyconnector.v1_18_2.world.structure.ConfiguredStructureFeature1182<>(own,
+                (net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration) NoneFeatureConfiguration.INSTANCE,
+                net.minecraft.core.HolderSet.direct(), false, Map.of());
+        var building = new net.minecraft.world.level.levelgen.structure.structures.OceanMonumentPieces.MonumentBuilding(
+                net.minecraft.util.RandomSource.create(1L), 3 * 16 - 29, -2 * 16 - 29, Direction.EAST);
+        var loaded = new net.minecraft.world.level.levelgen.structure.StructureStart(structure, new ChunkPos(3, -2), 2,
+                new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(List.of(building)));
+        var rebuilt = OceanMonumentFeature1171.afterLoad(loaded, 42L);
+        assertFalse(rebuilt == loaded);
+        assertSame(structure, rebuilt.getStructure());
+        assertEquals(2, rebuilt.getReferences());
+        var piece = assertInstanceOf(net.minecraft.world.level.levelgen.structure.structures.OceanMonumentPieces.MonumentBuilding.class,
+                rebuilt.getPieces().get(0));
+        assertFalse(piece == building);
+        assertEquals(building.getBoundingBox(), piece.getBoundingBox());
+        assertSame(Direction.EAST, piece.getOrientation());
+        // another structure's start, and no start, are left alone
+        var fortress = new org.kylepitcock.legacyconnector.v1_18_2.world.structure.ConfiguredStructureFeature1182<>(
+                new NetherFortressFeature1171(NoneFeatureConfiguration.CODEC),
+                (net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration) NoneFeatureConfiguration.INSTANCE,
+                net.minecraft.core.HolderSet.direct(), false, Map.of());
+        var other = new net.minecraft.world.level.levelgen.structure.StructureStart(fortress, new ChunkPos(3, -2), 0,
+                new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(List.of(building)));
+        assertSame(other, OceanMonumentFeature1171.afterLoad(other, 42L));
+        assertSame(null, OceanMonumentFeature1171.afterLoad(null, 42L));
+    }
+
+    @Test
     void keepLiquidsIsTheLiquidSetting() {
         StructurePlaceSettings settings = new StructurePlaceSettings();
         VanillaStructures1165.setKeepLiquids(settings, false);

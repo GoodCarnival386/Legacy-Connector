@@ -563,7 +563,7 @@ net/minecraft/world/level/Level	getFreeMapId	()I	MiddleCompat	getFreeMapId
 net/minecraft/world/level/Level	getExistingBlockEntity	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/entity/BlockEntity;	MiddleCompat	getExistingBlockEntity
 net/minecraft/world/level/Level	dimensionTypeId	()Lnet/minecraft/resources/ResourceKey;	MiddleCompat	dimensionTypeId
 # --- round 2 batch 6
-net/minecraft/world/item/ItemStack	canApplyAtEnchantingTable	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)Z	MiddleCompat	canApplyAtEnchantingTable
+net/minecraft/world/item/ItemStack	canApplyAtEnchantingTable	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)Z	Round4Compat	stackCanApplyAtEnchantingTable
 net/minecraft/world/item/ItemStack	addAttributeModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;Lnet/minecraft/world/entity/EquipmentSlot;)V	MiddleCompat	addAttributeModifier
 net/minecraft/world/level/storage/loot/entries/NestedLootTable	lootTableReference	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer$Builder;	RoundCompat	lootTableReference	-
 net/minecraft/world/level/block/state/BlockBehaviour	isPathfindable	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z@special	=args	0,3	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z
@@ -1191,7 +1191,7 @@ net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	$get$loo
 net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	Round11Compat	setContainerLootTable	-
 net/minecraft/network/syncher/SynchedEntityData$DataValue	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	Round11Compat	dataValueWrite	-
 net/minecraft/network/syncher/SynchedEntityData$DataValue	read	(Lnet/minecraft/network/FriendlyByteBuf;I)Lnet/minecraft/network/syncher/SynchedEntityData$DataValue;	Round11Compat	dataValueRead	-
-net/minecraft/world/entity/LivingEntity	getDefaultLootTable	()Lnet/minecraft/resources/ResourceLocation;@special	Round11Compat	superDefaultLootTable	-
+net/minecraft/world/entity/LivingEntity	getDefaultLootTable	()Lnet/minecraft/resources/ResourceLocation;@special	Round4Compat	superLootTableLocation	-
 net/minecraft/world/level/storage/loot/predicates/LootItemRandomChanceWithEnchantedBonusCondition	$get$percent	()F	Round11Compat	bonusPercent	-
 net/minecraft/world/level/storage/loot/predicates/LootItemRandomChanceWithEnchantedBonusCondition	$get$lootingMultiplier	()F	Round11Compat	bonusLootingMultiplier	-
 net/minecraft/client/renderer/MultiBufferSource$BufferSource	$get$builder	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	Round11ClientCompat	bufferSourceBuilder	-
@@ -2088,3 +2088,10 @@ net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/ve
 # 1.16-1.20.1 code that runs its own frame timer (Timer is the game's DeltaTracker.Timer, see mc-classes): the old constructor and advanceTime
 net/minecraft/client/DeltaTracker$Timer	<init>	(FJ)V	Timer1201	timer	(FJ)Lnet/minecraft/client/DeltaTracker$Timer;
 net/minecraft/client/DeltaTracker$Timer	advanceTime	(J)I	Timer1201	advanceTime	(Lnet/minecraft/client/DeltaTracker$Timer;J)I
+# group 3 (2026-12-18): more 1.20.1 members mods call at run time (recipe inputs, filtered lookups, predicate builders, render type self-optional, maps by id)
+net/minecraft/world/item/crafting/RepairItemRecipe	matches	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z	=args	RoundCompat.craftInput@0,1	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/level/Level;)Z
+net/minecraft/core/HolderLookup	filterElements	(Ljava/util/function/Predicate;)Lnet/minecraft/core/HolderLookup;	MissingMembers1201	filterElements	-
+net/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder	mainhand	(Lnet/minecraft/advancements/critereon/ItemPredicate;)Lnet/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder;	MissingMembers1201	equipmentMainhand	-
+net/minecraft/advancements/critereon/MobEffectsPredicate	and	(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/advancements/critereon/MobEffectsPredicate;	MissingMembers1201	effectsAnd	-
+net/minecraft/client/renderer/RenderType	asOptional	()Ljava/util/Optional;	MissingMembersClient1201	renderTypeOptional	-
+net/minecraft/client/gui/MapRenderer	getOrCreateMapInstance	(ILnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)Lnet/minecraft/client/gui/MapRenderer$MapInstance;	MissingMembersClient1201	mapInstance	-

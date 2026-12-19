@@ -336,6 +336,21 @@ public final class BiomeMembers1165 {
         builder.addCarver(GenerationStep.Carving.AIR, Carvers.CANYON);
     }
 
+    /**
+     * 1.16 {@code BiomeDefaultFeatures.addDefaultOverworldLandStructures(builder)}: mineshafts and strongholds (1.16.5 bytecode). Since 1.18 a
+     * structure names its biomes, so the biome joins those structures' biome tags in the generated data pack ({@link StructureFeatures1165}).
+     */
+    public static void addDefaultOverworldLandStructures(BiomeGenerationSettings.Builder builder) {
+        structure(builder, "MINESHAFT");
+        structure(builder, "STRONGHOLD");
+    }
+
+    /** 1.16 {@code BiomeDefaultFeatures.addDefaultOverworldLandMesaStructures(builder)}: badlands mineshafts and strongholds (1.16.5 bytecode). */
+    public static void addDefaultOverworldLandMesaStructures(BiomeGenerationSettings.Builder builder) {
+        structure(builder, "MINESHAFT_MESA");
+        structure(builder, "STRONGHOLD");
+    }
+
     /** 1.16 {@code BiomeDefaultFeatures.addDefaultOverworldOceanStructures(builder)}: mineshafts and shipwrecks. */
     public static void addDefaultOverworldOceanStructures(BiomeGenerationSettings.Builder builder) {
         structure(builder, "MINESHAFT");

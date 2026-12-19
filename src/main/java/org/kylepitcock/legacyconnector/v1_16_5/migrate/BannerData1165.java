@@ -92,6 +92,15 @@ public final class BannerData1165 {
         return made != null ? made.pattern() : new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey());
     }
 
+    /**
+     * The pattern id a saved 1.16 banner layer's code names, for a pattern a mod made with a code ({@code LegacyBannerUpgrade1165Mixin}: the world
+     * upgrade knows only vanilla's codes); null for any other code.
+     */
+    public static String idOfHash(String hash) {
+        ResourceLocation id = hash == null ? null : BY_HASH.get(hash);
+        return id == null ? null : id.toString();
+    }
+
     private static BannerPattern registered(ResourceLocation id) {
         try {
             RegistryAccess access = null;

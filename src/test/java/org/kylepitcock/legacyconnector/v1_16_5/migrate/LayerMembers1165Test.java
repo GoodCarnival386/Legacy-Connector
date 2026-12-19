@@ -12,7 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyKeybindComponent1182;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyTranslatableComponent1182;
-import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyThorns;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyThornsEnchantment;
 
 /** 1.16 members of the layer's stand-in classes (thorns with a java.util.Random, world type names, component internals). */
 class LayerMembers1165Test {
@@ -28,10 +28,10 @@ class LayerMembers1165Test {
 
     @Test
     void thornsWithJavaRandom() {
-        assertEquals(5, LegacyThorns.getDamage(15, new Random(1)));
-        int damage = LegacyThorns.getDamage(3, new Random(1));
+        assertEquals(5, LegacyThornsEnchantment.getDamage(15, new Random(1)));
+        int damage = LegacyThornsEnchantment.getDamage(3, new Random(1));
         assertTrue(damage >= 1 && damage <= 4);
-        assertEquals(false, LegacyThorns.shouldHit(0, new Random(1)));
+        assertEquals(false, LegacyThornsEnchantment.shouldHit(0, new Random(1)));
     }
 
     @Test

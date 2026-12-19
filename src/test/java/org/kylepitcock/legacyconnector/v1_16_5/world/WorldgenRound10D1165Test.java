@@ -36,6 +36,7 @@ import net.minecraft.world.level.levelgen.placement.CarvingMaskPlacement;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.ProcessorRule;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.synth.PerlinNoise;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -106,6 +107,55 @@ class WorldgenRound10D1165Test {
         PerlinNoise b = Noises1165.perlin(new WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(42L)), List.of(-3, -2, -1, 0));
         assertEquals(a.getValue(1.5, 2.5, 3.5), b.getValue(1.5, 2.5, 3.5), 0.0);
         assertNotNull(Noises1165.normal(new WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(1L)), -3, new DoubleArrayList(new double[] {1.0, 1.0})));
+    }
+
+    private static WorldgenRandom legacyRandom(long seed) {
+        return new WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(seed));
+    }
+
+    @Test
+    void the116OctaveBuildMatches121sLegacyNoiseBelowZero() {
+        // the construction used for positive octaves, given only octaves 1.21.1's legacy noise still builds, gives that noise's values
+        for (List<Integer> octaves : List.of(List.of(-3, -2, -1, 0), List.of(-7, -5, -3), List.of(-15, -2, 0))) {
+            PerlinNoise vanilla = PerlinNoise.createLegacyForBlendedNoise(legacyRandom(99L), octaves.stream().mapToInt(Integer::intValue));
+            PerlinNoise built = Noises1165.withPositiveOctaves(legacyRandom(99L), new it.unimi.dsi.fastutil.ints.IntRBTreeSet(octaves));
+            for (double x = -40.5; x < 40; x += 13.25) {
+                assertEquals(vanilla.getValue(x, x * 0.5, -x), built.getValue(x, x * 0.5, -x), 0.0, octaves + " at " + x);
+            }
+            assertEquals(vanilla.maxBrokenValue(1.0), built.maxBrokenValue(1.0), 0.0);
+        }
+    }
+
+    @Test
+    void positiveOctavesAreBuiltAs116BuiltThem() {
+        PerlinNoise noise = Noises1165.perlin(legacyRandom(7L), List.of(-2, -1, 0, 1, 2));
+        PerlinNoise lower = PerlinNoise.createLegacyForBlendedNoise(legacyRandom(7L), IntStream.rangeClosed(-2, 0));
+        // octaves -2..0 come from the mod's random exactly as without positive octaves (index octave - first, getOctaveNoise counts from the top)
+        for (int octave = -2; octave <= 0; octave++) {
+            assertEquals(lower.getOctaveNoise(-octave).noise(1.25, 2.5, 3.75), noise.getOctaveNoise(2 - octave).noise(1.25, 2.5, 3.75), 0.0);
+        }
+        // octaves 1 and 2 come from a second random seeded with octave 0's value at the origin times Long.MAX_VALUE, lowest first
+        @SuppressWarnings("deprecation")
+        long seed = (long) (noise.getOctaveNoise(2).noise(0.0, 0.0, 0.0, 0.0, 0.0) * 9.223372036854776E18);
+        WorldgenRandom upper = legacyRandom(seed);
+        net.minecraft.world.level.levelgen.synth.ImprovedNoise one = new net.minecraft.world.level.levelgen.synth.ImprovedNoise(upper);
+        net.minecraft.world.level.levelgen.synth.ImprovedNoise two = new net.minecraft.world.level.levelgen.synth.ImprovedNoise(upper);
+        assertEquals(one.noise(1.25, 2.5, 3.75), noise.getOctaveNoise(1).noise(1.25, 2.5, 3.75), 0.0);
+        assertEquals(two.noise(1.25, 2.5, 3.75), noise.getOctaveNoise(0).noise(1.25, 2.5, 3.75), 0.0);
+        // a missing positive octave skips its 262 values: octave 2 of {0, 2} is the second noise of the upper random
+        PerlinNoise gap = Noises1165.perlin(legacyRandom(7L), List.of(0, 2));
+        assertNull(gap.getOctaveNoise(1));
+        assertEquals(two.noise(0.5, 0.5, 0.5), gap.getOctaveNoise(0).noise(0.5, 0.5, 0.5), 0.0);
+        // 1.16's sum: input factor 2^first (lowest frequency), value factor 2^(n-1)/(2^n-1)
+        double expected = 0.0;
+        double in = Math.pow(2.0, -2.0);
+        double out = Math.pow(2.0, 4.0) / (Math.pow(2.0, 5.0) - 1.0);
+        for (int i = 0; i < 5; i++) {
+            expected += noise.getOctaveNoise(4 - i).noise(PerlinNoise.wrap(10.5 * in), PerlinNoise.wrap(-3.5 * in), PerlinNoise.wrap(7.25 * in)) * out;
+            in *= 2.0;
+            out /= 2.0;
+        }
+        assertEquals(expected, noise.getValue(10.5, -3.5, 7.25), 1e-12);
     }
 
     @Test
@@ -238,8 +288,12 @@ class WorldgenRound10D1165Test {
     }
 
     @Test
-    void processorTypeNameTakesTheCallingNamespace() {
-        // outside mod loading no mod is active: 1.16's vanilla namespace
-        assertEquals("minecraft", Processors1165.callingNamespace());
+    void processorTypeTakesThe116Id() {
+        // 1.16: Registry.register(registry, name, value) -> new ResourceLocation(name): a bare name is in the vanilla namespace
+        StructureProcessorType<?> type = Processors1165.register("lc_test_schematic", com.mojang.serialization.Codec.unit(() -> null));
+        assertSame(type, net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_PROCESSOR.get(
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("lc_test_schematic")));
+        // a taken name keeps the type already there (a vanilla type is never replaced)
+        assertSame(StructureProcessorType.RULE, Processors1165.register("rule", com.mojang.serialization.Codec.unit(() -> null)));
     }
 }

@@ -68,15 +68,20 @@ public final class VanillaStructures1165 {
     /**
      * 1.16's {@code JigsawManager.addPieces(registries, start, depth, factory, generator, templates, pieces, random)}: grows the jigsaw children of an
      * already placed start piece into {@code pieces}, up to {@code depth} levels, with no expansion hack and the whole world free (1.16 began with an
-     * unbounded free shape). 1.21.1 makes every child a {@link PoolElementStructurePiece}; the factory (1.16's piece constructor) is not asked.
+     * unbounded free shape). 1.21.1 makes every child a {@link PoolElementStructurePiece}; each child is then made again through the factory (1.16's piece
+     * constructor, {@link JigsawPlacement1182#throughFactory}).
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void addJigsawPieces(RegistryAccess registries, PoolElementStructurePiece start, int depth, JigsawPlacement1182.PieceFactory factory,
             ChunkGenerator generator, StructureTemplateManager templates, List pieces, Random random) {
         LevelHeightAccessor heights = LevelHeightAccessor.create(generator.getMinY(), generator.getGenDepth());
+        int before = pieces.size();
         JigsawPlacement.addPieces(org.kylepitcock.legacyconnector.v1_18_2.world.structure.Generators1182.randomState(generator), depth, false, generator,
                 templates, heights, Random1182.source(random), registries.registryOrThrow(Registries.TEMPLATE_POOL), start, (List<PoolElementStructurePiece>) pieces,
                 Shapes.INFINITY, PoolAliasLookup.EMPTY, LiquidSettings.APPLY_WATERLOGGING);
+        for (int i = before; i < pieces.size(); i++) {
+            pieces.set(i, JigsawPlacement1182.throughFactory((StructurePiece) pieces.get(i), factory, templates));
+        }
     }
 
     /** 1.16's {@code piece.postProcess(...)} answered whether it placed; 1.21.1's places and answers nothing (1.16's pieces all answered true). */

@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -11,35 +12,63 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
+import org.kylepitcock.legacyconnector.compat.IrisState;
+import org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms;
+import org.kylepitcock.legacyconnector.core.glsl.FlatShading;
+import org.kylepitcock.legacyconnector.v1_16_5.client.GlState1165;
+import org.kylepitcock.legacyconnector.v1_16_5.client.NoTexture1165;
 
 /**
  * Render types a 1.16 mod builds itself. 1.16 drew them with the fixed-function pipeline: a {@code CompositeState} had no shader, the draw mode was a
  * GL constant, and alpha test, shade model, diffuse lighting and fog were state shards. 1.17 draws everything with a shader and dropped those shards.
  * <ul>
- *   <li>Every {@code CompositeState} a 1.16 mod builds ({@link #composite}) gets a shader shard whose shader is chosen once the state meets its vertex
- *       format in {@link #create}: the core shader 1.17's own code uses with that format (entity and block formats: the translucent entity and block
- *       shaders, which also cut out transparent pixels).</li>
+ *   <li>Every {@code CompositeState} a 1.16 mod builds ({@link #composite}) gets a shader shard that draws the state as 1.16 did, once the state meets its
+ *       vertex format in {@link #create}: the fixed-function program of that format ({@link FixedFunctionPrograms}) with the state as uniforms: the alpha
+ *       test ({@code GL_GREATER} the shard's cut-off, none without one), diffuse lighting by the normals, the lightmap and overlay as their shards say,
+ *       texturing unless the state has no texture, and the fog (none, the frame's fog, black fog, a mod's own fog shard, exponential fog with its
+ *       density: {@link GlState1165}).</li>
+ *   <li>Flat shading, 1.16's default for a state that set no shade model, makes the draw flat ({@link FlatShading}).</li>
+ *   <li>Under an Iris shader pack (whose programs replace the core shaders and skip unknown ones), with the program unavailable or with
+ *       {@code legacyconnector.render.fixedFunction=false}, the state draws with the core shader 1.17's own code uses with the format instead
+ *       ({@link #coreShader}); the fog shard then runs around the draw on the shader fog.</li>
  *   <li>The draw mode is converted to {@code VertexFormat.Mode} ({@link #create}, {@link #modeOf} for {@code new RenderType(...)}); {@link #glMode}
  *       answers 1.16's {@code mode()}.</li>
- *   <li>The four removed shards stand in as shards ({@code AlphaStateShard1165}, ...). The builder remembers the alpha and fog shards set on it: a
- *       cut-off picks a shader that discards below a matching threshold where vanilla has one (block format: cutout below 0.1, cutout mipped below
- *       0.5), and the fog shard runs around the type's draws (no fog, black fog, or the mod's own shard). An entity-format type without the lightmap
- *       draws fullbright as in 1.16: the emissive entity shader with diffuse lighting, the eyes shader without. Otherwise diffuse lighting and the
- *       shade model have no counterpart (the core shaders light and interpolate by themselves).</li>
  * </ul>
  */
 public final class RenderTypes1165 {
     private RenderTypes1165() {}
 
-    /** The shader of a legacy state, filled in when the state meets its format, and the removed shards the builder was given. */
+    /** The removed shards a builder was given (1.16's builder defaults otherwise) and what the state meets in {@link #create}. */
     static final class Holder {
-        volatile Supplier<ShaderInstance> shader;
+        /** The 1.16 alpha cut-off: {@code GL_GREATER cutoff}; 0 = no alpha test (1.16's default {@code NO_ALPHA}). */
         float cutoff;
+        /** The fog shard; null = 1.16's default {@code FOG}. */
         FogStateShard1165 fog;
+        /** Diffuse lighting (1.16's default: none). */
         boolean diffuse;
+        /** Flat shading (1.16's default {@code FLAT_SHADE}: a state that set no shade model drew flat). */
+        boolean flat = true;
+        /** The vertex format the state is drawn with, the core shader for it, and the state's texture, lightmap and overlay switches. */
+        volatile VertexFormat format;
+        volatile Supplier<ShaderInstance> core;
+        boolean textured = true, lightmap = true, overlay = true;
+
+        void copy(Holder from) {
+            cutoff = from.cutoff;
+            fog = from.fog;
+            diffuse = from.diffuse;
+            flat = from.flat;
+        }
+
+        /** The fixed-function program to draw with now, or null for the core shader. */
+        ShaderInstance program() {
+            VertexFormat f = format;
+            if (f == null || !FixedFunctionPrograms.enabled() || IrisState.compatPack()) return null;
+            return FixedFunctionPrograms.get(f);
+        }
     }
 
-    /** The alpha and fog shards set on a builder that has not made its state yet. */
+    /** The shards set on a builder that has not made its state yet. */
     private static final Map<RenderType.CompositeState.CompositeStateBuilder, Holder> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
 
     static final class LegacyShader extends RenderStateShard.ShaderStateShard {
@@ -47,7 +76,7 @@ public final class RenderTypes1165 {
 
         LegacyShader(Holder holder) {
             super(() -> {
-                Supplier<ShaderInstance> s = holder.shader;
+                Supplier<ShaderInstance> s = holder.core;
                 return s != null ? s.get() : GameRenderer.getPositionTexColorShader();
             });
             this.holder = holder;
@@ -55,31 +84,67 @@ public final class RenderTypes1165 {
 
         private float savedFogStart;
         private float[] savedFogColor;
+        private boolean programUsed;
 
         @Override
         public void setupRenderState() {
-            super.setupRenderState();
             FogStateShard1165 fog = holder.fog;
-            if (fog == null || fog == FOG) return;
-            if (fog == NO_FOG) {
-                savedFogStart = RenderSystem.getShaderFogStart();
-                RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-            } else if (fog == BLACK_FOG) {
+            boolean own = fog != null && fog != FOG && fog != NO_FOG && fog != BLACK_FOG;
+            if (own) fog.setupRenderState(); // the mod's GL fog calls set the fog drawn (GlState1165)
+            if (fog == BLACK_FOG) {
                 savedFogColor = RenderSystem.getShaderFogColor().clone();
                 RenderSystem.setShaderFogColor(0.0F, 0.0F, 0.0F, savedFogColor.length > 3 ? savedFogColor[3] : 1.0F);
-            } else {
-                fog.setupRenderState();
             }
+            ShaderInstance program = holder.program();
+            programUsed = program != null;
+            if (program != null) {
+                RenderSystem.setShader(() -> program);
+                configure(program, holder);
+            } else {
+                super.setupRenderState();
+                if (fog == NO_FOG) {
+                    savedFogStart = RenderSystem.getShaderFogStart();
+                    RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+                }
+            }
+            FlatShading.arm(holder.flat);
         }
 
         @Override
         public void clearRenderState() {
+            FlatShading.arm(false);
             FogStateShard1165 fog = holder.fog;
-            if (fog == NO_FOG) RenderSystem.setShaderFogStart(savedFogStart);
+            if (fog == NO_FOG && !programUsed) RenderSystem.setShaderFogStart(savedFogStart);
             else if (fog == BLACK_FOG && savedFogColor != null) RenderSystem.setShaderFogColor(savedFogColor[0], savedFogColor[1], savedFogColor[2], savedFogColor[3]);
-            else if (fog != null && fog != FOG) fog.clearRenderState();
+            else if (fog != null && fog != FOG && fog != NO_FOG && fog != BLACK_FOG) fog.clearRenderState();
             super.clearRenderState();
         }
+    }
+
+    /** The state as the program's uniforms: alpha test, texturing, lighting, lightmap, overlay and fog (see the class comment). */
+    static void configure(ShaderInstance program, Holder h) {
+        VertexFormat format = h.format;
+        FixedFunctionPrograms.alpha(program, h.cutoff > 0.0F ? FixedFunctionPrograms.GL_GREATER : FixedFunctionPrograms.GL_ALWAYS, Math.max(0.0F, h.cutoff),
+                h.textured && format.contains(VertexFormatElement.UV0));
+        FixedFunctionPrograms.shading(program, h.diffuse, h.lightmap, h.overlay);
+        FixedFunctionPrograms.texProj(program, null, null);
+        FixedFunctionPrograms.clip(program, null, null);
+        float[] c = RenderSystem.getShaderFogColor();
+        int mode = fogMode(h.fog, RenderSystem.getShaderFogStart(), GlState1165.fogEquation());
+        // the own modes measure the frame's fog distance, as the core shaders do (1.16 asked for NVIDIA's eye-radial distance)
+        FixedFunctionPrograms.fog(program, mode, RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), GlState1165.fogDensityValue(), c[0], c[1], c[2], true);
+    }
+
+    /**
+     * The program's fog mode for a fog shard: none for {@code NO_FOG} or while fog is switched off ({@code disableFog}: the shader fog start out of reach);
+     * otherwise the GL fog equation in force: the frame's (linear) fog, or exponential fog of the density set ({@code fogMode(EXP|EXP2)},
+     * {@code fogDensity}).
+     */
+    static int fogMode(FogStateShard1165 fog, float shaderFogStart, int glEquation) {
+        if (fog == NO_FOG || shaderFogStart >= Float.MAX_VALUE) return FixedFunctionPrograms.FOG_NONE;
+        if (glEquation == GlState1165.GL_EXP) return FixedFunctionPrograms.FOG_EXP;
+        if (glEquation == GlState1165.GL_EXP2) return FixedFunctionPrograms.FOG_EXP2;
+        return FixedFunctionPrograms.FOG_FRAME;
     }
 
     private static final Map<RenderType.CompositeState, Holder> SHADERS = Collections.synchronizedMap(new WeakHashMap<>());
@@ -152,62 +217,79 @@ public final class RenderTypes1165 {
     private static Holder holderOf(RenderType.CompositeState.CompositeStateBuilder builder) {
         Holder holder = new Holder();
         Holder pending = PENDING.get(builder);
-        if (pending != null) {
-            holder.cutoff = pending.cutoff;
-            holder.fog = pending.fog;
-            holder.diffuse = pending.diffuse;
-        }
+        if (pending != null) holder.copy(pending);
         return holder;
     }
 
     private static void bind(RenderType.CompositeState state, VertexFormat format) {
         Holder holder = SHADERS.get(state);
-        if (holder == null || holder.shader != null) return;
-        if (format == DefaultVertexFormat.NEW_ENTITY && !lightmapOn(state)) {
-            // 1.16 drew such a type fullbright; the entity shader would read whatever texture is left on the lightmap slot (black)
-            holder.shader = holder.diffuse ? GameRenderer::getRendertypeEntityTranslucentEmissiveShader : GameRenderer::getRendertypeEyesShader;
-        } else {
-            holder.shader = shaderFor(format, holder.cutoff);
-        }
+        if (holder == null || holder.format != null) return;
+        holder.textured = textured(state);
+        holder.lightmap = switchOn(state, "lightmapState");
+        holder.overlay = switchOn(state, "overlayState");
+        holder.core = coreShader(format, holder);
+        holder.format = format;
     }
 
-    private static volatile java.lang.reflect.Field lightmapField;
+    private static final Map<String, java.lang.reflect.Field> FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile java.lang.reflect.Field enabledField;
     private static volatile boolean reflectionFailed;
 
-    /** Whether the state's lightmap shard is on (1.21.1 keeps it private); true when it cannot be read. */
-    static boolean lightmapOn(RenderType.CompositeState state) {
-        if (reflectionFailed) return true;
+    /** A private shard of the state (1.21.1 keeps them private), or null when it cannot be read. */
+    private static Object shard(RenderType.CompositeState state, String name) {
+        if (reflectionFailed) return null;
         try {
-            if (lightmapField == null) {
-                java.lang.reflect.Field l = RenderType.CompositeState.class.getDeclaredField("lightmapState");
-                l.setAccessible(true);
-                java.lang.reflect.Field e = RenderStateShard.BooleanStateShard.class.getDeclaredField("enabled");
+            java.lang.reflect.Field f = FIELDS.get(name);
+            if (f == null) {
+                f = RenderType.CompositeState.class.getDeclaredField(name);
+                f.setAccessible(true);
+                FIELDS.put(name, f);
+            }
+            return f.get(state);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            reflectionFailed = true;
+            return null;
+        }
+    }
+
+    /** Whether a boolean shard of the state ({@code lightmapState}, {@code overlayState}) is on; true when it cannot be read. */
+    static boolean switchOn(RenderType.CompositeState state, String name) {
+        Object shard = shard(state, name);
+        if (shard == null) return true;
+        try {
+            java.lang.reflect.Field e = enabledField;
+            if (e == null) {
+                e = RenderStateShard.BooleanStateShard.class.getDeclaredField("enabled");
                 e.setAccessible(true);
                 enabledField = e;
-                lightmapField = l;
             }
-            Object shard = lightmapField.get(state);
-            return shard == null || enabledField.getBoolean(shard);
-        } catch (ReflectiveOperationException | RuntimeException e) {
+            return e.getBoolean(shard);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
             reflectionFailed = true;
             return true;
         }
     }
 
-    static Supplier<ShaderInstance> shaderFor(VertexFormat format) {
-        return shaderFor(format, 0.0F);
+    /** Whether the state samples a texture: 1.16's {@code NO_TEXTURE} disabled texturing. True when the shard cannot be read. */
+    static boolean textured(RenderType.CompositeState state) {
+        Object shard = shard(state, "textureState");
+        return !(shard instanceof NoTexture1165 || shard != null && shard.getClass() == RenderStateShard.EmptyTextureStateShard.class);
     }
 
     /**
-     * The core shader for a format and 1.16 alpha cut-off. Block format: cutout mipped discards below 0.5 (1.16's midway alpha), cutout below 0.1 (the
-     * default alpha of 1/255 is closest to it), translucent discards nothing. The entity shaders already discard below 0.1.
+     * The core shader the state draws with when the fixed-function program does not (see the class comment): the shader 1.17's own code uses with the
+     * format, nearest to the state. Entity format: the translucent entity shader (discards below 0.1 alpha); without the lightmap the emissive entity
+     * shader (lit) or the eyes shader (unlit), which draw fullbright as 1.16 did. Block format: cutout mipped for a cut-off of 0.5 and more, cutout below
+     * 0.1 for a smaller one, translucent without. Particles: the particle shader.
      */
-    static Supplier<ShaderInstance> shaderFor(VertexFormat format, float cutoff) {
-        if (format == DefaultVertexFormat.NEW_ENTITY) return GameRenderer::getRendertypeEntityTranslucentShader;
+    static Supplier<ShaderInstance> coreShader(VertexFormat format, Holder h) {
+        if (format == DefaultVertexFormat.NEW_ENTITY) {
+            if (!h.lightmap) return h.diffuse ? GameRenderer::getRendertypeEntityTranslucentEmissiveShader : GameRenderer::getRendertypeEyesShader;
+            return GameRenderer::getRendertypeEntityTranslucentShader;
+        }
         if (format == DefaultVertexFormat.BLOCK) {
-            if (cutoff >= 0.5F) return GameRenderer::getRendertypeCutoutMippedShader;
-            if (cutoff > 0.0F) return GameRenderer::getRendertypeCutoutShader;
+            if (h.cutoff >= 0.5F) return GameRenderer::getRendertypeCutoutMippedShader;
+            if (h.cutoff > 0.0F) return GameRenderer::getRendertypeCutoutShader;
             return GameRenderer::getRendertypeTranslucentShader;
         }
         if (format == DefaultVertexFormat.PARTICLE) return GameRenderer::getParticleShader;
@@ -233,15 +315,17 @@ public final class RenderTypes1165 {
     }
 
     /**
-     * Setting one of the removed shards on a builder (the rows keep the name {@code ignore}): the alpha, fog and diffuse lighting shards are remembered
-     * for the state the builder makes; the shade model has nothing to set.
+     * Setting one of the removed shards on a builder (the rows keep the name {@code ignore}): the alpha, fog, diffuse lighting and shade model shards are
+     * remembered for the state the builder makes.
      */
     public static RenderType.CompositeState.CompositeStateBuilder ignore(RenderType.CompositeState.CompositeStateBuilder builder, Object shard) {
-        if (builder == null || !(shard instanceof AlphaStateShard1165 || shard instanceof FogStateShard1165 || shard instanceof DiffuseLightingStateShard1165)) return builder;
+        if (builder == null || !(shard instanceof AlphaStateShard1165 || shard instanceof FogStateShard1165 || shard instanceof DiffuseLightingStateShard1165
+                || shard instanceof ShadeModelStateShard1165)) return builder;
         synchronized (PENDING) {
             Holder pending = PENDING.computeIfAbsent(builder, b -> new Holder());
             if (shard instanceof AlphaStateShard1165 alpha) pending.cutoff = alpha.cutoff;
             else if (shard instanceof DiffuseLightingStateShard1165 light) pending.diffuse = light.enabled;
+            else if (shard instanceof ShadeModelStateShard1165 shade) pending.flat = !shade.smooth;
             else pending.fog = (FogStateShard1165) shard;
         }
         return builder;

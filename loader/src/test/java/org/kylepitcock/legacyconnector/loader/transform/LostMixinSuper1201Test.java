@@ -35,4 +35,15 @@ class LostMixinSuper1201Test {
         assertNull(Mixin1201.lostSuperClass(mixin("java/lang/Object"), List.of("net/minecraft/world/item/crafting/Ingredient"), h));
         assertNull(Mixin1201.lostSuperClass(mixin("net/minecraft/world/entity/LivingEntity"), List.of("mod/SomeModClass"), h), "a mod target proves nothing");
     }
+
+    @Test
+    void aMixinExtendingAMixinOfASuperClassIsKept() {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        String parent = "mod/core/mixin/BlockBehaviourMixin";
+        java.util.function.Function<String, List<String>> mixins = n -> n.equals(parent) ? List.of("net/minecraft/world/level/block/state/BlockBehaviour") : null;
+        assertNull(Mixin1201.lostSuperClass(mixin(parent), List.of("net/minecraft/world/level/block/Block"), h, mixins));
+        java.util.function.Function<String, List<String>> unrelated = n -> n.equals(parent) ? List.of("net/minecraft/world/item/Item") : null;
+        assertEquals("net/minecraft/world/level/block/Block", Mixin1201.lostSuperClass(mixin(parent), List.of("net/minecraft/world/level/block/Block"), h, unrelated),
+                "a parent mixin of a class off the target's chain");
+    }
 }

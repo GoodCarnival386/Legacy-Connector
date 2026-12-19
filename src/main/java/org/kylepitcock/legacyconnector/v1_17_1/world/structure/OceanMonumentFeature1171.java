@@ -19,6 +19,10 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.structures.OceanMonumentStructure;
+import org.kylepitcock.legacyconnector.v1_18_2.world.structure.ConfiguredStructureFeature1182;
 import net.minecraft.world.level.levelgen.structure.structures.OceanMonumentPieces;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
@@ -26,7 +30,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * 1.16's and 1.17's {@code OceanMonumentFeature} (forward stage A2). {@code StructureFeature.OCEAN_MONUMENT} is the view of the game's monuments as
  * this class (a mod's {@code instanceof} holds); a mod's own subclass is a monument structure of its own, placed as 1.16 placed one: every biome within
  * 16 blocks of the chunk's centre at sea level is one of the structure's, every biome within 29 is an ocean or a river, and the start is the
- * game's monument building, centred on the chunk. Its area spawns guardians (1.16's list).
+ * game's monument building, centred on the chunk. Its area spawns guardians (1.16's list). Read back from a chunk, its rooms are built again
+ * ({@link #afterLoad}), as 1.16's start did before it placed.
  */
 public class OceanMonumentFeature1171 extends VanillaStructureFeature1171 {
     private static final Supplier<List<MobSpawnSettings.SpawnerData>> MONUMENT_ENEMIES =
@@ -76,6 +81,19 @@ public class OceanMonumentFeature1171 extends VanillaStructureFeature1171 {
     }
 
     /** 1.16's and 1.17's {@code OceanMonumentFeature.OceanMonumentStart}: the monument building, 29 blocks west and north of the chunk's corner. */
+    /**
+     * A start read back from a chunk: a mod's own monument (a structure of this class) gets its rooms built again from the building's corner and
+     * orientation and the world seed, through 1.21.1's {@code OceanMonumentStructure.regeneratePiecesAfterLoad}; any other start is returned as is.
+     */
+    public static StructureStart afterLoad(StructureStart start, long seed) {
+        if (start == null || !start.isValid() || !(start.getStructure() instanceof ConfiguredStructureFeature1182<?> configured)
+                || !(configured.feature instanceof OceanMonumentFeature1171)) {
+            return start;
+        }
+        PiecesContainer rebuilt = OceanMonumentStructure.regeneratePiecesAfterLoad(start.getChunkPos(), seed, new PiecesContainer(start.getPieces()));
+        return new StructureStart(start.getStructure(), start.getChunkPos(), start.getReferences(), rebuilt);
+    }
+
     public static class OceanMonumentStart extends StructureStart1171<FeatureConfiguration> {
         private boolean isCreated;
 

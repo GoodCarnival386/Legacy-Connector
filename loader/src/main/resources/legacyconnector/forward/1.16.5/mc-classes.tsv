@@ -205,3 +205,13 @@ net/minecraft/network/protocol/game/ServerboundInteractPacket$Action	org/kylepit
 # commands (round 10, fork B): 1.19 folded /locatebiome into /locate, 1.20.5 changed the item syntax to components (stand-ins with 1.16's behaviour)
 net/minecraft/server/commands/LocateBiomeCommand	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	hand
 net/minecraft/commands/arguments/item/ItemParser	org/kylepitcock/legacyconnector/v1_16_5/migrate/ItemParser1165	hand
+# 1.16 chunk statuses mods build (ChunkStatuses1165): GenerationTask/LoadingTask/SimpleGenerationTask are the interfaces their lambdas implement
+net/minecraft/world/level/chunk/ChunkStatus$GenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$GenerationTask	hand
+net/minecraft/world/level/chunk/ChunkStatus$LoadingTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$LoadingTask	hand
+net/minecraft/world/level/chunk/ChunkStatus$SimpleGenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$SimpleGenerationTask	hand
+# 1.16 overworld layers getDefaultLayer builds (Layers.getDefaultLayer)
+net/minecraft/world/level/newbiome/layer/BiomeInitLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeInitLayer	hand
+net/minecraft/world/level/newbiome/layer/BiomeEdgeLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeEdgeLayer	hand
+net/minecraft/world/level/newbiome/layer/RegionHillsLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	hand
+net/minecraft/world/level/newbiome/layer/ShoreLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	hand
+net/minecraft/world/level/newbiome/layer/OceanMixerLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	hand

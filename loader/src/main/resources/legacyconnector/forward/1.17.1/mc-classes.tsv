@@ -88,6 +88,7 @@ net/minecraft/world/level/levelgen/feature/configurations/NoiseDependantDecorato
 net/minecraft/world/level/levelgen/placement/NoiseCountFactorDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/NoiseCountFactorDecoratorConfiguration1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/DecoratedFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	hand
 net/minecraft/world/level/levelgen/feature/DefaultFlowerFeature	org/kylepitcock/legacyconnector/v1_17_1/world/DefaultFlowerFeature1171	hand
+net/minecraft/network/protocol/game/ClientboundLevelChunkPacket	net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	hand
 # round 10 worldgen: 1.16/1.17 vanilla structure feature classes and their starts (VanillaStructureFeature1171 views/subclasses; JigsawFeature1171)
 net/minecraft/world/level/levelgen/feature/JigsawFeature	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JigsawFeature1171	hand
 net/minecraft/world/level/levelgen/feature/JigsawFeature$FeatureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/JigsawFeature1171$FeatureStart	hand

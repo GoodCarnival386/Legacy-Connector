@@ -25,6 +25,15 @@ public final class Hooks1165 {
     private Hooks1165() {}
 
     /** {@code Item.isShield(stack, entity)}: whether the stack is a shield (axes disable it, it takes the blocked damage, it blocks). */
+    /**
+     * A block's Forge 36 {@code canCreatureSpawn(state, world, pos, placementType, entityType)}: Forge asked it in the on-ground spawn check about the
+     * block under the mob, where vanilla asks the state's spawn predicate ({@code CreatureSpawn1165Mixin}).
+     */
+    public interface CreatureSpawn {
+        boolean canCreatureSpawn(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
+                net.minecraft.core.BlockPos pos, net.minecraft.world.entity.SpawnPlacementType placement, net.minecraft.world.entity.EntityType<?> type);
+    }
+
     public interface Shield {
         boolean isShield(ItemStack stack, LivingEntity entity);
     }
@@ -69,6 +78,47 @@ public final class Hooks1165 {
     /** {@code Effect.shouldRenderInvText(instance)}: the name and time written next to the icon in the inventory. */
     public interface EffectText {
         boolean shouldRenderInvText(net.minecraft.world.effect.MobEffectInstance instance);
+    }
+
+    /**
+     * {@code Entity.remove()} (Forge 36: {@code remove(false)}): what the entity does when it is killed or discarded. 1.21.1 calls
+     * {@code remove(RemovalReason)} there, which the migration answers with {@link Entities1165#remove(Object, net.minecraft.world.entity.Entity.RemovalReason)}.
+     */
+    public interface Remove {
+        void remove();
+    }
+
+    /** {@code Entity.remove(keepData)} (Forge 36): the method {@code remove()} called, with {@code false}. */
+    public interface RemoveKeep {
+        void remove(boolean keepData);
+    }
+
+    /**
+     * {@code Block.getToolModifiedState(state, world, pos, player, stack, toolType)} (Forge 36): the state an axe, shovel or hoe makes of the block. NeoForge
+     * asks {@code getToolModifiedState(state, context, ability, simulate)}, which {@link Harvest1165#toolModifiedByOverride} answers with it.
+     */
+    public interface ToolModified {
+        BlockState getToolModifiedState(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+                ItemStack stack, ToolType1165 toolType);
+    }
+
+    /**
+     * The 1.21.1 method {@code name} as the super class of the topmost class of {@code type}'s hierarchy that implements one of {@code markers} declares or
+     * inherits it, unbound (an {@code invokespecial} from that class): the game's own answer without the 1.16 overrides, for a {@code self:} row whose
+     * question the overrides do not take (calling the method virtually would land in the bridge again). Null when no class of the hierarchy is marked.
+     */
+    static java.lang.invoke.MethodHandle aboveOverrides(Class<?> type, String name, java.lang.invoke.MethodType methodType, Class<?>... markers) {
+        Class<?> top = null;
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            for (Class<?> i : c.getInterfaces()) for (Class<?> m : markers) if (i == m) top = c;
+        }
+        if (top == null) return null;
+        try {
+            Hooks1165.class.getModule().addReads(top.getModule());
+            return java.lang.invoke.MethodHandles.privateLookupIn(top, java.lang.invoke.MethodHandles.lookup()).findSpecial(top.getSuperclass(), name, methodType, top);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(name + methodType + " above the 1.16 overrides of " + type.getName(), e);
+        }
     }
 
     // ---- shields ------------------------------------------------------------------------------------------------------------------------------

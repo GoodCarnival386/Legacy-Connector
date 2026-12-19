@@ -58,7 +58,10 @@ public final class BiomeTerrain1165 {
         PENDING_SURFACE.put(generationBuilder, surface);
         // a biome being loaded (Forge's BiomeLoadingEvent let a mod change its surface builder): the biome's surface from now on
         ResourceLocation loading = org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182.biomeOf(generationBuilder);
-        if (loading != null && surface != null) SURFACE_BY_ID.put(loading.toString(), surface);
+        if (loading != null && surface != null) {
+            SURFACE_BY_ID.put(loading.toString(), surface);
+            SurfaceExtensions1165.surfaceRecorded();
+        }
     }
 
     /** {@code BiomeGenerationSettings.Builder.build()} (every legacy jar's, through the 1.19.2 stage): the settings keep the builder's surface. */
@@ -77,6 +80,16 @@ public final class BiomeTerrain1165 {
     /** A vanilla structure (1.16 {@code StructureFeatures}) added to a biome built in code: it joins the structure's biome tag once the biome has an id. */
     public static void structureStart(Object generationBuilder, ResourceLocation structure) {
         PENDING_STARTS.computeIfAbsent(generationBuilder, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(structure);
+    }
+
+    /** The vanilla structures added to a generation builder of a biome built in code, waiting for the biome's id; for tests. */
+    static java.util.List<ResourceLocation> pendingStarts(Object generationBuilder) {
+        return PENDING_STARTS.getOrDefault(generationBuilder, java.util.List.of());
+    }
+
+    /** The ids of the 1.16 biomes built in code that have a surface builder (a copy). */
+    static java.util.List<String> surfaceIds() {
+        return java.util.List.copyOf(SURFACE_BY_ID.keySet());
     }
 
     /** Whether any 1.16 biome brought its own surface builder. */
@@ -189,7 +202,10 @@ public final class BiomeTerrain1165 {
         float[] terrain = BUILT.get(biome);
         if (terrain != null) BY_ID.put(id.toString(), terrain);
         Object surface = BUILT_SURFACE.get(biome);
-        if (surface != null) SURFACE_BY_ID.put(id.toString(), surface);
+        if (surface != null) {
+            SURFACE_BY_ID.put(id.toString(), surface);
+            SurfaceExtensions1165.surfaceRecorded();
+        }
         java.util.List<ResourceLocation> starts = BUILT_STARTS.get(biome);
         if (starts != null) for (ResourceLocation s : starts) StructureFeatures1165.addBiome(s, id);
     }

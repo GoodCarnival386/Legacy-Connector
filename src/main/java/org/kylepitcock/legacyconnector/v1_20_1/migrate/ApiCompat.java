@@ -136,11 +136,6 @@ public final class ApiCompat {
         return Round4Compat.readFluidStack(buf);
     }
 
-    /** {@code new FluidStack(FluidStack, int)}. */
-    public static FluidStack fluidCopy(FluidStack stack, int amount) {
-        return stack.copyWithAmount(amount);
-    }
-
     private static boolean warnedNullFluid;
 
     /**

@@ -2,8 +2,6 @@ package org.kylepitcock.legacyconnector.v1_16_5.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.function.Supplier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -15,15 +13,18 @@ import org.lwjgl.opengl.GL14;
  * The rest of 1.16's fixed-function {@code RenderSystem} / {@code GlStateManager} calls (forward stage A1, 1.16.5 -> 1.17.1), next to the colour,
  * matrix and texture calls of {@code migrate/Render1165}:
  * <ul>
- *   <li><b>fog</b>: 1.17 made fog shader state, and the core shaders draw linear fog only. {@code fogStart}/{@code fogEnd}/{@code fog(GL_FOG_COLOR, ...)}
- *       set the shader fog; exponential fog ({@code fogMode(EXP|EXP2)} with {@code fogDensity}) is drawn as the linear fog that looks like it: from the camera
- *       to where the exponential fog is nearly opaque ({@code 2 / density} for {@code EXP2}, {@code 3.9 / density} for {@code EXP}: both about 98% thick there, the rule {@code FogDensity1165} uses;
- *       a density of 0 or less: no fog). Inside NeoForge's {@code ViewportEvent.RenderFog} (Forge 36's {@code RenderFogEvent}, whose listeners set fog with
- *       these calls after vanilla had set its own) the result goes into the event, which vanilla applies after its listeners (setting the shader fog
- *       there would be overwritten); every frame starts in linear mode, as 1.16's {@code setupFog} set it. NVIDIA's eye-radial distance has no counterpart;</li>
+ *   <li><b>fog</b>: 1.17 made fog shader state. {@code fogStart}/{@code fogEnd}/{@code fog(GL_FOG_COLOR, ...)} set the shader fog. The equation and density
+ *       ({@code fogMode(EXP|EXP2)}, {@code fogDensity}) are kept as GL state ({@link #fogEquation}, {@link #fogDensityValue}): 1.16 render types draw
+ *       exponential fog with them exactly (their fixed-function program, {@code RenderTypes1165}), and a 1.16 GLSL program reads them as {@code gl_Fog}.
+ *       The core shaders that draw everything else have linear fog only, so there exponential fog becomes the linear fog that looks like it: from the camera
+ *       to where the exponential fog is nearly opaque ({@code 2 / density} for {@code EXP2}, {@code 3.9 / density} for {@code EXP}: both about 98% thick
+ *       there; a density of 0 or less: no fog). Inside NeoForge's {@code ViewportEvent.RenderFog} (Forge 36's {@code RenderFogEvent} and
+ *       {@code FogDensity}, whose listeners set fog with these calls after vanilla had set its own) that range goes into the event, which vanilla applies
+ *       after its listeners (setting the shader fog there would be overwritten); every frame starts in linear mode, as 1.16's {@code setupFog} set it.
+ *       NVIDIA's eye-radial distance is the frame's fog distance;</li>
  *   <li><b>attribute stack</b> ({@code pushLightingAttributes}, {@code pushTextureAttributes}, {@code popAttributes}): {@code glPushAttrib} does not exist in
- *       the core profile. The state a 1.16 mod changes between push and pop that 1.21.1 still has is saved and restored: shader colour, shader fog
- *       (start, end, colour) and the blend, depth test and cull switches;</li>
+ *       the core profile. 1.16.5 pushed {@code GL_ENABLE_BIT | GL_LIGHTING_BIT} and {@code GL_ENABLE_BIT | GL_TEXTURE_BIT}; what those groups hold that
+ *       1.21.1 still has is saved and restored through {@code GlStateManager} (so its cache stays true), see {@link GlAttributes1165};</li>
  *   <li>{@code assertThread(check)}, {@code isInInitPhase()}, {@code blendColor}, {@code drawArrays}, {@code glBindBuffer(target, supplier)} and the
  *       texture coordinate generation of the end portal (gone with fixed function: the end portal is a shader since 1.17).</li>
  * </ul>
@@ -46,8 +47,8 @@ public final class GlState1165 {
     private static boolean fogTouched;
     private static boolean installed;
 
-    private static final int GL_EXP = 0x0800;
-    private static final int GL_EXP2 = 0x0801;
+    /** GL's fog equations ({@code GL_LINEAR} is {@link FogMode1165#LINEAR}). */
+    public static final int GL_EXP = 0x0800, GL_EXP2 = 0x0801;
 
     /** Hooks the fog event (once, from the client runtime): see the class comment. */
     public static synchronized void install() {
@@ -55,6 +56,11 @@ public final class GlState1165 {
         installed = true;
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ViewportEvent.RenderFog.class, GlState1165::fogEventStart);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, ViewportEvent.RenderFog.class, GlState1165::fogEventEnd);
+        // a 1.16 mod's GLSL reads these as gl_Fog
+        org.kylepitcock.legacyconnector.core.glsl.LegacyGlFog.source(true, () -> {
+            float[] range = linearRange();
+            return new org.kylepitcock.legacyconnector.core.glsl.LegacyGlFog.Params(range[0], range[1], fogDensity);
+        });
     }
 
     private static void fogEventStart(ViewportEvent.RenderFog event) {
@@ -120,7 +126,7 @@ public final class GlState1165 {
         applyFog();
     }
 
-    /** {@code fogDensity(d)}: the density of exponential fog (drawn as linear fog, see the class comment). */
+    /** {@code fogDensity(d)}: the density of exponential fog (see the class comment). */
     public static void fogDensity(float density) {
         fogDensity = density;
         if (fogMode == GL_EXP || fogMode == GL_EXP2) applyFog();
@@ -165,43 +171,46 @@ public final class GlState1165 {
     public static void setupNvFogDistance() {
     }
 
-    static int fogModeForTest() {
+    /**
+     * A cancelled Forge 36 {@code FogDensity} event's density, set as {@code fogDensity}; an equation still linear is read as {@code EXP2}, the equation
+     * vanilla 1.16 drew fog of a density with (water), as the layer has read this event before (Forge 36's patch of the fog setup was not at hand to check).
+     */
+    static void densityFromEvent(float density) {
+        fogDensity = density;
+        if (fogMode != GL_EXP && fogMode != GL_EXP2) fogMode = GL_EXP2;
+        applyFog();
+    }
+
+    /** The GL fog equation in force: {@code GL_LINEAR}, {@link #GL_EXP} or {@link #GL_EXP2} (render thread). */
+    public static int fogEquation() {
         return fogMode;
     }
 
-    static float fogDensityForTest() {
+    /** The GL fog density in force (GL's default 1). */
+    public static float fogDensityValue() {
         return fogDensity;
+    }
+
+    /** GL's linear fog start and end as the legacy code last had them ({@code gl_Fog.start/end}), whichever equation is in force. */
+    public static float[] linearRange() {
+        return new float[] {Float.isNaN(linearStart) ? RenderSystem.getShaderFogStart() : linearStart, Float.isNaN(linearEnd) ? RenderSystem.getShaderFogEnd() : linearEnd};
     }
 
     // ------------------------------------------------------------------ attribute stack
 
-    /** What {@link #pushAttributes()} saved. */
-    private record Saved(float[] color, float fogStart, float fogEnd, float[] fogColor, boolean blend, boolean depth, boolean cull) {}
-
-    private static final Deque<Saved> ATTRIBUTES = new ArrayDeque<>();
-
-    /** {@code pushLightingAttributes()}, {@code pushTextureAttributes()} and {@code pushAttributes()}: save the state 1.21.1 still has. */
-    public static void pushAttributes() {
-        if (ATTRIBUTES.size() >= 64) return; // GL's stack is 16 deep; a mod that never pops must not grow this without bound
-        ATTRIBUTES.push(new Saved(RenderSystem.getShaderColor().clone(), RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(),
-                RenderSystem.getShaderFogColor().clone(), GL11.glIsEnabled(GL11.GL_BLEND), GL11.glIsEnabled(GL11.GL_DEPTH_TEST),
-                GL11.glIsEnabled(GL11.GL_CULL_FACE)));
+    /** {@code pushLightingAttributes()}: 1.16.5's {@code glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)}. */
+    public static void pushLightingAttributes() {
+        GlAttributes1165.push(GlAttributes1165.ENABLE_BIT | GlAttributes1165.LIGHTING_BIT);
     }
 
-    /** {@code popAttributes()}: restore what the last push saved; an unmatched pop does nothing (GL would raise a stack underflow). */
+    /** {@code pushTextureAttributes()}: 1.16.5's {@code glPushAttrib(GL_ENABLE_BIT | GL_TEXTURE_BIT)}. */
+    public static void pushTextureAttributes() {
+        GlAttributes1165.push(GlAttributes1165.ENABLE_BIT | GlAttributes1165.TEXTURE_BIT);
+    }
+
+    /** {@code popAttributes()}: what the last push saved comes back; an unmatched pop does nothing (GL would raise a stack underflow). */
     public static void popAttributes() {
-        Saved s = ATTRIBUTES.poll();
-        if (s == null) return;
-        RenderSystem.setShaderColor(s.color[0], s.color[1], s.color[2], s.color[3]);
-        RenderSystem.setShaderFogStart(s.fogStart);
-        RenderSystem.setShaderFogEnd(s.fogEnd);
-        RenderSystem.setShaderFogColor(s.fogColor[0], s.fogColor[1], s.fogColor[2], s.fogColor[3]);
-        if (s.blend) RenderSystem.enableBlend();
-        else RenderSystem.disableBlend();
-        if (s.depth) RenderSystem.enableDepthTest();
-        else RenderSystem.disableDepthTest();
-        if (s.cull) RenderSystem.enableCull();
-        else RenderSystem.disableCull();
+        GlAttributes1165.pop();
     }
 
     // ------------------------------------------------------------------ threads

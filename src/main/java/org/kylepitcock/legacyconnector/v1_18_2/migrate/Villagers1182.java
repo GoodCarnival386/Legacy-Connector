@@ -47,4 +47,39 @@ public final class Villagers1182 {
     public static java.util.function.Predicate<Holder<PoiType>> jobSite(PoiType jobSite) {
         return jobSite == null ? holder -> false : holder -> holder.value() == jobSite;
     }
+
+    /** {@code profession.getJobPoiType()} (1.19: predicates over holders): the first registered type the profession's job site predicate holds, null for none. */
+    public static PoiType jobPoiType(VillagerProfession profession) {
+        return firstHeld(profession.heldJobSite());
+    }
+
+    /**
+     * {@code super.getJobPoiType()} inside a mod subclass's override (which answers {@code heldJobSite()} through the bridge): the type the record's own
+     * predicate, the one the subclass's super call passed, holds.
+     */
+    public static PoiType jobPoiTypeDefault(VillagerProfession profession) {
+        try {
+            @SuppressWarnings("unchecked")
+            java.util.function.Predicate<Holder<PoiType>> own = (java.util.function.Predicate<Holder<PoiType>>) HELD_JOB_SITE.invoke(profession);
+            return firstHeld(own);
+        } catch (Throwable e) {
+            throw new IllegalStateException("cannot read a villager profession's job site", e);
+        }
+    }
+
+    private static PoiType firstHeld(java.util.function.Predicate<Holder<PoiType>> site) {
+        return BuiltInRegistries.POINT_OF_INTEREST_TYPE.holders().filter(site).findFirst().map(Holder::value).orElse(null);
+    }
+
+    /** The record's {@code heldJobSite} field (its accessor may be a mod subclass's bridge). */
+    private static final java.lang.invoke.MethodHandle HELD_JOB_SITE;
+
+    static {
+        try {
+            HELD_JOB_SITE = java.lang.invoke.MethodHandles.privateLookupIn(VillagerProfession.class, java.lang.invoke.MethodHandles.lookup())
+                    .findGetter(VillagerProfession.class, "heldJobSite", java.util.function.Predicate.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
 }

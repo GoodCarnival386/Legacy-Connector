@@ -21,8 +21,13 @@ public final class NamedTag1171<T> implements Tag1171.Named<T> {
         this.key = Objects.requireNonNull(key);
     }
 
+    /**
+     * The tag a mod binds by name ({@code ItemTags.bind}, {@code createOptional}, {@code ForgeTagHandler}). A {@code forge:} name is the {@code c:} tag
+     * the loader moved that data to ({@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ConventionTags1201#map}, the table the data packs went
+     * through), so a tag bound from a string in code or a mod's own config finds the same values the data put there.
+     */
     public static <T> NamedTag1171<T> of(ResourceKey<? extends Registry<T>> registry, ResourceLocation name) {
-        return new NamedTag1171<>(TagKey.create(registry, name));
+        return new NamedTag1171<>(TagKey.create(registry, org.kylepitcock.legacyconnector.v1_20_1.migrate.ConventionTags1201.map(name)));
     }
 
     public TagKey<T> key() {

@@ -54,6 +54,7 @@ net/minecraftforge/fmllegacy/network/NetworkEvent$ClientCustomPayloadLoginEvent	
 net/minecraftforge/fmllegacy/network/NetworkEvent$GatherLoginPayloadsEvent	net/minecraftforge/network/NetworkEvent$GatherLoginPayloadsEvent	hand
 net/minecraftforge/fmllegacy/network/NetworkEvent$LoginPayloadEvent	net/minecraftforge/network/NetworkEvent$LoginPayloadEvent	hand
 net/minecraftforge/fmllegacy/network/NetworkEvent$PacketDispatcher	net/minecraftforge/network/NetworkEvent$PacketDispatcher	hand
+net/minecraftforge/fmllegacy/network/PacketDispatcher	net/minecraftforge/network/NetworkEvent$PacketDispatcher	hand
 net/minecraftforge/fmllegacy/network/NetworkEvent$PacketDispatcher$NetworkManagerDispatcher	net/minecraftforge/network/NetworkEvent$PacketDispatcher$NetworkManagerDispatcher	hand
 net/minecraftforge/fmllegacy/network/NetworkEvent$ServerCustomPayloadLoginEvent	net/minecraftforge/network/NetworkEvent$ServerCustomPayloadLoginEvent	hand
 net/minecraftforge/fmllegacy/network/NetworkRegistry$LoginPayload	net/minecraftforge/network/NetworkRegistry$LoginPayload	hand
