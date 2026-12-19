@@ -406,7 +406,8 @@
     "VanillaSwapEntity1122Mixin",
     "VanillaSwapEffectTick1122Mixin",
     "ServerMainFailedStartMixin",
-    "MinecraftServerSpinMixin"
+    "MinecraftServerSpinMixin",
+    "AbstractVillagerClientOffers1201Mixin"
   ],
   "client": [
     "PlayerTabOverlayVisibilityMixin",
