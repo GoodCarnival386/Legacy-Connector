@@ -218,4 +218,19 @@ class Stage1165TablesTest {
         }
         assertTrue(bad.isEmpty(), "stage A1 helper rows without a helper method of the descriptor the rewrite calls:\n" + String.join("\n", bad));
     }
+
+    /**
+     * A mod's own block renderer dispatcher (a rendering library's) overrides 1.16's renderModel, which 1.21.1's section compiler never calls: the bridge from
+     * renderBatched hands it the 1.16 random (the layer is Render1165's); its super call is marked and reaches Minecraft's renderBatched.
+     */
+    @Test
+    void aModsBlockRendererDispatcherOverrideIsBridged() throws IOException {
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        String dispatcher = "net/minecraft/client/renderer/block/BlockRenderDispatcher";
+        assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals(dispatcher) && b.oldName().equals("renderModel") && b.newName().equals("renderBatched")
+                && b.newDesc().endsWith("Lnet/minecraft/client/renderer/RenderType;)V")
+                && b.args().equals(List.of("0", "1", "2", "3", "4", "5", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.random@6", "7"))));
+        // a super.renderModel needs no row of its own: SuperCalls marks it, and the bridge passes it on to Minecraft's renderBatched
+        assertTrue(rows("mc-calls.tsv").stream().noneMatch(r -> r[0].equals(dispatcher) && r[1].equals("renderModel") && r[2].endsWith("@special")));
+    }
 }

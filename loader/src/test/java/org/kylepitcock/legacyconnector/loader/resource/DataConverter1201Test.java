@@ -110,6 +110,17 @@ class DataConverter1201Test {
                         "assets/m/models/block/jar_tinted.json"));
     }
 
+    /** Forge 36's multi-layer loader read only the chunk layer names: a "base" layer or stray "textures" under layers was never drawn. */
+    @Test
+    void multiLayerKeysThatAreNoChunkLayerAreLeftOut() {
+        same("{\"parent\":\"m:block/ore\",\"loader\":\"neoforge:composite\",\"children\":{\"solid\":{\"parent\":\"m:block/stone\",\"render_type\":\"minecraft:solid\"},"
+                        + "\"cutout\":{\"parent\":\"m:block/gem\",\"render_type\":\"minecraft:cutout\"}}}",
+                one("assets/m/models/block/ore.json",
+                        "{\"parent\":\"m:block/ore\",\"loader\":\"forge:multi-layer\",\"layers\":{\"base\":{\"parent\":\"m:block/stone\"},"
+                                + "\"solid\":{\"parent\":\"m:block/stone\"},\"textures\":{\"0\":\"m:block/gem\"},\"cutout\":{\"parent\":\"m:block/gem\"}}}",
+                        "assets/m/models/block/ore.json"));
+    }
+
     /** A loot table guarded by a library's top-level global_conditions (mod_loaded of another mod) is guarded by NeoForge's conditions instead. */
     @Test
     void globalConditionsBecomeNeoForgeConditions() {

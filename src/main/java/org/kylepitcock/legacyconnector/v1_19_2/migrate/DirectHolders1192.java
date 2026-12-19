@@ -76,6 +76,13 @@ public final class DirectHolders1192 {
         if (vanilla != null) return (Holder<T>) BuiltinRegistries1192.reference((ResourceKey) vanilla);
         Holder<?> known = NAMED.get(value);
         if (known != null) return (Holder<T>) known;
+        // an object the mod also registered under its own id (1.16 BOP adds its registered carver to the biome as the object): by that id, as 1.16's
+        // data named it; a second, generated id would be a duplicate value the registry refuses
+        var registered = BuiltinRegistries1192.registeredHolder(registry, value);
+        if (registered.isPresent()) {
+            NAMED.put(value, registered.get());
+            return registered.get();
+        }
         var encoded = WorldgenData1192.encode(codec, value);
         if (encoded.error().isPresent()) {
             dropped(owner, what, what + " " + value + " cannot be written as data (" + encoded.error().get().message() + ")");

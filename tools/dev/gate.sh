@@ -22,7 +22,9 @@ for s in "${steps[@]}"; do
   case "$s" in compile) tasks+=(compileJava);; index) tasks+=(generateShimIndex);; check) tasks+=(check);; *) echo "unknown step $s"; echo "gate: FAILED (unknown step $s)"; exit 2;; esac
 done
 start=$(date +%s)
-if ./gradlew "${tasks[@]}" --continue -q >> "$LOG" 2>&1; then
+# --no-build-cache: the loader tests read ../build/classes without declaring it (a cached result could be stale), and the shared cache's lock is
+# held by whichever other worktree's Gradle uses it, which failed gates that had nothing wrong
+if ./gradlew "${tasks[@]}" --continue -q --no-build-cache >> "$LOG" 2>&1; then
   echo "gate ${steps[*]}: ok ($(( $(date +%s) - start )) s)"
   echo "gate: ok"
   exit 0

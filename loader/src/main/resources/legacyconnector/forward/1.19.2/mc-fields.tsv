@@ -923,3 +923,7 @@ net/minecraft/client/renderer/entity/ParrotRenderer	PARROT_LOCATIONS	[Lnet/minec
 net/minecraft/client/resources/model/ModelBakery	UNREFERENCED_TEXTURES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/UnreferencedTextures1192.unreferencedTextures
 # vanilla tags 1.20 removed keep their id; the layer's data pack gives them the 1.19.2 contents (RemovedTags1192)
 net/minecraft/tags/BlockTags	REPLACEABLE_PLANTS	Lnet/minecraft/tags/TagKey;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedTags1192.blockTag
+net/minecraft/client/resources/metadata/language/LanguageMetadataSection	SERIALIZER	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192.instance
+# the two default skins until 1.19.2 (1.19.3 added seven more and moved the textures)
+net/minecraft/client/resources/DefaultPlayerSkin	STEVE_SKIN_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/DefaultSkins1192.steve
+net/minecraft/client/resources/DefaultPlayerSkin	ALEX_SKIN_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/DefaultSkins1192.alex

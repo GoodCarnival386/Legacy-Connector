@@ -182,6 +182,8 @@ final class Mixin1201 {
         st.mixinClasses++;
         List<String> targets = targets(mixin);
         if (targets.size() == 1) {
+            // static invokers of the old target's members stand in before the class moves (their rows are keyed by the old target)
+            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0)) != null) standInBeforeMove(node, targets.get(0), st, t);
             String moved = retargetMovedMethod(node, mixin, targets.get(0));
             if (moved == RETARGETED) {
                 st.shadowsRetargeted++;
@@ -1522,8 +1524,8 @@ final class Mixin1201 {
     }
 
     /**
-     * The abstract instance {@code @Accessor} methods of a mixin class (not an interface) whose field 1.21.1 lacks under that name and type, where the call
-     * tables have a {@code $get$}/{@code $set$} row for it (1.16's {@code RecipeManager.recipes}, a map by type and id, kept as a view by
+     * The abstract instance {@code @Accessor} methods of a mixin class (not an interface) whose field 1.21.1 lacks under that name and type, or keeps with
+     * another meaning, where the call tables have a {@code $get$}/{@code $set$} row for it (1.16's {@code RecipeManager.recipes}, a map by type and id, kept as a view by
      * {@code Round6Compat.recipes}): the method gets a body calling that helper with {@code this} (the target once merged) and is no longer an accessor.
      * Such a mixin implements its mod's interface through these methods, so its callers cannot be redirected one by one; without the body the
      * accessor was removed and every call through the interface failed with AbstractMethodError. Returns the methods given a body.
@@ -1550,8 +1552,9 @@ final class Mixin1201 {
             }
             if (name == null) continue;
             String fieldDesc = setter ? Type.getArgumentTypes(m.desc)[0].getDescriptor() : Type.getReturnType(m.desc).getDescriptor();
-            if (host.fields().contains(name + ":" + fieldDesc)) continue; // the field is there: the accessor applies as it is
             Mc1201Tables.Call rule = tables.calls.get(target + (setter ? ".$set$" : ".$get$") + name + m.desc);
+            // the field is there and no row gives it another meaning: the accessor applies as it is. A row for a field 1.21.1 kept under the same name
+            // (TagLoader.directory: "tags/items" in 1.16, "tags/item" now) answers the accessor as it answers the mod's own reads of the field
             if (rule == null || rule.helper().startsWith("=")) continue;
             String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
             String helperDesc = rule.helperDesc() != null ? rule.helperDesc() : "(L" + target + ";" + m.desc.substring(1);
@@ -2533,16 +2536,43 @@ final class Mixin1201 {
      * that method and the class has no shadow, accessor, invoker or overwrite, the class targets the new owner; descriptors of the selectors are dropped
      * (the method's parameters changed with the move).
      */
+    /**
+     * Before a class with C rows moves ({@link #retargetMovedMethod}): its static {@code @Invoker}s and {@code @Accessor}s of the old target's removed members
+     * call the call table's helpers ({@link #standInRemovedStaticMember}: the rows are keyed by the old target, which the class no longer names afterwards)
+     * and become private, plain methods its handlers call (1.16 AE2's {@code DimensionTypeMixin} builds its dimension type through a constructor invoker).
+     * They get a name of their own (calls inside the class follow): the new target may have a method of the same name and descriptor (the stand-in's own
+     * {@code create}), which Mixin takes for an overwrite of it (server run: "cannot reduce visibility of PUBLIC target method"; {@code @Unique} did not
+     * prevent it).
+     */
+    static void standInBeforeMove(ClassNode node, String target, Stats st, Mc1201Tables t) {
+        java.util.Map<String, String> renamed = new java.util.HashMap<>();
+        for (MethodNode m : node.methods) {
+            if (standInRemovedStaticMember(m, target, node.name, st, t)) {
+                m.access = (m.access & ~(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_PROTECTED)) | org.objectweb.asm.Opcodes.ACC_PRIVATE;
+                String old = m.name + m.desc;
+                m.name = "lc$standIn$" + m.name;
+                renamed.put(old, m.name);
+            }
+        }
+        if (renamed.isEmpty()) return;
+        for (MethodNode m : node.methods) {
+            for (var in : m.instructions) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals(node.name) && renamed.containsKey(c.name + c.desc)) {
+                    c.name = renamed.get(c.name + c.desc);
+                }
+            }
+        }
+    }
+
     /** {@link #retargetMovedMethod}: the class now targets the new owner. */
     static final String RETARGETED = "retargeted";
 
     static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target) {
-        String[] moved = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethod(target);
-        if (moved == null) return null;
-        String name = moved[0];
-        String newOwner = moved[1];
-        String storedOnce = moved[2];
-        String newName = moved.length > 3 ? moved[3] : name;
+        List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(target);
+        if (rows == null || rows.isEmpty()) return null;
+        String newOwner = null;
+        // each injector with the rows its selectors name (every row of one class must move to the same new owner)
+        java.util.Map<AnnotationNode, List<String>> newNames = new java.util.LinkedHashMap<>();
         List<AnnotationNode> injectors = new ArrayList<>();
         for (FieldNode f : node.fields) if (hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations)) return null;
         for (MethodNode m : node.methods) {
@@ -2554,22 +2584,30 @@ final class Mixin1201 {
                     List<?> methods = null;
                     for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i)) && a.values.get(i + 1) instanceof List<?> l) methods = l;
                     if (methods == null || methods.isEmpty()) return null;
+                    List<String> names = new ArrayList<>();
                     for (Object sel : methods) {
                         String n = String.valueOf(sel);
                         int paren = n.indexOf('(');
-                        if (!(paren < 0 ? n : n.substring(0, paren)).equals(name)) return null;
+                        String selected = paren < 0 ? n : n.substring(0, paren);
+                        String[] row = null;
+                        for (String[] r : rows) if (r[0].equals(selected)) row = r;
+                        if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
+                        newOwner = row[1];
+                        // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
+                        // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
+                        String unsafe = localReach(a, m, row[2]);
+                        if (unsafe != null) return target + "." + selected + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
+                        String newName = row.length > 3 ? row[3] : row[0];
+                        if (!names.contains(newName)) names.add(newName);
                     }
-                    // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
-                    // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
-                    String unsafe = localReach(a, m, storedOnce);
-                    if (unsafe != null) return target + "." + name + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
+                    newNames.put(a, names);
                     injectors.add(a);
                 }
             }
         }
         if (injectors.isEmpty()) return null;
         for (AnnotationNode a : injectors) {
-            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(List.of(newName)));
+            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(newNames.get(a)));
         }
         for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
             if (!(mixin.values.get(i + 1) instanceof List<?> list)) continue;

@@ -43,28 +43,28 @@ public final class BlockRender1165 {
     /** Forge 36 {@code renderModel(level, model, state, pos, pose, consumer, checkSides, random, seed, overlay, modelData)}. */
     public static boolean renderModel(ModelBlockRenderer renderer, BlockAndTintGetter level, BakedModel model, BlockState state, BlockPos pos, PoseStack pose,
             VertexConsumer consumer, boolean checkSides, Random random, long seed, int overlay, ModelData data) {
-        renderer.tesselateBlock(level, model, state, pos, pose, consumer, checkSides, RandomSource.create(seed), seed, overlay, data(data), null);
+        renderer.tesselateBlock(level, model, state, pos, pose, consumer, checkSides, RandomSource.create(seed), seed, overlay, data(data), layer());
         return true;
     }
 
     /** 1.16 {@code tesselateBlock(level, model, state, pos, pose, consumer, checkSides, random, seed, overlay)}. */
     public static boolean tesselateBlock(ModelBlockRenderer renderer, BlockAndTintGetter level, BakedModel model, BlockState state, BlockPos pos, PoseStack pose,
             VertexConsumer consumer, boolean checkSides, Random random, long seed, int overlay) {
-        renderer.tesselateBlock(level, model, state, pos, pose, consumer, checkSides, RandomSource.create(seed), seed, overlay, ModelData.EMPTY, null);
+        renderer.tesselateBlock(level, model, state, pos, pose, consumer, checkSides, RandomSource.create(seed), seed, overlay, ModelData.EMPTY, layer());
         return true;
     }
 
     /** Forge 36 {@code renderModelSmooth(..., modelData)}: ambient occlusion. */
     public static boolean renderModelSmooth(ModelBlockRenderer renderer, BlockAndTintGetter level, BakedModel model, BlockState state, BlockPos pos,
             PoseStack pose, VertexConsumer consumer, boolean checkSides, Random random, long seed, int overlay, ModelData data) {
-        renderer.tesselateWithAO(level, model, state, pos, pose, consumer, checkSides, RandomSource.create(seed), seed, overlay, data(data), null);
+        renderer.tesselateWithAO(level, model, state, pos, pose, consumer, checkSides, RandomSource.create(seed), seed, overlay, data(data), layer());
         return true;
     }
 
     /** Forge 36 {@code renderModelFlat(..., modelData)}: no ambient occlusion. */
     public static boolean renderModelFlat(ModelBlockRenderer renderer, BlockAndTintGetter level, BakedModel model, BlockState state, BlockPos pos,
             PoseStack pose, VertexConsumer consumer, boolean checkSides, Random random, long seed, int overlay, ModelData data) {
-        renderer.tesselateWithoutAO(level, model, state, pos, pose, consumer, checkSides, RandomSource.create(seed), seed, overlay, data(data), null);
+        renderer.tesselateWithoutAO(level, model, state, pos, pose, consumer, checkSides, RandomSource.create(seed), seed, overlay, data(data), layer());
         return true;
     }
 
@@ -72,12 +72,20 @@ public final class BlockRender1165 {
         return data != null ? data : ModelData.EMPTY;
     }
 
+    /**
+     * The layer a 1.16 draw call meant: Forge 36 asked the model for the quads of the chunk layer being meshed ({@code getRenderLayer()}, set by the
+     * section compiler, {@link org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165}), all of them outside one (null), as 1.21.1 does for null.
+     */
+    private static RenderType layer() {
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.getRenderLayer();
+    }
+
     // ------------------------------------------------------------------ BlockRenderDispatcher
 
     /** Forge 36 {@code BlockRendererDispatcher.renderModel(state, pos, level, pose, consumer, checkSides, random, modelData)}: the batched block render. */
     public static boolean renderModel(BlockRenderDispatcher dispatcher, BlockState state, BlockPos pos, BlockAndTintGetter level, PoseStack pose,
             VertexConsumer consumer, boolean checkSides, Random random, ModelData data) {
-        dispatcher.renderBatched(state, pos, level, pose, consumer, checkSides, RandomSource.create(), data(data), null);
+        dispatcher.renderBatched(state, pos, level, pose, consumer, checkSides, RandomSource.create(), data(data), layer());
         return true;
     }
 
@@ -88,9 +96,25 @@ public final class BlockRender1165 {
         return true;
     }
 
+    /**
+     * Forge 36 {@code renderBlockDamage(state, pos, level, pose, consumer, modelData)}: the breaking overlay with model data (NeoForge's
+     * {@code renderBreakingTexture} overload).
+     */
+    public static void renderBlockDamage(BlockRenderDispatcher dispatcher, BlockState state, BlockPos pos, BlockAndTintGetter level, PoseStack pose,
+            VertexConsumer consumer, ModelData data) {
+        dispatcher.renderBreakingTexture(state, pos, level, pose, consumer, data(data));
+    }
+
     /** 1.16 {@code renderLiquid(pos, level, consumer, fluidState)}: 1.19 added the block state, read from the level here. */
     public static boolean renderLiquid(BlockRenderDispatcher dispatcher, BlockPos pos, BlockAndTintGetter level, VertexConsumer consumer, FluidState fluid) {
         dispatcher.renderLiquid(pos, level, consumer, level.getBlockState(pos), fluid);
+        return true;
+    }
+
+    /** 1.18.2 {@code renderLiquid(pos, level, consumer, state, fluidState)}: answered a boolean until 1.19. */
+    public static boolean renderLiquid(BlockRenderDispatcher dispatcher, BlockPos pos, BlockAndTintGetter level, VertexConsumer consumer, BlockState state,
+            FluidState fluid) {
+        dispatcher.renderLiquid(pos, level, consumer, state, fluid);
         return true;
     }
 

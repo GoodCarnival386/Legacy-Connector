@@ -108,10 +108,26 @@ def soft_symbols(lines, jar_dirs, meta_dirs=()):
     return out
 
 
+def launcher_jars(lines, jar_dirs, meta_dirs=()):
+    """{jar: service} of the detail's jars that are launcher services, not mods (multiloader_soft.launcher_service; the original jar decides when
+    meta_dirs has it, as a translation may have added files)."""
+    import multiloader_soft
+    out = {}
+    for jar in {l.split("\t", 1)[0] for l in lines if l.strip()}:
+        path = multiloader_soft.find(jar, list(meta_dirs)) or multiloader_soft.find(jar, list(jar_dirs))
+        s = multiloader_soft.launcher_service(path) if path else None
+        if s:
+            out[jar] = s
+    return out
+
+
 def rate_lines(lines, legacy=False, jar_dirs=(), meta_dirs=()):
     """Counts of one detail file. legacy=True: the counting used before 2026-12-17 (only the MC prefix of the symbol decides).
     With jar_dirs, intermediary references count like Minecraft gaps unless proven unreachable, and proven-unreachable Minecraft/layer gaps are soft."""
     checked = bool(jar_dirs) and not legacy
+    engine = launcher_jars(lines, jar_dirs, meta_dirs) if checked else {}
+    if engine:
+        lines = [l for l in lines if l.split("\t", 1)[0] not in engine]
     soft_syms = soft_symbols(lines, jar_dirs, meta_dirs) if checked else set()
     soft_jar_cands = set()
     jars, any_unres, bad, layer_jars, inter_jars = set(), set(), set(), set(), set()
@@ -164,7 +180,8 @@ def rate_lines(lines, legacy=False, jar_dirs=(), meta_dirs=()):
             if kind != "refs" and classify(sym) == "mc":
                 mc_only.add(jar)
         out.update({"layerJars": len(layer_jars), "layerOnlyJars": len(layer_jars - mc_only), "layerSymbols": len(layer_syms),
-                    "intermediaryJars": len(inter_jars), "intermediarySymbols": len(inter_syms), "softJars": len(soft), "checked": checked})
+                    "intermediaryJars": len(inter_jars), "intermediarySymbols": len(inter_syms), "softJars": len(soft), "checked": checked,
+                    "engineJars": len(engine)})
     return out
 
 
@@ -185,6 +202,8 @@ def line(path, r, legacy):
         s += f"\n  Fabric intermediary references proven unreachable on Forge (class by class): {r['intermediarySymbols']} symbols in {r['intermediaryJars']} jars; the rest count as gaps"
     else:
         s += f"\n  Fabric intermediary references left out: {r['intermediarySymbols']} symbols in {r['intermediaryJars']} jars (NOT checked: pass --jars for the per-class proof)"
+    if r.get("engineJars"):
+        s += f"\n  engine: {r['engineJars']} jars left out (no mod metadata, only a modlauncher service: a launcher part NeoForge 1.21.1 replaces, not a mod)"
     if r.get("softJars"):
         s += f"\n  soft: {r['softJars']} jars link because every Minecraft/layer/intermediary gap left sits in classes Forge cannot reach (counted in 'link', not in 'fully')"
     return s

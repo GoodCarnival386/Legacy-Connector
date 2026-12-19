@@ -54,7 +54,6 @@ net/minecraft/server/packs/VanillaPackResources	JAR_FILESYSTEM_BY_TYPE	:Ljava/ut
 net/minecraft/server/packs/resources/ReloadableResourceManager	createFullReload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/minecraft/server/packs/resources/ReloadInstance;	createReload	gen
 net/minecraft/server/packs/resources/SimpleReloadableResourceManager	createFullReload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/minecraft/server/packs/resources/ReloadInstance;	createReload	gen
 net/minecraft/tags/FluidTags	getWrappers	()Ljava/util/List;	getStaticTags	gen
-net/minecraft/tags/TagLoader	name	:Ljava/lang/String;	PATH_SUFFIX	gen
 net/minecraft/util/Mth	roundUp	(II)I	roundToward	gen
 net/minecraft/util/datafix/fixes/JigsawRotationFix	renames	:Ljava/util/Map;	RENAMES	gen
 net/minecraft/world/BossEvent	percent	:F	progress	gen
@@ -98,6 +97,8 @@ net/minecraft/world/level/levelgen/structure/BoundingBox	y1	:I	maxY	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	z1	:I	maxZ	hand
 # rendering and client, round 3 (session mc1165-render, 2026-12-17): Forge 36's KeyBinding.getKeyModifierDefault is NeoForge's getDefaultKeyModifier
 net/minecraft/client/KeyMapping	getKeyModifierDefault	()Lnet/neoforged/neoforge/client/settings/KeyModifier;	getDefaultKeyModifier	hand
+# Forge 36's KeyBinding.hasKeyCodeModifierConflict is NeoForge's hasKeyModifierConflict (the same test)
+net/minecraft/client/KeyMapping	hasKeyCodeModifierConflict	(Lnet/minecraft/client/KeyMapping;)Z	hasKeyModifierConflict	hand
 # world generation data round 3 (2026-12-17): 1.16's tree leaves provider is 1.17's foliage provider
 net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration	leavesProvider	:Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;	foliageProvider	hand
 # level, chunk and server round 3 (2026-12-17): 1.16's util IntRange getters (UniformInt)
@@ -110,3 +111,26 @@ net/minecraft/client/model/QuadrupedModel	leg0	:Lnet/minecraft/client/model/geom
 net/minecraft/client/model/QuadrupedModel	leg1	:Lnet/minecraft/client/model/geom/ModelPart;	leftHindLeg	hand
 net/minecraft/client/model/QuadrupedModel	leg2	:Lnet/minecraft/client/model/geom/ModelPart;	rightFrontLeg	hand
 net/minecraft/client/model/QuadrupedModel	leg3	:Lnet/minecraft/client/model/geom/ModelPart;	leftFrontLeg	hand
+# rendering round 10 (session mc1165-render): 1.16 model parts and offsets 1.17 renamed (ArmorStandModel's sticks, AgeableModel's baby head offsets)
+net/minecraft/client/model/ArmorStandModel	bodyStick1	:Lnet/minecraft/client/model/geom/ModelPart;	rightBodyStick	hand
+net/minecraft/client/model/ArmorStandModel	bodyStick2	:Lnet/minecraft/client/model/geom/ModelPart;	leftBodyStick	hand
+net/minecraft/client/model/AgeableListModel	yHeadOffset	:F	babyYHeadOffset	hand
+net/minecraft/client/model/AgeableListModel	zHeadOffset	:F	babyZHeadOffset	hand
+# rendering round 10 level (session mc1165-render): 1.16 playingRecords, the item glint texture
+net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	playingJukeboxSongs	hand
+net/minecraft/client/renderer/entity/ItemRenderer	ENCHANT_GLINT_LOCATION	:Lnet/minecraft/resources/ResourceLocation;	ENCHANTED_GLINT_ITEM	hand
+
+# chunk packet (round 10, wide rows): the client handler of the merged packet (mixins into it)
+net/minecraft/client/multiplayer/ClientPacketListener	handleLevelChunk	(net/minecraft/network/protocol/game/ClientboundLevelChunkPacket;)V	handleLevelChunkWithLight	hand
+net/minecraft/network/protocol/game/ClientGamePacketListener	handleLevelChunk	(net/minecraft/network/protocol/game/ClientboundLevelChunkPacket;)V	handleLevelChunkWithLight	hand
+
+# server levels and players (round 10, fork B): renamed in 1.17-1.21 with the same work
+net/minecraft/server/MinecraftServer	getAverageTickTime	()F	getCurrentSmoothedTickTime	hand
+net/minecraft/server/level/ServerLevel	loadFromChunk	(Lnet/minecraft/world/entity/Entity;)Z	addWithUUID	hand
+net/minecraft/server/players/PlayerList	setLevel	(Lnet/minecraft/server/level/ServerLevel;)V	addWorldborderListener	hand
+# chunk entity queries and chunk access (round 10, fork B): 1.18 renamed the chunk's addBlockEntity (it registers the ticker too, as 1.16's level did)
+net/minecraft/world/level/chunk/LevelChunk	addBlockEntity	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V	addAndRegisterBlockEntity	hand
+# TagLoader: 1.16 load(Map) built the tag collection, 1.17 named it build(Map); 1.16's name field ("item") has no 1.17 counterpart (the gen row
+# matched it to the static PATH_SUFFIX ".json"): it stays name and is answered by a helper (mc-calls)
+net/minecraft/tags/TagLoader	load	(Ljava/util/Map;)Lnet/minecraft/tags/TagCollection;	build	hand
+net/minecraft/tags/TagLoader	name	:Ljava/lang/String;	name	hand

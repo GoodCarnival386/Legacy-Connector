@@ -89,6 +89,12 @@ public final class Tabs1192 {
         return properties;
     }
 
+    /** The tab {@code properties.tab(tab)} named (1.16's {@code Item.Properties.category}, read by a mod copying properties), or null. */
+    @Nullable
+    public static LegacyCreativeModeTab1192 propertiesTab(Item.Properties properties) {
+        return PROPERTY_TABS.get(properties);
+    }
+
     /** Called at the end of {@code Item}'s constructor: the item takes the tab of its properties. */
     public static void onItemCreated(Item item, Item.Properties properties) {
         if (!anyTab) return;

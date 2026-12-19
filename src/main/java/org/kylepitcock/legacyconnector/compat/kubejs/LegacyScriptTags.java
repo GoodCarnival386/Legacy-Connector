@@ -16,7 +16,7 @@ import org.slf4j.LoggerFactory;
  * the tag with {@code "forge:pollen"} then never matches. The script's text is translated in memory as it is read (like a mod jar at load; the file on
  * disk is never written): a string literal that is exactly {@code "#forge:x"}, or exactly {@code "forge:x"} where {@code x} is not one of Forge's own
  * non-tag ids ({@code forge:nbt}, {@code forge:mod_loaded}, {@code forge:conditional}...), becomes the tag name the data converter gives it (the same
- * table, through {@code ConventionTags1201}). A literal that only begins a tag ({@code "#forge:ingots/" + metal}) or names a Forge id is left alone and
+ * table, through {@code ConventionTags1201}). A counted ingredient ({@code "4x #forge:x"}) keeps its count. A literal that only begins a tag ({@code "#forge:ingots/" + metal}) or names a Forge id is left alone and
  * logged. Every rewrite is logged once with its file and line. Off with {@code compat.kubejs.legacyScriptTags = false}.
  *
  * <p>{@link #translate} is the hook: call it with a script's location and its source lines once they are read.
@@ -35,6 +35,7 @@ public final class LegacyScriptTags {
             "step_height_addition", "entity_gravity", "swim_speed", "block_reach", "entity_reach", "reach_distance", "attack_range", "nametag_distance");
 
     private static final Pattern TAG_PATH = Pattern.compile("[a-z0-9_.\\-]+(/[a-z0-9_.\\-]+)*");
+    private static final Pattern COUNTED = Pattern.compile("(\\d+x\\s+)(#forge:.*)");
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
     private LegacyScriptTags() {
@@ -142,6 +143,12 @@ public final class LegacyScriptTags {
     private static String literal(String location, int line, String body, boolean template, UnaryOperator<String> map) {
         int at = body.indexOf("forge:");
         if (at < 0) return null;
+        // KubeJS's counted ingredient string ("4x #forge:dusts/lead"): the count stays, the tag after it is read as a whole tag literal
+        java.util.regex.Matcher counted = COUNTED.matcher(body);
+        if (!template && counted.matches()) {
+            String tag = literal(location, line, counted.group(2), false, map);
+            return tag == null ? null : counted.group(1) + tag;
+        }
         boolean hash = body.startsWith("#forge:");
         if (template || !(hash || body.startsWith("forge:"))) {
             log(location, line, "left alone (not a whole tag literal): '" + body + "'");

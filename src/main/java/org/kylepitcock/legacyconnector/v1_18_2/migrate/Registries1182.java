@@ -22,10 +22,16 @@ public final class Registries1182 {
 
     private Registries1182() {}
 
-    /** {@code register.makeRegistry(type, builder)}. */
+    /**
+     * {@code register.makeRegistry(type, builder)}. Forge 40 posted {@code RegistryEvent.Register<type>} for such a registry like for any other, and mods
+     * fill it there (the owner registers the registry's default entry, other mods their own entries), so the registry is typed for
+     * the legacy event ({@code Registry1182.modRegistry}). Before, the event never came: the registries had no default entry and every lookup of an
+     * unknown name failed ("this.defaultValue is null").
+     */
     @SuppressWarnings({"rawtypes"})
     public static Supplier makeRegistry(DeferredRegister register, Class<?> type, Supplier builder) {
         named(type, register.getRegistryKey());
+        org.kylepitcock.legacyconnector.v1_18_2.Registry1182.modRegistry(register.getRegistryKey(), type);
         return legacyconnector.v1_20_1.ForgeApi1201.makeRegistry(register, builder);
     }
 

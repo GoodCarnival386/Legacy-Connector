@@ -282,6 +282,14 @@ public class CompatBufferBuilder implements VertexConsumer {
         draw.accept(mesh);
     }
 
+    /**
+     * Forge's {@code BufferBuilder.getVertexFormat()} (patched into the builder by Forge 36 and 40 at least; renderers that write raw vertex data ask it): the format
+     * of the last {@code begin}, null before the first.
+     */
+    public VertexFormat getVertexFormat() {
+        return format;
+    }
+
     public void begin(VertexFormat.Mode mode, VertexFormat format) {
         this.format = format;
         this.rawElement = 0;

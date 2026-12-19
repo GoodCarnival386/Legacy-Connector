@@ -398,6 +398,36 @@ public final class RoundCompat {
         return original != null ? original : field;
     }
 
+    /**
+     * {@code item.toString()}: up to 1.20.1 an item's {@code toString} was its registry path ({@code oak_planks}); 1.21.1 answers the whole id
+     * ({@code minecraft:oak_planks}). Mods and scripts built names from it (ATM7's sawmill script cuts {@code _planks} off and puts the namespace in
+     * front: {@code minecraft:minecraft:oak_boat}, which failed the script's whole recipe handler). An item class with its own {@code toString} keeps it;
+     * an item not registered yet answers as on 1.21.1.
+     */
+    public static String itemName(net.minecraft.world.item.Item item) {
+        if (OWN_TO_STRING.get(item.getClass())) return item.toString();
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+        return id == null || (id.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getDefaultKey()) && item != net.minecraft.world.item.Items.AIR)
+                ? item.toString() : id.getPath();
+    }
+
+    /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */
+    public static String itemNameOf(Object item) {
+        return itemName((net.minecraft.world.item.Item) item);
+    }
+
+    /** Whether an item class declares its own {@code toString} (below {@code Item}). */
+    private static final ClassValue<Boolean> OWN_TO_STRING = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        }
+    };
+
     /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
     public static String rarityName(net.minecraft.world.item.Rarity rarity) {
         String legacy = LEGACY_RARITY_NAMES.get(rarity);

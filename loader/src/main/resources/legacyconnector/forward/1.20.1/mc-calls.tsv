@@ -92,7 +92,7 @@ net/minecraft/world/item/crafting/Ingredient	toNetwork	(Lnet/minecraft/network/F
 net/minecraft/world/item/crafting/Recipe	matches	(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Z	RecipeCompat	matches	-
 net/minecraft/world/item/crafting/Recipe	assemble	(Lnet/minecraft/world/Container;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;	RecipeCompat	assemble	-
 net/minecraft/world/item/crafting/Recipe	getResultItem	(Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;	RecipeCompat	getResultItem	-
-net/minecraft/stats/ServerRecipeBook	contains	(Lnet/minecraft/world/item/crafting/Recipe;)Z	RecipeCompat	contains	-
+net/minecraft/stats/RecipeBook	contains	(Lnet/minecraft/world/item/crafting/Recipe;)Z	RecipeCompat	contains	-
 net/minecraft/world/item/crafting/RecipeManager	getRecipeFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	RecipeCompat	getRecipeFor	-
 net/minecraft/world/item/crafting/RecipeManager	getRecipesFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/List;	RecipeCompat	getRecipesFor	-
 com/mojang/blaze3d/vertex/VertexConsumer	vertex	(DDD)Lcom/mojang/blaze3d/vertex/VertexConsumer;	VertexCompat	vertex	-
@@ -530,6 +530,7 @@ net/minecraft/world/level/block/entity/BannerPattern	<init>	(Ljava/lang/String;)
 net/minecraft/world/item/Rarity	create	(Ljava/lang/String;Lnet/minecraft/ChatFormatting;)Lnet/minecraft/world/item/Rarity;	RoundCompat	createRarity	-
 net/minecraft/world/item/Rarity	name	()Ljava/lang/String;	RoundCompat	rarityName	-
 net/minecraft/world/item/Rarity	toString	()Ljava/lang/String;	RoundCompat	rarityName	-
+net/minecraft/world/item/Item	toString	()Ljava/lang/String;	RoundCompat	itemName	-
 # --- round 2 batch 4
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z@special	MiddleCompat	superCanSustainPlant
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z	MiddleCompat	blockCanSustainPlant
@@ -999,9 +1000,14 @@ net/minecraft/client/renderer/PanoramaRenderer	render	(FF)V	Round8ClientCompat	p
 net/minecraft/client/renderer/RenderBuffers	<init>	()V	Round8ClientCompat	newRenderBuffers	()Lnet/minecraft/client/renderer/RenderBuffers;
 net/minecraft/client/renderer/MultiBufferSource$BufferSource	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Ljava/util/Map;)V	=args	Round8ClientCompat.fallbackBuffer@0,Round8ClientCompat.layerBuffers@1	(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Ljava/util/SequencedMap;)V
 net/minecraft/client/resources/SkinManager	registerTexture	(Lcom/mojang/authlib/minecraft/MinecraftProfileTexture;Lcom/mojang/authlib/minecraft/MinecraftProfileTexture$Type;)Lnet/minecraft/resources/ResourceLocation;	Round8ClientCompat	registerTexture
+# 1.20.1 SkinManager callback API and skins folder (1.20.2: futures of PlayerSkin, the folder inside a private cache)
+net/minecraft/client/resources/SkinManager	registerSkins	(Lcom/mojang/authlib/GameProfile;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkinTextureCallback;Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkins	registerSkins	-
+net/minecraft/client/resources/SkinManager	registerTexture	(Lcom/mojang/authlib/minecraft/MinecraftProfileTexture;Lcom/mojang/authlib/minecraft/MinecraftProfileTexture$Type;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkinTextureCallback;)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkins	registerTexture	-
+net/minecraft/client/resources/SkinManager	$get$skinsDirectory	()Ljava/io/File;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkins	skinsDirectory	-
 net/minecraft/advancements/critereon/InventoryChangeTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;[Lnet/minecraft/advancements/critereon/ItemPredicate;)V	Round8Compat	newInventoryChange
 net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStackSimple$SwapEmpty	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1,2	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)V
 net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStackSimple	<init>	(Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;I)V
+# the nested templates take the fluid component like their outer class
 net/neoforged/neoforge/fluids/capability/wrappers/BucketPickupHandlerWrapper	<init>	(Lnet/minecraft/world/level/block/BucketPickup;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	=args	Round8Compat.noPlayer@1,0,1,2	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/BucketPickup;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V
 net/neoforged/neoforge/event/entity/living/MobEffectEvent$Remove	<init>	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/effect/MobEffectInstance;)V	=args	0,1,Round8Compat.noCure@1	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/effect/MobEffectInstance;Lnet/neoforged/neoforge/common/EffectCure;)V
 net/neoforged/neoforge/common/conditions/OrCondition	<init>	([Lnet/neoforged/neoforge/common/conditions/ICondition;)V	=args	Round8Compat.conditions@0	(Ljava/util/List;)V
@@ -1635,6 +1641,7 @@ net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/mod
 net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-
 # LootItem(item, weight, quality, conditions[], functions[]): the super call of a 1.20.1 subclass (GTCEu chest loot); 1.21.1 takes the item as a holder and lists
 net/minecraft/world/level/storage/loot/entries/LootItem	<init>	(Lnet/minecraft/world/item/Item;II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	MiscCompat.itemHolder@0,1,2,Round4Compat.conditionList@3,Round4Compat.functionList@4	(Lnet/minecraft/core/Holder;IILjava/util/List;Ljava/util/List;)V
+# a subclass of Forge's strict NBT ingredient (1.18.2 NBTIngredient, ATM7: Placebo) calls its (ItemStack) constructor, keyed by the mapped owner (mc-classes: StrictNBTIngredient -> Ingredient, which never had that constructor): 1.21.1 builds the Ingredient on a data component ingredient
 # DFU 6 and older (1.20.1 and before): Codec.optionalFieldOf answered empty (or the default) for a present value that failed to parse; DFU 7+ fails the
 # whole record. lenientOptionalFieldOf is the old behaviour (a mod data file with "nbt": "{Damage:0}" for a CompoundTag field loaded, the field left empty)
 com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
@@ -2082,6 +2089,9 @@ net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/wo
 net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	MissingMembersClient1201	renderClouds	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-
+# 1.16-1.20.1 code that runs its own frame timer (Timer is the game's DeltaTracker.Timer, see mc-classes): the old constructor and advanceTime
+net/minecraft/client/DeltaTracker$Timer	<init>	(FJ)V	Timer1201	timer	(FJ)Lnet/minecraft/client/DeltaTracker$Timer;
+net/minecraft/client/DeltaTracker$Timer	advanceTime	(J)I	Timer1201	advanceTime	(Lnet/minecraft/client/DeltaTracker$Timer;J)I
 # group 3 (2026-12-18): more 1.20.1 members mods call at run time (recipe inputs, filtered lookups, predicate builders, render type self-optional, maps by id)
 net/minecraft/world/item/crafting/RepairItemRecipe	matches	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z	=args	RoundCompat.craftInput@0,1	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/level/Level;)Z
 net/minecraft/core/HolderLookup	filterElements	(Ljava/util/function/Predicate;)Lnet/minecraft/core/HolderLookup;	MissingMembers1201	filterElements	-
@@ -2089,3 +2099,8 @@ net/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder	mainhand	(
 net/minecraft/advancements/critereon/MobEffectsPredicate	and	(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/advancements/critereon/MobEffectsPredicate;	MissingMembers1201	effectsAnd	-
 net/minecraft/client/renderer/RenderType	asOptional	()Ljava/util/Optional;	MissingMembersClient1201	renderTypeOptional	-
 net/minecraft/client/gui/MapRenderer	getOrCreateMapInstance	(ILnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)Lnet/minecraft/client/gui/MapRenderer$MapInstance;	MissingMembersClient1201	mapInstance	-
+# Forge 1.20.1 sky and cloud renderers of a dimension: NeoForge passes the model-view matrix (MissingMembersClient1201.effectsRenderSky/effectsRenderClouds)
+net/minecraft/client/renderer/DimensionSpecialEffects	renderSky	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;Lorg/joml/Matrix4f;ZLjava/lang/Runnable;)Z	MissingMembersClient1201	effectsRenderSky	-
+net/minecraft/client/renderer/DimensionSpecialEffects	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
+net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderSky	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;Lorg/joml/Matrix4f;ZLjava/lang/Runnable;)Z	MissingMembersClient1201	effectsRenderSky	-
+net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-

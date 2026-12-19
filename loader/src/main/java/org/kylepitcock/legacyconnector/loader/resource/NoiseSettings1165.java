@@ -23,7 +23,8 @@ import java.util.Map;
  *   <li>3D noise: {@code old_blended_noise} (1.16's blended noise; 1.18 kept it for the End) with the old {@code sampling}, times 128 because
  *       {@code BlendedNoise} divides 1.16's value by 128.</li>
  *   <li>Terrain height: 1.16 added {@code ((1 - 2y/height) * density_factor + density_offset + depth term) * scale term} (times 4 above the
- *       surface), the depth and scale terms blended from the 5x5 biomes around the column. With the dimension file in the same jar
+ *       surface); with {@code random_density_offset} the gradient takes 1.16's per-column offset ({@code legacyconnector:random_density_1165},
+ *       runtime {@code RandomDensity1165}: 1.16's noise and formula), the depth and scale terms blended from the 5x5 biomes around the column. With the dimension file in the same jar
  *       ({@link #applyAll}) the biomes' 1.16 depth and scale are read from their files: constants for a fixed biome, the
  *       {@code legacyconnector:terrain_1165} density function (runtime {@code Terrain1165}) for checkerboard and 1.16 multi-noise sources, whose
  *       climate noises become the router's (and a 1.21 multi-noise source with the same points). {@code amplified} as 1.16 did it.</li>
@@ -39,7 +40,7 @@ import java.util.Map;
  *   <li>Structures: the biomes' 1.16 {@code starts} become 1.21 structure biome tags, limited to the structures the dimension's settings list;
  *       spacing is vanilla's (1.21 spaces per structure set, alike in every dimension; a dimension with other spacing is counted).</li>
  *   <li>Eroded badlands pillars and frozen ocean icebergs: the biome goes into the layer's surface extension tag ({@link #surfaceExtensions}).</li>
- *   <li>Lost: simplex surface noise, the random density offset,
+ *   <li>Lost: simplex surface noise (1.21 surface rules read their own noises),
  *       a mod's own surface builder code (its configured blocks, default pattern); no aquifers or ore veins (1.16 had none). The climate noises
  *       are seeded from the world seed, not the file's seed.</li>
  * </ul>
@@ -91,6 +92,13 @@ final class NoiseSettings1165 {
         double factor = doubleOf(noise, "density_factor", 1.0);
         double offset = doubleOf(noise, "density_offset", -0.46875);
         JsonElement gradient = gradient(minY, minY + height, factor + offset, -factor + offset);
+        if (noise.has("random_density_offset") && noise.get("random_density_offset").getAsBoolean()) {
+            // 1.16 added a per-column offset to 1 - 2y/height before the factor (runtime RandomDensity1165, 1.16's noise and formula)
+            JsonObject random = new JsonObject();
+            random.addProperty("type", "legacyconnector:random_density_1165");
+            random.addProperty("cell_width", sizeH * 4);
+            gradient = add(gradient, mul(flatCache(random), factor));
+        }
         JsonObject sampling = noise.get("sampling") instanceof JsonObject s ? s : new JsonObject();
         JsonObject blended = new JsonObject();
         blended.addProperty("type", "minecraft:old_blended_noise");

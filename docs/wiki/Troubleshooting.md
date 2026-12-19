@@ -112,6 +112,17 @@ The heading under each mod says what kind of thing degraded; the numbers are how
 
 Each key appears once per mod however often it happens; `(layer)` or `(layer mixins)` means the call came from the layer itself. The list is capped per mod (200 keys per heading, the rest is counted as "+N more"). Content problems (missing textures and models, items without names) are a separate list: `/legacyconnector problems` and the "Runtime problems" section of `logs/legacyconnector-report.txt`.
 
+## Older NeoForge 21.1 builds
+
+Legacy Connector starts on any NeoForge 21.1 build. NeoForge added the looting hook (`EnchantedEntityLootEvent`) in 21.1.263; on an older build the log
+warns once and 1.20.1 mods' `LootingLevelEvent` listeners are not asked for the looting level of a kill. Update NeoForge to have them.
+
+## "Compat pass ... skipped" in the translation notes
+
+A few popular mods get a compatibility pass written against one version of the mod. When the installed version has another shape, the pass is
+skipped instead of failing the whole jar: the class is translated without it, the translation note and the log name the pass and the class, and what
+the pass adapted may be missing. Report it with the mod's version.
+
 ## Reporting
 
 Crash reports stay small: when a crash's stack trace repeats (a stack overflow prints its call loop up to about 1000 frames, twice per
