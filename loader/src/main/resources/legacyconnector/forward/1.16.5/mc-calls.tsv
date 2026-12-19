@@ -1843,8 +1843,6 @@ net/minecraft/world/entity/Mob	populateDefaultEquipmentSlots	(Lnet/minecraft/wor
 # pushthrough and forcedLoading (dropped in 1.17; kept per entity for the mod's reads), Inventory.hurtArmor (1.17 took the slots)
 net/minecraft/world/entity/Entity	setSlot	(ILnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setSlot	-
 net/minecraft/world/entity/LivingEntity	$set$hurtDir	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setHurtDir	-
-net/minecraft/world/entity/Entity	$get$pushthrough	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	pushthrough	-
-net/minecraft/world/entity/Entity	$set$pushthrough	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setPushthrough	-
 net/minecraft/world/entity/Entity	$get$forcedLoading	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	forcedLoading	-
 net/minecraft/world/entity/Entity	$set$forcedLoading	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setForcedLoading	-
 net/minecraft/world/entity/player/Inventory	hurtArmor	(Lnet/minecraft/world/damagesource/DamageSource;F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	hurtArmor	-

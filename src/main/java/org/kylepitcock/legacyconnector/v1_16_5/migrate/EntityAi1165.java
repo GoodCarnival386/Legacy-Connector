@@ -102,7 +102,6 @@ public final class EntityAi1165 {
     // ------------------------------------------------------------------ entities and mobs
 
     private static final VarHandle PLAYER_HURT_DIR = field(Player.class, "hurtDir", float.class);
-    private static final Map<Entity, float[]> PUSHTHROUGH = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Entity, Boolean> FORCED_LOADING = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** {@code entity.setSlot(slot, stack)} (1.16; 1.17 answers a slot access: {@code getSlot(slot).set(stack)}): the same slot numbers. */
@@ -135,16 +134,6 @@ public final class EntityAi1165 {
 
     /** {@code endermite.setPlayerSpawned(spawned)}: 1.17 dropped the flag (endermen attack every endermite since); nothing to keep. */
     public static void setPlayerSpawned(net.minecraft.world.entity.monster.Endermite endermite, boolean spawned) {
-    }
-
-    /** {@code entity.pushthrough}: 1.16's push reduction, dropped in 1.17 (1.21.1 pushes fully); kept per entity for the mod's own reads. */
-    public static float pushthrough(Entity entity) {
-        float[] value = PUSHTHROUGH.get(entity);
-        return value == null ? 0.0F : value[0];
-    }
-
-    public static void setPushthrough(Entity entity, float value) {
-        PUSHTHROUGH.put(entity, new float[] {value});
     }
 
     /** {@code entity.forcedLoading}: 1.16 added such an entity even to an unloaded chunk; 1.17's entity sections always take it. Kept for reads. */
