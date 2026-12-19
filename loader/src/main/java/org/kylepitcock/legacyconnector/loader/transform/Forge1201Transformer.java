@@ -609,6 +609,11 @@ public final class Forge1201Transformer {
     }
 
     /** A class name in the packages of an installed native library (not Minecraft, NeoForge or the JDK). */
+    /** A class of the side that has SRG ids (the game, Forge, FML, Mojang's libraries), named as the jar names it before the renames. */
+    static boolean srgSideType(String name) {
+        return name.startsWith("net/minecraft/") || name.startsWith("net/minecraftforge/") || name.startsWith("com/mojang/") || name.startsWith("cpw/mods/");
+    }
+
     private static boolean nativeLibraryName(String name) {
         if (name.isEmpty() || name.startsWith("net/minecraft/") || name.startsWith("net/neoforged/") || name.startsWith("com/mojang/") || name.startsWith("java/")) return false;
         return NativeClasses1201.presence(name) != null;
@@ -1048,6 +1053,14 @@ public final class Forge1201Transformer {
             }
         }
         Mcp1165Names mcp = mcpNames();
+        // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
+        SelfCallCollisions.Result selfCalls = mcp != null
+                ? SelfCallCollisions.apply(classes, n -> n.startsWith("func_") ? mcp.members.get(n) : null, Forge1201Transformer::srgSideType)
+                : SelfCallCollisions.apply(classes, n -> n.startsWith("m_") ? srg.get(n) : null, Forge1201Transformer::srgSideType);
+        if (!selfCalls.renamed().isEmpty()) result.notes.add("Methods renamed with " + SelfCallCollisions.SUFFIX + " because the class calls the game method of"
+                + " the same name and descriptor by its SRG id (one method once renamed; it would call itself): " + new java.util.TreeSet<>(selfCalls.renamed()));
+        if (!selfCalls.kept().isEmpty()) result.notes.add("Methods that collide with a game method the class calls by SRG id but also implement a type outside"
+                + " the jar and the game, so they keep their name (the SRG call reaches the mod's method): " + new java.util.TreeSet<>(selfCalls.kept()));
         if (mcp != null) {
             // a Forge 1.16.5 jar: MCP class names and func_/field_ ids become Mojang's 1.16.5 names first; stage A1's rows are keyed by those
             int renamed = mcp.renameJar(classes, other);

@@ -1,0 +1,168 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/** A mod's own method named like the game method it calls by SRG id (a 1.16 packet subclass's write calling func_148840_b). */
+class SelfCallCollisionsTest {
+    private static final String GAME_PACKET = "net/minecraft/network/play/server/SSpawnParticlePacket";
+    private static final String BUF = "Lnet/minecraft/network/PacketBuffer;";
+    private static final String WRITE = "(" + BUF + ")V";
+    private static final Function<String, String> SRG = n -> n.equals("func_148840_b") ? "write" : n.equals("func_148837_a") ? "read" : null;
+
+    @Test
+    void ownMethodRenamedWithOverridersAndReferencesSrgCallKept() {
+        Map<String, byte[]> classes = new HashMap<>();
+        // the packet: write(buf) { this.func_148840_b(buf); }, as bagofyurting's OptionalSpawnParticlePacket
+        ClassNode packet = cls("mod/Packet", GAME_PACKET);
+        packet.methods.add(method("write", WRITE, new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "mod/Packet", "func_148840_b", WRITE, false), new InsnNode(Opcodes.RETURN)));
+        classes.put(packet.name, bytes(packet));
+        // a subclass in the jar that overrides the mod's write
+        ClassNode sub = cls("mod/SubPacket", "mod/Packet");
+        sub.methods.add(method("write", WRITE, new InsnNode(Opcodes.RETURN)));
+        classes.put(sub.name, bytes(sub));
+        // a caller: p.write(buf) and a method reference Packet::write (the channel's encoder)
+        ClassNode caller = cls("mod/Network", "java/lang/Object");
+        Handle ref = new Handle(Opcodes.H_INVOKEVIRTUAL, "mod/Packet", "write", WRITE, false);
+        Handle meta = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        caller.methods.add(method("send", "(Lmod/SubPacket;" + BUF + ")Ljava/util/function/BiConsumer;",
+                new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "mod/SubPacket", "write", WRITE, false),
+                new InvokeDynamicInsnNode("accept", "()Ljava/util/function/BiConsumer;", meta,
+                        org.objectweb.asm.Type.getType("(Ljava/lang/Object;Ljava/lang/Object;)V"), ref, org.objectweb.asm.Type.getType("(Lmod/Packet;" + BUF + ")V")),
+                new InsnNode(Opcodes.ARETURN)));
+        classes.put(caller.name, bytes(caller));
+        byte[] untouched = bytes(cls("mod/Other", "java/lang/Object"));
+        classes.put("mod/Other", untouched);
+
+        SelfCallCollisions.Result r = SelfCallCollisions.apply(classes, SRG, Forge1201Transformer::srgSideType);
+
+        assertEquals(java.util.Set.of("mod/Packet.write" + WRITE, "mod/SubPacket.write" + WRITE), r.renamed());
+        ClassNode p = node(classes.get("mod/Packet"));
+        assertEquals(List.of("write$mod"), p.methods.stream().map(m -> m.name).toList());
+        MethodInsnNode call = calls(p).get(0);
+        assertEquals("func_148840_b", call.name, "the SRG call still names the game method");
+        assertEquals(List.of("write$mod"), node(classes.get("mod/SubPacket")).methods.stream().map(m -> m.name).toList());
+        ClassNode c = node(classes.get("mod/Network"));
+        assertEquals("write$mod", calls(c).get(0).name);
+        InvokeDynamicInsnNode indy = (InvokeDynamicInsnNode) java.util.Arrays.stream(c.methods.get(0).instructions.toArray())
+                .filter(i -> i instanceof InvokeDynamicInsnNode).findFirst().orElseThrow();
+        assertEquals("write$mod", ((Handle) indy.bsmArgs[1]).getName(), "the method reference follows");
+        assertArrayEquals(untouched, classes.get("mod/Other"));
+    }
+
+    @Test
+    void methodOfAnOutsideTypeKeepsItsName() {
+        Map<String, byte[]> classes = new HashMap<>();
+        // write(buf) also implements a library interface: renaming it would break that contract
+        ClassNode packet = cls("mod/Packet", GAME_PACKET);
+        packet.interfaces.add("lib/Writable");
+        packet.methods.add(method("write", WRITE, new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "mod/Packet", "func_148840_b", WRITE, false), new InsnNode(Opcodes.RETURN)));
+        byte[] before = bytes(packet);
+        classes.put(packet.name, before);
+
+        SelfCallCollisions.Result r = SelfCallCollisions.apply(classes, SRG, Forge1201Transformer::srgSideType);
+
+        assertTrue(r.renamed().isEmpty());
+        assertEquals(java.util.Set.of("mod/Packet.write" + WRITE), r.kept());
+        assertArrayEquals(before, classes.get("mod/Packet"));
+    }
+
+    @Test
+    void abstractInterfaceMethodFilledByTheGameKeepsItsName() {
+        Map<String, byte[]> classes = new HashMap<>();
+        // interface Slave { BlockPos getBlockPos(); } implemented by a tile entity through the game's method (a mod built with Mojang's names)
+        String desc = "()Lnet/minecraft/util/math/BlockPos;";
+        ClassNode slave = cls("mod/Slave", "java/lang/Object");
+        slave.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        slave.methods.add(new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getBlockPos", desc, null, null));
+        classes.put(slave.name, bytes(slave));
+        ClassNode tile = cls("mod/Tile", "net/minecraft/tileentity/TileEntity");
+        tile.interfaces.add("mod/Slave");
+        tile.methods.add(method("where", desc, new VarInsnNode(Opcodes.ALOAD, 0),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "mod/Tile", "func_174877_v", desc, false), new InsnNode(Opcodes.ARETURN)));
+        byte[] before = bytes(tile);
+        classes.put(tile.name, before);
+
+        SelfCallCollisions.Result r = SelfCallCollisions.apply(classes, n -> n.equals("func_174877_v") ? "getBlockPos" : null, Forge1201Transformer::srgSideType);
+
+        assertTrue(r.renamed().isEmpty());
+        assertEquals(java.util.Set.of("mod/Slave.getBlockPos" + desc), r.kept());
+        assertArrayEquals(before, classes.get("mod/Tile"));
+    }
+
+    @Test
+    void noCollisionChangesNothing() {
+        Map<String, byte[]> classes = new HashMap<>();
+        // calls the game's write by id but declares only encode: nothing to separate
+        ClassNode packet = cls("mod/Packet", GAME_PACKET);
+        packet.methods.add(method("encode", WRITE, new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "mod/Packet", "func_148840_b", WRITE, false), new InsnNode(Opcodes.RETURN)));
+        // a different descriptor is a different method
+        packet.methods.add(method("write", "(Ljava/lang/Object;)V", new InsnNode(Opcodes.RETURN)));
+        byte[] before = bytes(packet);
+        classes.put(packet.name, before);
+
+        SelfCallCollisions.Result r = SelfCallCollisions.apply(classes, SRG, Forge1201Transformer::srgSideType);
+
+        assertTrue(r.isEmpty());
+        assertArrayEquals(before, classes.get("mod/Packet"));
+        assertFalse(SelfCallCollisions.jdkDeclares("java/lang/Runnable", "write", WRITE, true), "a descriptor with a non-JDK type is no JDK method");
+        assertTrue(SelfCallCollisions.jdkDeclares("java/lang/Runnable", "run", "()V", false));
+    }
+
+    private static ClassNode cls(String name, String sup) {
+        ClassNode n = new ClassNode();
+        n.version = Opcodes.V1_8;
+        n.access = Opcodes.ACC_PUBLIC;
+        n.name = name;
+        n.superName = sup;
+        return n;
+    }
+
+    private static MethodNode method(String name, String desc, org.objectweb.asm.tree.AbstractInsnNode... insns) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, name, desc, null, null);
+        for (var i : insns) m.instructions.add(i);
+        m.maxStack = 4;
+        m.maxLocals = 4;
+        return m;
+    }
+
+    private static byte[] bytes(ClassNode n) {
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        return w.toByteArray();
+    }
+
+    private static ClassNode node(byte[] b) {
+        ClassNode n = new ClassNode();
+        new ClassReader(b).accept(n, 0);
+        return n;
+    }
+
+    private static List<MethodInsnNode> calls(ClassNode n) {
+        return n.methods.stream().flatMap(m -> java.util.Arrays.stream(m.instructions.toArray())).filter(i -> i instanceof MethodInsnNode)
+                .map(i -> (MethodInsnNode) i).toList();
+    }
+}
