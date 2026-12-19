@@ -173,3 +173,7 @@ net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/level
 net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.outpostStart
 # 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
 net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre
+# r10-other-mc: 1.16's HEIGHTMAPS status (between SPAWN and FULL) is gone: SPAWN is the last status before FULL
+net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-
+# r10-other-mc: GameType.NOT_SET (the previous game mode of a player who never changed it) is null since 1.17
+net/minecraft/world/level/GameType	NOT_SET	Lnet/minecraft/world/level/GameType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/OtherMc1165.notSet

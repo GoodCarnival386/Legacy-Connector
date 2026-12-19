@@ -161,3 +161,10 @@ net/minecraft/world/level/levelgen/placement/DecoratedDecorator	org/kylepitcock/
 net/minecraft/world/level/levelgen/carver/UnderwaterCanyonWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	hand
 net/minecraft/world/level/levelgen/carver/UnderwaterCaveWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	hand
 net/minecraft/world/level/levelgen/carver/NoneCarverConfiguration	org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	hand
+# r10-other-mc: 1.16's FolderRepositorySource (any folder, the pack constructor handed in; 1.21.1's takes the pack type and makes its packs)
+net/minecraft/server/packs/repository/FolderRepositorySource	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderRepositorySource1165	hand
+# r10-other-mc: 1.16 classes 1.17 to 1.19 removed or renamed (stand-ins with 1.16's behaviour; the smelting placer is vanilla's own placer now)
+net/minecraft/world/level/pathfinder/TurtleNodeEvaluator	org/kylepitcock/legacyconnector/v1_16_5/migrate/TurtleNodeEvaluator1165	hand
+net/minecraft/world/ShulkerSharedHelper	org/kylepitcock/legacyconnector/v1_16_5/migrate/ShulkerSharedHelper1165	hand
+net/minecraft/realms/RealmsBridge	org/kylepitcock/legacyconnector/v1_16_5/client/RealmsBridge1165	hand
+net/minecraft/recipebook/ServerPlaceSmeltingRecipe	net/minecraft/recipebook/ServerPlaceRecipe	hand

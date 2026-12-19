@@ -173,3 +173,9 @@ org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165	org/kylepitc
 org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165
 org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165
 org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	net/minecraft/world/level/levelgen/carver/CarverConfiguration
+# r10-other-mc: 1.16's folder pack source
+org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderRepositorySource1165	java/lang/Object
+# r10-other-mc: 1.16 classes later versions removed or renamed
+org/kylepitcock/legacyconnector/v1_16_5/migrate/TurtleNodeEvaluator1165	net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ShulkerSharedHelper1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/RealmsBridge1165	net/minecraft/realms/RealmsScreen
