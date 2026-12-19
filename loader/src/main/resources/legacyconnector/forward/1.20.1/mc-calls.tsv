@@ -2085,3 +2085,6 @@ net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/wo
 net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	MissingMembersClient1201	renderClouds	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-
+# 1.16-1.20.1 code that runs its own frame timer (Timer is the game's DeltaTracker.Timer, see mc-classes): the old constructor and advanceTime
+net/minecraft/client/DeltaTracker$Timer	<init>	(FJ)V	Timer1201	timer	(FJ)Lnet/minecraft/client/DeltaTracker$Timer;
+net/minecraft/client/DeltaTracker$Timer	advanceTime	(J)I	Timer1201	advanceTime	(Lnet/minecraft/client/DeltaTracker$Timer;J)I

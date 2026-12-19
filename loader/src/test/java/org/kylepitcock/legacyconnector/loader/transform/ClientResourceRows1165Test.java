@@ -194,7 +194,7 @@ class ClientResourceRows1165Test {
         // the providers mods register for their own particle types (MobProvider::new): stand-ins of the last version that had them
         for (String source : List.of("1.16.5", "1.19.2")) {
             assertEquals(List.of(STAGE_C + "WaterFallProvider1192.<init>(" + sprites + ")V",
-                            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobSpellProvider.<init>(" + sprites + ")V"),
+                            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpellParticle$MobProvider.<init>(" + sprites + ")V"),
                     migrated(source, call(Opcodes.INVOKESPECIAL, p + "DripParticle$WaterFallProvider", "<init>", "(" + sprites + ")V"),
                             call(Opcodes.INVOKESPECIAL, p + "SpellParticle$MobProvider", "<init>", "(" + sprites + ")V")),
                     source);
