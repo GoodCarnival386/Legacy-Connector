@@ -620,6 +620,29 @@ class Mc1201MigrationTest implements Opcodes {
         for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
     }
 
+    /** A subclass of {@code LootContext} calling the 1.19.2 constructor as its super call extends the stand-in, and the super call stays a super call. */
+    @Test
+    void lootContextSubclassExtendsTheStandIn() {
+        String ctx = "net/minecraft/world/level/storage/loot/LootContext";
+        String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContext1192";
+        String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        ClassNode c = cls("test/RandomContext", ctx);
+        MethodNode m = method(c, ACC_PUBLIC, "<init>", "()V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_0));
+        for (int i = 0; i < 5; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, ctx, "<init>", desc, false));
+        m.instructions.add(new InsnNode(RETURN));
+        Mc1201Migration.apply(c, hierarchy(c), Mc1201Tables.forSource("1.19.2"));
+        assertEquals(standIn, c.superName);
+        MethodInsnNode sup = specialCall(m, standIn);
+        assertNotNull(sup, "the super call goes to the stand-in's constructor");
+        assertEquals("<init>", sup.name);
+        assertEquals(desc, sup.desc);
+        assertNull(find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "newContext"), "no factory call in a constructor");
+    }
+
     /** LibX: {@code getClass().getAnnotation(Mod.class)} on a translated mod class goes to the helper that also asks the generated entry class. */
     @Test
     void annotationLookupsGoThroughTheModEntryHelper() {

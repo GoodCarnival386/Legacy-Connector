@@ -23,15 +23,13 @@ public final class Loot1192 {
     /**
      * 1.19.2's {@code new LootContext(random, luck, level, tables, conditions, params, dynamicDrops)} (1.20 split the parameters into {@code LootParams}):
      * the same context over a {@code LootParams} of the level, parameters, drops and luck, with that random. The table and condition lookups are the
-     * level's registries in 1.21.1 (the same data the functions answered), so they are not needed.
+     * level's registries in 1.21.1 (the same data the functions answered), so they are not needed. A null level is allowed, as in 1.19.2.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.world.level.storage.loot.LootContext newContext(net.minecraft.util.RandomSource random, float luck,
             net.minecraft.server.level.ServerLevel level, java.util.function.Function tables, java.util.function.Function conditions,
             java.util.Map params, java.util.Map dynamicDrops) {
-        var lootParams = new net.minecraft.world.level.storage.loot.LootParams(level, params == null ? java.util.Map.of() : params,
-                dynamicDrops == null ? java.util.Map.of() : dynamicDrops, luck);
-        return new net.minecraft.world.level.storage.loot.LootContext.Builder(lootParams).withOptionalRandomSource(random).create(java.util.Optional.empty());
+        return new LegacyLootContext1192(random, luck, level, tables, conditions, params, dynamicDrops);
     }
 
     /** The builder a mod's old {@code getDrops(state, builder)} override receives: the parameters vanilla passed, shared. */
