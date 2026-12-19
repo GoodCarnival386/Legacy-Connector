@@ -420,6 +420,16 @@ public final class Round6Compat {
                 && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && d.isStrict();
     }
 
+    /**
+     * {@code x instanceof} Forge's {@code PartialNBTIngredient}: a 1.20.1 subclass (moved onto {@code LegacyPartialNBTIngredient}) or the partial (not
+     * strict) data-component ingredient that {@code PartialNBTIngredient.of} makes here. Forge's class maps onto Ingredient, which every ingredient is.
+     */
+    public static boolean isPartialIngredient(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient) return true;
+        return ingredient instanceof net.minecraft.world.item.crafting.Ingredient i
+                && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && !d.isStrict();
+    }
+
     /** {@code PlayerTabOverlay.visibilityId} (gone since 1.20.2): when the player list was last opened. */
     public static long tabOverlayVisibilityId(Object overlay) {
         return org.kylepitcock.legacyconnector.core.TabListVisibility.of(overlay);

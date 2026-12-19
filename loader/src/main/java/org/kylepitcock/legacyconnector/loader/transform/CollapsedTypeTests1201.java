@@ -1,0 +1,50 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+
+/**
+ * {@code instanceof} of a Forge 1.20.1 class that the class map folds onto a broader 1.21.1 class. Forge's {@code StrictNBTIngredient} and
+ * {@code PartialNBTIngredient} map onto {@code Ingredient} (their instances are data component ingredients now), so after the rename
+ * {@code x instanceof StrictNBTIngredient} would read {@code x instanceof Ingredient}: true for every ingredient, and a comparator that branches on
+ * it (a strict ingredient compares by its stack) answers "different" for two equal plain ingredients, so a cache keyed by them never finds an entry
+ * and grows with every recipe. Before the class map runs, such a test becomes the static test of what the class meant ({@code Round6Compat}).
+ * A cast keeps the broader class (what the instance is).
+ */
+final class CollapsedTypeTests1201 extends ClassVisitor {
+    private static final String ROUND6 = "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat";
+
+    /** The class as the jar names it (Forge 1.20.1, or the NeoForge name of an earlier stage) to the test's {@code (Object)Z} method in {@link #ROUND6}. */
+    static final Map<String, String> TESTS = Map.of(
+            "net/minecraftforge/common/crafting/StrictNBTIngredient", "isStrictIngredient",
+            "net/neoforged/neoforge/common/crafting/StrictNBTIngredient", "isStrictIngredient",
+            "net/minecraftforge/common/crafting/PartialNBTIngredient", "isPartialIngredient",
+            "net/neoforged/neoforge/common/crafting/PartialNBTIngredient", "isPartialIngredient");
+
+    private final AtomicInteger count;
+
+    CollapsedTypeTests1201(ClassVisitor next, AtomicInteger count) {
+        super(Opcodes.ASM9, next);
+        this.count = count;
+    }
+
+    @Override
+    public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+        MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
+        return mv == null ? null : new MethodVisitor(Opcodes.ASM9, mv) {
+            @Override
+            public void visitTypeInsn(int opcode, String type) {
+                String test = opcode == Opcodes.INSTANCEOF ? TESTS.get(type) : null;
+                if (test == null) {
+                    super.visitTypeInsn(opcode, type);
+                    return;
+                }
+                super.visitMethodInsn(Opcodes.INVOKESTATIC, ROUND6, test, "(Ljava/lang/Object;)Z", false);
+                count.incrementAndGet();
+            }
+        };
+    }
+}
