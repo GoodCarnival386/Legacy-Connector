@@ -361,6 +361,9 @@ public final class InjectionRepair {
      * <li>The row names the expression the new method takes the value from instead ({@code expr} flag, {@link TargetRemap.Entry#expression}): the
      * injector becomes a MixinExtras {@code @ModifyExpressionValue} of that expression (the handler's {@code (T)T} shape is the same), so the handler
      * replaces the value again.</li>
+     * <li>The row says how a replaced value goes back into the new parameter it is rebuilt from ({@code rewrap} flag, {@link TargetRemap.Entry#rewrap}):
+     * the injector becomes a {@code @ModifyVariable} of that new parameter on an added method ({@link TargetRemap#rewrapWrapper}), so the answer reaches
+     * every use of the value.</li>
      * </ul>
      */
     static boolean headCaptures(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
@@ -424,16 +427,31 @@ public final class InjectionRepair {
                     changed = true;
                     break;
                 }
+                MethodNode rw = TargetRemap.rewrapWrapper(node, handler, e, p);
+                if (rw != null) {
+                    // the new parameter carries the value on: the handler's answer goes back into it, so every use sees it as with the old parameter
+                    Type[] na = Type.getArgumentTypes(e.newDesc());
+                    int n = e.source(p);
+                    int newOrdinal = 0;
+                    for (int j = 0; j < n; j++) if (na[j].equals(na[n])) newOrdinal++;
+                    AnnotationNode mv = new AnnotationNode(MODIFY_VARIABLE);
+                    mv.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(newSel)), "at", atHead(), "argsOnly", true, "ordinal", newOrdinal));
+                    Object require = value(a, "require");
+                    if (require != null) mv.values.addAll(List.of("require", require));
+                    moveAnnotation(handler, a, rw, mv);
+                    counts.repaired++;
+                    counts.notes.add(id + " read parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 carries in parameter " + n + " (" + na[n].getClassName()
+                            + "); it modifies that parameter of " + newSel + ", so its answer reaches every use of the value");
+                    changed = true;
+                    break;
+                }
                 MethodNode w = TargetRemap.headCaptureWrapper(node, handler, e, p);
                 if (w == null) continue;
                 AnnotationNode inject = new AnnotationNode(INJECT);
                 inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(newSel)), "at", new ArrayList<>(List.of(atHead()))));
                 Object require = value(a, "require");
                 if (require != null) inject.values.addAll(List.of("require", require));
-                boolean visible = handler.visibleAnnotations != null && handler.visibleAnnotations.remove(a);
-                if (!visible && handler.invisibleAnnotations != null) handler.invisibleAnnotations.remove(a);
-                if (visible) w.visibleAnnotations = new ArrayList<>(List.of(inject));
-                else w.invisibleAnnotations = new ArrayList<>(List.of(inject));
+                moveAnnotation(handler, a, w, inject);
                 counts.repaired++;
                 counts.notes.add(id + " read parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 removed; it runs at the head of " + newSel
                         + " with the value rebuilt for it, and its answer replaces nothing");
@@ -442,6 +460,14 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /** Takes the injector {@code from} off the handler and puts {@code to} on the added method, visible or invisible as the injector was. */
+    private static void moveAnnotation(MethodNode handler, AnnotationNode from, MethodNode added, AnnotationNode to) {
+        boolean visible = handler.visibleAnnotations != null && handler.visibleAnnotations.remove(from);
+        if (!visible && handler.invisibleAnnotations != null) handler.invisibleAnnotations.remove(from);
+        if (visible) added.visibleAnnotations = new ArrayList<>(List.of(to));
+        else added.invisibleAnnotations = new ArrayList<>(List.of(to));
     }
 
     private static AnnotationNode atHead() {

@@ -285,28 +285,29 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
 
     @Test
     void twoHandlersOnOneMethodGetTheirOwnWrappersAndTheValuesComeFromTheRow() {
-        // LevelRenderer's pose stack and GameRenderer.render(float, long, boolean)'s partial tick have no single source in 1.21.1: both keep HEAD wrappers
+        // LevelRenderer's pose stack and ClientChunkCache.drop(int, int)'s chunk x have no single source in 1.21.1: both keep HEAD wrappers
         ClassNode n = mixin("m/TwoCapturesMixin", LEVEL_RENDERER);
         handler(n, "pose", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
         handler(n, "pose2", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
         Mixin1201.Stats st = run(n);
-        ClassNode g = mixin("m/GameTickMixin", "net/minecraft/client/renderer/GameRenderer");
-        handler(g, "tick", "(F)F", MODIFY_VARIABLE, "render(FJZ)V", at("HEAD", null));
+        ClassNode g = mixin("m/ChunkDropMixin", "net/minecraft/client/multiplayer/ClientChunkCache");
+        MethodNode x = handler(g, "chunkX", "(I)I", MODIFY_VARIABLE, "drop(II)V", at("HEAD", null));
+        x.invisibleAnnotations.get(0).values.addAll(List.of("ordinal", 0));
         Mixin1201.Stats gt = run(g);
         assertEquals(0, st.repair.dropped + gt.repair.dropped, st.repair.notes + " " + gt.repair.notes);
         MethodNode wp = method(n, "pose$mcc1201head");
         MethodNode wp2 = method(n, "pose2$mcc1201head");
-        MethodNode wt = method(g, "tick$mcc1201head");
+        MethodNode wt = method(g, "chunkX$mcc1201head");
         assertTrue(wp != null && wp2 != null && wp != wp2 && wt != null, st.repair.notes + " " + gt.repair.notes);
         assertEquals(2, st.repair.notes.stream().filter(s -> s.contains("its answer replaces nothing")).count(), "the report notes each injection");
-        // helper without an argument (freshPoseStack@) and helper of a new parameter (partialTick@0: the DeltaTracker in slot 1)
+        // helper without an argument (freshPoseStack@) and helper of a new parameter (chunkX@0: the ChunkPos in slot 1)
         MethodInsnNode poseSource = firstStaticCall(wp);
         assertEquals("freshPoseStack", poseSource.name);
         assertEquals("()" + POSE, poseSource.desc);
         MethodInsnNode tickSource = firstStaticCall(wt);
-        assertEquals("partialTick", tickSource.name);
-        assertEquals("(Lnet/minecraft/client/DeltaTracker;)F", tickSource.desc);
-        assertTrue(tickSource.getPrevious() instanceof VarInsnNode v && v.getOpcode() == ALOAD && v.var == 1, "the DeltaTracker is handed to the helper");
+        assertEquals("chunkX", tickSource.name);
+        assertEquals("(Lnet/minecraft/world/level/ChunkPos;)I", tickSource.desc);
+        assertTrue(tickSource.getPrevious() instanceof VarInsnNode v && v.getOpcode() == ALOAD && v.var == 1, "the ChunkPos is handed to the helper");
         // the answer is discarded
         boolean pop = false;
         for (AbstractInsnNode i : wt.instructions) pop |= i.getOpcode() == POP;
