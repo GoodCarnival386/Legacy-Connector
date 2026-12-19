@@ -2158,6 +2158,9 @@ public final class Forge1201Transformer {
             // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
             byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
             if (registryTypes != null) outResources.put(RegistryTypes1182.RESOURCE, registryTypes);
+            // the command argument types the jar registers by constant name (registered at the registry event, bound when the mod's call comes)
+            byte[] argumentTypes = ArgumentTypes1182.scan(outClasses.values());
+            if (argumentTypes != null) outResources.put(ArgumentTypes1182.RESOURCE, argumentTypes);
         }
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());

@@ -28,6 +28,7 @@
     "LivingEntityHurtWindow1122Mixin",
     "TagLoaderLegacyBuilderMixin",
     "TagLoaderForgeTagsMixin",
+    "TagLoaderLegacyTags1165Mixin",
     "MappedRegistryUnregisteredReportMixin",
     "CrashReportTrimMixin",
     "CommandsValidateDeferMixin",

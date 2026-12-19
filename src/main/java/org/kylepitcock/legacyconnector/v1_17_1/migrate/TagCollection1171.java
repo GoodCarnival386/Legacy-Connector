@@ -15,8 +15,15 @@ import net.minecraft.resources.ResourceLocation;
 public interface TagCollection1171<T> {
     Map<ResourceLocation, Tag1171<T>> getAllTags();
 
+    /**
+     * The tag of that name. A {@code forge:} name the collection does not hold is looked up under the {@code c:} name the loader moved that data to
+     * ({@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ConventionTags1201#map}): a mod's lookup by string meets the converted data packs.
+     */
     default Tag1171<T> getTag(ResourceLocation name) {
-        return getAllTags().get(name);
+        Map<ResourceLocation, Tag1171<T>> all = getAllTags();
+        Tag1171<T> t = all.get(name);
+        if (t == null && name != null && "forge".equals(name.getNamespace())) t = all.get(org.kylepitcock.legacyconnector.v1_20_1.migrate.ConventionTags1201.map(name));
+        return t;
     }
 
     default Tag1171<T> getTagOrEmpty(ResourceLocation name) {
@@ -25,7 +32,7 @@ public interface TagCollection1171<T> {
     }
 
     default boolean hasTag(ResourceLocation name) {
-        return getAllTags().containsKey(name);
+        return getTag(name) != null;
     }
 
     default ResourceLocation getId(Tag1171<T> tag) {
