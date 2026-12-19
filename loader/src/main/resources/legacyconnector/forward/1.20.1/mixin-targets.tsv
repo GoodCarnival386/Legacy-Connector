@@ -362,3 +362,6 @@ M	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	setLoo
 # Forge 1.20.1 ItemStack(ItemLike, int, CompoundTag capNbt): ItemStack(ItemLike), (ItemLike, int) and copy() all went through it. 1.21.1's private
 # ItemStack(ItemLike, int, PatchedDataComponentMap) is that point (decoded stacks reach it too); the capability data is gone (none)
 M	net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;)V	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/core/component/PatchedDataComponentMap;)V	0,1,MixinTargetCompat.nullTag@
+# WorldStem.registryAccess() (the frozen composite access) is the record component registries() (its layers) in 1.21.1; handlers read the composite
+R	net/minecraft/server/WorldStem	registryAccess	registries
+M	net/minecraft/server/WorldStem	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;	()Lnet/minecraft/core/LayeredRegistryAccess;		Lnet/minecraft/core/RegistryAccess$Frozen;	retOld=MixinTargetCompat.frozenOfLayered,retNew=MixinTargetCompat.layeredOfFrozen

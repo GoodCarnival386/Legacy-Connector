@@ -382,6 +382,16 @@ public final class MixinTargetCompat {
         return lists;
     }
 
+    /** 1.19.2/1.20.1 {@code WorldStem.registryAccess()} (the frozen composite access) from 1.21.1's {@code registries()} (its layers). */
+    public static Object frozenOfLayered(Object layered) {
+        return layered instanceof net.minecraft.core.LayeredRegistryAccess<?> l ? l.compositeAccess() : null;
+    }
+
+    /** A frozen access a handler answered cannot become the layers 1.21.1 answers: the method's own value stays (null keeps it). */
+    public static Object layeredOfFrozen(Object frozen, Object original) {
+        return null;
+    }
+
     public static void propagateValue(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> old,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> current, Object converted) {
         if (old.isCancelled() && current.isCancellable() && converted != null) current.setReturnValue(converted);

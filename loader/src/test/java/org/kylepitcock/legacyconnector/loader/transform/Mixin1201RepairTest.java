@@ -622,6 +622,19 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void handlerOfTheFrozenRegistryAccessReadsTheCompositeOfTheNewLayers() {
+        // 1.19.2/1.20.1 WorldStem.registryAccess()Frozen; 1.21.1 the record component registries()LayeredRegistryAccess
+        ClassNode n = mixin("m/WorldStemMixin", "net/minecraft/server/WorldStem");
+        MethodNode h = handler(n, "onAccess", "(" + CIR + ")V");
+        injector(h, INJECT, "registryAccess()Lnet/minecraft/core/RegistryAccess$Frozen;", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.name.equals("onAccess$mcc1201")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper converting the value");
+        assertTrue(callNames(w).contains("frozenOfLayered") && callNames(w).contains("onAccess"), callNames(w).toString());
+    }
+
+    @Test
     void handlerOfTheOldLootTableSetterGetsTheLocationAndTheSeed() {
         // 1.20.1 setLootTable(ResourceLocation, long); 1.21.1 setLootTable(ResourceKey) on the block entity
         ClassNode n = mixin("m/ChestMixin", "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity");
