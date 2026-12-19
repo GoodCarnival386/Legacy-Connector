@@ -20,8 +20,8 @@ import net.minecraft.world.item.component.Unbreakable;
  *
  * <p>{@code Damage} is a component only for items built with durability; on other items it stays plain custom data, as 1.20.1 kept it. A tag
  * {@code getTag} hands out for a stack that also has the compound or list keys that are components now ({@code display}, {@code Enchantments},
- * {@code StoredEnchantments}, {@code BlockEntityTag}) shows them: reading them works, putting or removing one writes its component, a write into the
- * nested tag cannot be seen. A number key a mod wrote before this view existed (in custom data) reads as itself and moves to its component on the next
+ * {@code StoredEnchantments}, {@code BlockEntityTag}) shows them: reading them works, putting or removing one writes its component, and so does a write into
+ * the nested tag {@code getCompound} hands out (a list changed in place inside it is not seen). A number key a mod wrote before this view existed (in custom data) reads as itself and moves to its component on the next
  * write or merge.</p>
  */
 final class LiveItemTag extends CompoundTag {
@@ -88,7 +88,7 @@ final class LiveItemTag extends CompoundTag {
 
     private boolean routes(String key) {
         if (!isRoutedKey(key)) return false;
-        return !DAMAGE.equals(key) || stack.has(DataComponents.MAX_DAMAGE);
+        return !DAMAGE.equals(key) || stack.has(DataComponents.MAX_DAMAGE) || LegacyDurability1201.declares(stack.getItem());
     }
 
     /** The component's value as the 1.20.1 tag held it; null when 1.20.1 would have had no such key. */
@@ -336,7 +336,74 @@ final class LiveItemTag extends CompoundTag {
 
     @Override
     public CompoundTag getCompound(String key) {
-        return shows(key) ? shown.getCompound(key) : super.getCompound(key);
+        if (!shows(key)) return super.getCompound(key);
+        // a write into the nested tag (stack.getTag().getCompound("display").putString("Name", json): a rename) writes its component back, as it
+        // changed the stack in 1.20.1; a list inside it changed in place (Lore entries) is not seen
+        return new WriteBack(key, shown.contains(key, Tag.TAG_COMPOUND) ? shown.getCompound(key) : null);
+    }
+
+    /** A shown compound key handed out by {@link #getCompound}: the same map, and every write puts it back into its component. */
+    private final class WriteBack extends CompoundTag {
+        private final String key;
+        private boolean attached;
+
+        WriteBack(String key, CompoundTag inner) {
+            super(inner == null ? new java.util.HashMap<>() : inner.tags);
+            this.key = key;
+            this.attached = inner != null;
+        }
+
+        private void flush() {
+            if (!attached) {
+                shown.put(key, this);
+                attached = true;
+            }
+            ItemStackNbt.writeCompoundKeys(stack, shown);
+        }
+
+        @Override
+        public Tag put(String k, Tag value) {
+            Tag old = super.put(k, value);
+            flush();
+            return old;
+        }
+
+        @Override
+        public void putString(String k, String value) {
+            super.putString(k, value);
+            flush();
+        }
+
+        @Override
+        public void putInt(String k, int value) {
+            super.putInt(k, value);
+            flush();
+        }
+
+        @Override
+        public void putByte(String k, byte value) {
+            super.putByte(k, value);
+            flush();
+        }
+
+        @Override
+        public void putBoolean(String k, boolean value) {
+            super.putBoolean(k, value);
+            flush();
+        }
+
+        @Override
+        public void remove(String k) {
+            super.remove(k);
+            if (attached) flush();
+        }
+
+        @Override
+        public CompoundTag merge(CompoundTag other) {
+            super.merge(other);
+            flush();
+            return this;
+        }
     }
 
     @Override

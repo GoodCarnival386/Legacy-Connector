@@ -372,6 +372,8 @@ net/minecraft/world/item/Item	getMaxStackSize	()I	MiddleCompat	itemMaxStackSize
 net/minecraft/world/item/Item	getRarity	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/Rarity;	MiddleCompat	getRarity
 net/minecraft/world/item/Item	isFireResistant	()Z	MiddleCompat	isFireResistant
 net/minecraft/world/item/Item	getUseDuration	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getUseDuration
+# super.isCorrectToolForDrops(state): the base implementation, never a virtual call back into the mod's override (it recursed)
+net/minecraft/world/item/Item	isCorrectToolForDrops	(Lnet/minecraft/world/level/block/state/BlockState;)Z@special	MiddleCompat	superIsCorrectToolForDrops
 net/minecraft/world/item/Item	isCorrectToolForDrops	(Lnet/minecraft/world/level/block/state/BlockState;)Z	MiddleCompat	isCorrectToolForDrops
 net/minecraft/world/item/Item	canEquip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/Entity;)Z	MiddleCompat	canEquip
 net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap;	MiddleCompat	getAttributeModifiers

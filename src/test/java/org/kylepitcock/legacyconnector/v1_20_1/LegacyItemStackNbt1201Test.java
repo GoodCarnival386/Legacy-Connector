@@ -427,4 +427,14 @@ class LegacyItemStackNbt1201Test {
         assertEquals(7, read.getInt("Damage"));
         assertEquals("x", read.getString("owner"));
     }
+
+    @Test
+    void aWriteIntoTheShownDisplayTagRenamesTheStack() {
+        ItemStack stack = new ItemStack(Items.STICK);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Old"));
+        CompoundTag tag = ItemStackNbt.getTag(stack);
+        assertNotNull(tag);
+        tag.getCompound("display").putString("Name", "{\"text\":\"New\"}");
+        assertEquals("New", stack.get(DataComponents.CUSTOM_NAME).getString());
+    }
 }
