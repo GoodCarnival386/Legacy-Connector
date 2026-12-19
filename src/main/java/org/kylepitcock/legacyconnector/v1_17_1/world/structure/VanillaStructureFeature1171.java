@@ -5,8 +5,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -119,16 +117,6 @@ public class VanillaStructureFeature1171 extends StructureFeature1171<FeatureCon
     static boolean validStart(Holder<Biome> biome) {
         PieceGeneratorSupplier1182.Context<?> context = context();
         return context == null || context.validBiome() == null || context.validBiome().test(biome);
-    }
-
-    /** The level whose chunk generator {@code generator} is, if one is loaded. */
-    static ServerLevel levelOf(ChunkGenerator generator) {
-        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null || generator == null) return null;
-        for (ServerLevel level : server.getAllLevels()) {
-            if (level.getChunkSource().getGenerator() == generator) return level;
-        }
-        return null;
     }
 
     static boolean oceanOrRiver(Holder<Biome> biome) {

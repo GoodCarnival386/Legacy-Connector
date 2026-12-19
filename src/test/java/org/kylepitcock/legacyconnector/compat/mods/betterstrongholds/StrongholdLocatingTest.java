@@ -27,8 +27,16 @@ class StrongholdLocatingTest {
     }
 
     @Test
+    void loadedButItsStrongholdNotRegisteredKeepsTheGamesStrongholds() {
+        Map<String, Supplier<byte[]>> out = new TreeMap<>();
+        StrongholdLocating.contribute(PackType.SERVER_DATA, true, out);
+        assertTrue(out.isEmpty());
+    }
+
+    @Test
     void withTheModTheGamesStrongholdHasNoBiomesAndTheEyeFindsTheMods() {
         Map<String, Supplier<byte[]>> out = new TreeMap<>();
+        out.put(StrongholdLocating.STRUCTURE_FILE, () -> "{}".getBytes(StandardCharsets.UTF_8));
         out.put(StrongholdLocating.VANILLA_BIOMES, () -> "{\"replace\":false,\"values\":[\"x:y\"]}".getBytes(StandardCharsets.UTF_8));
         StrongholdLocating.contribute(PackType.SERVER_DATA, true, out);
         assertEquals("{\"replace\":true,\"values\":[]}", new String(out.get(StrongholdLocating.VANILLA_BIOMES).get(), StandardCharsets.UTF_8));

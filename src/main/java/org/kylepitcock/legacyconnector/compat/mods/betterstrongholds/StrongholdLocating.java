@@ -15,6 +15,9 @@ public final class StrongholdLocating {
     static final String MOD = "betterstrongholds";
     static final String STRUCTURE = MOD + ":stronghold";
     static final String EYE_TAG = "data/minecraft/tags/worldgen/structure/eye_of_ender_located.json";
+    /** The mod's stronghold as the layer's structure bridge writes it (a structure registered in code; an earlier contributor of this pack). */
+    static final String STRUCTURE_FILE = "data/" + MOD + "/worldgen/structure/stronghold.json";
+    private static final java.util.concurrent.atomic.AtomicBoolean WARNED = new java.util.concurrent.atomic.AtomicBoolean();
     static final String VANILLA_BIOMES = "data/minecraft/tags/worldgen/biome/has_structure/stronghold.json";
 
     private StrongholdLocating() {}
@@ -25,9 +28,15 @@ public final class StrongholdLocating {
         GeneratedPack.addLateContributor((type, out) -> contribute(type, net.neoforged.fml.ModList.get().isLoaded(MOD), out));
     }
 
-    /** The two tag files, only for server data and only with the mod loaded: without it nothing is written and the game keeps its strongholds. */
+    /** The two tag files, only for server data, with the mod loaded and its stronghold written by the structure bridge; otherwise nothing is written and the game keeps its strongholds. */
     static void contribute(PackType type, boolean loaded, java.util.Map<String, java.util.function.Supplier<byte[]>> out) {
         if (type != PackType.SERVER_DATA || !loaded) return;
+        if (!out.containsKey(STRUCTURE_FILE)) {
+            // the game's stronghold stays: with neither, a world would have no stronghold and no way to the End
+            if (WARNED.compareAndSet(false, true)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/compat").warn(
+                    "{} is loaded but its stronghold structure was not registered; the game's strongholds are kept", MOD);
+            return;
+        }
         byte[] eye = ("{\"replace\":false,\"values\":[{\"id\":\"" + STRUCTURE + "\",\"required\":false}]}").getBytes(StandardCharsets.UTF_8);
         out.put(EYE_TAG, () -> eye);
         byte[] none = "{\"replace\":true,\"values\":[]}".getBytes(StandardCharsets.UTF_8);

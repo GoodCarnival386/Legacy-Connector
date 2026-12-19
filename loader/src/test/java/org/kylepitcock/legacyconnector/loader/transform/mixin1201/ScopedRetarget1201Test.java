@@ -62,4 +62,38 @@ class ScopedRetarget1201Test {
         assertFalse(InjectionRepair.scopedRetarget(COLOUR_HANDLER, List.of(modifyArg(OLD, OLD_AT, 3)), List.of("net/minecraft/client/gui/GuiGraphics"), "test",
                 new InjectionRepair.Counts()));
     }
+
+    private static final String SERVER = "net/minecraft/server/network/ServerGamePacketListenerImpl";
+    private static final String PACKET = "(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V";
+    private static final String HOOK = "Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload("
+            + "Llegacyconnector/v1_20_1/net/minecraftforge/network/ICustomPacket;Lnet/minecraft/network/Connection;)Z";
+
+    private static AnnotationNode inject(String method, String target) {
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", target));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(method)), "at", at, "cancellable", true));
+        return a;
+    }
+
+    @Test
+    void aNameOnlyInjectorAtForgesUnownedPacketCallMovesIntoTheLayersMethod() {
+        // Steam 'n' Rails' shape: method = "handleCustomPayload" (refmap gives the descriptor), at = NetworkHooks.onCustomPayload
+        AnnotationNode a = inject("handleCustomPayload", HOOK);
+        assertTrue(InjectionRepair.scopedInject(a, List.of(SERVER), PACKET, "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("lc$unownedPayload" + PACKET), value(a, "method"));
+        assertEquals(HOOK, value((AnnotationNode) value(a, "at"), "target"));
+        // an injector at the method's head (no call target) stays on handleCustomPayload
+        AnnotationNode head = inject("handleCustomPayload", "Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;payload()");
+        assertFalse(InjectionRepair.scopedInject(head, List.of(SERVER), PACKET, "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("handleCustomPayload"), value(head, "method"));
+    }
+
+    @Test
+    void aNameOnlySelectorIsNotRenamedToAMethodTheLayerDoesNotAdd() {
+        // drawInBatch is a 1.21.1 method, not an E row: a name-only selector keeps its name (the refmap still maps it)
+        AnnotationNode a = inject("drawInternal", OLD_AT);
+        assertFalse(InjectionRepair.scopedInject(a, List.of(FONT), OLD.substring(OLD.indexOf('(')), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("drawInternal"), value(a, "method"));
+    }
 }

@@ -798,15 +798,28 @@ public final class ForgeApi1201 {
      * Forge let a handler listen to an abstract event class (every subclass is delivered: {@code ExplosionEvent}, {@code PlayerEvent}, {@code AdvancementEvent});
      * NeoForge refuses it. The concrete subclasses in the jar the class comes from are found once and the handler is registered for each.
      */
+    /**
+     * Whether a class file of the base's jar may hold a concrete subclass worth loading: NeoForge's event packages and the base's own. On a dedicated server
+     * a client package is never loaded (its events cannot be posted there, and loading a client-only class such as {@code ScreenEvent} makes FML's dist
+     * cleaner report an error for each one).
+     */
+    static boolean subclassCandidate(String entry, String own, boolean dedicatedServer) {
+        if (!entry.endsWith(".class")) return false;
+        if (!entry.startsWith("net/neoforged/neoforge/event/") && !entry.startsWith("net/neoforged/neoforge/client/event/") && !entry.startsWith(own)) return false;
+        return !dedicatedServer || !(entry.startsWith("net/neoforged/neoforge/client/") || entry.contains("/client/"));
+    }
+
     @SuppressWarnings("unchecked")
     public static java.util.List<Class<? extends net.neoforged.bus.api.Event>> concreteEvents(Class<? extends net.neoforged.bus.api.Event> abstractType) {
         return CONCRETE.computeIfAbsent(abstractType, base -> {
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> out = new java.util.ArrayList<>();
             // the base's own package too: the layer's abstract facade events (TickEvent, RenderGuiOverlayEvent) keep their subclasses beside them
             String own = base.getPackageName().replace('.', '/') + "/";
+            net.neoforged.api.distmarker.Dist dist = net.neoforged.fml.loading.FMLEnvironment.dist;
+            boolean server = dist != null && !dist.isClient();
             try {
                 for (String n : classNames(base)) {
-                    if (!n.endsWith(".class") || !n.startsWith("net/neoforged/neoforge/event/") && !n.startsWith("net/neoforged/neoforge/client/event/") && !n.startsWith(own)) continue;
+                    if (!subclassCandidate(n, own, server)) continue;
                     String cn = n.substring(0, n.length() - 6).replace('/', '.');
                     try {
                         Class<?> c = Class.forName(cn, false, base.getClassLoader());
@@ -1245,11 +1258,6 @@ public final class ForgeApi1201 {
         event.register(key, (java.util.function.Consumer) wrapped);
     }
 
-    /** {@code IConfigSpec.self()}: the spec itself (Forge's generic self-type accessor). */
-    public static net.neoforged.fml.config.IConfigSpec configSelf(net.neoforged.fml.config.IConfigSpec spec) {
-        return spec;
-    }
-
     /** {@code RegisterHelper.register(String, value)}: the name is in the namespace of the mod being loaded. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerHelper(RegisterEvent.RegisterHelper helper, String name, Object value) {
@@ -1399,6 +1407,88 @@ public final class ForgeApi1201 {
     }
 
     private static final java.util.Map<Object, Object> RESULTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * Forge 36's {@code WorldEvent.PotentialSpawns.getList()}: the spawns the event offers, which listeners changed in place (InControl adds and removes
+     * entries). NeoForge's {@code getSpawnerDataList()} is a read-only view; this list reads it and writes through {@code addSpawnerData} and
+     * {@code removeSpawnerData}.
+     */
+    public static java.util.List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> potentialSpawnsList(
+            net.neoforged.neoforge.event.level.LevelEvent.PotentialSpawns event) {
+        return writeThrough(event::getSpawnerDataList, event::addSpawnerData, event::removeSpawnerData);
+    }
+
+    /** A list that reads {@code view} and changes through {@code add} (at the end only) and {@code remove}: an event's read-only list made editable. */
+    static <T> java.util.List<T> writeThrough(java.util.function.Supplier<java.util.List<T>> view, java.util.function.Consumer<T> add,
+            java.util.function.Predicate<T> remove) {
+        return new WriteThroughList<>(view, add, remove);
+    }
+
+    /** {@link #writeThrough}'s list (a named class: an anonymous one here would renumber the class's other anonymous classes, which mods link). */
+    private static final class WriteThroughList<T> extends java.util.AbstractList<T> {
+        private final java.util.function.Supplier<java.util.List<T>> view;
+        private final java.util.function.Consumer<T> add;
+        private final java.util.function.Predicate<T> remove;
+
+        WriteThroughList(java.util.function.Supplier<java.util.List<T>> view, java.util.function.Consumer<T> add, java.util.function.Predicate<T> remove) {
+            this.view = view;
+            this.add = add;
+            this.remove = remove;
+        }
+
+        @Override
+        public T get(int index) {
+            return view.get().get(index);
+        }
+
+        @Override
+        public int size() {
+            return view.get().size();
+        }
+
+        @Override
+        public void add(int index, T value) {
+            if (index != size()) throw new UnsupportedOperationException("this list only grows at its end");
+            add.accept(value);
+        }
+
+        @Override
+        public T remove(int index) {
+            T value = get(index);
+            remove.test(value);
+            return value;
+        }
+    }
+
+    /** Forge 36-40's {@code KeyBindingMap.lookupActive(key)}: the first binding of the key that is active now, null if none. */
+    public static net.minecraft.client.KeyMapping keyLookupActive(net.neoforged.neoforge.client.settings.KeyMappingLookup lookup,
+            com.mojang.blaze3d.platform.InputConstants.Key key) {
+        java.util.List<net.minecraft.client.KeyMapping> active = lookup.getAll(key);
+        return active.isEmpty() ? null : active.get(0);
+    }
+
+    /** Forge 36's {@code EnderTeleportEvent.getAttackDamage()}: the ender pearl's damage when the event is a pearl's, else none (0). */
+    public static float teleportGetAttackDamage(net.neoforged.neoforge.event.entity.EntityTeleportEvent event) {
+        return event instanceof net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl pearl ? pearl.getAttackDamage() : 0;
+    }
+
+    /** Forge 36's {@code EnderTeleportEvent.setAttackDamage(float)}: the ender pearl's damage when the event is a pearl's; other teleports deal none. */
+    public static void teleportSetAttackDamage(net.neoforged.neoforge.event.entity.EntityTeleportEvent event, float damage) {
+        if (event instanceof net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl pearl) pearl.setAttackDamage(damage);
+    }
+
+    /** Forge 36-40's {@code LivingSpawnEvent.getWorld()} (a {@code LevelAccessor}): the spawn event's level. */
+    public static net.minecraft.world.level.LevelAccessor mobSpawnLevel(net.neoforged.neoforge.event.entity.living.MobSpawnEvent event) {
+        return event.getLevel();
+    }
+
+    /**
+     * Forge's {@code Event.getListenerList()}: the event class's listener table, which NeoForge's bus does not expose; the detached, empty table of
+     * {@code EventListenerHelper} (Registrate's one-time receivers clear it after unregistering through the bus, which NeoForge does).
+     */
+    public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.ListenerList eventGetListenerList(Object event) {
+        return legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.EventListenerHelper.getListenerList(event.getClass());
+    }
 
     /**
      * Forge's {@code Event.getPhase()} outside a {@code @SubscribeEvent} method (there the loader puts the method's own priority): NeoForge does not say
@@ -1772,7 +1862,17 @@ public final class ForgeApi1201 {
         if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
         builder.mcc$runCreate(reg.key());
+        typeForLegacyEvent(reg.key(), builder);
         return () -> ForgeRegistryWrapper.of(reg);
+    }
+
+    /**
+     * Forge 36-40 posted {@code RegistryEvent.Register<type>} for a registry made in the NewRegistry event ({@code setType}) like for a built-in one;
+     * mods fill it there and name each entry ({@code setRegistryName}) before registering it. Without the event the registry stayed empty and every
+     * entry nameless ({@code getRegistryName()} null: a stat registry's entries failed their materials' data and every item scan that asked a tool).
+     */
+    public static void typeForLegacyEvent(net.minecraft.resources.ResourceKey<?> key, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder<?> builder) {
+        if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_18_2.Registry1182.modRegistry(key, builder.mcc$type());
     }
 
     /**
@@ -1986,80 +2086,6 @@ public final class ForgeApi1201 {
         return ForgeApiClient1201.categoriesCreate(name, icons);
     }
 
-    /**
-     * NightConfig's {@code FileNotFoundAction.CREATE_EMPTY} (the default of every file config builder) creates a missing file through
-     * {@code ConfigFormat.initEmptyFile(f)}, which opens a {@code BufferedWriter} and never closes it. On Windows the leaked handle stays until the
-     * garbage collector reaps it, and until then FML's own atomic write of the same file (REPLACE_ATOMIC move, run when the registered config needs
-     * correcting) is denied: a first start without the config file crashed CoFH Core ("Failed to atomically write the config", issue 271). Probes the
-     * file with a replace and collects garbage until it is free.
-     */
-    static void releaseLeakedConfigFile(java.nio.file.Path file) {
-        if (file == null) return;
-        java.nio.file.Path probe = file.resolveSibling(file.getFileName() + ".lc-probe");
-        for (int i = 0; i < 40; i++) {
-            try {
-                if (!java.nio.file.Files.exists(file)) return;
-                // an open handle (shared for delete) still lets the file be renamed, but not replaced: probe with a replace of the same content
-                java.nio.file.Files.write(probe, java.nio.file.Files.readAllBytes(file));
-                java.nio.file.Files.move(probe, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                return;
-            } catch (java.io.IOException | RuntimeException e) {
-                System.gc();
-                try { Thread.sleep(25); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return; }
-            }
-        }
-        try { java.nio.file.Files.deleteIfExists(probe); } catch (java.io.IOException ignored) { }
-    }
-
-    /**
-     * {@code spec.setConfig(config)}: a mod loading its own config file by hand; NeoForge hands the spec a loaded config instead. {@code LoadedConfig} is a
-     * package-private record of FML (the interface is sealed), built reflectively with a detached ModConfig and no path, so saving through it is not supported.
-     */
-    /** Forge 1.20.1 {@code ForgeConfigSpec.getRaw(path)}: the spec was a config wrapper over its value specs, so this is the spec entry at the path. */
-    public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, String path) {
-        return spec.getSpec().getRaw(path);
-    }
-
-    public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, java.util.List<String> path) {
-        return spec.getSpec().getRaw(path);
-    }
-
-    /** Forge 1.20.1 {@code IConfigSpec.get(path)} (the spec was an UnmodifiableConfig): the spec entry of a NeoForge config spec, null otherwise. */
-    public static Object configSpecGet(net.neoforged.fml.config.IConfigSpec spec, java.util.List<String> path) {
-        return spec instanceof net.neoforged.neoforge.common.ModConfigSpec m ? m.getSpec().get(path) : null;
-    }
-
-    /** Forge 1.20.1 {@code ForgeConfigSpec.correct(config)}: the number of corrected entries. */
-    public static int specCorrect(net.neoforged.neoforge.common.ModConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
-        return spec.correct(config, (action, path, incorrect, corrected) -> { });
-    }
-
-    /** Forge 1.20.1 {@code ModConfig.acceptSyncedConfig(bytes)}: the server's copy of a config, applied as NeoForge's own config sync does. */
-    public static void modConfigAcceptSynced(net.neoforged.fml.config.ModConfig config, byte[] bytes) {
-        net.neoforged.fml.config.ConfigTracker.acceptSyncedConfig(config, bytes);
-    }
-
-    public static void specSetConfig(net.neoforged.neoforge.common.ModConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
-        try {
-            Class<?> type = Class.forName("net.neoforged.fml.config.LoadedConfig", true, net.neoforged.fml.config.IConfigSpec.class.getClassLoader());
-            java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructors()[0];
-            org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(ctor, true);
-            // the spec locks through the config's ModConfig: a detached one (the active mod's container, no file) serves
-            java.lang.reflect.Constructor<?> modConfigCtor = net.neoforged.fml.config.ModConfig.class.getDeclaredConstructors()[0];
-            org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(modConfigCtor, true);
-            Object modConfig = modConfigCtor.newInstance(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()),
-                    "legacy-" + System.identityHashCode(spec) + ".toml", new java.util.concurrent.locks.ReentrantLock());
-            // a file config the mod built itself (autosave on) would write the corrected values to the same file FML writes for the registered
-            // ModConfig: the two writers collide (REPLACE_ATOMIC move denied on Windows, CoFH Core, issue 271). The spec reads a detached copy; FML's own
-            // load of the registered config replaces it.
-            com.electronwill.nightconfig.core.CommentedConfig used = config instanceof com.electronwill.nightconfig.core.file.FileConfig ? com.electronwill.nightconfig.core.CommentedConfig.copy(config) : config;
-            if (config instanceof com.electronwill.nightconfig.core.file.FileConfig fc) releaseLeakedConfigFile(fc.getNioPath());
-            spec.acceptConfig((net.neoforged.fml.config.IConfigSpec.ILoadedConfig) ctor.newInstance(used, null, modConfig));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Could not hand a config to " + spec, e);
-        }
-    }
-
     /** Forge 1.20.1's MavenVersionStringHelper implementation; the NeoForge 1.21.1 class no longer exposes this helper. */
     public static String artifactVersionToString(org.apache.maven.artifact.versioning.ArtifactVersion artifactVersion) {
         return artifactVersion.toString();
@@ -2087,7 +2113,7 @@ public final class ForgeApi1201 {
         java.nio.file.Path root = java.util.Objects.requireNonNull(
                 modFile.getSecureJar(), "modFile.secureJar").getRootPath();
 
-        return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root);
+        return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root).withModFile(modFile);
     }
 
 

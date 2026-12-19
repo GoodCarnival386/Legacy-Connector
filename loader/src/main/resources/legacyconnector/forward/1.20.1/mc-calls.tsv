@@ -518,6 +518,8 @@ net/neoforged/neoforge/event/entity/EntityEvent$Size	setNewEyeHeight	(F)V	EventC
 net/neoforged/neoforge/event/entity/EntityEvent$Size	setNewSize	(Lnet/minecraft/world/entity/EntityDimensions;Z)V	EventCompat	setNewSize	-
 net/neoforged/fml/common/EventBusSubscriber$Bus	bus	()Ljava/util/function/Supplier;	BusCompat	bus	-
 net/minecraft/world/item/crafting/RecipeManager	byType	(Lnet/minecraft/world/item/crafting/RecipeType;)Ljava/util/Map;	RoundCompat	byType	-
+# Forge's RecipeManager.context (the reload's condition context, read by accessor mixins): NeoForge keeps it in ContextAwareReloadListener
+net/minecraft/world/item/crafting/RecipeManager	$get$context	()Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;	RecipeCompat	recipeManagerContext	-
 net/minecraft/world/item/crafting/RecipeManager$CachedCheck	getRecipeFor	(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	RoundCompat	cachedGetRecipeFor	-
 net/minecraft/world/item/crafting/RecipeManager	getRemainingItemsFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Lnet/minecraft/core/NonNullList;	RoundCompat	getRemainingItemsFor	-
 net/minecraft/world/inventory/RecipeCraftingHolder	setRecipeUsed	(Lnet/minecraft/world/item/crafting/Recipe;)V	RoundCompat	setRecipeUsed	-
@@ -532,7 +534,10 @@ net/minecraft/world/level/block/entity/BannerPattern	<init>	(Ljava/lang/String;)
 net/minecraft/world/item/Rarity	create	(Ljava/lang/String;Lnet/minecraft/ChatFormatting;)Lnet/minecraft/world/item/Rarity;	RoundCompat	createRarity	-
 net/minecraft/world/item/Rarity	name	()Ljava/lang/String;	RoundCompat	rarityName	-
 net/minecraft/world/item/Rarity	toString	()Ljava/lang/String;	RoundCompat	rarityName	-
-net/minecraft/world/item/Item	toString	()Ljava/lang/String;	RoundCompat	itemName	-
+net/minecraft/world/item/Item	toString	()Ljava/lang/String;@virtual	RoundCompat	itemName	-
+net/minecraft/world/item/Item	toString	()Ljava/lang/String;@special	RoundCompat	itemPath	-
+java/lang/Object	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	-
+java/lang/String	valueOf	(Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	stringOf	-
 # --- round 2 batch 4
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z@special	MiddleCompat	superCanSustainPlant
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z	MiddleCompat	blockCanSustainPlant
@@ -2131,3 +2136,4 @@ net/minecraft/advancements/critereon/ItemPredicate	$get$enchantments	()[Lnet/min
 net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;	PredicateCompat	itemPredicateStoredEnchantments	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-
+net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/compat/kubejs/HostedKubeJSFiles	findResource	-

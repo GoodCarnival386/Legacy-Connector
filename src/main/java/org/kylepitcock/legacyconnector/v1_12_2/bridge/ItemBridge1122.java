@@ -353,7 +353,9 @@ public final class ItemBridge1122 {
         } finally {
             completingSubtypes = false;
         }
+        org.kylepitcock.legacyconnector.core.NameMappings.aliasRenamedSubtypes();
     }
+
 
     private static void completeSubtypes0() {
         int added = 0;

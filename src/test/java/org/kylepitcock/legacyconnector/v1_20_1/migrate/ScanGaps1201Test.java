@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -158,6 +159,25 @@ class ScanGaps1201Test {
                 net.minecraft.world.item.Items.OAK_PLANKS));
         // other toString calls are unchanged
         assertEquals("abc", legacyconnector.v1_20_1.Early1201.methodInvoke(Object.class.getMethod("toString"), "abc"));
+        // a script engine's own string conversion (receiver typed Object) and String.valueOf
+        assertEquals("oak_planks", ObjectNames1201.objectName(net.minecraft.world.item.Items.OAK_PLANKS));
+        assertEquals("abc", ObjectNames1201.objectName("abc"));
+        assertEquals("stick", ObjectNames1201.stringOf(net.minecraft.world.item.Items.STICK));
+        assertEquals("null", ObjectNames1201.stringOf(null));
+        assertThrows(NullPointerException.class, () -> ObjectNames1201.objectName(null));
+        // super.toString() of an item class: the path, without a virtual call
+        assertEquals("oak_planks", RoundCompat.itemPath(net.minecraft.world.item.Items.OAK_PLANKS));
+    }
+
+    @Test
+    void javaStringConcatenationOfAnItemGivesItsPath() throws Throwable {
+        var type = java.lang.invoke.MethodType.methodType(String.class, Object.class, net.minecraft.world.item.Item.class, int.class, String.class);
+        var site = ObjectNames1201.concat(java.lang.invoke.MethodHandles.lookup(), "makeConcatWithConstants", type, "\u0001|\u0001|\u0001|\u0001");
+        assertEquals("oak_planks|stick|3|x", (String) site.getTarget().invoke((Object) net.minecraft.world.item.Items.OAK_PLANKS,
+                net.minecraft.world.item.Items.STICK, 3, "x"));
+        assertEquals("null|stick|0|y", (String) site.getTarget().invoke((Object) null, net.minecraft.world.item.Items.STICK, 0, "y"));
+        // an Object argument that is no item keeps its own text
+        assertEquals("abc|stick|1|z", (String) site.getTarget().invoke((Object) "abc", net.minecraft.world.item.Items.STICK, 1, "z"));
     }
 
     @Test

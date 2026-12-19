@@ -61,6 +61,26 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void theServerLifecycleBaseEventFollowsItsSubclassesThroughForge37() {
+        // Forge 36 kept the base class of FMLServer*Event in fml/event/server, Forge 37 in fmlserverevents, Forge 38 in event/server: a mod
+        // class typed by the base (a listener for any server lifecycle event) must reach the Forge 1.20.1 name like the events themselves
+        String target = "net/minecraftforge/event/server/ServerLifecycleEvent";
+        assertEquals(target, Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/fml/event/server/ServerLifecycleEvent"));
+        assertEquals(target, Forge1201Transformer.forgeClasses("1.17.1").get("net/minecraftforge/fmlserverevents/ServerLifecycleEvent"));
+        assertEquals("net/minecraftforge/event/server/ServerStartedEvent",
+                Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/fml/event/server/FMLServerStartedEvent"));
+    }
+
+    @Test
+    void forgeDynamicBucketModelBecomesTheLayersStandIn() {
+        // Forge 36-40's bucket geometry (Forge 41 renamed it and dropped its tint flag): a mod that builds one inside its own bucket model (a 1.16.5
+        // potion bucket) links to the layer's stand-in, which bakes NeoForge's DynamicFluidContainerModel
+        String standIn = "org/kylepitcock/legacyconnector/v1_18_2/client/model/DynamicBucketModel1182";
+        assertEquals(standIn, Forge1201Transformer.forgeClasses("1.16.5").get("net/minecraftforge/client/model/DynamicBucketModel"));
+        assertEquals(standIn, transformer(LegacyVersion.V1_18_2).mapClass("net/minecraftforge/client/model/DynamicBucketModel"));
+    }
+
+    @Test
     void forgeWorldPresetBecomesTheLayersStandIn() {
         // Forge 40's world type entry class (dropped in Forge 41): libraries compare the last registry event's type with it
         Forge1201Transformer older = transformer(LegacyVersion.V1_18_2);

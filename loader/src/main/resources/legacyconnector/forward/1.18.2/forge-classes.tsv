@@ -185,6 +185,9 @@ net/minecraftforge/registries/IForgeRegistry$AddCallback	org/kylepitcock/legacyc
 net/minecraftforge/client/model/ModelLoaderRegistry	org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoaderRegistry1182	hand
 net/minecraftforge/client/model/IModelLoader	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelLoader1182	hand
 net/minecraftforge/client/model/IModelConfiguration	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182	hand
+# Forge 36-40 DynamicBucketModel (Forge 41 renamed it DynamicFluidContainerModel and dropped the tint flag): a stand-in geometry that bakes the
+# modern model with the same flags (a mod builds one inside its own bucket model)
+net/minecraftforge/client/model/DynamicBucketModel	org/kylepitcock/legacyconnector/v1_18_2/client/model/DynamicBucketModel1182	hand
 net/minecraftforge/client/model/geometry/IModelGeometry	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometry1182	hand
 net/minecraftforge/client/model/geometry/ISimpleModelGeometry	org/kylepitcock/legacyconnector/v1_18_2/client/model/ISimpleModelGeometry1182	hand
 net/minecraftforge/client/model/geometry/IModelGeometryPart	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometryPart1182	hand
@@ -242,3 +245,7 @@ net/minecraftforge/client/gui/widget/Slider	org/kylepitcock/legacyconnector/v1_1
 net/minecraftforge/client/gui/widget/Slider$ISlider	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Slider1165$ISlider	hand
 # Forge 40's fog density event (NeoForge has none): the Forge 36 stand-in, posted from the fog event
 net/minecraftforge/client/event/EntityViewRenderEvent$FogDensity	org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	hand
+# Forge 40's ScreenEvent.PotionShiftEvent, removed in Forge 41 when the inventory stopped moving aside for effects: a never-posted stand-in
+net/minecraftforge/client/event/ScreenEvent$PotionShiftEvent	org/kylepitcock/legacyconnector/v1_18_2/client/PotionShift1182	hand
+# Forge 40's ModelLoadingException, removed in Forge 41: the same unchecked exception
+net/minecraftforge/client/model/ModelLoadingException	org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoadingException1182	hand

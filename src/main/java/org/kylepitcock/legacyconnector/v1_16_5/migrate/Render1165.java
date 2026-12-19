@@ -51,8 +51,12 @@ public final class Render1165 {
             GL_TRIANGLE_FAN = 6, GL_QUADS = 7;
     private static final int GL_MODELVIEW = 0x1700;
     private static final int GL_PROJECTION = 0x1701;
+    private static final int GL_TEXTURE = 0x1702;
 
-    /** {@code glMatrixMode}: the model-view and projection matrices exist as state the layer can reach; the texture matrix is left alone. */
+    /**
+     * {@code glMatrixMode}: the model-view and projection matrices exist as state the layer can reach; the texture matrix of the active unit is kept for
+     * the fixed-function programs ({@link GlFixed1165#textureMatrix}).
+     */
     private static int matrixMode = GL_MODELVIEW;
 
     // ------------------------------------------------------------------ color
@@ -82,14 +86,29 @@ public final class Render1165 {
         return matrixMode == GL_MODELVIEW;
     }
 
-    /** The projection matrix is reachable too (1.21.1's {@code RenderSystem} projection, see {@link Projection1165}); the texture matrix is not. */
+    /** The projection matrix is reachable too (1.21.1's {@code RenderSystem} projection, see {@link Projection1165}). */
     static boolean projection() {
         return matrixMode == GL_PROJECTION;
+    }
+
+    /** A push or pop of the texture matrix stack: GL ignores one that over- or underflows (a stack error), so does this. */
+    private static void stackOp(Runnable op) {
+        try {
+            op.run();
+        } catch (IllegalStateException e) {
+            // GL_STACK_OVERFLOW / GL_STACK_UNDERFLOW: the matrix stays
+        }
+    }
+
+    /** The texture matrix of the active unit while {@code matrixMode(GL_TEXTURE)} is in force, or null. */
+    private static org.joml.Matrix4fStack texture() {
+        return matrixMode == GL_TEXTURE ? GlFixed1165.textureMatrix() : null;
     }
 
     public static void pushMatrix() {
         if (!modelView()) {
             if (projection()) Projection1165.push();
+            else if (texture() != null) stackOp(() -> texture().pushMatrix());
             return;
         }
         stack().pushMatrix();
@@ -98,6 +117,7 @@ public final class Render1165 {
     public static void popMatrix() {
         if (!modelView()) {
             if (projection()) Projection1165.pop();
+            else if (texture() != null) stackOp(() -> texture().popMatrix());
             return;
         }
         stack().popMatrix();
@@ -107,6 +127,7 @@ public final class Render1165 {
     public static void translatef(float x, float y, float z) {
         if (!modelView()) {
             if (projection()) Projection1165.mul(new Matrix4f().translation(x, y, z));
+            else if (texture() != null) texture().translate(x, y, z);
             return;
         }
         stack().translate(x, y, z);
@@ -120,6 +141,7 @@ public final class Render1165 {
     public static void scalef(float x, float y, float z) {
         if (!modelView()) {
             if (projection()) Projection1165.mul(new Matrix4f().scaling(x, y, z));
+            else if (texture() != null) texture().scale(x, y, z);
             return;
         }
         stack().scale(x, y, z);
@@ -136,6 +158,7 @@ public final class Render1165 {
         if (length == 0.0F) return;
         if (!modelView()) {
             if (projection()) Projection1165.mul(new Matrix4f().rotation((float) Math.toRadians(degrees), x / length, y / length, z / length));
+            else if (texture() != null) texture().rotate((float) Math.toRadians(degrees), x / length, y / length, z / length);
             return;
         }
         stack().rotate((float) Math.toRadians(degrees), x / length, y / length, z / length);
@@ -145,6 +168,7 @@ public final class Render1165 {
     public static void multMatrix(Matrix4f matrix) {
         if (!modelView()) {
             if (projection()) Projection1165.mul(matrix);
+            else if (texture() != null) texture().mul(matrix);
             return;
         }
         stack().mul(matrix);
@@ -154,6 +178,7 @@ public final class Render1165 {
     public static void loadIdentity() {
         if (!modelView()) {
             if (projection()) Projection1165.identity();
+            else if (texture() != null) texture().identity();
             return;
         }
         stack().identity();

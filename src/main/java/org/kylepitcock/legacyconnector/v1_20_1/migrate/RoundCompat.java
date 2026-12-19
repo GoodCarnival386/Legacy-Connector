@@ -405,10 +405,17 @@ public final class RoundCompat {
      * an item not registered yet answers as on 1.21.1.
      */
     public static String itemName(net.minecraft.world.item.Item item) {
-        if (OWN_TO_STRING.get(item.getClass())) return item.toString();
+        return OWN_TO_STRING.get(item.getClass()) ? item.toString() : itemPath(item);
+    }
+
+    /**
+     * {@code super.toString()} in an item class that overrides it: {@code Item}'s own 1.20.1 answer, the registry path, without a virtual call (that would
+     * reach the override again). An item not registered yet answers as {@code Item.toString()} does on 1.21.1.
+     */
+    public static String itemPath(net.minecraft.world.item.Item item) {
         net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
         return id == null || (id.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getDefaultKey()) && item != net.minecraft.world.item.Items.AIR)
-                ? item.toString() : id.getPath();
+                ? net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(item).getRegisteredName() : id.getPath();
     }
 
     /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */

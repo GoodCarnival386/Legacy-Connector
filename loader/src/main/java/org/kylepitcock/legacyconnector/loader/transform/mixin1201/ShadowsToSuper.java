@@ -33,6 +33,15 @@ public final class ShadowsToSuper {
 
     /** Rewrites the copy's shadows to members of {@code from} or its supertypes ({@code supers}: direct supertypes); null when done, else why not. */
     public static String rewrite(ClassNode copy, String from, Function<String, List<String>> supers) {
+        return rewrite(copy, from, List.of(), supers);
+    }
+
+    /**
+     * As {@link #rewrite(ClassNode, String, Function)}; a shadow that every one of the copy's new targets {@code to} declares itself (same name and
+     * descriptor, at any access: Mixin finds a private member of its own target) stays a shadow (a method that moved to an unrelated class that holds
+     * the same state, Forge 1.19.2 {@code Screen.tooltipStack} as 1.21.1 {@code GuiGraphics.tooltipStack}). A final field the copy writes does not.
+     */
+    public static String rewrite(ClassNode copy, String from, List<String> to, Function<String, List<String>> supers) {
         Map<String, String> methods = new HashMap<>();
         Map<String, String> fields = new HashMap<>();
         Set<MethodNode> shadowMethods = new HashSet<>();
@@ -42,6 +51,7 @@ public final class ShadowsToSuper {
             AnnotationNode s = shadow(m.visibleAnnotations, m.invisibleAnnotations);
             if (s == null) continue;
             String real = realName(m.name, s);
+            if (declaredByAll(to, real + m.desc, true)) continue;
             String owner = declaring(from, real + m.desc, true, supers);
             if (owner == null) return "its shadow " + real + m.desc + " is not a public or protected member of " + from + " or its supertypes in 1.21.1";
             methods.put(m.name + m.desc, owner);
@@ -52,6 +62,7 @@ public final class ShadowsToSuper {
             AnnotationNode s = shadow(f.visibleAnnotations, f.invisibleAnnotations);
             if (s == null) continue;
             String real = realName(f.name, s);
+            if (declaredByAll(to, real + ":" + f.desc, false) && !(finalIn(to, real + ":" + f.desc) && writes(copy, f.name))) continue;
             String owner = declaring(from, real + ":" + f.desc, false, supers);
             if (owner == null) return "its shadow field " + real + " is not a public or protected field of " + from + " or its supertypes in 1.21.1";
             boolean finalField = (f.access & Opcodes.ACC_FINAL) != 0 || InjectorCopy.has(f.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Final;")
@@ -123,6 +134,33 @@ public final class ShadowsToSuper {
         Object p = InjectorCopy.value(shadow, "prefix");
         String prefix = p instanceof String s ? s : "shadow$";
         return name.startsWith(prefix) ? name.substring(prefix.length()) : name;
+    }
+
+    /** Whether every class of {@code to} (at least one) declares the member itself. */
+    private static boolean declaredByAll(List<String> to, String member, boolean method) {
+        if (to.isEmpty()) return false;
+        for (String t : to) {
+            McMembers1201.Members m = McMembers1201.get(t);
+            if (m == null || !(method ? m.methods() : m.fields()).contains(member)) return false;
+        }
+        return true;
+    }
+
+    /** Whether some class of {@code to} declares the field final. */
+    private static boolean finalIn(List<String> to, String field) {
+        for (String t : to) {
+            McMembers1201.Members hidden = McMembers1201.hidden(t);
+            if (hidden != null && hidden.fields().contains(field + "#f")) return true;
+            if (McMembers1201.publicFinalFields(t).contains(field)) return true;
+        }
+        return false;
+    }
+
+    private static boolean writes(ClassNode copy, String field) {
+        for (MethodNode m : copy.methods) for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof FieldInsnNode f && f.owner.equals(copy.name) && f.name.equals(field) && (f.getOpcode() == Opcodes.PUTFIELD || f.getOpcode() == Opcodes.PUTSTATIC)) return true;
+        }
+        return false;
     }
 
     /** The class among {@code from} and its supertypes that declares the member, when a subclass may use it; null otherwise. */

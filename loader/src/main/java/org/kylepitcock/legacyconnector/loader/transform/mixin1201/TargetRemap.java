@@ -118,7 +118,8 @@ public final class TargetRemap {
         /**
          * {@code onlyIf=Class.method@N}: the handler runs only when the static {@code (new argument N)Z} test answers true. For a new target that also runs
          * where the old one never ran (1.21.1 {@code ArrowItem.isInfinite} takes any LivingEntity; 1.20.1 asked it for players only): elsewhere the target
-         * keeps vanilla's result, as before. Several tests joined by {@code &} must all answer true.
+         * keeps vanilla's result, as before. Several tests joined by {@code &} must all answer true. {@code Class.method@} (no argument) is a static
+         * {@code ()Z} test: what the old argument carried is known only around some callers (the player using a lead on {@code Mob.canBeLeashed}).
          */
         public String onlyIf() {
             return flag("onlyIf=");
@@ -221,7 +222,37 @@ public final class TargetRemap {
      * where the same call (with the same argument at the same index) happens: one injection at a time, so the other overloads of the old name keep
      * their own proof.
      */
-    public record Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew) {}
+    public record Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew, String ordinal,
+            String newLocals, int[] captureMap) {
+        public Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew) {
+            this(owner, name, oldDesc, newName, newDesc, atPrefix, atNew, null, null, null);
+        }
+
+        /**
+         * Optional columns 8-10 of an {@code S} row: the new point's {@code ordinal} ("-": none; empty: kept), then the types of the new method's locals at
+         * that point in capture order (a descriptor {@code (...)V}) and, per local the old handler captures, its index among them (comma separated): the
+         * new body stores more locals before the old ones there, and a locals-capturing handler gets the ones it had through its wrapper.
+         */
+        static Scoped parse(String[] f) {
+            String ordinal = f.length > 8 && !f[8].isBlank() ? f[8].trim() : null;
+            String locals = f.length > 10 && !f[9].isBlank() ? f[9].trim() : null;
+            int[] map = null;
+            if (locals != null) {
+                String[] parts = f[10].trim().split(",");
+                map = new int[parts.length];
+                for (int i = 0; i < parts.length; i++) map[i] = Integer.parseInt(parts[i].trim());
+            }
+            return new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim(), ordinal, locals, map);
+        }
+    }
+
+    /** Injectors moved by an {@code S} row that remaps their captured locals ({@link Scoped#captureMap}); read by {@link #wrap}. */
+    private static final Map<AnnotationNode, Scoped> CAPTURES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** Records that {@code annotation}'s captured locals follow {@code s}'s capture map. */
+    public static void captureAt(AnnotationNode annotation, Scoped s) {
+        if (s.captureMap() != null) CAPTURES.put(annotation, s);
+    }
 
     /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
     public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget) {
@@ -313,7 +344,7 @@ public final class TargetRemap {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] f = line.split("\t", -1);
                 if (f[0].equals("S") && f.length >= 8) {
-                    SCOPED.add(new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim()));
+                    SCOPED.add(Scoped.parse(f));
                     continue;
                 }
                 if (f[0].equals("R") && f.length >= 4) {
@@ -337,7 +368,9 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("W") && f.length >= 8) {
-                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null));
+                    String scope = f.length > 9 && f[9].trim().startsWith("in=") ? f[9].trim().substring(3) : null;
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
+                            scope));
                     continue;
                 }
                 if (f[0].equals("T") && f.length >= 6) {
@@ -664,6 +697,23 @@ public final class TargetRemap {
         if (cb < 0 && e.valueAdapted()) return wrapValue(node, handler, annotation, e);
         if (cb < 0 || cb > e.argMap().size()) return false;
         Type[] locals = java.util.Arrays.copyOfRange(ha, cb + 1, ha.length);
+        // an S row moved the point to one where the new body holds more locals before the old ones: the wrapper captures the new ones and passes the
+        // old handler those its map names (the same types)
+        Scoped cap = CAPTURES.get(annotation);
+        Type[] captures = locals;
+        int[] pick = null;
+        if (cap != null && locals.length > 0) {
+            Type[] news = Type.getArgumentTypes(cap.newLocals());
+            if (cap.captureMap().length != locals.length) return false;
+            int width = 0;
+            for (int k = 0; k < locals.length; k++) {
+                int i = cap.captureMap()[k];
+                if (i < 0 || i >= news.length || !news[i].equals(locals[k])) return false;
+                width = Math.max(width, i + 1);
+            }
+            captures = java.util.Arrays.copyOf(news, width);
+            pick = cap.captureMap();
+        }
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         // the new target is an instance method where the old one was static: Mixin wants an instance handler, which calls the mod's static one
@@ -679,7 +729,7 @@ public final class TargetRemap {
         boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
         wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : toValue ? Type.getObjectType(CALLBACK_INFO_RETURNABLE) : ha[cb]);
-        wrapperArgs.addAll(List.of(locals));
+        wrapperArgs.addAll(List.of(captures));
         String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201";
         for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
@@ -697,10 +747,14 @@ public final class TargetRemap {
             for (String test : onlyIf.split("&")) {
                 int at = test.indexOf('@');
                 if (at < 0) return false;
-                int i = Integer.parseInt(test.substring(at + 1));
-                if (i < 0 || i >= newArgs.length) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                il.add(helper(test.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+                if (at == test.length() - 1) {
+                    il.add(helper(test.substring(0, at), "()Z"));
+                } else {
+                    int i = Integer.parseInt(test.substring(at + 1));
+                    if (i < 0 || i >= newArgs.length) return false;
+                    il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                    il.add(helper(test.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+                }
                 run = new org.objectweb.asm.tree.LabelNode();
                 il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));
                 il.add(new InsnNode(Opcodes.RETURN));
@@ -776,9 +830,15 @@ public final class TargetRemap {
         }
         il.add(new VarInsnNode(Opcodes.ALOAD, convert || adapt ? cirSlot : slots[newArgs.length]));
         int localSlot = slots[newArgs.length] + 1;
-        for (Type local : locals) {
-            il.add(new VarInsnNode(local.getOpcode(Opcodes.ILOAD), localSlot));
-            localSlot += local.getSize();
+        int[] captureSlots = new int[captures.length];
+        for (int i = 0; i < captures.length; i++) {
+            captureSlots[i] = localSlot;
+            localSlot += captures[i].getSize();
+        }
+        if (pick == null) {
+            for (int i = 0; i < captures.length; i++) il.add(new VarInsnNode(captures[i].getOpcode(Opcodes.ILOAD), captureSlots[i]));
+        } else {
+            for (int i : pick) il.add(new VarInsnNode(captures[i].getOpcode(Opcodes.ILOAD), captureSlots[i]));
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));

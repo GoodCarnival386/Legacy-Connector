@@ -4,7 +4,8 @@
 A suite line is `<ver> <fragment> [comment]` (`lib <fragment>` picks a native library from the library folder). The fragment is matched
 case-insensitively against file names (`[` and `]` in a fragment match any single character, like the old glob). Each jar has an inferred
 Minecraft version: from a version token in its file name (`1.12.2`, `1.7.10`, `b1.7.3`, ...), else from the folder it lies in (`test-mods-164`,
-`1.12.2 test mods`, `run-subtest/mods/1.6.4`, ...), else none (an unlabelled folder such as test-mods-issues).
+`1.12.2 test mods`, `run-subtest/mods/1.6.4`, ...), else a Minecraft version the layer does not host named in the file name of a jar in an
+unlabelled folder (`1.21.1`, `mc1.17`: such a jar is never picked for a legacy line), else none (an unlabelled folder such as test-mods-issues).
 
 Pick for a line with version V: jars labelled V win (search-folder order), then unlabelled jars; jars labelled with ANOTHER version are never
 picked (a 1.4.7 Thermal Expansion for a 1.12.2 line). Status per line:
@@ -20,6 +21,9 @@ import os, re, sys
 
 VERSIONS = ["1.12.2", "1.11.2", "1.7.10", "1.7.2", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "1.20.1", "1.19.2", "1.18.2", "1.16.5", "b1.7.3"]
 NAME_TOKEN = re.compile(r"(?<![\d.])(1\.(?:12\.2|11\.2|7\.10|6\.4|5\.2|4\.7|2\.5|20\.1|19\.2|18\.2|16\.5)|b1\.7\.3)(?![\d])")
+# a Minecraft version the layer does not host (1.21.1 native libraries, 1.17.1 jars, ...) in the name of a jar of an unlabelled folder:
+# the jar is labelled with it, so a loose fragment of a legacy line never picks it (three-part versions 1.13.x to 1.29.x, or mc1.21 / mc.1.21.1)
+OTHER_TOKEN = re.compile(r"(?<!\d)(?<!\d\.)(1\.(?:1[3-9]|2\d)\.\d+)(?![\d])|mc[.-]?(1\.(?:1[3-9]|2\d))(?![\d.])", re.I)
 # folder component (lower case) -> version
 FOLDER = {
     "test-mods-1122": "1.12.2", "1.12.2 test mods": "1.12.2", "1.12.2": "1.12.2", "1.12.2-content": "1.12.2", "test-mods-1122-fetched": "1.12.2", "mods-1122": "1.12.2",
@@ -49,6 +53,10 @@ def infer(path, atm9=None):
         return m.group(1)
     if atm9 and os.path.normpath(path).lower().startswith(os.path.normpath(atm9).lower()):
         return "1.20.1"
+    if folder is None:
+        m = OTHER_TOKEN.search(name)
+        if m:
+            return m.group(1) or m.group(2)
     return folder
 
 

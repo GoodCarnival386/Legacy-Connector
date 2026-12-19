@@ -36,3 +36,7 @@ net/minecraftforge/client/event/sound/SoundSetupEvent	getManager	getEngine	hand
 net/minecraftforge/client/event/sound/PlaySoundEvent	getManager	getEngine	hand
 net/minecraftforge/client/event/sound/PlaySoundSourceEvent	getManager	getEngine	hand
 net/minecraftforge/client/event/sound/PlayStreamingSourceEvent	getManager	getEngine	hand
+# a sound source event's channel: getSource in Forge 36, getChannel from Forge 37/38 on (Forge 40.3.12 checked)
+net/minecraftforge/client/event/sound/SoundEvent$SoundSourceEvent	getSource	getChannel	hand
+net/minecraftforge/client/event/sound/PlaySoundSourceEvent	getSource	getChannel	hand
+net/minecraftforge/client/event/sound/PlayStreamingSourceEvent	getSource	getChannel	hand

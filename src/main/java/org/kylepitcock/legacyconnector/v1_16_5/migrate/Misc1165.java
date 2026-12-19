@@ -34,6 +34,58 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Small 1.16.5 API whose shape 1.17 changed (forward stage A1, {@code forward/1.16.5/mc-calls.tsv}). */
 public final class Misc1165 {
+    /** Each block's own {@code RANDOM} (1.16's {@code AbstractBlock} field), made on first read. */
+    private static final java.util.Map<Object, java.util.Random> BLOCK_RANDOMS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The mob's random, which 1.19's {@code populateDefaultEquipmentEnchantments(random, difficulty)} takes (1.16 used the mob's own). */
+    public static net.minecraft.util.RandomSource mobRandom(net.minecraft.world.entity.Mob mob) {
+        return mob.getRandom();
+    }
+
+    /** 1.16's {@code self.calculateEntityAnimation(entity, flying)}: the given entity's walk animation (1.21.1 animates the receiver). */
+    public static void entityAnimation(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.entity.LivingEntity entity, boolean flying) {
+        entity.calculateEntityAnimation(flying);
+    }
+
+    /** 1.16's {@code AbstractBlock.RANDOM}: a block's own {@code new Random()} (gone in 1.17, which hands each call a RandomSource). */
+    public static java.util.Random blockRandom(Object block) {
+        return BLOCK_RANDOMS.computeIfAbsent(block, b -> new java.util.Random());
+    }
+
+    private static final org.apache.logging.log4j.Logger ENTITY_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.entity.Entity.class);
+    private static final org.apache.logging.log4j.Logger BLOCK_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.level.block.Block.class);
+
+    /** 1.16's {@code Entity.LOGGER} (protected log4j logger; 1.21.1's is a private slf4j one). */
+    public static org.apache.logging.log4j.Logger entityLogger() {
+        return ENTITY_LOGGER;
+    }
+
+    /** 1.16's {@code Block.LOGGER} (protected log4j logger; 1.21.1's is a private slf4j one). */
+    public static org.apache.logging.log4j.Logger blockLogger() {
+        return BLOCK_LOGGER;
+    }
+
+    /** 1.16's {@code TorchBlock.flameParticle}: the torch's flame; a redstone torch (no longer a TorchBlock) answers its dust, as 1.16's did. */
+    public static net.minecraft.core.particles.ParticleOptions flameParticle(Object block) {
+        if (block instanceof net.minecraft.world.level.block.TorchBlock torch) return torch.flameParticle;
+        return net.minecraft.core.particles.DustParticleOptions.REDSTONE;
+    }
+
+    /** jopt-simple 5's {@code joptsimple.internal.Strings.join(pieces, separator)} (gone in the 6.0 NeoForge ships). */
+    public static String joptJoin(String[] pieces, String separator) {
+        return joptJoin(java.util.Arrays.asList(pieces), separator);
+    }
+
+    /** jopt-simple 5's {@code joptsimple.internal.Strings.join(pieces, separator)} (gone in the 6.0 NeoForge ships). */
+    public static String joptJoin(Iterable<?> pieces, String separator) {
+        StringBuilder out = new StringBuilder();
+        for (java.util.Iterator<?> it = pieces.iterator(); it.hasNext(); ) {
+            out.append(it.next());
+            if (it.hasNext()) out.append(separator);
+        }
+        return out.toString();
+    }
+
     private Misc1165() {}
 
     /** {@code Mth.sqrt(double)}: 1.17 kept only the float overload (1.16 answered a float for both). */
@@ -537,11 +589,6 @@ public final class Misc1165 {
         return item.getDefaultMaxStackSize();
     }
 
-    /** {@code AbstractContainerMenu.consideredTheSameItem(a, b)}: same item and same data. */
-    public static boolean sameItem(ItemStack a, ItemStack b) {
-        return ItemStack.isSameItemSameComponents(a, b);
-    }
-
     /** {@code be.clearCache()}: 1.16 dropped the cached block state; 1.17 keeps it current, nothing to drop. */
     public static void clearCache(Object be) {
     }
@@ -753,20 +800,6 @@ public final class Misc1165 {
 
     public static String rlPath(String[] parts) {
         return parts[1];
-    }
-
-    /**
-     * {@code ForgeConfigSpec.Builder.comment(...)} with nothing but blank lines: Forge 36 wrote an empty comment, NeoForge refuses the option ("comprises
-     * entirely of blank lines/whitespace"). Such a comment is left out; any other goes on as written.
-     */
-    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String comment) {
-        return comment == null || comment.isBlank() ? builder : builder.comment(comment);
-    }
-
-    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String[] comment) {
-        if (comment == null) return builder;
-        for (String line : comment) if (line != null && !line.isBlank()) return builder.comment(comment);
-        return builder;
     }
 
     /** 1.16's {@code Block.box} (pixels): inverted bounds gave an empty shape, where 1.17 throws. */

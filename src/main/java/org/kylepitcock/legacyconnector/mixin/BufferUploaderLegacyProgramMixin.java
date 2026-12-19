@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.MeshData;
 import org.kylepitcock.legacyconnector.core.glsl.FlatShading;
+import org.kylepitcock.legacyconnector.core.glsl.LegacyDrawHook;
 import org.kylepitcock.legacyconnector.core.glsl.LegacyProgramShader;
 import org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,14 +17,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * A draw made while a 1.16 mod's own shader program is bound (the mod binds it in its render type's setup, as 1.16 drew with the bound program) uses
  * that program's translated shader for the draw's vertex format instead of the render type's shader; see
  * {@link org.kylepitcock.legacyconnector.v1_16_5.client.Shaders1165}. Nothing changes when no such program is bound. A draw a legacy render state
- * armed for flat shading is made flat first ({@link FlatShading}; a strip or fan is drawn as the independent primitives it is rewritten into).
+ * armed for flat shading is made flat first, and the legacy render state drawing now sets its draw-time state ({@link LegacyDrawHook}) before a bound
+ * program's shader is picked ({@link FlatShading}; a strip or fan is drawn as the independent primitives it is rewritten into).
  */
 @Mixin(BufferUploader.class)
 public abstract class BufferUploaderLegacyProgramMixin {
-    /** A legacy render state with flat shading armed it for this draw: made flat before the upload, whichever shader draws. */
+    /**
+     * A legacy render state with flat shading armed it for this draw: made flat before the upload, whichever shader draws; a lit legacy state a core
+     * shader draws takes the lights a mod recoloured through its vertex colours ({@code LightTint}).
+     */
     @ModifyVariable(method = "drawWithShader", at = @At("HEAD"), argsOnly = true, require = 0)
     private static MeshData legacyconnector$flatShading(MeshData mesh) {
-        return RenderSystem.isOnRenderThread() ? FlatShading.prepare(mesh) : mesh;
+        return RenderSystem.isOnRenderThread() ? org.kylepitcock.legacyconnector.core.glsl.LightTint.prepare(FlatShading.prepare(mesh)) : mesh;
+    }
+
+    /** The legacy render state drawing now sets the shader and the GL state its own setup set after its shards ({@link LegacyDrawHook}). */
+    @Inject(method = "drawWithShader", at = @At("HEAD"), require = 0)
+    private static void legacyconnector$legacyState(MeshData mesh, CallbackInfo ci) {
+        if (RenderSystem.isOnRenderThread()) LegacyDrawHook.beforeDraw(mesh.drawState().format());
     }
 
     @Inject(method = "drawWithShader", at = @At("HEAD"), require = 0)

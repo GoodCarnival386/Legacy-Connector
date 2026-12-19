@@ -227,6 +227,26 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         }
     }
 
+    /**
+     * The mods a jar ships with: its own mod ids and those of every jar it is nested in (jar-in-jar). Forge loads a mod's nested library
+     * with it, so a mod that declares the outer mod as a dependency also builds on the libraries inside it (a mixin on a class of a
+     * library nested in a declared dependency's jar). A nested jar's root names its container: {@code <outer>_/META-INF/jarjar/<inner>!/}
+     * is inside {@code <outer>!/}.
+     */
+    static Set<String> shippedWith(String jarRoot, Map<String, Set<String>> modIdsByRoot) {
+        Set<String> ids = new java.util.HashSet<>();
+        String root = jarRoot;
+        while (true) {
+            Set<String> own = modIdsByRoot.get(root);
+            if (own != null) ids.addAll(own);
+            int nested = root.lastIndexOf(JAR_IN_JAR);
+            if (nested <= 0) return ids;
+            root = root.substring(0, nested) + "!/";
+        }
+    }
+
+    private static final String JAR_IN_JAR = "_/META-INF/jarjar/";
+
     private static String root(String url, String resource) {
         return url.endsWith(resource) ? url.substring(0, url.length() - resource.length()) : url;
     }
@@ -355,11 +375,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 if (classUrl == null || configUrl == null) return false;
                 String targetRoot = root(classUrl.toString(), internalName + ".class");
                 String mixinRoot = root(configUrl.toString(), config);
-                Set<String> targetIds = modIdsByRoot.get(targetRoot);
                 Set<String> mixinIds = modIdsByRoot.get(mixinRoot);
                 Map<String, Set<String>> dependencies = dependenciesByRoot.get(mixinRoot);
-                return targetIds != null && mixinIds != null && dependencies != null
-                        && LegacyMixinPlugin.declaresDependency(mixinIds, targetIds, dependencies);
+                return mixinIds != null && dependencies != null
+                        && LegacyMixinPlugin.declaresDependency(mixinIds, LegacyMixinPlugin.shippedWith(targetRoot, modIdsByRoot), dependencies);
             } catch (RuntimeException e) {
                 return false;
             }

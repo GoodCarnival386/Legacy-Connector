@@ -530,11 +530,42 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   an invalid mixin (missing shadow member or accessor target) is then logged and skipped by Mixin itself.
 - **Dropped**: a mixin whose targets are all Minecraft/NeoForge classes that do not exist in 1.21.1 (`PotionUtils`, `LootDataManager`, `ForgeGui`...) is removed from its config with a report note (12 in the corpus).
 - After translation: 1 unresolved target class and 1 unresolved member (down from 17 and 24; the name-only check does not see changed signatures, so a mixin can still fail to apply at runtime and is then skipped, not fatal).
+- **Selectors the refmap used to pin** (`InjectionRepair`, `Mixin1201.mapMember`): the translated jar carries no refmap, and a name-only selector takes
+  the first method of that name. Where 1.21.1 declares several (`LootTable.getRandomItemsRaw(LootParams, Consumer)` before the `(LootContext, Consumer)`
+  Botania meant), the selector is pinned to the refmap's descriptor; a single overload keeps the bare name. An owner-qualified selector follows its class
+  onto a layer stand-in when that stand-in is the mixin's target (1.19.2 `LootTables` is `LegacyLootData`): Mixin rejects a selector naming another class
+  than the target, which failed the whole mixin. A 1.19.2 `getDrops(state, LootContext.Builder)` handler gets `Loot1192.wrap` of 1.21.1's
+  `LootParams.Builder`. An `@Inject` handler that reads none of its captured parameters drops them all (Mixin takes all or none), so it fits a reshaped
+  method or constructor (Steam 'n' Rails' `TextureAtlasSprite` constructor hook, which only registers the sprite).
+- **Inner classes under a new outer** (`Mixin1201.rerouteOuterShadow`): 1.19.3 moved the sprite's `AnimatedTexture` and `InterpolationData` into
+  `SpriteContents`, so their outer instance is the contents. A legacy mixin's `@Shadow` of the outer sprite becomes 1.21.1's outer field, and each read
+  asks `SpriteOwners1192` for the sprite holding those contents (a weak map filled when a sprite is made). An `argsOnly` `@ModifyVariable` whose
+  parameter 1.21.1 kept behind added parameters of its type gets the new ordinal (`uploadFrame(frame)` is `uploadFrame(x, y, frame)`, M row). A sprite
+  mixin's `@Shadow` of the sprite's old `animatedTexture` reads `contents.animatedTexture` (`Mixin1201.MOVED_FIELDS`, only where the mixin runs in that
+  package), and its calls of the old `uploadFirstFrame()` go to the holding sprite's `uploadFirstFrame()` (`OUTER_CALLS`).
+- **Vanilla data fixing is guarded** (`Mixin1201.guardDataFix`, runtime `DataFixGuard1201`): every injector handler of a legacy mixin whose targets are
+  in `net.minecraft.util.datafix` runs in a try/catch; an exception is logged once per handler and vanilla's result stands (a void handler returns, a
+  value modifier answers its input). A mod's data-fix hook can never fail vanilla's loading of saves or structure templates. (Steam 'n' Rails 1.19.2
+  hooks `DataFixTypes.update` and runs its own fixer with `DataFixTypes.getType()`, private since 1.20: a 1.19.2 row reads it through
+  `DataFixTypesAccess1192`; without it the soft link answered null and every vanilla village template failed to load.)
+- **A mixin of a method that moved to an unrelated class moves whole** (Forge 1.19.2 `Screen.renderTooltipInternal` is 1.21.1
+  `GuiGraphics.renderTooltipInternal`; a tooltip library's `ScreenMixin` hooks its start, end and the point after drawing). The split-off copy
+  (`$Moved`) takes the C row's receiver helper for its `(Screen) this` (`MixinTargetClientCompat.screenOf`: the screen being drawn), extends `Object`
+  when it used nothing of the parent it extended to look like the old target, and keeps a `@Shadow` the new target declares itself
+  (`GuiGraphics.tooltipStack`, `ShadowsToSuper`). The original loses the handlers that moved and any missing shadow only its field initializers set.
+  An S row may now remap a locals-capturing `@Inject`: optional columns give the new point's ordinal, the new method's locals at that point and, per
+  old captured local, its index there. The tooltip's "after drawing" point (the third `ItemRenderer.blitOffset` use, gone since 1.20) becomes the
+  one `popPose()`, and the handler gets the pre event, width, height and drawn position it had in 1.19.2, not the positioner sizes 1.21.1 stores
+  first (`ScopedCaptures1201Test` checks each map against the 1.21.1 bytecode). Forge 43's tooltip hooks take the caller's own font before the
+  item's tooltip font (`Tooltips1192.fontFor`), as Forge 43 did; 1.21.1's hooks would prefer the item's. Not checked in a game client.
 - **Retyped captures** (`InjectionRepair`): a MixinExtras `@ModifyReturnValue` handler captures a prefix of its target's parameters. When 1.21.1 retyped
   one it captured, a parameter that still carries the old value is converted back on entry into the same slot, so the handler reads what it read in
   1.20.1: a map id `int` is a `MapId` (`id()`), a registry object is a `Holder` of it (`value()`). A retyped parameter the handler never reads is
   dropped from it (`(int, ItemStack, boolean)` of `EnchantmentHelper.getAvailableEnchantmentResults`). Injections into the removed
   `EnchantmentHelper.getEnchantments(ItemStack)` are not dropped: they move to `getEnchantmentsForCrafting` (`mixin-targets.tsv`).
+  An `@Inject` or a head/argument `@ModifyVariable` whose selector names the full old descriptor follows the one 1.21.1 overload that differs only in
+  such captured parameters, and converts them the same way (`retypedOverload`: `HumanoidArmorLayer.renderTrim` takes the armor material as a
+  `Holder`, the handler gets the layer's material view); two fitting overloads, or any other difference, leave the injection as it was.
 - Not done: mixin config plugins still run unchanged (they read Forge's `LoadingModList`, which the facades answer); mixins that target another mod's class are untouched.
 
 **Signature changes** (tables in `forward/1.20.1`, helpers in `org/kylepitcock/legacyconnector/v1_20_1/migrate`):
@@ -1123,6 +1154,28 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
 - **A field write replaced by a call.** 1.19.2 `MerchantScreen.render` set `ItemRenderer.blitOffset` before drawing each offer; 1.21.1 pushes the pose
   at the same place with the same locals. An `S` row of the method's own name moves an `@Inject` at the field write to that call (FIELD becomes
   INVOKE), and its locals-capturing handler then follows `render(GuiGraphics, ...)` (Inventory Profiles Next).
+- **Raw channels nobody owns.** A 1.20.1 packet on a channel that no `SimpleChannel`/`EventNetworkChannel` of the receiving side owns travels as
+  the layer's `legacyconnector:legacy_raw_payload`. Forge 1.20.1 ended such a packet in the listener's `handleCustomPayload` on the game thread: the
+  client logged "Unknown custom packet identifier", the server asked `NetworkHooks.onCustomPayload`, and mods with their own packet systems (Steam 'n'
+  Rails) read their channels at those calls in a mixin. NeoForge's `handleCustomPayload` makes neither call and the layer leaves it as it is: the
+  listeners get a layer method `lc$unownedPayload` (`ClientPacketListenerPayload1201Mixin`, `ServerPacketListenerPayload1201Mixin`) that makes the old
+  call, `LegacyRawPayload.handle` (game thread) calls it once per such packet, and S rows of `mixin-targets.tsv` move mods' injectors at that call into
+  it (a name-only selector is named in full when the new method is one the layer adds, an E row). The warning goes to a silent logger (1.21.1 prints no
+  such line); a packet no injector takes is reported once per channel and ignored, as before. Not tested with a client connected.
+- **A parameter known only at the caller.** 1.21.1 `Mob.canBeLeashed()` dropped the player using the lead. Its one caller, `Entity.interact`, asks
+  it through `canHaveALeashAttachedToIt()`; `EntityLeashingPlayer1201Mixin` holds the player for that call, and the `M` row hands it to handlers of
+  `canBeLeashed(Player)` (`MixinTargetCompat.leashingPlayer@`). An `onlyIf=Helper@` test takes no argument: handlers run only while that player is
+  known, never with a null one. `setLootTable(ResourceLocation, long)` handlers run in `setLootTable(ResourceKey)`; the seed is the block entity's as
+  it stands there (1.21.1 sets the new seed right after).
+- **The stack constructor every stack passes.** Forge 1.20.1 built stacks from an item and copies through `ItemStack(ItemLike, int, CompoundTag
+  capNbt)`; 1.21.1 does so through the private `ItemStack(ItemLike, int, PatchedDataComponentMap)`, which an `M` row names (no capability data).
+  Decoded stacks pass it too in 1.21.1, so such a handler also sees those (Iron's Spells skips stacks that already hold their data).
+- **Conditions on a reshaped call.** A `W` row also takes a MixinExtras `@WrapWithCondition` of a call that returns nothing: the wrapper of the new
+  call answers what the handler answers. An operand token `Helper@` gives a value the new call no longer takes (`GameRenderer.renderItemInHand`
+  dropped the pose stack: the handler gets a fresh one).
+  A 10th column `in=name` limits a `W` row to injectors into that method (1.21.1 `ServerEntity.sendPairingData` sends through NeoForge's
+  `PacketAndPayloadAcceptor`, while `sendChanges` still broadcasts through a `Consumer`); a redirect of a void call whose new call answers its
+  receiver returns the receiver; an operand may widen to `Object`. The row gives the operand count when the call's owner is not a game class.
 - **Targets that became static.** An `M` row whose new target is static (`Screen.getTooltipFromItem(Minecraft, ItemStack)`) makes a handler that
   never reads the mixin instance static before its wrapper is built; one that reads it is dropped.
 - **Merged methods.** `onlyIf=` takes several tests joined by `&`. `EnchantmentHelper.doPostDamageEffects` / `doPostHurtEffects` handlers run in

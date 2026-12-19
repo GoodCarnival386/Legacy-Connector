@@ -927,3 +927,7 @@ net/minecraft/client/resources/metadata/language/LanguageMetadataSection	SERIALI
 # the two default skins until 1.19.2 (1.19.3 added seven more and moved the textures)
 net/minecraft/client/resources/DefaultPlayerSkin	STEVE_SKIN_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/DefaultSkins1192.steve
 net/minecraft/client/resources/DefaultPlayerSkin	ALEX_SKIN_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/DefaultSkins1192.alex
+# TreePlacements.SNOW_TREE_PREDICATE (gone in 1.19.3): trees on snow block or powder snow (LinkGaps1192.snowTreePredicate)
+net/minecraft/data/worldgen/placement/TreePlacements	SNOW_TREE_PREDICATE	Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.snowTreePredicate
+# EntitySelectorParser.ORDER_ARBITRARY (gone in 1.20.5): leaves the order as found (LinkGaps1192.orderArbitrary)
+net/minecraft/commands/arguments/selector/EntitySelectorParser	ORDER_ARBITRARY	Ljava/util/function/BiConsumer;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.orderArbitrary

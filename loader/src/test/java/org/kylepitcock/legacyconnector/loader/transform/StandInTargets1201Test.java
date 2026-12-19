@@ -59,6 +59,16 @@ class StandInTargets1201Test implements Opcodes {
     }
 
     @Test
+    void brewingMixAccessorApplies() {
+        // a 1.16 accessor of PotionBrewing$MixPredicate's reagent (refmap name "ingredient"): every mix the layer lists is its LegacyBrewing$Mix, so the
+        // accessor must apply there, or the mod's cast to its accessor interface fails with Mixin's IllegalClassLoadError while recipes are sent
+        assertTrue(StandInTargets1201.listed(MIG + "LegacyBrewing$Mix"));
+        ClassNode n = mixin("java/lang/Object", ACC_PUBLIC | ACC_ABSTRACT | ACC_INTERFACE);
+        method(n, ACC_PUBLIC | ACC_ABSTRACT, "getIngredient", "()Lnet/minecraft/world/item/crafting/Ingredient;", "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        assertNull(StandInTargets1201.unmet(n, MIG + "LegacyBrewing$Mix", null));
+    }
+
+    @Test
     void invokersAndInjectorsNeedTheirMethods() {
         ClassNode n = mixin("java/lang/Object", ACC_PUBLIC | ACC_ABSTRACT | ACC_INTERFACE);
         method(n, ACC_PUBLIC | ACC_ABSTRACT, "callGetPower", "()F", "Lorg/spongepowered/asm/mixin/gen/Invoker;", "value", "getPower");

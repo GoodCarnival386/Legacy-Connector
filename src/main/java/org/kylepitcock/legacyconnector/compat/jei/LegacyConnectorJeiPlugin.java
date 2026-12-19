@@ -239,12 +239,148 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 });
     }
 
+    /** JEI's runtime while it is up (key mappings for the NEI input of recipe pages). */
+    private static volatile IJeiRuntime jeiRuntime;
+
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         if (NeiBridge.emiNative()) return;
+        jeiRuntime = runtime;
+        NeiBridge.lookupOpener = (usage, ingredient) -> show(runtime, usage, ingredient);
         List<net.minecraft.world.item.ItemStack> hidden = NeiBridge.hiddenItems();
         if (!hidden.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
     }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        jeiRuntime = null;
+        NeiBridge.lookupOpener = null;
+    }
+
+    /** NEI's {@code openRecipeGui}: JEI's recipes (output focus) or uses (input focus) of an item or fluid stack. */
+    private static boolean show(IJeiRuntime runtime, boolean usage, Object ingredient) {
+        RecipeIngredientRole role = usage ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
+        var focuses = runtime.getJeiHelpers().getFocusFactory();
+        if (ingredient instanceof net.minecraft.world.item.ItemStack s) runtime.getRecipesGui().show(focuses.createFocus(role, VanillaTypes.ITEM_STACK, s));
+        else if (ingredient instanceof net.neoforged.neoforge.fluids.FluidStack f) runtime.getRecipesGui().show(focuses.createFocus(role, mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, f));
+        else return false;
+        return true;
+    }
+
+    /**
+     * NEI handed the keys and clicks of its recipe screen to the handler of the recipe under the mouse ({@code keyTyped(gui, char, key, recipe)},
+     * {@code mouseClicked(gui, button, recipe)}); handlers answered with their own lookups (Thermal Expansion: the fluid of a tank it drew, through
+     * {@code GuiCraftingRecipe.openRecipeGui("liquid", fluid)}). JEI's show-recipe / show-uses keys arrive as NEI's {@code gui.recipe} /
+     * {@code gui.usage} keys, mouse buttons as themselves. JEI asks first whether a click would be taken (simulate) and only then sends it: the
+     * handler is asked with its lookups only probed ({@link NeiBridge#probing}), so it answers as it would without anything opening.
+     */
+    private record NeiInput(NeiBridge.Recipe recipe, TemplateRecipeHandler handler, int height) implements mezz.jei.api.gui.inputs.IJeiInputHandler {
+        @Override
+        public net.minecraft.client.gui.navigation.ScreenRectangle getArea() {
+            return new net.minecraft.client.gui.navigation.ScreenRectangle(0, 0, WIDTH, height);
+        }
+
+        @Override
+        public boolean handleInput(double mouseX, double mouseY, mezz.jei.api.gui.inputs.IJeiUserInput input) {
+            IJeiRuntime runtime = jeiRuntime;
+            if (runtime == null) return false;
+            var key = input.getKey();
+            boolean mouse = key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE;
+            boolean showRecipe = input.is(runtime.getKeyMappings().getShowRecipe());
+            boolean showUses = input.is(runtime.getKeyMappings().getShowUses());
+            if (!mouse && !showRecipe && !showUses) return false;
+            int mx = (int) Math.floor(mouseX), my = (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe);
+            try {
+                TemplateRecipeHandler target = pageHandler(recipe, handler);
+                replayPage(recipe, target);
+                RecipeScreen gui = new RecipeScreen(target, mx, my);
+                int code = legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding(showRecipe ? "gui.recipe" : "gui.usage");
+                java.util.function.Supplier<Boolean> send = mouse
+                        ? () -> gui.mouseClicked(target, key.getValue(), recipe.index())
+                        : () -> gui.keyTyped(target, showRecipe ? 'r' : 'u', code, recipe.index());
+                return input.isSimulate() ? NeiBridge.probing(send) : send.get();
+            } catch (RuntimeException | LinkageError e) {
+                if (INPUT_FAILED.add(handler.getClass())) LOG.warn("NEI handler {} failed on a key or click: {}", handler.getClass().getName(), e.toString());
+                return false;
+            }
+        }
+    }
+
+    /** Per loaded handler, the stand-in handler of each NEI page (see {@link #pageHandler}). */
+    private static final java.util.Map<TemplateRecipeHandler, java.util.Map<Integer, TemplateRecipeHandler>> PAGE_HANDLERS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * NEI made a new handler for every lookup, and handlers keep per-frame draw state for the page they show (Thermal Expansion notes which
+     * recipe sits in each of its two page places, in an array its constructor fills, and finds the tank under the mouse by it). JEI draws
+     * every recipe of a lookup with one handler, so that state ends up mixed across pages. Keys and clicks therefore go to a copy per NEI
+     * page: made through the handler's own no-arg constructor as NEI did, sharing every field of the loaded handler (its recipes, its lookup)
+     * except arrays, which keep the constructor's fresh values. A handler without such a constructor is used as it is.
+     */
+    private static TemplateRecipeHandler pageHandler(NeiBridge.Recipe recipe, TemplateRecipeHandler h) {
+        int perPage;
+        try {
+            perPage = Math.max(1, h.recipiesPerPage());
+        } catch (RuntimeException | LinkageError e) {
+            return h;
+        }
+        int page = Math.max(0, recipe.index()) / perPage;
+        return PAGE_HANDLERS.computeIfAbsent(h, k -> new java.util.concurrent.ConcurrentHashMap<>()).computeIfAbsent(page, p -> copyForPage(h));
+    }
+
+    private static TemplateRecipeHandler copyForPage(TemplateRecipeHandler h) {
+        try {
+            var ctor = h.getClass().getDeclaredConstructor();
+            ctor.setAccessible(true);
+            TemplateRecipeHandler copy = (TemplateRecipeHandler) ctor.newInstance();
+            for (Class<?> c = h.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (var f : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    if (f.getType().isArray() && f.getType().getComponentType().isPrimitive()) continue;
+                    f.setAccessible(true);
+                    f.set(copy, f.get(h));
+                }
+            }
+            return copy;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.debug("NEI handler {} has no fresh copy for its pages: {}", h.getClass().getName(), e.toString());
+            return h;
+        }
+    }
+
+    /**
+     * NEI drew the page of the recipe under the mouse each frame, in order, before a key or click reached its handler. The page is drawn
+     * again so into a buffer that is never shown, which leaves the page handler's draw state as NEI had it.
+     */
+    private static void replayPage(NeiBridge.Recipe recipe, TemplateRecipeHandler h) {
+        int index = recipe.index();
+        if (index < 0) return;
+        int perPage, count;
+        try {
+            perPage = Math.max(1, h.recipiesPerPage());
+            count = h.arecipes.size();
+        } catch (RuntimeException | LinkageError e) {
+            return;
+        }
+        int first = index - index % perPage;
+        try (var buffer = new com.mojang.blaze3d.vertex.ByteBufferBuilder(1536)) {
+            GuiGraphics graphics = new GuiGraphics(net.minecraft.client.Minecraft.getInstance(),
+                    net.minecraft.client.renderer.MultiBufferSource.immediate(buffer));
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginGui(graphics);
+            try {
+                for (int i = first; i < Math.min(first + perPage, count); i++) {
+                    h.drawBackground(i);
+                    h.drawForeground(i);
+                }
+            } catch (RuntimeException | LinkageError e) {
+                if (INPUT_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to draw a recipe page: {}", h.getClass().getName(), e.toString());
+            } finally {
+                org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
+            }
+        }
+    }
+
+    private static final java.util.Set<Class<?>> INPUT_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private record Category(RecipeType<NeiBridge.Recipe> type, Component title, int height, IDrawable icon,
                             List<NeiBridge.Recipe> recipes, TemplateRecipeHandler handler,
@@ -277,6 +413,17 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         @Override
         public IDrawable getIcon() {
             return icon;
+        }
+
+        @Override
+        public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder, NeiBridge.Recipe recipe, IFocusGroup focuses) {
+            if (recipe.handler() != null) builder.addInputHandler(new NeiInput(recipe, recipe.handler(), height));
+        }
+
+        /** The form newer JEI calls (19.7x: its default does nothing, and the form above is the older entry point). */
+        public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder, NeiBridge.Recipe recipe, IRecipeSlotsView slots,
+                                       IFocusGroup focuses) {
+            createRecipeExtras(builder, recipe, focuses);
         }
 
         @Override

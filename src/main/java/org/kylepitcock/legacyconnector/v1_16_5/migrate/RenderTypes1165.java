@@ -15,6 +15,9 @@ import net.minecraft.client.renderer.ShaderInstance;
 import org.kylepitcock.legacyconnector.compat.IrisState;
 import org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms;
 import org.kylepitcock.legacyconnector.core.glsl.FlatShading;
+import org.kylepitcock.legacyconnector.core.glsl.LegacyDrawHook;
+import org.kylepitcock.legacyconnector.core.glsl.LightTint;
+import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.client.GlState1165;
 import org.kylepitcock.legacyconnector.v1_16_5.client.NoTexture1165;
 
@@ -28,9 +31,13 @@ import org.kylepitcock.legacyconnector.v1_16_5.client.NoTexture1165;
  *       texturing unless the state has no texture, and the fog (none, the frame's fog, black fog, a mod's own fog shard, exponential fog with its
  *       density: {@link GlState1165}).</li>
  *   <li>Flat shading, 1.16's default for a state that set no shade model, makes the draw flat ({@link FlatShading}).</li>
+ *   <li>At the draw ({@link LegacyDrawHook}) the program takes the GL state the render type's own setup set after the shards: texture coordinate
+ *       generation and the texture matrix ({@link GlFixed1165}), fog. A state no draw-mode call bound to a format (a mod's {@code RenderType}
+ *       subclass) is bound to the format of its draw there.</li>
  *   <li>Under an Iris shader pack (whose programs replace the core shaders and skip unknown ones), with the program unavailable or with
  *       {@code legacyconnector.render.fixedFunction=false}, the state draws with the core shader 1.17's own code uses with the format instead
- *       ({@link #coreShader}); the fog shard then runs around the draw on the shader fog.</li>
+ *       ({@link #coreShader}); the fog shard then runs around the draw on the shader fog, and lights a mod recoloured ({@code glLight}) tint the
+ *       vertex colours of a lit state's draw ({@link LightTint}).</li>
  *   <li>The draw mode is converted to {@code VertexFormat.Mode} ({@link #create}, {@link #modeOf} for {@code new RenderType(...)}); {@link #glMode}
  *       answers 1.16's {@code mode()}.</li>
  * </ul>
@@ -62,11 +69,44 @@ public final class RenderTypes1165 {
 
         /** The fixed-function program to draw with now, or null for the core shader. */
         ShaderInstance program() {
-            VertexFormat f = format;
+            return program(format);
+        }
+
+        static ShaderInstance program(VertexFormat f) {
             if (f == null || !FixedFunctionPrograms.enabled() || IrisState.compatPack()) return null;
             return FixedFunctionPrograms.get(f);
         }
+
+        /** Armed from the setup to the clear of the state ({@link LegacyDrawHook}). */
+        final java.util.function.Consumer<VertexFormat> drawHook = this::atDraw;
+
+        /**
+         * The draw of this state is about to read its shader: GL state the render type's own setup set after the shards ran (texture coordinate
+         * generation, the texture matrix, fog) is put into the program now, as GL drew with the state of the draw. A state no draw-mode call bound
+         * (a mod's own {@code RenderType} subclass, whose constructor takes no state) is bound to the format of its draw here, so it draws with the
+         * program as well, or with the core shader of that format instead of a stand-in.
+         */
+        void atDraw(VertexFormat drawn) {
+            boolean unbound = format == null;
+            if (unbound) {
+                core = coreShader(drawn, this);
+                format = drawn;
+            }
+            ShaderInstance program = program(drawn);
+            if (program != null) {
+                RenderSystem.setShader(() -> program);
+                configure(program, this, drawn);
+            } else if (unbound) {
+                RenderSystem.setShader(core);
+            }
+        }
     }
+
+    /**
+     * A lit state's draw of {@code format} is made by a core shader (an Iris shader pack's program in its place, or the programs switched off): the
+     * lights a mod recoloured reach it through the vertex colours ({@link LightTint}).
+     */
+    private static final java.util.function.Predicate<VertexFormat> CORE_SHADER_DRAWS = f -> Holder.program(f) == null;
 
     /** The shards set on a builder that has not made its state yet. */
     private static final Map<RenderType.CompositeState.CompositeStateBuilder, Holder> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
@@ -108,10 +148,14 @@ public final class RenderTypes1165 {
                 }
             }
             FlatShading.arm(holder.flat);
+            LegacyDrawHook.arm(holder.drawHook);
+            if (holder.diffuse) LightTint.arm(CORE_SHADER_DRAWS);
         }
 
         @Override
         public void clearRenderState() {
+            LegacyDrawHook.disarm(holder.drawHook);
+            LightTint.disarm(CORE_SHADER_DRAWS);
             FlatShading.arm(false);
             FogStateShard1165 fog = holder.fog;
             if (fog == NO_FOG && !programUsed) RenderSystem.setShaderFogStart(savedFogStart);
@@ -123,16 +167,42 @@ public final class RenderTypes1165 {
 
     /** The state as the program's uniforms: alpha test, texturing, lighting, lightmap, overlay and fog (see the class comment). */
     static void configure(ShaderInstance program, Holder h) {
-        VertexFormat format = h.format;
+        configure(program, h, h.format);
+    }
+
+    /**
+     * The state as the uniforms of the program for {@code format}. Texture coordinates: the vertex's, or those unit 0 generates, through its texture
+     * matrix ({@link GlFixed1165#texProj}, with the model-view matrix the draw uses); a format without texture coordinates is textured when S and T
+     * are generated.
+     */
+    static void configure(ShaderInstance program, Holder h, VertexFormat format) {
+        Matrix4f[] tex = GlFixed1165.texProj(new Matrix4f(RenderSystem.getModelViewMatrix()));
         FixedFunctionPrograms.alpha(program, h.cutoff > 0.0F ? FixedFunctionPrograms.GL_GREATER : FixedFunctionPrograms.GL_ALWAYS, Math.max(0.0F, h.cutoff),
-                h.textured && format.contains(VertexFormatElement.UV0));
+                h.textured && (format.contains(VertexFormatElement.UV0) || GlFixed1165.generatesST()));
         FixedFunctionPrograms.shading(program, h.diffuse, h.lightmap, h.overlay);
-        FixedFunctionPrograms.texProj(program, null, null);
+        FixedFunctionPrograms.texProj(program, tex == null ? null : tex[0], tex == null ? null : tex[1]);
         FixedFunctionPrograms.clip(program, null, null);
         float[] c = RenderSystem.getShaderFogColor();
         int mode = fogMode(h.fog, RenderSystem.getShaderFogStart(), GlState1165.fogEquation());
         // the own modes measure the frame's fog distance, as the core shaders do (1.16 asked for NVIDIA's eye-radial distance)
         FixedFunctionPrograms.fog(program, mode, RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), GlState1165.fogDensityValue(), c[0], c[1], c[2], true);
+    }
+
+    /** GL's state outside any render type: no alpha test, no lighting, the frame's fog; textures, lightmap and overlay by the format. */
+    private static final Holder PLAIN = new Holder();
+
+    /**
+     * The program a raw draw outside any 1.16 render type (client-side vertex arrays) draws {@code format} with, configured from GL's state, or the
+     * core shader of the format where the fixed-function programs are off; null when there is none.
+     */
+    public static ShaderInstance plainProgram(VertexFormat format) {
+        ShaderInstance program = Holder.program(format);
+        if (program != null) {
+            configure(program, PLAIN, format);
+            return program;
+        }
+        Supplier<ShaderInstance> core = Render1165.shaderFor(format);
+        return core == null ? null : core.get();
     }
 
     /**
@@ -152,6 +222,7 @@ public final class RenderTypes1165 {
     public static RenderType.CompositeState composite(RenderType.CompositeState.CompositeStateBuilder builder, boolean outline) {
         Holder holder = holderOf(builder);
         RenderType.CompositeState state = builder.setShaderState(new LegacyShader(holder)).createCompositeState(outline);
+        switches(state, holder);
         SHADERS.put(state, holder);
         return state;
     }
@@ -159,6 +230,7 @@ public final class RenderTypes1165 {
     public static RenderType.CompositeState composite(RenderType.CompositeState.CompositeStateBuilder builder, RenderType.OutlineProperty outline) {
         Holder holder = holderOf(builder);
         RenderType.CompositeState state = builder.setShaderState(new LegacyShader(holder)).createCompositeState(outline);
+        switches(state, holder);
         SHADERS.put(state, holder);
         return state;
     }
@@ -224,11 +296,15 @@ public final class RenderTypes1165 {
     private static void bind(RenderType.CompositeState state, VertexFormat format) {
         Holder holder = SHADERS.get(state);
         if (holder == null || holder.format != null) return;
+        holder.core = coreShader(format, holder);
+        holder.format = format;
+    }
+
+    /** The texture, lightmap and overlay switches of a state, read when it is made (a state bound only at its draw has them too). */
+    private static void switches(RenderType.CompositeState state, Holder holder) {
         holder.textured = textured(state);
         holder.lightmap = switchOn(state, "lightmapState");
         holder.overlay = switchOn(state, "overlayState");
-        holder.core = coreShader(format, holder);
-        holder.format = format;
     }
 
     private static final Map<String, java.lang.reflect.Field> FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
