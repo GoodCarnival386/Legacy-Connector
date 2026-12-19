@@ -23,6 +23,12 @@ import org.kylepitcock.legacyconnector.compat.kubejs.ZenHarness.FakeHost;
 class ZenCorpusRunTest {
     private static final Path CORPUS = Path.of(System.getProperty("legacyconnector.zsCorpus", "test-mods-zs"));
 
+    private static int count(String s, String part) {
+        int n = 0;
+        for (int i = s.indexOf(part); i >= 0; i = s.indexOf(part, i + 1)) n++;
+        return n;
+    }
+
     @Test
     void corpusExecutes() throws IOException {
         assumeTrue(Files.isDirectory(CORPUS), "no ZenScript corpus at " + CORPUS);
@@ -38,7 +44,7 @@ class ZenCorpusRunTest {
                 packs.computeIfAbsent(pack, k -> new LinkedHashMap<>()).putIfAbsent(version + "/" + inFolder, Files.readString(file));
             }
         }
-        Map<String, Integer> calls = new TreeMap<>(), unresolved = new TreeMap<>(), losses = new TreeMap<>();
+        Map<String, Integer> calls = new TreeMap<>(), unresolved = new TreeMap<>(), losses = new TreeMap<>(), modern = new TreeMap<>();
         List<String> errors = new ArrayList<>(), unsupported = new ArrayList<>();
         int files = 0, ran = 0, skipped = 0, recipes = 0;
         for (var pack : packs.values()) {
@@ -58,6 +64,19 @@ class ZenCorpusRunTest {
             c.calls.forEach((k, v) -> calls.merge(k, v, Integer::sum));
             c.unresolved.forEach((k, v) -> unresolved.merge(k, v, Integer::sum));
             c.losses.forEach((k, v) -> losses.merge(k, v, Integer::sum));
+            // parts that took a native 1.21.1 form
+            modern.merge("tooltip changes (sent to clients)", c.tooltips.size(), Integer::sum);
+            modern.merge("item properties (default components)", c.properties.size(), Integer::sum);
+            modern.merge("loot changes (loot modifiers)", c.loot.size(), Integer::sum);
+            modern.merge("entity drop changes (living drops)", c.drops.size(), Integer::sum);
+            for (ZenChanges.Recipe r : c.recipes.values()) {
+                String json = r.json().toString();
+                if (json.contains("\"remainders\"")) modern.merge("recipes with remainder rules", 1, Integer::sum);
+                modern.merge("script ingredients (damage, data, liquid)", count(json, "\"type\":\"legacyconnector:script\""), Integer::sum);
+                modern.merge("component ingredients", count(json, "\"type\":\"neoforge:components\""), Integer::sum);
+                if (r.json().has("result") && r.json().get("result").isJsonObject() && r.json().getAsJsonObject("result").has("components"))
+                    modern.merge("results with components", 1, Integer::sum);
+            }
             errors.addAll(c.errors);
             unsupported.addAll(c.unsupported);
         }
@@ -70,6 +89,8 @@ class ZenCorpusRunTest {
         unresolved.forEach((k, v) -> out.append("  ").append(k).append(" ").append(v).append('\n'));
         out.append("losses:\n");
         losses.forEach((k, v) -> out.append("  ").append(k).append(" ").append(v).append('\n'));
+        out.append("native forms:\n");
+        modern.forEach((k, v) -> out.append("  ").append(k).append(" ").append(v).append('\n'));
         out.append("unsupported:\n");
         unsupported.forEach(u -> out.append("  ").append(u).append('\n'));
         out.append("errors:\n");

@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.compat.kubejs;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,6 +27,31 @@ public final class ZenChanges {
     public final Map<String, Set<String>> tagRemoves = new LinkedHashMap<>();
     /** Modern item id to burn time in ticks; 0 removes the item's fuel value. */
     public final Map<String, Integer> fuels = new LinkedHashMap<>();
+
+    /**
+     * A tooltip change ({@code addTooltip}, {@code addShiftTooltip}, {@code removeTooltip}, {@code clearTooltip}): the stacks it applies
+     * to (an ingredient JSON: the item, its data tag), the call, its text and the second argument (the shift hint; "leaveName").
+     */
+    public record Tooltip(com.google.gson.JsonElement ingredient, String kind, String text, String info) {}
+
+    /** An item property a script set ({@code maxStackSize}, {@code maxDamage}, {@code displayName}): applied at startup. */
+    public record Property(String version, String name, int meta, String property, Object value) {}
+
+    /** A loot change: the tables, then clear / remove items / add a drop. */
+    public record Loot(List<String> tables, boolean clear, List<String> remove, String addItem, int min, int max, float chance) {}
+
+    public final List<Tooltip> tooltips = new ArrayList<>();
+    public final List<Property> properties = new ArrayList<>();
+    /** Legacy loot changes as the scripts named them (items still script names, resolved when the modifier is written). */
+    public final List<Loot> loot = new ArrayList<>();
+
+    /**
+     * An entity drop change: {@code kind} {@code clear}, {@code remove} ({@code item}), {@code add} or {@code addPlayer} ({@code item},
+     * {@code min}..{@code max}, {@code chance} 0..1); ids are modern.
+     */
+    public record Drop(String entity, String kind, String item, int min, int max, float chance) {}
+
+    public final List<Drop> drops = new ArrayList<>();
 
     /** Calls by kind ({@code recipes.addShaped}, {@code oreDict.add}, {@code mods.x.Y.method}, ...). */
     public final Map<String, Integer> calls = new TreeMap<>();
@@ -61,6 +87,54 @@ public final class ZenChanges {
         losses.merge(what, 1, Integer::sum);
     }
 
+    /** The loot changes as {@code legacyconnector:script_loot} global loot modifiers, one per change, in script order. */
+    public Map<String, JsonObject> lootModifiers() {
+        Map<String, JsonObject> out = new java.util.LinkedHashMap<>();
+        int n = 0;
+        for (Loot l : loot) {
+            JsonObject j = new JsonObject();
+            j.addProperty("type", "legacyconnector:script_loot");
+            j.add("conditions", new JsonArray());
+            JsonArray tables = new JsonArray();
+            l.tables().forEach(tables::add);
+            j.add("tables", tables);
+            if (l.clear()) j.addProperty("clear", true);
+            if (!l.remove().isEmpty()) {
+                JsonArray remove = new JsonArray();
+                l.remove().forEach(remove::add);
+                j.add("remove", remove);
+            }
+            if (l.addItem() != null) {
+                JsonObject drop = new JsonObject();
+                drop.addProperty("item", l.addItem());
+                drop.addProperty("min", l.min());
+                drop.addProperty("max", l.max());
+                drop.addProperty("chance", l.chance());
+                JsonArray add = new JsonArray();
+                add.add(drop);
+                j.add("add", add);
+            }
+            out.put("scripts/" + n++, j);
+        }
+        return out;
+    }
+
+    /** The tooltip changes as the table the server sends to clients. */
+    public List<org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips.Entry> tooltipEntries() {
+        List<org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips.Entry> out = new ArrayList<>();
+        for (Tooltip t : tooltips)
+            out.add(new org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips.Entry(t.ingredient().toString(), t.kind(), t.text(), t.info()));
+        return out;
+    }
+
+    /** The entity drop changes for the living-drops listener. */
+    public List<org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops.Change> dropChanges() {
+        List<org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops.Change> out = new ArrayList<>();
+        for (Drop d : drops)
+            out.add(new org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops.Change(d.entity(), d.kind(), d.item(), d.min(), d.max(), d.chance()));
+        return out;
+    }
+
     /** One line for the log. */
     public String summary() {
         ScriptRecipeJson.Removals r = removals;
@@ -68,7 +142,8 @@ public final class ZenChanges {
                 + r.modsCrafting().size() + (r.allCrafting() ? 1 : 0);
         int tags = tagAdds.values().stream().mapToInt(Set::size).sum() + tagRemoves.values().stream().mapToInt(Set::size).sum();
         return ran.size() + " file(s) run, " + skipped.size() + " skipped, " + recipes.size() + " recipe(s) added, " + removed
-                + " removal(s), " + tags + " tag change(s), " + fuels.size() + " fuel(s), " + unresolved.size() + " unresolved member(s), "
+                + " removal(s), " + tags + " tag change(s), " + fuels.size() + " fuel(s), " + tooltips.size() + " tooltip change(s), "
+                + properties.size() + " item propert(ies), " + loot.size() + " loot change(s), " + drops.size() + " entity drop change(s), " + unresolved.size() + " unresolved member(s), "
                 + unsupported.size() + " unsupported statement(s), " + errors.size() + " error(s)";
     }
 }

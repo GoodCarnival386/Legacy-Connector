@@ -5,8 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.TreeMap;
 
 /**
  * An item stack of a translated script ({@code <mod:name:meta>}, MineTweaker/CraftTweaker {@code IItemStack}): the name as the script's
@@ -22,10 +21,10 @@ final class ZItem implements ZenObject {
     /** The data tag (a map), or null. */
     final Object tag;
     final String mark;
-    /** Ingredient modifiers and transformers by name. */
-    final Set<String> flags;
+    /** Ingredient conditions and transformers by name, with their argument (null when none). */
+    final Map<String, Object> flags;
 
-    ZItem(String version, String name, int meta, int amount, Object tag, String mark, Set<String> flags) {
+    ZItem(String version, String name, int meta, int amount, Object tag, String mark, Map<String, Object> flags) {
         this.version = version;
         this.name = name;
         this.meta = meta;
@@ -36,7 +35,7 @@ final class ZItem implements ZenObject {
     }
 
     static ZItem of(String version, String name, int meta) {
-        return new ZItem(version, name, meta, 1, null, null, Set.of());
+        return new ZItem(version, name, meta, 1, null, null, Map.of());
     }
 
     ZItem withAmount(int n) {
@@ -56,9 +55,23 @@ final class ZItem implements ZenObject {
     }
 
     ZItem withFlag(String flag) {
-        Set<String> f = new TreeSet<>(flags);
-        f.add(flag);
-        return new ZItem(version, name, meta, amount, tag, mark, Set.copyOf(f));
+        return withFlag(flag, null);
+    }
+
+    ZItem withFlag(String flag, Object arg) {
+        Map<String, Object> f = new TreeMap<>(flags);
+        f.put(flag, arg);
+        return new ZItem(version, name, meta, amount, tag, mark, java.util.Collections.unmodifiableMap(f));
+    }
+
+    /** {@code display.Name} / {@code display.Lore} set in the data tag, as CraftTweaker's withDisplayName and withLore did. */
+    @SuppressWarnings("unchecked")
+    ZItem withDisplay(String key, Object value) {
+        Map<Object, Object> t = tag instanceof Map<?, ?> m ? new LinkedHashMap<>((Map<Object, Object>) m) : new LinkedHashMap<>();
+        Map<Object, Object> display = t.get("display") instanceof Map<?, ?> d ? new LinkedHashMap<>((Map<Object, Object>) d) : new LinkedHashMap<>();
+        display.put(key, value);
+        t.put("display", display);
+        return withTag(t);
     }
 
     /** The modern item id, or null when nothing has this name. */
@@ -176,7 +189,25 @@ final class ZItem implements ZenObject {
             }
             case "reuse", "noReturn", "giveBack", "transformDamage", "transformReplace", "transformNew", "transform", "onlyDamaged",
                  "onlyDamageAtLeast", "onlyDamageAtMost", "only", "onlyStack", "condition", "copy" -> {
-                return withFlag(member);
+                return withFlag(member, Z.norm(a0));
+            }
+            case "onlyDamageBetween" -> {
+                return withFlag(member, List.of(Z.toInt(a0), args.size() > 1 ? Z.toInt(args.get(1)) : Integer.MAX_VALUE));
+            }
+            case "setDisplayName" -> {
+                // the item's own name, as the displayName property (CraftTweaker's setter)
+                z.changes().properties.add(new ZenChanges.Property(version, name, meta, "displayName", a0 == null ? null : Z.str(a0)));
+                return null;
+            }
+            case "withDisplayName" -> {
+                return withDisplay("Name", a0 == null ? null : Z.str(a0));
+            }
+            case "withLore", "addLore" -> {
+                List<Object> lore = new ArrayList<>();
+                if (member.equals("addLore") && tag instanceof Map<?, ?> t && t.get("display") instanceof Map<?, ?> d
+                        && d.get("Lore") instanceof List<?> old) lore.addAll(old);
+                for (Object o : args) for (Object line : Z.args(o)) lore.add(Z.str(line));
+                return withDisplay("Lore", lore);
             }
             case "matches", "matchesExact", "contains" -> {
                 return matches(a0);
@@ -187,9 +218,24 @@ final class ZItem implements ZenObject {
             case "weight", "weighted" -> {
                 return new Weighted(this, (float) Z.toDouble(a0));
             }
-            case "addTooltip", "addShiftTooltip", "removeTooltip", "clearTooltip", "addAdvancedTooltip", "setDisplayName",
-                 "withDisplayName", "withLore", "addLore" -> {
-                z.changes().loss("IItemStack." + member + " (tooltips and names are client-side; not translated)");
+            case "addTooltip", "addShiftTooltip", "removeTooltip", "clearTooltip" -> {
+                // shown by the client from the table the server sends (ZenTooltips)
+                String text = a0 == null ? null : Z.str(a0);
+                String info = args.size() > 1 && args.get(1) != null ? Z.str(args.get(1)) : null;
+                if (member.equals("clearTooltip")) info = a0 != null && Z.truthyStatic(a0) ? "leaveName" : null;
+                com.google.gson.JsonElement stacks;
+                try {
+                    stacks = org.kylepitcock.legacyconnector.core.scripts.ScriptRecipeJson.ingredient(ZGlobals.items(z),
+                            ZGlobals.value(z, this, "ingredient"));
+                } catch (RuntimeException e) {
+                    if (!z.ignoreBracketErrors()) z.error("IItemStack." + member + ": " + e.getMessage());
+                    return null;
+                }
+                z.changes().tooltips.add(new ZenChanges.Tooltip(stacks, member, text, info));
+                return null;
+            }
+            case "addAdvancedTooltip", "addShiftAdvancedTooltip" -> {
+                z.changes().loss("IItemStack." + member + " (a script function run per tooltip render; the client has no script to run)");
                 return null;
             }
             default -> {
@@ -245,6 +291,7 @@ final class ZItem implements ZenObject {
         public Object zget(Z z, String member) {
             return switch (member) {
                 case "id", "name" -> item.name;
+                case "owner", "modid", "modId" -> item.name.indexOf(':') < 0 ? "minecraft" : item.name.substring(0, item.name.indexOf(':'));
                 case "displayName" -> item.withMeta(0).zget(z, "displayName");
                 case "ores" -> item.zget(z, "ores");
                 case "subItems" -> new ArrayList<>(List.of(item.withMeta(0)));

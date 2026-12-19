@@ -102,6 +102,8 @@ public final class Z {
             if (!host().liquidExists(name) && !ignoreBracketErrors) warnOnce("unknown liquid <" + inner + ">");
             return new ZLiquid(name, 1);
         }
+        if (lower.startsWith("entity:")) return new ZEntity(inner.substring(inner.indexOf(':') + 1));
+        if (lower.startsWith("enchantment:")) return ZEnchantment.of(this, inner.substring(inner.indexOf(':') + 1));
         ScriptParser.Value v = ScriptParser.bracketValue(inner);
         if (v instanceof ScriptParser.Ore o) return new ZOre(o.name(), 1);
         if (v instanceof ScriptParser.Item i) {
@@ -146,10 +148,15 @@ public final class Z {
             return v;
         }
         if (t instanceof ZenObject zo && zo.zset(this, name, v)) return v;
+        if (t instanceof ZItem item && ITEM_PROPERTIES.contains(name)) {
+            // the item's default components (ZenProperties applies them at startup, when NeoForge builds the defaults)
+            changes().properties.add(new ZenChanges.Property(version, item.name, item.meta, name, v));
+            return v;
+        }
         if ((t instanceof ZItem || t instanceof ZLiquid) && PROPERTY_CHANGES.contains(name)) {
-            // CraftTweaker changed the item or fluid itself (stack size, durability, name, hardness, temperature): modern items are
-            // fixed once registered, so the change is reported, not applied
-            changes().loss(typeOf(t) + "." + name + " assignment (item and fluid properties are fixed after registration)");
+            // block hardness, resistance and light, fluid temperature, density and the rest: fixed in the block's and fluid type's
+            // properties when they are constructed, and no NeoForge event changes them afterwards
+            changes().loss(typeOf(t) + "." + name + " assignment (block and fluid properties are fixed at construction)");
             return v;
         }
         if (t instanceof Map<?, ?> m) {
@@ -162,6 +169,9 @@ public final class Z {
         unresolved(typeOf(t) + "." + name + " (assignment)");
         return v;
     }
+
+    /** Item properties scripts set that become default components. */
+    static final java.util.Set<String> ITEM_PROPERTIES = java.util.Set.of("maxStackSize", "maxDamage", "displayName");
 
     private static final java.util.Set<String> PROPERTY_CHANGES = java.util.Set.of("maxStackSize", "maxDamage", "displayName", "hardness",
             "blastResistance", "resistance", "lightValue", "temperature", "luminosity", "density", "viscosity", "gaseous", "rarity",
@@ -519,6 +529,7 @@ public final class Z {
     }
 
     private Object expansionGet(ZenObject target, String name) {
+        if (zen.quiet()) return NONE;
         for (Class<?> c : ZenAddons.expansions(version, target.typeName())) {
             Object r = JavaMembers.callExpansion(this, c, target, name, List.of(), true);
             if (r != NONE) return r;
@@ -527,6 +538,7 @@ public final class Z {
     }
 
     private Object expansionCall(ZenObject target, String name, List<Object> args) {
+        if (zen.quiet()) return NONE;
         for (Class<?> c : ZenAddons.expansions(version, target.typeName())) {
             Object r = JavaMembers.callExpansion(this, c, target, name, args, false);
             if (r != NONE) return r;
@@ -537,6 +549,8 @@ public final class Z {
     private final Set<String> skippedAddons = new HashSet<>();
 
     private Object addonCall(ZPath.ClassRef c, String name, List<Object> args) {
+        if (zen.quiet() && c.type() != Math.class) return null; // the startup pass reads item properties only
+
         // CraftTweaker 4 actions have no undo: a reload keeps the first run's add-on changes instead of applying them twice
         if (version.startsWith("1.12") && zen.run() > 1 && c.type() != Math.class) {
             if (skippedAddons.add(c.zenName())) {
@@ -764,6 +778,9 @@ public final class Z {
             out.addAll(m.keySet());
         } else if (v instanceof ZOre ore) {
             out.addAll(ore.items(this));
+        } else if (v instanceof ZGlobals.OreDict) {
+            // for entry in oreDict: every ore dictionary entry
+            for (String name : host().oreNames(version)) out.add(new ZOre(name, 1));
         } else if (v instanceof ZOr or) {
             out.addAll(or.options());
         } else if (v instanceof ZGlobals.LoadedMods mods) {

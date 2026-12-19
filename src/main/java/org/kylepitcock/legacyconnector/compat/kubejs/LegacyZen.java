@@ -32,13 +32,30 @@ public final class LegacyZen {
     private final Map<String, Object> globals = new HashMap<>();
     private ZenChanges changes = new ZenChanges();
     private int run;
+    private boolean quiet;
 
     public LegacyZen(ZenHost host) {
         this.host = host;
+        this.silent = silent(host);
     }
 
     ZenHost host() {
-        return host;
+        return quiet ? silent : host;
+    }
+
+    /** The host without log lines, for the startup pass. */
+    private final ZenHost silent;
+
+    private static ZenHost silent(ZenHost host) {
+        return (ZenHost) java.lang.reflect.Proxy.newProxyInstance(ZenHost.class.getClassLoader(), new Class<?>[] {ZenHost.class},
+            (proxy, method, args) -> {
+                if (method.getName().equals("log")) return null;
+                try {
+                    return method.invoke(host, args);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    throw e.getCause();
+                }
+            });
     }
 
     ZenChanges changes() {
@@ -55,6 +72,11 @@ public final class LegacyZen {
 
     int run() {
         return run;
+    }
+
+    /** True in the startup pass ({@link #runQuiet}): no add-on calls, no log lines. */
+    boolean quiet() {
+        return quiet;
     }
 
     // ------------------------------------------------------------------ called by translated files
@@ -142,6 +164,32 @@ public final class LegacyZen {
             }
         } finally {
             ZenAddons.endRun();
+        }
+        return changes;
+    }
+
+    /**
+     * The startup pass: runs every file once without add-on calls, expansions or log lines and returns what it asked for; only the item
+     * properties of the result are used ({@code ZenProperties}: the items' default components). The server run later does the rest.
+     */
+    public ZenChanges runQuiet(Context cx) {
+        changes = new ZenChanges();
+        statics.clear();
+        globals.clear();
+        quiet = true;
+        try {
+            for (Entry e : ordered()) {
+                if (skipReason(e) != null) continue;
+                Scriptable scope = e.body().getParentScope();
+                Z z = new Z(this, e.version(), e.path(), e.ignoreBracketErrors(), cx, scope);
+                try {
+                    e.body().call(cx, scope, scope, new Object[] {cx.javaToJS(z, scope)});
+                } catch (RuntimeException | StackOverflowError ex) {
+                    changes.errors.add(e.version() + "/" + e.path() + ": " + ex);
+                }
+            }
+        } finally {
+            quiet = false;
         }
         return changes;
     }

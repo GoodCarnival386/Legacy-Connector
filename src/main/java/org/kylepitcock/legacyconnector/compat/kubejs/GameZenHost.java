@@ -30,13 +30,8 @@ final class GameZenHost implements ZenHost {
 
     @Override
     public String oreTag(String ore) {
-        try {
-            return ScriptRecipeJson.game("1.7.10").tag(ore).toString();
-        } catch (RuntimeException e) {
-            // an ore name no tag path can hold as it is (1.7.10 names such as "mod:machineFrame")
-            return "legacyconnector:oredict/" + ore.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT)
-                    .replaceAll("[^a-z0-9/._-]", "_");
-        }
+        // OreDictBridge encodes every character a tag path cannot hold, so any ore name has its tag ("mod:machineFrame" included)
+        return ScriptRecipeJson.game("1.7.10").tag(ore).toString();
     }
 
     @Override
@@ -140,6 +135,82 @@ final class GameZenHost implements ZenHost {
             return legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidRegistry.getFluid(name) != null;
         } catch (RuntimeException | LinkageError e) {
             return false;
+        }
+    }
+
+    @Override
+    public ScriptRecipeJson.TagForm tagged(String version, String name, int meta, java.util.Map<String, Object> tag) {
+        return org.kylepitcock.legacyconnector.core.scripts.ScriptStacks.tagged(version, name, meta, tag);
+    }
+
+    @Override
+    public String fluidId(String version, String liquid) {
+        return org.kylepitcock.legacyconnector.core.scripts.ScriptStacks.fluid(version, liquid);
+    }
+
+    @Override
+    public List<String> oreNames(String version) {
+        try {
+            if (version.startsWith("1.7")) return List.of(legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreNames());
+            if (version.startsWith("1.12")) return List.of(legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.getOreNames());
+        } catch (RuntimeException | LinkageError e) {
+            // no legacy ore dictionary of that version
+        }
+        return List.of();
+    }
+
+    @Override
+    public int enchantmentId(String version, String name) {
+        try {
+            if (version.startsWith("1.12")) {
+                var e = legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByLocation(name);
+                if (e != null) return legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentID(e);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // not a 1.12 enchantment
+        }
+        return ZEnchantment.vanillaId(name);
+    }
+
+    @Override
+    public String entityId(String version, String name) {
+        if (version.startsWith("1.12")) {
+            try {
+                // the legacy entity's class, then the modern type the layer registered for it (ids that collided carry a suffix)
+                var cls = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getClass(
+                        new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name));
+                if (cls != null) {
+                    for (var type : org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.allTypes()) {
+                        var info = org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.info(type);
+                        if (info != null && info.legacyClass() == cls) return info.id().toString();
+                    }
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // not a 1.12 entity: the names below
+            }
+        }
+        String full = name.indexOf(':') < 0 ? "minecraft:" + name : name;
+        int colon = full.indexOf(':');
+        List<String> candidates = List.of(full.toLowerCase(Locale.ROOT),
+                org.kylepitcock.legacyconnector.core.Ids.modernModId(full.substring(0, colon)) + ":"
+                        + org.kylepitcock.legacyconnector.core.Ids.normalizePath(full.substring(colon + 1)).replace('/', '_'));
+        for (String c : candidates) {
+            ResourceLocation id = ResourceLocation.tryParse(c);
+            if (id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id)) return id.toString();
+        }
+        return null;
+    }
+
+    @Override
+    public ChestTable chestTable(String category) {
+        try {
+            ResourceLocation table = org.kylepitcock.legacyconnector.v1_7_10.bridge.ChestLootBridge1710.tableFor(category);
+            if (table == null) return null;
+            var info = legacyconnector.v1_7_10.net.minecraftforge.common.ChestGenHooks.getInfo(category);
+            double rolls = info == null ? 1.0 : (info.getMin() + info.getMax()) / 2.0;
+            return new ChestTable(table.toString(), Math.max(1.0, rolls));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
         }
     }
 

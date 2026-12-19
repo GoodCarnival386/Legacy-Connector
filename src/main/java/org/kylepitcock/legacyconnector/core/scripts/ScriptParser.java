@@ -14,7 +14,7 @@ import java.util.Map;
  */
 public final class ScriptParser {
     /** A parsed value. Public for the KubeJS runtime ({@code compat/kubejs}), which builds its recipes from these values too. */
-    public sealed interface Value permits Item, Ore, ListV, MapV, Str, Num, Null, Alt, Call, Ref, Unknown {}
+    public sealed interface Value permits Item, Ore, ListV, MapV, Str, Num, Null, Alt, Call, Ref, Unknown, Tagged, Liquid, Conditioned {}
     /** {@code mod:name}, meta (-1 = any), count, from a bracket or item(...). */
     public record Item(String name, int meta, int count) implements Value {
         Item withCount(int n) { return new Item(name, meta, n); }
@@ -31,6 +31,16 @@ public final class ScriptParser {
     /** An identifier or member path not bound to a variable ({@code recipes}, {@code furnace}, {@code mods.x}). */
     public record Ref(String path) implements Value {}
     public record Unknown(String text) implements Value {}
+    /** An item with a legacy data tag (maps, lists, strings, numbers): as an ingredient it needs those components, as a result it gets them. */
+    public record Tagged(Item item, Map<String, Object> tag) implements Value {}
+    /** A liquid by its legacy name and amount (mB): as an ingredient, any container holding at least that much of it. */
+    public record Liquid(String name, int amount) implements Value {}
+    /**
+     * An ingredient with CraftTweaker's conditions and what crafting leaves in its slot. {@code minDamage}/{@code maxDamage}: -1 for none.
+     * {@code remainder}: null (the item's own remainder), "keep" (reuse, giveBack), "none" (noReturn), "damage" ({@code damage} points,
+     * transformDamage) or "replace" ({@code replaceWith}, transformReplace).
+     */
+    public record Conditioned(Value base, int minDamage, int maxDamage, String remainder, int damage, Value replaceWith) implements Value {}
 
     /** One statement and where it starts. */
     record Statement(String text, int line) {}

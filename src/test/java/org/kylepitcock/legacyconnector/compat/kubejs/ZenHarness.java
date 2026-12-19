@@ -104,6 +104,47 @@ final class ZenHarness {
             log.add(level + ": " + message);
         }
 
+        /** Liquids with a fluid besides water and lava: {@code fake:<name>}. */
+        final Set<String> fluids = new HashSet<>(Set.of("oil"));
+
+        @Override
+        public String fluidId(String version, String liquid) {
+            if (fluids.contains(liquid)) return "fake:" + liquid;
+            return ZenHost.super.fluidId(version, liquid);
+        }
+
+        /**
+         * A tag's modern form as the layer would give it, simplified: {@code display.Name} becomes {@code minecraft:custom_name}, the whole
+         * tag {@code minecraft:custom_data} on a result, and the rest (without the name) the data an ingredient must contain.
+         */
+        @Override
+        public org.kylepitcock.legacyconnector.core.scripts.ScriptRecipeJson.TagForm tagged(String version, String name, int meta,
+                                                                                             Map<String, Object> tag) {
+            if (name.startsWith("missing:")) return null;
+            var gson = new com.google.gson.Gson();
+            com.google.gson.JsonObject result = new com.google.gson.JsonObject();
+            com.google.gson.JsonObject match = new com.google.gson.JsonObject();
+            Map<String, Object> rest = new LinkedHashMap<>(tag);
+            if (tag.get("display") instanceof Map<?, ?> d && d.get("Name") != null) {
+                result.addProperty("minecraft:custom_name", String.valueOf(d.get("Name")));
+                match.addProperty("minecraft:custom_name", String.valueOf(d.get("Name")));
+                rest.remove("display");
+            }
+            result.add("minecraft:custom_data", gson.toJsonTree(tag));
+            return new org.kylepitcock.legacyconnector.core.scripts.ScriptRecipeJson.TagForm(result, match,
+                    rest.isEmpty() ? null : gson.toJson(rest));
+        }
+
+        @Override
+        public List<String> oreNames(String version) {
+            return new ArrayList<>(new java.util.TreeSet<>(ores.keySet()));
+        }
+
+        @Override
+        public ChestTable chestTable(String category) {
+            return category.equals("dungeonChest") ? new ChestTable("minecraft:chests/simple_dungeon", 8.0) : null;
+        }
+
         /** The info lines scripts printed, without the file prefix. */
         List<String> printed() {
             List<String> out = new ArrayList<>();

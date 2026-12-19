@@ -26,7 +26,13 @@ import net.minecraft.world.item.Items;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel;
 import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import org.kylepitcock.legacyconnector.core.scripts.LegacyScripts;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptItemProperties;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptStacks;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptRecipeJson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +51,8 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
 
     /** The runtime of the current server script load. */
     private static volatile LegacyZen current;
+    /** The runtime of the startup script load: its quiet pass reads the item properties (ScriptItemProperties). */
+    private static volatile LegacyZen startup;
     private static volatile ZenChanges changes = new ZenChanges();
 
     private static boolean enabled() {
@@ -58,8 +66,20 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
 
     @Override
     public void beforeScriptsLoaded(ScriptManager manager) {
+        if (manager.scriptType == ScriptType.STARTUP) {
+            if (!enabled()) return;
+            // the same files as startup scripts: they only register their bodies here; ScriptItemProperties runs them quietly when
+            // NeoForge builds the items' default components, for the item properties CraftTweaker set at startup
+            startup = new LegacyZen(new GameZenHost());
+            loadTranslated(manager, false);
+            return;
+        }
         if (manager.scriptType != ScriptType.SERVER || !enabled()) return;
         current = new LegacyZen(new GameZenHost());
+        loadTranslated(manager, true);
+    }
+
+    private static void loadTranslated(ScriptManager manager, boolean log) {
         Path game = FMLPaths.GAMEDIR.get();
         Path out = game.resolve(".legacyconnector").resolve("kubejs");
         List<String> versions = new ArrayList<>(List.of("1.7.10"));
@@ -67,7 +87,7 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         try {
             var report = ZenScriptFiles.translate(game.resolve("legacy-scripts"), out, versions);
             if (report.files() == 0) return;
-            LOG.info("Legacy ZenScript: {} file(s), {} translated now ({} diagnostic(s)), loaded as KubeJS server scripts from {}",
+            if (log) LOG.info("Legacy ZenScript: {} file(s), {} translated now ({} diagnostic(s)), loaded as KubeJS server scripts from {}",
                     report.files(), report.translated(), report.diagnostics(), game.relativize(out));
             manager.loadPackFromDirectory(out, NS, false);
         } catch (Exception e) {
@@ -78,12 +98,26 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
     @Override
     public void registerBindings(BindingRegistry bindings) {
         if (bindings.type() == ScriptType.SERVER && current != null) bindings.add("LegacyZen", current);
+        if (bindings.type() == ScriptType.STARTUP && startup != null) bindings.add("LegacyZen", startup);
     }
 
     @Override
     public void afterScriptsLoaded(ScriptManager manager) {
+        if (manager.scriptType == ScriptType.STARTUP) {
+            LegacyZen zen = startup;
+            if (zen == null || zen.registered() == 0) return;
+            ScriptItemProperties.source(() -> properties(zen, zen.runQuiet(manager.contextFactory.enter())));
+            return;
+        }
         if (manager.scriptType != ScriptType.SERVER || current == null) return;
         LegacyZen zen = current;
+        try {
+            // this data load's registries (on the first load no server exists yet): legacy enchantment tags convert through them
+            var registries = dev.latvian.mods.kubejs.util.RegistryAccessContainer.current;
+            if (registries != null) ScriptStacks.registries(registries.access());
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("No KubeJS registry access for legacy script tags: {}", e.toString());
+        }
         ZenChanges result = zen.registered() == 0 ? new ZenChanges() : zen.runAll(manager.contextFactory.enter());
         changes = result;
         if (zen.registered() > 0) {
@@ -91,7 +125,12 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
             if (!result.unresolved.isEmpty()) LOG.info("Legacy ZenScript members not available: {}", result.unresolved);
             if (!result.losses.isEmpty()) LOG.info("Legacy ZenScript parts a modern recipe cannot hold: {}", result.losses);
             result.skipped.forEach((file, why) -> LOG.info("Legacy ZenScript {} skipped: {}", file, why));
+            if (!result.properties.isEmpty())
+                LOG.info("Legacy ZenScript: {} item propert(ies) set, applied at startup as default components ({} applied this launch)",
+                        result.properties.size(), ScriptItemProperties.applied().size());
         }
+        ScriptTooltips.set(result.tooltipEntries());
+        ScriptEntityDrops.set(result.dropChanges());
         ServerEvents.RECIPES.listenJava(ScriptType.SERVER, null, event -> {
             applyRecipes((RecipesKubeEvent) event, changes);
             return EventResult.PASS;
@@ -102,6 +141,7 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         });
         ServerEvents.GENERATE_DATA.listenJava(ScriptType.SERVER, GeneratedDataStage.LAST, event -> {
             applyFuels((KubeDataGenerator) event, changes);
+            applyLoot((KubeDataGenerator) event, changes);
             return EventResult.PASS;
         });
     }
@@ -140,6 +180,32 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         for (Map.Entry<String, Set<String>> e : c.tagRemoves.entrySet()) {
             event.remove(ResourceLocation.parse(e.getKey()), e.getValue().toArray());
         }
+    }
+
+    /** The item properties of a startup pass, with modern ids. */
+    static List<ScriptItemProperties.Property> properties(LegacyZen zen, ZenChanges c) {
+        List<ScriptItemProperties.Property> out = new ArrayList<>();
+        for (ZenChanges.Property p : c.properties) {
+            String id = zen.host().modernItemId(p.version(), p.name(), p.meta());
+            if (id == null) continue;
+            Object v = Z.norm(p.value());
+            out.add(new ScriptItemProperties.Property(id, p.version(), p.name(), p.property(), v instanceof Number ? v : v == null ? null : Z.str(v)));
+        }
+        return out;
+    }
+
+    private static void applyLoot(KubeDataGenerator generator, ZenChanges c) {
+        Map<String, JsonObject> modifiers = c.lootModifiers();
+        if (modifiers.isEmpty()) return;
+        JsonArray entries = new JsonArray();
+        modifiers.forEach((path, json) -> {
+            generator.json(ResourceLocation.fromNamespaceAndPath(NS, "loot_modifiers/" + path), json);
+            entries.add(NS + ":" + path);
+        });
+        JsonObject global = new JsonObject();
+        global.addProperty("replace", false);
+        global.add("entries", entries);
+        generator.json(ResourceLocation.fromNamespaceAndPath("neoforge", "loot_modifiers/global_loot_modifiers"), global);
     }
 
     private static void applyFuels(KubeDataGenerator generator, ZenChanges c) {

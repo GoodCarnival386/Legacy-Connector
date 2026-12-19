@@ -66,7 +66,9 @@ class ZenRuntimeTest {
         assertEquals(List.of(), c.errors);
         assertTrue(c.removals.outputsCrafting().contains("minecraft:stick"), c.removals.toString());
         assertTrue(c.removals.outputsCrafting().contains("othermod:tin_ingot"), c.removals.toString());
-        assertTrue(only(c).toString().contains("minecraft:water_bucket"), c.recipes.toString());
+        // a liquid ingredient: any container holding it
+        assertTrue(only(c).toString().contains("\"type\":\"legacyconnector:script\",\"fluid\":\"minecraft:water\",\"amount\":1000"),
+                c.recipes.toString());
         assertTrue(c.removals.ids().contains(ResourceLocation.parse("minecraft:torch")), c.removals.toString());
         assertTrue(c.removals.modsCrafting().contains("somemod"), c.removals.toString());
         assertTrue(c.removals.outputsSmelting().contains("minecraft:iron_ingot"), c.removals.toString());
@@ -136,7 +138,8 @@ class ZenRuntimeTest {
         assertEquals(List.of(), c.errors, c.unresolved.toString());
         assertEquals(List.of("4", "3", "Display minecraft:wool", "minecraft:wool", "32767", "x", "true", "false", "true", "minecraft",
                 "m", "0", "1", "2", "0:1", "1:2", "true", "9"), host.printed());
-        assertTrue(c.losses.keySet().stream().anyMatch(k -> k.contains("maxStackSize")), c.losses.toString());
+        assertEquals(1, c.properties.size(), c.properties.toString());
+        assertEquals("maxStackSize", c.properties.get(0).property());
     }
 
     @Test

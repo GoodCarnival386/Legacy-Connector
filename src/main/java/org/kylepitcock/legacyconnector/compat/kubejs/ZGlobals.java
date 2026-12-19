@@ -32,6 +32,7 @@ final class ZGlobals {
             case "loadedMods" -> LOADED_MODS;
             case "server" -> SERVER;
             case "events" -> EVENTS;
+            case "vanilla" -> ZVanilla.INSTANCE;
             case "client" -> new ZPath.Unknown("client (a server has no client)");
             case "isNull", "max", "min", "pow", "totalActions", "enableDebug" -> new GlobalFunction(name);
             default -> null;
@@ -56,10 +57,7 @@ final class ZGlobals {
     static ScriptParser.Value value(Z z, Object v, String what) {
         v = Z.norm(v);
         if (v == null) return new ScriptParser.Null();
-        if (v instanceof ZItem i) {
-            lossesOf(z, i, what);
-            return new ScriptParser.Item(i.name, i.meta, i.amount);
-        }
+        if (v instanceof ZItem i) return itemValue(z, i, what);
         if (v instanceof ZItem.Weighted w) return value(z, w.item(), what);
         if (v instanceof ZOre o) return new ScriptParser.Ore(o.name(), o.amount());
         if (v instanceof ZOr or) {
@@ -73,41 +71,105 @@ final class ZGlobals {
             return new ScriptParser.ListV(items);
         }
         if (v instanceof ZLiquid l) {
-            // CraftTweaker matched a liquid ingredient with any container holding it; the vanilla bucket is the modern recipe's choice
-            String bucket = switch (l.name()) {
-                case "water" -> "minecraft:water_bucket";
-                case "lava" -> "minecraft:lava_bucket";
-                case "milk" -> "minecraft:milk_bucket";
-                default -> null;
-            };
-            if (bucket == null || what.equals("result")) throw new IllegalArgumentException("a liquid is not an item: " + l);
-            z.changes().loss("liquid ingredient matched by its bucket only");
-            return new ScriptParser.Item(bucket, 0, 1);
+            // CraftTweaker matched a liquid ingredient with any container holding it (legacyconnector:script ingredient)
+            if (what.equals("result")) throw new IllegalArgumentException("a liquid is not an item: " + l);
+            if (l.tag() != null) z.changes().loss("data tag on a liquid ingredient (matched by the liquid only)");
+            return new ScriptParser.Liquid(l.name(), l.amount());
         }
         throw new IllegalArgumentException("not an item: " + Z.str(v));
     }
 
-    private static final Set<String> TRANSFORMERS = Set.of("reuse", "noReturn", "giveBack", "transformDamage", "transformReplace",
-            "transformNew", "transform");
-    private static final Set<String> CONDITIONS = Set.of("onlyWithTag", "onlyDamaged", "onlyDamageAtLeast", "onlyDamageAtMost", "only",
-            "onlyStack", "condition");
+    /** Conditions and transformers that have no modern form (script functions, stack sizes): counted as losses. */
+    private static final Set<String> LOST = Set.of("transformNew", "transform", "only", "onlyStack", "condition");
 
-    private static void lossesOf(Z z, ZItem i, String what) {
+    private static ScriptParser.Value itemValue(Z z, ZItem i, String what) {
+        ScriptParser.Value base = new ScriptParser.Item(i.name, i.meta, i.amount);
+        Map<String, Object> tag = i.tag instanceof Map<?, ?> m ? plainMap(m) : null;
         if (what.equals("result")) {
-            if (i.tag != null) z.changes().loss("data tag on a recipe result");
-            return;
+            return tag == null || tag.isEmpty() ? base : new ScriptParser.Tagged((ScriptParser.Item) base, tag);
         }
-        if (i.tag != null && !i.flags.contains("onlyWithTag")) z.changes().loss("data tag on an ingredient (matched as the plain item)");
-        for (String f : i.flags) {
-            if (TRANSFORMERS.contains(f)) z.changes().loss("ingredient transformer ." + f + "()");
-            else if (CONDITIONS.contains(f)) z.changes().loss("ingredient condition ." + f + "()");
+        // onlyWithTag(tag): the stack must contain that tag, as the ingredient's own tag must
+        Object only = i.flags.get("onlyWithTag");
+        if (only instanceof Map<?, ?> m) {
+            Map<String, Object> merged = tag == null ? new java.util.LinkedHashMap<>() : new java.util.LinkedHashMap<>(tag);
+            merged.putAll(plainMap(m));
+            tag = merged;
         }
+        if (tag != null && !tag.isEmpty()) base = new ScriptParser.Tagged((ScriptParser.Item) base, tag);
+        int min = -1;
+        int max = -1;
+        String remainder = null;
+        int damage = 0;
+        ScriptParser.Value replace = null;
+        for (Map.Entry<String, Object> f : i.flags.entrySet()) {
+            Object arg = f.getValue();
+            switch (f.getKey()) {
+                case "onlyDamaged" -> min = Math.max(min, 1);
+                case "onlyDamageAtLeast" -> min = Math.max(min, Z.toInt(arg));
+                case "onlyDamageAtMost" -> max = max < 0 ? Z.toInt(arg) : Math.min(max, Z.toInt(arg));
+                case "onlyDamageBetween" -> {
+                    List<?> range = (List<?>) arg;
+                    min = Math.max(min, Z.toInt(range.get(0)));
+                    max = Z.toInt(range.get(1));
+                }
+                case "reuse" -> remainder = "keep";
+                case "noReturn" -> remainder = "none";
+                case "giveBack" -> {
+                    if (arg == null) remainder = "keep";
+                    else {
+                        remainder = "replace";
+                        replace = value(z, arg, "result");
+                    }
+                }
+                case "transformReplace" -> {
+                    remainder = "replace";
+                    replace = arg == null ? null : value(z, arg, "result");
+                }
+                case "transformDamage" -> {
+                    remainder = "damage";
+                    damage = arg == null ? 1 : Math.max(1, Z.toInt(arg));
+                }
+                case "onlyWithTag", "marked", "copy" -> {
+                    // above, or no effect on the recipe
+                }
+                default -> {
+                    if (LOST.contains(f.getKey())) z.changes().loss("ingredient " + (f.getKey().startsWith("transform") ? "transformer" : "condition")
+                            + " ." + f.getKey() + "() (a script function or stack size a modern recipe cannot run)");
+                }
+            }
+        }
+        if (min < 0 && max < 0 && remainder == null) return base;
+        return new ScriptParser.Conditioned(base, min, max, remainder, damage, replace);
     }
 
-    private static ScriptRecipeJson.Items items(Z z) {
+    /** A data tag with Rhino's wrappers removed, nested maps and lists included. */
+    static Map<String, Object> plainMap(Map<?, ?> m) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<?, ?> e : m.entrySet()) out.put(String.valueOf(Z.norm(e.getKey())), plain(e.getValue()));
+        return out;
+    }
+
+    static Object plain(Object v) {
+        v = Z.norm(v);
+        if (v instanceof ZData d) v = d.value;
+        if (v instanceof Map<?, ?> m) return plainMap(m);
+        if (v instanceof List<?> l) {
+            List<Object> out = new ArrayList<>();
+            for (Object o : l) out.add(plain(o));
+            return out;
+        }
+        if (v != null && v.getClass().isArray()) return plain(Z.args(v));
+        return v;
+    }
+
+    static ScriptRecipeJson.Items items(Z z) {
         return new ScriptRecipeJson.Items() {
             @Override public String modernId(String name, int meta) { return z.host().modernItemId(z.version(), name, meta); }
             @Override public ResourceLocation tag(String ore) { return ResourceLocation.parse(z.host().oreTag(ore)); }
+            @Override public ScriptRecipeJson.TagForm tagged(String name, int meta, Map<String, Object> tag) {
+                return z.host().tagged(z.version(), name, meta, tag);
+            }
+            @Override public String fluid(String liquid) { return z.host().fluidId(z.version(), liquid); }
         };
     }
 

@@ -3,8 +3,15 @@ package org.kylepitcock.legacyconnector.compat.kubejs;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A liquid stack ({@code <liquid:water> * 1000}, {@code ILiquidStack}). Only {@code mods.*} handlers take liquids. */
-record ZLiquid(String name, int amount) implements ZenObject {
+/**
+ * A liquid stack ({@code <liquid:water> * 1000}, {@code ILiquidStack}), with the data tag {@code withTag} gave it (null for none). As a
+ * crafting ingredient it is any container holding that liquid ({@code legacyconnector:script}); {@code mods.*} handlers take it as is.
+ */
+record ZLiquid(String name, int amount, Object tag) implements ZenObject {
+    ZLiquid(String name, int amount) {
+        this(name, amount, null);
+    }
+
     @Override
     public String typeName() {
         return "ILiquidStack";
@@ -16,6 +23,7 @@ record ZLiquid(String name, int amount) implements ZenObject {
             case "name", "displayName", "commandString" -> member.equals("commandString") ? toString() : name;
             case "amount" -> amount;
             case "definition" -> new ZLiquid(name, 1);
+            case "tag" -> tag == null ? null : ZData.of(tag);
             case "temperature" -> 300;
             case "density", "viscosity" -> 1000;
             case "luminosity" -> 0;
@@ -29,7 +37,12 @@ record ZLiquid(String name, int amount) implements ZenObject {
     @Override
     public Object zcall(Z z, String member, List<Object> args) {
         return switch (member) {
-            case "withAmount", "amount" -> new ZLiquid(name, args.isEmpty() ? 1 : Z.toInt(args.get(0)));
+            case "withAmount", "amount" -> new ZLiquid(name, args.isEmpty() ? 1 : Z.toInt(args.get(0)), tag);
+            case "withTag" -> new ZLiquid(name, amount, args.isEmpty() ? null : ZGlobals.plain(args.get(0)));
+            case "addTooltip", "addShiftTooltip", "clearTooltip", "removeTooltip" -> {
+                z.changes().loss("ILiquidStack." + member + " (a liquid has no item stack to show a tooltip on)");
+                yield null;
+            }
             case "matches", "contains" -> !args.isEmpty() && args.get(0) instanceof ZLiquid l && l.name.equalsIgnoreCase(name);
             case "or" -> ZOr.of(this, args.isEmpty() ? null : args.get(0));
             case "marked", "reuse", "noReturn" -> this;
@@ -40,7 +53,7 @@ record ZLiquid(String name, int amount) implements ZenObject {
     @Override
     public Object zop(Z z, String op, Object other) {
         return switch (op) {
-            case "*" -> Z.isNumber(other) ? new ZLiquid(name, Z.toInt(other)) : Z.NONE;
+            case "*" -> Z.isNumber(other) ? new ZLiquid(name, Z.toInt(other), tag) : Z.NONE;
             case "|" -> ZOr.of(this, other);
             case "in", "has" -> other instanceof ZLiquid l && l.name.equalsIgnoreCase(name);
             default -> Z.NONE;
