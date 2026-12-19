@@ -46,7 +46,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * handler is wrapped in the conversion). Optional 8th column, comma separated flags:
  * {@code instance} (the old target was static, the new one is an instance method: the wrapper is an instance method calling the static handler) and
  * {@code cancel=Class.method@N} (after the handler, a static helper taking the callback and new parameter N; it undoes what the caller of the new target
- * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed).
+ * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
+ * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}).
  */
 public final class TargetRemap {
     /** A method target: its new descriptor and the old parameters' sources. */
@@ -104,6 +105,48 @@ public final class TargetRemap {
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
         public boolean narrowed() {
             return flags.contains("narrowed");
+        }
+
+        /**
+         * {@code expr<p>=<VALUE>@<target>@<ordinal>}: old parameter {@code p}, which the new method no longer takes, is in it the value of that expression
+         * ({@code INVOKE} of a call, {@code NEW} of a class), the place where the new method takes the value the old parameter carried (checked against
+         * the 1.21.1 bytecode). A {@code @ModifyVariable} at the head of that parameter then becomes a {@code @ModifyExpressionValue} of it, so what the
+         * handler answers is the value the method goes on with. Null without such a flag.
+         */
+        public String[] expression(int p) {
+            String v = flag("expr" + p + "=");
+            if (v == null) return null;
+            String[] parts = v.split("@", -1);
+            if (parts.length != 3 || !(parts[0].equals("INVOKE") || parts[0].equals("NEW")) || parts[1].isEmpty()) return null;
+            try {
+                Integer.parseInt(parts[2]);
+            } catch (NumberFormatException ex) {
+                return null;
+            }
+            return parts;
+        }
+
+        /**
+         * Set by the repair, not by the table ({@code capture=N}): a {@code @Redirect} handler that takes the call's {@code N} values and then captures
+         * old parameters of the target ({@link #wrapCapture}); -1 otherwise.
+         */
+        public int capture() {
+            String v = flag("capture=");
+            return v == null ? -1 : Integer.parseInt(v);
+        }
+
+        /** This entry for a {@code @Redirect} handler whose first {@code natural} parameters are the call's own values (see {@link #capture}). */
+        public Entry capturing(int natural) {
+            List<String> f = new ArrayList<>(flags);
+            f.add("capture=" + natural);
+            return new Entry(newDesc, argMap, oldReturn, List.copyOf(f));
+        }
+
+        /** The type of an {@link #expression} value: the call's return type, or the class a {@code NEW} makes. */
+        public static Type expressionType(String[] expression) {
+            if (expression[0].equals("NEW")) return Type.getObjectType(expression[1]);
+            int paren = expression[1].indexOf('(');
+            return paren < 0 ? null : Type.getReturnType(expression[1].substring(paren));
         }
 
         private String flag(String prefix) {
@@ -452,6 +495,7 @@ public final class TargetRemap {
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
+        if (cb < 0 && e.capture() >= 0) return wrapCapture(node, handler, annotation, e, e.capture());
         if (cb < 0 && e.valueAdapted()) return wrapValue(node, handler, annotation, e);
         if (cb < 0 || cb != ha.length - 1 || cb > e.argMap().size()) return false;
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
@@ -704,6 +748,66 @@ public final class TargetRemap {
         MethodNode w = new MethodNode(handler.access, name, desc, null, null);
         w.instructions = il;
         w.maxLocals = slot + 1;
+        w.maxStack = 8 + ha.length * 2;
+        if (!moveAnnotation(handler, w, annotation)) return false;
+        node.methods.add(w);
+        return true;
+    }
+
+    /**
+     * A {@code @Redirect} handler {@code (the call's receiver and arguments..., captured old target parameters...)} of a target whose parameters 1.21.1
+     * reshaped: Mixin hands a redirect handler the target's parameters after the call's values, so the wrapper takes the call's values and all new
+     * parameters, rebuilds the old parameters the handler captured from the row's argmap, and answers what the handler answers. The handler still
+     * replaces the call. False when a captured parameter cannot be rebuilt with its type.
+     */
+    private static boolean wrapCapture(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e, int natural) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        Type ret = Type.getReturnType(handler.desc);
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        int captured = ha.length - natural;
+        if (natural < 0 || captured <= 0 || captured > e.argMap().size()) return false;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        Type[] wa = new Type[natural + newArgs.length];
+        System.arraycopy(ha, 0, wa, 0, natural);
+        System.arraycopy(newArgs, 0, wa, natural, newArgs.length);
+        String desc = Type.getMethodDescriptor(ret, wa);
+        String name = handler.name + "$mcc1201";
+        for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
+        int[] slots = new int[wa.length];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < wa.length; i++) {
+            slots[i] = slot;
+            slot += wa[i].getSize();
+        }
+        InsnList il = new InsnList();
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 0; i < natural; i++) il.add(new VarInsnNode(wa[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        for (int p = 0; p < captured; p++) {
+            Type want = ha[natural + p];
+            String tok = e.argMap().get(p).trim();
+            int at = tok.indexOf('@');
+            if (at < 0) {
+                int i = Integer.parseInt(tok);
+                if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[natural + i]));
+                continue;
+            }
+            String arg = tok.substring(at + 1);
+            if (arg.isEmpty()) {
+                il.add(helper(tok.substring(0, at), "()" + want.getDescriptor()));
+            } else {
+                int i = Integer.parseInt(arg);
+                if (i < 0 || i >= newArgs.length) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[natural + i]));
+                il.add(helper(tok.substring(0, at), "(" + newArgs[i].getDescriptor() + ")" + want.getDescriptor()));
+            }
+        }
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        il.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        MethodNode w = new MethodNode(handler.access, name, desc, null, null);
+        w.instructions = il;
+        w.maxLocals = slot;
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;
         node.methods.add(w);
