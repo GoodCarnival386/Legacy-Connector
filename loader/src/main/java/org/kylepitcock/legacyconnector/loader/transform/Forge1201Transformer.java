@@ -1322,6 +1322,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RendererContext1165Pass.apply(node, hierarchy);
                 // 1.16.5: a mod's carver keeps its 1.16 hooks, on a stand-in super class; configured(config) takes 1.16's configuration
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += Carver1165Pass.apply(node, hierarchy);
+                // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += NotSet1165Pass.apply(node);
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += CapabilityInjectPass.apply(node);
             }

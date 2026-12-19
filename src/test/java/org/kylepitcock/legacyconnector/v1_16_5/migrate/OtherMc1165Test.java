@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.math.Transformation;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,6 +79,19 @@ class OtherMc1165Test {
         assertEquals(GameType.CREATIVE, settings.gameType());
         assertEquals(List.of("vanilla", "mod"), settings.getDataConfiguration().dataPacks().getEnabled());
         assertNull(OtherMc1165.notSet(), "1.17's previous game mode when there is none");
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void notSetAsAMapKey() {
+        Map modes = new EnumMap<>(GameType.class);
+        OtherMc1165.putNotSet(modes, GameType.SURVIVAL, "survival");
+        assertNull(OtherMc1165.putNotSet(modes, OtherMc1165.notSet(), "survival"), "an EnumMap leaves NOT_SET out");
+        assertEquals(Map.of(GameType.SURVIVAL, "survival"), modes);
+        assertNull(modes.get(null));
+        Map any = new HashMap<>();
+        OtherMc1165.putNotSet(any, OtherMc1165.notSet(), "none");
+        assertEquals("none", any.get(null), "a hash map keeps it as 1.16 kept the constant");
     }
 
     @Test
