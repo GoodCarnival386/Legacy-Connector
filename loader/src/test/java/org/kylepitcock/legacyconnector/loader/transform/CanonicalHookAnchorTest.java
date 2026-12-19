@@ -64,6 +64,8 @@ class CanonicalHookAnchorTest {
         List<CoremodHookDiscovery.Hook> hooks = CoremodHookDiscovery.hooks(model(body()), model(patched));
         assertEquals(1, hooks.size());
         assertEquals(RENDER + "#after:invokevirtual " + POSE, hooks.getFirst().site());
+        // the key the diff gave is kept for places written against it
+        assertEquals(RENDER + "#after:aload 0", hooks.getFirst().raw());
     }
 
     @Test
@@ -76,5 +78,6 @@ class CanonicalHookAnchorTest {
         List<CoremodHookDiscovery.Hook> hooks = CoremodHookDiscovery.hooks(model(body()), model(patched));
         assertEquals(1, hooks.size());
         assertEquals(RENDER + "#after:aload 0", hooks.getFirst().site());
+        assertEquals("", hooks.getFirst().raw());
     }
 }
