@@ -106,4 +106,31 @@ class ChunkGenerator1182BridgeTest implements Opcodes {
         Mc1201Migration.apply(n, new Mc1201Hierarchy().add(n), Mc1201Tables.forSource("1.18.2"));
         assertTrue(calls(m, HELPER, "fillFromNoise", "(L" + GENERATOR + ";" + OLD_FILL.substring(1)));
     }
+
+    /** A mod's blended noise subclass calls 1.18.2's constructor with the sampling settings; 1.19 takes the scales, factors and a smear. */
+    @Test
+    void aBlendedNoiseSubclassCallsTheConstructorOfScalesAndFactors() {
+        String settings = "org/kylepitcock/legacyconnector/v1_18_2/world/NoiseSamplingSettings1182";
+        String old = "(Lnet/minecraft/util/RandomSource;L" + settings + ";II)V";
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "test/ModNoise";
+        n.superName = "net/minecraft/world/level/levelgen/synth/BlendedNoise";
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", old, null, null);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new VarInsnNode(ALOAD, 2));
+        init.instructions.add(new VarInsnNode(ILOAD, 3));
+        init.instructions.add(new VarInsnNode(ILOAD, 4));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, n.superName, "<init>", old, false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 5;
+        init.maxLocals = 5;
+        n.methods.add(init);
+        Mc1201Migration.apply(n, new Mc1201Hierarchy().add(n), Mc1201Tables.forSource("1.18.2"));
+        assertTrue(calls(init, n.superName, "<init>", "(Lnet/minecraft/util/RandomSource;DDDDD)V"));
+        assertTrue(calls(init, settings, "xzScale", "()D"));
+        assertTrue(calls(init, "org/kylepitcock/legacyconnector/v1_18_2/world/NoiseChunks1182", "smear", "(I)D"));
+    }
 }
