@@ -583,18 +583,25 @@ public final class Mc1201Migration {
         final String source = "net/minecraft/world/damagesource/DamageSource";
         final String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192";
         if (!source.equals(node.superName)) return;
-        boolean swapped = false;
+        boolean legacy = false;
         for (MethodNode m : node.methods) {
             if (!m.name.equals("<init>")) continue;
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
                         && call.desc.equals("(Ljava/lang/String;)V")) {
-                    call.owner = standIn;
-                    swapped = true;
+                    legacy = true;
                 }
             }
         }
-        if (swapped) node.superName = standIn;
+        if (!legacy) return;
+        // every super call goes to the stand-in, which declares the 1.19.2 builder and flag methods itself: through the static call rows a
+        // super.bypassArmor() inside the mod's own bypassArmor() override would call the override again and never return
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source)) call.owner = standIn;
+            }
+        }
+        node.superName = standIn;
     }
 
     /**

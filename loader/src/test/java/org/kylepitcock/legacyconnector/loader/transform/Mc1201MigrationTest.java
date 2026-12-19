@@ -772,9 +772,20 @@ class Mc1201MigrationTest implements Opcodes {
         init.instructions.add(new InsnNode(RETURN));
         init.maxLocals = 2;
         init.maxStack = 2;
+        // the mod's own builder override calling super.bypassArmor(): the super call stays a super call, on the stand-in
+        String builderDesc = "()L" + source + ";";
+        MethodNode override = method(c, ACC_PUBLIC, "bypassArmor", builderDesc);
+        override.instructions.add(new VarInsnNode(ALOAD, 0));
+        override.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "bypassArmor", builderDesc, false));
+        override.instructions.add(new InsnNode(ARETURN));
+        override.maxLocals = 1;
+        override.maxStack = 1;
         apply(c);
         assertEquals(standIn, c.superName);
         assertNotNull(find(init, standIn, "<init>"));
+        MethodInsnNode superCall = find(override, standIn, "bypassArmor");
+        assertNotNull(superCall, "super.bypassArmor() goes to the stand-in");
+        assertEquals(INVOKESPECIAL, superCall.getOpcode());
     }
 
     @Test
