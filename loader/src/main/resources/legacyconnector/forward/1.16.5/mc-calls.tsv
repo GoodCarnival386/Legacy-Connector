@@ -2060,6 +2060,8 @@ net/minecraft/world/item/crafting/RepairItemRecipe	matches	(Lnet/minecraft/world
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDigDurabilityEnchantment	shouldIgnoreDurabilityDrop	(Lnet/minecraft/world/item/ItemStack;ILjava/util/Random;)Z	=args	0,1,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.source@2	(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/util/RandomSource;)Z
 # effects: Forge 36's per-instance counter flag, HUD and inventory text visibility, and inventory rendering (a mod effect's own renderInventoryEffect)
 net/minecraft/world/effect/MobEffectInstance	setNoCounter	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setNoCounter
+net/minecraft/world/effect/MobEffectInstance	shouldRender	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	instanceShown	-
+net/minecraft/world/effect/MobEffectInstance	getEffectInstance	()Lnet/minecraft/world/effect/MobEffectInstance;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	effectInstance	-
 net/minecraft/world/effect/MobEffectInstance	shouldRenderHUD	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	instanceShownInHud
 net/minecraft/world/effect/MobEffectInstance	shouldRenderInvText	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	instanceInvText
 net/minecraft/world/effect/MobEffectInstance	renderInventoryEffect	(Lnet/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen;Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/BlockItemClient1165	renderInventoryEffect

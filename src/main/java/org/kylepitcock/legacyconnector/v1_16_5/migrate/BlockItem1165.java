@@ -712,6 +712,16 @@ public final class BlockItem1165 {
         return org.kylepitcock.legacyconnector.v1_16_5.client.EffectRender1165.shouldRenderHUD(instance.getEffect().value(), instance);
     }
 
+    /** Forge 36's {@code instance.shouldRender()}: its effect's answer (a 1.16 override, else shown). */
+    public static boolean instanceShown(MobEffectInstance instance) {
+        return org.kylepitcock.legacyconnector.v1_16_5.client.EffectRender1165.shouldRender(instance.getEffect().value(), instance);
+    }
+
+    /** Forge 36's {@code IForgeEffectInstance.getEffectInstance()}: the instance itself (the interface type is the instance class here). */
+    public static MobEffectInstance effectInstance(MobEffectInstance instance) {
+        return instance;
+    }
+
     /** Forge 36's {@code instance.shouldRenderInvText()}: its effect's answer (a 1.16 override, else shown). */
     public static boolean instanceInvText(MobEffectInstance instance) {
         return Hooks1165.shouldRenderInvText(instance.getEffect().value(), instance);
