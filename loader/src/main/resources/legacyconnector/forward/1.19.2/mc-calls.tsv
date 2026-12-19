@@ -1503,3 +1503,9 @@ net/minecraft/client/multiplayer/PlayerInfo	getLastHealthTime	()J	org/kylepitcoc
 net/minecraft/client/multiplayer/PlayerInfo	setLastHealthTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setLastHealthTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
 net/minecraft/client/multiplayer/PlayerInfo	getHealthBlinkTime	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
 net/minecraft/client/multiplayer/PlayerInfo	setHealthBlinkTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
+
+# 1.16-1.19.2 mip levels of one image (1.19.3: of the levels made so far; Sprites1165)
+net/minecraft/client/renderer/texture/MipmapGenerator	generateMipLevels	(Lcom/mojang/blaze3d/platform/NativeImage;I)[Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	generateMipLevels	-
+
+# log4j 2.17 (Minecraft 1.18-1.19.2): ScriptManager.addScript returned nothing; 2.19 answers whether the script was registered (Log4j1192)
+org/apache/logging/log4j/core/script/ScriptManager	addScript	(Lorg/apache/logging/log4j/core/script/AbstractScript;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Log4j1192	addScript	-

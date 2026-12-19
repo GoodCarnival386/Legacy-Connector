@@ -3716,6 +3716,50 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * Calls whose member Forge 36-40, or the log4j of Minecraft 1.16-1.19.2, had and 1.21.1 changed: every source version up to the last one with the
+     * member goes to the helper (the row sits in the latest stage that still had it, so every older source passes it); newer sources keep the call.
+     */
+    @Test
+    void removedServerTextureAndLog4jCallsOfEverySourceGoToTheirHelpers() {
+        String[][] calls = {
+                // owner, name, desc, helper owner, helper name, last source that had the member
+                {"net/minecraft/server/level/ServerLevel", "removeEntity", "(Lnet/minecraft/world/entity/Entity;)V",
+                        "org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165", "removeEntity", "1.18.2"},
+                {"net/minecraft/server/level/ServerLevel", "removeEntity", "(Lnet/minecraft/world/entity/Entity;Z)V",
+                        "org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165", "removeEntity", "1.18.2"},
+                {"net/minecraft/server/level/ServerLevel", "removePlayer", "(Lnet/minecraft/server/level/ServerPlayer;Z)V",
+                        "org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165", "removePlayer", "1.18.2"},
+                {"net/minecraft/client/renderer/texture/MipmapGenerator", "generateMipLevels",
+                        "(Lcom/mojang/blaze3d/platform/NativeImage;I)[Lcom/mojang/blaze3d/platform/NativeImage;",
+                        "org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165", "generateMipLevels", "1.19.2"},
+                {"org/apache/logging/log4j/core/script/ScriptManager", "addScript", "(Lorg/apache/logging/log4j/core/script/AbstractScript;)V",
+                        "org/kylepitcock/legacyconnector/v1_19_2/migrate/Log4j1192", "addScript", "1.19.2"}};
+        java.util.List<String> sources = java.util.List.of("1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1");
+        for (String source : sources) {
+            for (String[] c : calls) {
+                boolean had = sources.indexOf(source) <= sources.indexOf(c[5]);
+                ClassNode node = cls("mod/Caller", "java/lang/Object");
+                MethodNode m = method(node, ACC_PUBLIC | ACC_STATIC, "call", "()V");
+                m.instructions.add(new MethodInsnNode(c[1].equals("generateMipLevels") ? INVOKESTATIC : INVOKEVIRTUAL, c[0], c[1], c[2], false));
+                m.instructions.add(new InsnNode(RETURN));
+                m.maxStack = 4;
+                m.maxLocals = 1;
+                Mc1201Hierarchy h = new Mc1201Hierarchy();
+                h.add(node);
+                Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+                String what = source + " " + c[0] + "." + c[1] + c[2];
+                MethodInsnNode helper = find(m, c[3], c[4]);
+                if (had) {
+                    assertNotNull(helper, what);
+                    assertEquals(INVOKESTATIC, helper.getOpcode(), what);
+                } else {
+                    assertNull(helper, what);
+                }
+            }
+        }
+    }
+
+    /**
      * A dispatcher subclass's override that calls {@code super} on the old draw method (1.16 {@code renderModel}, Forge 37-40 {@code renderBatched},
      * {@code renderSingleBlock}, the fluid draws): the super call goes to the helper marked, and the bridge it reaches passes it on to Minecraft's own
      * method, never back into the override.
