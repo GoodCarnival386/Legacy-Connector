@@ -115,4 +115,27 @@ class Screens1165RowsTest {
         migrate(node);
         assertEquals(List.of(CLIENT + "ScreenCalls1165.sendMessage"), names(send));
     }
+
+    @Test
+    void removedScreenFieldsReachHelpers() {
+        ClassNode node = modClass("mod/ModScreen", "net/minecraft/client/gui/screens/Screen");
+        MethodNode pass = new MethodNode(Opcodes.ACC_PUBLIC, "pass", "()Z", null, null);
+        pass.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        pass.instructions.add(new FieldInsnNode(Opcodes.GETFIELD, "mod/ModScreen", "passEvents", "Z"));
+        pass.instructions.add(new InsnNode(Opcodes.IRETURN));
+        pass.maxStack = 1;
+        pass.maxLocals = 1;
+        String access = "net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen";
+        String options = "[L" + CLIENT + "Option1165;";
+        MethodNode put = new MethodNode(Opcodes.ACC_STATIC, "put", "(" + options + ")V", null, null);
+        put.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        put.instructions.add(new FieldInsnNode(Opcodes.PUTSTATIC, access, "OPTIONS", options));
+        put.instructions.add(new InsnNode(Opcodes.RETURN));
+        put.maxStack = 1;
+        put.maxLocals = 1;
+        node.methods.addAll(List.of(pass, put));
+        migrate(node);
+        assertEquals(List.of(CLIENT + "ScreenFields1165.passEvents"), names(pass));
+        assertEquals(List.of(CLIENT + "ScreenFields1165.setAccessibilityOptions"), names(put), "a mod writes the options back with its own added");
+    }
 }
