@@ -82,7 +82,9 @@ public final class Client1182 {
         // Forge 1.18.2 posted ModelRegistryEvent before models were read: mods register model loaders and special models in it. NeoForge's first event of a
         // model reload is RegisterGeometryLoaders (its loader table is built from it); special models are handed over in RegisterAdditional.
         layerBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
-            Buses1182.postEach(modIds, ModelRegistry1182::new, "ModelRegistryEvent");
+            // not from the early registration before the legacy stitch event (geometryLoadersReady): that runs while the mods load, before client
+            // setup, and handlers wait for their own client setup there (Patchouli's book models: the client hung); the model manager's reload posts it
+            if (!EARLY_LOADERS.get()) Buses1182.postEach(modIds, ModelRegistry1182::new, "ModelRegistryEvent");
             org.kylepitcock.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182.register(e);
         });
         layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182::registerListeners);
@@ -139,12 +141,18 @@ public final class Client1182 {
      */
     private static void geometryLoadersReady() {
         if (net.neoforged.neoforge.client.model.geometry.GeometryLoaderManager.getLoaderList() != null) return;
+        EARLY_LOADERS.set(true);
         try {
             net.neoforged.neoforge.client.model.geometry.GeometryLoaderManager.init();
         } catch (RuntimeException e) {
             LOG.warn("Registering the geometry loaders before the legacy stitch event failed: {}", e.toString());
+        } finally {
+            EARLY_LOADERS.set(false);
         }
     }
+
+    /** True while the geometry loaders are registered early, for the legacy stitch event (not a model reload: no ModelRegistryEvent then). */
+    private static final ThreadLocal<Boolean> EARLY_LOADERS = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     /** The atlas texture, without registering a texture of that name when there is none yet (TextureManager.getTexture would). */
     private static TextureAtlas atlas(ResourceLocation location) {
