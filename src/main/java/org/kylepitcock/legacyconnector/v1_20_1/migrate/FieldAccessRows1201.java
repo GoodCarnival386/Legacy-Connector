@@ -68,21 +68,55 @@ public final class FieldAccessRows1201 {
     /** The helper package of {@code mc-fields.tsv} rows of every stage: the last stage's ({@code Mc1201Tables.HELPER_PACKAGE}). */
     static final String FIELD_HELPERS = "org.kylepitcock.legacyconnector.v1_20_1.migrate.";
 
-    private static volatile Map<String, Row> rows;
+    private static volatile Map<String, Row[]> rows;
     private static final Map<String, java.util.Optional<Accessor>> ACCESSORS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private FieldAccessRows1201() {}
 
-    /** The accessor of {@code owner.name} (or a super class's field of that name) from the access rows, or null when no row names it. */
+    /**
+     * The accessor of {@code owner.name} (or a super class's field of that name) from the access rows, or null when no row names it. A field whose
+     * old type differs between versions (1.16's {@code ItemPredicate.tag}, an {@code ITag}; 1.20.1's, a {@code TagKey}) has a row per stage: the
+     * caller gets the row of the first stage from its own version on, the one its direct access of the field goes through.
+     */
     public static Accessor find(Class<?> owner, String name) {
+        return find(owner, name, callerStage());
+    }
+
+    static Accessor find(Class<?> owner, String name, int fromStage) {
         if (owner == null || name == null) return null;
         for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
             String key = c.getName().replace('.', '/') + "." + name;
-            Row row = rows().get(key);
+            Row[] staged = rows().get(key);
+            if (staged == null) continue;
+            int stage = Math.max(0, Math.min(fromStage, staged.length - 1));
+            while (stage < staged.length && staged[stage] == null) stage++;
+            // no row from the caller's stage on: an earlier stage's is the nearest the layer has
+            if (stage == staged.length) for (stage = staged.length - 1; stage > 0 && staged[stage] == null; stage--) { }
+            Row row = staged[stage];
             if (row == null) continue;
-            return ACCESSORS.computeIfAbsent(key, k -> java.util.Optional.ofNullable(accessor(k, row))).orElse(null);
+            return ACCESSORS.computeIfAbsent(key + "#" + stage, k -> java.util.Optional.ofNullable(accessor(key, row))).orElse(null);
         }
         return null;
+    }
+
+    /** The stage index of the nearest translated mod on the stack (its source version's stage), or 0 (the first) when there is none. */
+    static int callerStage() {
+        String version = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
+                .map(StackWalker.StackFrame::getDeclaringClass)
+                .filter(org.kylepitcock.legacyconnector.util.LegacyCallers::fromTranslatedJar)
+                .map(org.kylepitcock.legacyconnector.util.LegacyCallers::writtenFor)
+                .findFirst().orElse(""));
+        return stageOf(version);
+    }
+
+    /** The stage whose source version {@code version} is (by minor version: 1.16.x is the first stage); 0 when it is none of them. */
+    static int stageOf(String version) {
+        for (int i = 0; i < STAGES.size(); i++) {
+            String dir = STAGES.get(i)[0];
+            String minor = dir.substring(0, dir.lastIndexOf('.'));
+            if (version.equals(minor) || version.startsWith(minor + ".")) return i;
+        }
+        return 0;
     }
 
     private static Accessor accessor(String field, Row row) {
@@ -128,11 +162,13 @@ public final class FieldAccessRows1201 {
         return java.lang.invoke.MethodType.methodType(m.getReturnType(), m.getParameterTypes()).toMethodDescriptorString();
     }
 
-    static Map<String, Row> rows() {
-        Map<String, Row> r = rows;
+    /** The access rows by {@code owner.field}: one per stage (null where that stage's tables have none). */
+    static Map<String, Row[]> rows() {
+        Map<String, Row[]> r = rows;
         if (r != null) return r;
-        Map<String, Row> map = new HashMap<>();
-        for (String[] stage : STAGES) {
+        Map<String, Row[]> map = new HashMap<>();
+        for (int i = 0; i < STAGES.size(); i++) {
+            String[] stage = STAGES.get(i);
             for (String[] p : table(stage[0], "mc-calls.tsv")) {
                 if (p.length < 5) continue;
                 boolean get = p[1].startsWith("$get$"), set = p[1].startsWith("$set$");
@@ -140,17 +176,18 @@ public final class FieldAccessRows1201 {
                 String key = p[0] + "." + p[1].substring(5);
                 String cls = helperClass(p[3], stage[1]);
                 String desc = p.length > 5 && !p[5].equals("-") && p[5].startsWith("(") ? p[5] : null;
-                Row row = map.getOrDefault(key, new Row(p[0], null, null, null, null, null, null));
-                // an earlier stage's row is the one the mod's own direct access reaches first: it wins
-                map.put(key, get ? row.withGetter(cls, p[4], desc) : row.withSetter(cls, p[4], desc));
+                Row[] staged = map.computeIfAbsent(key, k -> new Row[STAGES.size()]);
+                Row row = staged[i] != null ? staged[i] : new Row(p[0], null, null, null, null, null, null);
+                staged[i] = get ? row.withGetter(cls, p[4], desc) : row.withSetter(cls, p[4], desc);
             }
             for (String[] p : table(stage[0], "mc-fields.tsv")) {
                 if (p.length < 6 || !p[4].equals("none") || p[5].indexOf('.') < 0) continue;
                 int dot = p[5].lastIndexOf('.');
                 String key = p[0] + "." + p[1];
-                Row row = map.getOrDefault(key, new Row(p[0], null, null, null, null, null, null));
+                Row[] staged = map.computeIfAbsent(key, k -> new Row[STAGES.size()]);
+                Row row = staged[i] != null ? staged[i] : new Row(p[0], null, null, null, null, null, null);
                 // the loader calls these as {@code ()old type} in the last stage's helper package, whichever stage's table has the row (Mc1201ApiMappings)
-                map.put(key, row.withGetter(helperClass(p[5].substring(0, dot), FIELD_HELPERS), p[5].substring(dot + 1), "()" + p[2]));
+                staged[i] = row.withGetter(helperClass(p[5].substring(0, dot), FIELD_HELPERS), p[5].substring(dot + 1), "()" + p[2]);
             }
         }
         rows = map;

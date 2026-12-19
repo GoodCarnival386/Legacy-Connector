@@ -45,8 +45,15 @@ class FieldAccessRows1201Test {
     static void rows() {
         String helpers = FieldAccessRows1201Test.class.getName();
         // a field with a getter and a setter row ($get$color1, $set$color1) and a final one with a getter only
-        FieldAccessRows1201.rows().put(OWNER + ".color1", new FieldAccessRows1201.Row(OWNER, helpers, "eggBackground", null, helpers, "setEggBackground", null));
-        FieldAccessRows1201.rows().put(OWNER + ".nameId", new FieldAccessRows1201.Row(OWNER, helpers, "eggName", null, null, null, null));
+        FieldAccessRows1201.rows().put(OWNER + ".color1", first(new FieldAccessRows1201.Row(OWNER, helpers, "eggBackground", null, helpers, "setEggBackground", null)));
+        FieldAccessRows1201.rows().put(OWNER + ".nameId", first(new FieldAccessRows1201.Row(OWNER, helpers, "eggName", null, null, null, null)));
+    }
+
+    /** A row of the first stage only (a 1.16 field). */
+    private static FieldAccessRows1201.Row[] first(FieldAccessRows1201.Row row) {
+        FieldAccessRows1201.Row[] staged = new FieldAccessRows1201.Row[FieldAccessRows1201.STAGES.size()];
+        staged[0] = row;
+        return staged;
     }
 
     /** An instance field by name, each way a 1.16 mod reads one: findField + getInt / get (rewritten to Early1201), and getPrivateValue. */
@@ -103,6 +110,28 @@ class FieldAccessRows1201Test {
         assertEquals(List.of(), recent.get(null), "additions change nothing");
     }
 
+    /**
+     * ItemPredicate's old fields (Mekanism rebuilds loot predicates from them by name): a 1.16 caller gets 1.16's types, a 1.20.1 caller 1.20.1's
+     * where they differ ({@code tag}: an ITag then, a TagKey later); the shared ones from the 1.20.1 rows. The record itself cannot be built here.
+     */
+    @Test
+    void itemPredicateFieldsByCallerVersion() {
+        Class<?> predicate = net.minecraft.advancements.critereon.ItemPredicate.class;
+        assertEquals("itemPredicateTag", FieldAccessRows1201.find(predicate, "tag", 0).getter().getName());
+        assertEquals(org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockItem1165.class, FieldAccessRows1201.find(predicate, "tag", 0).getter().getDeclaringClass());
+        assertEquals(PredicateCompat.class, FieldAccessRows1201.find(predicate, "tag", FieldAccessRows1201.stageOf("1.20.1")).getter().getDeclaringClass());
+        assertNotNull(FieldAccessRows1201.find(predicate, "item", 0));
+        for (String name : List.of("durability", "enchantments", "storedEnchantments", "potion", "nbt")) {
+            var accessor = FieldAccessRows1201.find(predicate, name, 0);
+            assertNotNull(accessor, name);
+            assertTrue(accessor.instance(), name);
+            assertEquals(PredicateCompat.class, accessor.getter().getDeclaringClass(), name);
+        }
+        assertEquals(0, FieldAccessRows1201.stageOf("1.16.5"));
+        assertEquals(4, FieldAccessRows1201.stageOf("1.20.1"));
+        assertEquals(0, FieldAccessRows1201.stageOf(""));
+    }
+
     /** A name no row answers fails as before: NeoForge's UnableToFindFieldException, from every by-name route. */
     @Test
     void fieldWithoutARowStillFails() {
@@ -128,15 +157,16 @@ class FieldAccessRows1201Test {
         int checked = 0;
         List<String> missing = new java.util.ArrayList<>();
         for (var e : FieldAccessRows1201.rows().entrySet()) {
-            var row = e.getValue();
-            if (row.owner().equals(OWNER)) continue;
-            if (row.getter() != null) {
-                if (FieldAccessRows1201.helper(row.owner(), row.getterClass(), row.getter(), row.getterDesc(), 0) == null)
-                    missing.add("get " + e.getKey() + " -> " + row.getterClass() + "." + row.getter() + " " + row.getterDesc());
-                checked++;
+            for (var row : e.getValue()) {
+                if (row == null || row.owner().equals(OWNER)) continue;
+                if (row.getter() != null) {
+                    if (FieldAccessRows1201.helper(row.owner(), row.getterClass(), row.getter(), row.getterDesc(), 0) == null)
+                        missing.add("get " + e.getKey() + " -> " + row.getterClass() + "." + row.getter() + " " + row.getterDesc());
+                    checked++;
+                }
+                if (row.setter() != null && FieldAccessRows1201.helper(row.owner(), row.setterClass(), row.setter(), row.setterDesc(), 1) == null)
+                    missing.add("set " + e.getKey() + " -> " + row.setterClass() + "." + row.setter() + " " + row.setterDesc());
             }
-            if (row.setter() != null && FieldAccessRows1201.helper(row.owner(), row.setterClass(), row.setter(), row.setterDesc(), 1) == null)
-                missing.add("set " + e.getKey() + " -> " + row.setterClass() + "." + row.setter() + " " + row.setterDesc());
         }
         assertEquals(List.of(), missing);
         assertTrue(checked > 10, "rows read: " + checked);

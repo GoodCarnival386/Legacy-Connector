@@ -2102,3 +2102,11 @@ net/minecraft/client/gui/MapRenderer	getOrCreateMapInstance	(ILnet/minecraft/wor
 net/minecraft/world/entity/Entity	$get$forceChunkAddition	()Z	RemovedFields1201	forceChunkAddition	-
 net/minecraft/world/entity/Entity	$set$forceChunkAddition	(Z)V	RemovedFields1201	setForceChunkAddition	-
 net/minecraft/server/packs/resources/ReloadableResourceManager	$get$recentlyRegistered	()Ljava/util/List;	RemovedFields1201	recentlyRegistered	-
+# ItemPredicate's fields up to 1.20.1, read back from the 1.21.1 record (PredicateCompat; Mekanism reads them by name, FieldAccessRows1201)
+net/minecraft/advancements/critereon/ItemPredicate	$get$tag	()Lnet/minecraft/tags/TagKey;	PredicateCompat	itemPredicateTag	-
+net/minecraft/advancements/critereon/ItemPredicate	$get$items	()Ljava/util/Set;	PredicateCompat	itemPredicateItems	-
+net/minecraft/advancements/critereon/ItemPredicate	$get$durability	()Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;	PredicateCompat	itemPredicateDurability	-
+net/minecraft/advancements/critereon/ItemPredicate	$get$enchantments	()[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;	PredicateCompat	itemPredicateEnchantments	-
+net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;	PredicateCompat	itemPredicateStoredEnchantments	-
+net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
+net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-

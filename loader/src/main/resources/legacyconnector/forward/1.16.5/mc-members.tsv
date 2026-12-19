@@ -134,3 +134,6 @@ net/minecraft/world/level/chunk/LevelChunk	addBlockEntity	(Lnet/minecraft/world/
 # matched it to the static PATH_SUFFIX ".json"): it stays name and is answered by a helper (mc-calls)
 net/minecraft/tags/TagLoader	load	(Ljava/util/Map;)Lnet/minecraft/tags/TagCollection;	build	hand
 net/minecraft/tags/TagLoader	name	:Ljava/lang/String;	name	hand
+# 1.17 renamed the rabbit model's ears (Xaero's minimap reads them for radar icons)
+net/minecraft/client/model/RabbitModel	earLeft	:Lnet/minecraft/client/model/geom/ModelPart;	leftEar	hand
+net/minecraft/client/model/RabbitModel	earRight	:Lnet/minecraft/client/model/geom/ModelPart;	rightEar	hand
