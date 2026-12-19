@@ -2328,3 +2328,10 @@ net/minecraft/tags/TagLoader	$get$directory	()Ljava/lang/String;	org/kylepitcock
 # 1.16's ItemPredicate.tag (an ITag) and item (one item), read back from the 1.21.1 record (BlockItem1165; the other fields: 1.20.1's rows)
 net/minecraft/advancements/critereon/ItemPredicate	$get$tag	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemPredicateTag	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$item	()Lnet/minecraft/world/item/Item;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemPredicateItem	-
+
+# Forge 36's VersionChecker.CheckResult had public final fields; Forge 37 made it a record (private fields, accessor methods): a read of the field
+# (a mod's update notice in its manual or menu) calls the accessor
+net/neoforged/fml/VersionChecker$CheckResult	$get$status	()Lnet/neoforged/fml/VersionChecker$Status;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkStatus	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Lnet/neoforged/fml/VersionChecker$Status;
+net/neoforged/fml/VersionChecker$CheckResult	$get$target	()Lorg/apache/maven/artifact/versioning/ComparableVersion;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkTarget	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Lorg/apache/maven/artifact/versioning/ComparableVersion;
+net/neoforged/fml/VersionChecker$CheckResult	$get$changes	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkChanges	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Ljava/util/Map;
+net/neoforged/fml/VersionChecker$CheckResult	$get$url	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkUrl	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Ljava/lang/String;
