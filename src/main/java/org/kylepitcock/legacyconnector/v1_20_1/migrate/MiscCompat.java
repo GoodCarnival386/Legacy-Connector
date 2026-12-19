@@ -799,6 +799,14 @@ public final class MiscCompat {
     private static <V, T extends V> T registerLateValue(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
         synchronized (LATE_REGISTRATION) {
             if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(registry, id)) return value;
+            if (registry.containsKey(id)) {
+                // 1.20.1's MappedRegistry only flagged a duplicate key (Util.pauseInIde) and went on; 1.21.1 throws, which ends the caller's setup half
+                // way (the rest of a common-setup task). The entry already there stays (other code may hold it), the caller keeps its own value.
+                if (LATE_DUPLICATES.add(registry.key().location() + " " + id))
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registries").warn("{} {} is registered twice; the first entry stays (1.20.1 went on past a duplicate key)",
+                            registry.key().location(), id);
+                return value;
+            }
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
                 mapped.frozen = false;
                 try {
@@ -812,6 +820,7 @@ public final class MiscCompat {
     }
 
     private static final Object LATE_REGISTRATION = new Object();
+    private static final java.util.Set<String> LATE_DUPLICATES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * {@code LootItemConditionalFunction.simpleBuilder(Function<LootItemCondition[], LootItemFunction>)} (until 1.20.4): 1.20.5 hands the function a

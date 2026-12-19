@@ -34,11 +34,18 @@ import org.slf4j.LoggerFactory;
 public final class Forge1201Runtime {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Forge1201");
     private static volatile Set<String> modIds;
+    private static volatile boolean active;
 
     private Forge1201Runtime() {
     }
 
+    /** True once the Forge 1.20.1 facades are installed (a translated 1.20.1 mod is present): the layer's own hooks of 1.20.1 events ask it. */
+    public static boolean active() {
+        return active;
+    }
+
     public static void init(IEventBus modBus) {
+        active = true;
         Set<String> modIds = modIds();
         LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);

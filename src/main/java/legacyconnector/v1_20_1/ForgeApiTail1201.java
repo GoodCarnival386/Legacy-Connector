@@ -41,9 +41,30 @@ public final class ForgeApiTail1201 {
 
     // ---- living / player events
 
-    /** Looting is an enchantment effect on the damage source's weapon now; the event no longer carries a level. */
+    /** {@link #lootingLevel}: the answer per drops event (mods ask it more than once; Forge computed it once, when it made the event). */
+    private static final java.util.Map<LivingDropsEvent, Integer> LOOTING = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * Forge 1.20.1's {@code LivingDropsEvent.getLootingLevel()}: the looting level of the killer's gear ({@code EnchantmentHelper.getMobLooting}, now
+     * the level of the looting enchantment on the killer's equipment), passed through Forge's {@code LootingLevelEvent} as {@code ForgeHooks.getLootingLevel}
+     * did. 1.21.1's event carries no level (looting is an enchantment effect applied by the loot tables).
+     */
     public static int lootingLevel(LivingDropsEvent event) {
-        return 0;
+        Integer known = LOOTING.get(event);
+        if (known != null) return known;
+        LivingEntity target = event.getEntity();
+        net.minecraft.world.damagesource.DamageSource source = event.getSource();
+        int level = 0;
+        if (source != null && source.getEntity() instanceof LivingEntity killer) {
+            level = killer.level().registryAccess().registry(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                    .flatMap(r -> r.getHolder(net.minecraft.world.item.enchantment.Enchantments.LOOTING))
+                    .map(h -> net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(h, killer)).orElse(0);
+        }
+        var legacy = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LootingLevelEvent(target, source, level);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(legacy);
+        int out = legacy.getLootingLevel();
+        LOOTING.put(event, out);
+        return out;
     }
 
     /** Forge's {@code OnDatapackSyncEvent.getPlayers()}: the player that joined, or everyone after a {@code /reload}. */
@@ -429,10 +450,24 @@ public final class ForgeApiTail1201 {
         return 0;
     }
 
-    /** Forge's bucket event could replace the result; no handler means null (the vanilla use goes on). */
+    /**
+     * Forge 1.20.1's {@code ForgeEventFactory.onBucketUse}: posts {@code FillBucketEvent}; cancelled = the use fails, ALLOW = the handler's filled bucket
+     * replaces one empty one (the stack itself when it was the last), null = the bucket's own use goes on. Vanilla buckets ask it where Forge's did
+     * ({@code BucketUse1201Mixin}); translated mods' own buckets call it themselves.
+     */
     public static net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> onBucketUse(net.minecraft.world.entity.player.Player player,
             net.minecraft.world.level.Level level, net.minecraft.world.item.ItemStack stack, net.minecraft.world.phys.HitResult target) {
-        return null;
+        var event = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.FillBucketEvent(player, stack, level, target);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        if (event.isCanceled()) return new net.minecraft.world.InteractionResultHolder<>(net.minecraft.world.InteractionResult.FAIL, stack);
+        if (ForgeApi1201.eventGetResult(event) != legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.ALLOW) return null;
+        net.minecraft.world.item.ItemStack filled = event.getFilledBucket();
+        if (filled == null) filled = net.minecraft.world.item.ItemStack.EMPTY;
+        if (player.getAbilities().instabuild) return new net.minecraft.world.InteractionResultHolder<>(net.minecraft.world.InteractionResult.SUCCESS, stack);
+        stack.shrink(1);
+        if (stack.isEmpty()) return new net.minecraft.world.InteractionResultHolder<>(net.minecraft.world.InteractionResult.SUCCESS, filled);
+        if (!player.getInventory().add(filled)) player.drop(filled, false);
+        return new net.minecraft.world.InteractionResultHolder<>(net.minecraft.world.InteractionResult.SUCCESS, stack);
     }
 
     /** Brewing recipes are registered through RegisterBrewingRecipesEvent now; recipes added the old way are kept and replayed into the real brewing recipes (LegacyBrewing). */

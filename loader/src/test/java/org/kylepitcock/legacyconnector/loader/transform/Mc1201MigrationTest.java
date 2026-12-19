@@ -2513,6 +2513,38 @@ class Mc1201MigrationTest implements Opcodes {
         for (var in : m.instructions) assertFalse(in instanceof FieldInsnNode f && f.name.equals("renderChunksInFrustum"), "field access left");
     }
 
+    /** authlib 4 response getters are authlib 6 record accessors; the removed error getters, textures-by-type and the GET request go to AuthlibCompat. */
+    @Test
+    void authlibFourCallsReachAuthlibSix() {
+        String response = "com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse";
+        String sessions = "com/mojang/authlib/minecraft/MinecraftSessionService";
+        String service = "com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService";
+        ClassNode c = cls("test/Profiles", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "read", "(L" + response + ";L" + sessions + ";L" + service + ";)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, response, "getId", "()Ljava/util/UUID;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, response, "getErrorMessage", "()Ljava/lang/String;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, sessions, "getTextures", "(Lcom/mojang/authlib/GameProfile;Z)Ljava/util/Map;", true));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, service, "performGetRequest", "(Ljava/net/URL;)Ljava/lang/String;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertNotNull(find(m, response, "id"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "noError"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "getTextures"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "performGetRequest"));
+        assertNull(find(m, response, "getId"));
+    }
+
     /** Forge's three-argument RecipeSerializer.fromJson(id, json, context) goes to the recipe helper with the context (1.21.1 has no such method). */
     @Test
     void recipeSerializerFromJsonWithContextGoesToTheRecipeHelper() {

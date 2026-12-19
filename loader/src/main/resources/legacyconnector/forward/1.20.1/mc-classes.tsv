@@ -223,3 +223,5 @@ net/minecraft/data/recipes/SimpleCookingRecipeBuilder$Result	org/kylepitcock/leg
 net/minecraft/data/recipes/SingleItemRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
 net/minecraft/data/recipes/SmithingTransformRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
 net/minecraft/data/recipes/SmithingTrimRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
+# authlib 6 dropped UserMigratedException (legacy accounts are gone); a stand-in with its authlib 4 parent
+com/mojang/authlib/exceptions/UserMigratedException	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyUserMigratedException
