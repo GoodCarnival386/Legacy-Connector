@@ -30,6 +30,8 @@ net/minecraft/world/entity/Entity	getFluidHeight	(Lorg/kylepitcock/legacyconnect
 net/minecraft/world/entity/Entity	updateFluidHeightAndDoFluidPushing	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;D)Z	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	updateFluidHeightAndDoFluidPushing	(Lnet/minecraft/world/entity/Entity;Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;D)Z
 net/minecraft/world/level/Level	getTagManager	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	tagManager	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;
 net/minecraft/server/MinecraftServer	getTags	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	tagManager	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;
+# the client connection's tags (ClientPacketListener.getTags, 1.16-1.17; session mc1165-fc-screens)
+net/minecraft/client/multiplayer/ClientPacketListener	getTags	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	tagManager	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;
 # tick lists (Ticks1171): 1.18 replaced TickList by LevelTicks; the getters answer a view of the host's ticks
 net/minecraft/world/level/LevelAccessor	getBlockTicks	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TickList1171;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Ticks1171	blockTicks	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TickList1171;
 net/minecraft/world/level/LevelAccessor	getLiquidTicks	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TickList1171;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Ticks1171	liquidTicks	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TickList1171;
@@ -167,5 +169,13 @@ net/minecraft/world/level/levelgen/structure/StructurePiece	addChildren	(Lnet/mi
 net/minecraft/world/level/block/state/BlockState	canCreatureSpawn	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	canCreatureSpawn
 net/minecraft/world/level/block/Block	canCreatureSpawn	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	canCreatureSpawn
 net/minecraft/world/level/block/Block	canCreatureSpawn	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	canCreatureSpawnDefault
+# mc1165-tooling (r10 loss 48): 1.16/1.17 StructureFeatures.register(name, configuredStructure) (private; reached through a static @Invoker)
+
+# block predicate results (round 10, fork A): 1.16/1.17 resolved a parsed predicate's tags in a container; 1.18 results are the test (BlockPredicates1171)
+net/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result	create	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockPredicates1171	create
+
+# packets (round 10, fork B): 1.16/1.17's int number of a block entity data packet (BlockEntities1171.dataPacket keeps it in the tag)
+net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	getType	()I	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockEntities1171	getType	-
+
 # 1.16/1.17 renderLiquid(pos, level, consumer, fluid): 1.18.2 added the block state, read from the level (Forge 36 and 37 jars)
 net/minecraft/client/renderer/block/BlockRenderDispatcher	renderLiquid	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/material/FluidState;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	renderLiquid	-

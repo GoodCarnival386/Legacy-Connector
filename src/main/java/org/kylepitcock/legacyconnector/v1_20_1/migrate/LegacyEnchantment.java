@@ -402,6 +402,15 @@ public class LegacyEnchantment {
         return net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.ENCHANTMENT);
     }
 
+    /** Forge 36's {@code getTags()}: the ids of the enchantment tags this enchantment is in (none while no world has bound them). */
+    public java.util.Set<ResourceLocation> getTags() {
+        try {
+            return holder().tags().map(net.minecraft.tags.TagKey::location).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        } catch (IllegalStateException e) {
+            return java.util.Set.of();
+        }
+    }
+
     public boolean isAllowedOnBooks() {
         return true;
     }
@@ -431,6 +440,24 @@ public class LegacyEnchantment {
     }
 
     /** The holder of this enchantment in the running game's data-driven registry. */
+    /**
+     * 1.16's {@code Enchantment.isIn(ITag<Enchantment>)} ({@code tag.contains(this)}): a named tag is asked through this enchantment's registry entry
+     * (the tag holds entries of the data-driven registry); any other tag is asked for this object.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public boolean isIn(org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171<?> tag) {
+        if (tag == null) return false;
+        if (tag instanceof org.kylepitcock.legacyconnector.v1_17_1.migrate.NamedTag1171<?> named) {
+            try {
+                Holder<Enchantment> h = holder();
+                if (h != null) return h.is((net.minecraft.tags.TagKey<Enchantment>) (net.minecraft.tags.TagKey) named.key());
+            } catch (RuntimeException e) {
+                return false;   // not registered, or an unbound holder: in no tag yet
+            }
+        }
+        return ((org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171) tag).contains(this);
+    }
+
     public Holder<Enchantment> holder() {
         if (vanilla != null) return vanilla;
         // a stand-in known by id only (a vanilla enchantment named before any registry existed) answers through that id
