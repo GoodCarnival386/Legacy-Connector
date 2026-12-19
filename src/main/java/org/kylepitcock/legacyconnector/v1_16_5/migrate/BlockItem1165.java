@@ -540,6 +540,11 @@ public final class BlockItem1165 {
         } else {
             b.set(DataComponents.MAX_DAMAGE, null);
         }
+        setItemComponents(item, b, "durability");
+    }
+
+    /** The item's default components become {@code b}'s (1.21.1 keeps an item's fixed properties there; stacks made from then on start from them). */
+    private static void setItemComponents(Item item, DataComponentMap.Builder b, String what) {
         try {
             java.lang.reflect.Field f = itemComponents;
             if (f == null) {
@@ -549,8 +554,48 @@ public final class BlockItem1165 {
             }
             f.set(item, b.build());
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LOGGER.warn("Could not set the durability of {}: {}", item, e.toString());
+            LOGGER.warn("Could not set the {} of {}: {}", what, item, e.toString());
         }
+    }
+
+    private static <T> void setItemComponent(Item item, DataComponentType<T> type, @Nullable T value, String what) {
+        setItemComponents(item, DataComponentMap.builder().addAll(item.components()).set(type, value), what);
+    }
+
+    // Item fields of 1.16 a mod (or a mixin accessor) writes after construction: maxStackSize, rarity, foodProperties, isFireResistant
+
+    public static int itemMaxStackSize(Item item) {
+        return item.components().getOrDefault(DataComponents.MAX_STACK_SIZE, 64);
+    }
+
+    /** {@code item.maxStackSize = n}: 1.21.1 takes 1 to 99 (a damageable item stays at one per stack, as 1.21.1 requires). */
+    public static void setItemMaxStackSize(Item item, int size) {
+        if (item.components().has(DataComponents.MAX_DAMAGE) && size != 1) return;
+        setItemComponent(item, DataComponents.MAX_STACK_SIZE, Math.max(1, Math.min(99, size)), "stack size");
+    }
+
+    public static Rarity itemRarity(Item item) {
+        return item.components().getOrDefault(DataComponents.RARITY, Rarity.COMMON);
+    }
+
+    public static void setItemRarity(Item item, Rarity rarity) {
+        setItemComponent(item, DataComponents.RARITY, rarity, "rarity");
+    }
+
+    public static FoodProperties itemFood(Item item) {
+        return item.components().get(DataComponents.FOOD);
+    }
+
+    public static void setItemFood(Item item, FoodProperties food) {
+        setItemComponent(item, DataComponents.FOOD, food, "food");
+    }
+
+    public static boolean itemFireResistant(Item item) {
+        return item.components().has(DataComponents.FIRE_RESISTANT);
+    }
+
+    public static void setItemFireResistant(Item item, boolean fireResistant) {
+        setItemComponent(item, DataComponents.FIRE_RESISTANT, fireResistant ? net.minecraft.util.Unit.INSTANCE : null, "fire resistance");
     }
 
     // Item.Properties fields of 1.16 (1.20.5 keeps them as default components of the properties): read and written as those components
