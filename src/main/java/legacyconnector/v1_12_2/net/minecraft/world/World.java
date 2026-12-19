@@ -1428,11 +1428,26 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         live.sendBlockUpdated(modern(pos), StatesBridge1122.toModern(oldState), StatesBridge1122.toModern(newState), flags);
     }
 
+    /**
+     * 1.12's notification after a block change: listeners and clients (flag 2), neighbours and comparators (flag 1), observers. It notified
+     * under its flags alone. The modern method does nothing unless the level holds exactly {@code newState}, and a mod that syncs its tile
+     * entity by passing the block's state twice ({@code markAndNotifyBlock(pos, null, state, state, 3)}) does not always get that state
+     * back as the modern one: a block whose stored meta is not the one its state maps back to (placed by /setblock or a structure file,
+     * meta 0 of a block whose default facing is meta 2) never matched, so the server sent no update and the client never redrew the block
+     * (the books a player put in a shelf stayed invisible).
+     */
     public void markAndNotifyBlock(BlockPos pos, Chunk chunk, IBlockState oldState, IBlockState newState, int flags) {
-        Level live = mcc$liveLevel();
-        if (live == null) return;
-        var p = modern(pos);
-        live.markAndNotifyBlock(p, live.getChunkAt(p), StatesBridge1122.toModern(oldState), StatesBridge1122.toModern(newState), flags, 512);
+        if (mcc$liveLevel() == null || newState == null) return;
+        if (oldState == null) oldState = newState;
+        if ((flags & 2) != 0 && (!isRemote || (flags & 4) == 0) && (chunk == null || chunk.isPopulated())) {
+            notifyBlockUpdate(pos, oldState, newState, flags);
+        }
+        if (!isRemote && (flags & 1) != 0) {
+            notifyNeighborsRespectDebug(pos, oldState.getBlock(), true);
+            if (newState.hasComparatorInputOverride()) updateComparatorOutputLevel(pos, newState.getBlock());
+        } else if (!isRemote && (flags & 16) == 0) {
+            updateObservingBlocksAt(pos, newState.getBlock());
+        }
     }
 
     public void markBlockRangeForRenderUpdate(BlockPos from, BlockPos to) {
