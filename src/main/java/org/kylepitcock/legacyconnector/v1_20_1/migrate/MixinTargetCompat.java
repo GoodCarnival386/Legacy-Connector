@@ -525,6 +525,55 @@ public final class MixinTargetCompat {
         return (net.minecraft.world.entity.player.Player) entity;
     }
 
+    /*
+     * 1.20.1 ran EnchantmentHelper.doPostHurtEffects(victim, attacker) and doPostDamageEffects(attacker, target) after a hit by a living attacker (melee:
+     * Player.attack, Mob.doHurtTarget; arrows: their owner), the first one only for a living victim. 1.21.1 runs both kinds of effect in one
+     * doPostAttackEffectsWithItemSource(level, target, source, item), for any source: the old handlers run where the old calls ran.
+     */
+
+    /** The attacker of a hit (the source's entity), when it is living; else null. */
+    public static net.minecraft.world.entity.LivingEntity livingAttackerOf(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
+    }
+
+    public static boolean hasLivingAttacker(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity;
+    }
+
+    public static net.minecraft.world.entity.Entity attackerOf(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity();
+    }
+
+    public static boolean isLiving(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity;
+    }
+
+    public static net.minecraft.world.entity.LivingEntity livingOf(net.minecraft.world.entity.Entity entity) {
+        return (net.minecraft.world.entity.LivingEntity) entity;
+    }
+
+    /**
+     * A melee hit: the living attacker struck directly. 1.20.1 asked EnchantmentHelper.getKnockbackBonus(attacker) for those only (Player.attack,
+     * Mob.doHurtTarget); 1.21.1's modifyKnockback also runs for arrows, whose Punch 1.20.1 read elsewhere.
+     */
+    public static boolean isMeleeSource(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity && source.getDirectEntity() == source.getEntity();
+    }
+
+    /**
+     * {@code retOld} of 1.20.1 getKnockbackBonus (the knockback enchantment level, an int) on 1.21.1 modifyKnockback (the knockback strength, a float:
+     * the attack knockback attribute plus one per enchantment level): the whole part. {@link #knockbackWithLevel} adds what a handler changed to the
+     * float, so the fraction the attribute gave stays.
+     */
+    public static Object knockbackLevel(Object knockback) {
+        return (int) Math.floor(((Number) knockback).floatValue());
+    }
+
+    public static Object knockbackWithLevel(Object level, Object original) {
+        float now = ((Number) original).floatValue();
+        return now + (((Number) level).intValue() - (int) Math.floor(now));
+    }
+
     /**
      * 1.19.2's {@code WorldGenSettings} constructor took the level stems; their mixins moved to {@code WorldOptions}, which has none (the stems are the
      * level stem registry, built separately): the handler gets null there.

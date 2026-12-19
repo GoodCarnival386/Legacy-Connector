@@ -35,4 +35,12 @@ public final class MixinTargetClientCompat {
         };
     }
 
+    /** 1.20.1 {@code ClientLevel.addPlayer(id, player)} is 1.21.1's {@code addEntity(entity)} for a player: its handlers run for players only. */
+    public static boolean isClientPlayer(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.client.player.AbstractClientPlayer;
+    }
+
+    public static net.minecraft.client.player.AbstractClientPlayer clientPlayerOf(net.minecraft.world.entity.Entity entity) {
+        return (net.minecraft.client.player.AbstractClientPlayer) entity;
+    }
 }

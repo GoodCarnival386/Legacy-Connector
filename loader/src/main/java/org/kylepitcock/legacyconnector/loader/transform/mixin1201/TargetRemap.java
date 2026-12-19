@@ -39,7 +39,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  *                                   one local type the new method stores exactly once (checked against the 1.21.1 bytecode by MovedMixinTargets1201Test); a
  *                                   @ModifyVariable of another type, or with an ordinal, index or name, could hook another local: that mixin is dropped)
  * </pre>
- * argmap: one token per old parameter, comma separated: an index into the new parameters, {@code Class.method@N} (static helper of the migrate package taking
+ * argmap: one token per old parameter, comma separated: an index into the new parameters, {@code this} (the new target instance, for a static method
+ * that became an instance method of one of its parameters' classes: 1.20 {@code NbtUtils.update(fixer, type, tag, ..)} is {@code type.update(fixer, tag, ..)}), {@code Class.method@N} (static helper of the migrate package taking
  * new parameter N and answering the old parameter) or {@code Class.method@} (static helper with no argument). The callback parameter of the handler follows
  * unchanged. Optional 7th column: the old return type (the new target returns void, or another value type: then the flags {@code retOld} and {@code retNew} adapt it,
  * see {@link Entry#valueAdapted()}; an {@code @Inject} handler gets a {@code CallbackInfoReturnable} of the old type, a MixinExtras {@code @ModifyReturnValue}
@@ -52,6 +53,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}).
  */
 public final class TargetRemap {
+    /** argmap token: the old parameter is the new target instance (cast to the old parameter's type); needs an instance wrapper. */
+    static final String THIS = "this";
     /** A method target: its new descriptor and the old parameters' sources. */
     public record Entry(String newDesc, List<String> argMap, String oldReturn, List<String> flags) {
         public Entry(String newDesc, List<String> argMap, String oldReturn) {
@@ -107,7 +110,7 @@ public final class TargetRemap {
         /**
          * {@code onlyIf=Class.method@N}: the handler runs only when the static {@code (new argument N)Z} test answers true. For a new target that also runs
          * where the old one never ran (1.21.1 {@code ArrowItem.isInfinite} takes any LivingEntity; 1.20.1 asked it for players only): elsewhere the target
-         * keeps vanilla's result, as before.
+         * keeps vanilla's result, as before. Several tests joined by {@code &} must all answer true.
          */
         public String onlyIf() {
             return flag("onlyIf=");
@@ -536,6 +539,7 @@ public final class TargetRemap {
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         String tok = e.argMap().get(p).trim();
         int at = tok.indexOf('@');
+        if (tok.equals(THIS)) return null;
         if (at < 0) {
             int i = Integer.parseInt(tok);
             if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return null;
@@ -660,16 +664,18 @@ public final class TargetRemap {
         String onlyIf = e.onlyIf();
         org.objectweb.asm.tree.LabelNode run = null;
         if (onlyIf != null) {
-            int at = onlyIf.indexOf('@');
-            if (at < 0) return false;
-            int i = Integer.parseInt(onlyIf.substring(at + 1));
-            if (i < 0 || i >= newArgs.length) return false;
-            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-            il.add(helper(onlyIf.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
-            run = new org.objectweb.asm.tree.LabelNode();
-            il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));
-            il.add(new InsnNode(Opcodes.RETURN));
-            il.add(run);
+            for (String test : onlyIf.split("&")) {
+                int at = test.indexOf('@');
+                if (at < 0) return false;
+                int i = Integer.parseInt(test.substring(at + 1));
+                if (i < 0 || i >= newArgs.length) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                il.add(helper(test.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+                run = new org.objectweb.asm.tree.LabelNode();
+                il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));
+                il.add(new InsnNode(Opcodes.RETURN));
+                il.add(run);
+            }
         }
         // the new target returns void (CallbackInfo), the old one returned a value (CallbackInfoReturnable): the handler gets a returnable made from the info
         int cirSlot = slot + 1;
@@ -698,6 +704,13 @@ public final class TargetRemap {
         for (int p = 0; p < cb; p++) {
             String tok = e.argMap().get(p).trim();
             int at = tok.indexOf('@');
+            if (tok.equals(THIS)) {
+                // the old parameter is the new target itself (a static method that became an instance method of its argument's class)
+                if (wrapperStatic || ha[p].getSort() != Type.OBJECT) return false;
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, ha[p].getInternalName()));
+                continue;
+            }
             if (at < 0) {
                 int i = Integer.parseInt(tok);
                 if (!newArgs[i].equals(ha[p]) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && ha[p].getSort() == Type.OBJECT)) return false;
@@ -878,6 +891,12 @@ public final class TargetRemap {
         for (int p = 0; p < oldArgs.length; p++) {
             String tok = e.argMap().get(p).trim();
             int at = tok.indexOf('@');
+            if (tok.equals(THIS)) {
+                if (isStatic || oldArgs[p].getSort() != Type.OBJECT) return false;
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, oldArgs[p].getInternalName()));
+                continue;
+            }
             if (at < 0) {
                 int i = Integer.parseInt(tok);
                 if (i < 0 || i >= newArgs.length) return false;
@@ -978,6 +997,7 @@ public final class TargetRemap {
         for (int p = 1; p < ha.length; p++) {
             String tok = e.argMap().get(p - 1).trim();
             int at = tok.indexOf('@');
+            if (tok.equals(THIS)) return false;
             if (at < 0) {
                 int i = Integer.parseInt(tok) + 1;
                 if (i >= wa.length || !wa[i].equals(ha[p])) return false;
@@ -1043,6 +1063,7 @@ public final class TargetRemap {
             Type want = ha[natural + p];
             String tok = e.argMap().get(p).trim();
             int at = tok.indexOf('@');
+            if (tok.equals(THIS)) return false;
             if (at < 0) {
                 int i = Integer.parseInt(tok);
                 if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return false;

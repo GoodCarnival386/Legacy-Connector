@@ -1540,6 +1540,15 @@ public final class Forge1201Transformer {
                     + alienEvoBeamAbilityParticlesChange + alienEvoSuperheroFlightControllerChange
                     + alienEvoMolangChange + alienEvoGeckoMixinChange + alienEvoGeckoRenderLayerChange + alienEvoGeckoExceptionChange);
         }
+        // mixin copies Mixin1201 split off (injectors of methods that moved to another class): written and listed beside their originals
+        for (ClassNode copy : mixinStats.addedNodes) {
+            HandlerArgs.apply(copy, source);
+            nodes.add(copy);
+            jarClasses.add(copy.name);
+            hierarchy.add(copy);
+            migrated.put(copy, 1);
+        }
+        mixinStats.addedNodes.clear();
         if (mapper.authlibPropertyMethodReferences > 0) {
             result.notes.add("Authlib 1.20.1 Property JavaBean getters migrated to the 1.21.1 record accessors: "
                     + mapper.authlibPropertyMethodReferences + " method reference(s)");
@@ -1739,9 +1748,11 @@ public final class Forge1201Transformer {
         }
         // 1.20.1 ticked six effects in MobEffect.applyEffectTick, 1.21.1 in overrides: a legacy mixin of the base method gets a copy for them
         for (ClassNode node : new ArrayList<>(nodes)) {
-            ClassNode copy = org.kylepitcock.legacyconnector.loader.transform.mixin1201.EffectTickOverrides.copy(node, result.notes);
+            ClassNode copy = org.kylepitcock.legacyconnector.loader.transform.mixin1201.EffectTickOverrides.copy(node, hierarchy::supers, result.notes);
             if (copy == null) continue;
             nodes.add(copy);
+            jarClasses.add(copy.name);
+            hierarchy.add(copy);
             migrated.put(copy, 1);
             mixinStats.addedClasses.computeIfAbsent(node.name, k -> new ArrayList<>()).add(copy.name);
         }
