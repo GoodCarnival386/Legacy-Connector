@@ -587,6 +587,16 @@ public final class InjectionRepair {
             String prefix = m.group(1) == null ? "" : m.group(1);
             if (m.group(3) != null || renamed) setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
             setString(at, "target", s.atNew());
+            if (s.ordinal() != null) {
+                for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                    if (!"ordinal".equals(at.values.get(i))) continue;
+                    at.values.remove(i + 1);
+                    at.values.remove(i);
+                    break;
+                }
+                if (!"-".equals(s.ordinal())) at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
+            }
+            TargetRemap.captureAt(a, s);
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");
             if (toCall) {
                 // the row says the method holds the same locals at the call as it did at the field (a locals-capturing handler may follow a reshape)
