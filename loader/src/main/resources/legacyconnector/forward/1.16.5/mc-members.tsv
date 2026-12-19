@@ -137,3 +137,8 @@ net/minecraft/tags/TagLoader	name	:Ljava/lang/String;	name	hand
 # 1.17 renamed the rabbit model's ears (Xaero's minimap reads them for radar icons)
 net/minecraft/client/model/RabbitModel	earLeft	:Lnet/minecraft/client/model/geom/ModelPart;	leftEar	hand
 net/minecraft/client/model/RabbitModel	earRight	:Lnet/minecraft/client/model/geom/ModelPart;	rightEar	hand
+# 1.17 split GameType's display name into a long and a short one (the old one is the long "gameMode.<name>"), 1.18 renamed LevelSummary's conversion check
+net/minecraft/world/level/GameType	getDisplayName	()Lnet/minecraft/network/chat/Component;	getLongDisplayName	hand
+net/minecraft/world/level/storage/LevelSummary	isRequiresConversion	()Z	requiresManualConversion	hand
+# ContainerEventHandler.magicalSpecialHackyFocus(listener) only called setFocused(listener); 1.17 dropped the alias
+net/minecraft/client/gui/components/events/ContainerEventHandler	magicalSpecialHackyFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	setFocused	hand

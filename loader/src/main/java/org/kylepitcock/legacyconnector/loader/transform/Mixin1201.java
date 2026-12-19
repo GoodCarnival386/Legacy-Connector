@@ -1979,6 +1979,18 @@ final class Mixin1201 {
         Set<MethodNode> stubbed = new java.util.LinkedHashSet<>();
         for (FieldNode f : node.fields) {
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
+            String was = Type.getType(f.desc).getClassName();
+            if (rerouteOuterShadow(node, f, target, h)) {
+                notes.add("Mixin " + node.name + ": shadow of the outer " + was + " reads 1.21.1's outer " + Type.getType(f.desc).getClassName() + " and its owner ("
+                        + OUTER_LOOKUPS.get(target.substring(0, target.lastIndexOf('$')))[1] + ")");
+                continue;
+            }
+            String moved = MOVED_FIELDS.get(target + ":" + f.desc), shadowName = f.name;
+            if (rerouteMovedField(node, f, target, h)) {
+                String[] r = moved.split("\\|");
+                notes.add("Mixin " + node.name + ": shadow field " + shadowName + " (" + was + ") reads 1.21.1's " + r[0] + "." + r[3]);
+                continue;
+            }
             if (rerouteShadowedField(node, f, target, t)) {
                 goneFields.add(f);
                 notes.add("Mixin " + node.name + ": shadow field " + f.name + " (retyped in 1.21.1) goes through the migration helpers");
@@ -2008,6 +2020,114 @@ final class Mixin1201 {
         }
         for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has");
         return goneFields.size() + goneMethods.size();
+    }
+
+    /**
+     * Inner classes 1.21.1 moved under another outer class: outer class now -> the old outer's descriptor, the helper (owner.method) that gives the old outer
+     * of the new one. 1.19.3 moved the sprite's animation classes into {@code SpriteContents}.
+     */
+    static final Map<String, String[]> OUTER_LOOKUPS = Map.of(
+            "net/minecraft/client/renderer/texture/SpriteContents", new String[] {"Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;",
+                    "org/kylepitcock/legacyconnector/v1_19_2/client/SpriteOwners1192.sprite"});
+
+    /**
+     * A {@code @Shadow} of the outer instance of an inner class that 1.21.1 moved under another outer class ({@link #OUTER_LOOKUPS}: the 1.19.2 sprite's
+     * {@code AnimatedTexture} reads its sprite; in 1.21.1 its outer is the sprite's {@code SpriteContents}): the shadow becomes 1.21.1's outer field, and each
+     * read goes through the helper that gives the old outer. False when the class has no such outer field, or the mixin writes the shadow.
+     */
+    /**
+     * Fields 1.21.1 moved into an object the class holds: {@code owner:descriptor} -> {@code holder field|holder type|new owner|new name}. 1.19.3 moved the
+     * sprite's {@code animatedTexture} into its {@code SpriteContents}. Keyed by type, not name: the class had one field of it.
+     */
+    static final Map<String, String> MOVED_FIELDS = Map.of(
+            "net/minecraft/client/renderer/texture/TextureAtlasSprite:Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;",
+            "contents|Lnet/minecraft/client/renderer/texture/SpriteContents;|net/minecraft/client/renderer/texture/SpriteContents|animatedTexture");
+
+    /**
+     * Calls of a method an inner class lost when 1.21.1 moved it under another outer class ({@link #OUTER_LOOKUPS}): {@code owner.name+desc} -> the helper
+     * (owner.method) that takes the new outer and does the same through public 1.21.1 API. The 1.19.2 {@code AnimatedTexture.uploadFirstFrame()} uploaded at
+     * its sprite's origin; now the origin is passed in, which {@code TextureAtlasSprite.uploadFirstFrame()} does.
+     */
+    static final Map<String, String> OUTER_CALLS = Map.of(
+            "net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture.uploadFirstFrame()V",
+            "org/kylepitcock/legacyconnector/v1_19_2/client/SpriteOwners1192.uploadFirstFrame");
+
+    /**
+     * A {@code @Shadow} of a field 1.21.1 moved into an object the target holds ({@link #MOVED_FIELDS}): the shadow becomes the holder field, and each read
+     * reads the moved field from it. Only where the mixin's code runs in the new owner's package (the moved field is package-private). The mixin's calls of
+     * methods the moved object's class lost ({@link #OUTER_CALLS}) go to their helpers through its outer field. False when the mixin writes the shadow.
+     */
+    static boolean rerouteMovedField(ClassNode node, FieldNode f, String target, Mc1201Hierarchy h) {
+        String row = MOVED_FIELDS.get(target + ":" + f.desc);
+        if (row == null) return false;
+        String[] r = row.split("\\|");
+        String pkg = target.substring(0, target.lastIndexOf('/') + 1);
+        if (!r[2].startsWith(pkg) || r[2].indexOf('/', pkg.length()) >= 0) return false;
+        if (!Boolean.TRUE.equals(hasMember(target, r[0] + ":" + r[1], false, h, new java.util.HashSet<>()))
+                || !Boolean.TRUE.equals(hasMember(r[2], r[3] + ":" + f.desc, false, h, new java.util.HashSet<>()))) return false;
+        FieldNode holder = null;
+        for (FieldNode o : node.fields) if (o != f && o.name.equals(r[0])) {
+            if (!o.desc.equals(r[1])) return false;
+            holder = o;
+        }
+        java.util.List<org.objectweb.asm.tree.FieldInsnNode> reads = new java.util.ArrayList<>();
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
+            if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD) return false;
+            reads.add(fi);
+        }
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && reads.contains(fi)) {
+                m.instructions.insert(fi, new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETFIELD, r[2], r[3], f.desc));
+                fi.name = r[0];
+                fi.desc = r[1];
+            } else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL) {
+                String helper = OUTER_CALLS.get(mi.owner + "." + mi.name + mi.desc);
+                int d = mi.owner.lastIndexOf('$');
+                if (helper == null || d < 0 || !mi.owner.startsWith(pkg) || !Type.getReturnType(mi.desc).equals(Type.VOID_TYPE) || Type.getArgumentTypes(mi.desc).length != 0) continue;
+                String outerDesc = "L" + mi.owner.substring(0, d) + ";";
+                if (!Boolean.TRUE.equals(hasMember(mi.owner, "this$0:" + outerDesc, false, h, new java.util.HashSet<>()))) continue;
+                int dot = helper.lastIndexOf('.');
+                m.instructions.insertBefore(mi, new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETFIELD, mi.owner, "this$0", outerDesc));
+                m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helper.substring(0, dot), helper.substring(dot + 1),
+                        "(" + outerDesc + ")V", false));
+            }
+        }
+        if (holder != null) node.fields.remove(f);
+        else {
+            f.name = r[0];
+            f.desc = r[1];
+            f.signature = null;
+        }
+        return true;
+    }
+
+    static boolean rerouteOuterShadow(ClassNode node, FieldNode f, String target, Mc1201Hierarchy h) {
+        int d = target.lastIndexOf('$');
+        if (d < 0) return false;
+        String outer = target.substring(0, d);
+        String[] row = OUTER_LOOKUPS.get(outer);
+        String outerDesc = "L" + outer + ";";
+        if (row == null || !row[0].equals(f.desc) || !Boolean.TRUE.equals(hasMember(target, "this$0:" + outerDesc, false, h, new java.util.HashSet<>()))) return false;
+        for (FieldNode o : node.fields) if (o != f && o.name.equals("this$0")) return false;
+        java.util.List<org.objectweb.asm.tree.FieldInsnNode> reads = new java.util.ArrayList<>();
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
+            if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD) return false;
+            reads.add(fi);
+        }
+        int dot = row[1].lastIndexOf('.');
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !reads.contains(fi)) continue;
+            fi.name = "this$0";
+            fi.desc = outerDesc;
+            m.instructions.insert(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, row[1].substring(0, dot), row[1].substring(dot + 1),
+                    "(" + outerDesc + ")" + row[0], false));
+        }
+        f.name = "this$0";
+        f.desc = outerDesc;
+        f.signature = null;
+        return true;
     }
 
     /**
@@ -3125,7 +3245,9 @@ final class Mixin1201 {
         String newOwner = owner;
         if (owner != null) {
             String c = ctx.t.classes.get(owner);
-            if (c != null && !c.startsWith("org/kylepitcock/")) newOwner = c;
+            // a class the layer stands in for keeps its name in strings, unless the stand-in is this mixin's target (1.19.2 LootTables is LegacyLootData):
+            // Mixin rejects a selector naming another class than the target, which fails the whole mixin
+            if (c != null && (!c.startsWith("org/kylepitcock/") || ctx.targets.contains(c))) newOwner = c;
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
         String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);

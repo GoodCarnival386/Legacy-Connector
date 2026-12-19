@@ -46,7 +46,7 @@ public final class Generators1165 {
 
     /** The height range of the world {@code generator} makes. */
     public static LevelHeightAccessor heightOf(ChunkGenerator generator) {
-        ServerLevel level = levelOf(generator);
+        ServerLevel level = Generators1182.levelOf(generator);
         if (level != null) return level;
         if (generator instanceof NoiseBasedChunkGenerator noise) {
             NoiseSettings s = noise.generatorSettings().value().noiseSettings();
@@ -55,15 +55,6 @@ public final class Generators1165 {
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null && server.overworld() != null) return server.overworld();
         return LevelHeightAccessor.create(-64, 384);
-    }
-
-    static ServerLevel levelOf(ChunkGenerator generator) {
-        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null || generator == null) return null;
-        for (ServerLevel level : server.getAllLevels()) {
-            if (level.getChunkSource().getGenerator() == generator) return level;
-        }
-        return null;
     }
 
     /** 1.16 {@code generator.getBaseHeight(x, z, type)}. */

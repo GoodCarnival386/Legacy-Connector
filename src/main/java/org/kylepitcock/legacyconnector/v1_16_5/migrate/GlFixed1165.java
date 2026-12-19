@@ -1,29 +1,147 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.FloatBuffer;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 
 /**
  * 1.16 {@code GlStateManager} members of the fixed-function pipeline 1.17 replaced with shaders (round 10, blaze3d rows). Where 1.17 keeps the state
- * (fog, line width, texture bindings) the member answers or sets it; where 1.17's core profile has no such state (texture coordinate generation,
- * client-side vertex arrays, fixed-function lights) the call does nothing, as the other removed switches do ({@code Render1165.none}): what the mod
+ * (fog, line width, texture bindings) the member answers or sets it. Texture coordinate generation and the texture matrix are kept per texture
+ * unit and drawn by the fixed-function programs of 1.16 render types ({@link #texProj}). Where 1.17's core profile has no such state (client-side
+ * vertex arrays, fixed-function lights) the call does nothing, as the other removed switches do ({@code Render1165.none}): what the mod
  * drew with them is drawn without that state, or (client arrays) not at all.
  */
 public final class GlFixed1165 {
     private GlFixed1165() {}
 
-    // ---- texture coordinate generation (no core-profile equivalent)
+    // ---- texture coordinate generation and the texture matrix (drawn by the fixed-function programs)
 
-    public static void enableTexGen(TexGen1165 coord) {}
+    public static final int GL_EYE_LINEAR = 0x2400, GL_OBJECT_LINEAR = 0x2401, GL_TEXTURE_GEN_MODE = 0x2500, GL_OBJECT_PLANE = 0x2501, GL_EYE_PLANE = 0x2502;
+    private static final int GL_TEXTURE0 = 0x84C0, UNITS = 8;
 
-    public static void disableTexGen(TexGen1165 coord) {}
+    /**
+     * GL's texture coordinate generation and texture matrix of one texture unit (each unit has its own): per coordinate S, T, R, Q the switch, the mode
+     * and the object and eye planes (the eye plane as GL keeps it: multiplied by the inverse of the model-view matrix of the call), and the texture
+     * matrix stack. GL's initial state: off, eye linear, planes S (1, 0, 0, 0) and T (0, 1, 0, 0), R and Q zero, the identity matrix.
+     */
+    static final class TexUnit {
+        final boolean[] on = new boolean[4];
+        final int[] mode = {GL_EYE_LINEAR, GL_EYE_LINEAR, GL_EYE_LINEAR, GL_EYE_LINEAR};
+        // (joml's new Vector4f() is (0, 0, 0, 1): GL's R and Q planes are zero)
+        final Vector4f[] object = {new Vector4f(1, 0, 0, 0), new Vector4f(0, 1, 0, 0), new Vector4f(0, 0, 0, 0), new Vector4f(0, 0, 0, 0)};
+        final Vector4f[] eye = {new Vector4f(1, 0, 0, 0), new Vector4f(0, 1, 0, 0), new Vector4f(0, 0, 0, 0), new Vector4f(0, 0, 0, 0)};
+        final Matrix4fStack texture = new Matrix4fStack(32);
+    }
 
-    public static void texGenMode(TexGen1165 coord, int mode) {}
+    private static final TexUnit[] TEX_UNITS = new TexUnit[UNITS];
 
-    public static void texGenParam(TexGen1165 coord, int pname, FloatBuffer params) {}
+    /** The state of the active texture unit (1.16's {@code activeTexture}; 1.21.1's {@code GlStateManager} keeps the unit). */
+    static TexUnit unit() {
+        int i = 0;
+        try {
+            i = GlStateManager._getActiveTexture() - GL_TEXTURE0;
+        } catch (RuntimeException | LinkageError e) {
+            // no GL state (unit tests): unit 0
+        }
+        return unit(i);
+    }
 
-    public static void texGenParam(TexGen1165 coord, int pname, int param) {}
+    static TexUnit unit(int i) {
+        if (i < 0 || i >= UNITS) i = 0;
+        TexUnit u = TEX_UNITS[i];
+        if (u == null) TEX_UNITS[i] = u = new TexUnit();
+        return u;
+    }
+
+    public static void enableTexGen(TexGen1165 coord) {
+        unit().on[coord.ordinal()] = true;
+    }
+
+    public static void disableTexGen(TexGen1165 coord) {
+        unit().on[coord.ordinal()] = false;
+    }
+
+    public static void texGenMode(TexGen1165 coord, int mode) {
+        unit().mode[coord.ordinal()] = mode;
+    }
+
+    public static void texGenParam(TexGen1165 coord, int pname, FloatBuffer params) {
+        if (params == null || params.remaining() < 4) return;
+        int p = params.position();
+        texGenPlane(unit(), coord.ordinal(), pname, new Vector4f(params.get(p), params.get(p + 1), params.get(p + 2), params.get(p + 3)), modelView());
+    }
+
+    public static void texGenParam(TexGen1165 coord, int pname, int param) {
+        if (pname == GL_TEXTURE_GEN_MODE) texGenMode(coord, param);
+    }
+
+    /** {@code glTexGen(coord, GL_OBJECT_PLANE | GL_EYE_PLANE, plane)} with {@code modelView} the model-view matrix of the call. */
+    static void texGenPlane(TexUnit u, int coord, int pname, Vector4f plane, Matrix4f modelView) {
+        if (pname == GL_OBJECT_PLANE) u.object[coord].set(plane);
+        else if (pname == GL_EYE_PLANE) {
+            // GL stores p * M^-1 (a row vector): the plane in eye coordinates
+            Matrix4f inverse = new Matrix4f(modelView).invert();
+            u.eye[coord].set(plane).mulTranspose(inverse);
+        }
+    }
+
+    private static Matrix4f modelView() {
+        return new Matrix4f(RenderSystem.getModelViewMatrix());
+    }
+
+    /** 1.16's texture matrix of the active unit ({@code matrixMode(GL_TEXTURE)} and the matrix calls after it). */
+    public static Matrix4fStack textureMatrix() {
+        return unit().texture;
+    }
+
+    /**
+     * The projective texture coordinates of the fixed-function programs for unit 0 ({@code FixedFunctionPrograms.texProj}: (s, t, r, q) = a * (u, v, 0,
+     * 1) + b * (position, 1)) with {@code modelView} the model-view matrix of the draw: a generated coordinate is its plane applied to the object
+     * position (object linear) or to the eye position (eye linear), another one the vertex's coordinate; then the texture matrix, as GL does. Null when
+     * neither generation nor the texture matrix changes anything (plain texturing). A coordinate in another generation mode (sphere, normal or
+     * reflection map: from the normal, not a plane) keeps the vertex's coordinate.
+     */
+    public static Matrix4f[] texProj(Matrix4f modelView) {
+        return texProj(unit(0), modelView);
+    }
+
+    static Matrix4f[] texProj(TexUnit u, Matrix4f modelView) {
+        boolean any = false;
+        Matrix4f a = new Matrix4f();
+        Matrix4f b = new Matrix4f().zero();
+        for (int i = 0; i < 4; i++) {
+            if (!u.on[i]) continue;
+            if (u.mode[i] == GL_OBJECT_LINEAR) {
+                b.setRow(i, u.object[i]);
+            } else if (u.mode[i] == GL_EYE_LINEAR) {
+                // the eye plane applied to the eye position ModelViewMat * position: the plane times ModelViewMat, applied to the position
+                b.setRow(i, new Vector4f(u.eye[i]).mul(new Matrix4f(modelView).transpose()));
+            } else continue;
+            a.setRow(i, new Vector4f(0, 0, 0, 0));
+            any = true;
+        }
+        Matrix4f t = new Matrix4f(u.texture); // the current matrix as a plain one (a stack never equals a plain matrix)
+        if (!any && t.equals(new Matrix4f())) return null;
+        // setRow keeps the matrices' cached properties (identity): recompute them, or multiplication takes a shortcut
+        a.determineProperties();
+        b.determineProperties();
+        t.determineProperties();
+        return new Matrix4f[] {t.mul(a, new Matrix4f()), t.mul(b, new Matrix4f())};
+    }
+
+    /** Whether unit 0 generates both S and T (a draw without texture coordinates is textured by them). */
+    public static boolean generatesST() {
+        TexUnit u = unit(0);
+        return generated(u, 0) && generated(u, 1);
+    }
+
+    private static boolean generated(TexUnit u, int i) {
+        return u.on[i] && (u.mode[i] == GL_OBJECT_LINEAR || u.mode[i] == GL_EYE_LINEAR);
+    }
 
     // ---- client-side vertex arrays and fixed-function lights (no core-profile equivalent)
 

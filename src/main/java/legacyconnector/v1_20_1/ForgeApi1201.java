@@ -1452,6 +1452,13 @@ public final class ForgeApi1201 {
         }
     }
 
+    /** Forge 36-40's {@code KeyBindingMap.lookupActive(key)}: the first binding of the key that is active now, null if none. */
+    public static net.minecraft.client.KeyMapping keyLookupActive(net.neoforged.neoforge.client.settings.KeyMappingLookup lookup,
+            com.mojang.blaze3d.platform.InputConstants.Key key) {
+        java.util.List<net.minecraft.client.KeyMapping> active = lookup.getAll(key);
+        return active.isEmpty() ? null : active.get(0);
+    }
+
     /** Forge 36's {@code EnderTeleportEvent.getAttackDamage()}: the ender pearl's damage when the event is a pearl's, else none (0). */
     public static float teleportGetAttackDamage(net.neoforged.neoforge.event.entity.EntityTeleportEvent event) {
         return event instanceof net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl pearl ? pearl.getAttackDamage() : 0;
@@ -2172,7 +2179,7 @@ public final class ForgeApi1201 {
         java.nio.file.Path root = java.util.Objects.requireNonNull(
                 modFile.getSecureJar(), "modFile.secureJar").getRootPath();
 
-        return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root);
+        return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root).withModFile(modFile);
     }
 
 

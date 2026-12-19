@@ -141,3 +141,5 @@ net/minecraft/server/packs/resources/FallbackResourceManager	add	(Lnet/minecraft
 # chunk statuses (round 10, fork B): 1.16-1.19's ChunkHolder.FullChunkStatus BORDER / TICKING are 1.20's FullChunkStatus FULL / BLOCK_TICKING (keyed by the stage's source name: the class is renamed in this stage)
 net/minecraft/server/level/ChunkHolder$FullChunkStatus	BORDER	:*	FULL	hand
 net/minecraft/server/level/ChunkHolder$FullChunkStatus	TICKING	:*	BLOCK_TICKING	hand
+# MouseHandler.accumulatedScroll: the vertical wheel since 1.20.2 added horizontal scrolling (accessor mixins read it)
+net/minecraft/client/MouseHandler	accumulatedScroll	:D	accumulatedScrollY	hand

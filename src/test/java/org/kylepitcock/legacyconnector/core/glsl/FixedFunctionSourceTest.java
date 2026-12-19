@@ -64,7 +64,8 @@ class FixedFunctionSourceTest {
         assertFalse(v.contains("in vec4 Color"), v);
         assertFalse(v.contains("light.glsl"), v);
         assertTrue(v.contains("vertexColor = vec4(1.0);"), "white: the shader colour still applies");
-        assertTrue(v.contains("texProj = vec4(0.0, 0.0, 0.0, 1.0);"), v);
+        // GL's current texture coordinate (0, 0, 0, 1), which generated coordinates replace
+        assertTrue(v.contains("texProj = LegacyTexA * vec4(0.0, 0.0, 0.0, 1.0) + LegacyTexB * vec4(Position, 1.0);"), v);
         assertTrue(v.contains("overlayColor = vec4(1.0);"), v);
         assertTrue(v.contains("lightMapUV = LegacyShading.y > 0.5"), v);
         String noLightmap = FixedFunctionSource.vertex(FixedFunctionSource.Attributes.of(List.of("Position", "Color")));

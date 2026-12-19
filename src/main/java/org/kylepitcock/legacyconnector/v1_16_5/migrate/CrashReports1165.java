@@ -42,6 +42,16 @@ public final class CrashReports1165 {
         return CrashReportCategory.formatLocation(LevelHeightAccessor.create(-64, 384), x, y, z);
     }
 
+    /** The block-position overload of {@link #formatLocation(double, double, double)}. */
+    public static String formatLocation(net.minecraft.core.BlockPos pos) {
+        return CrashReportCategory.formatLocation(LevelHeightAccessor.create(-64, 384), pos);
+    }
+
+    /** The block-coordinate overload of {@link #formatLocation(double, double, double)}. */
+    public static String formatLocation(int x, int y, int z) {
+        return CrashReportCategory.formatLocation(LevelHeightAccessor.create(-64, 384), x, y, z);
+    }
+
     /** The system details as a category: details set on it are the system report's. */
     static final class SystemDetails extends CrashReportCategory {
         private final SystemReport report;
