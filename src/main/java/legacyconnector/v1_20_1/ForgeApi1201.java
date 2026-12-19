@@ -1413,30 +1413,43 @@ public final class ForgeApi1201 {
     /** A list that reads {@code view} and changes through {@code add} (at the end only) and {@code remove}: an event's read-only list made editable. */
     static <T> java.util.List<T> writeThrough(java.util.function.Supplier<java.util.List<T>> view, java.util.function.Consumer<T> add,
             java.util.function.Predicate<T> remove) {
-        return new java.util.AbstractList<>() {
-            @Override
-            public T get(int index) {
-                return view.get().get(index);
-            }
+        return new WriteThroughList<>(view, add, remove);
+    }
 
-            @Override
-            public int size() {
-                return view.get().size();
-            }
+    /** {@link #writeThrough}'s list (a named class: an anonymous one here would renumber the class's other anonymous classes, which mods link). */
+    private static final class WriteThroughList<T> extends java.util.AbstractList<T> {
+        private final java.util.function.Supplier<java.util.List<T>> view;
+        private final java.util.function.Consumer<T> add;
+        private final java.util.function.Predicate<T> remove;
 
-            @Override
-            public void add(int index, T value) {
-                if (index != size()) throw new UnsupportedOperationException("this list only grows at its end");
-                add.accept(value);
-            }
+        WriteThroughList(java.util.function.Supplier<java.util.List<T>> view, java.util.function.Consumer<T> add, java.util.function.Predicate<T> remove) {
+            this.view = view;
+            this.add = add;
+            this.remove = remove;
+        }
 
-            @Override
-            public T remove(int index) {
-                T value = get(index);
-                remove.test(value);
-                return value;
-            }
-        };
+        @Override
+        public T get(int index) {
+            return view.get().get(index);
+        }
+
+        @Override
+        public int size() {
+            return view.get().size();
+        }
+
+        @Override
+        public void add(int index, T value) {
+            if (index != size()) throw new UnsupportedOperationException("this list only grows at its end");
+            add.accept(value);
+        }
+
+        @Override
+        public T remove(int index) {
+            T value = get(index);
+            remove.test(value);
+            return value;
+        }
     }
 
     /** Forge 36's {@code EnderTeleportEvent.getAttackDamage()}: the ender pearl's damage when the event is a pearl's, else none (0). */
