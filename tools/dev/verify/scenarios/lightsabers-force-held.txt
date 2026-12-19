@@ -189,5 +189,10 @@ shot tp-cave-axe
 slot 4
 wait 20
 shot tp-iron-pick
+expect ^SITES pre=\[\] posed=\[.*renderBipedPre.*\] :: (function(){var C=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites$Client");var S=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites$Site");var f=S.class.getDeclaredField("hooks");f.setAccessible(true);function names(site){site.active();var h=f.get(site);var o=[];if(h!=null)for(var i=0;i<h.length;i++){var n=h[i].getClass().getDeclaredMethod("name");n.setAccessible(true);var s=String(n.invoke(h[i]));if(s.indexOf("lightsabers")>=0)o.push(s.replace(/^.*\./,""));}return "["+o.join(",")+"]";}return "SITES pre="+names(C.RENDER_PRE)+" posed="+names(C.RENDER_POSED);})()
+slot 0
+expect ^MED ok :: (function(){try{var EB=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");var SE=Java.type("com.fiskmods.lightsabers.common.data.effect.StatusEffect");var E=Java.type("com.fiskmods.lightsabers.common.data.effect.Effect");SE.add(EB.wrap(mc.player),E.MEDITATION,600,0);return "MED ok "+SE.has(EB.wrap(mc.player),E.MEDITATION);}catch(e){return "MED error "+e;}})()
+wait 20
+shot tp-meditation-saber
 js mc.options.setCameraType(Java.type("net.minecraft.client.CameraType").FIRST_PERSON); "fp"
 logabsent Legacy item renderer .* failed
