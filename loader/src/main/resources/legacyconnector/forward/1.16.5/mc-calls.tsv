@@ -681,6 +681,9 @@ net/minecraft/client/Options	$get$chatVisibility	()Lnet/minecraft/world/entity/p
 net/minecraft/client/Options	$set$chatVisibility	(Lnet/minecraft/world/entity/player/ChatVisiblity;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setChatVisibility	-
 net/minecraft/client/Options	$get$narratorStatus	()Lnet/minecraft/client/NarratorStatus;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	narratorStatus	-
 net/minecraft/client/Options	$set$narratorStatus	(Lnet/minecraft/client/NarratorStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setNarratorStatus	-
+# 1.16's ambient occlusion level (off/min/max) is a boolean option since 1.19 (AmbientOcclusionStatus1165)
+net/minecraft/client/Options	$get$ambientOcclusion	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	ambientOcclusion	-
+net/minecraft/client/Options	$set$ambientOcclusion	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setAmbientOcclusion	-
 # batch wide-rows: a SimpleReloadableResourceManager of a mod's own gets its packs through a reload (Resources1165)
 net/minecraft/world/level/LevelReader	getBrightness	(Lnet/minecraft/core/BlockPos;)F	=	getLightLevelDependentMagicValue	(Lnet/minecraft/core/BlockPos;)F
 net/minecraft/world/level/LevelAccessor	getBrightness	(Lnet/minecraft/core/BlockPos;)F	=	getLightLevelDependentMagicValue	(Lnet/minecraft/core/BlockPos;)F

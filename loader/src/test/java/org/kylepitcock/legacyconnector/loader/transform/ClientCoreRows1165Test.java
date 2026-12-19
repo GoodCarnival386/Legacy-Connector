@@ -54,6 +54,17 @@ class ClientCoreRows1165Test implements Opcodes {
     }
     // end: screenshot
 
+    // cause: ambient
+    @Test
+    void theAmbientOcclusionLevelIsReadAndWrittenThroughTheOptionHelper() {
+        String status = "L" + CLIENT + "AmbientOcclusionStatus1165;";
+        assertEquals(List.of(CLIENT + "Options1165.ambientOcclusion(Lnet/minecraft/client/Options;)" + status,
+                CLIENT + "Options1165.setAmbientOcclusion(Lnet/minecraft/client/Options;" + status + ")V"), translated("1.16.5", l -> {
+            l.add(new FieldInsnNode(GETFIELD, "net/minecraft/client/Options", "ambientOcclusion", status));
+            l.add(new FieldInsnNode(PUTFIELD, "net/minecraft/client/Options", "ambientOcclusion", status));
+        }));
+    }
+    // end: ambient
 
 
 

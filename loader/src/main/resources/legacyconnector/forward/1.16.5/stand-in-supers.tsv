@@ -67,6 +67,7 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/ICrashCallable1165	java/lang/Obj
 org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/ProgressOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
 org/kylepitcock/legacyconnector/v1_16_5/client/BooleanOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
+org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165
 org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165	java/lang/Object
