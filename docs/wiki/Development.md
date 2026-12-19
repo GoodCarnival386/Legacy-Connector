@@ -829,7 +829,9 @@ $env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: expo
     interfaces) and every class a reachable class names in a string constant, so a `Class.forName` behind a loader or version switch counts as taken. Holders are found in
     the translated jar (class references, descriptors, the layer's stand-in text) and else in the same class of the original jar; a symbol no class holds stays hard.
     Intermediary references then count as gaps unless proven unreachable, and a jar whose every remaining Minecraft, layer and intermediary gap is proven unreachable counts
-    as linking, on its own "soft" line (not in "fully"). Legacy manifest keys (`FMLCorePlugin`, `TweakClass`, `Premain-Class`) are no entry points: NeoForge runs none of them.
+    as linking, on its own "soft" line (not in "fully"). A jar with no mod metadata at all (no `mods.toml`, `neoforge.mods.toml`, `mcmod.info`, `fabric.mod.json`)
+    whose only entry is a modlauncher `ITransformationService` / `ILaunchPluginService` (a 1.16 Mixin bootstrap, a launcher security patch) is no mod:
+    with `--jars` it is left out of every percentage on an "engine" line (`multiloader_soft.launcher_service`; the original jar decides when `--meta` has it). Legacy manifest keys (`FMLCorePlugin`, `TweakClass`, `Premain-Class`) are no entry points: NeoForge runs none of them.
   - **`tools/compat/multiloader_soft.py`** prints per jar how many of its symbols are soft and the guard of each: the `fabric.mod.json` entrypoint or the Fabric-only mixin
     that reaches the holder class, or "reached from no entry point" (an unused branch of a multi-version library); `--only all` takes every Minecraft/layer gap, not only
     the Fabric-intermediary and pre-1.17 MCP-named ones; `--md <file>` writes the table of excluded jars. Test: `python -I tools/compat/test_multiloader_soft.py` (compiles a
