@@ -199,5 +199,4 @@ public final class Loot1192 {
         items.addAll(splittable);
         net.minecraft.Util.shuffle(items, random);
     }
-
 }

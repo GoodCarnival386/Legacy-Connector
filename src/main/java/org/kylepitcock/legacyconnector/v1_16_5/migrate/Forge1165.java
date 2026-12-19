@@ -19,6 +19,28 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class Forge1165 {
     private Forge1165() {}
 
+    // Forge 36's VersionChecker.CheckResult kept its result in public final fields; Forge 37 made it a record (forward/1.16.5/mc-calls.tsv $get$ rows)
+
+    /** {@code CheckResult.status}. */
+    public static net.neoforged.fml.VersionChecker.Status checkStatus(net.neoforged.fml.VersionChecker.CheckResult result) {
+        return result.status();
+    }
+
+    /** {@code CheckResult.target}. */
+    public static org.apache.maven.artifact.versioning.ComparableVersion checkTarget(net.neoforged.fml.VersionChecker.CheckResult result) {
+        return result.target();
+    }
+
+    /** {@code CheckResult.changes}. */
+    public static Map<org.apache.maven.artifact.versioning.ComparableVersion, String> checkChanges(net.neoforged.fml.VersionChecker.CheckResult result) {
+        return result.changes();
+    }
+
+    /** {@code CheckResult.url}. */
+    public static String checkUrl(net.neoforged.fml.VersionChecker.CheckResult result) {
+        return result.url();
+    }
+
     /** Forge 36 {@code registerConfig(Type, ForgeConfigSpec)}: Forge 37 took any {@code IConfigSpec}. */
     public static void registerConfig(ModLoadingContext ctx, ModConfig.Type type, ModConfigSpec spec) {
         ForgeApi1201.registerConfig(ctx, type, spec);

@@ -157,6 +157,41 @@ public final class ModernViews1710 {
         }
     }
 
+    /**
+     * The modern creative inventory as 1.7.10's {@code GuiContainerCreative}: handlers of its InitGuiEvent test {@code gui instanceof GuiContainerCreative}
+     * and add their own buttons (a tab's filter control shown only while that tab is selected), reading the corner and size and the selected tab.
+     */
+    public static final class Creative extends legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainerCreative implements View {
+        private final net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen modern;
+
+        Creative(net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen modern) {
+            super(Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()));
+            this.modern = modern;
+        }
+
+        @Override
+        public void mcc$initView(Minecraft mc, int width, int height) {
+            super.mcc$initView(mc, width, height);
+            this.xSize = modern.getXSize();
+            this.ySize = modern.getYSize();
+            this.guiLeft = modern.getGuiLeft();
+            this.guiTop = modern.getGuiTop();
+        }
+
+        /** {@code getSelectedTabIndex}: the 1.7.10 tab of the modern tab selected now (asked each frame by the buttons that show only on one tab). */
+        @Override
+        public int func_147056_g() {
+            int index = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.legacyTabIndex(
+                    org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.selectedCreativeTab());
+            return index >= 0 ? index : super.func_147056_g();
+        }
+
+        @Override
+        public Screen modern() {
+            return modern;
+        }
+    }
+
     public static final class Sounds extends GuiScreenOptionsSounds implements View {
         private final Screen modern;
 
@@ -194,6 +229,7 @@ public final class ModernViews1710 {
     private static GuiScreen viewOf(Screen s) {
         try {
             if (s instanceof net.minecraft.client.gui.screens.TitleScreen) return new MainMenu(s);
+            if (s instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen cs && Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()) != null) return new Creative(cs);
             if (s instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen inv && Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()) != null) return new Inventory(inv);
             if (s instanceof net.minecraft.client.gui.screens.options.OptionsScreen) return new Options(s);
             if (s instanceof net.minecraft.client.gui.screens.PauseScreen) return new Pause(s);
@@ -204,6 +240,26 @@ public final class ModernViews1710 {
             LoggerFactory.getLogger("LegacyConnector/Gui").debug("No typed legacy view of {}: {}", s.getClass().getName(), e.toString());
         }
         return new Plain(s);
+    }
+
+    /**
+     * ScreenEvent.Init.Pre of the creative screen: 1.7.10's creative inventory listed its selected tab again every time it opened
+     * ({@code initGui} -> {@code setCurrentCreativeTab} -> {@code displayAllReleventItems}), and mods rely on it: a tab whose listing follows a filter
+     * the mod's own button cycles reopens the screen to show the new listing. The modern tab's contents were built once; a legacy tab that is
+     * selected is built again before the screen fills its grid from it.
+     */
+    static void onInitPre(ScreenEvent.Init.Pre e) {
+        if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)) return;
+        var tab = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.selectedCreativeTab();
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (tab == null || mc.player == null || mc.level == null
+                || !org.kylepitcock.legacyconnector.v1_7_10.bridge.CreativeTabBridge.isLegacyTab(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab))) return;
+        try {
+            boolean op = mc.options.operatorItemsTab().get() && mc.player.canUseGameMasterBlocks();
+            tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(mc.player.connection.enabledFeatures(), op, mc.level.registryAccess()));
+        } catch (RuntimeException | LinkageError ex) {
+            LoggerFactory.getLogger("LegacyConnector/Gui").debug("Listing the creative tab again failed: {}", ex.toString());
+        }
     }
 
     /**

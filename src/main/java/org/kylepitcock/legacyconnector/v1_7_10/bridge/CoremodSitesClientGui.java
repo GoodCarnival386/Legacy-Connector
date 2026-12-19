@@ -195,6 +195,29 @@ public final class CoremodSitesClientGui {
     private static final Map<CreativeModeTab, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs> LEGACY_TABS = new IdentityHashMap<>();
     private static int legacyTabsKnown = -1;
 
+    private static java.lang.reflect.Field selectedTabField;
+
+    /** The creative screen's selected tab ({@code CreativeModeInventoryScreen.selectedTab}, static), or null. */
+    public static CreativeModeTab selectedCreativeTab() {
+        try {
+            java.lang.reflect.Field f = selectedTabField;
+            if (f == null) {
+                f = CreativeModeInventoryScreen.class.getDeclaredField("selectedTab");
+                f.setAccessible(true);
+                selectedTabField = f;
+            }
+            return (CreativeModeTab) f.get(null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The 1.7.10 tab index of a modern tab (see {@link #legacyTab}), or -1 for a tab 1.7.10 never had. */
+    public static int legacyTabIndex(CreativeModeTab modern) {
+        var tab = modern == null ? null : legacyTab(modern);
+        return tab == null ? -1 : tab.getTabIndex();
+    }
+
     /** The legacy tab of a modern tab: a mod's tab, a built-in tab (the first of the 1.7.10 tabs merged into it) or a mirrored tab; null for tabs 1.7.10 never had. */
     private static legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs legacyTab(CreativeModeTab modern) {
         var all = legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.creativeTabArray;

@@ -16,6 +16,7 @@ import org.kylepitcock.legacyconnector.compat.IrisState;
 import org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms;
 import org.kylepitcock.legacyconnector.core.glsl.FlatShading;
 import org.kylepitcock.legacyconnector.core.glsl.LegacyDrawHook;
+import org.kylepitcock.legacyconnector.core.glsl.LightTint;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.client.GlState1165;
 import org.kylepitcock.legacyconnector.v1_16_5.client.NoTexture1165;
@@ -35,7 +36,8 @@ import org.kylepitcock.legacyconnector.v1_16_5.client.NoTexture1165;
  *       subclass) is bound to the format of its draw there.</li>
  *   <li>Under an Iris shader pack (whose programs replace the core shaders and skip unknown ones), with the program unavailable or with
  *       {@code legacyconnector.render.fixedFunction=false}, the state draws with the core shader 1.17's own code uses with the format instead
- *       ({@link #coreShader}); the fog shard then runs around the draw on the shader fog.</li>
+ *       ({@link #coreShader}); the fog shard then runs around the draw on the shader fog, and lights a mod recoloured ({@code glLight}) tint the
+ *       vertex colours of a lit state's draw ({@link LightTint}).</li>
  *   <li>The draw mode is converted to {@code VertexFormat.Mode} ({@link #create}, {@link #modeOf} for {@code new RenderType(...)}); {@link #glMode}
  *       answers 1.16's {@code mode()}.</li>
  * </ul>
@@ -100,6 +102,12 @@ public final class RenderTypes1165 {
         }
     }
 
+    /**
+     * A lit state's draw of {@code format} is made by a core shader (an Iris shader pack's program in its place, or the programs switched off): the
+     * lights a mod recoloured reach it through the vertex colours ({@link LightTint}).
+     */
+    private static final java.util.function.Predicate<VertexFormat> CORE_SHADER_DRAWS = f -> Holder.program(f) == null;
+
     /** The shards set on a builder that has not made its state yet. */
     private static final Map<RenderType.CompositeState.CompositeStateBuilder, Holder> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -141,11 +149,13 @@ public final class RenderTypes1165 {
             }
             FlatShading.arm(holder.flat);
             LegacyDrawHook.arm(holder.drawHook);
+            if (holder.diffuse) LightTint.arm(CORE_SHADER_DRAWS);
         }
 
         @Override
         public void clearRenderState() {
             LegacyDrawHook.disarm(holder.drawHook);
+            LightTint.disarm(CORE_SHADER_DRAWS);
             FlatShading.arm(false);
             FogStateShard1165 fog = holder.fog;
             if (fog == NO_FOG && !programUsed) RenderSystem.setShaderFogStart(savedFogStart);

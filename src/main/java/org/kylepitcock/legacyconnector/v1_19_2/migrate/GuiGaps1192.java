@@ -75,8 +75,8 @@ public final class GuiGaps1192 {
         return net.minecraft.client.resources.sounds.SimpleSoundInstance.forJukeboxSong(sound, new net.minecraft.world.phys.Vec3(x, y, z));
     }
 
-    /** The placement 1.19.2 tooltips had (a parameter 1.20 added to the pre-render event); takes the event's stack only to fit an {@code =args} token. */
-    public static net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner defaultPositioner(net.minecraft.world.item.ItemStack stack) {
+    /** The placement 1.19.2 tooltips had (a parameter 1.20 added to the pre-render event). */
+    public static net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner defaultPositioner() {
         return DefaultTooltipPositioner.INSTANCE;
     }
 
@@ -108,8 +108,38 @@ public final class GuiGaps1192 {
         return com.mojang.util.UndashedUuid.fromStringLenient(uuid);
     }
 
-    /** 1.19.2 {@code new ModelPart.Cube(...)} drew every face; 1.21.1 takes the faces to draw (the last parameter). Takes the mirror flag to fit a token. */
-    public static java.util.Set<net.minecraft.core.Direction> allFaces(boolean mirror) {
+    /** 1.19.2 {@code new ModelPart.Cube(...)} drew every face; 1.21.1 takes the faces to draw (the last parameter). */
+    public static java.util.Set<net.minecraft.core.Direction> allFaces() {
         return java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
+    }
+
+    // ---- group 6 ---------------------------------------------------------------------------------------------------------------------------
+
+    /**
+     * The usage of a 1.19.2 {@code VertexBuffer} subclass's {@code super()}: uploaded once and drawn often (1.20 made the usage explicit; 1.19.2's was
+     * static draw). {@code new VertexBuffer()} itself is Render1192.vertexBuffer.
+     */
+    public static com.mojang.blaze3d.vertex.VertexBuffer.Usage staticUsage() {
+        return com.mojang.blaze3d.vertex.VertexBuffer.Usage.STATIC;
+    }
+
+    /** {@code PlayerInfo.textureLocations}: the player's skin, cape and elytra textures by type, from 1.21.1's skin record. */
+    public static java.util.Map<com.mojang.authlib.minecraft.MinecraftProfileTexture.Type, net.minecraft.resources.ResourceLocation> textureLocations(
+            net.minecraft.client.multiplayer.PlayerInfo info) {
+        java.util.Map<com.mojang.authlib.minecraft.MinecraftProfileTexture.Type, net.minecraft.resources.ResourceLocation> map =
+                new java.util.EnumMap<>(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.class);
+        net.minecraft.client.resources.PlayerSkin skin = info.getSkin();
+        map.put(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.SKIN, skin.texture());
+        if (skin.capeTexture() != null) map.put(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.CAPE, skin.capeTexture());
+        if (skin.elytraTexture() != null) map.put(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.ELYTRA, skin.elytraTexture());
+        return map;
+    }
+
+    /**
+     * {@code EditBox.frame}: 1.19.2 counted ticks since the box was created for the cursor blink ({@code frame / 6 % 2}); 1.21.1 blinks by the time
+     * since focus, so this counts ticks (50 ms) since then.
+     */
+    public static int editBoxFrame(net.minecraft.client.gui.components.EditBox box) {
+        return (int) ((net.minecraft.Util.getMillis() - box.focusedTime) / 50L);
     }
 }

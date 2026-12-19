@@ -1190,16 +1190,16 @@ public final class Mc1201Migration {
      * {@code N} (new parameter N), {@code N:Class.method} (new parameter N through a helper that returns the old type) or {@code -} (null / zero); the
      * converter column then holds only the result converter.
      */
-    /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code RoundCompat.concat}). */
+    /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code ObjectNames1201.concat}, which names no game class: mixin config plugins run it). */
     static final org.objectweb.asm.Handle ITEM_CONCAT = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC,
-            "org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat", "concat",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/ObjectNames1201", "concat",
             "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;", false);
 
     /**
      * {@code "" + item} in Java 9+ code is an {@code invokedynamic} of {@code StringConcatFactory.makeConcatWithConstants}, which turns an object into text
      * with {@code String.valueOf}: an item gave its path up to 1.20.1 and its whole id in 1.21.1. A site with an argument that may hold an item (Object,
      * a game or mod class) gets the layer's bootstrap, which builds the same concatenation and filters only the arguments whose type can hold an item
-     * through {@code RoundCompat.stringOf}; the stack is untouched. Sites of strings, primitives and boxes stay as they are.
+     * through {@code ObjectNames1201.stringOf}; the stack is untouched. Sites of strings, primitives and boxes stay as they are.
      */
     static boolean concatOfItems(org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
         if (!d.bsm.getOwner().equals("java/lang/invoke/StringConcatFactory") || !d.bsm.getName().equals("makeConcatWithConstants")) return false;

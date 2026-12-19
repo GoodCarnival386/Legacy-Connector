@@ -3364,3 +3364,10 @@ joptsimple/internal/Strings	join	(Ljava/lang/Iterable;Ljava/lang/String;)Ljava/l
 net/minecraft/client/gui/components/AbstractWidget	narrate	()V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	narrate	(Lnet/minecraft/client/gui/components/AbstractWidget;)V
 net/minecraft/client/gui/components/AbstractWidget	$get$nextNarration	()J	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	nextNarration	-
 net/minecraft/client/gui/components/AbstractWidget	$set$nextNarration	(J)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	setNextNarration	-
+
+# Forge 36's VersionChecker.CheckResult had public final fields; Forge 37 made it a record (private fields, accessor methods): a read of the field
+# (a mod's update notice in its manual or menu) calls the accessor
+net/neoforged/fml/VersionChecker$CheckResult	$get$status	()Lnet/neoforged/fml/VersionChecker$Status;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkStatus	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Lnet/neoforged/fml/VersionChecker$Status;
+net/neoforged/fml/VersionChecker$CheckResult	$get$target	()Lorg/apache/maven/artifact/versioning/ComparableVersion;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkTarget	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Lorg/apache/maven/artifact/versioning/ComparableVersion;
+net/neoforged/fml/VersionChecker$CheckResult	$get$changes	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkChanges	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Ljava/util/Map;
+net/neoforged/fml/VersionChecker$CheckResult	$get$url	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkUrl	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Ljava/lang/String;
