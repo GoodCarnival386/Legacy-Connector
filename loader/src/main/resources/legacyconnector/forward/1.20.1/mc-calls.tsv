@@ -2134,3 +2134,4 @@ net/minecraft/advancements/critereon/ItemPredicate	$get$enchantments	()[Lnet/min
 net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;	PredicateCompat	itemPredicateStoredEnchantments	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-
+net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/compat/kubejs/HostedKubeJSFiles	findResource	-
