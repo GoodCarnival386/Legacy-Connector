@@ -76,9 +76,24 @@ class ZenModernFormsTest {
         assertTrue(removes(c, book.formatted("{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:leather\"}")));
         assertFalse(removes(c, book.formatted("{\"item\":\"minecraft:leather\"}")));
 
-        ZenChanges exact = ZenHarness.run(new FakeHost(), "1.12.2", "recipes.remove(<minecraft:stick>, true);");
-        assertTrue(anyLoss(exact, "exact data match"), exact.losses.toString());
-        assertTrue(exact.removals.outputsCrafting().contains("minecraft:stick"));
+        // remove(x, true): only results with exactly x's data (CraftTweaker's matchesExact), the count aside
+        ZenChanges exact = ZenHarness.run(new FakeHost(), "1.12.2", String.join("\n",
+                "recipes.remove(<minecraft:stick>, true);",
+                "recipes.remove(<minecraft:paper>.withTag({Type: \"a\"}), true);"));
+        assertFalse(anyLoss(exact, "exact data match"), exact.losses.toString());
+        assertTrue(exact.removals.outputsCrafting().isEmpty(), exact.removals.toString());
+        String stick = "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[{\"item\":\"minecraft:dirt\"}],\"result\":%s}";
+        assertTrue(removes(exact, stick.formatted("{\"id\":\"minecraft:stick\",\"count\":4}")));
+        assertFalse(removes(exact, stick.formatted("{\"id\":\"minecraft:stick\",\"components\":{\"minecraft:custom_data\":{\"x\":1}}}")));
+        String paper = exact.removals.exact().get(1).result().toString();
+        assertTrue(paper.contains("\"Type\":\"a\""), paper);
+        assertTrue(removes(exact, stick.formatted(paper)));
+        assertFalse(removes(exact, stick.formatted("{\"id\":\"minecraft:paper\"}")));
+        assertFalse(removes(exact, stick.formatted(paper.replace("\"a\"", "\"b\""))));
+
+        // the result of a call nothing answered is named in the error
+        ZenChanges unknown = ZenHarness.run(new FakeHost(), "1.12.2", "recipes.addShapeless(\"x\", Nowhere(\"a\"), [<minecraft:dirt>]);");
+        assertTrue(unknown.errors.stream().anyMatch(e -> e.contains("Nowhere") && e.contains("is not available")), unknown.errors.toString());
     }
 
     @Test

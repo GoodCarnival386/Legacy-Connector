@@ -76,6 +76,8 @@ final class ZGlobals {
             if (l.tag() != null) z.changes().loss("data tag on a liquid ingredient (matched by the liquid only)");
             return new ScriptParser.Liquid(l.name(), l.amount());
         }
+        // a member nothing answered (an add-on's global function, ...): name it, it is already counted as unresolved
+        if (v instanceof ZPath.Unknown u) throw new IllegalArgumentException(u.what() + " is not available, so its result is no item");
         throw new IllegalArgumentException("not an item: " + Z.str(v));
     }
 
@@ -253,8 +255,7 @@ final class ZGlobals {
                 case "remove", "removeShaped", "removeShapeless", "removeByOutput" -> {
                     z.changes().count(kind);
                     if (args.isEmpty()) return badArgs(z, kind);
-                    if (member.equals("remove") && args.size() > 1 && Z.truthyStatic(args.get(1)))
-                        z.changes().loss("recipes.remove exact data match (removed by item, whatever the result's data)");
+                    boolean exact = member.equals("remove") && args.size() > 1 && Z.truthyStatic(args.get(1)) && args.get(0) instanceof ZItem;
                     if (args.get(0) instanceof String s) {
                         ResourceLocation id = ResourceLocation.tryParse(s);
                         if (id != null) z.changes().removals.ids().add(id);
@@ -270,7 +271,15 @@ final class ZGlobals {
                             case "removeShapeless" -> z.changes().removals.filtered().add(new ScriptRecipeJson.Filtered(new java.util.LinkedHashSet<>(ids),
                                     ScriptRecipeJson.Shape.SHAPELESS, args.size() > 1 && args.get(1) != null ? List.of(row(z, args.get(1), false)) : null,
                                     args.size() > 2 && Z.truthyStatic(args.get(2))));
-                            default -> z.changes().removals.outputsCrafting().addAll(ids);
+                            default -> {
+                                if (exact) {
+                                    // CraftTweaker's matchesExact: the result with exactly the stack's data, converted as a script result is
+                                    JsonObject result = ScriptRecipeJson.result(items(z), value(z, args.get(0), "result"));
+                                    for (String id : ids) z.changes().removals.exact().add(new ScriptRecipeJson.Exact(id, result));
+                                } else {
+                                    z.changes().removals.outputsCrafting().addAll(ids);
+                                }
+                            }
                         }
                     });
                 }

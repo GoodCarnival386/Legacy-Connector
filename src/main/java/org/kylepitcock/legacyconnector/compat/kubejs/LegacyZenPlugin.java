@@ -160,10 +160,11 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         int removed = 0;
         if (!removals.isEmpty()) {
             java.util.function.Function<ResourceLocation, List<String>> tagItems = itemTags(event);
+            ScriptRecipeJson.SameResult same = sameResult(event);
             for (KubeRecipe recipe : event.originalRecipes.values()) {
                 if (recipe.removed || recipe.id == null) continue;
                 var json = recipe.json != null ? recipe.json : recipe.originalJson;
-                if (ScriptRecipeJson.removes(removals, recipe.id, json, tagItems)) {
+                if (ScriptRecipeJson.removes(removals, recipe.id, json, tagItems, same)) {
                     recipe.remove();
                     removed++;
                 }
@@ -181,6 +182,26 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
             }
         }
         if (added + removed > 0) LOG.info("Legacy ZenScript recipes: {} added, {} removed", added, removed);
+    }
+
+    /**
+     * Exact removals compare stacks, not JSON: both results decoded with this reload's registries, the same item and the same components
+     * (the count aside); a result that does not decode is compared as JSON.
+     */
+    private static ScriptRecipeJson.SameResult sameResult(RecipesKubeEvent event) {
+        com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops;
+        try {
+            ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, event.registries.access());
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("No KubeJS registries for legacy exact recipe removals: {}", e.toString());
+            return ScriptRecipeJson.SAME_COMPONENTS;
+        }
+        return (script, recipe) -> {
+            var a = net.minecraft.world.item.ItemStack.CODEC.parse(ops, script).result();
+            var b = net.minecraft.world.item.ItemStack.CODEC.parse(ops, recipe).result();
+            if (a.isEmpty() || b.isEmpty()) return ScriptRecipeJson.SAME_COMPONENTS.test(script, recipe);
+            return net.minecraft.world.item.ItemStack.isSameItemSameComponents(a.get(), b.get());
+        };
     }
 
     /** This reload's item tags (KubeJS keeps them for its recipe event), in each tag's order, for the removal filters' first items. */

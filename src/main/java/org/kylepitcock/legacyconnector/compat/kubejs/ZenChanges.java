@@ -148,7 +148,7 @@ public final class ZenChanges {
     public String summary() {
         ScriptRecipeJson.Removals r = removals;
         int removed = r.outputsCrafting().size() + r.outputsSmelting().size() + r.inputsSmelting().size() + r.ids().size()
-                + r.modsCrafting().size() + r.filtered().size() + (r.allCrafting() ? 1 : 0);
+                + r.modsCrafting().size() + r.filtered().size() + r.exact().size() + (r.allCrafting() ? 1 : 0);
         int tags = tagAdds.values().stream().mapToInt(Set::size).sum() + tagRemoves.values().stream().mapToInt(Set::size).sum();
         return ran.size() + " file(s) run, " + skipped.size() + " skipped, " + recipes.size() + " recipe(s) added, " + removed
                 + " removal(s), " + tags + " tag change(s), " + fuels.size() + " fuel(s), " + tooltips.size() + " tooltip change(s), "
