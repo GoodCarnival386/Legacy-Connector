@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.function.Supplier;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.kylepitcock.legacyconnector.core.glsl.ExpFogSource;
@@ -22,7 +24,8 @@ import org.lwjgl.opengl.GL14;
  *       know the mark draws the look-alike; a density of 0 or less: no fog). Inside NeoForge's {@code ViewportEvent.RenderFog} (Forge 36's {@code RenderFogEvent} and
  *       {@code FogDensity}, whose listeners set fog with these calls after vanilla had set its own) that range goes into the event, which vanilla applies
  *       after its listeners (setting the shader fog there would be overwritten); every fog setup starts in linear mode with vanilla's range, as 1.16's {@code setupFog} set it
- *       before {@code RenderFogEvent}, unless a cancelled {@code FogDensity} keeps the previous state ({@link #densityFromEvent}).
+ *       before {@code RenderFogEvent}, unless a cancelled {@code FogDensity} keeps the previous state ({@link #densityFromEvent}). Before each frame
+ *       and after the level the state is 1.16's no fog (exp2, density 0, {@link #noFog}), so the first fog setup of a frame starts from it.
  *       NVIDIA's eye-radial distance is the frame's fog distance;</li>
  *   <li><b>attribute stack</b> ({@code pushLightingAttributes}, {@code pushTextureAttributes}, {@code popAttributes}): {@code glPushAttrib} does not exist in
  *       the core profile. 1.16.5 pushed {@code GL_ENABLE_BIT | GL_LIGHTING_BIT} and {@code GL_ENABLE_BIT | GL_TEXTURE_BIT}; what those groups hold that
@@ -38,16 +41,21 @@ public final class GlState1165 {
     private static final int GL_FOG_START = 0x0B63;
     private static final int GL_FOG_END = 0x0B64;
 
-    /** The fog equation last asked for ({@code GL_LINEAR} by default); kept so code that reads it back sees its own value. */
-    private static int fogMode = FogMode1165.LINEAR.value;
+    /** GL's fog equations ({@code GL_LINEAR} is {@link FogMode1165#LINEAR}). */
+    public static final int GL_EXP = 0x0800, GL_EXP2 = 0x0801;
+
+    /**
+     * The fog equation, density and linear range last asked for, kept so code that reads them back sees its own values; they start as 1.16.5's
+     * {@code GlStateManager.FogState} did (GL's defaults: exp, density 1, start 0, end 1). Each frame then resets them to no fog ({@link #noFog}).
+     */
+    private static int fogMode = GL_EXP;
     private static float fogDensity = 1.0F;
-    /** The linear range last asked for (NaN: none yet), applied again when the mode goes back to linear. */
-    private static float linearStart = Float.NaN;
-    private static float linearEnd = Float.NaN;
+    private static float linearStart = 0.0F;
+    private static float linearEnd = 1.0F;
     /** The equation and linear range in force when the current fog event began (what 1.16's GL state held before this setup). */
-    private static int priorMode = FogMode1165.LINEAR.value;
-    private static float priorStart = Float.NaN;
-    private static float priorEnd = Float.NaN;
+    private static int priorMode = GL_EXP;
+    private static float priorStart = 0.0F;
+    private static float priorEnd = 1.0F;
     /** Whether a listener set the equation, start or end during the current fog event (those stay over {@link #densityFromEvent}). */
     private static boolean modeSet, startSet, endSet;
     /** True while the fog event is posted, and whether a listener set fog during it. */
@@ -55,15 +63,18 @@ public final class GlState1165 {
     private static boolean fogTouched;
     private static boolean installed;
 
-    /** GL's fog equations ({@code GL_LINEAR} is {@link FogMode1165#LINEAR}). */
-    public static final int GL_EXP = 0x0800, GL_EXP2 = 0x0801;
-
     /** Hooks the fog event (once, from the client runtime): see the class comment. */
     public static synchronized void install() {
         if (installed) return;
         installed = true;
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ViewportEvent.RenderFog.class, GlState1165::fogEventStart);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, ViewportEvent.RenderFog.class, GlState1165::fogEventEnd);
+        // 1.16.5 set no fog (FogRenderer's density 0, exp2) every frame before rendering (Minecraft.runGameLoop) and at the end of the level
+        // (WorldRenderer, before Forge's render-last event); 1.21.1 keeps both calls as setupNoFog, these events follow each of them
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, RenderFrameEvent.Pre.class, e -> noFog());
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) noFog();
+        });
         // a 1.16 mod's GLSL reads these as gl_Fog
         org.kylepitcock.legacyconnector.core.glsl.LegacyGlFog.source(true, () -> {
             float[] range = linearRange();
@@ -106,11 +117,19 @@ public final class GlState1165 {
         }
     }
 
-    /** The linear range the current state draws: {start, end}, or null when the linear range was never given. */
+    /** The shader fog range the current state draws: {start, end}. */
     static float[] range() {
         if (fogMode == GL_EXP || fogMode == GL_EXP2) return ExpFogSource.range(fogMode == GL_EXP2, fogDensity);
-        if (Float.isNaN(linearStart) && Float.isNaN(linearEnd)) return null;
-        return new float[] {Float.isNaN(linearStart) ? RenderSystem.getShaderFogStart() : linearStart, Float.isNaN(linearEnd) ? RenderSystem.getShaderFogEnd() : linearEnd};
+        return new float[] {linearStart, linearEnd};
+    }
+
+    /**
+     * 1.16.5's no-fog call ({@code FogRenderer}'s density 0 with exp2, before each frame and after the level): fog in GL state stays switched on
+     * where a fog shard asks for it but draws nothing until the next fog setup. The game's own no-fog setup already cleared the shader fog.
+     */
+    static void noFog() {
+        fogMode = GL_EXP2;
+        fogDensity = 0.0F;
     }
 
     /** Puts the state into the fog event being posted, or straight into the shader fog outside it. */
@@ -120,7 +139,6 @@ public final class GlState1165 {
             return;
         }
         float[] range = range();
-        if (range == null) return;
         RenderSystem.setShaderFogStart(range[0]);
         RenderSystem.setShaderFogEnd(range[1]);
     }
@@ -209,7 +227,7 @@ public final class GlState1165 {
 
     /** GL's linear fog start and end as the legacy code last had them ({@code gl_Fog.start/end}), whichever equation is in force. */
     public static float[] linearRange() {
-        return new float[] {Float.isNaN(linearStart) ? RenderSystem.getShaderFogStart() : linearStart, Float.isNaN(linearEnd) ? RenderSystem.getShaderFogEnd() : linearEnd};
+        return new float[] {linearStart, linearEnd};
     }
 
     // ------------------------------------------------------------------ attribute stack

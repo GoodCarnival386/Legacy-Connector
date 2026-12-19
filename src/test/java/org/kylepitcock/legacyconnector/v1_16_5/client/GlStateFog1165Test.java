@@ -92,4 +92,34 @@ class GlStateFog1165Test {
         GlState1165.fogMode(FogMode1165.LINEAR);
         GlState1165.endFog();
     }
+
+    /**
+     * 1.16.5 set no fog (exp2, density 0) before every frame and after the level, so the first fog setup of a frame starts from it: a density event
+     * cancelled there draws exp2 fog of its density, and an untouched setup is vanilla's.
+     */
+    @Test
+    void eachFrameStartsWithoutFog() {
+        GlState1165.noFog();
+        assertEquals(GlState1165.GL_EXP2, GlState1165.fogEquation());
+        assertEquals(0.0F, GlState1165.fogDensityValue());
+        GlState1165.beginFog(20.0F, 300.0F);
+        GlState1165.densityFromEvent(0.05F);
+        assertEquals(GlState1165.GL_EXP2, GlState1165.fogEquation(), "the frame's no-fog equation stays");
+        assertArrayEquals(new float[] {ExpFogSource.MARK_EXP2, 40.0F}, GlState1165.endFog(), 1.0E-4F);
+
+        GlState1165.noFog();
+        GlState1165.beginFog(20.0F, 300.0F);
+        assertEquals(FogMode1165.LINEAR.value, GlState1165.fogEquation(), "vanilla's linear setup");
+        assertNull(GlState1165.endFog(), "untouched: vanilla's own fog");
+
+        // density 0 (the no-fog state, a density event's 0): no fog
+        GlState1165.noFog();
+        GlState1165.beginFog(20.0F, 300.0F);
+        GlState1165.densityFromEvent(0.0F);
+        assertTrue(GlState1165.endFog()[0] > 1.0E5F);
+
+        GlState1165.beginFog(10.0F, 200.0F);
+        GlState1165.fogMode(FogMode1165.LINEAR);
+        GlState1165.endFog();
+    }
 }
