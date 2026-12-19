@@ -26,7 +26,8 @@ import org.slf4j.LoggerFactory;
 public final class ChunkCapabilities1122 {
     private static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, "legacyconnector");
     private static final java.util.function.Supplier<AttachmentType<Data>> DATA = TYPES.register("forge_chunk_capabilities_1122",
-            () -> AttachmentType.builder(Data::new).serialize(new Serializer()).build());
+            // promotion of a proto chunk keeps the same providers (1.12 kept the generated Chunk object, live state included)
+            () -> AttachmentType.builder(Data::new).serialize(new Serializer()).copyHandler((data, holder, registries) -> data).build());
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     private ChunkCapabilities1122() {}
@@ -40,11 +41,20 @@ public final class ChunkCapabilities1122 {
     }
 
     public static Data attach(Chunk view) {
+        if (!listened()) return null;
         var chunk = view.mcc$access();
-        if (chunk == null || !listened()) return null;
-        var data = chunk.getData(DATA);
+        // a chunk a 1.12 generator builds from a primer gathered its capabilities in the constructor (a generator may fill its chunk data there)
+        var data = chunk != null ? chunk.getData(DATA) : view.mcc$primerCapabilities(true);
+        if (data == null) return null;
         data.attach(view);
         return data;
+    }
+
+    /** The native chunk a generated primer chunk filled takes over the capabilities the generator saw (and wrote) on it. */
+    public static void adopt(Chunk generated, net.minecraft.world.level.chunk.ChunkAccess target) {
+        if (generated == null || target == null) return;
+        var data = generated.mcc$primerCapabilities(false);
+        if (data != null && data.providers != null) target.setData(DATA, data);
     }
 
     /** The client wrapper is transient and owned by the native chunk, avoiding a global retention cycle. */
@@ -58,6 +68,8 @@ public final class ChunkCapabilities1122 {
     }
 
     public static final class Data {
+        public Data() {}
+
         private CompoundTag saved = new CompoundTag();
         private Map<ResourceLocation, ICapabilityProvider> providers;
         private Chunk clientView; // not serialized
