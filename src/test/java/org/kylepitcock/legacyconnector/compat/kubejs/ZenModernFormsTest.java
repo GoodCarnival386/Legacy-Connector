@@ -124,7 +124,8 @@ class ZenModernFormsTest {
         for (var r : rules) {
             JsonObject o = r.getAsJsonObject();
             kinds.put(o.get("ingredient").toString(), o.get("kind").getAsString()
-                    + (o.has("damage") ? ":" + o.get("damage").getAsInt() : "") + (o.has("item") ? ":" + o.getAsJsonObject("item").get("id").getAsString() : ""));
+                    + (o.has("damage") ? ":" + o.get("damage").getAsInt() : "") + (o.has("item") ? ":" + o.getAsJsonObject("item").get("id").getAsString() : "")
+                    + (o.has("function") ? ":" + o.get("function").getAsString() : ""));
         }
         String all = kinds.toString();
         assertTrue(all.contains("minecraft:shears\"}=keep"), all);
@@ -134,10 +135,13 @@ class ZenModernFormsTest {
         assertTrue(all.contains("minecraft:stone_sword\"}=replace:minecraft:stick"), all);
         // a condition and a transformer on one ingredient: the rule's ingredient carries the condition too
         assertTrue(all.contains("\"min_damage\":1") && all.contains("wooden_sword") && all.contains("=keep"), all);
-        assertEquals(6, rules.size(), all);
+        // transformNew: the script function's key, kept for the remainder
+        assertTrue(all.contains("minecraft:bowl\"}=function:1.12.2/test.zs#1"), all);
+        assertEquals("transformNew", c.functions.get("1.12.2/test.zs#1").kind());
+        assertEquals(7, rules.size(), all);
         // onlyDamageAtLeast without a transformer: a script ingredient in the key, no rule
         assertTrue(j.getAsJsonObject("key").toString().contains("\"min_damage\":5"), j.toString());
-        assertTrue(anyLoss(c, ".transformNew()"), c.losses.toString());
+        assertFalse(anyLoss(c, ".transformNew()"), c.losses.toString());
         assertFalse(anyLoss(c, ".reuse()") || anyLoss(c, ".giveBack()") || anyLoss(c, ".onlyDamageAtLeast()"), c.losses.toString());
     }
 
@@ -198,7 +202,7 @@ class ZenModernFormsTest {
                 "<minecraft:apple>.addAdvancedTooltip(function(item) { return \"x\"; });",
                 "<liquid:water>.addTooltip(\"wet\");"));
         assertEquals(List.of(), c.errors);
-        assertEquals(4, c.tooltips.size(), c.tooltips.toString());
+        assertEquals(5, c.tooltips.size(), c.tooltips.toString());
         ZenChanges.Tooltip t0 = c.tooltips.get(0);
         assertEquals("addTooltip", t0.kind());
         assertEquals("§aGreen line", t0.text());
@@ -208,7 +212,10 @@ class ZenModernFormsTest {
         assertTrue(t1.ingredient().toString().contains("neoforge:components"), t1.ingredient().toString());
         assertEquals("leaveName", c.tooltips.get(2).info());
         assertEquals("^Mined", c.tooltips.get(3).text());
-        assertTrue(anyLoss(c, "addAdvancedTooltip"), c.losses.toString());
+        // a function's line: its key, answered by the client's own run of the scripts
+        assertEquals("addAdvancedTooltip", c.tooltips.get(4).kind());
+        assertEquals("1.12.2/test.zs#1", c.tooltips.get(4).text());
+        assertFalse(anyLoss(c, "addAdvancedTooltip"), c.losses.toString());
         assertTrue(anyLoss(c, "ILiquidStack.addTooltip"), c.losses.toString());
         var entries = c.tooltipEntries();
         var decoded = org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips.decode(
@@ -250,11 +257,13 @@ class ZenModernFormsTest {
         JsonObject first = modifiers.get("scripts/0");
         assertEquals("legacyconnector:script_loot", first.get("type").getAsString());
         assertTrue(first.has("conditions") && first.getAsJsonArray("remove").size() == 1, first.toString());
-        assertEquals(List.of("emberroot:deers:clear", "emberroot:deers:add", "minecraft:zombie:remove", "minecraft:zombie:addPlayer"),
+        assertEquals(List.of("emberroot:deers:clear", "emberroot:deers:add", "minecraft:zombie:remove", "minecraft:zombie:addPlayer",
+                        "minecraft:pig:function"),
                 c.drops.stream().map(d -> d.entity() + ":" + d.kind()).toList());
         assertEquals(0.5f, c.drops.get(1).chance(), 1e-6f);
         assertEquals(2, c.drops.get(1).max());
-        assertTrue(anyLoss(c, "addDropFunction"), c.losses.toString());
+        assertFalse(anyLoss(c, "addDropFunction"), c.losses.toString());
+        assertEquals("drop", c.functions.get(c.drops.get(4).item()).kind());
         assertEquals("minecraft:leather", c.dropChanges().get(1).item());
         assertFalse(c.unresolved.keySet().stream().anyMatch(k -> k.contains("bracket") || k.contains("vanilla")), c.unresolved.toString());
     }

@@ -125,6 +125,7 @@ public final class ScriptRecipeJson {
             rule.add("ingredient", ingredient(items, c));
             rule.addProperty("kind", c.remainder());
             if (c.remainder().equals("damage")) rule.addProperty("damage", Math.max(1, c.damage()));
+            if (c.remainder().equals("function")) rule.addProperty("function", c.transform());
             if (c.remainder().equals("replace")) {
                 if (c.replaceWith() == null || c.replaceWith() instanceof Null) rule.addProperty("kind", "none");
                 else rule.add("item", result(items, c.replaceWith()));
@@ -207,12 +208,17 @@ public final class ScriptRecipeJson {
         }
         if (v instanceof Conditioned c) {
             JsonElement base = ingredient(items, c.base());
-            if (c.minDamage() < 0 && c.maxDamage() < 0) return base;
+            if (c.minDamage() < 0 && c.maxDamage() < 0 && c.conditions().isEmpty()) return base;
             JsonObject j = new JsonObject();
             j.addProperty("type", "legacyconnector:script");
             j.add("base", base);
             if (c.minDamage() >= 0) j.addProperty("min_damage", c.minDamage());
             if (c.maxDamage() >= 0) j.addProperty("max_damage", c.maxDamage());
+            if (!c.conditions().isEmpty()) {
+                JsonArray keys = new JsonArray();
+                c.conditions().forEach(keys::add);
+                j.add("conditions", keys);
+            }
             return j;
         }
         if (v instanceof Ore o) {

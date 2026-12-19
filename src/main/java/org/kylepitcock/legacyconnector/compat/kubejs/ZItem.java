@@ -92,6 +92,19 @@ final class ZItem implements ZenObject {
         return "IItemStack";
     }
 
+    /** The enchantments of the legacy tag's {@code ench} list (both legacy versions keep them there, by numeric id). */
+    List<ZEnchantment.Level> enchantments() {
+        List<ZEnchantment.Level> out = new ArrayList<>();
+        if (!(tag instanceof Map<?, ?> t) || !(t.get("ench") instanceof List<?> list)) return out;
+        for (Object o : list) {
+            if (!(o instanceof Map<?, ?> e) || !(e.get("id") instanceof Number id)) continue;
+            int lvl = e.get("lvl") instanceof Number n ? n.intValue() : 1;
+            String name = org.kylepitcock.legacyconnector.core.scripts.ScriptStacks.VANILLA_ENCHANTMENTS.get(id.intValue());
+            out.add(new ZEnchantment.Level(new ZEnchantment(name == null ? "#" + id.intValue() : "minecraft:" + name, id.intValue()), lvl));
+        }
+        return out;
+    }
+
     @Override
     public Object zget(Z z, String member) {
         switch (member) {
@@ -117,10 +130,21 @@ final class ZItem implements ZenObject {
             case "items", "itemArray" -> {
                 return new ArrayList<>(List.of(this));
             }
-            case "liquids", "enchantments", "enchantmentsMap" -> {
+            case "liquids" -> {
                 return new ArrayList<>();
             }
-            case "isEnchanted", "isBlock" -> {
+            case "enchantments" -> {
+                return new ArrayList<>(enchantments());
+            }
+            case "enchantmentsMap" -> {
+                Map<String, Object> out = new LinkedHashMap<>();
+                for (ZEnchantment.Level l : enchantments()) out.putIfAbsent(l.definition().name(), l);
+                return out;
+            }
+            case "isEnchanted" -> {
+                return !enchantments().isEmpty();
+            }
+            case "isBlock" -> {
                 return false;
             }
             case "mark" -> {
@@ -218,10 +242,26 @@ final class ZItem implements ZenObject {
             case "weight", "weighted" -> {
                 return new Weighted(this, (float) Z.toDouble(a0));
             }
-            case "addTooltip", "addShiftTooltip", "removeTooltip", "clearTooltip" -> {
-                // shown by the client from the table the server sends (ZenTooltips)
-                String text = a0 == null ? null : Z.str(a0);
-                String info = args.size() > 1 && args.get(1) != null ? Z.str(args.get(1)) : null;
+            case "addTooltip", "addShiftTooltip", "removeTooltip", "clearTooltip", "addAdvancedTooltip", "addShiftAdvancedTooltip" -> {
+                // shown by the client from the table the server sends (ZenTooltips); a function's line comes from the client's own run of
+                // the same scripts (core/scripts/ScriptFunctions), as CraftTweaker ran it on the client
+                Object a1 = args.size() > 1 ? Z.norm(args.get(1)) : null;
+                boolean function = member.endsWith("AdvancedTooltip") || member.equals("addShiftTooltip") && Z.norm(a0) instanceof dev.latvian.mods.rhino.Function;
+                String kind = member;
+                String text;
+                String info;
+                if (function) {
+                    kind = member.startsWith("addShift") ? "addShiftAdvancedTooltip" : "addAdvancedTooltip";
+                    text = z.function("tooltip", a0);
+                    info = a1 == null ? null : z.function("tooltip", a1);
+                    if (text == null || a1 != null && info == null) {
+                        z.changes().loss("IItemStack." + kind + " without a script function");
+                        return null;
+                    }
+                } else {
+                    text = a0 == null ? null : Z.str(a0);
+                    info = a1 != null ? Z.str(a1) : null;
+                }
                 if (member.equals("clearTooltip")) info = a0 != null && Z.truthyStatic(a0) ? "leaveName" : null;
                 com.google.gson.JsonElement stacks;
                 try {
@@ -231,11 +271,7 @@ final class ZItem implements ZenObject {
                     if (!z.ignoreBracketErrors()) z.error("IItemStack." + member + ": " + e.getMessage());
                     return null;
                 }
-                z.changes().tooltips.add(new ZenChanges.Tooltip(stacks, member, text, info));
-                return null;
-            }
-            case "addAdvancedTooltip", "addShiftAdvancedTooltip" -> {
-                z.changes().loss("IItemStack." + member + " (a script function run per tooltip render; the client has no script to run)");
+                z.changes().tooltips.add(new ZenChanges.Tooltip(stacks, kind, text, info));
                 return null;
             }
             default -> {

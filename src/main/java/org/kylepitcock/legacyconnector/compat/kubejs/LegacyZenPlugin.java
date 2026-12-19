@@ -30,6 +30,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.kylepitcock.legacyconnector.core.scripts.LegacyScripts;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptFunctions;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptItemProperties;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptStacks;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips;
@@ -106,7 +107,13 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         if (manager.scriptType == ScriptType.STARTUP) {
             LegacyZen zen = startup;
             if (zen == null || zen.registered() == 0) return;
-            ScriptItemProperties.source(() -> properties(zen, zen.runQuiet(manager.contextFactory.enter())));
+            ScriptItemProperties.source(() -> {
+                ZenChanges quiet = zen.runQuiet(manager.contextFactory.enter());
+                // a client's own run of the scripts: its functions draw the script tooltips and test script ingredients on this side
+                if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
+                    ScriptFunctions.client(quiet.functions.isEmpty() ? null : new ZenFunctions(zen, quiet.functions, manager.contextFactory::enter));
+                return properties(zen, quiet);
+            });
             return;
         }
         if (manager.scriptType != ScriptType.SERVER || current == null) return;
@@ -131,6 +138,8 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         }
         ScriptTooltips.set(result.tooltipEntries());
         ScriptEntityDrops.set(result.dropChanges());
+        ScriptFunctions.server(result.functions.isEmpty() ? null : new ZenFunctions(zen, result.functions, manager.contextFactory::enter));
+        if (!result.functions.isEmpty()) LOG.info("Legacy ZenScript: {} script function(s) kept for crafting, tooltips and drops", result.functions.size());
         ServerEvents.RECIPES.listenJava(ScriptType.SERVER, null, event -> {
             applyRecipes((RecipesKubeEvent) event, changes);
             return EventResult.PASS;

@@ -102,11 +102,21 @@ How it runs:
     rolls times its share of an assumed vanilla weight of 100).
   - `<entity:x>` drops (`clearDrops`, `removeDrop`, `addDrop`, `addPlayerOnlyDrop`) apply in the living-drops event, as CraftTweaker did,
     so they hold for legacy mods' entities too (`ScriptEntityDrops`).
+  - Script functions stay script functions. The translated script already runs as JavaScript, so the run keeps each function it is handed
+    under a key (`<version>/<file>#<n>`, the n-th function of that file) and the native hook calls it later through `ScriptFunctions`
+    (runtime: `compat/kubejs/ZenFunctions`, which hands the function the stacks as the script's version saw them and turns its result back
+    into a modern stack). Recipe functions (`IRecipeFunction`) run in the recipe's `assemble` with the marked inputs (`marks`: mark to
+    pattern or ingredient index; a mirrored grid is read mirrored) and recipe actions once per craft in `ItemCraftedEvent`; `transform` and
+    `transformNew` are remainder rules of kind `function`; `only` and `condition` are `conditions` of the `legacyconnector:script`
+    ingredient; drop functions run in the living-drops event after the other drop changes, each result at the entity's position plus half
+    a block. Tooltip functions (`addAdvancedTooltip`, `addShiftTooltip` with functions) are entries of the tooltip table whose text is the
+    key: the client calls them from its own startup run of the same script files (CraftTweaker ran them on the client too), at low priority
+    after the plain lines. A side that did not run the scripts, or a function that fails (logged once), answers as if there were no
+    function: the recipe's own result, the slot's own remainder, a matching ingredient, no line, no drop. The entity, damage source,
+    world and random a function sees follow CraftTweaker's getters (`ZLive`).
   - `<enchantment:x>` has the legacy numeric `id`, `==`, and `makeEnchantment(level).makeTag()` (a legacy `ench` tag, converted on use);
     `for entry in oreDict` walks the ore dictionary; `ILiquidStack.withTag` keeps the tag.
-- What stays a loss is counted and logged once per run ("parts a modern recipe cannot hold"), with members nothing answered: script
-  functions run per craft, tooltip render or death (`transformNew`, `transform`, `only`, `condition`, `addAdvancedTooltip`,
-  `addDropFunction`, recipe functions and actions), `onlyStack`, block and fluid properties (hardness, resistance, light, fluid
+- What stays a loss is counted and logged once per run ("parts a modern recipe cannot hold"), with members nothing answered: `onlyStack`, block and fluid properties (hardness, resistance, light, fluid
   temperature and density: fixed when the block or fluid type is constructed, and no NeoForge event changes them) and tooltips on liquids.
 
 When the original CraftTweaker 4 compiler runs the 1.12.2 folder (see "CraftTweaker 4 scripts and LootTweaker" above), that folder is

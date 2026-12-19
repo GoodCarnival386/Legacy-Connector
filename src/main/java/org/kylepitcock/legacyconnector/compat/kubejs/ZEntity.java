@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * {@code <entity:mod:name>} ({@code IEntityDefinition}): its drops change through {@code clearDrops}, {@code removeDrop}, {@code addDrop}
  * and {@code addPlayerOnlyDrop}, which CraftTweaker applied in the living-drops event, as {@code core/scripts/ScriptEntityDrops} does.
- * {@code addDropFunction} runs a script function per death: a loss.
+ * {@code addDropFunction} keeps the script function, which the same event calls per death after the other changes.
  */
 record ZEntity(String name) implements ZenObject {
     @Override
@@ -48,7 +48,11 @@ record ZEntity(String name) implements ZenObject {
                 String item = ZVanilla.itemId(z, stack, "IEntityDefinition." + member);
                 if (item != null) drop(z, member.equals("addDrop") ? "add" : "addPlayer", item, min, max, chance);
             }
-            case "addDropFunction" -> z.changes().loss("IEntityDefinition.addDropFunction (a script function run per death)");
+            case "addDropFunction" -> {
+                String key = args.isEmpty() ? null : z.function("drop", args.get(0));
+                if (key == null) z.changes().loss("IEntityDefinition.addDropFunction without a script function");
+                else drop(z, "function", key, 0, 0, 1f);
+            }
             default -> {
                 return Z.NONE;
             }

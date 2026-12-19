@@ -112,7 +112,7 @@ class ScriptFormsTest {
     void scriptIngredientDamageAndData() throws Exception {
         CompoundTag wanted = new CompoundTag();
         wanted.putInt("charge", 5);
-        var ing = new ScriptIngredient(Optional.of(Ingredient.of(Items.IRON_SWORD)), Optional.empty(), 1, 3, 10, Optional.of(wanted.toString()));
+        var ing = new ScriptIngredient(Optional.of(Ingredient.of(Items.IRON_SWORD)), Optional.empty(), 1, 3, 10, Optional.of(wanted.toString()), java.util.List.of());
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.setDamageValue(4);
         assertFalse(ing.test(sword), "no custom data");
@@ -145,6 +145,47 @@ class ScriptFormsTest {
         assertEquals(1, recipe.rules().size());
         assertEquals("keep", recipe.rules().get(0).kind());
         assertEquals(4, recipe.getResultItem(null).getCount());
+    }
+
+    @Test
+    void recipeFunctionsParseAndFindTheirMarkedInputs() {
+        // a 2x1 pattern "AB" whose second cell is marked: as it lies, and mirrored
+        String json = "{\"type\":\"legacyconnector:script_shaped\",\"category\":\"misc\",\"pattern\":[\"AB\"],"
+                + "\"key\":{\"A\":{\"item\":\"minecraft:dirt\"},\"B\":{\"item\":\"minecraft:stone\"}},"
+                + "\"result\":{\"id\":\"minecraft:diamond\"},\"function\":\"1.12.2/x.zs#1\",\"marks\":{\"st\":1}}";
+        var parsed = ScriptCraftingRecipe.Shaped.CODEC.codec().parse(JsonOps.INSTANCE, JsonParser.parseString(json));
+        assertTrue(parsed.result().isPresent(), parsed.toString());
+        var recipe = parsed.result().get();
+        assertEquals("1.12.2/x.zs#1", recipe.functions().function());
+        assertEquals(List.of(), recipe.rules());
+        ItemStack dirt = new ItemStack(Items.DIRT);
+        ItemStack stone = new ItemStack(Items.STONE);
+        var plain = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(dirt, stone));
+        assertEquals(Items.STONE, ScriptCraftingRecipe.markedShaped(recipe, recipe.functions().marks(), plain).get("st").getItem());
+        var mirrored = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(stone, dirt));
+        assertEquals(Items.STONE, ScriptCraftingRecipe.markedShaped(recipe, recipe.functions().marks(), mirrored).get("st").getItem());
+        // shapeless: each marked ingredient takes the first stack it accepts
+        var marked = ScriptCraftingRecipe.markedShapeless(List.of(Ingredient.of(Items.DIRT), Ingredient.of(Items.STONE)), Map.of("st", 1),
+                net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(stone, dirt)));
+        assertEquals(Items.STONE, marked.get("st").getItem());
+        // without a runner the recipe's own result stands
+        assertEquals(Items.DIAMOND, recipe.functions().result(new ItemStack(Items.DIAMOND), Map.of()).getItem());
+    }
+
+    @Test
+    void tooltipFunctionLinesFollowThePlainOnes() {
+        List<TooltipRules.Rule<String>> rules = List.of(
+                new TooltipRules.Rule<>(s -> true, "addShiftAdvancedTooltip", "shown", "hint"),
+                new TooltipRules.Rule<>(s -> true, "addAdvancedTooltip", "fn", null),
+                new TooltipRules.Rule<>(s -> true, "addAdvancedTooltip", "none", null),
+                new TooltipRules.Rule<>(s -> true, "addTooltip", "Plain", null));
+        java.util.function.BiFunction<String, String, String> fns = (key, stack) -> key.equals("none") ? null : key + " of " + stack;
+        List<Component> lines = new ArrayList<>(List.of(Component.literal("Stick")));
+        TooltipRules.apply(rules, "stick", lines, false, fns);
+        assertEquals(List.of("Stick", "Plain", "fn of stick", "hint of stick"), lines.stream().map(Component::getString).toList());
+        lines = new ArrayList<>(List.of(Component.literal("Stick")));
+        TooltipRules.apply(rules, "stick", lines, true, fns);
+        assertEquals(List.of("Stick", "Plain", "fn of stick", "shown of stick"), lines.stream().map(Component::getString).toList());
     }
 
     @Test

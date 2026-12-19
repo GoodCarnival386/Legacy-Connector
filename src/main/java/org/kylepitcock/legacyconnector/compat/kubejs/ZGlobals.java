@@ -79,8 +79,8 @@ final class ZGlobals {
         throw new IllegalArgumentException("not an item: " + Z.str(v));
     }
 
-    /** Conditions and transformers that have no modern form (script functions, stack sizes): counted as losses. */
-    private static final Set<String> LOST = Set.of("transformNew", "transform", "only", "onlyStack", "condition");
+    /** Conditions with no modern form: a stack size a modern recipe never takes more than one of. */
+    private static final Set<String> LOST = Set.of("onlyStack");
 
     private static ScriptParser.Value itemValue(Z z, ZItem i, String what) {
         ScriptParser.Value base = new ScriptParser.Item(i.name, i.meta, i.amount);
@@ -101,6 +101,8 @@ final class ZGlobals {
         String remainder = null;
         int damage = 0;
         ScriptParser.Value replace = null;
+        String transform = null;
+        List<String> conditions = new ArrayList<>();
         for (Map.Entry<String, Object> f : i.flags.entrySet()) {
             Object arg = f.getValue();
             switch (f.getKey()) {
@@ -132,14 +134,29 @@ final class ZGlobals {
                 case "onlyWithTag", "marked", "copy" -> {
                     // above, or no effect on the recipe
                 }
+                case "transform", "transformNew" -> {
+                    // the script's transformer, called for the slot's remainder (core/scripts/ScriptCraftingRecipe)
+                    String key = z.function(f.getKey(), arg);
+                    if (key == null) z.changes().loss("ingredient transformer ." + f.getKey() + "() without a script function");
+                    else {
+                        remainder = "function";
+                        transform = key;
+                    }
+                }
+                case "only", "condition" -> {
+                    // the script's condition, asked by the ingredient's test (core/scripts/ScriptIngredient)
+                    String key = z.function("condition", arg);
+                    if (key == null) z.changes().loss("ingredient condition ." + f.getKey() + "() without a script function");
+                    else conditions.add(key);
+                }
                 default -> {
-                    if (LOST.contains(f.getKey())) z.changes().loss("ingredient " + (f.getKey().startsWith("transform") ? "transformer" : "condition")
-                            + " ." + f.getKey() + "() (a script function or stack size a modern recipe cannot run)");
+                    if (LOST.contains(f.getKey())) z.changes().loss("ingredient condition ." + f.getKey()
+                            + "() (a stack size: a modern recipe takes one item per slot)");
                 }
             }
         }
-        if (min < 0 && max < 0 && remainder == null) return base;
-        return new ScriptParser.Conditioned(base, min, max, remainder, damage, replace);
+        if (min < 0 && max < 0 && remainder == null && conditions.isEmpty()) return base;
+        return new ScriptParser.Conditioned(base, min, max, remainder, damage, replace, List.copyOf(conditions), transform);
     }
 
     /** A data tag with Rhino's wrappers removed, nested maps and lists included. */
@@ -212,22 +229,25 @@ final class ZGlobals {
             switch (member) {
                 case "addShaped", "addShapedMirrored", "addMirrored", "addHiddenShaped", "addShapedHidden" -> {
                     z.changes().count(kind);
-                    functions(z, args, 2);
+                    String[] fns = functions(z, args, 2);
                     if (args.size() < 2 || !(args.get(1) instanceof List<?> grid)) return badArgs(z, kind);
                     return guarded(z, kind, () -> {
                         List<ScriptParser.Value> rows = new ArrayList<>();
                         for (Object row : grid) rows.add(value(z, row, "ingredient"));
-                        addRecipe(z, recipeName, ScriptRecipeJson.shaped(items(z), value(z, args.get(0), "result"), rows));
+                        JsonObject json = ScriptRecipeJson.shaped(items(z), value(z, args.get(0), "result"), rows);
+                        addRecipe(z, recipeName, withFunctions(json, fns, fns[0] == null ? Map.of() : shapedMarks(grid), "legacyconnector:script_shaped"));
                     });
                 }
                 case "addShapeless", "addHiddenShapeless", "addShapelessHidden" -> {
                     z.changes().count(kind);
-                    functions(z, args, 2);
+                    String[] fns = functions(z, args, 2);
                     if (args.size() < 2 || !(args.get(1) instanceof List<?> list)) return badArgs(z, kind);
                     return guarded(z, kind, () -> {
                         List<ScriptParser.Value> inputs = new ArrayList<>();
                         for (Object o : list) inputs.add(value(z, o, "ingredient"));
-                        addRecipe(z, recipeName, ScriptRecipeJson.shapeless(items(z), value(z, args.get(0), "result"), inputs));
+                        JsonObject json = ScriptRecipeJson.shapeless(items(z), value(z, args.get(0), "result"), inputs);
+                        addRecipe(z, recipeName, withFunctions(json, fns, fns[0] == null ? Map.of() : shapelessMarks(list),
+                                "legacyconnector:script_shapeless"));
                     });
                 }
                 case "remove", "removeShaped", "removeShapeless", "removeByOutput" -> {
@@ -303,11 +323,75 @@ final class ZGlobals {
             return out;
         }
 
-        /** Recipe functions and actions (the arguments after the grid) run per craft in CraftTweaker; a data recipe cannot hold them. */
-        private static void functions(Z z, List<Object> args, int from) {
-            for (int i = from; i < args.size(); i++) {
-                if (args.get(i) != null) z.changes().loss("recipe function or action");
+        /**
+         * The recipe function and action (the arguments after the grid: CraftTweaker's {@code IRecipeFunction}, then {@code IRecipeAction}),
+         * kept to run per craft ({@code core/scripts/ScriptCraftingRecipe}); their keys, null where there is none.
+         */
+        private static String[] functions(Z z, List<Object> args, int from) {
+            String[] keys = new String[2];
+            for (int i = from; i < args.size() && i < from + 2; i++) {
+                if (args.get(i) == null) continue;
+                keys[i - from] = z.function(i == from ? "recipe" : "action", args.get(i));
+                if (keys[i - from] == null) z.changes().loss("recipe " + (i == from ? "function" : "action") + " that is not a script function");
             }
+            return keys;
+        }
+
+        /** The recipe with its function keys and marks, as a script recipe ({@code type}) when it was a vanilla one. */
+        private static JsonObject withFunctions(JsonObject json, String[] fns, Map<String, Integer> marks, String type) {
+            if (fns[0] == null && fns[1] == null) return json;
+            if (json.get("type").getAsString().startsWith("minecraft:")) json.addProperty("type", type);
+            if (fns[0] != null) json.addProperty("function", fns[0]);
+            if (fns[1] != null) json.addProperty("action", fns[1]);
+            if (!marks.isEmpty()) {
+                JsonObject m = new JsonObject();
+                marks.forEach(m::addProperty);
+                json.add("marks", m);
+            }
+            return json;
+        }
+
+        /**
+         * The marked cells of a shaped grid by their index in the recipe's pattern: the grid without its empty outer rows and columns,
+         * as the game shrinks a pattern.
+         */
+        private static Map<String, Integer> shapedMarks(List<?> grid) {
+            List<List<Object>> rows = new ArrayList<>();
+            for (Object row : grid) {
+                Object r = Z.norm(row);
+                rows.add(r instanceof List<?> l ? new ArrayList<>(l.stream().map(Z::norm).toList()) : new ArrayList<>(java.util.Collections.singletonList(r)));
+            }
+            int top = Integer.MAX_VALUE, bottom = -1, left = Integer.MAX_VALUE, right = -1;
+            for (int y = 0; y < rows.size(); y++) {
+                for (int x = 0; x < rows.get(y).size(); x++) {
+                    if (rows.get(y).get(x) == null) continue;
+                    top = Math.min(top, y);
+                    bottom = Math.max(bottom, y);
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                }
+            }
+            Map<String, Integer> out = new java.util.LinkedHashMap<>();
+            if (bottom < 0) return out;
+            int width = right - left + 1;
+            for (int y = top; y <= bottom; y++) {
+                for (int x = left; x <= right && x < rows.get(y).size(); x++) {
+                    if (rows.get(y).get(x) instanceof ZItem i && i.mark != null) out.putIfAbsent(i.mark, (y - top) * width + (x - left));
+                }
+            }
+            return out;
+        }
+
+        /** The marked inputs of a shapeless list by their index in the recipe's ingredients ({@code <x> * 3} takes three). */
+        private static Map<String, Integer> shapelessMarks(List<?> list) {
+            Map<String, Integer> out = new java.util.LinkedHashMap<>();
+            int index = 0;
+            for (Object o : list) {
+                Object v = Z.norm(o);
+                if (v instanceof ZItem i && i.mark != null) out.putIfAbsent(i.mark, index);
+                index += v instanceof ZItem i ? Math.max(1, i.amount) : v instanceof ZOre ore ? Math.max(1, ore.amount()) : 1;
+            }
+            return out;
         }
     }
 

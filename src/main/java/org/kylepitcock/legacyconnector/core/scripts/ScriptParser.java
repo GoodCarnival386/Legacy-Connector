@@ -38,9 +38,16 @@ public final class ScriptParser {
     /**
      * An ingredient with CraftTweaker's conditions and what crafting leaves in its slot. {@code minDamage}/{@code maxDamage}: -1 for none.
      * {@code remainder}: null (the item's own remainder), "keep" (reuse, giveBack), "none" (noReturn), "damage" ({@code damage} points,
-     * transformDamage) or "replace" ({@code replaceWith}, transformReplace).
+     * transformDamage), "replace" ({@code replaceWith}, transformReplace) or "function" (a script transformer, {@code transform}: its key in
+     * {@code ScriptFunctions}; the runtime knows whether it is the old {@code transform} that was handed the player). {@code conditions}: keys of
+     * script conditions ({@code only}, {@code condition}) the stack must also pass.
      */
-    public record Conditioned(Value base, int minDamage, int maxDamage, String remainder, int damage, Value replaceWith) implements Value {}
+    public record Conditioned(Value base, int minDamage, int maxDamage, String remainder, int damage, Value replaceWith, List<String> conditions,
+                              String transform) implements Value {
+        public Conditioned(Value base, int minDamage, int maxDamage, String remainder, int damage, Value replaceWith) {
+            this(base, minDamage, maxDamage, remainder, damage, replaceWith, List.of(), null);
+        }
+    }
 
     /** One statement and where it starts. */
     record Statement(String text, int line) {}

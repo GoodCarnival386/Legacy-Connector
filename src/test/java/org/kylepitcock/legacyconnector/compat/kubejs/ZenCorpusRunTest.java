@@ -77,6 +77,7 @@ class ZenCorpusRunTest {
                 if (r.json().has("result") && r.json().get("result").isJsonObject() && r.json().getAsJsonObject("result").has("components"))
                     modern.merge("results with components", 1, Integer::sum);
             }
+            c.functions.values().forEach(h -> modern.merge("script functions kept (" + h.kind() + ")", 1, Integer::sum));
             errors.addAll(c.errors);
             unsupported.addAll(c.unsupported);
         }
