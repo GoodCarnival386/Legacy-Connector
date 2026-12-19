@@ -190,4 +190,22 @@ class Screens1165RowsTest {
         assertEquals(List.of(lan + "getServers"), names(servers));
         assertEquals(List.of(lan + "markClean"), names(clean));
     }
+
+    @Test
+    void playerInputTickGetsTheSneakSpeed() {
+        ClassNode node = modClass("mod/Input", "net/minecraft/client/player/Input");
+        MethodNode tick = new MethodNode(Opcodes.ACC_PUBLIC, "tick", "(Z)V", null, null);
+        tick.instructions.add(new InsnNode(Opcodes.RETURN));
+        MethodNode caller = call(Opcodes.INVOKEVIRTUAL, "net/minecraft/client/player/Input", "tick", "(Z)V", "net/minecraft/client/player/Input");
+        node.methods.addAll(List.of(tick, caller));
+        migrate(node);
+        assertEquals(List.of(CLIENT + "Player1165.inputTick"), names(caller));
+        assertTrue(node.methods.stream().anyMatch(m -> m.name.equals("tick") && m.desc.equals("(ZF)V")), "the game's tick reaches the override");
+    }
+
+    @Test
+    void statsListenerIsAStandIn() {
+        assertEquals(CLIENT + "StatsUpdateListener1165",
+                Mc1201Tables.forSource("1.16.5").classes.get("net/minecraft/client/gui/screens/achievement/StatsUpdateListener"));
+    }
 }

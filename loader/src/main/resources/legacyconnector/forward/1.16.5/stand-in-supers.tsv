@@ -158,6 +158,7 @@ org/kylepitcock/legacyconnector/v1_16_5/permission/context/WorldContext	org/kyle
 org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	net/minecraft/client/gui/components/AbstractSliderButton
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	net/minecraft/client/gui/components/Button
+org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ScorgeContextModule1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/world/OverworldBiomeSource1165	net/minecraft/world/level/biome/MultiNoiseBiomeSource
