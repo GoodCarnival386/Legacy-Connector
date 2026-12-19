@@ -85,21 +85,6 @@ public final class Misc1165 {
         }
     }
 
-    /** Forge 36 {@code Entity.remove(keepData)}: kept data meant the entity was unloaded, not killed. */
-    public static void remove(Entity entity, boolean keepData) {
-        entity.remove(keepData ? Entity.RemovalReason.UNLOADED_TO_CHUNK : Entity.RemovalReason.DISCARDED);
-    }
-
-    /** The 1.16 field {@code Entity.removed}. */
-    public static boolean isRemoved(Entity entity) {
-        return entity.isRemoved();
-    }
-
-    /** A write of {@code Entity.removed = true}: the entity is discarded (1.17 removes with a reason); clearing it is not possible any more. */
-    public static void setRemoved(Entity entity, boolean removed) {
-        if (removed && !entity.isRemoved()) entity.discard();
-    }
-
     /** 1.16 {@code Entity.hasPassenger(Class)}: 1.17+ replaced it with {@code hasPassenger(Predicate)}. */
     public static boolean hasPassenger(Entity entity, Class<?> cls) {
         if (entity == null || cls == null) return false;
