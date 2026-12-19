@@ -1431,6 +1431,9 @@ public final class Mc1201Migration {
                 if (rule != null) break;
             }
             if (rule == null) continue;
+            // a mod's own static method with a Minecraft name and descriptor (ModifierItemPredicate::fromJson in a class extending ItemPredicate) is the
+            // mod's, as for a direct INVOKESTATIC: redirecting it to the vanilla helper made the mod's predicate factory call the helper, which called it again
+            if (tag == Opcodes.H_INVOKESTATIC && h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD) continue;
             if (rule.helper().equals("=")) {
                 // an in-place rename of a method that kept its descriptor (Holder::get is Holder::value now): the handle follows, unless the mod declares the method
                 if (rule.helperDesc() == null && !rule.helperName().equals("-") && !ctor && tag != Opcodes.H_INVOKESTATIC
