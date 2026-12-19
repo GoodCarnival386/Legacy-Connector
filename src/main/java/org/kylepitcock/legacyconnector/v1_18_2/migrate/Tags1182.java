@@ -51,4 +51,41 @@ public final class Tags1182 {
         Map<ResourceLocation, Collection<?>> tags = (Map) result.tags();
         return Maps.transformValues(tags, values -> of((Collection) values));
     }
+
+    /*
+     * The vanilla tag classes' create(String) (BlockTags.create, ItemTags.bind, BiomeTags.create, ...), private there and opened by mods' access
+     * transformers to make their own tags: 1.18.2 read the name as a full id ({@code new ResourceLocation(name)}, "mod:path"), 1.21.1 puts every
+     * name under minecraft: and refuses one with a namespace.
+     */
+    private static <T> net.minecraft.tags.TagKey<T> tag(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> registry, String name) {
+        return net.minecraft.tags.TagKey.create(registry, ResourceLocation.parse(name));
+    }
+
+    public static net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> blockTag(String name) {
+        return tag(net.minecraft.core.registries.Registries.BLOCK, name);
+    }
+
+    public static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> itemTag(String name) {
+        return tag(net.minecraft.core.registries.Registries.ITEM, name);
+    }
+
+    public static net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> entityTypeTag(String name) {
+        return tag(net.minecraft.core.registries.Registries.ENTITY_TYPE, name);
+    }
+
+    public static net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> fluidTag(String name) {
+        return tag(net.minecraft.core.registries.Registries.FLUID, name);
+    }
+
+    public static net.minecraft.tags.TagKey<net.minecraft.world.level.gameevent.GameEvent> gameEventTag(String name) {
+        return tag(net.minecraft.core.registries.Registries.GAME_EVENT, name);
+    }
+
+    public static net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome> biomeTag(String name) {
+        return tag(net.minecraft.core.registries.Registries.BIOME, name);
+    }
+
+    public static net.minecraft.tags.TagKey<net.minecraft.world.level.levelgen.structure.Structure> structureTag(String name) {
+        return tag(net.minecraft.core.registries.Registries.STRUCTURE, name);
+    }
 }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange;
 import legacyconnector.v1_20_1.net.minecraftforge.network.NetworkEvent;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -51,16 +52,17 @@ class LoginPayloads1201Test {
         EventNetworkChannel play = new EventNetworkChannel(ResourceLocation.fromNamespaceAndPath("test", "play"));
         play.registerObject(new PlayOnly());
 
-        List<EventNetworkChannel> login = EventNetworkChannel.loginChannels();
-        assertTrue(login.contains(first) && login.contains(second));
-        assertFalse(login.contains(play));
+        assertTrue(first.loginChannel() && second.loginChannel());
+        assertFalse(play.loginChannel());
 
-        List<NetworkEvent.GatherLoginPayloadsEvent.Gathered> gathered = EventNetworkChannel.gather(List.of(first, second), true);
-        assertEquals(2, gathered.size());
+        List<NetworkEvent.GatherLoginPayloadsEvent.Gathered> gathered = first.gather(true);
+        assertEquals(1, gathered.size());
         assertEquals("local", gathered.get(0).context());
         assertEquals(3, gathered.get(0).data().readableBytes());
         assertTrue(gathered.get(0).needsResponse());
-        assertEquals("second", gathered.get(1).context());
-        assertFalse(gathered.get(1).needsResponse());
+        List<LoginExchange.Outgoing> out = EventNetworkChannel.outgoing(second.gather(false));
+        assertEquals("second", out.get(0).context());
+        assertFalse(out.get(0).needsResponse());
+        assertEquals(0, out.get(0).encode().apply(0).length);
     }
 }

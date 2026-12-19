@@ -316,6 +316,8 @@ public final class TileEntityBridge {
         TileEntity view = null;
         if (be instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner) {
             view = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner(spawner);
+        } else if (be instanceof LegacyMovingPiston1710 own) {
+            return own.legacy();
         } else if (be instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity moving) {
             view = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston(moving);
         } else if (be instanceof net.minecraft.world.level.block.entity.HopperBlockEntity hopper) {
@@ -392,8 +394,17 @@ public final class TileEntityBridge {
             if (te != null && te.worldObj == null) te.worldObj = world;
         } else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston piston && world.mcc$level() != null
                 && world.mcc$level().getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.piston.MovingPistonBlock) {
-            // a mod's piston moving a block: the legacy moving piston becomes the modern one
+            // a mod's piston moving a block: the legacy moving piston becomes the modern one; a mod's own subclass of it (its own fields, its
+            // own move and renderer) stays the mod's object inside a modern moving piston that runs it
             var level = world.mcc$level();
+            if (LegacyMovingPiston1710.isModOwn(piston)) {
+                piston.worldObj = world;
+                piston.xCoord = pos.getX();
+                piston.yCoord = pos.getY();
+                piston.zCoord = pos.getZ();
+                if (level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(new LegacyMovingPiston1710(pos, level.getBlockState(pos), piston));
+                return;
+            }
             var modern = piston.mcc$toModern(pos, level.getBlockState(pos));
             if (modern != null && modern != be && level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(modern);
         } else if (te != null) {

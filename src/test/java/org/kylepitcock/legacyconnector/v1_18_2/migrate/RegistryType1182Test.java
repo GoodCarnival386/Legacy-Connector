@@ -34,6 +34,23 @@ class RegistryType1182Test {
         assertEquals(org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class, org.kylepitcock.legacyconnector.v1_18_2.Registry1182.typeOf(
                 net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "world_types"))));
     }
+    /**
+     * Forge 40's {@code ForgeRegistryEntry} was the super class of every Forge registry's entry class (and {@code RecipeSerializer} extended
+     * {@code IForgeRegistryEntry}): an entity type or recipe serializer held until its registration event is an entry before it is registered
+     * (LibX filters its pending entries with {@code instanceof IForgeRegistryEntry}).
+     */
+    @Test
+    void anEntryOfAForgeRegistryIsOneBeforeItIsRegistered() {
+        org.junit.jupiter.api.Assertions.assertTrue(org.kylepitcock.legacyconnector.v1_18_2.Registry1182.isEntryClass(net.minecraft.world.entity.EntityType.class));
+        org.junit.jupiter.api.Assertions.assertTrue(org.kylepitcock.legacyconnector.v1_18_2.Registry1182.isEntryClass(
+                net.minecraft.world.level.block.entity.BlockEntityType.class));
+        org.junit.jupiter.api.Assertions.assertTrue(org.kylepitcock.legacyconnector.v1_18_2.Registry1182.isEntryClass(
+                net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer.class));
+        org.junit.jupiter.api.Assertions.assertTrue(org.kylepitcock.legacyconnector.v1_18_2.Registry1182.isEntryClass(net.minecraft.world.level.biome.Biome.class));
+        org.junit.jupiter.api.Assertions.assertFalse(org.kylepitcock.legacyconnector.v1_18_2.Registry1182.isEntryClass(String.class));
+        org.junit.jupiter.api.Assertions.assertFalse(org.kylepitcock.legacyconnector.v1_18_2.Registry1182.isEntryClass(Object.class));
+    }
+
     /** Forge 40 answered null for a vanilla registry it had no Forge registry for (Architectury then registers into the vanilla registry). */
     @Test
     void onlyRegistriesForge40HadAreForgeRegistries() {

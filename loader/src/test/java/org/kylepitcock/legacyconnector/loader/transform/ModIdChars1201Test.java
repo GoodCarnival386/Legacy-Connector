@@ -43,4 +43,14 @@ class ModIdChars1201Test {
         assertEquals("projectred_core", mod.values.get(1));
         assertEquals("projectred_core", sub.values.get(1));
     }
+
+    /** A sub-table of a dependency entry ([dependencies.owner.mc-publish]) keeps its path: only the first key is the mod id. */
+    @org.junit.jupiter.api.Test
+    void dependencySubTablesKeepTheirPath() {
+        String toml = "modLoader=\"javafml\"\n[[mods]]\nmodId=\"gtceu\"\n[[dependencies.gtceu]]\nmodId=\"ldlib\"\n[dependencies.gtceu.mc-publish]\nignore=false\n"
+                + "[[dependencies.gtceu]]\nmodId=\"configuration\"\n[dependencies.gtceu.mc-publish]\nignore=false\n";
+        org.junit.jupiter.api.Assertions.assertEquals(toml, ModIdChars1201.rewriteToml(toml));
+        org.junit.jupiter.api.Assertions.assertEquals("cb_lib.mc-publish", ModIdChars1201.headerKey("cb-lib.mc-publish"));
+        org.junit.jupiter.api.Assertions.assertEquals("my_mod", ModIdChars1201.headerKey("\"my.mod\""));
+    }
 }
