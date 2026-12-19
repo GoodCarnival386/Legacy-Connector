@@ -29,6 +29,8 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
     private static final String MODIFY_VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
     private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
+    private static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
+    private static final String PARTIAL_TICK_CALL = "Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaPartialTick(Z)F";
     private static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
     private static final String LEVEL_RENDERER = "net/minecraft/client/renderer/LevelRenderer";
     private static final String POSE = "Lcom/mojang/blaze3d/vertex/PoseStack;";
@@ -101,11 +103,39 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
     }
 
     @Test
-    void aRedirectThatCapturesTheTargetsArgumentsStaysDropped() {
+    void aRedirectThatCapturesTheTargetsArgumentsGetsThemRebuilt() {
         ClassNode n = mixin("m/CaptureMixin", LEVEL_RENDERER);
-        handler(n, "filterEntities", "(Lnet/minecraft/client/multiplayer/ClientLevel;" + POSE + "F)Ljava/lang/Iterable;", REDIRECT, OLD_RENDER_LEVEL,
+        MethodNode h = handler(n, "filterEntities", "(Lnet/minecraft/client/multiplayer/ClientLevel;" + POSE + "F)Ljava/lang/Iterable;", REDIRECT, OLD_RENDER_LEVEL,
                 at("INVOKE", "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering()Ljava/lang/Iterable;"));
-        assertEquals(1, run(n).repair.dropped, "the handler reads the old parameters, which the new target does not hand over");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode w = method(n, "filterEntities$mcc1201");
+        assertNotNull(w, String.valueOf(st.repair.notes));
+        // the call's receiver, then every new parameter of renderLevel (Mixin hands a redirect handler the target's parameters after the call's values)
+        assertEquals("(Lnet/minecraft/client/multiplayer/ClientLevel;" + NEW_RENDER_LEVEL.substring(NEW_RENDER_LEVEL.indexOf('(') + 1, NEW_RENDER_LEVEL.indexOf(')'))
+                + ")Ljava/lang/Iterable;", w.desc);
+        AnnotationNode a = w.invisibleAnnotations.get(0);
+        assertEquals(REDIRECT, a.desc);
+        assertEquals(NEW_RENDER_LEVEL, selector(a));
+        assertTrue(h.invisibleAnnotations.stream().noneMatch(x -> x.desc.equals(REDIRECT)), "the redirect left the mod's handler");
+        // the old pose stack and partial tick are rebuilt by the row (freshPoseStack@, partialTick@0 of the DeltaTracker in slot 2)
+        List<String> helpers = new ArrayList<>();
+        for (AbstractInsnNode i : w.instructions) if (i instanceof MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC) helpers.add(mi.name);
+        assertEquals(List.of("freshPoseStack", "partialTick"), helpers);
+        MethodInsnNode tick = null;
+        for (AbstractInsnNode i : w.instructions) if (i instanceof MethodInsnNode mi && mi.name.equals("partialTick")) tick = mi;
+        assertTrue(tick.getPrevious() instanceof VarInsnNode v && v.var == 2, "the DeltaTracker follows the receiver");
+        boolean calls = false;
+        for (AbstractInsnNode i : w.instructions) calls |= i instanceof MethodInsnNode mi && mi.name.equals("filterEntities") && mi.desc.equals(h.desc);
+        assertTrue(calls);
+    }
+
+    @Test
+    void aRedirectCapturingAnOldParameterOfAnotherTypeStaysDropped() {
+        ClassNode n = mixin("m/WrongCaptureMixin", LEVEL_RENDERER);
+        handler(n, "filterEntities", "(Lnet/minecraft/client/multiplayer/ClientLevel;F)Ljava/lang/Iterable;", REDIRECT, OLD_RENDER_LEVEL,
+                at("INVOKE", "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering()Ljava/lang/Iterable;"));
+        assertEquals(1, run(n).repair.dropped, "the float is not the target's first parameter: the handler does not capture a prefix of them");
     }
 
     @Test
@@ -132,10 +162,9 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
     void aModifyVariableOfARebuiltParameterBecomesAHeadInjection() {
         ClassNode n = mixin("m/PoseMixin", LEVEL_RENDERER);
         handler(n, "rememberPose", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
-        handler(n, "rememberPartialTick", "(F)F", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped);
-        for (String name : new String[] {"rememberPose", "rememberPartialTick"}) {
+        for (String name : new String[] {"rememberPose"}) {
             MethodNode w = method(n, name + "$mcc1201head");
             assertNotNull(w, name + " has its HEAD wrapper");
             assertEquals(1, n.methods.stream().filter(m -> m.name.startsWith(name + "$")).count(), "one wrapper, one path");
@@ -154,17 +183,48 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
     }
 
     @Test
-    void anOrdinalSelectsTheRebuiltParameter() {
-        ClassNode n = mixin("m/OrdinalTickMixin", LEVEL_RENDERER);
-        handler(n, "firstFloat", "(F)F", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null), "ordinal", 0);
+    void aParameterTheNewMethodTakesFromACallBecomesAModifyExpressionValue() {
+        // renderLevel's partial tick: 1.21.1 reads it from the DeltaTracker first thing (expr flag of the row), so the handler replaces that value
+        ClassNode n = mixin("m/TickMixin", LEVEL_RENDERER);
+        MethodNode h = handler(n, "partialTick", "(F)F", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null), "require", 1);
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
-        MethodNode w = method(n, "firstFloat$mcc1201head");
-        assertNotNull(w, String.valueOf(st.repair.notes));
-        assertEquals(NEW_RENDER_LEVEL, selector(w.invisibleAnnotations.get(0)));
-        boolean tick = false;
-        for (AbstractInsnNode i : w.instructions) tick |= i instanceof MethodInsnNode mi && mi.name.equals("partialTick");
-        assertTrue(tick, "the float is rebuilt from the DeltaTracker");
+        assertTrue(n.methods.stream().noneMatch(m -> m.name.contains("$")), "no wrapper: the handler keeps its (F)F shape");
+        AnnotationNode a = h.invisibleAnnotations.get(0);
+        assertEquals(MODIFY_EXPRESSION, a.desc);
+        assertEquals(NEW_RENDER_LEVEL, selector(a));
+        AnnotationNode point = (AnnotationNode) a.values.get(a.values.indexOf("at") + 1);
+        assertEquals("INVOKE", point.values.get(point.values.indexOf("value") + 1));
+        assertEquals(PARTIAL_TICK_CALL, point.values.get(point.values.indexOf("target") + 1));
+        assertEquals(0, point.values.get(point.values.indexOf("ordinal") + 1));
+        assertTrue(a.values.contains("require"), "the require moved with it");
+        assertTrue(st.repair.notes.stream().anyMatch(x -> x.contains("@ModifyExpressionValue")), String.valueOf(st.repair.notes));
+    }
+
+    @Test
+    void anOrdinalSelectsTheRebuiltParameter() {
+        ClassNode n = mixin("m/OrdinalTickMixin", LEVEL_RENDERER);
+        MethodNode h = handler(n, "firstFloat", "(F)F", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null), "ordinal", 0);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        AnnotationNode a = h.invisibleAnnotations.get(0);
+        assertEquals(MODIFY_EXPRESSION, a.desc, "the first float of the old method is the partial tick");
+        assertTrue(!a.values.contains("ordinal"), "the variable ordinal does not carry over to the expression");
+    }
+
+    @Test
+    void aNewObjectTheMethodMakesForTheParameterIsModified() {
+        // GameRenderer.renderLevel(float, long, PoseStack): 1.21.1 makes that pose stack itself (the only new PoseStack of the method)
+        ClassNode n = mixin("m/GamePoseMixin", "net/minecraft/client/renderer/GameRenderer");
+        MethodNode h = handler(n, "pose", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, "renderLevel(FJ" + POSE + ")V", at("HEAD", null));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        AnnotationNode a = h.invisibleAnnotations.get(0);
+        assertEquals(MODIFY_EXPRESSION, a.desc);
+        assertEquals("renderLevel(Lnet/minecraft/client/DeltaTracker;)V", selector(a));
+        AnnotationNode point = (AnnotationNode) a.values.get(a.values.indexOf("at") + 1);
+        assertEquals("NEW", point.values.get(point.values.indexOf("value") + 1));
+        assertEquals("com/mojang/blaze3d/vertex/PoseStack", point.values.get(point.values.indexOf("target") + 1));
     }
 
     @Test
@@ -225,14 +285,19 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
 
     @Test
     void twoHandlersOnOneMethodGetTheirOwnWrappersAndTheValuesComeFromTheRow() {
+        // LevelRenderer's pose stack and GameRenderer.render(float, long, boolean)'s partial tick have no single source in 1.21.1: both keep HEAD wrappers
         ClassNode n = mixin("m/TwoCapturesMixin", LEVEL_RENDERER);
         handler(n, "pose", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
-        handler(n, "tick", "(F)F", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
+        handler(n, "pose2", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
         Mixin1201.Stats st = run(n);
-        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        ClassNode g = mixin("m/GameTickMixin", "net/minecraft/client/renderer/GameRenderer");
+        handler(g, "tick", "(F)F", MODIFY_VARIABLE, "render(FJZ)V", at("HEAD", null));
+        Mixin1201.Stats gt = run(g);
+        assertEquals(0, st.repair.dropped + gt.repair.dropped, st.repair.notes + " " + gt.repair.notes);
         MethodNode wp = method(n, "pose$mcc1201head");
-        MethodNode wt = method(n, "tick$mcc1201head");
-        assertTrue(wp != null && wt != null && wp != wt, String.valueOf(st.repair.notes));
+        MethodNode wp2 = method(n, "pose2$mcc1201head");
+        MethodNode wt = method(g, "tick$mcc1201head");
+        assertTrue(wp != null && wp2 != null && wp != wp2 && wt != null, st.repair.notes + " " + gt.repair.notes);
         assertEquals(2, st.repair.notes.stream().filter(s -> s.contains("its answer replaces nothing")).count(), "the report notes each injection");
         // helper without an argument (freshPoseStack@) and helper of a new parameter (partialTick@0: the DeltaTracker in slot 1)
         MethodInsnNode poseSource = firstStaticCall(wp);

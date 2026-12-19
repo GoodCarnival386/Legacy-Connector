@@ -730,12 +730,16 @@ class Mixin1201RepairTest implements Opcodes {
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
         assertTrue(ps.invisibleAnnotations == null || ps.invisibleAnnotations.isEmpty(), "the @ModifyVariable left the handler");
+        // the pose stack has no single source in 1.21.1's renderLevel: a HEAD wrapper that reads it
         MethodNode wp = find(n, "keepPose$mcc1201head");
-        MethodNode wt = find(n, "keepTick$mcc1201head");
-        assertTrue(wp != null && wt != null, "wrappers added: " + st.repair.notes);
-        assertEquals("(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;" + CI + ")V", wt.desc);
-        AnnotationNode inject = wt.invisibleAnnotations.get(0);
+        assertTrue(wp != null, "wrapper added: " + st.repair.notes);
+        assertEquals("(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;" + CI + ")V", wp.desc);
+        AnnotationNode inject = wp.invisibleAnnotations.get(0);
         assertEquals("Lorg/spongepowered/asm/mixin/injection/Inject;", inject.desc);
+        // the partial tick is the value of the method's first DeltaTracker call (row flag expr1): the handler modifies it there, no wrapper
+        assertTrue(find(n, "keepTick$mcc1201head") == null, String.valueOf(st.repair.notes));
+        assertEquals("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", pt.invisibleAnnotations.get(0).desc);
+        assertTrue(String.valueOf(methods(pt.invisibleAnnotations.get(0)).get(0)).startsWith("renderLevel(Lnet/minecraft/client/DeltaTracker;"));
         assertTrue(String.valueOf(methods(inject).get(0)).startsWith("renderLevel(Lnet/minecraft/client/DeltaTracker;"), String.valueOf(methods(inject)));
     }
 }

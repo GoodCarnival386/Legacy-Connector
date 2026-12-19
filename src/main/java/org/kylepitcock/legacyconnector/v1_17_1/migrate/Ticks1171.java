@@ -41,6 +41,8 @@ public final class Ticks1171 {
     @SuppressWarnings("unchecked")
     private static <T> TickList1171<T> of(Object owner, boolean fluids) {
         if (owner instanceof LevelChunk chunk) owner = chunk.getLevel();
+        // 1.16/1.17's server level answered its ServerTickList whatever the static type of the call (mods test instanceof ServerTickList)
+        if (owner instanceof net.minecraft.server.level.ServerLevel server) return new ServerTickList1171<>(server, fluids);
         if (owner instanceof LevelAccessor level) return (TickList1171<T>) new LevelView<>(level, fluids);
         if (owner instanceof ChunkAccess chunk) return (TickList1171<T>) new ChunkView<>(chunk, fluids);
         throw new IllegalArgumentException("not a level or chunk: " + owner);

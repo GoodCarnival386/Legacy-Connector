@@ -103,4 +103,105 @@ public class ServerTickList1171<T> implements TickList1171<T> {
         long delay = Math.max(0L, data.triggerTick - level.getGameTime());
         scheduleTick(data.pos, data.getType(), (int) Math.min(Integer.MAX_VALUE, delay), data.priority);
     }
+
+    /** Takes one scheduled tick (position and block or fluid) out of its loaded chunk; false when none was scheduled there. */
+    boolean unschedule(TickNextTickData1171<?> data) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(data.pos.getX() >> 4, data.pos.getZ() >> 4);
+        if (chunk == null) return false;
+        LevelChunkTicks<T> ticks = chunkTicks(chunk);
+        boolean[] removed = {false};
+        ticks.removeIf(t -> {
+            boolean match = t.pos().equals(data.pos) && t.type() == data.getType();
+            if (match) removed[0] = true;
+            return match;
+        });
+        return removed[0];
+    }
+
+    /** The ticks scheduled in the loaded chunks, in 1.16's order (due time, then priority). */
+    Scheduled<T> scheduled() {
+        Scheduled<T> out = new Scheduled<>(this::add, this::unschedule);
+        for (net.minecraft.server.level.ChunkHolder holder : level.getChunkSource().chunkMap.getChunks()) {
+            LevelChunk chunk = holder.getTickingChunk();
+            if (chunk != null) chunkTicks(chunk).getAll().forEach(t -> out.fill(TickNextTickData1171.of(t)));
+        }
+        return out;
+    }
+
+    /** 1.16/1.17's {@code tickNextTickSet} field: every scheduled tick of the level ({@link Scheduled}). */
+    public static <T> java.util.Set<TickNextTickData1171<T>> tickNextTickSet(ServerTickList1171<T> list) {
+        return list.scheduled();
+    }
+
+    /** 1.16/1.17's {@code tickNextTickList} field: the same ticks sorted by due time. */
+    public static <T> java.util.TreeSet<TickNextTickData1171<T>> tickNextTickList(ServerTickList1171<T> list) {
+        return list.scheduled();
+    }
+
+    /**
+     * 1.16's sets of scheduled ticks ({@code tickNextTickSet}, {@code tickNextTickList}), as 1.18+ answers them: a copy of the loaded chunks' ticks
+     * taken when the field is read. Removing an entry (directly, through the iterator, {@code removeIf}, {@code clear}) unschedules that tick in the
+     * level and adding one schedules it, as editing 1.16's sets did; the copy does not follow ticks scheduled or run after it was taken.
+     */
+    static final class Scheduled<T> extends java.util.TreeSet<TickNextTickData1171<T>> {
+        private final transient java.util.function.Consumer<TickNextTickData1171<T>> schedule;
+        private final transient java.util.function.Predicate<TickNextTickData1171<?>> unschedule;
+
+        Scheduled(java.util.function.Consumer<TickNextTickData1171<T>> schedule, java.util.function.Predicate<TickNextTickData1171<?>> unschedule) {
+            super(java.util.Comparator.<TickNextTickData1171<T>>comparingLong(d -> d.triggerTick)
+                    .thenComparing(d -> d.priority)
+                    .thenComparingLong(d -> d.pos.asLong())
+                    .thenComparingInt(d -> System.identityHashCode(d.getType())));
+            this.schedule = schedule;
+            this.unschedule = unschedule;
+        }
+
+        void fill(TickNextTickData1171<T> data) {
+            super.add(data);
+        }
+
+        @Override
+        public boolean add(TickNextTickData1171<T> data) {
+            if (data == null) throw new NullPointerException();
+            schedule.accept(data);
+            return super.add(data);
+        }
+
+        @Override
+        public boolean remove(Object o) {
+            boolean here = super.remove(o);
+            boolean inLevel = o instanceof TickNextTickData1171<?> d && unschedule.test(d);
+            return here || inLevel;
+        }
+
+        @Override
+        public void clear() {
+            for (TickNextTickData1171<T> d : java.util.List.copyOf(this)) unschedule.test(d);
+            super.clear();
+        }
+
+        @Override
+        public java.util.Iterator<TickNextTickData1171<T>> iterator() {
+            java.util.Iterator<TickNextTickData1171<T>> it = super.iterator();
+            return new java.util.Iterator<>() {
+                private TickNextTickData1171<T> last;
+
+                @Override
+                public boolean hasNext() {
+                    return it.hasNext();
+                }
+
+                @Override
+                public TickNextTickData1171<T> next() {
+                    return last = it.next();
+                }
+
+                @Override
+                public void remove() {
+                    it.remove();
+                    unschedule.test(last);
+                }
+            };
+        }
+    }
 }
