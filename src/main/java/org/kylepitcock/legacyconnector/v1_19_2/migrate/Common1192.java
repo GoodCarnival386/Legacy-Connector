@@ -50,6 +50,11 @@ public final class Common1192 {
 
     // ---- nbt, text, effects --------------------------------------------------------------------------------------------------
 
+    /** 1.19.2 {@code DataFixTypes.getType()}: the constant's type reference (a private field since 1.20). */
+    public static com.mojang.datafixers.DSL.TypeReference dataFixType(net.minecraft.util.datafix.DataFixTypes types) {
+        return ((org.kylepitcock.legacyconnector.mixin.DataFixTypesAccess1192) (Object) types).legacyconnector$type();
+    }
+
     /** {@code NbtUtils.readBlockState(tag)}: 1.19.3 added the block lookup; the game's block registry, as 1.19.2 read it. */
     public static BlockState readBlockState(CompoundTag tag) {
         return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag);
