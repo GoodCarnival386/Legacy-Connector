@@ -317,3 +317,5 @@ net/neoforged/neoforgespi/locating/IModFile.getLocator()Llegacyconnector/v1_20_1
 net/neoforged/fml/loading/moddiscovery/ModFile.getProvider()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModProvider;	Early.modFileProvider
 net/neoforged/neoforgespi/locating/IModFile.getProvider()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModProvider;	Early.modFileProvider
 net/neoforged/fml/loading/FMLLoader.getNameFunction(Ljava/lang/String;)Ljava/util/Optional;	Early.nameFunction
+# Forge 36-40 KeyBindingMap/KeyMappingLookup.lookupActive: the first active binding of the key (NeoForge's getAll lists them, active modifier first)
+net/neoforged/neoforge/client/settings/KeyMappingLookup.lookupActive(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;	keyLookupActive
