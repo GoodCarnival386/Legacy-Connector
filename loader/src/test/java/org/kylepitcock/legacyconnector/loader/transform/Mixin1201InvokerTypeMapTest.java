@@ -135,6 +135,27 @@ class Mixin1201InvokerTypeMapTest {
         assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder.tesselatorOf@0", r.supply()[0]);
     }
 
+    /** 1.19.2 {@code @Accessor("atlasSet")} of the model bakery: 1.21.1's atlases are the model manager's; the accessor reads them through the helper. */
+    @Test
+    void bakeryAtlasSetAccessorReadsTheManagersAtlases() {
+        String desc = "()Lnet/minecraft/client/resources/model/AtlasSet;";
+        var m = new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "getSpriteAtlasManager", desc, null, null);
+        var a = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new java.util.ArrayList<>(java.util.List.of("value", "atlasSet"));
+        m.invisibleAnnotations = new java.util.ArrayList<>(java.util.List.of(a));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedInstanceAccessor(m, "net/minecraft/client/resources/model/ModelBakery", "m/ModelBakeryAccessor", st,
+                Mc1201Tables.forSource("1.19.2")));
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192|getAtlasSet|(Lnet/minecraft/client/resources/model/ModelBakery;)Lnet/minecraft/client/resources/model/AtlasSet;",
+                st.instanceStandIns.get("m/ModelBakeryAccessor.getSpriteAtlasManager" + desc));
+    }
+
+    /** 1.19.2's {@code EntityLoot} (gone in 1.19.3) is the layer's stand-in class, so run-time subclasses load. */
+    @Test
+    void entityLootIsTheStandIn() {
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityLoot1192", Mc1201Tables.forSource("1.19.2").classes.get("net/minecraft/data/loot/EntityLoot"));
+    }
+
     /** Forge 1.20.1's instance {@code AbstractFurnaceBlockEntity.canBurn}: 1.21.1's is static with other parameters; the invoker calls the layer's helper. */
     @Test
     void furnaceCanBurnInvokerCallsTheHelper() {

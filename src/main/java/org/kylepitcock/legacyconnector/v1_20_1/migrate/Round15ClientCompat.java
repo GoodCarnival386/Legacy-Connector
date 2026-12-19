@@ -93,6 +93,11 @@ public final class Round15ClientCompat {
 
     private static Field panoramaField;
 
+    /** {@code DisconnectedScreen.reason}: the reason of the screen's disconnection details since 1.20.5. */
+    public static net.minecraft.network.chat.Component disconnectedReason(net.minecraft.client.gui.screens.DisconnectedScreen screen) {
+        return screen.details.reason();
+    }
+
     /** {@code TitleScreen.panorama}: the panorama renderer is the shared static of {@code Screen} now. */
     public static PanoramaRenderer titlePanorama(net.minecraft.client.gui.screens.TitleScreen screen) {
         try {

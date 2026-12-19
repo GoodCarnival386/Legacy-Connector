@@ -18,6 +18,7 @@ import org.kylepitcock.legacyconnector.core.glsl.FlatShading;
 import org.kylepitcock.legacyconnector.core.glsl.LegacyDrawHook;
 import org.kylepitcock.legacyconnector.core.glsl.LightTint;
 import org.kylepitcock.legacyconnector.core.glsl.TexGenMesh;
+import org.kylepitcock.legacyconnector.core.glsl.FormatBridge;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.client.GlState1165;
 import org.kylepitcock.legacyconnector.v1_16_5.client.NoTexture1165;
@@ -384,6 +385,24 @@ public final class RenderTypes1165 {
         if (format == DefaultVertexFormat.PARTICLE) return GameRenderer::getParticleShader;
         Supplier<ShaderInstance> core = Render1165.shaderFor(format);
         return core != null ? core : GameRenderer::getPositionTexColorShader;
+    }
+
+    /**
+     * The setup of a 1.16 {@code new RenderType(name, format, ...)} (a mod's own type, IE's shader layers): GL 1.x drew its {@code format} with
+     * whatever state the setup set, a shader of another format reads it wrongly; the draw converts it ({@link FormatBridge}).
+     */
+    public static Runnable legacySetup(Runnable setup, VertexFormat format) {
+        return () -> {
+            setup.run();
+            FormatBridge.arm(format);
+        };
+    }
+
+    public static Runnable legacyClear(Runnable clear, VertexFormat format) {
+        return () -> {
+            FormatBridge.disarm(format);
+            clear.run();
+        };
     }
 
     /** 1.16's GL draw mode as 1.17's mode (old arguments: the mode, the format). */

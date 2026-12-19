@@ -1300,10 +1300,35 @@ public final class InjectionRepair {
         return Type.getMethodDescriptor(Type.VOID_TYPE, Arrays.copyOfRange(ha, 0, cb));
     }
 
+    /**
+     * An {@code @Inject} into a method 1.21.1 removed, whose table row (M with {@code name=}) names the new method that does its work: 1.16's
+     * {@code GlStateManager._drawArrays} (every buffer draw of 1.16) is 1.21.1's {@code _drawElements}. Null when no such row fits the handler.
+     */
+    private static Outcome renamedByRow(HostIndex idx, MethodNode handler, String owner, String prefix, String name, String old, AnnotationNode a) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int cb = HandlerResigner.callbackIndex(ha);
+        if (cb < 0) return null;
+        List<Type> captured = new ArrayList<>(Arrays.asList(ha).subList(0, cb));
+        boolean voidCb = ha[cb].getInternalName().endsWith("CallbackInfo");
+        String o = old != null ? old : TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
+        if (o == null) return null;
+        TargetRemap.Entry re = TargetRemap.method(owner, name, o, idx.allSupers(owner));
+        if (re == null || re.newName() == null || hasLocalsCapture(a) && !re.keepsLocals()) return null;
+        HostIndex.Lookup at = idx.methods(owner, re.newName());
+        if (at == null || !at.declared().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(o)))
+                || !callbackFits(voidCb, re.newDesc()) || captured.size() > re.argMap().size()) return null;
+        return Outcome.remap(prefix + re.newName() + re.newDesc(), re);
+    }
+
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
         String prefix = ownerPart == null ? "" : ownerPart;
         String original = prefix + name + (desc == null ? "" : desc);
-        if (lk.gone()) return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
+        if (lk.gone()) {
+            // a method 1.21.1 no longer has whose work another one does (a row with name=): the injection follows it there
+            Outcome moved = INJECT.equals(injector) ? renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a) : null;
+            if (moved != null) return moved;
+            return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
+        }
         if (lk.declared().isEmpty()) return Outcome.KEEP; // only inherited (Mixin does not inject there) or the chain is unknown: nothing provable
         // a static target needs a static handler; an instance target takes either
         List<String> decl = new ArrayList<>();
