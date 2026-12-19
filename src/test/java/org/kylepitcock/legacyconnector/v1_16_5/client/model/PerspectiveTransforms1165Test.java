@@ -37,11 +37,13 @@ class PerspectiveTransforms1165Test {
                 + " \"gui\": {\"scale\": [0.5, 0.5, 0.5], \"origin\": \"corner\"}, \"firstperson\": {\"translation\": [0, 3, 0]}}", model);
         assertTrue(root.isIdentity(), "only parts: the root is the identity");
         var parts = PerspectiveTransforms1165.parts(model);
-        // as Forge 36: each part blockCenterToCorner, the hand-specific key read after the generic one wins
-        Transformation right = TRSR.deserialize(JsonParser.parseString("{\"translation\": [2, 0, 0]}"), Transformation.class, null).blockCenterToCorner();
+        // as Forge 36 (its TRSR reader's origin - center, then blockCenterToCorner: NeoForge's reading), the hand-specific key read after the generic one wins
+        Transformation right = TRSR.deserialize(JsonParser.parseString("{\"translation\": [2, 0, 0]}"), Transformation.class, null);
         assertEquals(right, parts.get(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
         assertEquals(new Vector3f(0, 3, 0), parts.get(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND).getTranslation());
-        assertTrue(parts.containsKey(ItemDisplayContext.GUI));
+        // a scale about the corner (Forge 36: by corner - center, then back by + center) stays a plain scale with no offset
+        assertEquals(new Vector3f(0, 0, 0), parts.get(ItemDisplayContext.GUI).getTranslation());
+        assertEquals(new Vector3f(0.5F, 0.5F, 0.5F), parts.get(ItemDisplayContext.GUI).getScale());
         assertEquals(3, parts.size());
 
         var context = new BlockGeometryBakingContext(model);
