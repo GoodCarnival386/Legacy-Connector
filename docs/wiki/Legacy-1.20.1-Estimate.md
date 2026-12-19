@@ -1094,7 +1094,8 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
 - **`isValidSpawn` overrides.** A block's own Forge 40-47 `isValidSpawn(state, level, pos, placementType, entityType)` (1.21.1 has no such block
   method) is asked where Forge 47 asked it, in the on-ground spawn check about the block under the mob (`NaturalSpawner` patch; mark
   `LegacySpawnRuleSource`, mixin `LegacyBlockSpawnRuleMixin`). A call of it without an override, and its super call, answer the state's spawn
-  predicate (Forge's default), never the placement type's whole test. Not checked in a game client.
+  predicate (Forge's default), never the placement type's whole test. Forge 36-37's `canCreatureSpawn` (the same method before Forge 40 renamed it;
+  1.16.5 and 1.17.1 jars, rows in stage A2, which both chains run) is asked the same way. Not checked in a game client.
 - **`getExpDrop` calls.** `block.getExpDrop(state, level, random, pos, fortune, silkTouch)` asks the block with a tool carrying those levels; a
   super call inside an override answers the game class the block extends (an ore's, a spawner's or a sculk block's experience, none for a plain
   block) without going back through the bridged override. Not checked in a game client.

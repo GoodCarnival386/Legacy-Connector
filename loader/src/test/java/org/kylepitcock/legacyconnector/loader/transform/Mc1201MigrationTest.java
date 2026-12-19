@@ -3500,21 +3500,25 @@ class Mc1201MigrationTest implements Opcodes {
     /** A 1.16 block's canCreatureSpawn override is marked for the on-ground spawn check; its super call answers Forge 36's default. */
     @Test
     void a1165CreatureSpawnOverrideIsMarkedAndItsSuperCallIsTheDefault() {
-        String block = "net/minecraft/world/level/block/Block";
-        String d = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;"
-                + "Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z";
-        ClassNode node = cls("mod/Moss", block);
-        MethodNode m = method(node, ACC_PUBLIC, "canCreatureSpawn", d);
-        for (int i = 0; i < 6; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, block, "canCreatureSpawn", d, false));
-        m.instructions.add(new InsnNode(Opcodes.IRETURN));
-        m.maxStack = 6;
-        m.maxLocals = 6;
-        Mc1201Hierarchy h = new Mc1201Hierarchy();
-        h.add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
-        assertTrue(node.interfaces.contains("org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165$CreatureSpawn"));
-        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165", "canCreatureSpawnDefault"));
+        // Forge 37 (1.17.1) kept Forge 36's name; the rows stand in stage A2, which both chains run
+        for (String source : new String[] {"1.16.5", "1.17.1"}) {
+            String block = "net/minecraft/world/level/block/Block";
+            String d = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;"
+                    + "Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z";
+            ClassNode node = cls("mod/Moss", block);
+            MethodNode m = method(node, ACC_PUBLIC, "canCreatureSpawn", d);
+            for (int i = 0; i < 6; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, block, "canCreatureSpawn", d, false));
+            m.instructions.add(new InsnNode(Opcodes.IRETURN));
+            m.maxStack = 6;
+            m.maxLocals = 6;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+            String marker = "org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165$CreatureSpawn";
+            assertEquals(1, node.interfaces.stream().filter(marker::equals).count(), source + ": " + node.interfaces);
+            assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165", "canCreatureSpawnDefault"), source);
+        }
     }
 
     /** A 1.16 villager profession subclass: its getter overrides answer the record's accessors, its super call to getJobPoiType reads the record's own. */
@@ -3659,12 +3663,36 @@ class Mc1201MigrationTest implements Opcodes {
         make.instructions.add(new InsnNode(ARETURN));
         make.maxStack = 7;
         make.maxLocals = 0;
+        MethodNode init = method(node, ACC_PUBLIC, "<init>", "(Ljava/util/function/Predicate;)V");
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new InsnNode(ACONST_NULL));
+        init.instructions.add(new InsnNode(ACONST_NULL));
+        init.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        init.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, type, "<init>", old, false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        init.maxStack = 6;
+        init.maxLocals = 2;
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
         Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
         assertTrue(node.interfaces.contains("org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyPoiPredicate"), node.interfaces.toString());
         assertNotNull(find(pred, villagers, "predicateDefault"));
         assertNotNull(find(make, villagers, "newPoiType"));
+        // the subclass's own super call: the record's constructor, then the predicate it passed is kept against the new object
+        MethodInsnNode sup = find(init, type, "<init>");
+        assertNotNull(sup);
+        assertEquals("(Ljava/util/Set;II)V", sup.desc);
+        MethodInsnNode keep = find(init, villagers, "keepPredicate");
+        assertNotNull(keep, "post hook after the super call");
+        assertEquals("(Ljava/lang/Object;Ljava/lang/Object;)V", keep.desc);
+        assertTrue(init.instructions.indexOf(keep) > init.instructions.indexOf(sup));
+        try {
+            new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(node.name, init);
+        } catch (org.objectweb.asm.tree.analysis.AnalyzerException e) {
+            throw new AssertionError(e);
+        }
     }
 
     /** ATM7 run 106: a mod's trunk placer called 1.18.2's static TrunkPlacer.placeLog (an instance method since 1.19) through its own class. */

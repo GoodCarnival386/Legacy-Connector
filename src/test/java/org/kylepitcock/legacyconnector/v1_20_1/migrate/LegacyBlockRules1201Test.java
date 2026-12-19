@@ -71,6 +71,11 @@ class LegacyBlockRules1201Test {
         assertFalse(Villagers1182.jobSite(plain).test(armorer));
         PoiType twin = Villagers1182.newPoiType("twin", Set.of(), 1, 1);
         assertFalse(Villagers1182.predicate(plain).test(twin), "the predicate is the type's own, by identity");
+        // a subclass's super(.., predicate, ..) call: the loader's post hook keeps it against the new object
+        Villagers1182.keepPredicate(twin, (java.util.function.Predicate<PoiType>) t -> t == butcher.value());
+        assertTrue(Villagers1182.jobSite(twin).test(butcher));
+        assertFalse(Villagers1182.jobSite(twin).test(armorer));
+        assertTrue(Villagers1182.predicate(plain).test(plain), "an equal record keeps its own");
     }
 
     private static LevelAccessor level() {
