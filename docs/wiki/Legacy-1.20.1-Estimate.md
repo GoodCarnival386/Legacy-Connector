@@ -543,6 +543,11 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   parameter 1.21.1 kept behind added parameters of its type gets the new ordinal (`uploadFrame(frame)` is `uploadFrame(x, y, frame)`, M row). A sprite
   mixin's `@Shadow` of the sprite's old `animatedTexture` reads `contents.animatedTexture` (`Mixin1201.MOVED_FIELDS`, only where the mixin runs in that
   package), and its calls of the old `uploadFirstFrame()` go to the holding sprite's `uploadFirstFrame()` (`OUTER_CALLS`).
+- **Vanilla data fixing is guarded** (`Mixin1201.guardDataFix`, runtime `DataFixGuard1201`): every injector handler of a legacy mixin whose targets are
+  in `net.minecraft.util.datafix` runs in a try/catch; an exception is logged once per handler and vanilla's result stands (a void handler returns, a
+  value modifier answers its input). A mod's data-fix hook can never fail vanilla's loading of saves or structure templates. (Steam 'n' Rails 1.19.2
+  hooks `DataFixTypes.update` and runs its own fixer with `DataFixTypes.getType()`, private since 1.20: a 1.19.2 row reads it through
+  `DataFixTypesAccess1192`; without it the soft link answered null and every vanilla village template failed to load.)
 - **Retyped captures** (`InjectionRepair`): a MixinExtras `@ModifyReturnValue` handler captures a prefix of its target's parameters. When 1.21.1 retyped
   one it captured, a parameter that still carries the old value is converted back on entry into the same slot, so the handler reads what it read in
   1.20.1: a map id `int` is a `MapId` (`id()`), a registry object is a `Holder` of it (`value()`). A retyped parameter the handler never reads is

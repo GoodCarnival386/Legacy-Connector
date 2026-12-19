@@ -1509,3 +1509,5 @@ net/minecraft/client/renderer/texture/MipmapGenerator	generateMipLevels	(Lcom/mo
 
 # log4j 2.17 (Minecraft 1.18-1.19.2): ScriptManager.addScript returned nothing; 2.19 answers whether the script was registered (Log4j1192)
 org/apache/logging/log4j/core/script/ScriptManager	addScript	(Lorg/apache/logging/log4j/core/script/AbstractScript;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Log4j1192	addScript	-
+# DataFixTypes.getType() (1.20: the type reference became private; mods that run their own fixers pass it to DataFixer.update)
+net/minecraft/util/datafix/DataFixTypes	getType	()Lcom/mojang/datafixers/DSL$TypeReference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	dataFixType	(Lnet/minecraft/util/datafix/DataFixTypes;)Lcom/mojang/datafixers/DSL$TypeReference;
