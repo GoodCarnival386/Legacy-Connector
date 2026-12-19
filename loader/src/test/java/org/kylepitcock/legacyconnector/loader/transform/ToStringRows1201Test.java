@@ -17,6 +17,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  */
 class ToStringRows1201Test implements Opcodes {
     private static final String ROUND = "org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat";
+    private static final String NAMES = "org/kylepitcock/legacyconnector/v1_20_1/migrate/ObjectNames1201";
 
     private static MethodInsnNode migrate(String superName, String owner, String name, String desc, int opcode) {
         ClassNode n = new ClassNode();
@@ -41,13 +42,13 @@ class ToStringRows1201Test implements Opcodes {
 
     @Test
     void objectToStringGoesToTheItemAwareHelper() {
-        assertEquals(ROUND + ".objectName(Ljava/lang/Object;)Ljava/lang/String;",
+        assertEquals(NAMES + ".objectName(Ljava/lang/Object;)Ljava/lang/String;",
                 target(migrate("java/lang/Object", "java/lang/Object", "toString", "()Ljava/lang/String;", INVOKEVIRTUAL)));
     }
 
     @Test
     void stringValueOfGoesToTheItemAwareHelper() {
-        assertEquals(ROUND + ".stringOf(Ljava/lang/Object;)Ljava/lang/String;",
+        assertEquals(NAMES + ".stringOf(Ljava/lang/Object;)Ljava/lang/String;",
                 target(migrate("java/lang/Object", "java/lang/String", "valueOf", "(Ljava/lang/Object;)Ljava/lang/String;", INVOKESTATIC)));
     }
 
@@ -76,7 +77,7 @@ class ToStringRows1201Test implements Opcodes {
     void stringConcatenationThatMayHoldAnItemGetsTheLayersBootstrap() {
         var ofItem = concat("(Lnet/minecraft/world/item/Item;I)Ljava/lang/String;");
         assertEquals(true, Mc1201Migration.concatOfItems(ofItem));
-        assertEquals(ROUND, ofItem.bsm.getOwner());
+        assertEquals(NAMES, ofItem.bsm.getOwner());
         var ofObject = concat("(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;");
         assertEquals(true, Mc1201Migration.concatOfItems(ofObject));
         // strings, primitives and boxes cannot hold an item: Java's own bootstrap stays
