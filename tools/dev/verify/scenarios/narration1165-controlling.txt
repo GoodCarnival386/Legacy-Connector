@@ -2,7 +2,7 @@
 # Widget.render): drawn without the mouse over it nothing is said and nothing changes; hovered with a narration due (nextNarration in the past) it is
 # said and nextNarration goes back to Long.MAX_VALUE, as 1.16 did (ScreenFields1165.narrate). The narrator is set to system messages for the check.
 # Run quiet and off the system drive, e.g.
-#   NOPERF=1 SEARCH_EXTRA=<dir with the ATM6 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
+#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/atm6 VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh narration1165-controlling
 mods: 1.16.5 Controlling-7.0.0
 cmd /fill -6 148 -6 6 148 6 minecraft:stone
