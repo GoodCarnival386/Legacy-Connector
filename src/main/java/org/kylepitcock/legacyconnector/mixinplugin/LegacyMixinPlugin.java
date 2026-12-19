@@ -247,9 +247,13 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
 
     private static final String JAR_IN_JAR = "_/META-INF/jarjar/";
 
-    private static final String REBUILD_TASK = "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask";
-    /** System property set when a legacy mod's mixin applied to {@link #REBUILD_TASK} (read by RebuildTaskLegacy1201Mixin). */
+    /** System property set when a legacy mod's mixin applied to the section rebuild task (read by RebuildTaskLegacy1201Mixin). */
     public static final String LEGACY_REBUILD_TASK = "legacyconnector.legacyRebuildTask";
+    /** System property set when a legacy mod's mixin applied to the sprite loader (read by SpriteLoaderLegacy1201Mixin). */
+    public static final String LEGACY_SPRITE_LOADER = "legacyconnector.legacySpriteLoader";
+    private static final Map<String, String> LEGACY_COPIES = Map.of(
+            "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask", LEGACY_REBUILD_TASK,
+            "net/minecraft/client/renderer/texture/SpriteLoader", LEGACY_SPRITE_LOADER);
 
     private static String root(String url, String resource) {
         return url.endsWith(resource) ? url.substring(0, url.length() - resource.length()) : url;
@@ -525,15 +529,17 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         }
 
         /**
-         * A legacy mod's mixin applied to the section rebuild task (1.20.1's per-task {@code compile}, which the layer puts back): the task compiles
-         * through that copy (RebuildTaskLegacy1201Mixin, {@link #LEGACY_REBUILD_TASK}). Without one the 1.21.1 section compiler runs as it is.
+         * A legacy mod's mixin applied to a class whose 1.20.1 method the layer puts back as a copy that 1.21.1 does not call by itself (the section
+         * rebuild task's {@code compile}, the sprite loader's {@code loadSprite}): the game goes through that copy ({@link #LEGACY_REBUILD_TASK},
+         * {@link #LEGACY_SPRITE_LOADER}). Without one the 1.21.1 code runs as it is.
          */
         private void noteLegacyRebuildTask(ITargetClassContext context) {
             try {
-                if (mixinsField == null || !REBUILD_TASK.equals(context.getClassNode().name)) return;
+                String property = mixinsField == null ? null : LEGACY_COPIES.get(context.getClassNode().name);
+                if (property == null) return;
                 for (Object m : (Collection<?>) mixinsField.get(context))
                     if (isLegacy(((IMixinInfo) m).getClassName().replace('.', '/'))) {
-                        System.setProperty(LEGACY_REBUILD_TASK, "true");
+                        System.setProperty(property, "true");
                         return;
                     }
             } catch (Throwable t) {

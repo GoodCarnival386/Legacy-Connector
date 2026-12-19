@@ -2733,6 +2733,10 @@ final class Mixin1201 {
             return null;
         }
         if ((method ? mm.methods() : mm.fields()).contains(key)) return true;
+        // a method the layer puts back on the class (mixin-targets.tsv E row) is there when legacy mixins apply, so a shadow of it holds
+        if (method && key.indexOf('(') > 0
+                && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(owner, key.substring(0, key.indexOf('('))).contains(key.substring(key.indexOf('('))))
+            return true;
         Boolean result = false;
         for (String s : h.supers(owner)) {
             Boolean r = hasMember(s, key, method, h, seen);
