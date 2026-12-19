@@ -66,6 +66,23 @@ public final class NoiseChunks1182 {
     }
 
     /**
+     * {@code router.spawnTarget()} (1.18.2): 1.19 keeps the spawn climate in the noise settings. The settings of the loaded level whose state has this
+     * router, else the overworld's ({@code OverworldBiomeBuilder.spawnTarget()}, which 1.18.2's overworld routers held).
+     */
+    public static java.util.List<Climate.ParameterPoint> spawnTarget(NoiseRouter router) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+                if (level.getChunkSource().randomState().router() == router
+                        && level.getChunkSource().getGenerator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noise) {
+                    return noise.generatorSettings().value().spawnTarget();
+                }
+            }
+        }
+        return new net.minecraft.world.level.biome.OverworldBiomeBuilder().spawnTarget();
+    }
+
+    /**
      * {@code chunk.getOrCreateNoiseChunk(router, beardifier, settings, fluidPicker, blender)} (1.18.2): 1.19 builds the noise chunk from the world's
      * random state (whose router the 1.18.2 generator passed) through a factory.
      */
