@@ -33,7 +33,8 @@
     "PalladiumCoreRendererRegistryProbeMixin",
     "SodiumMeshingHeldFluidMixin",
     "SodiumSliceHeldFluidMixin",
-    "SodiumExpFogMixin"
+    "SodiumExpFogMixin",
+    "IrisExpFogMixin"
   ],
   "injectors": {
     "defaultRequire": 0
