@@ -238,6 +238,8 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation.init();
         FEATURES.register(modBus);
         org.kylepitcock.legacyconnector.v1_17_1.world.Features1171.register(modBus);
+        // dimension types and dimensions 1.18.2 mods add in code, written as data (a mod's mixins of the 1.18.2 methods run there)
+        org.kylepitcock.legacyconnector.v1_18_2.world.ModDimensions1182.install();
         org.kylepitcock.legacyconnector.v1_16_5.world.TwinOres1165.register(modBus);
         org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.install();   // 1.17 structure sets from code (forward stage A2)   // 1.17 decorated features and patches (forward stage A2)
         CHUNK_GENERATORS.register(modBus);

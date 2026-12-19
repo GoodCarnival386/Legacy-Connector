@@ -2589,15 +2589,16 @@ final class Mixin1201 {
                         String n = String.valueOf(sel);
                         int paren = n.indexOf('(');
                         String selected = paren < 0 ? n : n.substring(0, paren);
-                        String[] row = null;
-                        for (String[] r : rows) if (r[0].equals(selected)) row = r;
+                        String[] row = movedRow(rows, selected, paren < 0 ? null : n.substring(paren), m.desc);
                         if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
                         newOwner = row[1];
                         // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
                         // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
                         String unsafe = localReach(a, m, row[2]);
                         if (unsafe != null) return target + "." + selected + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
-                        String newName = row.length > 3 ? row[3] : row[0];
+                        // a row of one overload keeps its descriptor: the new owner has the method under several (1.18.2's defaultDimensions)
+                        int rowParen = row[0].indexOf('(');
+                        String newName = (row.length > 3 ? row[3] : row[0]) + (rowParen < 0 ? "" : row[0].substring(rowParen));
                         if (!names.contains(newName)) names.add(newName);
                     }
                     newNames.put(a, names);
@@ -2620,6 +2621,36 @@ final class Mixin1201 {
             mixin.values.set(i + 1, out);
         }
         return RETARGETED;
+    }
+
+    /**
+     * The C row an injector's selector names, or null. A row may name one overload ({@code name(desc)}): it takes a selector of that descriptor, or a
+     * selector without one whose handler starts with that overload's parameters (Mixin binds such a selector the same way). Two versions removed
+     * methods of one name in different shapes (1.16 and 1.18.2 {@code DimensionType.registerBuiltin}), each with its own stand-in. A row of one overload
+     * wins over a row of the name alone.
+     */
+    static String[] movedRow(List<String[]> rows, String name, String selectorDesc, String handlerDesc) {
+        String[] byName = null;
+        for (String[] r : rows) {
+            int paren = r[0].indexOf('(');
+            if (paren < 0) {
+                if (r[0].equals(name)) byName = r;
+                continue;
+            }
+            if (!r[0].substring(0, paren).equals(name)) continue;
+            String desc = r[0].substring(paren);
+            if (selectorDesc != null ? selectorDesc.equals(desc) : handlerTakes(handlerDesc, desc)) return r;
+        }
+        return byName;
+    }
+
+    /** True when the handler's parameters begin with the target method's (an injector handler's own parameters follow them). */
+    private static boolean handlerTakes(String handlerDesc, String targetDesc) {
+        Type[] handler = Type.getArgumentTypes(handlerDesc);
+        Type[] target = Type.getArgumentTypes(targetDesc);
+        if (handler.length < target.length) return false;
+        for (int i = 0; i < target.length; i++) if (!handler[i].equals(target[i])) return false;
+        return true;
     }
 
     /** Why an injector's reach into the locals of a moved method is not certain, or null when it is. */

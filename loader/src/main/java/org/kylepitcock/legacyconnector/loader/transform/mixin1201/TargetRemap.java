@@ -310,7 +310,9 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("C") && f.length >= 5) {
-                    String newName = f.length > 5 && !f[5].isBlank() ? f[5].trim() : f[2].trim();
+                    // the method column may name one overload (name(desc)); the new name is a name alone
+                    String method = f[2].trim();
+                    String newName = f.length > 5 && !f[5].isBlank() ? f[5].trim() : method.contains("(") ? method.substring(0, method.indexOf('(')) : method;
                     MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
                     continue;
                 }
@@ -378,7 +380,7 @@ public final class TargetRemap {
     }
 
     /**
-     * A C row for a mixin target class: {method name, new owner, the local type the new method stores once ("-": none, so no {@code @ModifyVariable} is
+     * A C row for a mixin target class: {method name (or {@code name(desc)}: one overload), new owner, the local type the new method stores once ("-": none, so no {@code @ModifyVariable} is
      * retargeted), the method's name in the new owner}, or null.
      */
     public static synchronized String[] movedMethod(String owner) {

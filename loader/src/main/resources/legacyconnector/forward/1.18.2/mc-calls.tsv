@@ -616,3 +616,9 @@ net/minecraft/server/level/ServerLevel	removeEntity	(Lnet/minecraft/world/entity
 net/minecraft/server/level/ServerLevel	removeEntity	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
 net/minecraft/server/level/ServerLevel	removeEntityComplete	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
 net/minecraft/server/level/ServerLevel	removePlayer	(Lnet/minecraft/server/level/ServerPlayer;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removePlayer	-
+# 1.18.2 dimension types made in code (DimensionTypes1182): DimensionType.create (the dragon fight kept beside the record), createDragonFight(); builtinCopy() as a writable access
+net/minecraft/world/level/dimension/DimensionType	create	(Ljava/util/OptionalLong;ZZZZDZZZZZIIILnet/minecraft/tags/TagKey;Lnet/minecraft/resources/ResourceLocation;F)Lnet/minecraft/world/level/dimension/DimensionType;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	create	-
+net/minecraft/world/level/dimension/DimensionType	createDragonFight	()Z	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	createDragonFight	(Lnet/minecraft/world/level/dimension/DimensionType;)Z
+net/minecraft/world/level/dimension/DimensionType	defaultDimensions	(Lnet/minecraft/core/RegistryAccess;J)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	defaultDimensions	-
+net/minecraft/world/level/dimension/DimensionType	defaultDimensions	(Lnet/minecraft/core/RegistryAccess;JZ)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	defaultDimensions	-
+net/minecraft/core/RegistryAccess	builtinCopy	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;	org/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182$View	builtinCopy	-
