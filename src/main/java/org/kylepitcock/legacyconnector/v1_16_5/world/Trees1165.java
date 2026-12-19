@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_16_5.world;
 
+import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -38,6 +39,81 @@ import org.kylepitcock.legacyconnector.v1_18_2.migrate.Trees1182;
  */
 public final class Trees1165 {
     private Trees1165() {
+    }
+
+    // ------------------------------------------------------------------ a 1.16 tree feature's own doPlace
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Worldgen");
+    private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Per class: its 1.16-shaped {@code doPlace} override, or none (1.21.1's own tree features and every class without one). */
+    private static final ClassValue<Method> LEGACY_DO_PLACE = new ClassValue<>() {
+        @Override
+        protected Method computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != TreeFeature.class; c = c.getSuperclass()) {
+                try {
+                    Method m = c.getDeclaredMethod("doPlace", LevelSimulatedRW.class, Random.class, BlockPos.class, Set.class, Set.class, BoundingBox.class,
+                            TreeConfiguration.class);
+                    if (m.getReturnType() != boolean.class || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
+                    m.setAccessible(true);
+                    return m;
+                } catch (NoSuchMethodException | RuntimeException ignored) {
+                    // not on this class
+                }
+            }
+            return null;
+        }
+    };
+
+    /** The 1.16 {@code doPlace(level, random, pos, logs, leaves, box, config)} a 1.16 subclass of the game's tree feature declares, or null. */
+    public static Method legacyDoPlace(Class<?> type) {
+        return type == TreeFeature.class ? null : LEGACY_DO_PLACE.get(type);
+    }
+
+    private static volatile Method updateLeaves;
+
+    /**
+     * 1.16 {@code TreeFeature.place}: the feature's own {@code doPlace} fills the logs and leaves sets (it places its blocks itself); then, as 1.16
+     * did, the configuration's decorators, the leaves' distances and the shape update at the tree's edges. A throwing tree is logged once per class
+     * and places nothing more (world generation never throws).
+     */
+    public static boolean placeLegacy(TreeFeature feature, Method doPlace, net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<TreeConfiguration> context) {
+        WorldGenLevel level = context.level();
+        net.minecraft.util.RandomSource random = context.random();
+        TreeConfiguration config = context.config();
+        Set<BlockPos> logs = new HashSet<>();
+        Set<BlockPos> leaves = new HashSet<>();
+        Set<BlockPos> decorations = new HashSet<>();
+        try {
+            boolean placed = (boolean) doPlace.invoke(feature, level, Random1182.random(random), context.origin(), logs, leaves, BoundingBox.infinite(), config);
+            if (!placed || logs.isEmpty()) return false;
+            if (!config.decorators.isEmpty()) {
+                TreeDecorator.Context decorating = new TreeDecorator.Context(level, (pos, state) -> {
+                    decorations.add(pos.immutable());
+                    level.setBlock(pos, state, 19);
+                }, random, logs, leaves, new HashSet<>());
+                config.decorators.forEach(d -> d.place(decorating));
+            }
+            var bounds = BoundingBox.encapsulatingPositions(com.google.common.collect.Iterables.concat(logs, leaves, decorations));
+            if (bounds.isEmpty()) return true;
+            BoundingBox box = bounds.get();
+            Method m = updateLeaves;
+            if (m == null) {
+                m = TreeFeature.class.getDeclaredMethod("updateLeaves", net.minecraft.world.level.LevelAccessor.class, BoundingBox.class, Set.class, Set.class,
+                        Set.class);
+                m.setAccessible(true);
+                updateLeaves = m;
+            }
+            // as the game's place: the logs first (the leaves' distance counts from them), then the decorations, then the roots (1.16 had none)
+            var shape = (net.minecraft.world.phys.shapes.DiscreteVoxelShape) m.invoke(null, level, box, logs, decorations, new HashSet<BlockPos>());
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.updateShapeAtEdge(level, 3, shape, box.minX(), box.minY(), box.minZ());
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            Throwable cause = e instanceof java.lang.reflect.InvocationTargetException t && t.getCause() != null ? t.getCause() : e;
+            if (FAILED.add(feature.getClass().getName())) LOG.error("1.16 tree feature {} failed to grow a tree at {}; it places nothing there", feature.getClass().getName(),
+                    context.origin(), cause);
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------ game -> 1.16 part (bridge arguments)
