@@ -1486,3 +1486,7 @@ net/minecraft/world/entity/animal/TropicalFish	getFishTypeName	(I)Ljava/lang/Str
 net/minecraft/world/entity/animal/TropicalFish	getPatternTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	fishPatternTexture	-
 net/minecraft/world/entity/animal/Fox	getFoxType	()Lnet/minecraft/world/entity/animal/Fox$Type;	=	getVariant	()Lnet/minecraft/world/entity/animal/Fox$Type;
 net/minecraft/world/entity/animal/MushroomCow	setMushroomType	(Lnet/minecraft/world/entity/animal/MushroomCow$MushroomType;)V	=	setVariant	(Lnet/minecraft/world/entity/animal/MushroomCow$MushroomType;)V
+# r10-entity-ai: 1.16 getExperienceReward(player) (1.19 dropped the player; 1.21 getBaseExperienceReward()): a super call answers the base reward,
+# another call the entity's base reward (a mod override is reached through the bridge)
+net/minecraft/world/entity/LivingEntity	getExperienceReward	(Lnet/minecraft/world/entity/player/Player;)I@special	=pop	getBaseExperienceReward	()I
+net/minecraft/world/entity/LivingEntity	getExperienceReward	(Lnet/minecraft/world/entity/player/Player;)I@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	experienceReward	-
