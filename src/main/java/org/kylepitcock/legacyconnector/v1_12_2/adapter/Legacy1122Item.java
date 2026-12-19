@@ -41,14 +41,19 @@ public class Legacy1122Item extends net.minecraft.world.item.Item {
      */
     @Override
     public String getDescriptionId(ItemStack stack) {
+        String key = stackKey(legacy, stack);
+        return key != null ? key : getDescriptionId();
+    }
+
+    /** The key 1.12 named a stack of {@code legacy} by ({@code getUnlocalizedNameInefficiently} + ".name"), or null when it gives none. */
+    static String stackKey(legacyconnector.v1_12_2.net.minecraft.item.Item legacy, ItemStack stack) {
         try {
             var legacyStack = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.view(stack);
             String name = legacyStack == null || legacyStack.isEmpty() ? null : legacy.getUnlocalizedNameInefficiently(legacyStack);
-            if (name != null && !name.isEmpty()) return name + ".name";
+            return name == null || name.isEmpty() ? null : name + ".name";
         } catch (RuntimeException | LinkageError e) {
-            // the stack-free key below, as before
+            return null;
         }
-        return getDescriptionId();
     }
 
     @Override
