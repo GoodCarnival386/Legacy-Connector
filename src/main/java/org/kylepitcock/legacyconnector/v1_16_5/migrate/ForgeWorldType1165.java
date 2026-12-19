@@ -21,6 +21,11 @@ public class ForgeWorldType1165 {
         org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeBiomes1165.install();
     }
 
+    /** Forge 36's constructor with the full factory (it also takes the generator settings string). */
+    public ForgeWorldType1165(IChunkGeneratorFactory factory) {
+        this((IBasicChunkGeneratorFactory) factory);
+    }
+
     /** Every world type mods made. */
     public static java.util.List<ForgeWorldType1165> all() {
         return ALL;
@@ -32,6 +37,7 @@ public class ForgeWorldType1165 {
 
     /** Forge 36's {@code createChunkGenerator(biomes, settings, seed, generatorSettings)}: the factory's generator; a world type may override it. */
     public ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed, String generatorSettings) {
+        if (factory instanceof IChunkGeneratorFactory full) return full.createChunkGenerator(biomes, settings, seed, generatorSettings);
         return factory == null ? null : factory.createChunkGenerator(biomes, settings, seed);
     }
 
@@ -58,5 +64,15 @@ public class ForgeWorldType1165 {
     @FunctionalInterface
     public interface IBasicChunkGeneratorFactory {
         ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed);
+    }
+
+    /** Forge 36's {@code ForgeWorldType.IChunkGeneratorFactory}: the factory that also reads the generator settings string. */
+    public interface IChunkGeneratorFactory extends IBasicChunkGeneratorFactory {
+        ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed, String generatorSettings);
+
+        @Override
+        default ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed) {
+            return createChunkGenerator(biomes, settings, seed, "");
+        }
     }
 }

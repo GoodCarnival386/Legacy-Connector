@@ -150,5 +150,33 @@ class SoftJar(unittest.TestCase):
         self.assertEqual((r["links"], r["fully"], r["softJars"], r["intermediarySymbols"]), (1, 0, 1, 1))
 
 
+class LauncherServiceJars(unittest.TestCase):
+    """A jar with no mod metadata whose only entry is a modlauncher service is engine, not gaps; a mod that also ships such a service stays a mod."""
+
+    def _jar(self, d, name, files):
+        p = os.path.join(d, name)
+        with zipfile.ZipFile(p, "w") as z:
+            for n, body in files.items():
+                z.writestr(n, body)
+        return p
+
+    def test_service_only_jar_is_engine_and_left_out(self):
+        svc = "META-INF/services/cpw.mods.modlauncher.api.ITransformationService"
+        with tempfile.TemporaryDirectory() as d:
+            boot = self._jar(d, "boot.jar", {svc: "a.boot.MixinTransformationService\n", "a/boot/X.class": b""})
+            mod = self._jar(d, "mod.jar", {svc: "b.Svc\n", "META-INF/mods.toml": "modLoader=\"javafml\"\n"})
+            plain = self._jar(d, "plain.jar", {"c/Y.class": b""})
+            self.assertEqual("ITransformationService a.boot.MixinTransformationService", multiloader_soft.launcher_service(boot))
+            self.assertIsNone(multiloader_soft.launcher_service(mod))
+            self.assertIsNone(multiloader_soft.launcher_service(plain))
+            lines = ["boot.jar\tclass\tnet/minecraft/launchwrapper/Launch\n", "mod.jar\tclass\tnet/minecraft/world/Gone\n",
+                     "plain.jar\tclass\tnet/minecraft/world/Gone\n"]
+            r = link_rate_1192.rate_lines(lines, jar_dirs=[d])
+            self.assertEqual(1, r["engineJars"])
+            self.assertEqual(2, r["jars"])            # the launcher jar is in no percentage
+            self.assertEqual(0, r["links"])
+            self.assertEqual(0, link_rate_1192.rate_lines(lines)["engineJars"])   # unchecked counting is unchanged
+
+
 if __name__ == "__main__":
     unittest.main()
