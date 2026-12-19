@@ -213,7 +213,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   Forge 36's shape (plain maps of groups and objects, `ModelMesh` faces and materials, `makeQuad`) is a view of the same lists. A mod that edits the
   parsed lists edits NeoForge's model. `VertexLighterFlat` and `VertexLighterSmoothAo` light with NeoForge's `FlatQuadLighter`/`SmoothQuadLighter`
   (Forge 36's override points kept; `BlockInfo` keeps Forge 36's flat light and computes its smooth-light matrix for the getters) and nothing pipes a world's quads
-  through them; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
+  through them. The state definitions mods add to `ModelBakery.STATIC_DEFINITIONS` (blocks whose models come from a fake state, such as item
+  frames) are loaded after the game's own, in the same model loading pass (`StaticDefinitions1165`); an id the game already loads is not loaded twice. Not checked in a client.
 - Scorge mods (CB Multipart, ProjectRed) run on a dedicated server (2026-12-18: CB Multipart, ProjectRed Core, CodeChicken Lib and the native
   Scalable Cats Force; the trait compiler generates its tile classes, the registries fill, recipes load), not tested in a client. Needed for it,
   all generic: mod ids with `-` or `.` load as valid ids with the original as their namespace (`ModIdChars1201`); `setAccessible` on a JDK member

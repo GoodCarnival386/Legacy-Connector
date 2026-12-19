@@ -22,7 +22,8 @@
     "RenderLayer1165FallingMixin",
     "RenderLayer1165ItemMixin",
     "RenderLayer1165PistonMixin",
-    "RenderLayer1165SectionMixin"
+    "RenderLayer1165SectionMixin",
+    "StaticDefinitions1165Mixin"
   ],
   "injectors": {
     "defaultRequire": 0
