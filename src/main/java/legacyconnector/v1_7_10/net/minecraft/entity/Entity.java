@@ -208,11 +208,34 @@ public abstract class Entity implements ICommandSender {
     /** {@link #mcc$posYShift} for shim code outside the subclasses (renderers, hosts). */
     public double mcc$yShift() {
         if (mcc$posYShift != 0) return mcc$posYShift;
-        // 1.7.10: the bounding box starts at posY - yOffset (+ ySize), so a mod's own non-living entity that set yOffset
-        // (primed explosives: height / 2, drawn centred on posY by the original renderer) has posY above its bottom
+        double placed = mcc$shiftAtPosition;
+        return placed == placed ? placed : mcc$offsetShift();
+    }
+
+    /**
+     * 1.7.10: the bounding box starts at posY - yOffset (+ ySize), so a mod's own non-living entity that set yOffset
+     * (primed explosives: height / 2, drawn centred on posY by the original renderer) has posY above its bottom.
+     */
+    private double mcc$offsetShift() {
         if (yOffset != 0 && mcc$entity != null && !(this instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase)
                 && mcc$hosted()) return yOffset;
         return 0;
+    }
+
+    /**
+     * The yOffset shift as of the last {@link #setPosition} (NaN: none yet, the current yOffset counts). 1.7.10 placed the box at
+     * {@code posY - yOffset} when the position was set; changing yOffset afterwards moved neither posY nor the box until the next
+     * setPosition. A mod that sets a position in a base constructor and its own yOffset after it (then places the entity with
+     * setPosition(posX, posY + offset, posZ)) kept its posY; reading the current yOffset instead moved posY with every change.
+     */
+    private double mcc$shiftAtPosition = Double.NaN;
+
+    /** Records the shift a position written now is placed with, and answers it. */
+    private double mcc$placeShift() {
+        mcc$shiftAtPosition = Double.NaN;
+        double shift = mcc$yShift();
+        if (mcc$posYShift == 0) mcc$shiftAtPosition = shift;
+        return shift;
     }
     /** How much less this entity is pushed by collisions (0: fully, 1: not at all). */
     public float entityCollisionReduction;
@@ -1170,7 +1193,7 @@ public abstract class Entity implements ICommandSender {
 
     /** Legacy y is {@code posY}: the modern feet y plus {@link #mcc$posYShift} (eye level for the local player, mid-height for carts). */
     public void setPosition(double x, double y, double z) {
-        if (mcc$entity != null) mcc$entity.setPos(x, y - mcc$yShift(), z);
+        if (mcc$entity != null) mcc$entity.setPos(x, y - mcc$placeShift(), z);
         else {
             mcc$set$posX(this, x);
             mcc$set$posY(this, y);
@@ -1186,8 +1209,10 @@ public abstract class Entity implements ICommandSender {
 
     /** {@code y} is where the entity stands (the modern y): 1.7.10 added {@code yOffset} to it to get posY. */
     public void setLocationAndAngles(double x, double y, double z, float yaw, float pitch) {
-        if (mcc$entity != null) mcc$entity.moveTo(x, y, z, yaw, pitch);
-        else {
+        if (mcc$entity != null) {
+            mcc$placeShift();
+            mcc$entity.moveTo(x, y, z, yaw, pitch);
+        } else {
             setPosition(x, y + mcc$yShift(), z);
             mcc$set$rotationYaw(this, yaw);
             mcc$set$rotationPitch(this, pitch);
@@ -1196,7 +1221,7 @@ public abstract class Entity implements ICommandSender {
 
     /** Unlike {@link #setLocationAndAngles}, {@code y} is the legacy posY. */
     public void setPositionAndRotation(double x, double y, double z, float yaw, float pitch) {
-        if (mcc$entity != null) mcc$entity.moveTo(x, y - mcc$yShift(), z, yaw, pitch);
+        if (mcc$entity != null) mcc$entity.moveTo(x, y - mcc$placeShift(), z, yaw, pitch);
         else {
             setPosition(x, y, z);
             mcc$set$rotationYaw(this, yaw);
