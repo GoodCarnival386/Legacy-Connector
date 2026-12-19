@@ -9,7 +9,6 @@ import net.minecraft.advancements.critereon.BlockPredicate;
 import net.minecraft.advancements.critereon.EntityEquipmentPredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
@@ -19,8 +18,7 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.LiveKeyHolderSet;
 /**
  * 1.16's advancement predicate API where 1.17-1.20.5 changed it:
  * <ul>
- * <li>{@code MinMaxBounds.Floats} (float bounds) is {@code MinMaxBounds.Doubles} (the loader renames the class); its float factories and
- * {@code matches(float)} take doubles now;</li>
+ * <li>{@code MinMaxBounds.Floats} (float bounds) is {@code MinMaxBounds.Doubles}: see {@link Bounds1165};</li>
  * <li>{@code LocationPredicate.Builder.setBiome(key)}: the biome set of one key, matched by key whatever the world's biome registry holds (1.16
  * compared keys too);</li>
  * <li>{@code EntityEquipmentPredicate.Builder.head/chest/legs/feet(ItemPredicate)}: 1.20.5 takes item predicate builders; the built predicate is
@@ -31,24 +29,6 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.LiveKeyHolderSet;
  */
 public final class Predicates1165 {
     private Predicates1165() {}
-
-    // ---- float bounds ------------------------------------------------------------------------------------------------------------------------
-
-    public static boolean matches(MinMaxBounds.Doubles bounds, float value) {
-        return bounds.matches(value);
-    }
-
-    public static MinMaxBounds.Doubles atLeast(float min) {
-        return MinMaxBounds.Doubles.atLeast(min);
-    }
-
-    public static MinMaxBounds.Doubles between(float min, float max) {
-        return MinMaxBounds.Doubles.between(min, max);
-    }
-
-    public static MinMaxBounds.Doubles exactly(float value) {
-        return MinMaxBounds.Doubles.exactly(value);
-    }
 
     // ---- builders ----------------------------------------------------------------------------------------------------------------------------
 
