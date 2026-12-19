@@ -113,6 +113,34 @@ public final class MixinTargetCompat {
         };
     }
 
+    /** Forge's {@code changeDimension(ServerLevel, ITeleporter)}: 1.21.1's {@code DimensionTransition} holds what the teleporter decided; no teleporter object. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter noTeleporter() {
+        return null;
+    }
+
+    /** Forge's trade loading got the server start event; NeoForge's {@code postVillagerEvents} gets the registries: no event object exists there. */
+    public static net.neoforged.neoforge.event.server.ServerAboutToStartEvent noServerAboutToStart() {
+        return null;
+    }
+
+    /** 1.20.1 {@code IOWorker}'s name argument: the storage type of 1.21.1's {@code RegionStorageInfo} ({@code chunk}, {@code poi}, {@code entities}). */
+    public static String storageName(net.minecraft.world.level.chunk.storage.RegionStorageInfo info) {
+        return info == null ? null : info.type();
+    }
+
+    /** The colour of a 1.21.1 {@code TextColor.parseColor} result, as 1.20.1 answered it: the colour, or null when the text was not one. */
+    public static Object colorOfResult(Object result) {
+        return result instanceof com.mojang.serialization.DataResult<?> r ? r.result().orElse(null) : null;
+    }
+
+    /** The {@code DataResult} of a colour a 1.20.1 {@code parseColor} handler answered: the colour as a success, null as an error; unchanged keeps 1.21.1's own. */
+    public static Object colorResult(Object color, Object original) {
+        if (original instanceof com.mojang.serialization.DataResult<?> o && o.result().orElse(null) == color) return original;
+        if (color instanceof net.minecraft.network.chat.TextColor c) return com.mojang.serialization.DataResult.success(c, com.mojang.serialization.Lifecycle.stable());
+        return original instanceof com.mojang.serialization.DataResult<?> o && o.isError() ? original
+                : com.mojang.serialization.DataResult.error(() -> "Invalid color");
+    }
+
     /**
      * 1.20.1's {@code RenderType.end(BufferBuilder, int, int, int)} drew the builder's contents; 1.21.1's {@code draw(MeshData)} gets the finished mesh,
      * and no builder exists at that point: none.

@@ -287,6 +287,19 @@ public final class LinkGaps1192 {
         return entries.isEmpty() ? null : entries.get(entries.size() - 1);
     }
 
+    private static final java.util.Map<net.minecraft.world.damagesource.CombatEntry, Integer> ENTRY_TIMES = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** Called when a tracker records an entry (mixin {@code CombatTrackerEntryTimeMixin}): 1.19.2 stamped it with the mob's tick count. */
+    public static void recordedEntry(net.minecraft.world.damagesource.CombatEntry entry, int tickCount) {
+        ENTRY_TIMES.put(entry, tickCount);
+    }
+
+    /** {@code CombatEntry.getTime()}: the mob's tick count when the entry was recorded (0 for an entry no tracker recorded). */
+    public static int getTime(net.minecraft.world.damagesource.CombatEntry entry) {
+        Integer time = entry == null ? null : ENTRY_TIMES.get(entry);
+        return time == null ? 0 : time;
+    }
+
     /** {@code CombatTracker.isInCombat()}. */
     public static boolean isInCombat(net.minecraft.world.damagesource.CombatTracker tracker) {
         return tracker.inCombat;

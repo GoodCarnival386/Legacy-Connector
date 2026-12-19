@@ -690,6 +690,95 @@ public final class TargetRemap {
         handler.invisibleAnnotations.add(new AnnotationNode(UNIQUE));
     }
 
+    /**
+     * An {@code @Overwrite} of a target whose 1.21.1 descriptor an M row gives (G2): the mod's method keeps its old descriptor under a unique name, and a new
+     * overwrite with the new name and descriptor rebuilds the old arguments (the row's argmap) and returns its answer (converted by {@code retNew}, which
+     * gets null as the new original: an overwrite replaces the original), so the mod's body replaces the 1.21.1 method as it replaced the 1.20.1 one.
+     * False, and nothing changed, when the row cannot carry it (old static to new instance, an argument of another type, an unconvertible return).
+     */
+    public static boolean overwrite(ClassNode node, MethodNode m, AnnotationNode overwrite, Entry e, String newName, List<MethodNode> added) {
+        if (e.instance()) return false;
+        boolean isStatic = (m.access & Opcodes.ACC_STATIC) != 0;
+        Type[] oldArgs = Type.getArgumentTypes(m.desc);
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        Type oldRet = Type.getReturnType(m.desc);
+        Type newRet = Type.getReturnType(e.newDesc());
+        if (e.argMap().size() != oldArgs.length) return false;
+        boolean sameRet = oldRet.equals(newRet);
+        boolean toVoid = !sameRet && newRet.getSort() == Type.VOID;
+        boolean adapt = !sameRet && !toVoid && e.retNew() != null;
+        if (!sameRet && !toVoid && !adapt) return false;
+        for (MethodNode other : node.methods) if (other.name.equals(newName) && other.desc.equals(e.newDesc())) return false;
+        int[] slots = new int[newArgs.length];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < newArgs.length; i++) {
+            slots[i] = slot;
+            slot += newArgs[i].getSize();
+        }
+        InsnList il = new InsnList();
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int p = 0; p < oldArgs.length; p++) {
+            String tok = e.argMap().get(p).trim();
+            int at = tok.indexOf('@');
+            if (at < 0) {
+                int i = Integer.parseInt(tok);
+                if (i < 0 || i >= newArgs.length) return false;
+                if (!newArgs[i].equals(oldArgs[p]) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && oldArgs[p].getSort() == Type.OBJECT)) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                if (!newArgs[i].equals(oldArgs[p])) il.add(new TypeInsnNode(Opcodes.CHECKCAST, oldArgs[p].getInternalName()));
+                continue;
+            }
+            String helper = tok.substring(0, at);
+            String arg = tok.substring(at + 1);
+            String hd;
+            if (arg.isEmpty()) {
+                hd = "()" + oldArgs[p].getDescriptor();
+            } else if (arg.equals("this")) {
+                if (isStatic) return false;
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                hd = "(Ljava/lang/Object;)" + oldArgs[p].getDescriptor();
+            } else {
+                int i = Integer.parseInt(arg);
+                if (i < 0 || i >= newArgs.length) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                hd = "(" + newArgs[i].getDescriptor() + ")" + oldArgs[p].getDescriptor();
+            }
+            il.add(helper(helper, hd));
+        }
+        String oldName = m.name;
+        String body = "legacyconnector$overwritten$" + oldName;
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, body, m.desc, itf));
+        if (sameRet) {
+            il.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
+        } else if (toVoid) {
+            if (oldRet.getSort() != Type.VOID) il.add(new InsnNode(oldRet.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+            il.add(new InsnNode(Opcodes.RETURN));
+        } else {
+            box(il, oldRet);
+            il.add(new InsnNode(Opcodes.ACONST_NULL));
+            il.add(helper(e.retNew(), "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"));
+            unbox(il, newRet);
+            il.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
+        }
+        // the mod's method: same body, old descriptor, a name of its own; the overwrite takes its access (Mixin lets an overwrite widen a target's, not narrow it)
+        int access = m.access & ~(Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE);
+        m.name = body;
+        m.access = (m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE;
+        boolean visible = m.visibleAnnotations != null && m.visibleAnnotations.remove(overwrite);
+        if (!visible && m.invisibleAnnotations != null) m.invisibleAnnotations.remove(overwrite);
+        if (m.invisibleAnnotations == null) m.invisibleAnnotations = new ArrayList<>();
+        m.invisibleAnnotations.add(new AnnotationNode(UNIQUE));
+        MethodNode w = new MethodNode(access, newName, e.newDesc(), null, null);
+        w.instructions = il;
+        w.maxLocals = slot;
+        w.maxStack = Math.max(4, oldArgs.length * 2 + 2);
+        if (visible) w.visibleAnnotations = new ArrayList<>(List.of(overwrite));
+        else w.invisibleAnnotations = new ArrayList<>(List.of(overwrite));
+        added.add(w);
+        return true;
+    }
+
     /** A static helper call {@code Class.method} (a bare class name is of the migrate package). */
     private static MethodInsnNode helper(String token, String desc) {
         int dot = token.lastIndexOf('.');
