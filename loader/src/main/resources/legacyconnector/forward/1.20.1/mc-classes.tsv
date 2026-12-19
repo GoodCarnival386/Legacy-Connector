@@ -233,3 +233,5 @@ com/mojang/authlib/exceptions/UserMigratedException	org/kylepitcock/legacyconnec
 # 1.20.1 classes 1.21 removed, back as layer stand-ins with their old members (2026-12-18 group)
 net/minecraft/client/Timer	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTimer
 com/mojang/blaze3d/platform/MemoryTracker	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMemoryTracker
+# packets (round 10, fork B): 1.20.2 moved the disconnect packet to the common protocol (same constructor)
+net/minecraft/network/protocol/game/ClientboundDisconnectPacket	net/minecraft/network/protocol/common/ClientboundDisconnectPacket

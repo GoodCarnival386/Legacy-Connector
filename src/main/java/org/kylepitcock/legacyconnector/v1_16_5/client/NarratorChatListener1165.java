@@ -22,6 +22,22 @@ public class NarratorChatListener1165 {
         if (narrator != null) narrator.clear();
     }
 
+    /**
+     * 1.16's {@code handle(type, message, sender)}: chat as chat, system messages as system messages, the action bar only when the narrator reads
+     * everything (as 1.16 decided by the narrator setting).
+     */
+    public void handle(org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182 type, Component message, java.util.UUID sender) {
+        GameNarrator narrator = Minecraft.getInstance().getNarrator();
+        if (narrator == null || type == null || message == null) return;
+        switch (type) {
+            case CHAT -> narrator.sayChat(message);
+            case SYSTEM -> narrator.say(message);
+            case GAME_INFO -> {
+                if (Minecraft.getInstance().options.narrator().get() == net.minecraft.client.NarratorStatus.ALL) narrator.say(message);
+            }
+        }
+    }
+
     public boolean isActive() {
         GameNarrator narrator = Minecraft.getInstance().getNarrator();
         return narrator != null && narrator.isActive();

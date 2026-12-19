@@ -358,6 +358,18 @@ net/minecraft/world/entity/ai/behavior/AcquirePoi	<init>	(Lnet/minecraft/world/e
 net/minecraft/world/entity/ai/behavior/AcquirePoi	<init>	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;ZLjava/util/Optional;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182	acquirePoi	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;ZLjava/util/Optional;)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
 net/minecraft/world/entity/ai/behavior/ValidateNearbyPoi	<init>	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/PoiTypes1182	validateNearbyPoi	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
 
+# tag entry kinds and builder calls (round 10, fork A): Tag.Entry.serializeTo on any entry; Tag.Builder calls a list (TagBuilder1182) cannot declare (TagEntries1182)
+net/minecraft/tags/TagEntry	serializeTo	(Lcom/google/gson/JsonArray;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	serializeTo
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	add	(Lnet/minecraft/tags/TagLoader$EntryWithSource;)Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	add
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	build	(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	build
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182	getUnresolvedEntries	(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	getUnresolvedEntries
+
+# pack listing (round 10, fork A): 1.16-1.18's PackResources.getResources(type, namespace, path, maxDepth, fileFilter); PackListing1182
+net/minecraft/server/packs/PackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_18_2/migrate/PackListing1182	getResources
+
+# resources a mod made itself (round 10, fork A): new SimpleResource(packName, id, stream, metadataStream)
+net/minecraft/server/packs/resources/Resource	<init>	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;Ljava/io/InputStream;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/SimpleResource1182	newResource	-
+
 # FriendlyByteBuf's collection helpers took BiConsumer writers and Function readers until 1.19 (Writer/Reader, codec interfaces in 1.20.5); same wire format (Buffers1182)
 net/minecraft/network/FriendlyByteBuf	writeCollection	(Ljava/util/Collection;Ljava/util/function/BiConsumer;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	writeCollection	-
 net/minecraft/network/FriendlyByteBuf	readCollection	(Ljava/util/function/IntFunction;Ljava/util/function/Function;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Buffers1182	readCollection	-

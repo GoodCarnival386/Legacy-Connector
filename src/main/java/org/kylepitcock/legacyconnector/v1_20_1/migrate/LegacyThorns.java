@@ -14,6 +14,16 @@ public final class LegacyThorns {
         return level > 0 && random.nextFloat() < 0.15F * level;
     }
 
+    /** 1.16's {@code shouldHit(level, Random)}. */
+    public static boolean shouldHit(int level, java.util.Random random) {
+        return level > 0 && random.nextFloat() < 0.15F * level;
+    }
+
+    /** 1.16's {@code getDamage(level, Random)}. */
+    public static int getDamage(int level, java.util.Random random) {
+        return level > 10 ? level - 10 : 1 + random.nextInt(4);
+    }
+
     /** Above level 10 the level minus 10, else 1 to 4 damage. */
     public static int getDamage(int level, RandomSource random) {
         return level > 10 ? level - 10 : 1 + random.nextInt(4);

@@ -179,3 +179,25 @@ net/minecraft/world/level/block/grower/AcaciaTreeGrower	org/kylepitcock/legacyco
 net/minecraft/world/level/block/grower/DarkOakTreeGrower	org/kylepitcock/legacyconnector/v1_16_5/migrate/DarkOakTreeGrower1165	hand
 # r10-entity-ai: 1.17 renamed the dolphin's look control (same constructor)
 net/minecraft/world/entity/ai/control/DolphinLookControl	net/minecraft/world/entity/ai/control/SmoothSwimmingLookControl	hand
+
+# chunk packet (round 10, wide rows): 1.18 merged the chunk and light packets; every packet carries the whole chunk (ChunkPacket1165)
+net/minecraft/network/protocol/game/ClientboundLevelChunkPacket	net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	hand
+
+# RewindableStream (round 10, wide rows): 1.18 removed it; the collision statics take a list of shapes (RewindableStream1165)
+net/minecraft/util/RewindableStream	org/kylepitcock/legacyconnector/v1_16_5/migrate/RewindableStream1165	hand
+
+# boss bar packet (round 10, wide rows): 1.17 made the operation enum private and builds the packet per operation (BossEvent1165)
+net/minecraft/network/protocol/game/ClientboundBossEventPacket$Operation	org/kylepitcock/legacyconnector/v1_16_5/migrate/BossEvent1165$Operation	hand
+
+# advancement predicates (round 10, fork C): 1.17 widened the float bounds to doubles (Predicates1165 maps the float members)
+net/minecraft/advancements/critereon/MinMaxBounds$Floats	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	hand
+# loot (round 10, fork C): 1.16's gson serializers of the match tool condition and of loot pools, which 1.20.5 reads through codecs
+net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	hand
+net/minecraft/world/level/storage/loot/LootPool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootPoolSerializer1165	hand
+
+# packets (round 10, fork B): 1.17 dropped the container click confirmation (an empty bundle stands in, Packets1165) and made the interact action private
+net/minecraft/network/protocol/game/ClientboundContainerAckPacket	net/minecraft/network/protocol/game/ClientboundBundlePacket	hand
+net/minecraft/network/protocol/game/ServerboundInteractPacket$Action	org/kylepitcock/legacyconnector/v1_16_5/migrate/InteractAction1165	hand
+# commands (round 10, fork B): 1.19 folded /locatebiome into /locate, 1.20.5 changed the item syntax to components (stand-ins with 1.16's behaviour)
+net/minecraft/server/commands/LocateBiomeCommand	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	hand
+net/minecraft/commands/arguments/item/ItemParser	org/kylepitcock/legacyconnector/v1_16_5/migrate/ItemParser1165	hand

@@ -402,6 +402,15 @@ public class LegacyEnchantment {
         return net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.ENCHANTMENT);
     }
 
+    /** Forge 36's {@code getTags()}: the ids of the enchantment tags this enchantment is in (none while no world has bound them). */
+    public java.util.Set<ResourceLocation> getTags() {
+        try {
+            return holder().tags().map(net.minecraft.tags.TagKey::location).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        } catch (IllegalStateException e) {
+            return java.util.Set.of();
+        }
+    }
+
     public boolean isAllowedOnBooks() {
         return true;
     }

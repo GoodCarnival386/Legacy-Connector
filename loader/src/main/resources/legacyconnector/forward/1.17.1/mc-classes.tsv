@@ -115,3 +115,8 @@ net/minecraft/world/level/biome/NearestNeighborBiomeZoomer	org/kylepitcock/legac
 # 1.16/1.17 carving mask decorator configuration (1.18: CarvingMaskPlacement with the step; 1.16's probability as the layer's probability filter)
 net/minecraft/world/level/levelgen/placement/CarvingMaskDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/CarvingMaskDecoratorConfiguration1171	hand
 net/minecraft/network/protocol/game/ClientboundLevelChunkPacket	net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	hand
+# static tag helpers (round 10, fork A): 1.16/1.17's StaticTagHelper (BlockTags.HELPER, ...) and StaticTags, gone in 1.18: stand-ins over the stage's named tags
+net/minecraft/tags/StaticTagHelper	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171	hand
+net/minecraft/tags/StaticTags	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171$All	hand
+# registry write ops (round 10, fork A): 1.16/1.17's RegistryWriteOps (encoding against registries) is RegistryOps since 1.18; create(ops, registries) is the 1.19.2 stage's row
+net/minecraft/resources/RegistryWriteOps	net/minecraft/resources/RegistryOps	hand

@@ -160,3 +160,9 @@ net/minecraft/world/level/levelgen/structure/StructurePiece	postProcess	(Lnet/mi
 net/minecraft/world/level/levelgen/structure/StructurePiece	addChildren	(Lnet/minecraft/world/level/levelgen/structure/StructurePiece;Lnet/minecraft/world/level/levelgen/structure/StructurePieceAccessor;Ljava/util/Random;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.source@2	(Lnet/minecraft/world/level/levelgen/structure/StructurePiece;Lnet/minecraft/world/level/levelgen/structure/StructurePieceAccessor;Lnet/minecraft/util/RandomSource;)V
 # mc1165-tooling (r10 loss 48): 1.16/1.17 StructureFeatures.register(name, configuredStructure) (private; reached through a static @Invoker)
 net/minecraft/data/worldgen/StructureFeatures	register	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171;)Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171;	org/kylepitcock/legacyconnector/v1_16_5/world/StructureFeatures1165	register	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171;)Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171;
+
+# block predicate results (round 10, fork A): 1.16/1.17 resolved a parsed predicate's tags in a container; 1.18 results are the test (BlockPredicates1171)
+net/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result	create	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockPredicates1171	create
+
+# packets (round 10, fork B): 1.16/1.17's int number of a block entity data packet (BlockEntities1171.dataPacket keeps it in the tag)
+net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	getType	()I	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockEntities1171	getType	-
