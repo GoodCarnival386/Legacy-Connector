@@ -81,6 +81,24 @@ public final class ClientWorld1165 {
         renderer.update(mapId(data), data);
     }
 
+    /**
+     * {@code MapRenderer.getMapInstanceIfExists(name)} of 1.16: the texture holder of the map named {@code map_<id>} (1.16 keyed them by the data's name,
+     * 1.20.5 by the id), or null when the renderer has none (or the name is not a map's).
+     */
+    public static MapRenderer.MapInstance getMapInstanceIfExists(MapRenderer renderer, String name) {
+        if (name == null || !name.startsWith("map_")) return null;
+        try {
+            return renderer.maps.get(Integer.parseInt(name.substring(4)));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** {@code MapRenderer.getData(instance)} of 1.16: the map data a texture holder draws, null for none. */
+    public static MapItemSavedData getData(MapRenderer renderer, MapRenderer.MapInstance instance) {
+        return instance != null ? instance.data : null;
+    }
+
     /** {@code ClientLevel.setMapData(data)} of 1.16: the data under the id the world (or the layer) knows it by. */
     public static void setMapData(ClientLevel level, MapItemSavedData data) {
         level.setMapData(mapId(data), data);

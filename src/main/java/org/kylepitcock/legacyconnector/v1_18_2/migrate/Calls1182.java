@@ -95,4 +95,24 @@ public final class Calls1182 {
             org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 builder, java.util.Random random) {
         return builder.withRandom(Random1182.source(random));
     }
+
+    /** {@code Entity.eyeBlockPosition()} (1.17 to 1.18; gone in 1.19): the block at the entity's eye height, {@code new BlockPos(x, eyeY, z)}, which floored. */
+    public static net.minecraft.core.BlockPos eyeBlockPosition(net.minecraft.world.entity.Entity entity) {
+        return net.minecraft.core.BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
+    }
+
+    /**
+     * Forge 40's {@code ICondition.IContext.getTag(key)}: the tag's holders as a 1.18 {@code Tag} (a set with {@code contains}/{@code getValues}).
+     * NeoForge answers the same holders as a collection.
+     */
+    public static <T> org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171<net.minecraft.core.Holder<T>> conditionTag(
+            net.neoforged.neoforge.common.conditions.ICondition.IContext context, net.minecraft.tags.TagKey<T> key) {
+        return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171.fromSet(new java.util.LinkedHashSet<>(context.getTag(key)));
+    }
+
+    /** 1.18.2's {@code TagAppender.add(T)} (one value; 1.21.1 kept only keys): same path as the varargs form. */
+    public static net.minecraft.data.tags.TagsProvider.TagAppender<Object> tagAdd(net.minecraft.data.tags.TagsProvider.TagAppender<Object> appender,
+            Object value) {
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.Recipes1165.add(appender, new Object[] {value});
+    }
 }

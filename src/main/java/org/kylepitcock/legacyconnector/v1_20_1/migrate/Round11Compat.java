@@ -386,11 +386,6 @@ public final class Round11Compat {
         return net.minecraft.util.GsonHelper.convertToItem(json, member).value();
     }
 
-    /** {@code LootContextParamSets.getKey(set)}: the id a set is registered under (null for an unregistered one). */
-    public static ResourceLocation paramSetKey(net.minecraft.world.level.storage.loot.parameters.LootContextParamSet set) {
-        return net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.REGISTRY.inverse().get(set);
-    }
-
     /** {@code menuType.create(id, inventory, buffer)} (Forge's menu type extension): the extra data buffer carries registry access now. */
     public static net.minecraft.world.inventory.AbstractContainerMenu menuTypeCreate(net.minecraft.world.inventory.MenuType<?> type, int id,
             net.minecraft.world.entity.player.Inventory inventory, net.minecraft.network.FriendlyByteBuf buffer) {
@@ -427,6 +422,40 @@ public final class Round11Compat {
         net.minecraft.world.level.chunk.ChunkAccess c = holder.getChunkIfPresent(status);
         return java.util.concurrent.CompletableFuture.completedFuture(c != null ? Either.left(c) : UNLOADED);
     }
+
+    // --- ATM8 client gaps
+    /**
+     * {@code ChunkHolder.getFullChunkFuture()} / {@code getTickingChunkFuture()} / {@code getEntityTickingChunkFuture()}: 1.20.1 code reads the result as an
+     * {@code Either} (left: the chunk; right: not loaded), 1.21.1's futures hold a {@code ChunkResult}. A colony mod's chunk check ({@code getNow(UNLOADED)
+     * .left().isPresent()}) cast the ChunkResult to Either and the server crashed while ticking the player (pack client run 38).
+     */
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.LevelChunk, Object>> fullChunkFuture(net.minecraft.server.level.ChunkHolder holder) {
+        return asEither(holder.getFullChunkFuture());
+    }
+
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.LevelChunk, Object>> tickingChunkFuture(net.minecraft.server.level.ChunkHolder holder) {
+        return asEither(holder.getTickingChunkFuture());
+    }
+
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.LevelChunk, Object>> entityTickingChunkFuture(net.minecraft.server.level.ChunkHolder holder) {
+        return asEither(holder.getEntityTickingChunkFuture());
+    }
+
+    /** {@code ServerChunkCache.getChunkFuture(x, z, status, load)}: the same Either (a machine mod's chunk check, pack client run 40). */
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.ChunkAccess, Object>> chunkCacheFuture(
+            net.minecraft.server.level.ServerChunkCache cache, int x, int z, net.minecraft.world.level.chunk.status.ChunkStatus status, boolean load) {
+        return asEither(cache.getChunkFuture(x, z, status, load));
+    }
+
+    static <T> java.util.concurrent.CompletableFuture<Either<T, Object>> asEither(java.util.concurrent.CompletableFuture<net.minecraft.server.level.ChunkResult<T>> future) {
+        return future.thenApply(Round11Compat::eitherOf);
+    }
+
+    static <T> Either<T, Object> eitherOf(net.minecraft.server.level.ChunkResult<T> result) {
+        T value = result == null ? null : result.orElse(null);
+        return value != null ? Either.left(value) : Either.right("unloaded");
+    }
+    // --- END ATM8 client gaps
 
     /** {@code ChunkHolder.getChunkToSave()}: a completed future of the newest chunk the holder has. */
     public static java.util.concurrent.CompletableFuture<net.minecraft.world.level.chunk.ChunkAccess> chunkToSave(net.minecraft.server.level.ChunkHolder holder) {
@@ -481,11 +510,6 @@ public final class Round11Compat {
         return id == null ? null : ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
     }
 
-    /** {@code super.getDefaultLootTable()} of a mod entity: the table of its type, as the id 1.20.1 returned. */
-    public static ResourceLocation superDefaultLootTable(net.minecraft.world.entity.LivingEntity entity) {
-        return entity.getType().getDefaultLootTable().location();
-    }
-
     /** {@code LootItemRandomChanceWithLootingCondition.percent}: the unenchanted chance. */
     public static float bonusPercent(LootItemRandomChanceWithEnchantedBonusCondition c) {
         return c.unenchantedChance();
@@ -505,6 +529,8 @@ public final class Round11Compat {
     }
 
     public static com.google.gson.JsonElement intsToJson(net.minecraft.advancements.critereon.MinMaxBounds.Ints bounds) {
+        // 1.20.1 wrote an unbounded range as JSON null
+        if (bounds == null || bounds.isAny()) return com.google.gson.JsonNull.INSTANCE;
         return net.minecraft.advancements.critereon.MinMaxBounds.Ints.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, bounds).result()
                 .orElse(com.google.gson.JsonNull.INSTANCE);
     }

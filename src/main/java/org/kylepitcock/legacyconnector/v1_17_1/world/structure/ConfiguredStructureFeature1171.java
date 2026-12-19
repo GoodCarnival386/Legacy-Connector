@@ -41,6 +41,17 @@ public class ConfiguredStructureFeature1171<C extends FeatureConfiguration> exte
         return feature;
     }
 
+    /**
+     * 1.16's {@code generate(registries, generator, biomeSource, templates, seed, chunk, biome, references, grid)}: the feature's start in {@code chunk}
+     * with this configuration ({@link StructureFeature1171#generate}).
+     */
+    public StructureStart1171<?> generate(net.minecraft.core.RegistryAccess registries, net.minecraft.world.level.chunk.ChunkGenerator generator,
+            net.minecraft.world.level.biome.BiomeSource biomeSource, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates,
+            long seed, net.minecraft.world.level.ChunkPos chunk, Biome biome, int references, StructureFeatureConfiguration1171 grid) {
+        return feature.generate(registries, generator, biomeSource, templates, seed, chunk, biome, references,
+                new net.minecraft.world.level.levelgen.WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(0L)), grid, config);
+    }
+
     /** The biomes mods added the structure to while biomes loaded (1.17's {@code BiomeLoadingEvent}), once that ran. */
     @Override
     public HolderSet<Biome> biomes() {

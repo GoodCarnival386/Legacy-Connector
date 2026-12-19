@@ -8,10 +8,15 @@
   "mixins": [
     "AttackArrowCheckHookMixin",
     "BlockPredicateLegacyBlocksMixin",
+    "EntityPushthrough1165Mixin",
+    "CreatureSpawn1165Mixin",
+    "LegacyBannerUpgrade1165Mixin",
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",
+    "SurfaceExtensions1165Mixin",
     "TemptGoal1165Mixin",
     "StructureStartEmulationMixin",
+    "StructureStartMonument1171Mixin",
     "WorldGenRegionEmulationMixin"
   ],
   "injectors": {

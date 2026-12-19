@@ -209,11 +209,18 @@ public final class PackPaths1201 {
     }
 
     public static PackResources.ResourceOutput output(PackType type, PackResources.ResourceOutput out) {
-        if (type != PackType.SERVER_DATA) return out;
-        return (ResourceLocation loc, IoSupplier<InputStream> in) -> {
+        // a bridged pack whose subclass is bridged too (its listResources calls super's): one translation, so a recipe is converted once
+        if (type != PackType.SERVER_DATA || out instanceof ModernOutput) return out;
+        return new ModernOutput(type, out);
+    }
+
+    /** The listing a bridged pack hands to the caller's output: 1.20.1 locations in the 1.21.1 spelling, recipes in the 1.21.1 shape. */
+    private record ModernOutput(PackType type, PackResources.ResourceOutput out) implements PackResources.ResourceOutput {
+        @Override
+        public void accept(ResourceLocation loc, IoSupplier<InputStream> in) {
             ResourceLocation modern = ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toModern(loc.getPath()));
             out.accept(modern, content(in, type, modern));
-        };
+        }
     }
 
     // ---- the content a mod's own pack serves ---------------------------------------------------------------------------------------------------

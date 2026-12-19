@@ -24,6 +24,39 @@ class EngineModsTest {
     }
 
     @Test
+    void anEngineModAModRequiresIsHostedAsALibraryWithoutItsPatches() {
+        // a coremod whose mod is the plugin's mod container (no @Mod class): on the list by its mcmod.info id
+        LegacyJar engine = jar(LegacyVersion.V1_12_2);
+        engine.containerModIds.add("randompatches");
+        engine.coreModClass = "example.core.Plugin";
+        assertNotNull(LibraryBridges.obsoleteReason(engine));
+        engine.accessTransformer = "example_at.cfg";
+        engine.mixinConfigs = "mixins.example.json";
+        LegacyJar alone = jar(LegacyVersion.V1_12_2, "fastcraft");
+        LegacyJar dependent = jar(LegacyVersion.V1_12_2, "portals");
+        dependent.mods.get(0).dependencies = "required-after:randompatches@[1.0,);before:other;after:fastcraft";
+        try {
+            var hosted = LibraryBridges.hostEngineLibraries(java.util.List.of(engine, alone, dependent));
+            assertEquals(java.util.List.of(engine), hosted);
+            assertNull(LibraryBridges.obsoleteReason(engine));
+            assertNull(engine.coreModClass);
+            assertNull(engine.accessTransformer);
+            assertNull(engine.mixinConfigs);
+            assertTrue(engine.notes.get(engine.notes.size() - 1).contains("coremod example.core.Plugin"));
+            // an optional ordering (after:) does not pull an engine mod in
+            assertNotNull(LibraryBridges.obsoleteReason(alone));
+            // without a dependent the engine mod is skipped as before
+            LegacyJar again = jar(LegacyVersion.V1_12_2);
+            again.containerModIds.add("randompatches");
+            again.coreModClass = "example.core.Plugin";
+            assertTrue(LibraryBridges.hostEngineLibraries(java.util.List.of(again)).isEmpty());
+            assertNotNull(LibraryBridges.obsoleteReason(again));
+        } finally {
+            LibraryBridges.hostEngineLibraries(java.util.List.of());
+        }
+    }
+
+    @Test
     void tableIsWellFormed() {
         var table = LibraryBridges.engineMods();
         assertTrue(table.size() > 60);

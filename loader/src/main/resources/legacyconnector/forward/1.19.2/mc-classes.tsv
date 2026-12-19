@@ -1,12 +1,16 @@
 # Class renames and moves (old TAB new TAB provenance). Provenance: gen = emitted by tools/dev/version_index.py emit (replaced on every run),
 # hand = curated; a hand row for the same old name wins over a generated one.
 net/minecraft/client/renderer/texture/TextureAtlas$Preparations	net/minecraft/client/renderer/texture/SpriteLoader$Preparations	hand
+# 1.19.3's TextureAtlasHolder stitches what an atlas definition file names and its reload is final: a 1.16-1.19.2 subclass (its own sprite list
+# under a texture folder, often its own prepare) extends the 1.19.2 holder rebuilt on the 1.21.1 sprite loader
+net/minecraft/client/resources/TextureAtlasHolder	org/kylepitcock/legacyconnector/v1_19_2/migrate/TextureAtlasHolder1192	hand
 net/minecraft/server/packs/resources/Resource$IoSupplier	net/minecraft/server/packs/resources/IoSupplier	hand
 net/minecraft/world/level/storage/loot/LootContext$DynamicDrop	net/minecraft/world/level/storage/loot/LootParams$DynamicDrop	hand
 net/minecraft/data/BuiltinRegistries$RegistryBootstrap	net/minecraft/core/RegistrySetBuilder$RegistryBootstrap	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$FrameInfo	net/minecraft/client/renderer/texture/SpriteContents$FrameInfo	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$AnimatedTexture	net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	net/minecraft/client/renderer/texture/SpriteContents$InterpolationData	hand
+net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	hand
 net/minecraft/server/level/ChunkHolder$FullChunkStatus	net/minecraft/server/level/FullChunkStatus	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Result	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument	net/minecraft/commands/arguments/ResourceOrTagKeyArgument	hand
@@ -50,6 +54,7 @@ com/mojang/math/Vector3f	org/joml/Vector3f	hand
 com/mojang/math/Vector4f	org/joml/Vector4f	hand
 # the com.mojang.bridge.game interfaces (removed in 1.19.3) and the client Game that handed them out: see v1_19_2/migrate/Bridge1192
 com/mojang/bridge/game/Language	net/minecraft/client/resources/language/LanguageInfo	hand
+net/minecraft/client/resources/metadata/language/LanguageMetadataSectionSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerializer1192	hand
 com/mojang/bridge/game/GameVersion	net/minecraft/WorldVersion	hand
 com/mojang/bridge/game/PackType	org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType	hand
 net/minecraft/client/Game	org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	hand
@@ -80,6 +85,8 @@ net/minecraft/client/gui/components/Widget	net/minecraft/client/gui/components/R
 # the same nine constants in the same order (firstPerson() added)
 net/minecraft/client/renderer/block/model/ItemTransforms$TransformType	net/minecraft/world/item/ItemDisplayContext	hand
 net/minecraft/client/gui/components/Button$OnTooltip	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip	hand
+# 1.19.4 replaced a list's SelectionDirection (UP, DOWN) by the screen-wide ScreenDirection (same first two constants; GuiCalls1192.moveSelection)
+net/minecraft/client/gui/components/AbstractSelectionList$SelectionDirection	net/minecraft/client/gui/navigation/ScreenDirection	hand
 # stage 4 (data): the 1.19.2 smithing recipe is the template-less smithing transform (constructor row in mc-calls.tsv, template = empty ingredient)
 net/minecraft/world/item/crafting/UpgradeRecipe	net/minecraft/world/item/crafting/SmithingTransformRecipe	hand
 net/minecraft/world/item/crafting/UpgradeRecipe$Serializer	net/minecraft/world/item/crafting/SmithingTransformRecipe$Serializer	hand
@@ -110,3 +117,7 @@ net/minecraft/network/protocol/game/ClientboundPlayerPositionPacket$RelativeArgu
 net/minecraft/world/level/block/state/predicate/BlockMaterialPredicate	org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockMaterialPredicate1192	hand
 # mc1165-tooling: 1.20 renamed the per-layer light engine (LevelLightEngine.blockEngine/skyEngine, checkBlock; the layer AT opens the two fields)
 net/minecraft/world/level/lighting/LayerLightEngine	net/minecraft/world/level/lighting/LightEngine	gen
+# 1.19.3 dropped DripParticle.WaterFallProvider (a static createWaterFallParticle is left): a stand-in provider calls it
+net/minecraft/client/particle/DripParticle$WaterFallProvider	org/kylepitcock/legacyconnector/v1_19_2/migrate/WaterFallProvider1192	hand
+# 1.19.2 FolderPackResources(File) (1.19.3: PathPackResources with a location): the 1.16.5 stand-in, which is 1.19.2's API
+net/minecraft/server/packs/FolderPackResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	hand

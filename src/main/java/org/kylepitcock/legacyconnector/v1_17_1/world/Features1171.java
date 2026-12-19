@@ -64,9 +64,9 @@ public final class Features1171 {
         return new legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper(DECORATORS);
     }
 
-    /** 1.18 dropped {@code ParticleTypes.BARRIER} (the barrier icon is {@code BLOCK_MARKER} with a block state now, not a simple type): the nearest simple one. */
+    /** 1.18 dropped {@code ParticleTypes.BARRIER} (the barrier icon is {@code BLOCK_MARKER} with a block state now): the layer's barrier type ({@link BarrierParticle1171}). */
     public static net.minecraft.core.particles.SimpleParticleType barrierParticle() {
-        return net.minecraft.core.particles.ParticleTypes.SMOKE;
+        return BarrierParticle1171.barrier();
     }
 
     /** A 1.17 mushroom block's huge mushroom: none (1.17 grew only the vanilla red and brown ones, by block identity). */
@@ -90,6 +90,9 @@ public final class Features1171 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static ConfiguredFeature<?, ?> configured(Feature<?> feature, FeatureConfiguration config) {
         feature = AbstractFlowerFeature1171.gameFeature(feature);
+        // 1.16's marker features and configurations of their own (NO_SURFACE_ORE, SimpleBlock with placement lists): Features1165
+        ConfiguredFeature<?, ?> legacy116 = org.kylepitcock.legacyconnector.v1_16_5.world.Features1165.configured(feature, config);
+        if (legacy116 != null) return legacy116;
         // 1.16/1.17's lake took the fluid as a block state; 1.18's takes a fluid and a barrier provider (the barrier was stone)
         if (feature == Feature.LAKE && config instanceof net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration state) {
             return new ConfiguredFeature<>(Feature.LAKE, new net.minecraft.world.level.levelgen.feature.LakeFeature.Configuration(

@@ -69,6 +69,22 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         org.junit.jupiter.api.Assertions.assertTrue(first instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("registerAll"));
     }
 
+    /** {@code void load(FMLInitializationEvent e) { RenderingRegistry.registerBlockHandler(handler); Registry.registerAll(); }} */
+    @Test
+    void anInitHandlerRegisteringABlockRenderHandlerRunsToItsEndOnAServer() {
+        ClassNode n = node();
+        String shim = "legacyconnector/v1_7_10/";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "load", "(L" + shim + "cpw/mods/fml/common/event/FMLInitializationEvent;)V", null, null);
+        m.visitInsn(ACONST_NULL);
+        m.visitMethodInsn(INVOKESTATIC, shim + "cpw/mods/fml/client/registry/RenderingRegistry", "registerBlockHandler",
+                "(L" + shim + "cpw/mods/fml/client/registry/ISimpleBlockRenderingHandler;)V", false);
+        m.visitMethodInsn(INVOKESTATIC, "mod/Registry", "registerAll", "()V", false);
+        m.visitInsn(RETURN);
+        m.visitMaxs(1, 2);
+        n.methods.add(m);
+        assertEquals(0, ClientOnlyMethodGuard.apply(n, shim));
+    }
+
     /** Opt-in corpus measurement: env GUARD_CORPUS=<dir of jars>; prints the lifecycle handlers the old guard dropped whole. */
     @Test
     void corpusScan() throws Exception {

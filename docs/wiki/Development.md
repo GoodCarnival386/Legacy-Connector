@@ -473,7 +473,8 @@ The window stays hidden (`legacyconnector.testWindow`) and the client is silent:
 null backend (`ALSOFT_DRIVERS=null`) and set `soundCategory_master:0.0`, `narrator:0` and `pauseOnLostFocus:false` in the test game directory's
 `options.txt` (`-PtestSound=true` keeps the sound). To keep jars and game directories off the system drive: `SEARCH_EXTRA` (jar folders searched first)
 and `VERIFY_CLIENT_DIR` (where the game directories go; no spaces in the path); `VERIFY_WORLD_TIMEOUT` (seconds, default 480, the build
-included) gives a slow first start more time. The 1.16.5 smoke test `botania1165` (Botania, Patchouli and Curios from
+included) gives a slow first start more time; `VERIFY_EXTRA` adds Gradle properties to the client (`-PembeddedLibs` for a scenario with
+a native Scala language provider: without it the layer's own Scala library on the development class path clashes with its module). The 1.16.5 smoke test `botania1165` (Botania, Patchouli and Curios from
 ATM 6) places Botania blocks, checks their block entities, opens the lexicon (Patchouli's book) and the inventory:
 
 ```
@@ -725,7 +726,8 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
   percentage, every card's mod count and the pie chart's total, but still searchable and filterable):
   - `engine` ("Engine mod: not needed"): a renderer, performance, bug-fix, ID-extender, mixin-loader or profiler mod the layer never hosts, on ANY version. The list is
     `loader/src/main/resources/legacyconnector/engine-mods.tsv` (id, Minecraft versions, display names, modern replacement, reason): `LibraryBridges` skips those jars by it
-    and `tools/compat/engine_mods.py` feeds the site, so the two cannot drift. Client conveniences (Inventory Tweaks, JourneyMap...) are never in it. To add one, add a row
+    (a coremod with no `@Mod` class by its mcmod.info ids; one that a loading mod requires, `required-after:`, is hosted as a library instead: its classes and API load,
+    its coremod, mixins, tweaker and access transformer stay off, and the log says so) and `tools/compat/engine_mods.py` feeds the site, so the two cannot drift. Client conveniences (Inventory Tweaks, JourneyMap...) are never in it. To add one, add a row
     (check it is engine-only), then `python tools/compat/migrate_engine_status.py` applies it to the existing `docs/data` files. An `engine` entry outranks a probe or startup-test
     result; a maintainer, client or community rating of works/partial (the mod really runs when hosted) outranks it.
     Finding candidates: `EngineSignature` (loader) flags 1.16.5 to 1.20.1 jars that look like engine mods but are not on the list. Such a jar registers no content
@@ -789,6 +791,8 @@ keeps the translated jars. Next to the report it writes `<report>.detail.tsv` (j
 ```
 ./gradlew gap1165 -Pgap.translate=true -PgapJars=test-mods-1165/atm6 -PtargetJars=@<targets.txt> -PgapReport=<abs>/atm6.txt -Pgap.translated.dir=<abs>/translated-atm6
 python -I tools/compat/link_rate_1192.py <abs>/atm6.txt.detail.tsv                 # link rate
+python -I tools/compat/link_rate_1192.py --jars <abs>/translated-atm6 --meta test-mods-1165/atm6 <abs>/atm6.txt.detail.tsv   # + checked soft verdict
+python -I tools/compat/multiloader_soft.py <abs>/atm6.txt.detail.tsv --jars <abs>/translated-atm6 --meta test-mods-1165/atm6 --md soft.md   # per-jar guards
 python -I tools/compat/gap_survey_rank.py ATM6=<abs>/atm6.txt.detail.tsv Modrinth=<abs>/modrinth.txt.detail.tsv > ranking.md
 ./gradlew mixinCheck -PcheckJars=<abs>/translated-atm6 -PcheckReport=<abs>/atm6-mixins.txt   # mixin targets of the translated jars
 python -I tools/compat/mixin_check_summary.py ATM6=<abs>/atm6-mixins.txt
@@ -815,8 +819,24 @@ $env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: expo
 
 - **`tools/compat/link_rate_1192.py`**: a jar links when no Minecraft/Forge symbol is unresolved, "fully" when nothing is. Since 2026-12-17 a missing member of the layer's own
   stand-ins and facades (`legacyconnector/...`, `org/kylepitcock/...`) blocks linking (it was counted as "other mods"; the line says how many jars that moves), and Fabric
-  intermediary references of multi-loader jars (`net/minecraft/class_NNNN`, `method_`/`field_`/`comp_NNNN`, `net/fabricmc/`) are left out and reported on their own line: that
-  code never runs on Forge. `--legacy` reproduces the old counting, `--json` prints the counts. Test: `python -I tools/compat/test_link_rate.py`.
+  intermediary references of multi-loader jars (`net/minecraft/class_NNNN`, `method_`/`field_`/`comp_NNNN`, `net/fabricmc/`) are left out and reported on their own line,
+  marked **NOT checked**: without the jars nothing proves that code never runs on Forge. `--legacy` reproduces the old counting, `--json` prints the counts.
+  Test: `python -I tools/compat/test_link_rate.py`.
+  - **Checked soft rule (`--jars <dir> [--meta <dir>]`, since 2026-12-18)**: `--jars` names the folder of the surveyed jars (best the translated ones that
+    `-Pgap.translated.dir` keeps), `--meta` the folder of the original jars (their `fabric.mod.json`, and the names a translation replaced without a trace). With them
+    `tools/compat/multiloader_soft.py` decides class by class: a symbol is soft only when every class of the jar that holds it is outside Forge's reach. Forge's entry
+    points are the `@Mod` classes, `@EventBusSubscriber` classes, `META-INF/services` providers and the mixin classes a Forge-read mixin config lists (MANIFEST
+    `MixinConfigs`, `mods.toml` `[[mixins]]`; a mixin only `fabric.mod.json`'s config lists never applies). Reach follows class references (constant-pool classes, super,
+    interfaces) and every class a reachable class names in a string constant, so a `Class.forName` behind a loader or version switch counts as taken. Holders are found in
+    the translated jar (class references, descriptors, the layer's stand-in text) and else in the same class of the original jar; a symbol no class holds stays hard.
+    Intermediary references then count as gaps unless proven unreachable, and a jar whose every remaining Minecraft, layer and intermediary gap is proven unreachable counts
+    as linking, on its own "soft" line (not in "fully"). A jar with no mod metadata at all (no `mods.toml`, `neoforge.mods.toml`, `mcmod.info`, `fabric.mod.json`)
+    whose only entry is a modlauncher `ITransformationService` / `ILaunchPluginService` (a 1.16 Mixin bootstrap, a launcher security patch) is no mod:
+    with `--jars` it is left out of every percentage on an "engine" line (`multiloader_soft.launcher_service`; the original jar decides when `--meta` has it). Legacy manifest keys (`FMLCorePlugin`, `TweakClass`, `Premain-Class`) are no entry points: NeoForge runs none of them.
+  - **`tools/compat/multiloader_soft.py`** prints per jar how many of its symbols are soft and the guard of each: the `fabric.mod.json` entrypoint or the Fabric-only mixin
+    that reaches the holder class, or "reached from no entry point" (an unused branch of a multi-version library); `--only all` takes every Minecraft/layer gap, not only
+    the Fabric-intermediary and pre-1.17 MCP-named ones; `--md <file>` writes the table of excluded jars. Test: `python -I tools/compat/test_multiloader_soft.py` (compiles a
+    small multi-loader jar with javac: Fabric entrypoint, Fabric-only mixin, Forge mixin, a class loaded by name, an unused branch).
 - **`tools/compat/gap_survey_rank.py`**: ranking of one or more detail files without a corpus index (`gap1201_rank.py` needs the 1.20.1 corpus index of `corpus1201.py`).
   One jar column per sample (`LABEL=path`): summary (distinct symbols, jar x symbol, jars blocked, of which the missing symbols sit in 1 / at most 3 / at most 10 owner classes,
   intermediary left out), areas (rendering and client, world generation, Forge API, level and server, other Minecraft, the layer's stand-ins), top owner classes, top symbols, and
@@ -912,6 +932,13 @@ another mod's API (`legacyconnector/v*/codechicken`, `cofh`, `baubles`, `thaumcr
 in `tools/dev/mod-specific-baseline.txt` per file and can only go down: `python3 tools/dev/check_mod_specific.py --update` lowers the numbers after you
 remove some. A new mod-specific fix goes under a `compat/` package, labelled and keyed by mod id, so it stays easy to remove. If outside contributors
 start sending per-mod fixes, the next step is a plugin interface plus a separate optional jar for them (how Sinytra Connector does it with ConnectorExtras).
+
+**Forward tables.** `tools/dev/check_forward_tables.py` (part of `./gradlew check`) lints `loader/src/main/resources/legacyconnector/forward/`: two rows of
+one stage with the same key (the loader keeps the last row of a key, so the earlier one silently loses; a generated `mc-classes` row below a hand row
+of the same class is by design), rows repeated word for word in the other tables, and helpers of this repository a row names whose class or method
+does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
+Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
+`python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

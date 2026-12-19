@@ -45,7 +45,7 @@ net/minecraft/world/level/levelgen/feature/Feature	EMERALD_ORE	Lnet/minecraft/wo
 # 1.18 dropped the underwater carvers (the ordinary ones reach water now)
 net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
 net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
-# batch wide-rows: 1.17 renamed the entity selector and brain memories (VISIBLE_LIVING_ENTITIES now holds NearestVisibleLivingEntities, not a list)
+# batch wide-rows: 1.17 renamed the entity selector and brain memories (VISIBLE_LIVING_ENTITIES now holds NearestVisibleLivingEntities, not a list: brain calls translate it, Memories1165)
 net/minecraft/world/entity/EntitySelector	ATTACK_ALLOWED	Ljava/util/function/Predicate;	NO_CREATIVE_OR_SPECTATOR	-	-
 net/minecraft/world/entity/ai/memory/MemoryModuleType	VISIBLE_LIVING_ENTITIES	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_VISIBLE_LIVING_ENTITIES	-	-
 net/minecraft/world/entity/ai/memory/MemoryModuleType	LIVING_ENTITIES	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_LIVING_ENTITIES	-	-
@@ -167,3 +167,81 @@ net/minecraft/client/renderer/block/model/BlockModel	LOGGER	Lorg/apache/logging/
 com/mojang/blaze3d/platform/GlStateManager	FOG	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FogState1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.fog
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessX
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessY
+# round 10 worldgen: 1.16's Structure.SWAMP_HUT was typed as the hut's feature class (VanillaStructures1165.swampHut casts the layer's constant)
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171	SWAMP_HUT	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171;	-	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165.swampHut
+# round 10 (fork B): 1.16 ConfiguredSurfaceBuilders.STONE (the stone shore's), and Biome.LOGGER
+net/minecraft/data/worldgen/SurfaceBuilders	STONE	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
+net/minecraft/world/level/biome/Biome	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165.logger
+# 1.16 bastion gilded blackstone rules (1.21.1 keeps them private) and the bastion and outpost start pools (1.21.1: keys of data pools; Processors1165)
+net/minecraft/data/worldgen/ProcessorLists	ADD_GILDED_BLACKSTONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.addGildedBlackstone
+net/minecraft/data/worldgen/ProcessorLists	REMOVE_GILDED_BLACKSTONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.removeGildedBlackstone
+net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.bastionStart
+net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.outpostStart
+# 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
+net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre
+# r10-other-mc: 1.16's HEIGHTMAPS status (between SPAWN and FULL) is gone: SPAWN is the last status before FULL
+net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-
+# r10-other-mc: GameType.NOT_SET (the previous game mode of a player who never changed it) is null since 1.17
+net/minecraft/world/level/GameType	NOT_SET	Lnet/minecraft/world/level/GameType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/OtherMc1165.notSet
+# removed screen fields (session mc1165-fc-screens, 2026-12-18): the selected creative tab's index (1.19.3 keeps the tab), the accessibility options
+net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	selectedTab	I	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165.selectedTab
+net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen	OPTIONS	[Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165.accessibilityOptions
+# r10-block-item (1.16.5 round 10): static fields 1.17-1.21 removed: the axe's materials, the skull's session service
+net/minecraft/world/item/AxeItem	DIGGABLE_MATERIALS	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.axeMaterials
+net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.skullSessionService
+# r10-block-item: 1.16's special recipe serializers (SpecialRecipeSerializer then, a LegacySimpleRecipeSerializer1192 after the 1.19.2 rename): typed RecipeSerializer since 1.20
+net/minecraft/world/item/crafting/RecipeSerializer	ARMOR_DYE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	BOOK_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	MAP_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	MAP_EXTENDING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_ROCKET	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR_FADE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	TIPPED_ARROW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	BANNER_DUPLICATE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SHIELD_DECORATION	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SHULKER_BOX_COLORING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SUSPICIOUS_STEW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	REPAIR_ITEM	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+# r10-entity-ai: 1.16's TropicalFish.COMMON_VARIANTS were packed ints (Variants1165)
+net/minecraft/world/entity/animal/TropicalFish	COMMON_VARIANTS	[I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.fishCommonVariants
+# r10-entity-ai: 1.16's Sheep.COLORARRAY_BY_COLOR (each dye's wool colour as float RGB; 1.21 keeps packed colours)
+net/minecraft/world/entity/animal/Sheep	COLORARRAY_BY_COLOR	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165.sheepColors
+# r10-entity-ai: 1.16's Motive constants (painting variants; 1.19 a data registry: the vanilla variant of the name, Variants1165.motive)
+net/minecraft/world/entity/decoration/PaintingVariant	KEBAB	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	AZTEC	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	ALBAN	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	AZTEC2	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	BOMB	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	PLANT	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	WASTELAND	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	POOL	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	COURBET	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	SEA	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	SUNSET	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	CREEBET	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	WANDERER	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	GRAHAM	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	MATCH	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	BUST	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	STAGE	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	VOID	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	SKULL_AND_ROSES	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	WITHER	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	FIGHTERS	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	POINTER	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	PIGSCENE	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	BURNING_SKULL	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	SKELETON	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+net/minecraft/world/entity/decoration/PaintingVariant	DONKEY_KONG	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
+# world generation registries of the layer (round 10, fork A): Registry.DECORATOR and the surface builder registry keys (RegistryCodecs1165)
+net/minecraft/core/Registry	DECORATOR	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.decorators
+net/minecraft/core/Registry	SURFACE_BUILDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.surfaceBuilderKey
+net/minecraft/core/Registry	CONFIGURED_SURFACE_BUILDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.configuredSurfaceBuilderKey
+
+# server levels and players (round 10, fork B): the user cache file constant (ServerLevels1165)
+net/minecraft/server/MinecraftServer	USERID_CACHE_FILE	Ljava/io/File;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.userIdCacheFile
+# commands (round 10, fork B): 1.16's biome suggestions (LocateBiomeCommand1165)
+net/minecraft/commands/synchronization/SuggestionProviders	AVAILABLE_BIOMES	Lcom/mojang/brigadier/suggestion/SuggestionProvider;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165.availableBiomes
+# 1.16 chunk statuses 1.18 removed read as the status at their place in 1.21.1's list: HEIGHTMAPS was the last before FULL (SPAWN), LIQUID_CARVERS followed CARVERS
+net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-

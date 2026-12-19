@@ -43,13 +43,27 @@ achievement counts as earned when its modern advancement is (a mod achievement b
   (Brandon's Core built against another CoFH energy API), ReplayMod (a mixin into `Minecraft`).
 - The fixes of 2026-12-18 (achievements, old-signature calls, the 1.11 members above, `EntityDragonPart`) address the stubs found in 3 to 14 jars each.
 - Since fixed as well: `ShapedRecipes.recipeItems` read as `ItemStack[]` (9 jars), `Items.ENCHANTED_BOOK` typed `ItemEnchantedBook` (7).
-- Still open: `GameData.getItemRegistry` (3), CoFH's `IEnergyTransport$InterfaceType` (not an enum in the 1.12 build).
+- Since fixed as well (2026-12-18, second round): CoFH's RF API as 1.9-1.11 mods shade it (`cofh.api.energy` with `EnumFacing` sides, e.g. in
+  Brandon's Core) is on the 1.12.2 shim, each type extending its Redstone Flux counterpart, so those tiles and items are NeoForge energy through
+  the same adapter (it was synthesized before: `IEnergyTransport$InterfaceType` was no enum, and Draconic Evolution did not link);
+  `GameData.getItemRegistry()`/`getBlockRegistry()` (a read view, `FMLControlledNamespacedRegistry`, 4 jars); the group-less
+  `ShapedOreRecipe`/`ShapelessOreRecipe` constructors (19 jars; they were adapted with a null group before, same result) and
+  `ShapelessRecipes(ItemStack, List<ItemStack>)`.
+- Tile entity renderers: a 1.11 renderer overrides `renderTileEntityAt(te, x, y, z, partialTicks, destroyStage)` (and `renderTileEntityFast` without
+  the alpha); 1.12 renamed it `render` and added an alpha, so before 2026-12-18 the 1.12.2 shim never called them and those tiles drew nothing. Now a
+  bridge `render(..., alpha)` calls the mod's method (the alpha is dropped, 1.11 had none); calls of the old form pass alpha 1 as 1.12's dispatcher
+  does, and super calls reach 1.11's empty base method. Also `RenderLiving.setLightmap(entity, partialTicks)` (1.12 dropped the unused partial ticks),
+  `NetHandlerPlayServer.disconnect(String)`, `BlockEvent.PlaceEvent.getItemInHand()`, `ClientRegistry.registerTileEntity(class, id, renderer)` and
+  `GameRegistry.registerTileEntityWithAlternatives` (only the id is registered: the alternative ids only loaded worlds of older mod versions).
+- With the missing dependencies fetched (AutoRegLib, LLibrary, Tesla Core Lib): 54 of 61 link. Left: ReplayMod (Mixin launcher internals,
+  `GlobalProperties`, `MixinPlatformManager.addContainer`), Clumps (needs a 1.11 library build not in the set).
 
 ## Results (server self test, 2026-12-18)
 
 Suite `mc1112` (Biomes O' Plenty, Botania, Bookshelf, Mekanism + Generators, Refined Storage, Tough As Nails, ...; `tools/dev/verify.sh mc1112`): every mod
 loads, 449 blocks and 1544 items registered, 962 of 962 item blocks placed, 8 of 8 self-tested entities pass. Before the `Forward1112` registry-entry
-members, Biomes O' Plenty and Botania failed in preInit (`AbstractMethodError: getRegistryName` of their own `IRecipe` classes). Not run in a game client.
+members, Biomes O' Plenty and Botania failed in preInit (`AbstractMethodError: getRegistryName` of their own `IRecipe` classes). Since 2026-12-18 the
+suite also holds Brandon's Core (its shaded CoFH RF API) and has a baseline. Not run in a game client.
 
 ## Testing
 

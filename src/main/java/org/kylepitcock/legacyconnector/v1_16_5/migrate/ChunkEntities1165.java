@@ -1,35 +1,36 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
 import net.minecraft.util.ClassInstanceMultiMap;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 1.16's {@code Chunk.getEntityLists()} (Mojang: {@code getEntitySections}): a chunk kept its entities in sixteen per-section maps. 1.17 moved
- * entities out of chunks into the level's entity storage, so the maps are built from the level's entities whose position is in the chunk, each in the
- * section of its block y (section y 0 to 15, 1.16's height, as {@code LevelChunks1165.sections} hands out chunk sections). The maps are a snapshot:
- * 1.16 mods read them (render and light hooks iterate a section's entities); adding to one does not add an entity to the level.
+ * 1.16's {@code LevelChunk.getEntitySections()}: the chunk kept its entities in 16 maps by section (y 0-255; an entity below or above went into the
+ * first or the last, 1.16's clamp). 1.17 moved entities out of the chunk into the level's entity sections. The array is built from the level's
+ * entities in the chunk's column, with 1.16's layout and clamp. It is a snapshot: 1.16 mods read it (to find or iterate the entities of a chunk);
+ * adding to or removing from it does not add or remove entities, as 1.16's chunk did not either (it was the chunk's own index).
  */
 public final class ChunkEntities1165 {
     private ChunkEntities1165() {}
 
+    /** 1.16's section count: 16 sections of y 0-255. */
+    private static final int SECTIONS = 16;
+
     @SuppressWarnings("unchecked")
-    public static ClassInstanceMultiMap<Entity>[] entitySections(LevelChunk chunk) {
-        ClassInstanceMultiMap<Entity>[] out = new ClassInstanceMultiMap[16];
-        for (int i = 0; i < out.length; i++) out[i] = new ClassInstanceMultiMap<>(Entity.class);
+    public static ClassInstanceMultiMap<Entity>[] getEntitySections(LevelChunk chunk) {
+        ClassInstanceMultiMap<Entity>[] sections = new ClassInstanceMultiMap[SECTIONS];
+        for (int i = 0; i < SECTIONS; i++) sections[i] = new ClassInstanceMultiMap<>(Entity.class);
         Level level = chunk.getLevel();
-        if (level == null) return out;
-        ChunkPos pos = chunk.getPos();
-        AABB box = new AABB(pos.getMinBlockX(), level.getMinBuildHeight(), pos.getMinBlockZ(), pos.getMaxBlockX() + 1, level.getMaxBuildHeight(),
-                pos.getMaxBlockZ() + 1);
-        for (Entity e : level.getEntities((Entity) null, box, e -> e.chunkPosition().equals(pos))) {
-            int sectionY = Mth.floor(e.getY()) >> 4;
-            if (sectionY >= 0 && sectionY < out.length) out[sectionY].add(e);
+        if (level == null) return sections;
+        int x = chunk.getPos().getMinBlockX();
+        int z = chunk.getPos().getMinBlockZ();
+        AABB column = new AABB(x, level.getMinBuildHeight(), z, x + 16, level.getMaxBuildHeight(), z + 16);
+        for (Entity e : level.getEntities((Entity) null, column, e -> e.chunkPosition().equals(chunk.getPos()))) {
+            int section = Math.max(0, Math.min(SECTIONS - 1, (int) Math.floor(e.getY() / 16.0D)));
+            sections[section].add(e);
         }
-        return out;
+        return sections;
     }
 }

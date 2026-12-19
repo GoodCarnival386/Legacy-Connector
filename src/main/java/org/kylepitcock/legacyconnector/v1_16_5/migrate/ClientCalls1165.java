@@ -181,14 +181,26 @@ public final class ClientCalls1165 {
         return LeashKnotModel.createBodyLayer().bakeRoot();
     }
 
-    /** {@code new EndermanModel(inflate)}: vanilla's enderman layer (1.17's has no inflation; vanilla built it with 0). */
+    /**
+     * {@code new EndermanModel(inflate)}: vanilla's enderman layer with the inflation on every box but the head's (1.16 built the enderman on a humanoid
+     * body made with inflation 0 and replaced every part but the head with boxes of its own, inflated).
+     */
     public static ModelPart endermanRoot(float inflate) {
-        return EndermanModel.createBodyLayer().bakeRoot();
+        MeshDefinition mesh = EndermanModel.createBodyLayer().mesh;
+        mesh.getRoot().children.forEach((name, part) -> {
+            if (!name.equals("head")) inflate(part, inflate);
+        });
+        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
     }
 
-    /** {@code new SlimeModel(texOffsetY)}: 1.16 built the inner body for an offset above 0 (vanilla: 16), the outer cube for 0. */
+    /**
+     * {@code new SlimeModel(texOffsetY)}: 1.16 built the body cube at texture offset (0, texOffsetY): the inner body with its eyes and mouth for an
+     * offset above 0 (vanilla: 16), the outer cube otherwise (vanilla: 0); vanilla's layer with the cube moved to that offset.
+     */
     public static ModelPart slimeRoot(int texOffsetY) {
-        return (texOffsetY > 0 ? SlimeModel.createInnerBodyLayer() : SlimeModel.createOuterBodyLayer()).bakeRoot();
+        MeshDefinition mesh = (texOffsetY > 0 ? SlimeModel.createInnerBodyLayer() : SlimeModel.createOuterBodyLayer()).mesh;
+        texOffs(mesh.getRoot().getChild("cube"), 0, texOffsetY);
+        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
     }
 
     /** {@code new SkeletonModel()}: 1.16's {@code SkeletonModel(0.0F, false)}. */
@@ -198,11 +210,14 @@ public final class ClientCalls1165 {
 
     /**
      * {@code new SkeletonModel(inflate, armor)}: the armor variant is a plain humanoid body with the inflation on a 64 x 32 texture (1.16 skipped the thin
-     * limbs for it); otherwise vanilla's skeleton layer.
+     * limbs for it); otherwise vanilla's skeleton layer with the inflation on every box.
      */
     public static ModelPart skeletonRoot(float inflate, boolean armor) {
         if (armor) return LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(inflate), 0.0F), 64, 32).bakeRoot();
-        return SkeletonModel.createBodyLayer().bakeRoot();
+        // 1.16's skeleton: a humanoid body with the inflation, its thin arms and legs inflated too
+        MeshDefinition mesh = SkeletonModel.createBodyLayer().mesh;
+        inflate(mesh.getRoot(), inflate);
+        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
     }
 
     /** {@code new HorseModel(inflate)}: vanilla's horse mesh with the inflation (64 x 64). */
@@ -222,12 +237,63 @@ public final class ClientCalls1165 {
         return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
     }
 
-    /**
-     * {@code new VillagerModel(inflate)}: the root of vanilla's villager layer (64 x 64). 1.17's villager body has no inflation: a model built with a
-     * non-zero value (none of the vanilla ones) gets the plain body.
-     */
+    /** {@code new VillagerModel(inflate)}: 1.16's {@code this(inflate, 64, 64)}. */
     public static ModelPart villagerRoot(float inflate) {
-        return LayerDefinition.create(VillagerModel.createBodyModel(), 64, 64).bakeRoot();
+        return villagerRoot(inflate, 64, 64);
+    }
+
+    /** {@code VillagerModel(inflate, texWidth, texHeight)}: vanilla's villager mesh with the inflation on every box (1.16 inflated them all). */
+    public static ModelPart villagerRoot(float inflate, int texWidth, int texHeight) {
+        MeshDefinition mesh = VillagerModel.createBodyModel();
+        inflate(mesh.getRoot(), inflate);
+        return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+    }
+
+    /**
+     * {@code IllagerModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call; vanilla used 0, 0, 64, 64): vanilla's illager mesh with the
+     * inflation on every box, and the parts 1.16 placed at {@code yOffset} moved down by it: the parts of the root, and the nose, which 1.16 placed at
+     * {@code yOffset - 2} below the head that already carried the offset.
+     */
+    public static ModelPart illagerRoot(float inflate, float yOffset, int texWidth, int texHeight) {
+        MeshDefinition mesh = net.minecraft.client.model.IllagerModel.createBodyLayer().mesh;
+        inflate(mesh.getRoot(), inflate);
+        ModelPart root = LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        if (yOffset != 0.0F) {
+            for (ModelPart part : root.children.values()) moveDown(part, yOffset);
+            moveDown(root.getChild("head").getChild("nose"), yOffset);
+        }
+        return root;
+    }
+
+    // ---- layer meshes with 1.16's constructor arguments (1.17's layer definitions have none; the access transformer opens their builder state)
+
+    /** Adds {@code grow} to the deformation of every cube of the part and its children (1.16's inflation argument, added to each box's own). */
+    static void inflate(net.minecraft.client.model.geom.builders.PartDefinition part, float grow) {
+        if (grow == 0.0F) return;
+        java.util.List<net.minecraft.client.model.geom.builders.CubeDefinition> cubes = new java.util.ArrayList<>(part.cubes.size());
+        for (net.minecraft.client.model.geom.builders.CubeDefinition c : part.cubes) {
+            cubes.add(new net.minecraft.client.model.geom.builders.CubeDefinition(c.comment, c.texCoord.u(), c.texCoord.v(), c.origin.x(), c.origin.y(),
+                    c.origin.z(), c.dimensions.x(), c.dimensions.y(), c.dimensions.z(), c.grow.extend(grow), c.mirror, c.texScale.u(), c.texScale.v(),
+                    c.visibleFaces));
+        }
+        part.cubes = java.util.List.copyOf(cubes);
+        for (net.minecraft.client.model.geom.builders.PartDefinition child : part.children.values()) inflate(child, grow);
+    }
+
+    /** Moves the texture offset of every cube of the part (not its children) to {@code (u, v)}. */
+    static void texOffs(net.minecraft.client.model.geom.builders.PartDefinition part, int u, int v) {
+        java.util.List<net.minecraft.client.model.geom.builders.CubeDefinition> cubes = new java.util.ArrayList<>(part.cubes.size());
+        for (net.minecraft.client.model.geom.builders.CubeDefinition c : part.cubes) {
+            cubes.add(new net.minecraft.client.model.geom.builders.CubeDefinition(c.comment, u, v, c.origin.x(), c.origin.y(), c.origin.z(),
+                    c.dimensions.x(), c.dimensions.y(), c.dimensions.z(), c.grow, c.mirror, c.texScale.u(), c.texScale.v(), c.visibleFaces));
+        }
+        part.cubes = java.util.List.copyOf(cubes);
+    }
+
+    /** Moves a baked part's pivot (and the pose it resets to) down by {@code dy}. */
+    private static void moveDown(ModelPart part, float dy) {
+        part.y += dy;
+        part.setInitialPose(part.storePose());
     }
 
     // ---- 1.16 entity model constructors (session mc1165-render, 2026-12-18): 1.17 bakes them from layer definitions; each root below is vanilla's
@@ -274,6 +340,45 @@ public final class ClientCalls1165 {
     /** {@code new ArmorStandArmorModel(inflate)}. */
     public static ModelPart armorStandArmorRoot(float inflate) {
         return net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+    }
+
+    /** {@code ArmorStandArmorModel(inflate, texWidth, texHeight)} (a subclass's super call): vanilla's armour-stand armour mesh on that texture size. */
+    public static ModelPart armorStandArmorRoot(float inflate, int texWidth, int texHeight) {
+        MeshDefinition mesh = net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
+        return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+    }
+
+    /** {@code new ArmorStandModel()} and {@code new ArmorStandModel(inflate)}: vanilla's armour-stand mesh with the inflation on every box (1.16 inflated all). */
+    public static ModelPart armorStandRoot(float inflate) {
+        MeshDefinition mesh = net.minecraft.client.model.ArmorStandModel.createBodyLayer().mesh;
+        inflate(mesh.getRoot(), inflate);
+        return LayerDefinition.create(mesh, 64, 64).bakeRoot();
+    }
+
+    /** {@code new ArmorStandModel()} (1.16's {@code this(0.0F)}). */
+    public static ModelPart armorStandRoot() {
+        return armorStandRoot(0.0F);
+    }
+
+    /** {@code new ChickenModel()}. */
+    public static ModelPart chickenRoot() {
+        return net.minecraft.client.model.ChickenModel.createBodyLayer().bakeRoot();
+    }
+
+    /** {@code new DrownedModel(inflate, armor)}: 1.16's {@code this(inflate, 0, 64, armor ? 32 : 64)}. */
+    public static ModelPart drownedRoot(float inflate, boolean armor) {
+        return drownedRoot(inflate, 0.0F, 64, armor ? 32 : 64);
+    }
+
+    /**
+     * {@code DrownedModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call): vanilla's drowned mesh with the inflation on that texture
+     * size, every part of the root moved down by {@code yOffset} (1.16 put it on the biped's parts and on the drowned's own left arm and leg).
+     */
+    public static ModelPart drownedRoot(float inflate, float yOffset, int texWidth, int texHeight) {
+        MeshDefinition mesh = net.minecraft.client.model.DrownedModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
+        ModelPart root = LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        if (yOffset != 0.0F) for (ModelPart part : root.children.values()) moveDown(part, yOffset);
+        return root;
     }
 
     /** {@code new CatModel(inflate)}: the ocelot mesh with the inflation (64 x 32; 0.01 is the collar). */

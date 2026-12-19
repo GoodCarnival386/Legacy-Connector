@@ -47,14 +47,15 @@ class GlslDriverTest {
 
     /**
      * Compiles and links translated shaders with the real driver: every {@code name.vert}/{@code name.frag} pair in the folder named by
-     * {@code -Dlegacyconnector.glslDir=...} (a hidden window; skipped without the property).
+     * {@code -Dlegacyconnector.glslDir=...}, and the layer's fixed-function programs for every attribute set ({@link FixedFunctionSource} with
+     * {@code legacy_ff.fsh}, the game's includes inlined when they are on the class path) (a hidden window; skipped without the property).
      */
     @Test
     void compilesWithTheDriver() throws Exception {
         String dir = org.kylepitcock.legacyconnector.core.flags.Flags.GLSL_DIR.get();
         if (dir == null) return;
         List<String> failures = GlslDriverCheck.run(Path.of(dir));
-        if (Files.isDirectory(Path.of(dir))) assertTrue(failures.isEmpty(), String.join("\n\n", failures));
+        assertTrue(failures.isEmpty(), String.join("\n\n", failures));
     }
 
     /** The driver check, apart so the class loads without LWJGL's natives when the check is not asked for. */
@@ -73,19 +74,54 @@ class GlslDriverTest {
             try {
                 org.lwjgl.glfw.GLFW.glfwMakeContextCurrent(window);
                 org.lwjgl.opengl.GL.createCapabilities();
-                try (var files = Files.list(dir)) {
-                    for (Path vert : files.filter(p -> p.toString().endsWith(".vert")).sorted().toList()) {
-                        Path frag = Path.of(vert.toString().replaceAll("\\.vert$", ".frag"));
-                        if (!Files.exists(frag)) continue;
-                        String error = link(Files.readString(vert), Files.readString(frag));
-                        if (error != null) failures.add(vert.getFileName() + ": " + error);
+                if (Files.isDirectory(dir)) {
+                    try (var files = Files.list(dir)) {
+                        for (Path vert : files.filter(p -> p.toString().endsWith(".vert")).sorted().toList()) {
+                            Path frag = Path.of(vert.toString().replaceAll("\\.vert$", ".frag"));
+                            if (!Files.exists(frag)) continue;
+                            String error = link(Files.readString(vert), Files.readString(frag));
+                            if (error != null) failures.add(vert.getFileName() + ": " + error);
+                        }
                     }
                 }
+                failures.addAll(fixedFunctionPrograms());
             } finally {
                 org.lwjgl.glfw.GLFW.glfwDestroyWindow(window);
                 org.lwjgl.glfw.GLFW.glfwTerminate();
             }
             return failures;
+        }
+
+        /** The fixed-function program of every attribute set, linked as the game would (includes inlined); empty when the includes are missing. */
+        private static List<String> fixedFunctionPrograms() throws Exception {
+            List<String> failures = new ArrayList<>();
+            String fog = resource("/assets/minecraft/shaders/include/fog.glsl"), light = resource("/assets/minecraft/shaders/include/light.glsl");
+            String fragment = resource("/assets/legacyconnector/shaders/core/legacy_ff.fsh");
+            if (fog == null || light == null || fragment == null) {
+                System.out.println("fixed-function programs not checked: the game's shader includes are not on the class path");
+                return failures;
+            }
+            String[] names = {"Color", "UV0", "UV1", "UV2", "Normal"};
+            for (int mask = 0; mask < 32; mask++) {
+                List<String> attrs = new ArrayList<>(List.of("Position"));
+                for (int i = 0; i < names.length; i++) if ((mask & (1 << i)) != 0) attrs.add(names[i]);
+                FixedFunctionSource.Attributes a = FixedFunctionSource.Attributes.of(attrs);
+                String error = linkRaw(inline(FixedFunctionSource.vertex(a), fog, light), inline(fragment, fog, light));
+                if (error != null) failures.add("fixed-function " + a.signature() + ": " + error);
+            }
+            System.out.println("fixed-function programs linked: 32 attribute sets, " + failures.size() + " failed");
+            return failures;
+        }
+
+        private static String resource(String path) throws java.io.IOException {
+            try (var in = GlslDriverTest.class.getResourceAsStream(path)) {
+                return in == null ? null : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            }
+        }
+
+        /** The game's {@code #moj_import <name>} lines replaced by the include without its {@code #version} line. */
+        private static String inline(String source, String fog, String light) {
+            return source.replace("#moj_import <fog.glsl>", fog.replace("#version 150", "")).replace("#moj_import <light.glsl>", light.replace("#version 150", ""));
         }
 
         private static String link(String vertex, String fragment) {
@@ -95,11 +131,15 @@ class GlslDriverTest {
             } catch (GlslTranslator.GlslException e) {
                 return "translation: " + e.getMessage();
             }
+            return linkRaw(translated.vertex(), GlslTranslator.withAlphaTest(translated.fragment()));
+        }
+
+        private static String linkRaw(String vertexSource, String fragmentSource) {
             int program = org.lwjgl.opengl.GL20C.glCreateProgram();
             StringBuilder err = new StringBuilder();
             for (int stage = 0; stage < 2; stage++) {
                 int sh = org.lwjgl.opengl.GL20C.glCreateShader(stage == 0 ? LegacyPrograms.VERTEX_SHADER : LegacyPrograms.FRAGMENT_SHADER);
-                org.lwjgl.opengl.GL20C.glShaderSource(sh, stage == 0 ? translated.vertex() : GlslTranslator.withAlphaTest(translated.fragment()));
+                org.lwjgl.opengl.GL20C.glShaderSource(sh, stage == 0 ? vertexSource : fragmentSource);
                 org.lwjgl.opengl.GL20C.glCompileShader(sh);
                 if (org.lwjgl.opengl.GL20C.glGetShaderi(sh, LegacyPrograms.COMPILE_STATUS) == 0)
                     err.append(stage == 0 ? "vertex: " : "fragment: ").append(org.lwjgl.opengl.GL20C.glGetShaderInfoLog(sh)).append('\n');

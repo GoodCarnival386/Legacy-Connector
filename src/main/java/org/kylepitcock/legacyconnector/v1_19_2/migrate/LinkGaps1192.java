@@ -1,0 +1,328 @@
+package org.kylepitcock.legacyconnector.v1_19_2.migrate;
+
+import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DynamicOps;
+import java.io.File;
+import java.nio.ByteBuffer;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result;
+import net.minecraft.CrashReport;
+import net.minecraft.BlockUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
+import net.minecraft.client.resources.metadata.animation.FrameSize;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.gossip.GossipContainer;
+import net.minecraft.world.entity.animal.Parrot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.BaseSpawner;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.DataPackConfig;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.JukeboxBlock;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.dimension.end.EndDragonFight;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.lighting.LightEngine;
+import net.minecraft.world.level.storage.WorldData;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPortalInfo;
+import org.lwjgl.system.MemoryUtil;
+
+/**
+ * 1.19.2 members a whole-pack audit found missing on 1.21.1, each still expressible with what 1.21.1 has (forward/1.19.2/mc-calls.tsv rows).
+ * Every helper does what the 1.19.2 member did; where a detail cannot be carried it says so.
+ */
+public final class LinkGaps1192 {
+    private LinkGaps1192() {}
+
+    // ------------------------------------------------------------------ Forge 43 event hooks
+
+    /** {@code ForgeEventFactory.saplingGrowTree(level, random, pos)}: posts the tree growth event; false when a listener stopped the tree. */
+    public static boolean saplingGrowTree(LevelAccessor level, RandomSource random, BlockPos pos) {
+        return !EventHooks.fireBlockGrowFeature(level, random, pos, null).isCanceled();
+    }
+
+    /**
+     * {@code ForgeEventFactory.canEntitySpawn(mob, level, x, y, z, spawner, type)}: posts the spawn position check and answers its result as Forge 43 did
+     * (DEFAULT leaves the vanilla rules to the caller). The mob already stands at x, y, z, as Forge 43 required.
+     */
+    public static Event$Result canEntitySpawn(Mob mob, LevelAccessor level, double x, double y, double z, BaseSpawner spawner, MobSpawnType type) {
+        if (!(level instanceof ServerLevelAccessor server)) return Event$Result.DEFAULT;
+        MobSpawnEvent.PositionCheck event = new MobSpawnEvent.PositionCheck(mob, server, type, spawner);
+        NeoForge.EVENT_BUS.post(event);
+        return switch (event.getResult()) {
+            case SUCCEED -> Event$Result.ALLOW;
+            case FAIL -> Event$Result.DENY;
+            default -> Event$Result.DEFAULT;
+        };
+    }
+
+    /** {@code ForgeEventFactory.onItemTooltip(stack, player, lines, flag)}: 1.21.1 adds the tooltip context, the player's level. */
+    public static ItemTooltipEvent onItemTooltip(ItemStack stack, Player player, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+        Item.TooltipContext context = player != null ? Item.TooltipContext.of(player.level()) : Item.TooltipContext.EMPTY;
+        return EventHooks.onItemTooltip(stack, player, lines, flag, context);
+    }
+
+    /** {@code ForgeEventFactory.onEnderPearlLand(...)}: 1.21.1 adds the hit, which 1.19.2 callers do not have (a miss at the target). */
+    public static EntityTeleportEvent.EnderPearl onEnderPearlLand(ServerPlayer player, double x, double y, double z, ThrownEnderpearl pearl, float damage) {
+        Vec3 target = new Vec3(x, y, z);
+        return EventHooks.onEnderPearlLand(player, x, y, z, pearl, damage,
+                net.minecraft.world.phys.BlockHitResult.miss(target, Direction.UP, BlockPos.containing(target)));
+    }
+
+    // ------------------------------------------------------------------ world, blocks, entities
+
+    /** {@code WorldData.getDataPackConfig()}: the data packs of the world's data configuration. */
+    public static DataPackConfig getDataPackConfig(WorldData data) {
+        return data.getDataConfiguration().dataPacks();
+    }
+
+    /** {@code WorldData.endDragonFightData()}: the fight's data in its 1.19.2 NBT form (1.21.1 keeps the record). */
+    public static CompoundTag endDragonFightData(WorldData data) {
+        EndDragonFight.Data fight = data.endDragonFightData();
+        if (fight == null) return new CompoundTag();
+        return EndDragonFight.Data.CODEC.encodeStart(NbtOps.INSTANCE, fight).result()
+                .filter(CompoundTag.class::isInstance).map(CompoundTag.class::cast).orElseGet(CompoundTag::new);
+    }
+
+    /** {@code PlainVillagePools.bootstrap()} and the other village pools: 1.19.2 registered the vanilla pools in code; 1.21.1 loads them as data. */
+    public static void bootstrapPools() {}
+
+    /** {@code LecternBlock.resetBookState(level, pos, state, hasBook)}: 1.21.1 names the entity behind the change; 1.19.2 callers have none. */
+    public static void resetBookState(Level level, BlockPos pos, BlockState state, boolean hasBook) {
+        LecternBlock.resetBookState(null, level, pos, state, hasBook);
+    }
+
+    /** {@code JukeboxBlock.setRecord(entity, level, pos, state, record)}: puts the record in the jukebox block entity, which sets the block state. */
+    public static void setRecord(JukeboxBlock block, Entity entity, LevelAccessor level, BlockPos pos, BlockState state, ItemStack record) {
+        if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox) {
+            jukebox.setTheItem(record.copy());
+            level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, state));
+        }
+    }
+
+    /** {@code new ClientboundCustomSoundPacket(sound, source, pos, volume, pitch, seed)}: the sound packet with a direct holder of that sound. */
+    public static ClientboundSoundPacket customSoundPacket(ResourceLocation sound, SoundSource source, Vec3 pos, float volume, float pitch, long seed) {
+        return new ClientboundSoundPacket(Holder.direct(SoundEvent.createVariableRangeEvent(sound)), source, pos.x, pos.y, pos.z, volume, pitch, seed);
+    }
+
+    /** {@code super.onUsingTick(stack, entity, count)}: Forge 43's default did nothing (the item's own tick is {@code onUseTick}). */
+    public static void onUsingTick(Item item, ItemStack stack, LivingEntity entity, int count) {}
+
+    /** {@code Registry.getOrCreateHolder(key)}: the holder of a registered key, or an error result. */
+    public static <T> DataResult<Holder<T>> getOrCreateHolder(Registry<T> registry, ResourceKey<T> key) {
+        return registry.getHolder(key).<DataResult<Holder<T>>>map(DataResult::success)
+                .orElseGet(() -> DataResult.error(() -> "Missing registry key " + key));
+    }
+
+    /** {@code AbstractContainerMenu.getQuickCraftSlotCount(slots, mode, stack, slotCount)}: sets the stack's count, as 1.19.2 did. */
+    public static void getQuickCraftSlotCount(Set<Slot> slots, int mode, ItemStack stack, int slotCount) {
+        stack.setCount(AbstractContainerMenu.getQuickCraftPlaceCount(slots, mode, stack) + slotCount);
+    }
+
+    /** {@code Biome.isHumid()}: downfall above 0.85. */
+    public static boolean isHumid(Biome biome) {
+        return biome.getModifiedClimateSettings().downfall() > 0.85F;
+    }
+
+    /** {@code Biome.shouldSnowGolemBurn(pos)}: the temperature at the position above 1. */
+    public static boolean shouldSnowGolemBurn(Biome biome, BlockPos pos) {
+        return biome.getTemperature(pos) > 1.0F;
+    }
+
+    /** {@code BaseSpawner.getOrCreateDisplayEntity(level)}: 1.21.1 also takes the spawner's position (used when it has to pick its next entity). */
+    public static Entity getOrCreateDisplayEntity(BaseSpawner spawner, Level level) {
+        return spawner.getOrCreateDisplayEntity(level, ownerPos(spawner));
+    }
+
+    static BlockPos ownerPos(BaseSpawner spawner) {
+        var owner = spawner.getOwner();
+        if (owner == null) return BlockPos.ZERO;
+        return owner.map(be -> be.getBlockPos(), e -> e.blockPosition());
+    }
+
+    /** {@code Parrot.getVariant()} as 1.19.2's id. */
+    public static int getParrotVariant(Parrot parrot) {
+        return parrot.getVariant().getId();
+    }
+
+    /** {@code Parrot.setVariant(id)}. */
+    public static void setParrotVariant(Parrot parrot, int id) {
+        parrot.setVariant(Parrot.Variant.byId(id));
+    }
+
+    /** {@code GossipContainer.store(ops)}: 1.21.1 answers the value; 1.19.2 wrapped it. */
+    public static <T> Dynamic<T> storeGossips(GossipContainer gossips, DynamicOps<T> ops) {
+        return new Dynamic<>(ops, gossips.store(ops));
+    }
+
+    /** {@code LayerLightEngine.getLightBlockInto(...)}: the same static on 1.21.1's {@code LightEngine}. */
+    public static int getLightBlockInto(BlockGetter level, BlockState from, BlockPos fromPos, BlockState to, BlockPos toPos, Direction direction, int fallback) {
+        return LightEngine.getLightBlockInto(level, from, fromPos, to, toPos, direction, fallback);
+    }
+
+    /**
+     * {@code PortalShape.createPortalInfo(level, rect, axis, relative, dimensions, speed, yRot, xRot)} of 1.19.2 (the arriving entity's size instead of
+     * the entity): the arrival position inside the found portal, as 1.19.2 placed it, collision checked without an entity.
+     */
+    public static LegacyPortalInfo createPortalInfo(ServerLevel level, BlockUtil.FoundRectangle rect, Direction.Axis axis, Vec3 relative,
+            EntityDimensions dims, Vec3 speed, float yRot, float xRot) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.Round5Compat.createPortalInfo(level, rect, axis, relative, null, dims, speed, yRot, xRot);
+    }
+
+    // ------------------------------------------------------------------ client
+
+    /** {@code Minecraft.crash(report)}: 1.21.1 also takes the game and its folder. */
+    public static void crash(CrashReport report) {
+        Minecraft mc = Minecraft.getInstance();
+        Minecraft.crash(mc, mc.gameDirectory, report);
+    }
+
+    /** {@code Minecraft.getResourcePackDirectory()} as a file. */
+    public static File getResourcePackDirectory(Minecraft mc) {
+        return mc.getResourcePackDirectory().toFile();
+    }
+
+    /** {@code AnimationMetadataSection.calculateFrameSize(w, h)} as 1.19.2's pair. */
+    public static Pair<Integer, Integer> calculateFrameSize(AnimationMetadataSection section, int width, int height) {
+        FrameSize size = section.calculateFrameSize(width, height);
+        return Pair.of(size.width(), size.height());
+    }
+
+    /** {@code AnimationMetadataSection.getFrameWidth(fallback)}: the declared frame width, or the fallback. */
+    public static int getFrameWidth(AnimationMetadataSection section, int fallback) {
+        return section.calculateFrameSize(fallback, Integer.MAX_VALUE).width();
+    }
+
+    /** {@code AnimationMetadataSection.getFrameHeight(fallback)}: the declared frame height, or the fallback. */
+    public static int getFrameHeight(AnimationMetadataSection section, int fallback) {
+        return section.calculateFrameSize(Integer.MAX_VALUE, fallback).height();
+    }
+
+    /** {@code new ModelPart.Cube(...)} of 1.19.2: every face is visible (1.21.1 lists the visible faces). */
+    public static ModelPart.Cube cube(int u, int v, float x, float y, float z, float w, float h, float d, float growX, float growY, float growZ,
+            boolean mirror, float texW, float texH) {
+        return new ModelPart.Cube(u, v, x, y, z, w, h, d, growX, growY, growZ, mirror, texW, texH, EnumSet.allOf(Direction.class));
+    }
+
+    /** {@code MemoryTracker.create(size)}: an off-heap buffer from LWJGL's allocator (the class is gone; callers free with MemoryUtil, as before). */
+    public static ByteBuffer createBuffer(int size) {
+        return MemoryUtil.memAlloc(size);
+    }
+
+    /** {@code MemoryTracker.resize(buffer, size)}. */
+    public static ByteBuffer resizeBuffer(ByteBuffer buffer, int size) {
+        return MemoryUtil.memRealloc(buffer, size);
+    }
+
+    // ---- group 2 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Forge 43 {@code ForgeHooks.canEntitySpawn(mob, level, x, y, z, spawner, type)}: the position check's result as a number, as Forge 43 answered it
+     * (-1 denied, 0 the vanilla rules decide, 1 allowed).
+     */
+    public static int canEntitySpawnNumber(Mob mob, LevelAccessor level, double x, double y, double z, BaseSpawner spawner, MobSpawnType type) {
+        Event$Result result = canEntitySpawn(mob, level, x, y, z, spawner, type);
+        return result == Event$Result.DEFAULT ? 0 : result == Event$Result.DENY ? -1 : 1;
+    }
+
+    /** {@code FarmBlock.turnToDirt(state, level, pos)}: 1.21.1 names the entity that trampled it first; 1.19.2 callers have none. */
+    public static void turnToDirt(BlockState state, Level level, BlockPos pos) {
+        net.minecraft.world.level.block.FarmBlock.turnToDirt(null, state, level, pos);
+    }
+
+    /** {@code CommonComponents.joinForNarration(a, b)}: 1.21.1 takes any number of parts. */
+    public static net.minecraft.network.chat.MutableComponent joinForNarration(net.minecraft.network.chat.Component a, net.minecraft.network.chat.Component b) {
+        return net.minecraft.network.chat.CommonComponents.joinForNarration(a, b);
+    }
+
+    /** {@code Entity.getAllSlots()}: 1.21.1 keeps it on living entities; any other entity held nothing (1.19.2's default answered an empty list). */
+    public static Iterable<ItemStack> getAllSlots(Entity entity) {
+        return entity instanceof LivingEntity living ? living.getAllSlots() : List.of();
+    }
+
+    /** {@code CombatTracker.getLastEntry()}: the latest damage recorded, or null. */
+    public static net.minecraft.world.damagesource.CombatEntry getLastEntry(net.minecraft.world.damagesource.CombatTracker tracker) {
+        List<net.minecraft.world.damagesource.CombatEntry> entries = tracker.entries;
+        return entries.isEmpty() ? null : entries.get(entries.size() - 1);
+    }
+
+    /** {@code CombatTracker.isInCombat()}. */
+    public static boolean isInCombat(net.minecraft.world.damagesource.CombatTracker tracker) {
+        return tracker.inCombat;
+    }
+
+    /**
+     * {@code CombatTracker.getKiller()}, as 1.19.2 computed it: the living attacker that dealt the most in one hit, or the player that did when the player's
+     * hit was at least a third of that.
+     */
+    public static LivingEntity getKiller(net.minecraft.world.damagesource.CombatTracker tracker) {
+        LivingEntity living = null;
+        Player player = null;
+        float most = 0;
+        float mostByPlayer = 0;
+        for (net.minecraft.world.damagesource.CombatEntry entry : tracker.entries) {
+            Entity attacker = entry.source().getEntity();
+            if (attacker instanceof Player p && (player == null || entry.damage() > mostByPlayer)) {
+                mostByPlayer = entry.damage();
+                player = p;
+            }
+            if (attacker instanceof LivingEntity l && (living == null || entry.damage() > most)) {
+                most = entry.damage();
+                living = l;
+            }
+        }
+        return player != null && mostByPlayer >= most / 3.0F ? player : living;
+    }
+
+    /** {@code CombatEntry.getAttackerName()}: the attacking entity's display name, or null. */
+    public static net.minecraft.network.chat.Component getAttackerName(net.minecraft.world.damagesource.CombatEntry entry) {
+        Entity attacker = entry.source().getEntity();
+        return attacker == null ? null : attacker.getDisplayName();
+    }
+
+    /** {@code CombatEntry.getLocation()}: the fall location's id ("ladder", "water"...), or null. */
+    public static String getLocation(net.minecraft.world.damagesource.CombatEntry entry) {
+        return entry.fallLocation() == null ? null : entry.fallLocation().id();
+    }
+}

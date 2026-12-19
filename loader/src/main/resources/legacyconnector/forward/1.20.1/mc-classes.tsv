@@ -118,10 +118,10 @@ net/minecraft/world/level/storage/loot/functions/CopyNbtFunction$MergeStrategy	n
 net/minecraft/world/level/storage/loot/Deserializers	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDeserializers
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Serializer	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootEntrySerializer
 net/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer$Serializer	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootPoolSingletonSerializer
-net/minecraft/world/item/enchantment/FrostWalkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalker
+net/minecraft/world/item/enchantment/FrostWalkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalkerEnchantment
 net/minecraft/world/item/ItemStack$TooltipPart	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTooltipPart
 net/minecraft/world/level/block/entity/BannerPattern$Builder	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBannerPatternBuilder
-net/minecraft/world/item/enchantment/ThornsEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyThorns
+net/minecraft/world/item/enchantment/ThornsEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyThornsEnchantment
 net/minecraft/server/commands/ResetChunksCommand	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResetChunksCommand
 net/minecraft/world/item/alchemy/PotionBrewing$Mix	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix
 net/minecraft/world/level/storage/loot/functions/SetNbtFunction	net/minecraft/world/level/storage/loot/functions/SetCustomDataFunction
@@ -175,6 +175,8 @@ net/minecraft/client/searchtree/SearchRegistry	org/kylepitcock/legacyconnector/v
 net/minecraft/client/searchtree/SearchRegistry$Key	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key
 net/minecraft/client/searchtree/SearchRegistry$TreeBuilderSupplier	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$TreeBuilderSupplier
 net/minecraft/client/searchtree/RefreshableSearchTree	net/minecraft/client/searchtree/SearchTree
+# 1.20.2 dropped SkinManager's callback API (skins are answered as CompletableFuture<PlayerSkin>); the callback type is the layer's own
+net/minecraft/client/resources/SkinManager$SkinTextureCallback	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkinTextureCallback
 net/minecraft/world/item/enchantment/ArrowDamageEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowDamageEnchantment
 net/minecraft/world/item/enchantment/ArrowFireEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowFireEnchantment
 net/minecraft/world/item/enchantment/ArrowInfiniteEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowInfiniteEnchantment
@@ -212,6 +214,8 @@ net/minecraft/world/level/storage/loot/LootDataManager$CompositePredicate	net/mi
 net/minecraft/client/particle/EnchantmentTableParticle	net/minecraft/client/particle/FlyTowardsPositionParticle
 net/minecraft/client/particle/EnchantmentTableParticle$Provider	net/minecraft/client/particle/FlyTowardsPositionParticle$EnchantProvider
 net/minecraft/client/particle/EnchantmentTableParticle$NautilusProvider	net/minecraft/client/particle/FlyTowardsPositionParticle$NautilusProvider
+net/minecraft/client/particle/SpellParticle$MobProvider	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpellParticle$MobProvider
+net/minecraft/client/particle/SpellParticle$AmbientMobProvider	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpellParticle$AmbientMobProvider
 # 1.20.1's atlas source list (load(manager, atlas), list(manager)) is SpriteSourceList in 1.21.1, which reuses the old name for the sprite loader interface
 net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader	net/minecraft/client/renderer/texture/atlas/SpriteSourceList
 # the vanilla recipe builders' outputs (FinishedRecipe implementations 1.21.1 removed): what save(Consumer) hands the consumer
@@ -221,3 +225,10 @@ net/minecraft/data/recipes/SimpleCookingRecipeBuilder$Result	org/kylepitcock/leg
 net/minecraft/data/recipes/SingleItemRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
 net/minecraft/data/recipes/SmithingTransformRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
 net/minecraft/data/recipes/SmithingTrimRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
+net/minecraft/client/Timer	net/minecraft/client/DeltaTracker$Timer
+# authlib 6 dropped UserMigratedException (legacy accounts are gone); a stand-in with its authlib 4 parent
+com/mojang/authlib/exceptions/UserMigratedException	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyUserMigratedException
+# 1.20.1 classes 1.21 removed, back as layer stand-ins with their old members (2026-12-18 group)
+com/mojang/blaze3d/platform/MemoryTracker	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMemoryTracker
+# packets (round 10, fork B): 1.20.2 moved the disconnect packet to the common protocol (same constructor)
+net/minecraft/network/protocol/game/ClientboundDisconnectPacket	net/minecraft/network/protocol/common/ClientboundDisconnectPacket

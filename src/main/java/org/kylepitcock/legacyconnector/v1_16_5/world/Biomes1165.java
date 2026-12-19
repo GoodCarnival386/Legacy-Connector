@@ -105,9 +105,9 @@ public final class Biomes1165 {
         return data.getWeight().asInt();
     }
 
-    /** 1.16 {@code builder.setPlayerCanSpawn()}: gone in 1.18 (players spawn anywhere suitable); the builder. */
+    /** 1.16 {@code builder.setPlayerCanSpawn()}: gone in 1.18 (players spawn where the climate's spawn target says); remembered for 1.16's question. */
     public static MobSpawnSettings.Builder setPlayerCanSpawn(MobSpawnSettings.Builder builder) {
-        return builder;
+        return BiomeMembers1165.setPlayerCanSpawn(builder);
     }
 
     /** 1.16 {@code level.getBiomeName(pos)}: the key of the biome there. */
@@ -133,12 +133,6 @@ public final class Biomes1165 {
         builder.addFeature(GenerationStep.Decoration.LAKES, MiscOverworldPlacements.LAKE_LAVA_UNDERGROUND);
         builder.addFeature(GenerationStep.Decoration.LAKES, MiscOverworldPlacements.LAKE_LAVA_SURFACE);
     }
-
-    /**
-     * 1.16 {@code BiomeDefaultFeatures.addDefaultOverworldLandStructures(builder)}: since 1.18 a structure names its biomes (tags), so a biome adds no
-     * structure starts; nothing to do (a modded biome gets vanilla structures through the vanilla structure tags it is in).
-     */
-    public static void addDefaultOverworldLandStructures(BiomeGenerationSettings.Builder builder) {}
 
     /** 1.16 {@code source.possibleBiomes()} (a list of biomes; a set of holders since 1.18). */
     public static List<Biome> possibleBiomes(BiomeSource source) {

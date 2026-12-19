@@ -15,7 +15,8 @@ public final class PackFiles1165 {
     private PackFiles1165() {
     }
 
-    static PackLocationInfo location(File file) {
+    /** 1.16's {@code super(file)} of a subclass, first argument of the host constructor: the pack named after its file. */
+    public static PackLocationInfo location(File file) {
         String name = file.getName();
         return new PackLocationInfo(name, Component.literal(name), PackSource.DEFAULT, Optional.empty());
     }
@@ -23,5 +24,15 @@ public final class PackFiles1165 {
     /** 1.16's {@code new FilePackResources(file)}: a zip pack. */
     public static FilePackResources zip(File file) {
         return (FilePackResources) new FilePackResources.FileResourcesSupplier(file).openPrimary(location(file));
+    }
+
+    /** 1.16's {@code super(file)} of a subclass, second argument: the zip the pack reads. */
+    public static FilePackResources.SharedZipFileAccess zipAccess(File file) {
+        return new FilePackResources.SharedZipFileAccess(file);
+    }
+
+    /** 1.16's {@code super(file)} of a subclass, third argument: no overlay prefix (1.16 packs had no overlays). */
+    public static String noPrefix(File file) {
+        return "";
     }
 }

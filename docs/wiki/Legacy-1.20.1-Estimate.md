@@ -530,12 +530,21 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   an invalid mixin (missing shadow member or accessor target) is then logged and skipped by Mixin itself.
 - **Dropped**: a mixin whose targets are all Minecraft/NeoForge classes that do not exist in 1.21.1 (`PotionUtils`, `LootDataManager`, `ForgeGui`...) is removed from its config with a report note (12 in the corpus).
 - After translation: 1 unresolved target class and 1 unresolved member (down from 17 and 24; the name-only check does not see changed signatures, so a mixin can still fail to apply at runtime and is then skipped, not fatal).
+- **Retyped captures** (`InjectionRepair`): a MixinExtras `@ModifyReturnValue` handler captures a prefix of its target's parameters. When 1.21.1 retyped
+  one it captured, a parameter that still carries the old value is converted back on entry into the same slot, so the handler reads what it read in
+  1.20.1: a map id `int` is a `MapId` (`id()`), a registry object is a `Holder` of it (`value()`). A retyped parameter the handler never reads is
+  dropped from it (`(int, ItemStack, boolean)` of `EnchantmentHelper.getAvailableEnchantmentResults`). Injections into the removed
+  `EnchantmentHelper.getEnchantments(ItemStack)` are not dropped: they move to `getEnchantmentsForCrafting` (`mixin-targets.tsv`).
 - Not done: mixin config plugins still run unchanged (they read Forge's `LoadingModList`, which the facades answer); mixins that target another mod's class are untouched.
 
 **Signature changes** (tables in `forward/1.20.1`, helpers in `org/kylepitcock/legacyconnector/v1_20_1/migrate`):
 
 - New generic in-place rule `=args` in `mc-calls.tsv` (spills the old arguments to fresh locals and builds the new ones, with optional static helpers `Class.method@a+b`): `ArmorItem(ArmorMaterial, Type, Properties)` (holder + durability from the material), `ShapedRecipe`/`ShapelessRecipe`
   without the id (pattern object), `FlowerBlock(MobEffect, int, ...)`, `LootItemConditionalFunction(LootItemCondition[])`, `TemptGoal`, `FollowOwnerGoal`; `=swappop` drops the second to last argument (`CustomRecipe(id, category)`).
+- Widgets: 1.20.1's `AbstractWidget.render` called the private `updateTooltip()` every frame, and mods widen and override it for dynamic tooltips. 1.21.1
+  has no such method; an override marks its class `LegacyTooltipUpdater` (`mc-bridges.tsv` `mark:` row), `AbstractWidgetLegacyTooltipMixin` calls it at the
+  end of the final 1.21.1 `render` of a visible widget, and `super.updateTooltip()` goes to `Members1201ClientCompat.updateTooltip` (1.20.1's own). A
+  private mod method is never bridged (it overrode nothing in 1.20.1).
 - Stand-ins (classes renamed to facades): `ArmorMaterial` (interface, built into a 1.21.1 `ArmorMaterial` holder and cached by `ArmorCompat`), `ArmorMaterials` (wraps the vanilla ones), `MobType` (answered from entity type tags), `LootDataManager` (`MinecraftServer.getLootData()` over the reloadable registries).
 - `Tier` implementations get `getIncorrectBlocksForDrops()` from their `getLevel()` (bridge). `BlockSource` (a record now) calls go to helpers. 33 class renames (`ChunkStatus`, options screens, `BlockPathTypes` to `PathType`, `GlassBlock` to `TransparentBlock`, `FrameType`, `BootstapContext`...),
   `SpawnPlacements.Type` constants, `RenderSystem.getModelViewStack()` (a `PoseStack` mirroring onto the JOML stack), `Registry.register` after the registries froze (custom stats and similar entries in common setup, the registry is opened for that one entry), `CriteriaTriggers.register`,

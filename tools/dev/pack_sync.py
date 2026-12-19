@@ -33,6 +33,10 @@ def is_neoforge(jar):
                 return True
             if "META-INF/mods.toml" in names:
                 return False
+            # a NeoForge language loader or library without mods metadata (a language provider's "-with-library" jar): it names
+            # a NeoForge service
+            if any(n.startswith("META-INF/services/net.neoforged.") for n in names):
+                return True
             # a pure Jar-in-Jar container (e.g. a language provider's "-all" jar): NeoForge when a nested jar is
             for n in names:
                 if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):

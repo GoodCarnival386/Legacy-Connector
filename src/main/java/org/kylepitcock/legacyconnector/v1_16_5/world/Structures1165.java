@@ -164,21 +164,39 @@ public final class Structures1165 {
     public static boolean isValidStart(BiomeGenerationSettings settings, StructureFeature1171<?> feature) {
         RegistryAccess registries = registries();
         if (registries == null) return true;
-        Holder<Biome> biome = null;
-        for (Holder<Biome> b : registries.registryOrThrow(Registries.BIOME).holders().toList()) {
-            if (b.value().getGenerationSettings() == settings) {
-                biome = b;
-                break;
-            }
-        }
+        Holder<Biome> biome = biomeOf(registries, settings);
         if (biome == null) return true;
         for (Holder<Structure> h : structuresOf(registries, feature)) if (h.value().biomes().contains(biome)) return true;
         return false;
     }
 
-    /** 1.16 {@code settings.structures()}: 1.18 biomes list no structure starts (structures name their biomes); empty. */
+    /** The running world's biome with these generation settings, or null. */
+    private static Holder<Biome> biomeOf(RegistryAccess registries, BiomeGenerationSettings settings) {
+        for (Holder<Biome> b : registries.registryOrThrow(Registries.BIOME).holders().toList()) {
+            if (b.value().getGenerationSettings() == settings) return b;
+        }
+        return null;
+    }
+
+    /**
+     * 1.16 {@code settings.structures()}: the configured structures that may start in the biome. Since 1.18 a structure names its biomes, so this is
+     * the reverse lookup: every structure of the running world whose biomes hold the biome with these settings, as the 1.16 object a mod knows (a
+     * mod's own configured structure itself, a vanilla structure as its {@code StructureFeatures} constant; structures of modern mods have no 1.16
+     * form and are left out). Unmodifiable, as 1.16's list was; empty before a world runs or for settings no biome has.
+     */
     public static Collection<java.util.function.Supplier<ConfiguredStructureFeature1171<?>>> structures(BiomeGenerationSettings settings) {
-        return List.of();
+        RegistryAccess registries = registries();
+        if (registries == null) return List.of();
+        Holder<Biome> biome = biomeOf(registries, settings);
+        if (biome == null) return List.of();
+        List<java.util.function.Supplier<ConfiguredStructureFeature1171<?>>> out = new ArrayList<>();
+        registries.registryOrThrow(Registries.STRUCTURE).holders().forEach(h -> {
+            if (!h.value().biomes().contains(biome)) return;
+            ConfiguredStructureFeature1171<?> configured = h.value() instanceof ConfiguredStructureFeature1171<?> own ? own
+                    : StructureFeatures1165.constantFor(h.key().location());
+            if (configured != null) out.add(() -> configured);
+        });
+        return java.util.Collections.unmodifiableList(out);
     }
 
     /**

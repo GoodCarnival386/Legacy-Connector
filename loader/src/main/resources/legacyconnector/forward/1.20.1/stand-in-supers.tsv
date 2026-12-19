@@ -36,7 +36,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFactorData	java/lang/Objec
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFinishedRecipe	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFireAspectEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFishingSpeedEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalker	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect	net/minecraft/world/effect/MobEffect
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHorseArmorItem	net/minecraft/world/item/AnimalArmorItem
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImageButton	net/minecraft/client/gui/components/ImageButton
@@ -54,6 +54,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	net/minecr
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMelonBlock	net/minecraft/world/level/block/Block
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMendingEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobSpellProvider	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation	net/minecraft/resources/ResourceLocation
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMultiShotEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMultipartBuilder	java/lang/Object
@@ -76,12 +77,13 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySerializationContext	java/
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySimpleCriterionTrigger	net/minecraft/advancements/critereon/SimpleCriterionTrigger
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySimpleFoiledItem	net/minecraft/world/item/Item
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySingleItemMaker	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkinTextureCallback	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySoulSpeedEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock	net/minecraft/world/level/block/Block
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySweepingEdgeEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySwiftSneakEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTextAndImageButton	net/minecraft/client/gui/components/Button
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyThorns	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyThornsEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTooltipPart	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTridentChannelingEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
@@ -98,3 +100,6 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientDefaultedVertexCons
 org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientRenderChunkInfo1201	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDataId	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyUserMigratedException	com/mojang/authlib/exceptions/InvalidCredentialsException
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTimer	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMemoryTracker	java/lang/Object

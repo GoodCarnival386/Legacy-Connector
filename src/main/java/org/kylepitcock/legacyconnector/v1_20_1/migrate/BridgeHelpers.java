@@ -110,6 +110,8 @@ public final class BridgeHelpers {
     /** A {@link RecipeInput} as the {@link Container} 1.20.1 recipes were matched against (a crafting grid when the input is one). */
     public static Container container(RecipeInput input) {
         if (input instanceof ContainerInput ci) return ci.container();
+        Container origin = input == null ? null : CRAFT_ORIGINS.get(input);
+        if (origin != null) return origin;
         if (input instanceof CraftingInput grid) return new GridContainer(grid);
         return new GridContainer(input);
     }
@@ -117,16 +119,29 @@ public final class BridgeHelpers {
     /** A {@link Container} as the {@link RecipeInput} 1.21.1 recipes are matched against. */
     public static RecipeInput input(Container container) {
         if (container instanceof GridContainer g) return g.input;
-        if (container instanceof CraftingContainer cc) return cc.asCraftInput();
+        if (container instanceof CraftingContainer cc) {
+            CraftingInput in = cc.asCraftInput();
+            if (in != CraftingInput.EMPTY) CRAFT_ORIGINS.put(in, cc); // the shared empty input belongs to no container
+            return in;
+        }
         return new ContainerInput(container);
     }
+
+    // --- ATM8 client gaps
+    /**
+     * The container each crafting input was made from (weak identity keys), so 1.20.1 code handed the input back gets its own container, not a copy: a mod's
+     * inventory that extends the vanilla crafting container (and carries more, such as fluids) is cast back to its own type by the mod's recipe. Copied,
+     * the cast failed and the server crashed ticking the block (pack client run 40).
+     */
+    private static final java.util.concurrent.ConcurrentMap<RecipeInput, Container> CRAFT_ORIGINS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+    // --- END ATM8 client gaps
 
     /**
      * The input a recipe of this type takes in 1.21.1, from the container a 1.20.1 caller passed: vanilla's cooking and stonecutting recipes cast it to
      * {@code SingleRecipeInput} (the container's first slot), smithing to {@code SmithingRecipeInput} (slots 0-2); other types get {@link #input(Container)}.
      */
     public static RecipeInput input(net.minecraft.world.item.crafting.RecipeType<?> type, Container container) {
-        if (container instanceof GridContainer || container instanceof CraftingContainer) return input(container);
+        if (container instanceof GridContainer) return input(container);
         if (type == net.minecraft.world.item.crafting.RecipeType.SMELTING || type == net.minecraft.world.item.crafting.RecipeType.BLASTING
                 || type == net.minecraft.world.item.crafting.RecipeType.SMOKING || type == net.minecraft.world.item.crafting.RecipeType.CAMPFIRE_COOKING
                 || type == net.minecraft.world.item.crafting.RecipeType.STONECUTTING) {
@@ -135,6 +150,8 @@ public final class BridgeHelpers {
         if (type == net.minecraft.world.item.crafting.RecipeType.SMITHING && container.getContainerSize() >= 3) {
             return new net.minecraft.world.item.crafting.SmithingRecipeInput(container.getItem(0), container.getItem(1), container.getItem(2));
         }
+        // a crafting container used for another recipe type (a mod's machine inventory built on the vanilla grid) stays itself: the mod's recipe gets it back
+        if (container instanceof CraftingContainer) return type == net.minecraft.world.item.crafting.RecipeType.CRAFTING ? input(container) : new ContainerInput(container);
         return input(container);
     }
 
@@ -144,6 +161,9 @@ public final class BridgeHelpers {
             return input(net.minecraft.world.item.crafting.RecipeType.SMELTING, container);
         }
         if (recipe instanceof net.minecraft.world.item.crafting.SmithingRecipe) return input(net.minecraft.world.item.crafting.RecipeType.SMITHING, container);
+        if (container instanceof CraftingContainer && !(container instanceof GridContainer) && !(recipe instanceof net.minecraft.world.item.crafting.CraftingRecipe)) {
+            return new ContainerInput(container);
+        }
         return input(container);
     }
 

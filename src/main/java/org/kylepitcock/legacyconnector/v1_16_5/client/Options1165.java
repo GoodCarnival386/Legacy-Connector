@@ -127,4 +127,13 @@ public final class Options1165 {
     public static void setChatVisibility(Options o, ChatVisiblity v) { put(o.chatVisibility(), v); }
     public static NarratorStatus narratorStatus(Options o) { return o.narrator().get(); }
     public static void setNarratorStatus(Options o, NarratorStatus v) { put(o.narrator(), v); }
+
+    /** 1.16's three ambient occlusion levels are one boolean since 1.19: "on" reads as the default level, MAX ({@link AmbientOcclusionStatus1165}). */
+    public static AmbientOcclusionStatus1165 ambientOcclusion(Options o) {
+        return o.ambientOcclusion().get() ? AmbientOcclusionStatus1165.MAX : AmbientOcclusionStatus1165.OFF;
+    }
+
+    public static void setAmbientOcclusion(Options o, AmbientOcclusionStatus1165 v) {
+        put(o.ambientOcclusion(), v != null && v != AmbientOcclusionStatus1165.OFF);
+    }
 }

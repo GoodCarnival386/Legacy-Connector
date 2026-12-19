@@ -168,10 +168,15 @@ public final class ForgeApiTailClient1201 {
 
     // ---- RenderGuiOverlayEvent members on the native RenderGuiLayerEvent (the class the curated alias maps to)
 
-    /** Forge's {@code getOverlay()}: the {@code NamedGuiOverlay} of the vanilla overlay drawn by the layer (a layer of another mod gets a no-op wrapper carrying its id). */
+    /**
+     * Forge's {@code getOverlay()}: the {@code NamedGuiOverlay} of the vanilla overlay drawn by the layer, or the one a legacy mod registered under the layer's
+     * id (both what {@code GuiOverlayManager.findOverlay} answers); a layer of a 1.21.1 mod gets a no-op wrapper carrying its id.
+     */
     public static legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay layerOverlay(RenderGuiLayerEvent event) {
         var overlay = legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.byLayer(event.getName());
-        return overlay != null ? overlay.type()
+        if (overlay != null) return overlay.type();
+        var registered = legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.GuiOverlayManager.mcc$registered(event.getName());
+        return registered != null ? registered
                 : new legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay(event.getName(), (gui, graphics, partialTick, width, height) -> {
                 });
     }

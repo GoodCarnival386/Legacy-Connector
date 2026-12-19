@@ -2513,6 +2513,38 @@ class Mc1201MigrationTest implements Opcodes {
         for (var in : m.instructions) assertFalse(in instanceof FieldInsnNode f && f.name.equals("renderChunksInFrustum"), "field access left");
     }
 
+    /** authlib 4 response getters are authlib 6 record accessors; the removed error getters, textures-by-type and the GET request go to AuthlibCompat. */
+    @Test
+    void authlibFourCallsReachAuthlibSix() {
+        String response = "com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse";
+        String sessions = "com/mojang/authlib/minecraft/MinecraftSessionService";
+        String service = "com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService";
+        ClassNode c = cls("test/Profiles", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "read", "(L" + response + ";L" + sessions + ";L" + service + ";)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, response, "getId", "()Ljava/util/UUID;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, response, "getErrorMessage", "()Ljava/lang/String;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, sessions, "getTextures", "(Lcom/mojang/authlib/GameProfile;Z)Ljava/util/Map;", true));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, service, "performGetRequest", "(Ljava/net/URL;)Ljava/lang/String;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertNotNull(find(m, response, "id"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "noError"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "getTextures"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "performGetRequest"));
+        assertNull(find(m, response, "getId"));
+    }
+
     /** Forge's three-argument RecipeSerializer.fromJson(id, json, context) goes to the recipe helper with the context (1.21.1 has no such method). */
     @Test
     void recipeSerializerFromJsonWithContextGoesToTheRecipeHelper() {
@@ -3411,6 +3443,147 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(Ljava/lang/Object;I)Ljava/lang/Object;", call.desc);
     }
 
+    /**
+     * Loss row 2: a 1.16 entity's {@code remove()} and {@code remove(keepData)} overrides answer 1.21.1's {@code remove(reason)} (kill, discard) through the
+     * layer, and their super calls go to Forge 36's defaults (never back into the override through a virtual call).
+     */
+    @Test
+    void a1165RemoveOverrideAnswersRemoveWithAReason() {
+        String entity = "net/minecraft/world/entity/Entity";
+        String e = "org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165";
+        String hooks = "org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165";
+        for (String desc : List.of("()V", "(Z)V")) {
+            ClassNode node = cls("mod/Ghost", entity);
+            MethodNode m = method(node, ACC_PUBLIC, "remove", desc);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            if (desc.equals("(Z)V")) m.instructions.add(new VarInsnNode(ILOAD, 1));
+            m.instructions.add(new MethodInsnNode(INVOKESPECIAL, entity, "remove", desc, false));
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxStack = 2;
+            m.maxLocals = 2;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+            assertTrue(node.interfaces.contains(hooks + (desc.equals("()V") ? "$Remove" : "$RemoveKeep")), desc);
+            MethodNode bridge = node.methods.stream().filter(x -> x.name.equals("remove") && x.desc.equals("(L" + entity + "$RemovalReason;)V"))
+                    .findFirst().orElseThrow();
+            MethodInsnNode call = find(bridge, e, "remove");
+            assertNotNull(call, desc);
+            assertEquals("(Ljava/lang/Object;L" + entity + "$RemovalReason;)V", call.desc);
+            assertNotNull(find(m, e, desc.equals("()V") ? "removeDefault" : "removeKeepDefault"), "the super call runs Forge 36's default: " + desc);
+            assertNull(find(m, entity, "discard"), desc);
+        }
+    }
+
+    /** Loss row 9: a Forge 36 tool modification override is marked and answers NeoForge's question through the layer (which asks it only for 1.16's abilities). */
+    @Test
+    void a1165ToolModificationOverrideIsAskedThroughTheLayer() {
+        String block = "net/minecraft/world/level/block/Block";
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        String old = "(" + state + "Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;"
+                + "Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;)" + state;
+        ClassNode node = cls("mod/Bark", block);
+        MethodNode m = method(node, ACC_PUBLIC, "getToolModifiedState", old);
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 7;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        assertTrue(node.interfaces.contains("org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165$ToolModified"));
+        MethodNode bridge = node.methods.stream().filter(x -> x.name.equals("getToolModifiedState") && x.desc.equals("(" + state
+                + "Lnet/minecraft/world/item/context/UseOnContext;Lnet/neoforged/neoforge/common/ItemAbility;Z)" + state)).findFirst().orElseThrow();
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165", "toolModifiedByOverride"));
+    }
+
+    /** A 1.16 block's canCreatureSpawn override is marked for the on-ground spawn check; its super call answers Forge 36's default. */
+    @Test
+    void a1165CreatureSpawnOverrideIsMarkedAndItsSuperCallIsTheDefault() {
+        String block = "net/minecraft/world/level/block/Block";
+        String d = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z";
+        ClassNode node = cls("mod/Moss", block);
+        MethodNode m = method(node, ACC_PUBLIC, "canCreatureSpawn", d);
+        for (int i = 0; i < 6; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, block, "canCreatureSpawn", d, false));
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        m.maxStack = 6;
+        m.maxLocals = 6;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        assertTrue(node.interfaces.contains("org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165$CreatureSpawn"));
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165", "canCreatureSpawnDefault"));
+    }
+
+    /** A 1.16 villager profession subclass: its getter overrides answer the record's accessors, its super call to getJobPoiType reads the record's own. */
+    @Test
+    void a1165ProfessionSubclassAnswersTheRecordsAccessors() {
+        String prof = "net/minecraft/world/entity/npc/VillagerProfession";
+        String poi = "()Lnet/minecraft/world/entity/ai/village/poi/PoiType;";
+        String set = "()Lcom/google/common/collect/ImmutableSet;";
+        ClassNode node = cls("mod/Smith", prof);
+        MethodNode job = method(node, ACC_PUBLIC, "getJobPoiType", poi);
+        job.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        job.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, prof, "getJobPoiType", poi, false));
+        job.instructions.add(new InsnNode(Opcodes.ARETURN));
+        job.maxStack = 1;
+        job.maxLocals = 1;
+        for (String name : new String[] {"getRequestedItems", "getSecondaryPoi"}) {
+            MethodNode m = method(node, ACC_PUBLIC, name, set);
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, prof, name, set, false));
+            m.instructions.add(new InsnNode(Opcodes.ARETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+        }
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        assertNotNull(find(job, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182", "jobPoiTypeDefault"));
+        for (String accessor : new String[] {"heldJobSite", "acquirableJobSite"}) {
+            MethodNode bridge = node.methods.stream().filter(x -> x.name.equals(accessor) && x.desc.equals("()Ljava/util/function/Predicate;")).findFirst()
+                    .orElseThrow(() -> new AssertionError(accessor));
+            assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182", "jobSite"), accessor);
+        }
+        for (String accessor : new String[] {"requestedItems", "secondaryPoi"}) {
+            assertTrue(node.methods.stream().anyMatch(x -> x.name.equals(accessor) && x.desc.equals(set)), accessor);
+        }
+        MethodNode items = node.methods.stream().filter(x -> x.name.equals("getRequestedItems")).findFirst().orElseThrow();
+        assertNotNull(find(items, prof, "requestedItems"), "the super call reads the record's accessor");
+    }
+
+    /** A 1.16 point type subclass calls the record's canonical constructor, and its getters answer the accessors. */
+    @Test
+    void a1165PoiTypeSubclassCallsTheRecordConstructor() throws Exception {
+        String type = "net/minecraft/world/entity/ai/village/poi/PoiType";
+        String old = "(Ljava/lang/String;Ljava/util/Set;ILjava/util/function/Predicate;I)V";
+        ClassNode node = cls("mod/Altar", type);
+        MethodNode init = method(node, ACC_PUBLIC, "<init>", old);
+        for (int i = 0; i < 6; i++) {
+            int op = i == 3 || i == 5 ? Opcodes.ILOAD : Opcodes.ALOAD;
+            init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(op, i));
+        }
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, type, "<init>", old, false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        init.maxStack = 6;
+        init.maxLocals = 6;
+        MethodNode tickets = method(node, ACC_PUBLIC, "getMaxTickets", "()I");
+        tickets.instructions.add(new InsnNode(Opcodes.ICONST_2));
+        tickets.instructions.add(new InsnNode(Opcodes.IRETURN));
+        tickets.maxStack = 1;
+        tickets.maxLocals = 1;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        MethodInsnNode sup = find(init, type, "<init>");
+        assertEquals("(Ljava/util/Set;II)V", sup.desc);
+        assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("maxTickets") && x.desc.equals("()I")));
+        // the constructor still verifies (the name and the predicate are dropped from the stack)
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(node.name, init);
+    }
+
     /** ATM7 run 106: a mod's trunk placer called 1.18.2's static TrunkPlacer.placeLog (an instance method since 1.19) through its own class. */
     @Test
     void the1182StaticPlaceLogCallGoesToTheHelper() {
@@ -3782,5 +3955,72 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(Lcom/google/gson/GsonBuilder;)Lcom/google/gson/Gson;", create.desc);
         assertNotNull(find(m, helper, "newGson"), "new Gson() goes to the layer");
         assertNotNull(find(m, "com/google/gson/GsonBuilder", "<init>"), "the builder itself is the mod's");
+    }
+    /** 1.20.1 members 1.21.1 removed that mods call at run time: each call reaches its helper. */
+    @Test
+    void removedRuntimeMembersReachTheirHelpers() {
+        String bundle = "net/minecraft/world/item/BundleItem";
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        String functions = "net/minecraft/server/ServerFunctionManager";
+        ClassNode c = cls("test/Calls", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "run", "(L" + functions + ";)I");
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, bundle, "add", "(" + stack + stack + ")I", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/world/level/NaturalSpawner", "canSpawnAtBody",
+                "(Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(ICONST_0));
+        m.instructions.add(new InsnNode(IRETURN));
+        apply(c);
+        assertNotNull(find(m, MIGRATE + "MissingMembers1201", "bundleAdd"));
+        assertNotNull(find(m, MIGRATE + "MissingMembers1201", "canSpawnAtBody"));
+    }
+
+    /**
+     * 1.20.1's client Timer is the game's own DeltaTracker.Timer (its fields renamed in mc-members, so reflection and accessors find the game's timer),
+     * with the old constructor and advanceTime as calls for a mod's own clock; blaze3d MemoryTracker is a layer stand-in with its old members.
+     */
+    @Test
+    void removedClassesBecomeTheirStandIns() throws Exception {
+        try (var in = ForwardStage.D_1201.open("mc-classes.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(t.contains("net/minecraft/client/Timer\tnet/minecraft/client/DeltaTracker$Timer"));
+            assertTrue(t.contains("com/mojang/blaze3d/platform/MemoryTracker\t" + MIGRATE + "LegacyMemoryTracker"));
+        }
+    }
+
+
+    /** Group 3: more 1.20.1 members mods call at run time reach their helpers (repair recipe input, filtered lookup, effect predicate). */
+    @Test
+    void moreRemovedRuntimeMembersReachTheirHelpers() {
+        ClassNode c = cls("test/Calls3", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "run", "()V");
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/world/item/crafting/RepairItemRecipe", "matches",
+                "(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, "net/minecraft/core/HolderLookup", "filterElements",
+                "(Ljava/util/function/Predicate;)Lnet/minecraft/core/HolderLookup;", true));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/advancements/critereon/MobEffectsPredicate", "and",
+                "(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/advancements/critereon/MobEffectsPredicate;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertNotNull(find(m, MIGRATE + "RoundCompat", "craftInput"));
+        assertNotNull(find(m, MIGRATE + "MissingMembers1201", "filterElements"));
+        assertNotNull(find(m, MIGRATE + "MissingMembers1201", "effectsAnd"));
     }
 }

@@ -21,6 +21,11 @@ public class ForgeWorldType1165 {
         org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeBiomes1165.install();
     }
 
+    /** Forge 36's constructor with the full factory (it also takes the generator settings string). */
+    public ForgeWorldType1165(IChunkGeneratorFactory factory) {
+        this((IBasicChunkGeneratorFactory) factory);
+    }
+
     /** Every world type mods made. */
     public static java.util.List<ForgeWorldType1165> all() {
         return ALL;
@@ -32,16 +37,47 @@ public class ForgeWorldType1165 {
 
     /** Forge 36's {@code createChunkGenerator(biomes, settings, seed, generatorSettings)}: the factory's generator; a world type may override it. */
     public ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed, String generatorSettings) {
+        if (factory instanceof IChunkGeneratorFactory full) return full.createChunkGenerator(biomes, settings, seed, generatorSettings);
         return factory == null ? null : factory.createChunkGenerator(biomes, settings, seed);
+    }
+
+    /**
+     * Forge 36's {@code createSettings(registries, seed, generateStructures, generateLoot, generatorSettings)}: world settings with 1.16's default
+     * nether and end and this type's generator as the overworld; a world type may override it.
+     */
+    public net.minecraft.world.level.levelgen.WorldGenSettings createSettings(net.minecraft.core.RegistryAccess registries, long seed, boolean generateStructures,
+            boolean generateLoot, String generatorSettings) {
+        Registry<net.minecraft.world.level.dimension.DimensionType> types = registries.registryOrThrow(net.minecraft.core.registries.Registries.DIMENSION_TYPE);
+        Registry<Biome> biomes = registries.registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        Registry<NoiseGeneratorSettings> noise = registries.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+        var dimensions = org.kylepitcock.legacyconnector.v1_16_5.world.Generators1165.withOverworld(types,
+                org.kylepitcock.legacyconnector.v1_16_5.world.DimensionTypes1165.defaultDimensions(types, biomes, noise, seed),
+                createChunkGenerator(biomes, noise, seed, generatorSettings));
+        return org.kylepitcock.legacyconnector.v1_16_5.world.Generators1165.worldGenSettings(seed, generateStructures, generateLoot, dimensions);
     }
 
     public String getTranslationKey() {
         return "generator.legacyconnector.forge_world_type";
     }
 
+    /** Forge 36's {@code getDisplayName()}: the translated {@link #getTranslationKey()}. */
+    public net.minecraft.network.chat.Component getDisplayName() {
+        return net.minecraft.network.chat.Component.translatable(getTranslationKey());
+    }
+
     /** Forge 36's {@code ForgeWorldType.IBasicChunkGeneratorFactory}. */
     @FunctionalInterface
     public interface IBasicChunkGeneratorFactory {
         ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed);
+    }
+
+    /** Forge 36's {@code ForgeWorldType.IChunkGeneratorFactory}: the factory that also reads the generator settings string. */
+    public interface IChunkGeneratorFactory extends IBasicChunkGeneratorFactory {
+        ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed, String generatorSettings);
+
+        @Override
+        default ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed) {
+            return createChunkGenerator(biomes, settings, seed, "");
+        }
     }
 }

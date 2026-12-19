@@ -110,6 +110,7 @@ public final class CallShape1201 {
         w.maxStack = slot + 4;
         // the annotation moves to the wrapper, aimed at the new call
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
+        TargetRemap.retire(handler);
         setTarget(annotation, row.target());
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
         w.visibleAnnotations.add(annotation);

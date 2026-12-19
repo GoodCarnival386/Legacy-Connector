@@ -60,6 +60,8 @@ public final class Mc1201Migration {
         int widgetNarrationOverrides;
         /** Classes (names in this jar) generated as the 1.20.1-shaped {@code ItemPredicate} base of the jar's subclasses of it. */
         final java.util.Set<String> itemPredicateStandIns = new java.util.TreeSet<>();
+        /** Classes (names in this jar) generated as the base of the jar's subclasses of 1.21.1 records ({@link RecordStandIns1165}), with the record. */
+        final java.util.Map<String, String> recordStandIns = new java.util.TreeMap<>();
         /** The class being migrated and the static methods generated for method handles whose call rule rewrites the call in place (see redirectHandles). */
         ClassNode current;
         final java.util.List<MethodNode> trampolines = new java.util.ArrayList<>();
@@ -78,6 +80,7 @@ public final class Mc1201Migration {
             selectionListPositionCalls += o.selectionListPositionCalls;
             widgetNarrationOverrides += o.widgetNarrationOverrides;
             itemPredicateStandIns.addAll(o.itemPredicateStandIns);
+            recordStandIns.putAll(o.recordStandIns);
         }
 
         @Override
@@ -108,6 +111,9 @@ public final class Mc1201Migration {
         swapBiomeSourceSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
+        String recordHost = node.superName;
+        String recordStandIn = RecordStandIns1165.swapSuper(node);
+        if (recordStandIn != null) c.recordStandIns.put(recordStandIn, recordHost);
         swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
         keepAbstractOnlyInMethods(node);
@@ -133,6 +139,8 @@ public final class Mc1201Migration {
         addDefaults(node, h, t, c);
         // an interface default that mixins of Forge custom ingredients override: a plain Ingredient asks its custom part first (IngredientMixins1201)
         c.calls += IngredientMixins1201.dispatch(node, h);
+        // getClass() == Ingredient.class (a vanilla ingredient): a plain Ingredient carrying a custom part answers the part's class there only
+        c.calls += IngredientClassCompare1201.apply(node);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
         // the 1.21.1 behaviour, so the members that give a legacy subclass that behaviour must not be added there (the background gate of a mixin
         // extending Screen was merged into AbstractContainerScreen: no container screen drew its panel, vanilla's creative inventory included)
@@ -1148,7 +1156,14 @@ public final class Mc1201Migration {
      * was expected", which failed the first resource reload and made NeoForge run every mod's setup twice).
      */
     static boolean isClassNow(String owner, Mc1201Hierarchy h) {
-        return CLASSES_THAT_WERE_INTERFACES.contains(owner) && !Boolean.TRUE.equals(h.isInterface(owner));
+        if (Boolean.TRUE.equals(h.isInterface(owner))) return false;
+        if (CLASSES_THAT_WERE_INTERFACES.contains(owner)) return true;
+        // any other library interface whose installed 1.21.1 build declares a class under that name (a library-table rename onto a class: Jade 11's
+        // IProgressStyle is Jade 15's abstract class ProgressStyle): an interface call there fails when it runs ("Found class ..., but interface was
+        // expected"; GTCEu's Jade provider crashed the client when a machine was looked at), and linking alone never notices
+        if (owner.startsWith("java/") || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/")) return false;
+        NativeClasses1201.Info info = NativeClasses1201.info(owner);
+        return info != null && !info.isInterface();
     }
 
     /**
@@ -2100,6 +2115,9 @@ public final class Mc1201Migration {
             }
             MethodNode old = declared(node, b.oldName(), b.oldDesc());
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
+            // a private method overrides nothing: 1.20.1 never called it in place of the vanilla one (an override of a private vanilla method, such as
+            // AbstractWidget.updateTooltip, was widened by the mod's access transformer)
+            if ((old.access & Opcodes.ACC_PRIVATE) != 0) continue;
             if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.mayInherit(node.name, b.owner())) continue;
