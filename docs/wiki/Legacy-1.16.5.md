@@ -227,7 +227,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `BannerPattern.create` is not offered on looms.
 - Surface builders: a 1.16 biome built in code lays its surface with its own builder in the overworld (the layer's rule joins the overworld's surface
   rules through TerraBlender) and in a mod dimension (the dimension's converted surface rules). A 1.16 biome that a mod ships as a data file and puts
-  into the overworld gets the overworld's grass and dirt: the overworld rule knows only the builders recorded from code.
+  into the overworld gets the overworld's grass and dirt: the overworld rule knows only the builders recorded from code. No jar of the ATM 6
+  or 1.17.1 test sets has such a biome (loss row 50, 2026-12-19): every 1.16 biome file with a builder other than grass belongs to a mod
+  dimension (Mahou Tsukai's reality marble, Allthemodium's mining worlds, Blood Magic's dungeon, Twilight Forest), which the dimension's
+  converted surface rules lay.
 - A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) is converted to an approximation (`NoiseSettings1165`: 1.16's
   height formula from the biomes' depth and scale, the surface builders as surface rules, the structures list as biome tags); simplex surface noise,
   the random density offset and spacing other than vanilla's are not carried.
