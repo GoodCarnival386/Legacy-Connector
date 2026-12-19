@@ -7,8 +7,9 @@ import net.minecraft.world.level.block.state.properties.Property;
 /**
  * {@code StateDefinition.Builder.add(properties...)} of a translated mod. A vanilla super class that gained a property after the mod's version adds it
  * itself now ({@code LeavesBlock} got {@code waterlogged} in 1.19), and the mod's own {@code createBlockStateDefinition} adding the same property again
- * threw "duplicate property": Twilight Forest's mangrove leaves fell back to a plain stand-in block. A property the builder already holds as the very same
- * object is skipped (the block has it, as the mod wanted); a different property under a taken name still throws, as it did.
+ * threw "duplicate property": Twilight Forest's mangrove leaves fell back to a plain stand-in block. A property the builder already holds with the same
+ * name, class and values ({@code Property.equals}; states look values up by an equal property, so the mod's own constant works) is the parent's: the
+ * block keeps it and stays the mod's own block. A different property under a taken name still throws, as it did.
  */
 public final class StateBuilders1201 {
     private static volatile java.lang.reflect.Field propertiesField;
@@ -18,7 +19,8 @@ public final class StateBuilders1201 {
     public static StateDefinition.Builder<?, ?> add(StateDefinition.Builder<?, ?> builder, Property<?>[] properties) {
         Map<String, Property<?>> held = held(builder);
         for (Property<?> p : properties) {
-            if (held != null && p != null && held.get(p.getName()) == p) continue;
+            Property<?> had = held == null || p == null ? null : held.get(p.getName());
+            if (had != null && (had == p || had.equals(p))) continue; // the parent's property: same name, class and values
             builder.add(p);
         }
         return builder;

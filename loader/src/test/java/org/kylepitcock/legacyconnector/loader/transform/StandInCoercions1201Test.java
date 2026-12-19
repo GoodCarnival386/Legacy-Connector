@@ -96,14 +96,14 @@ class StandInCoercions1201Test {
 
     @Test
     void aMixinHandlerOfAModelLocationReadsTheLegacyClassAndHandsBackTheRecord() {
-        String cir = ModelLocationReturns1201.CIR;
+        String cir = CallbackReturns1201.CIR;
         ClassNode c = cls("x/ShaperMixin");
         MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "stateToModelLocation", "(L" + cir + ";)V",
-                "(L" + cir + "<L" + ModelLocationReturns1201.LEGACY + ";>;)V", null);
+                "(L" + cir + "<L" + CallbackReturns1201.MIG + "LegacyModelResourceLocation" + ";>;)V", null);
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cir, "getReturnValue", "()Ljava/lang/Object;", false));
-        m.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, ModelLocationReturns1201.LEGACY));
+        m.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, CallbackReturns1201.MIG + "LegacyModelResourceLocation"));
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cir, "setReturnValue", "(Ljava/lang/Object;)V", false));
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         c.methods.add(m);
@@ -115,10 +115,28 @@ class StandInCoercions1201Test {
         other.instructions.add(new InsnNode(Opcodes.RETURN));
         c.methods.add(other);
 
-        assertEquals(2, ModelLocationReturns1201.apply(c));
+        assertEquals(2, CallbackReturns1201.apply(c));
         assertEquals(List.of("CallbackInfoReturnable.getReturnValue", "ModelLocationCompat.fromReturnValue", "ModelLocationCompat.toReturnValue",
                 "CallbackInfoReturnable.setReturnValue"), calls(m));
         assertEquals(List.of("CallbackInfoReturnable.getReturnValue"), calls(other));
+    }
+
+    @Test
+    void aHandlerOfTheBakeryOrOfModelDataHandsTheGameItsOwnClass() {
+        String cir = CallbackReturns1201.CIR;
+        ClassNode c = cls("x/BakeryMixin");
+        for (String t : List.of(BAKERY, ModelData1182Pass.MODEL_DATA)) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "h" + t.length(), "(L" + cir + ";)V", "(L" + cir + "<L" + t + ";>;)V", null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cir, "getReturnValue", "()Ljava/lang/Object;", false));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cir, "setReturnValue", "(Ljava/lang/Object;)V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            c.methods.add(m);
+        }
+        assertEquals(2, CallbackReturns1201.apply(c));
+        assertEquals(List.of("CallbackInfoReturnable.getReturnValue", "ForgeModelBakery.toBakery", "CallbackInfoReturnable.setReturnValue"), calls(c.methods.get(0)));
+        assertEquals(List.of("CallbackInfoReturnable.getReturnValue", "ModelDataBox1182.box", "CallbackInfoReturnable.setReturnValue"), calls(c.methods.get(1)));
     }
 
     @Test
