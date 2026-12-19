@@ -98,3 +98,4 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientDefaultedVertexCons
 org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientRenderChunkInfo1201	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDataId	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyUserMigratedException	com/mojang/authlib/exceptions/InvalidCredentialsException

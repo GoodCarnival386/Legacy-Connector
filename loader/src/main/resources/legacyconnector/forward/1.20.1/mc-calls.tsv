@@ -2060,3 +2060,16 @@ net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/
 net/minecraft/client/renderer/LevelRenderer	buildClouds	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;@virtual	=args	CompatBufferBuilder.tesselatorOf@0,1,2,3,4	(Lcom/mojang/blaze3d/vertex/Tesselator;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;
 # 1.20.1's RenderChunk.beginLayer started a chunk layer buffer (block quads); 1.21.1's section compiler starts its own and the section has no such method
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	beginLayer	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	ReshapedInvokers1201	beginLayer	-
+# authlib 4 -> 6 (1.20.2+): response classes became records (accessors without get), errors throw, textures are a record (AuthlibCompat)
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getId	()Ljava/util/UUID;	=	id
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getName	()Ljava/lang/String;	=	name
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getProperties	()Lcom/mojang/authlib/properties/PropertyMap;	=	properties
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getError	()Ljava/lang/String;	AuthlibCompat	noError	-
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getErrorMessage	()Ljava/lang/String;	AuthlibCompat	noError	-
+com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse	getCause	()Ljava/lang/String;	AuthlibCompat	noError	-
+com/mojang/authlib/yggdrasil/response/MinecraftTexturesPayload	getTextures	()Ljava/util/Map;	=	textures
+com/mojang/authlib/Environment	getSessionHost	()Ljava/lang/String;	=	sessionHost
+com/mojang/authlib/Environment	getServicesHost	()Ljava/lang/String;	=	servicesHost
+com/mojang/authlib/Environment	getName	()Ljava/lang/String;	=	name
+com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService	performGetRequest	(Ljava/net/URL;)Ljava/lang/String;	AuthlibCompat	performGetRequest	-
+com/mojang/authlib/minecraft/MinecraftSessionService	getTextures	(Lcom/mojang/authlib/GameProfile;Z)Ljava/util/Map;	AuthlibCompat	getTextures	-

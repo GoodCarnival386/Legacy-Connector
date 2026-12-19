@@ -1290,7 +1290,7 @@ public final class Forge1201Transformer {
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
             viaCalls += ForgeApiRewrites1201.providerCasts(node);
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
-            viaCalls += PackPaths1201.apply(node);
+            viaCalls += PackPaths1201.apply(node, ownSupers);
             viaCalls += GuardedLookups1201.apply(node);
             // "forge".equals(id.getNamespace()): Forge 1.20.1's ids and registries are NeoForge's under neoforge
             viaCalls += ForgeNamespace1201.apply(node);

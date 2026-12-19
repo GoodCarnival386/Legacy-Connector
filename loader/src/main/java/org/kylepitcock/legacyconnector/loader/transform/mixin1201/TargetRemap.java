@@ -429,6 +429,11 @@ public final class TargetRemap {
             String hd;
             if (arg.isEmpty()) {
                 hd = "()" + want.getDescriptor();
+            } else if (arg.equals("this")) {
+                // the target instance (the mixin's own this): an argument 1.21.1 dropped that the object still holds
+                if (wrapperStatic) return null;
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                hd = "(Ljava/lang/Object;)" + want.getDescriptor();
             } else {
                 int i = Integer.parseInt(arg);
                 if (i < 0 || i >= newArgs.length) return null;
@@ -516,6 +521,11 @@ public final class TargetRemap {
             String hd;
             if (arg.isEmpty()) {
                 hd = "()" + ha[p].getDescriptor();
+            } else if (arg.equals("this")) {
+                // the target instance (the mixin's own this): an argument 1.21.1 dropped that the object still holds
+                if (wrapperStatic) return false;
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                hd = "(Ljava/lang/Object;)" + ha[p].getDescriptor();
             } else {
                 int i = Integer.parseInt(arg);
                 il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
