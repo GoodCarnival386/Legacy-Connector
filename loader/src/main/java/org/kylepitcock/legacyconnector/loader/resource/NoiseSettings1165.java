@@ -38,7 +38,8 @@ import java.util.Map;
  *       name when the mod gave none.</li>
  *   <li>Structures: the biomes' 1.16 {@code starts} become 1.21 structure biome tags, limited to the structures the dimension's settings list;
  *       spacing is vanilla's (1.21 spaces per structure set, alike in every dimension; a dimension with other spacing is counted).</li>
- *   <li>Lost: simplex surface noise, the random density offset, eroded badlands pillars and frozen ocean icebergs outside vanilla's own biomes,
+ *   <li>Eroded badlands pillars and frozen ocean icebergs: the biome goes into the layer's surface extension tag ({@link #surfaceExtensions}).</li>
+ *   <li>Lost: simplex surface noise, the random density offset,
  *       a mod's own surface builder code (its configured blocks, default pattern); no aquifers or ore veins (1.16 had none). The climate noises
  *       are seeded from the world seed, not the file's seed.</li>
  * </ul>
@@ -614,7 +615,47 @@ final class NoiseSettings1165 {
             count(c.getValue(), stats);
         }
         structureStarts(biomeFiles, allowed, out, stats);
+        surfaceExtensions(biomeFiles, entries, out, stats);
         return out;
+    }
+
+    /**
+     * 1.16's eroded badlands and frozen ocean surface builders also raised terracotta pillars and packed ice icebergs; 1.21 runs that code (the
+     * surface system's two extensions) for the vanilla biomes and for the biomes in the layer's tags {@code legacyconnector:surface_1165/...}
+     * (runtime {@code SurfaceExtensions1165}). Each biome file with one of those builders goes into its tag.
+     */
+    private static void surfaceExtensions(Map<String, JsonObject> biomeFiles, Map<String, byte[]> entries, Map<String, byte[]> out,
+            DataConverter1201.Stats stats) {
+        Map<String, java.util.TreeSet<String>> tags = new java.util.TreeMap<>();
+        for (String id : biomeFiles.keySet()) {
+            String builder = biome(id, null, biomeFiles, entries).builder();
+            String tag = switch (builder == null ? "" : builder) {
+                case "minecraft:eroded_badlands" -> "eroded_badlands";
+                case "minecraft:frozen_ocean" -> "frozen_ocean";
+                default -> null;
+            };
+            if (tag == null) continue;
+            tags.computeIfAbsent(tag, k -> new java.util.TreeSet<>()).add(id);
+            stats.add("surface_extension_tagged");
+        }
+        for (var t : tags.entrySet()) {
+            String path = "data/legacyconnector/tags/worldgen/biome/surface_1165/" + t.getKey() + ".json";
+            JsonObject tag = parse(out.get(path));
+            if (tag == null) {
+                tag = new JsonObject();
+                tag.addProperty("replace", false);
+                tag.add("values", new JsonArray());
+            }
+            JsonArray values = tag.get("values") instanceof JsonArray v ? v : new JsonArray();
+            for (String id : t.getValue()) {
+                JsonObject v = new JsonObject();
+                v.addProperty("id", id);
+                v.addProperty("required", false);
+                if (!values.contains(v)) values.add(v);
+            }
+            tag.add("values", values);
+            out.put(path, GSON.toJson(tag).getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     private static boolean hasInlineOld(JsonObject dimension) {

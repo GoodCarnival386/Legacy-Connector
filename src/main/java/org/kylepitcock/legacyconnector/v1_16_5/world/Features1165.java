@@ -1,0 +1,161 @@
+package org.kylepitcock.legacyconnector.v1_16_5.world;
+
+import com.mojang.serialization.Codec;
+import java.util.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelSimulatedReader;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.feature.TwistingVinesFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.BlockPileConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType;
+import org.kylepitcock.legacyconnector.v1_17_1.world.Features1171;
+import org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182;
+
+/**
+ * Forward stage A1: 1.16's static feature helpers and feature members that 1.18 changed or dropped, built as 1.16 built them on 1.21.1's world
+ * access ({@code TwistingVinesFeature.place}, {@code NetherForestVegetationFeature.place}, {@code Feature.isAir}, {@code isDirt(Block)}, the 1.16
+ * {@code place(level, generator, random, pos, config)} of the game's features, {@code configuredCodec()}/{@code TreeDecoratorType.codec()} as codecs and
+ * {@code Feature.NO_SURFACE_ORE}).
+ */
+public final class Features1165 {
+    private Features1165() {
+    }
+
+    /**
+     * 1.16's {@code Feature.NO_SURFACE_ORE}: an ore never exposed to air. 1.18 made that the ore feature with a discard chance of 1 on air exposure;
+     * this marker is turned into that when it is configured ({@link #configured}).
+     */
+    public static final Feature<OreConfiguration> NO_SURFACE_ORE = new OreFeature(OreConfiguration.CODEC);
+
+    public static Feature<OreConfiguration> noSurfaceOre(String field) {
+        return NO_SURFACE_ORE;
+    }
+
+    /**
+     * {@code feature.configured(config)} for what 1.16 configured differently ({@code Features1171.configured} asks this first): {@code NO_SURFACE_ORE} is the
+     * game's ore discarding every block that touches air; a 1.16 simple block with conditions is the block behind a filter of them. Null otherwise.
+     */
+    public static ConfiguredFeature<?, ?> configured(Feature<?> feature, FeatureConfiguration config) {
+        if (feature == NO_SURFACE_ORE && config instanceof OreConfiguration ore) {
+            return new ConfiguredFeature<>(Feature.ORE, new OreConfiguration(ore.targetStates, ore.size, 1.0F));
+        }
+        // 1.16's simple block with its placeOn/placeIn/placeUnder lists: the block, placed where the three hold (a filter in front of it)
+        FeatureConfigs1165.SimpleBlockConditions conditions = FeatureConfigs1165.simpleBlockConditions(config);
+        if (feature == Feature.SIMPLE_BLOCK && conditions != null) {
+            ConfiguredFeature<?, ?> plain = new ConfiguredFeature<>(Feature.SIMPLE_BLOCK, (net.minecraft.world.level.levelgen.feature.configurations.SimpleBlockConfiguration) config);
+            return new ConfiguredFeature<>(org.kylepitcock.legacyconnector.v1_17_1.world.DecoratedFeature1171.INSTANCE,
+                    new org.kylepitcock.legacyconnector.v1_17_1.world.DecoratedFeature1171.Config(net.minecraft.core.Holder.direct(plain), java.util.List.of(
+                            new org.kylepitcock.legacyconnector.v1_17_1.world.Placements1171.StateConditions(conditions.placeOn(), conditions.placeIn(), conditions.placeUnder()))));
+        }
+        return null;
+    }
+
+    /** 1.16's {@code Feature.isAir(level, pos)}. */
+    public static boolean isAir(LevelSimulatedReader level, BlockPos pos) {
+        return level.isStateAtPosition(pos, BlockBehaviour.BlockStateBase::isAir);
+    }
+
+    /** 1.16's {@code Feature.isDirt(Block)}: dirt, grass, podzol, coarse dirt or mycelium (1.18: the dirt tag). */
+    public static boolean isDirt(Block block) {
+        return block == Blocks.DIRT || block == Blocks.GRASS_BLOCK || block == Blocks.PODZOL || block == Blocks.COARSE_DIRT || block == Blocks.MYCELIUM;
+    }
+
+    /** 1.16's {@code TreeFeature.isGrassOrDirtOrFarmland(level, pos)}. */
+    public static boolean isGrassOrDirtOrFarmland(LevelSimulatedReader level, BlockPos pos) {
+        return level.isStateAtPosition(pos, state -> isDirt(state.getBlock()) || state.is(Blocks.FARMLAND));
+    }
+
+    /**
+     * 1.16's {@code TwistingVinesFeature.place(level, random, pos, spreadWidth, spreadHeight, maxHeight)}: unless the position is a bad spot, spreadWidth²
+     * tries at random offsets, each dropping to the ground and growing a column of 1 to maxHeight vines (twice as long one time in six, a single vine one
+     * time in five), as 1.16 did; the columns are 1.21.1's (the same code).
+     */
+    public static boolean twistingVinesPlace(LevelAccessor level, Random random, BlockPos pos, int spreadWidth, int spreadHeight, int maxHeight) {
+        if (isInvalidVinesLocation(level, pos)) return false;
+        RandomSource source = Random1182.source(random);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < spreadWidth * spreadWidth; i++) {
+            at.set(pos).move(nextInt(random, -spreadWidth, spreadWidth), nextInt(random, -spreadHeight, spreadHeight), nextInt(random, -spreadWidth, spreadWidth));
+            if (!findFirstAirBlockAboveGround(level, at) || isInvalidVinesLocation(level, at)) continue;
+            int length = nextInt(random, 1, maxHeight);
+            if (random.nextInt(6) == 0) length *= 2;
+            if (random.nextInt(5) == 0) length = 1;
+            TwistingVinesFeature.placeWeepingVinesColumn(level, source, at, length, 17, 25);
+        }
+        return true;
+    }
+
+    /** 1.16's {@code MathHelper.nextInt(random, min, max)}. */
+    private static int nextInt(Random random, int min, int max) {
+        return min >= max ? min : random.nextInt(max - min + 1) + min;
+    }
+
+    private static boolean findFirstAirBlockAboveGround(LevelAccessor level, BlockPos.MutableBlockPos pos) {
+        do {
+            pos.move(0, -1, 0);
+            if (level.isOutsideBuildHeight(pos)) return false;
+        } while (level.getBlockState(pos).isAir());
+        pos.move(0, 1, 0);
+        return true;
+    }
+
+    private static boolean isInvalidVinesLocation(LevelAccessor level, BlockPos pos) {
+        if (!level.isEmptyBlock(pos)) return true;
+        BlockState below = level.getBlockState(pos.below());
+        return !below.is(Blocks.NETHERRACK) && !below.is(Blocks.WARPED_NYLIUM) && !below.is(Blocks.WARPED_WART_BLOCK);
+    }
+
+    /**
+     * 1.16's {@code NetherForestVegetationFeature.place(level, random, pos, config, spreadWidth, spreadHeight)}: on nylium, spreadWidth² tries at
+     * random offsets, each placing the configuration's state where the spot is empty and the state survives; 1.16's height limits (1 to the top
+     * of the world) are the level's.
+     */
+    public static boolean netherVegetationPlace(LevelAccessor level, Random random, BlockPos pos, BlockPileConfiguration config, int spreadWidth, int spreadHeight) {
+        if (!level.getBlockState(pos.below()).is(BlockTags.NYLIUM)) return false;
+        int y = pos.getY();
+        if (y < level.getMinBuildHeight() + 1 || y + 1 >= level.getMaxBuildHeight()) return false;
+        RandomSource source = Random1182.source(random);
+        int placed = 0;
+        for (int i = 0; i < spreadWidth * spreadWidth; i++) {
+            BlockPos at = pos.offset(random.nextInt(spreadWidth) - random.nextInt(spreadWidth), random.nextInt(spreadHeight) - random.nextInt(spreadHeight),
+                    random.nextInt(spreadWidth) - random.nextInt(spreadWidth));
+            BlockState state = config.stateProvider.getState(source, at);
+            if (level.isEmptyBlock(at) && at.getY() > level.getMinBuildHeight() && state.canSurvive(level, at)) {
+                level.setBlock(at, state, 2);
+                placed++;
+            }
+        }
+        return placed > 0;
+    }
+
+    /**
+     * 1.16's {@code feature.place(level, generator, random, pos, config)} called on one of the game's features: the configuration as the layer configures
+     * it for that feature (1.16's lake and patch configurations become 1.18's), placed with the 1.16 random.
+     */
+    public static boolean place(Feature<?> feature, WorldGenLevel level, ChunkGenerator generator, Random random, BlockPos pos, FeatureConfiguration config) {
+        return Features1171.configured(feature, config).place(level, generator, Random1182.source(random), pos);
+    }
+
+    /** 1.16's {@code feature.configuredCodec()}: a codec (1.20.5 made it a map codec). */
+    public static Codec<?> configuredCodec(Feature<?> feature) {
+        return feature.configuredCodec().codec();
+    }
+
+    /** 1.16's {@code TreeDecoratorType.codec()}: a codec (1.20.5 made it a map codec). */
+    public static Codec<?> treeDecoratorCodec(TreeDecoratorType<?> type) {
+        return type.codec().codec();
+    }
+}

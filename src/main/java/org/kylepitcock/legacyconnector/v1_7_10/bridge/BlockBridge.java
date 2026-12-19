@@ -277,26 +277,46 @@ public final class BlockBridge {
         }
         if (!org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) return;
         for (var modern : moderns) {
-            var slot = (org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern;
-            if (slot.legacyconnector$slot1710() == original) slot.legacyconnector$setSlot1710(replacement);
+            if (modern instanceof org.kylepitcock.legacyconnector.core.perf.LegacySlot slot && slot.legacyconnector$slot1710() == original) {
+                slot.legacyconnector$setSlot1710(replacement);
+            }
         }
     }
 
     /**
-     * A mod put an unregistered instance of a subclass of another mod's block into that block's registry slot (its id, its name and the
-     * owner's static field), as 1.7.10 mods did to extend a block of another mod: the original's modern block runs the replacement from
-     * now on, and the replacement answers the original's name and id. Any other swap (an unrelated class, a block registered itself)
-     * stays a name/id alias only. Answers whether the block was adopted.
+     * A mod put a block object of its own into another mod's block's registry slot (its id and name through the registry's tables, the
+     * owner's static field, the item block's block field), as 1.7.10 add-ons did to extend another mod's block with a subclass: from now on
+     * the original's modern blocks (base, flattened members, deepslate twin) run the replacement, and the replacement answers the original's
+     * name, id and item. The modern blocks, their states, ids and items are unchanged; only the legacy code behind them changes. Works
+     * after the registries are frozen (add-ons swap in postInit). A replacement that registered a modern block of its own stays a name/id
+     * alias. Answers whether the block was adopted.
      */
-    public static synchronized boolean adoptModBlock(Block replacement, Block original) {
-        if (replacement == original || replacement.mcc$modern != null || original.mcc$modern == null) return false;
-        if (!original.getClass().isInstance(replacement)) {
-            LOG.warn("{} replaced {} in the block registry with an object of an unrelated class ({}); the original block stays in the world",
-                    replacement.getClass().getName(), NAMES.getOrDefault(original, original.getClass().getName()), replacement.getClass().getName());
-            return false;
+    public static boolean adoptModBlock(Block replacement, Block original) {
+        java.util.List<org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter> hosts;
+        String name;
+        synchronized (BlockBridge.class) {
+            hosts = adoptModBlockLocked(replacement, original);
+            if (hosts == null) return false;
+            name = NAMES.get(original);
         }
-        int adapters = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.rebindAll(original, replacement);
-        if (adapters == 0) return false;
+        // outside this class's lock: ItemBridge's lock is taken before this one elsewhere, and the cache rebuild runs legacy code
+        ItemBridge.adoptBlock(original, replacement);
+        // what the replacement's constructor set (hardness, sound, light...), and the state caches built from the original's answers
+        org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.refreshSwapped(hosts);
+        String by = swapOwner(replacement);
+        LOG.info("Registry swap: {} now runs {} in place of {} (by {}; {} modern block(s){})", name != null ? name : "an unnamed block",
+                replacement.getClass().getName(), original.getClass().getName(), by, hosts.size(),
+                original.getClass().isInstance(replacement) ? "" : "; not a subclass: every hook was read again from its class");
+        String lost = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.hostLimits(hosts.get(0), original, replacement);
+        if (lost != null) LOG.warn("Registry swap of {}: {}", name != null ? name : original.getClass().getName(), lost);
+        return true;
+    }
+
+    /** The table part of {@link #adoptModBlock}: the hosts rebound, or null when the swap is no adoption. */
+    private static java.util.List<org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter> adoptModBlockLocked(Block replacement, Block original) {
+        if (replacement == original || replacement.mcc$modern != null || original.mcc$modern == null) return null;
+        var hosts = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.rebindAll(original, replacement);
+        if (hosts.isEmpty()) return null;
         replacement.mcc$modern = original.mcc$modern;
         String name = NAMES.get(original);
         if (name != null) {
@@ -316,13 +336,20 @@ public final class BlockBridge {
         PER_STATE_BLOCKS.replaceAll((state, legacy) -> legacy == original ? replacement : legacy);
         if (org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) {
             for (var modern : BuiltInRegistries.BLOCK) {
-                var slot = (org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern;
-                if (slot.legacyconnector$slot1710() == original) slot.legacyconnector$setSlot1710(replacement);
+                if (modern instanceof org.kylepitcock.legacyconnector.core.perf.LegacySlot slot && slot.legacyconnector$slot1710() == original) {
+                    slot.legacyconnector$setSlot1710(replacement);
+                }
             }
         }
-        LOG.info("{} now runs {} (swapped in through the registry tables; {} modern block(s))", name != null ? name : original.getClass().getName(),
-                replacement.getClass().getName(), adapters);
-        return true;
+        return hosts;
+    }
+
+    /** The legacy mod that swapped a block in: the one whose code is running, else the owner of the replacement's class. */
+    private static String swapOwner(Block replacement) {
+        var active = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
+        if (active != null) return active.getModId();
+        String owner = modIdOf(replacement.getClass());
+        return owner != null ? owner : "an unknown mod";
     }
 
     /** Called from the wrapper constructor: copies modern properties into the legacy fields. */
@@ -460,7 +487,13 @@ public final class BlockBridge {
         return BuiltInRegistries.BLOCK.containsKey(id) || BuiltInRegistries.ITEM.containsKey(id);
     }
 
-    public static synchronized void register(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
+    public static void register(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
+        // a block of a numeric-id version that took another block's id (cleared, then constructed there) holds that block's place: no block of its own
+        if (org.kylepitcock.legacyconnector.v1_6_4.bridge.BlockSwaps164.adoptOnRegister(block)) return;
+        registerLocked(block, itemClass, name, modId, itemArgs);
+    }
+
+    private static synchronized void registerLocked(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
         if (NAMES.containsKey(block)) {
             LOG.warn("Legacy block {} registered twice (as {})", block, name);
             return;

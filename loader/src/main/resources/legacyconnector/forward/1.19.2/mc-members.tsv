@@ -2,7 +2,6 @@
 # hand rows win.
 com/mojang/realmsclient/exception/RealmsServiceException	toString	()Ljava/lang/String;	getMessage	gen
 com/mojang/realmsclient/gui/screens/RealmsBackupInfoScreen	TEXT_UNKNOWN	:Lnet/minecraft/network/chat/Component;	UNKNOWN	gen
-net/minecraft/WorldVersion	getWorldVersion	()I	getProtocolVersion	gen
 net/minecraft/client/GuiMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen
 net/minecraft/client/GuiMessage	headerSignature	:Lnet/minecraft/network/chat/MessageSignature;	signature	gen
 net/minecraft/client/GuiMessageTag	chatFiltered	()Lnet/minecraft/client/GuiMessageTag;	systemSinglePlayer	gen
@@ -64,7 +63,6 @@ net/minecraft/network/chat/LastSeenMessagesValidator	pendingMessagesCount	()I	tr
 net/minecraft/network/chat/OutgoingPlayerChatMessage	serverContent	()Lnet/minecraft/network/chat/Component;	content	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	:Lnet/minecraft/network/chat/MessageSignature;	signature	gen
-net/minecraft/network/chat/SignedMessageChain	<init>	()V	<clinit>	gen
 net/minecraft/network/chat/SignedMessageChain$Decoder	UNSIGNED	:Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	REJECT_ALL	gen
 net/minecraft/network/chat/SignedMessageValidator$KeyBased	isChainConsistent	:Z	isChainValid	gen
 net/minecraft/network/protocol/game/ClientboundSetEntityDataPacket	getUnpackedData	()Ljava/util/List;	packedItems	gen
@@ -72,7 +70,6 @@ net/minecraft/network/protocol/login/ClientboundHelloPacket	getNonce	()[B	getCha
 net/minecraft/network/protocol/login/ClientboundHelloPacket	nonce	:[B	challenge	gen
 net/minecraft/network/protocol/login/ServerboundKeyPacket	isNonceValid	([BLjava/security/PrivateKey;)Z	isChallengeValid	gen
 net/minecraft/network/protocol/status/ClientboundStatusResponsePacket	getStatus	()Lnet/minecraft/network/protocol/status/ServerStatus;	status	gen
-net/minecraft/network/protocol/status/ServerStatus	<init>	()V	<clinit>	gen
 net/minecraft/network/protocol/status/ServerStatus	getDescription	()Lnet/minecraft/network/chat/Component;	description	gen
 net/minecraft/server/MinecraftServer	getServiceSignatureValidator	()Lnet/minecraft/util/SignatureValidator;	getProfileKeySignatureValidator	gen
 net/minecraft/server/PlayerAdvancements	ensureVisibility	(Lnet/minecraft/advancements/Advancement;)V	markForVisibilityUpdate	gen
@@ -134,3 +131,7 @@ net/minecraft/core/RegistryAccess	ownedRegistry	(Lnet/minecraft/resources/Resour
 net/minecraft/world/level/pathfinder/BlockPathTypes	DAMAGE_CACTUS	:Lnet/minecraft/world/level/pathfinder/BlockPathTypes;	DAMAGE_OTHER	hand
 net/minecraft/world/level/pathfinder/BlockPathTypes	DANGER_CACTUS	:Lnet/minecraft/world/level/pathfinder/BlockPathTypes;	DANGER_OTHER	hand
 net/minecraft/world/entity/item/ItemEntity	getOwner	()Ljava/util/UUID;	getTarget	hand
+# GameVersion.getWorldVersion() answered the world data version (3120 for 1.19.2), not the protocol: kept, Bridge1192.worldVersion answers it (mc-calls.tsv)
+net/minecraft/WorldVersion	getWorldVersion	()I	getWorldVersion	hand
+# Forge 36-43 exposed the face baking of BlockModel as the static makeBakedQuad; Forge 47 (1.20.1) named it bakeFace (same arguments)
+net/minecraft/client/renderer/block/model/BlockModel	makeBakedQuad	(Lnet/minecraft/client/renderer/block/model/BlockElement;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/block/model/BakedQuad;	bakeFace	hand

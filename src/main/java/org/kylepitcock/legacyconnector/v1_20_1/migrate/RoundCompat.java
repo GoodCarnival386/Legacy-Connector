@@ -363,10 +363,15 @@ public final class RoundCompat {
         return variant.height() * 16;
     }
 
-    /** {@code new BannerPattern(hashname)}: the asset id is the hash name in the layer's namespace. */
+    /**
+     * {@code new BannerPattern(hashname)}: 1.20.1 found the texture and the tooltip through the pattern's registry id, which the constructor does not
+     * know; until the entry is written as data under that id ({@link DataDrivenEntries1201#adapt}) the asset id is the hash name in the layer's
+     * namespace. A hash name that is no valid path (mods use their full id, {@code supplementaries:dragon}) keeps only its valid characters.
+     */
     public static net.minecraft.world.level.block.entity.BannerPattern newBannerPattern(String hashName) {
-        return new net.minecraft.world.level.block.entity.BannerPattern(ResourceLocation.fromNamespaceAndPath("legacyconnector", hashName),
-                "block.legacyconnector.banner." + hashName);
+        String path = hashName == null ? "pattern" : hashName.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_");
+        return new net.minecraft.world.level.block.entity.BannerPattern(ResourceLocation.fromNamespaceAndPath("legacyconnector", path),
+                "block.legacyconnector.banner." + path);
     }
 
     /** The 1.20.1 names of the rarities declared to NeoForge's enum extender (their constant names there are {@code <MODID>_<NAME>}). */
@@ -381,10 +386,16 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", color);
             EnumBind.set(declared, "styleModifier", (java.util.function.UnaryOperator<net.minecraft.network.chat.Style>) style -> style.withColor(color));
-            LEGACY_RARITY_NAMES.put(declared, name);
+            LEGACY_RARITY_NAMES.put(declared, legacyRarityName(name));
             return declared;
         }
         return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(color));
+    }
+
+    /** The name the mod passed to {@code create}: the loader rewrote it to the declared field (MODID_name), which the call now hands over. */
+    private static String legacyRarityName(String field) {
+        String original = EnumBind.originalName(net.minecraft.world.item.Rarity.class, field);
+        return original != null ? original : field;
     }
 
     /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
@@ -437,20 +448,6 @@ public final class RoundCompat {
         return c;
     }
 
-    /** {@code new SmithingTemplateItem(5 components, 2 icon lists)}: 1.21.1 only adds the (empty) feature flag varargs. */
-    public static net.minecraft.world.item.SmithingTemplateItem newSmithingTemplate(net.minecraft.network.chat.Component a, net.minecraft.network.chat.Component b,
-            net.minecraft.network.chat.Component c, net.minecraft.network.chat.Component d, net.minecraft.network.chat.Component e,
-            java.util.List<ResourceLocation> base, java.util.List<ResourceLocation> additions) {
-        return new net.minecraft.world.item.SmithingTemplateItem(a, b, c, d, e, base, additions);
-    }
-
-    /** {@code new ServerGamePacketListenerImpl(server, connection, player)}: 1.21.1 also takes the listener cookie. */
-    public static net.minecraft.server.network.ServerGamePacketListenerImpl newGameListener(net.minecraft.server.MinecraftServer server,
-            net.minecraft.network.Connection connection, net.minecraft.server.level.ServerPlayer player) {
-        return new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false));
-    }
-
     /**
      * {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. 1.20.1 and older took any hex number
      * after {@code #} (a mod's data with {@code "#6238757"}, seven digits); 1.21.1 refuses one above {@code 0xFFFFFF}: such a value is taken as before.
@@ -496,11 +493,6 @@ public final class RoundCompat {
     }
 
     // ---- loot, spawning, capabilities, arrows ----
-
-    /** {@code LootContext.Builder.create(ResourceLocation)}: the random sequence is optional now. */
-    public static net.minecraft.world.level.storage.loot.LootContext createLootContext(net.minecraft.world.level.storage.loot.LootContext.Builder builder, ResourceLocation sequence) {
-        return builder.create(java.util.Optional.ofNullable(sequence));
-    }
 
     /** {@code ItemStack.areCapsCompatible(provider)}: capabilities are not attached to stacks here, so two stacks always agree. */
     public static boolean areCapsCompatible(ItemStack stack, Object other) {
@@ -645,6 +637,7 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", net.minecraft.ChatFormatting.BLACK);
             EnumBind.set(declared, "styleModifier", modifier);
+            LEGACY_RARITY_NAMES.put(declared, legacyRarityName(name));
             return declared;
         }
         net.minecraft.network.chat.TextColor color = modifier.apply(net.minecraft.network.chat.Style.EMPTY).getColor();
@@ -773,15 +766,6 @@ public final class RoundCompat {
         return new net.minecraft.world.flag.FeatureFlag[0];
     }
 
-    /** {@code new SimpleCookingSerializer(baker, cookingTime)}: the factory of 1.21.1 has no id; the recipe is made with the unknown id. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.item.crafting.SimpleCookingSerializer newCookingSerializer(LegacyCookieBaker baker, int cookingTime) {
-        return new net.minecraft.world.item.crafting.SimpleCookingSerializer(
-                (net.minecraft.world.item.crafting.AbstractCookingRecipe.Factory) (group, category, ingredient, result, xp, time) ->
-                        baker.create(UNKNOWN_RECIPE, (String) group, (net.minecraft.world.item.crafting.CookingBookCategory) category,
-                                (net.minecraft.world.item.crafting.Ingredient) ingredient, (ItemStack) result, (Float) xp, (Integer) time), cookingTime);
-    }
-
     /** {@code BlockParticleOption.codec(type)}: a {@code MapCodec} now; the 1.20.1 form is the plain codec of it. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static com.mojang.serialization.Codec blockParticleCodec(net.minecraft.core.particles.ParticleType type) {
@@ -837,46 +821,6 @@ public final class RoundCompat {
             for (java.util.function.Predicate p : predicates) if (!p.test(t)) return false;
             return true;
         };
-    }
-
-    // ---- food and tempt ingredients of animals (static fields in 1.20.1; tags and lists inside the entities now) ----
-
-    private static net.minecraft.world.item.crafting.Ingredient ingredient(net.minecraft.world.level.ItemLike... items) {
-        return net.minecraft.world.item.crafting.Ingredient.of(items);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient chickenFood() {
-        return ingredient(net.minecraft.world.item.Items.WHEAT_SEEDS, net.minecraft.world.item.Items.MELON_SEEDS, net.minecraft.world.item.Items.PUMPKIN_SEEDS,
-                net.minecraft.world.item.Items.BEETROOT_SEEDS, net.minecraft.world.item.Items.TORCHFLOWER_SEEDS, net.minecraft.world.item.Items.PITCHER_POD);
-    }
-
-    /** {@code Parrot.TAME_FOOD}: a set mods add their seeds to; 1.21.1 reads the item tag instead, so additions have no effect. */
-    public static java.util.Set<net.minecraft.world.item.Item> parrotTameFood() {
-        return new java.util.HashSet<>(java.util.List.of(net.minecraft.world.item.Items.WHEAT_SEEDS, net.minecraft.world.item.Items.MELON_SEEDS,
-                net.minecraft.world.item.Items.PUMPKIN_SEEDS, net.minecraft.world.item.Items.BEETROOT_SEEDS, net.minecraft.world.item.Items.TORCHFLOWER_SEEDS,
-                net.minecraft.world.item.Items.PITCHER_POD));
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient catTempt() {
-        return ingredient(net.minecraft.world.item.Items.COD, net.minecraft.world.item.Items.SALMON);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient pigFood() {
-        return ingredient(net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO, net.minecraft.world.item.Items.BEETROOT);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient horseFood() {
-        return ingredient(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.SUGAR, net.minecraft.world.level.block.Blocks.HAY_BLOCK,
-                net.minecraft.world.item.Items.APPLE, net.minecraft.world.item.Items.GOLDEN_CARROT, net.minecraft.world.item.Items.GOLDEN_APPLE,
-                net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient striderFood() {
-        return ingredient(net.minecraft.world.item.Items.WARPED_FUNGUS);
-    }
-
-    public static net.minecraft.world.item.crafting.Ingredient striderTempt() {
-        return ingredient(net.minecraft.world.item.Items.WARPED_FUNGUS, net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK);
     }
 
     // ---- Architectury 9's interface-injected members of registry objects (added by its mixins to the 1.20.1 classes) ----
@@ -975,10 +919,6 @@ public final class RoundCompat {
         };
     }
 
-    public static net.neoforged.neoforge.common.util.TriState triState(boolean value) {
-        return value ? net.neoforged.neoforge.common.util.TriState.TRUE : net.neoforged.neoforge.common.util.TriState.FALSE;
-    }
-
     /** {@code BlockState.canSustainPlant(level, pos, facing, plantable)}: asks the block; a block without an opinion lets the plant's own survival check decide. */
     public static boolean canSustainPlant(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
             net.minecraft.core.BlockPos pos, net.minecraft.core.Direction facing, legacyconnector.v1_20_1.net.minecraftforge.common.IPlantable plantable) {
@@ -1033,8 +973,7 @@ public final class RoundCompat {
 
     /** {@code config.save()} (receiver: see {@link #getConfigData}). */
     public static void saveConfig(Object config) {
-        var loaded = loadedConfigOf(config);
-        if (loaded != null) loaded.save();
+        ForgeConfigInternals1201.save(loadedConfigOf(config));
     }
 
     private static net.neoforged.fml.config.IConfigSpec.ILoadedConfig loadedConfigOf(Object config) {

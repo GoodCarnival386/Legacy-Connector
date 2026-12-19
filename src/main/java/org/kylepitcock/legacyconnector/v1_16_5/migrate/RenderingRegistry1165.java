@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
  * Forge 36's {@code net.minecraftforge.fml.client.registry.RenderingRegistry} (removed in Forge 37; the loader renames it to this class): an entity renderer
  * factory taking the dispatcher becomes a 1.17+ provider in vanilla's {@code EntityRenderers}, the dispatcher taken from the provider context.
  * Failures in a legacy renderer factory are logged once and replaced with a no-op renderer so they never abort {@code EntityRenderDispatcher}'s reload.
+ * A handler registered after the dispatcher built its renderers also goes into the live dispatcher ({@link LateRenderers1165}).
  */
 public final class RenderingRegistry1165 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.16.5");
@@ -24,7 +25,7 @@ public final class RenderingRegistry1165 {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T extends Entity> void registerEntityRenderingHandler(EntityType<T> type, IRenderFactory1165<? super T> factory) {
-        EntityRenderers.register(type, context -> {
+        EntityRendererProvider<Entity> provider = context -> {
             try {
                 EntityRenderer renderer = (EntityRenderer) factory.createRenderFor(context.getEntityRenderDispatcher());
                 if (renderer != null) return renderer;
@@ -35,7 +36,9 @@ public final class RenderingRegistry1165 {
                 }
             }
             return new NoopEntityRenderer(context);
-        });
+        };
+        EntityRenderers.register(type, provider);
+        LateRenderers1165.entity(type, provider);
     }
 
     private static final class NoopEntityRenderer extends EntityRenderer<Entity> {

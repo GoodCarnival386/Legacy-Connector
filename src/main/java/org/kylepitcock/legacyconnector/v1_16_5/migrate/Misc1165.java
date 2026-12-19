@@ -361,7 +361,7 @@ public final class Misc1165 {
 
     /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo modFileById(net.neoforged.fml.ModList list, String modId) {
-        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) list.getModFileById(modId);
+        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) legacyconnector.v1_20_1.ForgeApiTail1201.modListFileById(list, modId);
     }
 
     /** {@code IForgeItem.getFontRenderer(stack)}: Forge 36's default, no font of the item's own (callers then use the game's). */
@@ -382,6 +382,20 @@ public final class Misc1165 {
         }
         if (!be.getBlockPos().equals(pos)) setPosition(be, pos);
         level.setBlockEntity(be);
+    }
+
+    /**
+     * 1.16's {@code LivingEntity.isHolding(Predicate<Item>)}: 1.17 kept the name and erased descriptor but tests the held {@code ItemStack}, so the mod's
+     * predicate got a stack where it expected an item (Create's haunted bell: ClassCastException every player tick). It is asked the stacks' items.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean isHolding(net.minecraft.world.entity.LivingEntity entity, java.util.function.Predicate predicate) {
+        return entity.isHolding(stack -> predicate.test(stack.getItem()));
+    }
+
+    /** {@code new BoundingBox()} (1.16's {@code MutableBoundingBox()}, gone since 1.17): every coordinate 0, as the empty constructor left it. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox emptyBox() {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 0, 0, 0);
     }
 
     /** {@code new BoundingBox(a, b)} (1.16): the box spanning both corners. */
@@ -442,6 +456,28 @@ public final class Misc1165 {
     /** The block state at a place, for calls 1.17 gave the state to ({@code stepOn}). */
     public static BlockState stateAt(Level level, BlockPos pos) {
         return level.getBlockState(pos);
+    }
+
+    /** 1.16's {@code StructureTemplate.getSize()}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos templateSize(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template) {
+        return new net.minecraft.core.BlockPos(template.getSize());
+    }
+
+    /** 1.16's {@code StructureTemplate.getSize(rotation)}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos templateSize(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template,
+            net.minecraft.world.level.block.Rotation rotation) {
+        return new net.minecraft.core.BlockPos(template.getSize(rotation));
+    }
+
+    /** 1.16's {@code StructurePoolElement.getSize(manager, rotation)}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos poolElementSize(net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement element,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager manager, net.minecraft.world.level.block.Rotation rotation) {
+        return new net.minecraft.core.BlockPos(element.getSize(manager, rotation));
+    }
+
+    /** 1.16's {@code UniformInt.of(base, spread)} (MCP {@code FeatureSpread}): the range {@code [base, base + spread]}. */
+    public static net.minecraft.util.valueproviders.UniformInt uniformInt(int base, int spread) {
+        return net.minecraft.util.valueproviders.UniformInt.of(base, base + Math.max(0, spread));
     }
 
     /** {@code UniformInt.fixed(value)}: a range of one value. */
@@ -617,12 +653,12 @@ public final class Misc1165 {
 
     /** Forge 36 {@code AddReloadListenerEvent.getDataPackRegistries()}. */
     public static ServerResources1165 serverResources(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
-        return new ServerResources1165(event.getServerResources(), null);
+        return ServerResources1165.current(event.getServerResources(), null);
     }
 
     /** Forge 36 {@code MinecraftServer.getDataPackRegistries()}. */
     public static ServerResources1165 serverResourcesOf(net.minecraft.server.MinecraftServer server) {
-        return new ServerResources1165(null, server);
+        return ServerResources1165.current(null, server);
     }
 
     /** 1.16 {@code WorldgenRandom.setBaseChunkSeed(x, z)}. */
@@ -786,10 +822,9 @@ public final class Misc1165 {
     /**
      * Forge 36's {@code BannerPattern.create(enumName, fileName, hashName, hasPatternItem)}: a pattern whose asset is 1.16's texture name (1.16 read
      * {@code textures/entity/banner/<fileName>.png} in the minecraft namespace) and whose translation key is 1.16's
-     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: this one is not in the banner pattern registry, so it is not offered on looms.
+     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: {@link BannerData1165} puts it in the generated pack.
      */
     public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, boolean hasPatternItem) {
-        return new net.minecraft.world.level.block.entity.BannerPattern(net.minecraft.resources.ResourceLocation.withDefaultNamespace(fileName),
-                "block.minecraft.banner." + fileName);
+        return BannerData1165.create(enumName, fileName, hashName, hasPatternItem);
     }
 }

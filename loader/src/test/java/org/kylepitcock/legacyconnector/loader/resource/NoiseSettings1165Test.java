@@ -113,6 +113,23 @@ class NoiseSettings1165Test {
     }
 
     @Test
+    void erodedBadlandsAndFrozenOceanBiomesJoinTheSurfaceExtensionTags() {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("data/m/worldgen/biome/hoodoos.json", "{\"depth\":0.1,\"scale\":0.2,\"surface_builder\":\"minecraft:eroded_badlands\"}".getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/biome/icy.json", ("{\"depth\":-1.0,\"scale\":0.1,\"surface_builder\":{\"type\":\"minecraft:frozen_ocean\",\"config\":{"
+                + "\"top_material\":{\"Name\":\"minecraft:grass_block\"},\"under_material\":{\"Name\":\"minecraft:dirt\"},"
+                + "\"underwater_material\":{\"Name\":\"minecraft:gravel\"}}}}").getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/biome/sandy.json", SANDY.getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(m, new DataConverter1201.Stats());
+        JsonObject eroded = json(out.get("data/legacyconnector/tags/worldgen/biome/surface_1165/eroded_badlands.json"));
+        assertEquals(1, eroded.getAsJsonArray("values").size());
+        assertEquals("m:hoodoos", eroded.getAsJsonArray("values").get(0).getAsJsonObject().get("id").getAsString());
+        assertFalse(eroded.getAsJsonArray("values").get(0).getAsJsonObject().get("required").getAsBoolean());
+        JsonObject frozen = json(out.get("data/legacyconnector/tags/worldgen/biome/surface_1165/frozen_ocean.json"));
+        assertEquals("m:icy", frozen.getAsJsonArray("values").get(0).getAsJsonObject().get("id").getAsString());
+    }
+
+    @Test
     void badlandsBuilderKeepsItsBands() {
         Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
         m.put("data/m/worldgen/biome/sandy.json", "{\"depth\":0.1,\"scale\":0.2,\"surface_builder\":\"minecraft:badlands\"}".getBytes(StandardCharsets.UTF_8));

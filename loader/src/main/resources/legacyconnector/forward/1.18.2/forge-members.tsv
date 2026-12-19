@@ -65,6 +65,7 @@ net/minecraftforge/common/extensions/IForgeItemStack	hasContainerItem()Z	hasCraf
 net/minecraftforge/event/RegisterCommandsEvent	getEnvironment()Lnet/minecraft/commands/Commands$CommandSelection;	getCommandSelection	gen
 net/minecraftforge/event/ServerChatEvent	getFilteredMessage()Ljava/lang/String;	getRawText	gen
 net/minecraftforge/event/ServerChatEvent	getMessage()Ljava/lang/String;	getRawText	gen
+net/minecraftforge/event/ServerChatEvent	getComponent()Lnet/minecraft/network/chat/Component;	getMessage	hand
 net/minecraftforge/event/ServerChatEvent	setComponent(Lnet/minecraft/network/chat/Component;)V	setMessage	gen
 net/minecraftforge/event/ServerChatEvent	setFilteredComponent(Lnet/minecraft/network/chat/Component;)V	setMessage	gen
 net/minecraftforge/event/TagsUpdatedEvent	getTagManager()Lnet/minecraft/core/RegistryAccess;	getRegistryAccess	gen
@@ -319,3 +320,8 @@ net/minecraftforge/network/simple/SimpleChannel$MessageBuilder	consumer	consumer
 # Forge 40 RegistryObject.of / ofOptional are Forge 41's create / createOptional (same overloads; the entry-class one is a row of mc-calls)
 net/minecraftforge/registries/RegistryObject	of	create	hand
 net/minecraftforge/registries/RegistryObject	ofOptional	createOptional	hand
+net/minecraftforge/event/entity/player/AnvilRepairEvent	getItemResult()Lnet/minecraft/world/item/ItemStack;	getOutput	hand
+net/minecraftforge/event/entity/player/AnvilRepairEvent	getItemInput()Lnet/minecraft/world/item/ItemStack;	getLeft	hand
+net/minecraftforge/event/entity/player/AnvilRepairEvent	getIngredientInput()Lnet/minecraft/world/item/ItemStack;	getRight	hand
+# ATM 7 lane (2026-12-18): IItemRenderProperties.DUMMY is IClientItemExtensions.DEFAULT (Forge 41 renamed it with the interface)
+net/minecraftforge/client/IItemRenderProperties	DUMMY	DEFAULT	hand

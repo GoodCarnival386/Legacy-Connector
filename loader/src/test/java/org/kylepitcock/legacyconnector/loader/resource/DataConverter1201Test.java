@@ -64,6 +64,19 @@ class DataConverter1201Test {
         assertEquals("m:b", out.getAsJsonObject().getAsJsonObject("gog").getAsJsonObject("result").get("id").getAsString());
     }
 
+    /** Botania's water rod: a key of the mod's own fuzzy NBT type keeps its "nbt" (the mod's serializer reads it); a plain item key loses it. */
+    @Test
+    void aModIngredientTypeKeepsItsNbt() {
+        JsonElement out = one("data/m/recipes/rod.json", """
+                {"type":"minecraft:crafting_shaped","pattern":["B","T"],
+                 "key":{"B":{"type":"m:fuzzy_nbt","item":"minecraft:potion","nbt":"{Potion:\\"minecraft:water\\"}"},
+                        "T":{"item":"minecraft:stick","nbt":"{a:1b}"}},"result":{"item":"m:rod"}}
+                """, "data/m/recipe/rod.json");
+        JsonObject key = out.getAsJsonObject().getAsJsonObject("key");
+        assertEquals("{Potion:\"minecraft:water\"}", key.getAsJsonObject("B").get("nbt").getAsString());
+        assertFalse(key.getAsJsonObject("T").has("nbt"));
+    }
+
     @Test
     void pathsBecomeSingular() {
         assertEquals("data/m/recipe/a.json", DataConverter1201.mapPath("data/m/recipes/a.json"));
@@ -83,6 +96,31 @@ class DataConverter1201Test {
                 one("assets/m/models/block/x.json",
                         "{\"parent\":\"minecraft:block/cross\",\"textures\":{\"cross\":\"minecraft:block/grass\",\"p\":\"block/grass\",\"own\":\"m:block/grass\",\"r\":\"#cross\"}}",
                         "assets/m/models/block/x.json"));
+    }
+
+    /** Shaped like a jar model with a solid cork and a translucent glass layer: Forge's multi-layer loader becomes NeoForge's composite. */
+    @Test
+    void multiLayerModelBecomesCompositeWithRenderTypes() {
+        same("{\"parent\":\"m:block/jar\",\"loader\":\"neoforge:composite\",\"textures\":{\"particle\":\"m:blocks/side\"},"
+                        + "\"children\":{\"solid\":{\"parent\":\"m:block/cork\",\"render_type\":\"minecraft:solid\"},"
+                        + "\"translucent\":{\"parent\":\"m:block/glass\",\"textures\":{\"0\":\"m:blocks/side\"},\"render_type\":\"minecraft:translucent\"}}}",
+                one("assets/m/models/block/jar_tinted.json",
+                        "{\"parent\":\"m:block/jar\",\"loader\":\"forge:multi-layer\",\"layers\":{\"solid\":{\"parent\":\"m:block/cork\"},"
+                                + "\"translucent\":{\"parent\":\"m:block/glass\",\"textures\":{\"0\":\"m:blocks/side\"}}},\"textures\":{\"particle\":\"m:blocks/side\"}}",
+                        "assets/m/models/block/jar_tinted.json"));
+    }
+
+    /** A loot table guarded by a library's top-level global_conditions (mod_loaded of another mod) is guarded by NeoForge's conditions instead. */
+    @Test
+    void globalConditionsBecomeNeoForgeConditions() {
+        JsonObject out = one("data/m/loot_tables/blocks/x.json",
+                "{\"global_conditions\":[{\"modid\":\"other\",\"type\":\"forge:mod_loaded\"}],\"type\":\"minecraft:block\",\"pools\":[]}",
+                "data/m/loot_table/blocks/x.json").getAsJsonObject();
+        assertFalse(out.has("global_conditions"));
+        JsonArray conds = out.getAsJsonArray("neoforge:conditions");
+        assertEquals(1, conds.size());
+        assertEquals("neoforge:mod_loaded", conds.get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals("other", conds.get(0).getAsJsonObject().get("modid").getAsString());
     }
 
     @Test
@@ -121,6 +159,22 @@ class DataConverter1201Test {
         same("""
                 {"type":"minecraft:crafting_shaped","category":"misc","pattern":["#"],"key":{"#":{"tag":"c:ingots/iron"}},
                  "result":{"id":"m:thing","count":2},"neoforge:conditions":[{"type":"neoforge:mod_loaded","modid":"x"}]}""", r);
+    }
+
+    /**
+     * A recipe a mod's own pack serves that is already in 1.21.1's shape (the layer's vanilla recipe builders write their results that way at run time)
+     * passes through unchanged.
+     */
+    @Test
+    void aRecipeAlreadyInTheNewShapeIsLeftAlone() {
+        String shaped = """
+                {"type":"minecraft:crafting_shaped","category":"building","key":{"#":{"item":"minecraft:oak_planks"}},"pattern":["#  ","## ","###"],
+                 "result":{"count":4,"id":"minecraft:oak_stairs"},"show_notification":true}""";
+        same(shaped, one("data/m/recipes/stairs.json", shaped, "data/m/recipe/stairs.json"));
+        String blasting = """
+                {"type":"minecraft:blasting","category":"misc","cookingtime":100,"experience":0.15,"ingredient":{"item":"minecraft:oak_log"},
+                 "result":{"count":1,"id":"minecraft:charcoal"}}""";
+        same(blasting, one("data/m/recipes/charcoal.json", blasting, "data/m/recipe/charcoal.json"));
     }
 
     @Test
@@ -225,6 +279,99 @@ class DataConverter1201Test {
         assertEquals("data/m/recipe/c_alt1.json", outs.get(1).path());
         String second = new String(outs.get(1).data(), StandardCharsets.UTF_8);
         assertTrue(second.contains("\"neoforge:not\"") && second.contains("\"id\":\"x:w\"") && second.contains("neoforge:conditions"), second);
+    }
+
+    /**
+     * A mod's own shears-only match_tool (1.16 "item", now "items"; or 1.20 "items") also takes NeoForge's shears_dig ability, as NeoForge gave vanilla's
+     * tables; a match_tool with more than the item stays as it is.
+     */
+    @Test
+    void shearsOnlyMatchToolAlsoTakesTheShearsAbility() {
+        JsonElement r = one("data/m/loot_tables/blocks/leaves.json", """
+                {"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:alternatives","children":[
+                  {"type":"minecraft:item","name":"m:leaves","conditions":[{"condition":"minecraft:match_tool","predicate":{"item":"minecraft:shears"}}]},
+                  {"type":"minecraft:item","name":"m:vine","conditions":[{"condition":"match_tool","predicate":{"items":["shears"]}}]},
+                  {"type":"minecraft:item","name":"m:sapling","conditions":[{"condition":"minecraft:inverted","term":
+                    {"condition":"minecraft:match_tool","predicate":{"items":["minecraft:shears"],"count":{"min":1}}}}]}]}]}]}""",
+                "data/m/loot_table/blocks/leaves.json");
+        String any = "{\"condition\":\"minecraft:any_of\",\"terms\":[%s,{\"condition\":\"neoforge:can_item_perform_ability\",\"ability\":\"shears_dig\"}]}";
+        same("""
+                {"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:alternatives","children":[
+                  {"type":"minecraft:item","name":"m:leaves","conditions":[%s]},
+                  {"type":"minecraft:item","name":"m:vine","conditions":[%s]},
+                  {"type":"minecraft:item","name":"m:sapling","conditions":[{"condition":"minecraft:inverted","term":
+                    {"condition":"minecraft:match_tool","predicate":{"items":["minecraft:shears"],"count":{"min":1}}}}]}]}]}]}""".formatted(
+                any.formatted("{\"condition\":\"minecraft:match_tool\",\"predicate\":{\"items\":\"minecraft:shears\"}}"),
+                any.formatted("{\"condition\":\"match_tool\",\"predicate\":{\"items\":[\"shears\"]}}")), r);
+    }
+
+    /** 1.16's single "item" of an item predicate is 1.17's "items": 1.21.1 ignores the old key, and a predicate without items matches anything. */
+    @Test
+    void sixteenItemPredicateItemBecomesItems() {
+        JsonElement r = one("data/m/loot_tables/blocks/ore.json", """
+                {"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:ore",
+                  "conditions":[{"condition":"minecraft:match_tool","predicate":{"item":"m:hammer","enchantments":[{"enchantment":"minecraft:silk_touch","levels":{"min":1}}]}}]}]}]}""",
+                "data/m/loot_table/blocks/ore.json");
+        same("""
+                {"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:ore",
+                  "conditions":[{"condition":"minecraft:match_tool","predicate":{"items":"m:hammer",
+                    "predicates":{"minecraft:enchantments":[{"enchantments":"minecraft:silk_touch","levels":{"min":1}}]}}}]}]}]}""", r);
+    }
+
+    /** 1.16 location predicates in loot: "biome", "feature", a block's "block" and a fluid's "tag" are 1.17+ holder sets (1.21.1 ignored the old keys). */
+    @Test
+    void sixteenLocationPredicateKeys() {
+        JsonElement r = one("data/m/loot_tables/gameplay/fishing/junk.json", """
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[
+                  {"condition":"minecraft:location_check","predicate":{"biome":"minecraft:deep_frozen_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"feature":"Village","block":{"block":"m:b","state":{"half":"upper"}},"fluid":{"tag":"minecraft:water"}}},
+                  {"condition":"minecraft:location_check","predicate":{"feature":"m:tower"}}]}]}]}""",
+                "data/m/loot_table/gameplay/fishing/junk.json");
+        same("""
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[
+                  {"condition":"minecraft:location_check","predicate":{"biomes":"minecraft:deep_frozen_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"block":{"state":{"half":"upper"},"blocks":"m:b"},"fluid":{"fluids":"#minecraft:water"},"structures":"#minecraft:village"}},
+                  {"condition":"minecraft:location_check","predicate":{"structures":"m:tower"}}]}]}]}""", r);
+    }
+
+    /** 1.16 entity predicates: "player", "fishing_hook" and "catType" are type_specific sub-predicates; a game mode is a list. */
+    @Test
+    void sixteenEntityPredicateKeys() {
+        JsonElement r = one("data/m/advancements/a.json", """
+                {"criteria":{"a":{"trigger":"minecraft:tick","conditions":{"player":{"player":{"gamemode":"survival","stats":[{"type":"minecraft:used","stat":"m:x","value":{"min":115}}]}}}},
+                  "b":{"trigger":"minecraft:fishing_rod_hooked","conditions":{"entity":{"fishing_hook":{"in_open_water":true}}}},
+                  "c":{"trigger":"minecraft:tame_animal","conditions":{"entity":{"catType":"minecraft:textures/entity/cat/black.png"}}}}}""",
+                "data/m/advancement/a.json");
+        JsonObject crit = r.getAsJsonObject().getAsJsonObject("criteria");
+        same("""
+                {"type_specific":{"gamemode":["survival"],"stats":[{"type":"minecraft:used","stat":"m:x","value":{"min":115}}],"type":"minecraft:player"}}""",
+                crit.getAsJsonObject("a").getAsJsonObject("conditions").get("player"));
+        same("""
+                {"type_specific":{"in_open_water":true,"type":"minecraft:fishing_hook"}}""", crit.getAsJsonObject("b").getAsJsonObject("conditions").get("entity"));
+        same("""
+                {"type_specific":{"type":"minecraft:cat","variant":"minecraft:black"}}""", crit.getAsJsonObject("c").getAsJsonObject("conditions").get("entity"));
+    }
+
+    /** 1.16 damage source flags ("is_projectile"...) are 1.19.4's damage type tags; "is_magic" is the witch's resistance tag, "bypasses_magic" the effects one. */
+    @Test
+    void sixteenDamageSourceFlags() {
+        JsonElement r = one("data/m/advancements/d.json", """
+                {"criteria":{"a":{"trigger":"minecraft:player_hurt_entity","conditions":{"damage":{"type":{"is_projectile":true,"is_magic":false,
+                  "direct_entity":{"type":"m:trident"}}}}}}}""", "data/m/advancement/d.json");
+        same("""
+                {"direct_entity":{"type":"m:trident"},"tags":[{"id":"minecraft:is_projectile","expected":true},{"id":"minecraft:witch_resistant_to","expected":false}]}""",
+                r.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("a").getAsJsonObject("conditions").getAsJsonObject("damage").get("type"));
+    }
+
+    /** An item predicate of a type a mod registered with Forge (its own fields): kept whole as the layer's sub-predicate, which asks the mod's factory. */
+    @Test
+    void customItemPredicateTypeIsKeptForItsFactory() {
+        JsonElement r = one("data/m/advancements/c.json", """
+                {"criteria":{"a":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"type":"m:tool","materials":["m:iron"],"item":"m:pick"}]}}}}""",
+                "data/m/advancement/c.json");
+        same("""
+                [{"predicates":{"legacyconnector:legacy_item_predicate":{"type":"m:tool","materials":["m:iron"],"item":"m:pick"}}}]""",
+                r.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("a").getAsJsonObject("conditions").get("items"));
     }
 
     @Test
@@ -369,6 +516,20 @@ class DataConverter1201Test {
                 + "\"functions\":[{\"function\":\"minecraft:set_contents\",\"entries\":[{\"type\":\"minecraft:dynamic\",\"name\":\"minecraft:contents\"}]}]}]}]}",
                 "data/m/loot_table/blocks/b.json").toString();
         assertTrue(s.contains("\"component\":\"minecraft:container\""), s);
+    }
+
+    @Test
+    void setLootTableWithoutATypeGetsTheChest() {
+        String s = one("data/m/loot_tables/chests/c.json", "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:chest\","
+                + "\"functions\":[{\"function\":\"minecraft:set_loot_table\",\"name\":\"minecraft:chests/end_city_treasure\"}]}]}]}",
+                "data/m/loot_table/chests/c.json").toString();
+        assertTrue(s.contains("\"type\":\"minecraft:chest\"") && s.contains("\"name\":\"minecraft:chests/end_city_treasure\""), s);
+    }
+
+    @Test
+    void lootModifierWithoutATypeNamesItsOwnId() {
+        String s = one("data/m/loot_modifiers/fiery_pick.json", "{\"conditions\":[]}", "data/m/loot_modifiers/fiery_pick.json").toString();
+        assertTrue(s.contains("\"type\":\"m:fiery_pick\""), s);
     }
 
     @Test

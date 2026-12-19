@@ -109,7 +109,49 @@ public final class PackPaths1201 {
             Optional<Resource> found = provider.getResource(modern);
             if (found.isPresent()) return remember(found.map(r -> legacyRecipe(loc, r)), loc);
         }
-        return remember(provider.getResource(loc), loc);
+        Optional<Resource> found = provider.getResource(loc);
+        if (found.isEmpty() && EARLY_CLIENT_EVENT.get() != null) found = fromModFiles(loc);
+        return remember(found, loc);
+    }
+
+    /** Set while the layer posts a Forge client event earlier than Forge did ({@link #duringEarlyClientEvent}). */
+    private static final ThreadLocal<Boolean> EARLY_CLIENT_EVENT = new ThreadLocal<>();
+
+    /**
+     * Runs {@code event}, a Forge client event the layer posts while the client packs are still being opened (Forge 36 to 40's
+     * {@code TextureStitchEvent.Pre}, which Forge posted once the resources were loaded): on the first load the client's resource manager has no mod
+     * pack yet, so an asset a mod reads there (a machine mod's color maps) is looked up in the mods' own files when the manager does not have it.
+     */
+    public static void duringEarlyClientEvent(Runnable event) {
+        Boolean outer = EARLY_CLIENT_EVENT.get();
+        EARLY_CLIENT_EVENT.set(Boolean.TRUE);
+        try {
+            event.run();
+        } finally {
+            if (outer == null) EARLY_CLIENT_EVENT.remove();
+        }
+    }
+
+    /** An asset in a mod's own file: the file of the mod named like the namespace first, then every mod file. */
+    static Optional<Resource> fromModFiles(ResourceLocation loc) {
+        String[] path = ("assets/" + loc.getNamespace() + "/" + loc.getPath()).split("/");
+        try {
+            net.neoforged.fml.ModList mods = net.neoforged.fml.ModList.get();
+            if (mods == null) return Optional.empty();
+            List<net.neoforged.neoforgespi.language.IModFileInfo> files = new java.util.ArrayList<>();
+            net.neoforged.neoforgespi.language.IModFileInfo own = mods.getModFileById(loc.getNamespace());
+            if (own != null) files.add(own);
+            files.addAll(mods.getModFiles());
+            for (net.neoforged.neoforgespi.language.IModFileInfo info : files) {
+                java.nio.file.Path file = info.getFile().findResource(path);
+                // the vanilla pack stands in as the source: the pack of the mod is not open yet, and callers read the stream only
+                if (java.nio.file.Files.isRegularFile(file)) return Optional.of(new Resource(net.minecraft.client.Minecraft.getInstance().getVanillaPackResources(),
+                        () -> java.nio.file.Files.newInputStream(file)));
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // not found
+        }
+        return Optional.empty();
     }
 
     /**
@@ -167,11 +209,18 @@ public final class PackPaths1201 {
     }
 
     public static PackResources.ResourceOutput output(PackType type, PackResources.ResourceOutput out) {
-        if (type != PackType.SERVER_DATA) return out;
-        return (ResourceLocation loc, IoSupplier<InputStream> in) -> {
+        // a bridged pack whose subclass is bridged too (its listResources calls super's): one translation, so a recipe is converted once
+        if (type != PackType.SERVER_DATA || out instanceof ModernOutput) return out;
+        return new ModernOutput(type, out);
+    }
+
+    /** The listing a bridged pack hands to the caller's output: 1.20.1 locations in the 1.21.1 spelling, recipes in the 1.21.1 shape. */
+    private record ModernOutput(PackType type, PackResources.ResourceOutput out) implements PackResources.ResourceOutput {
+        @Override
+        public void accept(ResourceLocation loc, IoSupplier<InputStream> in) {
             ResourceLocation modern = ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toModern(loc.getPath()));
             out.accept(modern, content(in, type, modern));
-        };
+        }
     }
 
     // ---- the content a mod's own pack serves ---------------------------------------------------------------------------------------------------

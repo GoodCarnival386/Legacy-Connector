@@ -71,6 +71,56 @@ public final class MixinTargetCompat {
         return false;
     }
 
+    /**
+     * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
+     * six-argument 1.21.1 method always spawns the experience).
+     */
+    public static boolean trueFlag() {
+        return true;
+    }
+
+    /**
+     * The hand of 1.20.1's {@code BlockBehaviour.use(..., InteractionHand, ...)}: 1.21.1 calls {@code useWithoutItem} only for the main hand (after
+     * {@code useItemOn} passed to the default interaction, {@code ServerPlayerGameMode.useItemOn}, {@code MultiPlayerGameMode.performUseItemOn}).
+     */
+    public static net.minecraft.world.InteractionHand mainHand() {
+        return net.minecraft.world.InteractionHand.MAIN_HAND;
+    }
+
+    /** An icon stream 1.20.1's {@code Window.setIcon(InputStream, InputStream)} got; 1.21.1 reads the icons from a pack itself: none. */
+    public static java.io.InputStream noStream() {
+        return null;
+    }
+
+    /** A 1.21.1 {@code useItemOn} result as 1.20.1's {@code use} answered it ({@code ItemInteractionResult.result()}). */
+    public static Object oldInteractionResult(Object result) {
+        return result instanceof net.minecraft.world.ItemInteractionResult r ? r.result() : result;
+    }
+
+    /**
+     * The {@code ItemInteractionResult} of a 1.20.1 {@code use} result a handler set; an unchanged result keeps 1.21.1's own (PASS_TO_DEFAULT stays). A PASS
+     * the handler set means the block did nothing with the click: the default block interaction is skipped too, the item is used next, as 1.20.1 did after a PASS.
+     */
+    public static Object itemInteractionResult(Object result, Object original) {
+        if (original instanceof net.minecraft.world.ItemInteractionResult o && o.result() == result) return original;
+        if (!(result instanceof net.minecraft.world.InteractionResult r)) return original;
+        return switch (r) {
+            case SUCCESS, SUCCESS_NO_ITEM_USED -> net.minecraft.world.ItemInteractionResult.SUCCESS;
+            case CONSUME -> net.minecraft.world.ItemInteractionResult.CONSUME;
+            case CONSUME_PARTIAL -> net.minecraft.world.ItemInteractionResult.CONSUME_PARTIAL;
+            case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
+        };
+    }
+
+    /**
+     * 1.20.1's {@code RenderType.end(BufferBuilder, int, int, int)} drew the builder's contents; 1.21.1's {@code draw(MeshData)} gets the finished mesh,
+     * and no builder exists at that point: none.
+     */
+    public static com.mojang.blaze3d.vertex.BufferBuilder noBuffer() {
+        return null;
+    }
+
     /** 1.20.1's {@code onDisconnect(Component reason)}: the reason of 1.21.1's {@code DisconnectionDetails}. */
     public static net.minecraft.network.chat.Component disconnectReason(net.minecraft.network.DisconnectionDetails details) {
         return details.reason();
@@ -128,6 +178,21 @@ public final class MixinTargetCompat {
         if (cir.isCancelled() && ci.isCancellable()) ci.cancel();
     }
 
+    /** 1.20.1 {@code ReloadableServerResources.loadResources} took the frozen registry access that 1.21.1's layered one composes. */
+    public static net.minecraft.core.RegistryAccess.Frozen compositeAccess(net.minecraft.core.LayeredRegistryAccess<?> layered) {
+        return layered == null ? null : layered.compositeAccess();
+    }
+
+    /** 1.20.1 {@code ReloadableServerResources.updateRegistryTags(RegistryAccess)}: the access 1.21.1's no-argument method updates (the resources' full registries). */
+    public static net.minecraft.core.RegistryAccess registryAccessOf(Object resources) {
+        return ((net.minecraft.server.ReloadableServerResources) resources).fullRegistries().get();
+    }
+
+    /** 1.20.1 {@code RegistryDataLoader.loadRegistryContents} was given the registry's key next to the registry. */
+    public static net.minecraft.resources.ResourceKey<?> registryKey(net.minecraft.core.WritableRegistry<?> registry) {
+        return registry.key();
+    }
+
     /** {@code renderLevel}'s {@code long finishNanoTime} (a frame limiter budget): gone in 1.21.1, no deadline. */
     public static long noTime() {
         return 0L;
@@ -155,6 +220,17 @@ public final class MixinTargetCompat {
      */
     public static net.minecraft.world.phys.AABB renderBox(boolean shouldCull, Object particle) {
         return shouldCull ? ((net.minecraft.client.particle.Particle) particle).getBoundingBox() : net.minecraft.world.phys.AABB.INFINITE;
+    }
+
+    private static final java.nio.ByteBuffer NO_INDICES = java.nio.ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
+
+    /**
+     * {@code RenderedBuffer.indexBuffer()}: 1.20.1 answered a slice of the builder's memory, empty when the mesh used the shared sequential index
+     * (unsorted quads). 1.21.1's {@code MeshData.indexBuffer()} answers null then; code that copies both buffers gets an empty one, as before.
+     */
+    public static java.nio.ByteBuffer meshIndexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
+        java.nio.ByteBuffer b = mesh.indexBuffer();
+        return b != null ? b : NO_INDICES.duplicate();
     }
 
     /** {@code BufferUploader.drawWithShader(RenderedBuffer)} of a builder that wrote no vertex: 1.21.1's {@code build()} answers null for it, 1.20.1's empty buffer drew nothing. */
@@ -300,5 +376,49 @@ public final class MixinTargetCompat {
             net.minecraft.client.renderer.texture.TextureAtlasSprite> spriteFunction(net.minecraft.client.resources.model.ModelBakery.TextureGetter getter) {
         return getter == null ? null : (location, material) -> getter.get(
                 net.minecraft.client.resources.model.ModelResourceLocation.standalone(location), material);
+    }
+
+    /** 1.20.1's {@code handleDisguisedChat} local: the packet's chat type resolved ({@code Optional}); 1.21.1's packet carries it resolved already. */
+    public static java.util.Optional<net.minecraft.network.chat.ChatType.Bound> disguisedChatType(
+            net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket packet) {
+        return java.util.Optional.ofNullable(packet.chatType());
+    }
+
+    /** A retyped local (mixin-targets.tsv {@code V}): the recipe of a 1.21.1 recipe holder, for a handler of the 1.20.1 recipe local. */
+    public static Object localRecipe(Object holder) {
+        return holder instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h ? h.value() : holder;
+    }
+
+    /** The handler's recipe back as the holder 1.21.1 keeps: the original holder when it is that recipe, else the recipe's holder (its id from the manager). */
+    public static Object localHolder(Object result, Object original) {
+        if (result == null) return null;
+        if (original instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h && h.value() == result) return original;
+        return result instanceof net.minecraft.world.item.crafting.Recipe<?> r ? AbstractGaps1201.recipeHolder(r) : result;
+    }
+
+    /** A retyped list local: 1.21.1's list of recipe holders as the list of recipes 1.20.1 kept (other elements stay as they are). */
+    public static Object localRecipes(Object holders) {
+        if (!(holders instanceof java.util.List<?> list)) return holders;
+        java.util.List<Object> out = new java.util.ArrayList<>(list.size());
+        for (Object o : list) out.add(localRecipe(o));
+        return out;
+    }
+
+    /** The handler's list of recipes back as holders: each recipe's holder from the original list, else its holder from the manager. */
+    public static Object localHolders(Object result, Object original) {
+        if (!(result instanceof java.util.List<?> list)) return result;
+        java.util.List<?> before = original instanceof java.util.List<?> l ? l : java.util.List.of();
+        java.util.Map<Object, Object> byRecipe = new java.util.IdentityHashMap<>();
+        for (Object o : before) if (o instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h) byRecipe.put(h.value(), h);
+        java.util.List<Object> out = new java.util.ArrayList<>(list.size());
+        boolean same = before.size() == list.size();
+        for (int i = 0; i < list.size(); i++) {
+            Object o = list.get(i);
+            Object h = byRecipe.get(o);
+            if (h == null) h = localHolder(o, null);
+            out.add(h);
+            if (same) same = h == before.get(i);
+        }
+        return same ? original : out;
     }
 }

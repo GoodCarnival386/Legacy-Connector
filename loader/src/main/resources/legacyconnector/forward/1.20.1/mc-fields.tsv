@@ -329,7 +329,6 @@ net/minecraft/core/registries/BuiltInRegistries	POTION	Lnet/minecraft/core/Defau
 net/minecraft/core/registries/BuiltInRegistries	PAINTING_VARIANT	Lnet/minecraft/core/DefaultedRegistry;	-	none	RoundCompat.paintingVariants
 # --- round 3 batch 8 (client)
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_LOCATION	Lnet/minecraft/client/resources/model/ModelResourceLocation;	MISSING_MODEL_VARIANT	-	-
-net/minecraft/client/gui/screens/Screen	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	MENU_BACKGROUND	-	-
 net/minecraft/client/gui/Gui	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	MiddleClientCompat.guiIcons
 net/neoforged/fml/common/EventBusSubscriber$Bus	FORGE	Lnet/neoforged/fml/common/EventBusSubscriber$Bus;	GAME	-	-
 net/minecraft/network/chat/ComponentContents	EMPTY	Lnet/minecraft/network/chat/ComponentContents;	-	none	RoundCompat.emptyContents
@@ -358,14 +357,6 @@ net/neoforged/neoforge/common/Tags$Items	HEADS	Lnet/minecraft/tags/TagKey;	-	non
 net/neoforged/neoforge/common/Tags$Biomes	IS_WATER	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.isWater
 net/minecraft/core/particles/BlockParticleOption	DESERIALIZER	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	RoundCompat.noParticleDeserializer
 net/minecraft/core/particles/ItemParticleOption	DESERIALIZER	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	RoundCompat.noParticleDeserializer
-net/minecraft/world/entity/animal/Chicken	FOOD_ITEMS	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	RoundCompat.chickenFood
-net/minecraft/world/entity/animal/Cat	TEMPT_INGREDIENT	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	RoundCompat.catTempt
-net/minecraft/world/entity/animal/Ocelot	TEMPT_INGREDIENT	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	RoundCompat.catTempt
-net/minecraft/world/entity/animal/Pig	FOOD_ITEMS	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	RoundCompat.pigFood
-net/minecraft/world/entity/animal/horse/AbstractHorse	FOOD_ITEMS	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	RoundCompat.horseFood
-net/minecraft/world/entity/monster/Strider	FOOD_ITEMS	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	RoundCompat.striderFood
-net/minecraft/world/entity/monster/Strider	TEMPT_ITEMS	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	RoundCompat.striderTempt
-net/minecraft/world/entity/animal/Parrot	TAME_FOOD	Ljava/util/Set;	-	none	RoundCompat.parrotTameFood
 net/minecraft/advancements/critereon/NbtPredicate	ANY	Lnet/minecraft/advancements/critereon/NbtPredicate;	-	none	PredicateCompat.nbtAny
 net/minecraft/advancements/critereon/StatePropertiesPredicate	ANY	Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;	-	none	PredicateCompat.stateAny
 net/minecraft/advancements/critereon/EnchantmentPredicate	NONE	[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;	-	none	PredicateCompat.enchantmentNone
@@ -386,7 +377,6 @@ net/minecraft/client/renderer/entity/ItemRenderer	SPYGLASS_IN_HAND_MODEL	Lorg/ky
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_LOCATION	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	MISSING_MODEL_VARIANT	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_VARIANT	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	-	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/world/level/gameevent/GameEvent	ENTITY_ROAR	Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_ACTION	Lnet/minecraft/core/Holder$Reference;	value
-net/minecraft/client/renderer/RenderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	Round9ClientCompat.positionColorTexShader
 net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	Round9ClientCompat.positionColorTexShader
 net/minecraft/client/gui/components/toasts/Toast	TEXTURE	Lnet/minecraft/resources/ResourceLocation;	-	none	Round9ClientCompat.toastTexture
 net/neoforged/neoforge/common/Tags$Items	GLASS_WHITE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
@@ -515,3 +505,11 @@ net/neoforged/neoforge/fluids/FluidStack	CODEC	Lcom/mojang/serialization/Codec;	
 net/neoforged/fml/loading/FMLEnvironment	naming	Ljava/lang/String;	-	none	legacyconnector/v1_20_1/Early1201.naming
 # public in Forge 1.20.1, private in NeoForge 1.21.1
 net/neoforged/neoforge/client/model/data/MultipartModelData	PROPERTY	Lnet/neoforged/neoforge/client/model/data/ModelProperty;	-	none	LegacyMultipartBuilder.multipartProperty
+# --- ATM8 client gaps: shader shards gone since 1.20.5 (read as null, a mod's render type failed its class initializer: pack client run 31). The
+# block program (BLOCK format) -> rendertype_translucent (same format and samplers); new_entity -> rendertype_entity_translucent (NEW_ENTITY format)
+net/minecraft/client/renderer/RenderStateShard	BLOCK_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
+net/minecraft/client/renderer/RenderStateShard	NEW_ENTITY_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_ENTITY_TRANSLUCENT_SHADER	-	-
+net/minecraft/client/renderer/RenderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	Round7ClientCompat.positionColorTexShader
+# --- END ATM8 client gaps
+# Forge's static brewing recipe list (a static @Accessor reads it); NeoForge keeps a registry per server: the layer's list of legacy brewing recipes
+net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	recipes	Ljava/util/List;	-	none	LegacyBrewing.recipes

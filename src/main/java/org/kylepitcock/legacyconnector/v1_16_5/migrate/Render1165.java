@@ -9,10 +9,8 @@ import java.util.function.Supplier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -173,9 +171,26 @@ public final class Render1165 {
         Lighting.setupFor3DItems();
     }
 
-    /** {@code disableFog()}: 1.17's fog is shader state; turned off the way 1.17 code does it. */
+    /** The fog start {@code disableFog()} replaced (NaN: fog is on). */
+    private static float fogStartBeforeOff = Float.NaN;
+
+    /** {@code disableFog()}: 1.17's fog is shader state; turned off the way 1.17 code does it, keeping the start for {@link #enableFog}. */
     public static void noFog() {
+        if (Float.isNaN(fogStartBeforeOff)) fogStartBeforeOff = RenderSystem.getShaderFogStart();
         FogRenderer.setupNoFog();
+    }
+
+    /** Whether fog is switched off by {@code disableFog()} and nothing has set fog since (the fog switch 1.16's {@code GL_ENABLE_BIT} saved). */
+    public static boolean fogOff() {
+        return !Float.isNaN(fogStartBeforeOff) && RenderSystem.getShaderFogStart() == Float.MAX_VALUE;
+    }
+
+    /** {@code enableFog()}: the fog start {@code disableFog()} replaced comes back (1.16 fog stayed configured while switched off). */
+    public static void enableFog() {
+        if (Float.isNaN(fogStartBeforeOff)) return;
+        // vanilla's fog setup may have run since: only an untouched "no fog" start is put back
+        if (RenderSystem.getShaderFogStart() == Float.MAX_VALUE) RenderSystem.setShaderFogStart(fogStartBeforeOff);
+        fogStartBeforeOff = Float.NaN;
     }
 
     /** A fixed-function switch 1.17 removed: nothing to do. */
@@ -222,6 +237,11 @@ public final class Render1165 {
         if (format == DefaultVertexFormat.POSITION_COLOR_LIGHTMAP) return GameRenderer::getPositionColorLightmapShader;
         if (format == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) return GameRenderer::getPositionColorTexLightmapShader;
         if (format == DefaultVertexFormat.POSITION_COLOR_NORMAL) return GameRenderer::getRendertypeLinesShader;
+        // formats whose own program 1.20.5 removed: vanilla's clouds program has position_tex_color_normal's code and attributes;
+        // position_tex_lightmap_color is the layer's (CoreShaders1165). Without them the previous shader drew with mismatched attributes.
+        if (format == DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL) return GameRenderer::getRendertypeCloudsShader;
+        if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR && org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165.positionTexLightmapColor() != null)
+            return org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165::positionTexLightmapColor;
         return null;
     }
 
@@ -281,16 +301,13 @@ public final class Render1165 {
 
     /**
      * Forge 36's {@code GuiUtils.drawHoveringText(poseStack, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, font)}: the vanilla tooltip
-     * (which wraps and keeps itself on screen) at the pose the caller drew with.
+     * (which wraps and keeps itself on screen) at the pose the caller drew with, wrapped to the call's maximum width
+     * ({@link org.kylepitcock.legacyconnector.v1_16_5.client.gui.Gui1165#drawHoveringText}).
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings("rawtypes")
     public static void drawHoveringText(PoseStack poseStack, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth, Font font) {
-        if (lines == null || lines.isEmpty()) return;
-        Minecraft mc = Minecraft.getInstance();
-        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        g.pose().last().pose().mul(poseStack.last().pose());
-        g.renderComponentTooltip(font, (List<? extends FormattedText>) lines, mouseX, mouseY, ItemStack.EMPTY);
-        g.flush();
+        org.kylepitcock.legacyconnector.v1_16_5.client.gui.Gui1165.drawHoveringText(ItemStack.EMPTY, poseStack, lines, mouseX, mouseY, screenWidth,
+                screenHeight, maxTextWidth, font);
     }
 
     /** {@code MinecraftForgeClient.getRenderLayer()} (Forge 36, the layer a chunk was being built for): Forge 37 dropped it; null is "not known". */
@@ -374,9 +391,33 @@ public final class Render1165 {
         return net.minecraft.client.model.BookModel.createBodyLayer().bakeRoot();
     }
 
-    /** The baked entity model layers, for layers 1.17 gave them ({@code new ElytraLayer(parent)}). */
+    /**
+     * The baked entity model layers, for layers 1.17 gave them ({@code new ElytraLayer(parent)}). 1.16 mods build their layers and renderers during
+     * client setup, before the game's first resource reload has filled its set; until then they get a set loaded on the spot from the same layer
+     * definitions (vanilla's and the ones mods registered), so a layer built that early bakes the parts the game's own would.
+     */
     public static net.minecraft.client.model.geom.EntityModelSet entityModels() {
-        return Minecraft.getInstance().getEntityModels();
+        net.minecraft.client.model.geom.EntityModelSet game = Minecraft.getInstance().getEntityModels();
+        if (loaded(game)) return game;
+        net.minecraft.client.model.geom.EntityModelSet early = earlyModels;
+        if (early == null) {
+            early = new net.minecraft.client.model.geom.EntityModelSet();
+            early.onResourceManagerReload(Minecraft.getInstance().getResourceManager());
+            earlyModels = early;
+        }
+        return early;
+    }
+
+    private static volatile net.minecraft.client.model.geom.EntityModelSet earlyModels;
+
+    /** Whether the game's set has its layers (the leash knot: one small cube). */
+    private static boolean loaded(net.minecraft.client.model.geom.EntityModelSet set) {
+        try {
+            set.bakeLayer(net.minecraft.client.model.geom.ModelLayers.LEASH_KNOT);
+            return true;
+        } catch (IllegalArgumentException notYet) {
+            return false;
+        }
     }
 
     /** The held-item renderer, for {@code new ItemInHandLayer(parent)}. */

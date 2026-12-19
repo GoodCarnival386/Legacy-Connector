@@ -125,7 +125,7 @@ carry: `gl_Vertex` = `Position`, `gl_Color` = `Color`, `gl_Normal` = `Normal`, `
 (0..240 like the old raw coordinates), `gl_ModelViewMatrix`/`gl_ProjectionMatrix`/`gl_ModelViewProjectionMatrix`/`gl_NormalMatrix`/`ftransform()` =
 the game's `ModelViewMat`/`ProjMat`, `gl_TextureMatrix[0]` = `TextureMat`, `gl_TextureMatrix[1]` = 1.7.10's lightmap matrix (0..240 to texture space), `gl_TexCoord[n]`, `gl_FrontColor`, `gl_FogFragCoord` are declared stage
 interfaces, and `gl_Fog`, `gl_LightSource[]`, `gl_LightModel`, `gl_FrontMaterial`, `gl_FrontLightProduct[]` are uniform structs the layer sets
-(fog from the game's fog; lights, material and light model from the emulated `glLight`/`glMaterial`/`glLightModel` state of `core/glsl/LegacyFixedState`, GL's initial values until legacy code sets them; light positions are kept in eye space, transformed by the modelview of the call). A fragment input the vertex stage never
+(fog: GL's linear range and density as the mod's version layer keeps them, `core/glsl/LegacyGlFog`, the frame's fog and density 1 where it set none; lights, material and light model from the emulated `glLight`/`glMaterial`/`glLightModel` state of `core/glsl/LegacyFixedState`, GL's initial values until legacy code sets them; light positions are kept in eye space, transformed by the modelview of the call; a 1.16 mod's program reads the game's two diffuse lights instead, as 1.16's `setupLevelDiffuseLighting` set them). A fragment input the vertex stage never
 writes becomes a plain variable (as undefined as it was), and a program with only one stage gets the other as the fixed-function pipeline did
 (transform, colour, texture coordinate and fog; colour times texture).
 
@@ -172,11 +172,38 @@ geometry, with the game's view matrix times the legacy matrix stack as `ModelVie
 (`GL_POINTS`), integer GLSL attributes, geometry shaders and uniform blocks (nothing in the local mod library but HydroEnergy's GL 3.3 water uses them),
 `glDrawElementsInstanced` with a client-memory index buffer.
 Lines and model-buffer draws (`RenderContext.modelBuffer`, GL lines) go through the bound program too. With Iris, a program never draws into the shadow pass.
+Under an Iris shader pack a program draws into the pack's buffers, as mods' programs did under OptiFine: while a pack renders the level Iris drops
+every draw of a shader that is not one of its own (unless its `allowUnknownShaders` option is on), so `LegacyProgramShader` answers Iris's
+`iris$shouldSkipThis()` itself (no in the world, yes in the shadow pass). Before, every mod program drawn in the world vanished under a pack
+(Botania's pylon glow and mana, checked with Complementary Reimagined r5.10.1 and BSL v10.1.9). A program that colours sky pixels (the
+Betweenlands' starfield) stays hidden under packs that compute their own sky in the composite passes, as vanilla's stars do.
+
+**1.16.5** mods reach the same programs: `ShaderLoader`/`ShaderLinkHelper` programs through `v1_16_5/client/Shaders1165`, and programs
+built with raw `GL20`, `ARBShaderObjects` or `GlStateManager` shader calls through `RawPrograms1165`, which keeps the real program (for
+mods that draw their own vertex arrays with it) and gives it a virtual twin. A 1.16 mod binds its program in a render type's setup and
+draws through `BufferUploader`, where 1.21.1's `ShaderInstance` replaces the bound program; `BufferUploaderLegacyProgramMixin` draws such a
+draw with the bound program's shader for the draw's vertex format.
 
 **Post-processing chains** (`assets/<mod>/shaders/post/*.json`, `shaders/program/*.json|vsh|fsh`; `EntityRenderer.loadShader`, `ShaderGroup`):
 their JSON and conventions (`Position`, `ProjMat`, `InSize`, `OutSize`, `DiffuseSampler`) are the game's own `PostChain` format, only the GLSL was
 old. `ProgramLegacyGlslMixin` hands every source `Program.compileShaderInternal` is about to compile to `LegacyShaderSources`, which translates
 text with a version below 150 (or removed built-ins) stage by stage (`GlslTranslator.stage`) and leaves everything else alone.
+
+**Vanilla post chains that 1.21.1 dropped.** Every legacy version (1.7.10 to 1.20.1) shipped 22 post chains and about 27 programs; 1.21.1
+keeps only `invert`, `blur`, `entity_outline`, `spider`, `creeper` and `transparency`. Mods load vanilla chains by name (`desaturate`,
+`flip`, `phosphor`, `scan_pincushion`, Quark's retro filters) and their own chains name vanilla programs (`deconverge`, `phosphor`,
+`bumpy`, `outline_watercolor`, `ntsc_*`). The layer ships its own GLSL 150 versions under the old names: the chains in
+`assets/minecraft/shaders/post`, the program definitions (same uniforms and defaults) in `assets/minecraft/shaders/program`, the
+sources in `assets/legacyconnector/shaders/program/legacy_*`, and the 4x4 ordered-dither texture `textures/effect/dither.png` the `notch`
+chain reads. They compute the same effects; they are written for the layer, not copied. Programs: `antialias`, `blobs`, `blobs2`, `bumpy`,
+`deconverge`, `downscale`, `flip`, `fxaa`, `notch`, `ntsc_encode`, `ntsc_decode`, `outline`, `outline_combine`, `outline_soft`,
+`outline_watercolor`, `overlay`, `phosphor`, `scan_pincushion`, `wobble` (`blur` and `sobel`: see the 1.12.2 fix for #553). A resource
+pack or mod with its own copy of one of these files still wins.
+
+1.12.2 and older lowercased resource paths, so a mod's shader JSON may name a program or texture with capitals (Thaumcraft 6's
+`sunscorned` chain uses `"vertex": "bloomVertexBase"`), which 1.21.1 rejects. The loader lowercases the program names in a mod's
+`shaders/program/*.json` (`vertex`, `fragment`) and `shaders/post/*.json` (pass names, texture auxtargets) when it converts the jar
+(`LegacyShaderConverter.lowercaseShaderRefs`); the files are lowercased by the same conversion, target names are left alone.
 
 Limits: geometry shaders, `#include`, uniform blocks, user vertex attributes fed by `glVertexAttribPointer` (no vertex arrays of the mod reach
 the program), render targets a mod binds itself for a draw the layer batches (flushed on `glBindFramebuffer`), `gl_Fog` as a whole value,
@@ -238,11 +265,12 @@ set only what differs from the defaults, so a leftover depth or colour mask made
 
 **Fixed-function state.** What the modern render types cannot express is emulated as GL 1.x drew it (checked by the
 [rendering oracle](Development.md#rendering-oracle-gl-emulation-against-a-cpu-reference)):
-- *Alpha test and fog* (`LegacyFixedFunction`, shaders `legacy_ff*`): a type keeps its own shader while the legacy state is one it draws the
+- *Alpha test and fog* (`LegacyFixedFunction`, shader `legacy_ff.fsh` with generated vertex stages): a type keeps its own shader while the legacy state is one it draws the
   same (the usual `GL_GREATER, 0.1` test; in the world `GL_FOG` on with the frame's fog). Any other alpha function or reference, the alpha
   test off (no 0.1 cutoff: transparent texels drawn with blending off come out opaque, as in 1.7.10), `GL_FOG` off in the world, and fog
   parameters legacy code set itself with `glFog*` (linear, exp or exp2 by eye depth, its colour; kept until the outermost render context
-  ends) wrap the type with one of three fixed-function programs (entity, position/texture/colour and position/colour formats). Untextured
+  ends) wrap the type with the fixed-function program of its vertex format (`FixedFunctionPrograms`: one per format, the vertex stage generated
+  from the format's attributes, shared with the 1.16.5 render types). Untextured
   world geometry with `GL_FOG` on is fogged by the frame's fog. Textured sky geometry drawn with `GL_FOG` on and fog parameters the legacy
   code set itself is fogged with them as well (the Betweenlands' rift overlay); the sky's own fog is unchanged. Not used under an Iris shader
   pack; the system property `-Dlegacyconnector.render.fixedFunction=false` turns the programs off.
@@ -251,6 +279,17 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   and texture matrix go to the fixed-function program as two matrices and the coordinates are divided by q per fragment, as GL does. Dividing
   per vertex put corners behind the eye and the shared corners of large quads in the wrong place. Display-list capture and Iris packs keep
   the per-vertex path.
+- *User clip planes*: `glClipPlane` and `GL_CLIP_PLANE0..5` (1.7.10 shim, inherited by 1.12.2 and the older versions). The plane is turned
+  into eye space with the model-view at the call, as GL does, so a later `glRotatef` turns the geometry and not the plane; the enabled planes
+  travel with the render type to the fixed-function programs, which discard what lies behind any of them. `glIsEnabled` reads them back,
+  `glPushAttrib(GL_ENABLE_BIT | GL_TRANSFORM_BIT)` saves them. Fisk's Superheroes builds the suit in its fabricator and the glitching
+  hologram this way; before, the whole model was drawn. Not under an Iris shader pack (no fixed-function programs there) and not for
+  1.16.5+ code that calls LWJGL 3's `glClipPlane` itself (a core context has no such call).
+- *Points*: `GL_POINTS` (immediate mode, the Tessellator and display lists; 1.7.10 shim, inherited by 1.12.2 and the older versions) draw
+  as squares `glPointSize` window pixels wide, facing the camera, as GL rasterised them; `glPointSize` is kept as emulated state (reset with
+  the rest) instead of being sent to a core context, which ignores it for the modern shaders. In a screen the square follows the GUI scale
+  (JER's ore distribution graphs plot their curves as `glPointSize(1.3)` points). Not covered: points through a mod's own GLSL program
+  (user-attribute path), round (`GL_POINT_SMOOTH`) points, and 1.16.5+ code calling LWJGL 3 directly.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes stay two-sided). A
   render context starts with culling off, as the emulation always drew both sides; only legacy code that switches it on itself culls.
@@ -332,6 +371,12 @@ renderers drew sank by the difference (ChromatiCraft's particles dropped when th
 render (from the sky stage to the end of `RenderWorldLastEvent`) the local player's `posY` and `yOffset` follow the camera's own eye height
 (`EntityPlayerSP.mcc$pinEye`, set in `RenderEvents1710`), the same value for every legacy renderer; outside it, and before every client tick,
 they are 1.62 again for game logic.
+
+1.12.2 `RenderWorldLastEvent` handlers draw from the view entity's interpolated feet, at world height. A mod that draws positions its
+own shifted deep-layer generator recorded (legacy y, floor at 0) would need its drawing moved down by the dimension floor, but the
+layer cannot tell those positions from world ones, so it moves none (`RenderShift1122.shiftsWorldLast`; a compatibility patch may name
+a mod: CustomOreGen's debug wireframes, #295, sit 64 blocks above their veins without one). Until 2026-12 every mod with a shifted
+generator was moved, which hid the world-last effects of ore-adding mods 64 blocks under the ground (Embers' glow particles).
 
 ## Legacy HUD overlays: automatic layout and the editor
 

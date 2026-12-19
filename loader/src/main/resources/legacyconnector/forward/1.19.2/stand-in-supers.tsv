@@ -24,3 +24,7 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/ArchTextureStitchEvent1192	java/
 org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192	java/lang/Record
 org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAtlasSprite1192	net/minecraft/client/renderer/texture/TextureAtlasSprite
+org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockMaterialPredicate1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAbstractPackResources1192

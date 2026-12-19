@@ -408,6 +408,28 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   refuses a duplicate key. Such a registration now keeps the vanilla entry, logs a warning and drops the intrusive holder the mod's object made (otherwise
   the registry refuses to freeze, "Some intrusive holders were not registered"). The mod's replacement is lost. A different object under a mod's own name
   still fails, as a conflict between mods.
+- **Registry overrides taken over (2026-12-18, every in-place version: 1.16.5, 1.18.2, 1.19.2, 1.20.1).** Checked against Forge 36, 40, 43 and 47's
+  own `ForgeRegistry`/`GameData`: overrides were on by default, the replacement took the old id, and the last registration won. Vanilla blocks needed
+  the same state properties. The block's item form and the POI states followed the replacement, and Forge 43/47 pointed the `Blocks`/`Items` statics
+  at it. The layer now does the same while the registry is open (`RegistryOverrides1201`, called from `ForgeApi1201.vanillaOverride`):
+  - Same id. Registries without intrusive holders (mob effects, POI types, legacy enchantments) rebind the existing holder.
+  - Intrusive ones (blocks, items, block entity types) bind the replacement's own holder; the old object's holder keeps its key and gets the same tags.
+  - `GameData.getBlockItemMap` and the state-to-POI map are updated. The `Blocks`/`Items` field that held the vanilla object holds the replacement
+    (switch `registry.overrideStatics`).
+  - The replaced object still answers its key, id and holder, so a vanilla static of it (a block entity type) saves and syncs under the same name.
+  - Enchantments: the last registration wins (was: the first, ad5097e40). The generated data pack sits above vanilla's data, so its
+    `data/minecraft/enchantment/*.json` wins.
+  - Refused as before (the vanilla entry stays): a block with other state properties, a frozen registry, criteria triggers. `registry.overrides = false`
+    restores the old behaviour.
+  - Server runs: Apotheosis + Placebo take 18 blocks and items in 1.18.2, 1.19.2 and 1.20.1, plus the 5 colliding enchantments with Ensorcellation
+    (1.18.2, 1.19.2). CoFH Core 1.16.5 takes the shield and horse armours, Amendments 1.20.1 the leatherworker POI. Every set reached the self test.
+  - Apotheosis 1.16.5 (after the coremod guard below lets it boot) takes 20: its blocks, their items, the enchanting table's block entity type and
+    shears. Supplementaries 1.19.2 takes the shulker shell.
+  - Client scenarios `overrides1165` (CoFH Core + Ensorcellation: shield) and `overrides1192` (Apotheosis + Placebo: cactus, anvil) pass in a
+    singleplayer client: the registry entry, the `Blocks`/`Items` constant, a placed block and the item in the hand are the mod's, under the
+    vanilla name; the replaced blocks render with the vanilla models. Singleplayer shares the registries with its server, so a dedicated server
+    sending ids to a separate client is not tested (ids and keys do not change).
+  - Not run: Quark 1.16.5 is client-only on a server. First Aid 1.16.5 fails before registering.
 - **`Codec.partialDispatch` (2026-12-13).** Its subtype function answers a `DataResult` of a `MapCodec` in DFU 8 (a `Codec` before): wrapped like the other
   dispatch forms, also when the call names `PrimitiveCodec` as the owner (a dispatch on `Codec.STRING`).
 - **Citadel 2.6 to 2.7 (2026-12-13).** `CustomArmorMaterial` (gone in 2.7) is a stand-in base class for mods' armour materials (same numbers: one
@@ -508,12 +530,21 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   an invalid mixin (missing shadow member or accessor target) is then logged and skipped by Mixin itself.
 - **Dropped**: a mixin whose targets are all Minecraft/NeoForge classes that do not exist in 1.21.1 (`PotionUtils`, `LootDataManager`, `ForgeGui`...) is removed from its config with a report note (12 in the corpus).
 - After translation: 1 unresolved target class and 1 unresolved member (down from 17 and 24; the name-only check does not see changed signatures, so a mixin can still fail to apply at runtime and is then skipped, not fatal).
+- **Retyped captures** (`InjectionRepair`): a MixinExtras `@ModifyReturnValue` handler captures a prefix of its target's parameters. When 1.21.1 retyped
+  one it captured, a parameter that still carries the old value is converted back on entry into the same slot, so the handler reads what it read in
+  1.20.1: a map id `int` is a `MapId` (`id()`), a registry object is a `Holder` of it (`value()`). A retyped parameter the handler never reads is
+  dropped from it (`(int, ItemStack, boolean)` of `EnchantmentHelper.getAvailableEnchantmentResults`). Injections into the removed
+  `EnchantmentHelper.getEnchantments(ItemStack)` are not dropped: they move to `getEnchantmentsForCrafting` (`mixin-targets.tsv`).
 - Not done: mixin config plugins still run unchanged (they read Forge's `LoadingModList`, which the facades answer); mixins that target another mod's class are untouched.
 
 **Signature changes** (tables in `forward/1.20.1`, helpers in `org/kylepitcock/legacyconnector/v1_20_1/migrate`):
 
 - New generic in-place rule `=args` in `mc-calls.tsv` (spills the old arguments to fresh locals and builds the new ones, with optional static helpers `Class.method@a+b`): `ArmorItem(ArmorMaterial, Type, Properties)` (holder + durability from the material), `ShapedRecipe`/`ShapelessRecipe`
   without the id (pattern object), `FlowerBlock(MobEffect, int, ...)`, `LootItemConditionalFunction(LootItemCondition[])`, `TemptGoal`, `FollowOwnerGoal`; `=swappop` drops the second to last argument (`CustomRecipe(id, category)`).
+- Widgets: 1.20.1's `AbstractWidget.render` called the private `updateTooltip()` every frame, and mods widen and override it for dynamic tooltips. 1.21.1
+  has no such method; an override marks its class `LegacyTooltipUpdater` (`mc-bridges.tsv` `mark:` row), `AbstractWidgetLegacyTooltipMixin` calls it at the
+  end of the final 1.21.1 `render` of a visible widget, and `super.updateTooltip()` goes to `Members1201ClientCompat.updateTooltip` (1.20.1's own). A
+  private mod method is never bridged (it overrode nothing in 1.20.1).
 - Stand-ins (classes renamed to facades): `ArmorMaterial` (interface, built into a 1.21.1 `ArmorMaterial` holder and cached by `ArmorCompat`), `ArmorMaterials` (wraps the vanilla ones), `MobType` (answered from entity type tags), `LootDataManager` (`MinecraftServer.getLootData()` over the reloadable registries).
 - `Tier` implementations get `getIncorrectBlocksForDrops()` from their `getLevel()` (bridge). `BlockSource` (a record now) calls go to helpers. 33 class renames (`ChunkStatus`, options screens, `BlockPathTypes` to `PathType`, `GlassBlock` to `TransparentBlock`, `FrameType`, `BootstapContext`...),
   `SpawnPlacements.Type` constants, `RenderSystem.getModelViewStack()` (a `PoseStack` mirroring onto the JOML stack), `Registry.register` after the registries froze (custom stats and similar entries in common setup, the registry is opened for that one entry), `CriteriaTriggers.register`,
@@ -1035,7 +1066,10 @@ A legacy JS coremod inserts calls to the mod's static hooks into vanilla classes
 code (`Enchantment` became `LegacyEnchantment`), the loader gives the hook a vanilla-typed overload (`CoremodHookBridges1201`: converts the
 arguments with `LegacyEnchantments.legacyOf`, calls the hook, converts the result back with `vanillaOf`), and the coremod guard
 (`JsCoremods1201.GUARD`) points the call the script inserts at it. A hook naming a layer type without a two-way conversion is still skipped and
-logged ("skipped the legacy coremod patch"). The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
+logged ("skipped the legacy coremod patch"). The guard also skips a static hook the patch puts right after an original instruction when the hook
+wants a final JDK class (`UUID`, `String`, a boxed number) and the instruction yields another type, which would be a VerifyError: Apotheosis 1.16.5
+canonicalises the UUID `AttributeModifier.load` read from the tag (so 1.16's identity checks against `Item.BASE_ATTACK_DAMAGE_UUID` match), where
+1.21.1 holds a `DataResult` and ids are `ResourceLocation`s compared by equality, so vanilla already does what the patch added. The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
 
 ## Pack-run fixes (2026-12-14)
 

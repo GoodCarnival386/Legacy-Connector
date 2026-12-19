@@ -26,7 +26,9 @@ class MixinTargetCompatTest {
                 if (at < 0) continue;
                 String method = tokens[p].substring(tokens[p].lastIndexOf('.') + 1, at);
                 String arg = tokens[p].substring(at + 1);
-                String desc = arg.isEmpty() ? "()" + oldArgs[p].getDescriptor() : "(" + newArgs[Integer.parseInt(arg)].getDescriptor() + ")" + oldArgs[p].getDescriptor();
+                String desc = arg.isEmpty() ? "()" + oldArgs[p].getDescriptor()
+                        : arg.equals("this") ? "(Ljava/lang/Object;)" + oldArgs[p].getDescriptor() // the target instance
+                        : "(" + newArgs[Integer.parseInt(arg)].getDescriptor() + ")" + oldArgs[p].getDescriptor();
                 assertTrue(exists(helperClass(tokens[p]), method, desc), "helper " + method + desc + " of row " + f[2] + f[3]);
                 helpers++;
             }

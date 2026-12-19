@@ -275,6 +275,7 @@ final class SplitPackageResolver {
             for (Path other : candidates) {
                 if (other.equals(owner)) continue;
                 for (String name : classNames.get(other).get(pkg)) {
+                    if (isModEntry(name)) continue; // stays in its own jar, relocated (relocateEntries)
                     if (!own.contains(name)) extras.computeIfAbsent(owner, k -> new HashMap<>()).computeIfAbsent(other, k -> new ArrayList<>()).add(pkg + "/" + name);
                 }
             }
@@ -282,10 +283,12 @@ final class SplitPackageResolver {
 
         // Content-address everything so repeated launches reuse the same files.
         MessageDigest digest = sha256();
-        digest.update("services-v1,resources-v1,richest-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files; the richest copy wins
+        digest.update("services-v1,resources-v1,richest-v1,stamp-v1,entries-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files; the richest copy wins; inputs are stamped
         for (Path jar : jars) {
             digest.update(jar.getFileName().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             if (contentHashed.contains(jar)) updateDigest(digest, jar);
+            // a translation written again under the same name (whole after a class-only one, or the reverse) must not reuse the old stripped copy
+            else digest.update(("|" + Files.size(jar) + "@" + Files.getLastModifiedTime(jar).toMillis()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
         for (String pkg : shared) digest.update(pkg.getBytes());
         for (var e : keptBy.entrySet()) digest.update((e.getKey() + "@" + e.getValue().getFileName()).getBytes());
@@ -335,6 +338,7 @@ final class SplitPackageResolver {
                             // data files of a moved package go with its classes, which read them through their own class loader (Kotlin's
                             // .kotlin_builtins: without them kotlin-reflect fails with "Built-in class kotlin.Any is not found"); the jar keeps its copy
                             if (e.isDirectory() || n.startsWith("META-INF/") || slash < 0 || !sharedMine.contains(n.substring(0, slash)) || dropped(n.substring(0, slash))) continue;
+                            if (isModEntry(n.substring(slash + 1))) continue; // stays in its own jar, relocated (relocateEntries)
                             try (InputStream in = zip.getInputStream(e)) {
                                 mineClasses.put(n, in.readAllBytes());
                             }
@@ -344,6 +348,7 @@ final class SplitPackageResolver {
                     if (!Files.exists(strippedOf.get(jar))) {
                         copyWithout(jar, zip, strippedOf.get(jar), mine);
                         if (extras.containsKey(jar)) addExtras(strippedOf.get(jar), extras.get(jar));
+                        relocateEntries(zip, strippedOf.get(jar), mine);
                     }
                 }
             } catch (IOException e) {
@@ -392,6 +397,55 @@ final class SplitPackageResolver {
             byte[] buffer = new byte[1 << 16];
             int count;
             while ((count = input.read(buffer)) > 0) digest.update(buffer, 0, count);
+        }
+    }
+
+    private static final String ENTRY_SUFFIX = "_LcModEntry";
+
+    /** A generated mod entry class ({@code <Main>_LcModEntry}, ModConstructors1201): the class FML finds the jar's {@code @Mod} on. */
+    private static boolean isModEntry(String simpleClassFile) {
+        return simpleClassFile.endsWith(ENTRY_SUFFIX + ".class");
+    }
+
+    /**
+     * Where a mod entry goes when its package leaves the jar: a package of its own, named after the main class, so no other jar has it. The runtime
+     * finds it from the main class under this name too ({@code Early1201.modEntryOf}, {@code ModAnnotationCompat}); keep the three in step.
+     */
+    static String relocatedEntry(String entryInternalName) {
+        String main = entryInternalName.substring(0, entryInternalName.length() - ENTRY_SUFFIX.length());
+        int slash = main.lastIndexOf('/');
+        return "legacyconnector_entry/" + main.replace('/', '_') + "/" + main.substring(slash + 1) + ENTRY_SUFFIX;
+    }
+
+    /**
+     * The jar's own mod entries in packages it loses (ProjectRed's modules each keep their main class in {@code mrtjp/projectred}, so the package goes
+     * to one of them): FML wants the {@code @Mod} class in the mod's own file ("contains mod entrypoint class ... which does not exist or is not in the
+     * same file"), so each entry is written back under {@link #relocatedEntry}. It only constructs the main class (public, with a public
+     * constructor: FML's rule), which is reachable from another package and module.
+     */
+    private static void relocateEntries(ZipFile zip, Path target, Set<String> packages) throws IOException {
+        Map<String, byte[]> add = new TreeMap<>();
+        Enumeration<? extends ZipEntry> names = zip.entries();
+        while (names.hasMoreElements()) {
+            String n = names.nextElement().getName();
+            int slash = n.lastIndexOf('/');
+            if (slash <= 0 || !packages.contains(n.substring(0, slash)) || !isModEntry(n.substring(slash + 1))) continue;
+            String from = n.substring(0, n.length() - 6);
+            String to = relocatedEntry(from);
+            try (InputStream in = zip.getInputStream(zip.getEntry(n))) {
+                org.objectweb.asm.ClassReader reader = new org.objectweb.asm.ClassReader(in.readAllBytes());
+                org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(0);
+                reader.accept(new org.objectweb.asm.commons.ClassRemapper(writer, new org.objectweb.asm.commons.SimpleRemapper(from, to)), 0);
+                add.put(to + ".class", writer.toByteArray());
+            }
+        }
+        if (add.isEmpty()) return;
+        try (java.nio.file.FileSystem fs = java.nio.file.FileSystems.newFileSystem(target)) {
+            for (var e : add.entrySet()) {
+                Path entry = fs.getPath("/" + e.getKey());
+                Files.createDirectories(entry.getParent());
+                Files.write(entry, e.getValue());
+            }
         }
     }
 

@@ -44,6 +44,73 @@ final class Random1182Pass {
 
     private Random1182Pass() {}
 
+    private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
+    private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+
+    /**
+     * A mixin into Minecraft classes: an {@code @Inject} handler gets the target's arguments, and a target that took a {@code Random} takes a
+     * {@code RandomSource} since 1.19. The handler (and a method selector that spells the descriptor) take the {@code RandomSource}, and the handler
+     * converts it on entry for its own code. Mixins into a mod's classes keep the mod's signatures.
+     */
+    static int injectHandlers(ClassNode node, Mc1201Hierarchy h) {
+        List<String> targets = mixinTargets(node);
+        if (targets.isEmpty()) return 0;
+        for (String t : targets) if (!h.isMinecraft(t)) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (!m.desc.contains(RANDOM) || !m.desc.contains("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo")) continue;
+            org.objectweb.asm.tree.AnnotationNode inject = annotation(m, INJECT);
+            if (inject == null) continue;
+            if (inject.values != null) for (int i = 0; i + 1 < inject.values.size(); i += 2) {
+                if ("method".equals(inject.values.get(i)) && inject.values.get(i + 1) instanceof List<?> l) {
+                    @SuppressWarnings("unchecked") List<Object> list = (List<Object>) l;
+                    for (int k = 0; k < list.size(); k++) if (list.get(k) instanceof String sel) list.set(k, sel.replace(RANDOM, SOURCE));
+                }
+            }
+            Type[] args = Type.getArgumentTypes(m.desc);
+            InsnList head = new InsnList();
+            int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+            for (Type a : args) {
+                if (a.getDescriptor().equals(RANDOM)) {
+                    head.add(new VarInsnNode(Opcodes.ALOAD, slot));
+                    head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
+                    head.add(new VarInsnNode(Opcodes.ASTORE, slot));
+                }
+                slot += a.getSize();
+            }
+            m.desc = m.desc.replace(RANDOM, SOURCE);
+            m.signature = null;
+            if (m.instructions != null && m.instructions.size() > 0) m.instructions.insert(head);
+            m.maxStack = Math.max(m.maxStack, 1);
+            n++;
+        }
+        return n;
+    }
+
+    private static List<String> mixinTargets(ClassNode node) {
+        org.objectweb.asm.tree.AnnotationNode mixin = null;
+        for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(node.invisibleAnnotations, node.visibleAnnotations)) {
+            if (list != null) for (org.objectweb.asm.tree.AnnotationNode a : list) if (MIXIN.equals(a.desc)) mixin = a;
+        }
+        List<String> out = new ArrayList<>();
+        if (mixin == null || mixin.values == null) return out;
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if (!(mixin.values.get(i + 1) instanceof List<?> l)) continue;
+            for (Object o : l) {
+                if (o instanceof Type t) out.add(t.getInternalName());
+                else if (o instanceof String str) out.add(str.replace('.', '/'));
+            }
+        }
+        return out;
+    }
+
+    private static org.objectweb.asm.tree.AnnotationNode annotation(MethodNode m, String desc) {
+        for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+            if (list != null) for (org.objectweb.asm.tree.AnnotationNode a : list) if (desc.equals(a.desc)) return a;
+        }
+        return null;
+    }
+
     /** Converts one class; returns the number of calls, field accesses and bridges changed or added. */
     static int apply(ClassNode node, Mc1201Hierarchy h) {
         return apply(node, h, java.util.Set.of());
@@ -54,14 +121,22 @@ final class Random1182Pass {
      * again, {@code ItemStack.hurt}): a call converted to that form reaches the row as if the host declared it.
      */
     static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
-        int n = 0;
+        return apply(node, h, rewritten, null);
+    }
+
+    /**
+     * {@code tables}: the jar's composed tables, whose member renames run after this pass ({@code ChangeOverTimeBlock.onRandomTick} is
+     * {@code changeOverTime} in 1.21.1): a call reaches the host method under its later name too. Null: no renames.
+     */
+    static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten, Mc1201Tables tables) {
+        int n = injectHandlers(node, h);
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; ) {
                 AbstractInsnNode next = insn.getNext();
                 if (insn instanceof MethodInsnNode call && call.desc.contains(RANDOM)) {
-                    if (convertCall(m, call, h, rewritten)) n++;
+                    if (convertCall(m, call, h, rewritten, tables)) n++;
                 } else if (insn instanceof FieldInsnNode f && f.desc.equals(RANDOM)) {
                     if (convertField(m, f, h)) n++;
                 } else if (insn instanceof InvokeDynamicInsnNode indy && lambda(indy)) {
@@ -71,7 +146,7 @@ final class Random1182Pass {
             }
         }
         node.methods.addAll(added);
-        n += bridges(node, h);
+        n += bridges(node, h, tables);
         return n;
     }
 
@@ -183,11 +258,12 @@ final class Random1182Pass {
         return null;
     }
 
-    private static boolean convertCall(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
+    private static boolean convertCall(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, java.util.Set<String> rewritten, Mc1201Tables tables) {
         if (call.owner.startsWith("[") || call.owner.equals("java/util/Random")) return false;
         String newDesc = call.desc.replace(RANDOM, SOURCE);
         if (h.declaredIn(call.owner, call.name, call.desc) == Mc1201Hierarchy.Origin.MOD) return false;
-        if (hostDeclaring(call.owner, call.name + newDesc, false, h) == null && !rewrittenOnTheWayUp(call.owner, call.name + newDesc, h, rewritten)) return false;
+        if (hostDeclaring(call.owner, call.name + newDesc, false, h) == null && !rewrittenOnTheWayUp(call.owner, call.name + newDesc, h, rewritten)
+                && !renamedOnTheWayUp(call.owner, call.name, newDesc, h, tables)) return false;
         Type[] args = Type.getArgumentTypes(call.desc);
         int randoms = 0;
         for (Type t : args) if (t.getDescriptor().equals(RANDOM)) randoms++;
@@ -219,6 +295,18 @@ final class Random1182Pass {
         return true;
     }
 
+    /** A host class on the way up whose method of that descriptor a later member rename gives the call ({@code tables} may be null). */
+    private static boolean renamedOnTheWayUp(String owner, String name, String desc, Mc1201Hierarchy h, Mc1201Tables tables) {
+        if (tables == null) return false;
+        for (String a : h.minecraftAncestors(owner)) {
+            String renamed = tables.renamedMember(a, name, desc);
+            if (renamed.equals(name)) continue;
+            McMembers1201.Members members = McMembers1201.get(a);
+            if (members != null && members.methods().contains(renamed + desc)) return true;
+        }
+        return false;
+    }
+
     private static boolean rewrittenOnTheWayUp(String owner, String nameAndDesc, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
         if (rewritten.isEmpty()) return false;
         for (String a : h.minecraftAncestors(owner)) if (rewritten.contains(a + "." + nameAndDesc)) return true;
@@ -239,15 +327,19 @@ final class Random1182Pass {
         return true;
     }
 
-    /** Host-shaped methods for the mod's overrides that still take (or answer) {@code Random}. */
-    private static int bridges(ClassNode node, Mc1201Hierarchy h) {
+    /**
+     * Host-shaped methods for the mod's overrides that still take (or answer) {@code Random}: where the host declares the {@code RandomSource}
+     * form, or where a later stage's bridge row starts from it (1.19.2's {@code FoliagePlacer.createFoliage} took a setter 1.20 replaced: the
+     * {@code RandomSource} form is what that row turns into 1.21.1's).
+     */
+    private static int bridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables tables) {
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC)) != 0 || m.name.startsWith("<") || !m.desc.contains(RANDOM)) continue;
             String newDesc = m.desc.replace(RANDOM, SOURCE);
             if (declares(node, m.name, newDesc) || declares(added, m.name, newDesc)) continue;
-            if (hostDeclaring(node.name, m.name + newDesc, false, h) == null) continue;
+            if (hostDeclaring(node.name, m.name + newDesc, false, h) == null && !bridgedOnTheWayUp(node.name, m.name, newDesc, h, tables)) continue;
             int access = (m.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_SYNTHETIC;
             if (access == Opcodes.ACC_SYNTHETIC) access |= Opcodes.ACC_PUBLIC;
             MethodNode b = new MethodNode(access, m.name, newDesc, null, m.exceptions == null ? null : m.exceptions.toArray(new String[0]));
@@ -269,6 +361,16 @@ final class Random1182Pass {
         }
         node.methods.addAll(added);
         return added.size();
+    }
+
+    /** A bridge row of the jar's tables on a Minecraft class on the way up whose old form is {@code name+desc} ({@code tables} may be null). */
+    private static boolean bridgedOnTheWayUp(String owner, String name, String desc, Mc1201Hierarchy h, Mc1201Tables tables) {
+        if (tables == null || tables.bridges.isEmpty()) return false;
+        List<String> ancestors = h.minecraftAncestors(owner);
+        for (Mc1201Tables.Bridge b : tables.bridges) {
+            if (b.oldName().equals(name) && b.oldDesc().equals(desc) && ancestors.contains(b.owner())) return true;
+        }
+        return false;
     }
 
     private static boolean declares(ClassNode node, String name, String desc) {

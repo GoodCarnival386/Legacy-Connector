@@ -156,6 +156,14 @@ public final class AdvancementCompat {
         return builder;
     }
 
+    /**
+     * {@code Builder.getCriteria()}: the criteria added so far, by name (a recipe builder of a library checks that its recipe has an unlock criterion and
+     * copies them). 1.21.1 keeps them in a private map builder (opened by the layer's access transformer); a later one of the same name wins, as it did.
+     */
+    public static Map<String, Criterion<?>> builderCriteria(Advancement.Builder builder) {
+        return new java.util.LinkedHashMap<>(builder.criteria.buildKeepingLast());
+    }
+
     /** {@code Builder.addCriterion(key, triggerInstance)}: 1.21.1 takes the criterion record, which also names the trigger ({@link Round6Compat#newCriterion}). */
     public static Advancement.Builder addCriterion(Advancement.Builder builder, String key, net.minecraft.advancements.CriterionTriggerInstance instance) {
         return builder.addCriterion(key, Round6Compat.newCriterion(instance));

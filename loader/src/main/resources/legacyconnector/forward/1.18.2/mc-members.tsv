@@ -72,3 +72,27 @@ net/minecraft/core/Registry	STRUCTURE_FEATURE	:Lnet/minecraft/core/Registry;	STR
 net/minecraft/data/BuiltinRegistries	CONFIGURED_STRUCTURE_FEATURE	:Lnet/minecraft/core/Registry;	STRUCTURES	hand
 net/minecraft/server/level/WorldGenRegion	structureFeatureManager	:*	structureManager	hand
 net/minecraft/server/level/ServerLevel	structureFeatureManager	*	structureManager	hand
+net/minecraft/world/level/gameevent/GameEvent	FISHING_ROD_CAST	:Lnet/minecraft/world/level/gameevent/GameEvent;	ITEM_INTERACT_START	hand
+net/minecraft/world/level/gameevent/GameEvent	FISHING_ROD_REEL_IN	:Lnet/minecraft/world/level/gameevent/GameEvent;	ITEM_INTERACT_FINISH	hand
+net/minecraft/world/level/gameevent/GameEvent	ELYTRA_FREE_FALL	:Lnet/minecraft/world/level/gameevent/GameEvent;	ELYTRA_GLIDE	hand
+net/minecraft/world/level/gameevent/GameEvent	RING_BELL	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_CHANGE	hand
+net/minecraft/world/level/gameevent/GameEvent	PISTON_EXTEND	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_ACTIVATE	hand
+net/minecraft/world/level/gameevent/GameEvent	PISTON_CONTRACT	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_DEACTIVATE	hand
+net/minecraft/world/level/gameevent/GameEvent	ENTITY_KILLED	:Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_DIE	hand
+net/minecraft/world/level/gameevent/GameEvent	DRINKING_FINISH	:Lnet/minecraft/world/level/gameevent/GameEvent;	DRINK	hand
+net/minecraft/world/level/gameevent/GameEvent	BLOCK_PRESS	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_ACTIVATE	hand
+net/minecraft/world/level/gameevent/GameEvent	BLOCK_UNPRESS	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_DEACTIVATE	hand
+net/minecraft/world/level/gameevent/GameEvent	BLOCK_SWITCH	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_ACTIVATE	hand
+net/minecraft/world/level/gameevent/GameEvent	BLOCK_UNSWITCH	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_DEACTIVATE	hand
+net/minecraft/world/level/gameevent/GameEvent	DISPENSE_FAIL	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_ACTIVATE	hand
+net/minecraft/world/level/gameevent/GameEvent	MOB_INTERACT	:Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_INTERACT	hand
+# ATM 7 lane (2026-12-18): 1.18 materialColor of block properties and states is the game's mapColor
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	materialColor	:Ljava/util/function/Function;	mapColor	hand
+net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	materialColor	:Lnet/minecraft/world/level/material/MapColor;	mapColor	hand
+net/minecraft/world/level/block/state/BlockState	materialColor	:Lnet/minecraft/world/level/material/MapColor;	mapColor	hand
+# ATM 7 lane (2026-12-18), group 2: renames from 1.19 on (chunk status levels, the template manager accessor, the last sent position, pack pushing)
+net/minecraft/server/level/FullChunkStatus	BORDER	:Lnet/minecraft/server/level/FullChunkStatus;	FULL	hand
+net/minecraft/server/level/FullChunkStatus	TICKING	:Lnet/minecraft/server/level/FullChunkStatus;	BLOCK_TICKING	hand
+net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext	structureManager	*	structureTemplateManager	hand
+net/minecraft/server/level/ServerEntity	sentPos	*	getPositionBase	hand
+net/minecraft/server/packs/resources/FallbackResourceManager	add	(Lnet/minecraft/server/packs/PackResources;)V	push	hand
