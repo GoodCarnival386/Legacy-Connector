@@ -19,6 +19,7 @@
     "AdvancementReloadHook1122Mixin",
     "FunctionReloadHook1122Mixin",
     "DimensionStorageFolderMixin",
+    "StructureManagerLevelAccess",
     "PlayerJumpTriggerAccess",
     "PlayerFoodDataAccess",
     "FishingHookHookedAccess",
