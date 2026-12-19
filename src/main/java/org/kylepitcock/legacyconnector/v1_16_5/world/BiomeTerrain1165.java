@@ -194,6 +194,22 @@ public final class BiomeTerrain1165 {
         if (starts != null) for (ResourceLocation s : starts) StructureFeatures1165.addBiome(s, id);
     }
 
+    /**
+     * 1.16 Forge's {@code BiomeLoadingEvent.setDepth}/{@code setScale} for the biome {@code id} (a NaN keeps that value): recorded by id, which
+     * {@link Terrain1165} reads again when a level's random state is built (after the biomes loaded), so the terrain follows it as in 1.16.
+     */
+    public static void setTerrain(String id, float depth, float scale) {
+        if (id == null) return;
+        float[] byId = BY_ID.computeIfAbsent(id, k -> new float[] {Float.NaN, Float.NaN});
+        if (!Float.isNaN(depth)) byId[0] = depth;
+        if (!Float.isNaN(scale)) byId[1] = scale;
+    }
+
+    /** The depth and scale recorded for {@code id} by a builder or a setter ({@code NaN} where not given), or null: none recorded. */
+    static float[] recorded(String id) {
+        return id == null || id.isEmpty() ? null : BY_ID.get(id);
+    }
+
     public static float depth(String id) {
         float[] t = BY_ID.get(id);
         return t != null && !Float.isNaN(t[0]) ? t[0] : infer(id)[0];
