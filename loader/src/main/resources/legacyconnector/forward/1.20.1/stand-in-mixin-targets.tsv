@@ -45,3 +45,14 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHorseArmorItem	getTexture(
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHorseArmorItem	material(ILnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/core/Holder;
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHorseArmorItem	protection:I
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHorseArmorItem	texture:Lnet/minecraft/resources/ResourceLocation;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	<init>(Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Ingredient;Ljava/lang/Object;)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	<init>(Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Ingredient;Ljava/lang/Object;)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	<init>(Lnet/minecraft/core/Holder$Reference;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/core/Holder$Reference;)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	from:Lnet/minecraft/core/Holder$Reference;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromDelegate(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix;)Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromValue(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix;)Ljava/lang/Object;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	ingredient:Lnet/minecraft/world/item/crafting/Ingredient;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	registeredHolder(Ljava/lang/Object;)Lnet/minecraft/core/Holder$Reference;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	to:Lnet/minecraft/core/Holder$Reference;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toDelegate(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix;)Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toValue(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix;)Ljava/lang/Object;
