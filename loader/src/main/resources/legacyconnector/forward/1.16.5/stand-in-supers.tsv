@@ -100,6 +100,7 @@ org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165	java/lang/
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/BlockInfo1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/QuadGatheringTransformer1165
+org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterSmoothAo1165	org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/VertexLighterFlat1165
 # world generation round 5 (2026-12-18): 1.16's biome layer API
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/area/Area	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/area/AreaFactory	java/lang/Object

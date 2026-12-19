@@ -159,8 +159,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - A block's tool modification override is asked for NeoForge's simulated questions too, and gets a null tool type for abilities 1.16 did not have.
 - An item with several tool types gets one `Tool` component; blocks above its best harvest level are denied for all of them.
 - `@CapabilityInject` is filled when the class initializes, not when the capability is registered; a capability of an installed mod is there from the start.
-- Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; if NeoForge has already built the renderers by then,
-  they appear after the next resource reload (not checked in a client).
+- Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; one bound after the game built its renderers also goes
+  into the live dispatcher (built on the render thread with the dispatcher's own context, `LateRenderers1165`). Other mods' `AddLayers` listeners reach
+  such a renderer at the next resource reload (not checked in a client).
 - Render types: the shader is the core one for the format, not one matching the mod's exact state. A 1.16 alpha cut-off is honoured on the block
   format only (cutout below 0.1 for any cut-off under 0.5, cutout mipped at 0.5 and above); the entity shaders discard below 0.1 whatever the shard,
   the position formats only fully transparent pixels. Fog shards run around the type's draws (no fog, black fog, a mod's own). An entity-format
@@ -168,15 +169,16 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   fog instead of taking its colour. With the lightmap on, the entity shader always lights by the normals. Flat shading has no counterpart
   (a real loss, small: only per-vertex colour gradients differ); `MinecraftForgeClient.getRenderLayer()` is not adapted. `TextureStateShard()` is a shard that binds nothing.
 - Model parts: a mod class extending 1.16's `ModelRenderer` is a subclass of the 1.21.1 part (the loader opens the final class). `cubes`/`children`
-  reads are views of the part's own collections: on a baked vanilla part they cannot be changed (1.17 bakes immutable lists). A child added through
-  `children` can only be appended. Vanilla models built in code get vanilla's layer root: an inflation value that 1.17's mesh has no place for
-  (`VillagerModel`, `EndermanModel`, the non-armour `SkeletonModel`) and a slime texture offset other than 0 or 16 are not kept; the other
-  vanilla model constructors (`QuadrupedModel`, `IllagerModel`, the zombie and biped models, which mods extend and then fill) are not adapted.
+  reads are live views of the part's own list and map; a baked vanilla part gets mutable copies the first time a 1.16 call reaches it, so its boxes and
+  children can be changed and children inserted anywhere (`Parts1165.own`). Vanilla models built in code get vanilla's layer mesh rebuilt with the 1.16
+  arguments: the inflation on every box 1.16 inflated (`VillagerModel`, `EndermanModel` except the head, `SkeletonModel`), the slime cube's texture
+  offset, and the illager's inflation and y offset (`IllagerModel(inflate, yOffset, w, h)`, which mods extend). Not seen in a game client.
 - `MultiPlayerGameMode.handleInventoryMouseClick` returns the stack the slot held before the click, which is what 1.16 reported for a plain click,
   not the exact result of every click type. Chat messages by id are found again only if they were added through the adapted `addMessage(c, id)`.
 - Fog: exponential fog is drawn as the linear fog that looks like it (1.17's shaders have linear fog only), and only when set from a fog event
-  listener or outside rendering; `pushAttributes` saves only the shader colour, fog and the blend, depth and cull switches, not every GL attribute
-  1.16 saved.
+  listener or outside rendering. `pushLightingAttributes`/`pushTextureAttributes` save what 1.16.5's masks (`GL_ENABLE_BIT` with `GL_LIGHTING_BIT` or
+  `GL_TEXTURE_BIT`) hold that 1.21.1 still has: every switch, fog on or off, the light directions, the active unit, each unit's bound texture and the
+  shader textures (`GlAttributes1165`); state outside the masks stays as the mod set it, as in 1.16.
 - 1.16 shader programs: a mod program draws only what goes through `BufferUploader.drawWithShader` while it is bound (immediate draws of the mod's
   own buffers); a render type whose shard binds the program draws with it only if the draw happens inside that shard's setup. Built-in GLSL
   variables the translator does not know (fixed-function lighting, `gl_Fog`) are not supplied. Not seen in a game client.
@@ -184,11 +186,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   the target's old parameters stays dropped.
 - `BakedModel` methods 1.17 removed (`isAmbientOcclusion(state)`, `isLayered`, `getLayerModels`): calls are adapted, and since round 4 a mod model's
   override is asked by the game through NeoForge's `useAmbientOcclusion(state, data, type)` and `getRenderPasses(stack, fabulous)` (one pass per
-  layer pair when the model is layered). The pair's render type is the pass's only one; Forge 36 also read `isLayered` for blocks, which 1.21.1 never asks.
+  layer pair when the model is layered). The pair's render type is the pass's only one. Forge 36 read `isLayered`/`getLayerModels` for items only (`ForgeHooksClient.drawItemLayered`); a block's layers came from `RenderTypeLookup` and its multi-layer model picked quads by the layer being built (`MinecraftForgeClient.getRenderLayer()`).
 - Forge 36's OBJ loader is NeoForge's underneath (`OBJLoader1165`, `OBJModel1165`): the parse, the quads and the material library are NeoForge's,
   Forge 36's shape (plain maps of groups and objects, `ModelMesh` faces and materials, `makeQuad`) is a view of the same lists. A mod that edits the
-  parsed lists edits NeoForge's model. `VertexLighterFlat` lights flat (the block's own light, no smooth-light matrix) and nothing pipes a world's
-  quads through it; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
+  parsed lists edits NeoForge's model. `VertexLighterFlat` and `VertexLighterSmoothAo` light with NeoForge's `FlatQuadLighter`/`SmoothQuadLighter`
+  (Forge 36's override points kept; `BlockInfo` keeps Forge 36's flat light but not its smooth-light matrix getters) and nothing pipes a world's quads
+  through them; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
 - Scorge mods (CB Multipart, ProjectRed) run on a dedicated server (2026-12-18: CB Multipart, ProjectRed Core, CodeChicken Lib and the native
   Scalable Cats Force; the trait compiler generates its tile classes, the registries fill, recipes load), not tested in a client. Needed for it,
   all generic: mod ids with `-` or `.` load as valid ids with the original as their namespace (`ModIdChars1201`); `setAccessible` on a JDK member
