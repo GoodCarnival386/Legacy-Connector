@@ -9,31 +9,23 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRawPayload;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 
 /**
- * Forge 1.20.1's {@code ServerGamePacketListenerImpl.handleCustomPayload(packet)} handed the packet to {@code NetworkHooks.onCustomPayload(packet,
- * connection)} on the game thread; 1.21.1's (NeoForge) only calls the parent, which delivers registered payloads. Mods read their own raw channels at that
- * call (a mixin) and cancel. A packet of a channel no 1.20.1 channel object owns comes back here on the game thread ({@code LegacyRawPayload.handle}) and
- * ends at the call, as it did; every other packet goes to the parent as in 1.21.1. Applied before mods' mixins.
+ * Forge 1.20.1's {@code ServerGamePacketListenerImpl.handleCustomPayload(packet)} ended a packet of a channel nobody owns at
+ * {@code NetworkHooks.onCustomPayload(packet, connection)} on the game thread, a call mods inject at to read their raw channels. 1.21.1's (NeoForge) method
+ * only calls the parent and is left as it is. {@link #lc$unownedPayload} makes the old call (the shim answers false, as Forge did for a channel without
+ * owner); translation moves mods' injectors at that call here (S row of {@code forward/1.20.1/mixin-targets.tsv}) and {@code LegacyRawPayload.handle}
+ * calls it once per such packet, on the game thread. Applied before mods' mixins.
  */
 @Mixin(value = ServerGamePacketListenerImpl.class, priority = 100)
-public abstract class ServerPacketListenerPayload1201Mixin extends ServerCommonPacketListenerImpl {
+public abstract class ServerPacketListenerPayload1201Mixin extends ServerCommonPacketListenerImpl implements LegacyRawPayload.ServerEnd {
     protected ServerPacketListenerPayload1201Mixin(MinecraftServer server, Connection connection, CommonListenerCookie cookie) {
         super(server, connection, cookie);
     }
 
-    /**
-     * @author Legacy Connector
-     * @reason NeoForge's body only calls the parent; 1.20.1 mods inject at Forge's {@code NetworkHooks.onCustomPayload} call, which this puts back for the
-     * packets that reached it in Forge 1.20.1 (raw channels nobody owns)
-     */
-    @Overwrite
-    public void handleCustomPayload(ServerboundCustomPayloadPacket packet) {
-        if (LegacyRawPayload.dispatched(packet.payload())) {
-            NetworkHooks.onCustomPayload(null, this.connection);
-            return;
-        }
-        super.handleCustomPayload(packet);
+    @Override
+    public void lc$unownedPayload(ServerboundCustomPayloadPacket packet) {
+        NetworkHooks.onCustomPayload(null, this.connection);
+        LegacyRawPayload.ended();
     }
 }

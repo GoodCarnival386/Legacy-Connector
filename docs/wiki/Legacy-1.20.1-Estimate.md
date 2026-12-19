@@ -1129,10 +1129,11 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
 - **Raw channels nobody owns.** A 1.20.1 packet on a channel that no `SimpleChannel`/`EventNetworkChannel` of the receiving side owns travels as
   the layer's `legacyconnector:legacy_raw_payload`. Forge 1.20.1 ended such a packet in the listener's `handleCustomPayload` on the game thread: the
   client logged "Unknown custom packet identifier", the server asked `NetworkHooks.onCustomPayload`, and mods with their own packet systems (Steam 'n'
-  Rails) read their channels at those calls in a mixin. `LegacyRawPayload.handle` (game thread) hands the packet to the listener once more, where
-  `ClientPacketListenerPayload1201Mixin` and `ServerPacketListenerPayload1201Mixin` make those calls (the warning is logged once per channel; the
-  shim's `onCustomPayload` answers false, as Forge did for a channel without owner). Handlers at the method's head see such a packet on the network
-  thread and again on the game thread, as with Forge's thread switch. Not tested with a client connected.
+  Rails) read their channels at those calls in a mixin. NeoForge's `handleCustomPayload` makes neither call and the layer leaves it as it is: the
+  listeners get a layer method `lc$unownedPayload` (`ClientPacketListenerPayload1201Mixin`, `ServerPacketListenerPayload1201Mixin`) that makes the old
+  call, `LegacyRawPayload.handle` (game thread) calls it once per such packet, and S rows of `mixin-targets.tsv` move mods' injectors at that call into
+  it (a name-only selector is named in full when the new method is one the layer adds, an E row). The warning goes to a silent logger (1.21.1 prints no
+  such line); a packet no injector takes is reported once per channel and ignored, as before. Not tested with a client connected.
 - **A parameter known only at the caller.** 1.21.1 `Mob.canBeLeashed()` dropped the player using the lead. Its one caller, `Entity.interact`, asks
   it through `canHaveALeashAttachedToIt()`; `EntityLeashingPlayer1201Mixin` holds the player for that call, and the `M` row hands it to handlers of
   `canBeLeashed(Player)` (`MixinTargetCompat.leashingPlayer@`). An `onlyIf=Helper@` test takes no argument: handlers run only while that player is

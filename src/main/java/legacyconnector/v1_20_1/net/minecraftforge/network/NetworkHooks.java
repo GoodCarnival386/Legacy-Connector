@@ -24,8 +24,8 @@ public final class NetworkHooks {
 
     /**
      * Forge 1.20.1 handed a custom payload packet to the channel that owns its id and answered whether one did. Here every owned channel's packet is its own
-     * NeoForge payload, delivered by NeoForge before this point; a packet that reaches the call (from the server listener's
-     * {@code handleCustomPayload}, {@code ServerPacketListenerPayload1201Mixin}) has no owner: false, as Forge answered for it. Mods read their own raw
+     * NeoForge payload, delivered by NeoForge before this point; a packet that reaches the call (the server listener's
+     * {@code lc$unownedPayload}, {@code ServerPacketListenerPayload1201Mixin}) has no owner: false, as Forge answered for it. Mods read their own raw
      * channels at this call (a mixin) and cancel.
      */
     public static boolean onCustomPayload(ICustomPacket<?> packet, net.minecraft.network.Connection connection) {

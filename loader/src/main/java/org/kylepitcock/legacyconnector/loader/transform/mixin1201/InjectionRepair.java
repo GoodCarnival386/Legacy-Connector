@@ -555,23 +555,25 @@ public final class InjectionRepair {
      * method: a field 1.21.1 removed whose write the method replaced by a call at the same place (1.19.2 {@code MerchantScreen.render} set
      * {@code ItemRenderer.blitOffset} where 1.21.1 pushes the pose), the FIELD point becoming an INVOKE one.
      */
-    private static boolean scopedInject(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
+    static boolean scopedInject(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
         List<Object> methods = stringList(a, "method");
         if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
         AnnotationNode at = singleAt(a);
         String target = at == null ? null : string(at, "target");
         Matcher m = SELECTOR.matcher(sel);
         if (target == null || !m.matches()) return false;
-        // a name-only selector: the refmap's descriptor picks the row, and the selector stays (only a point inside the same method can move then)
+        // a name-only selector: the refmap's descriptor picks the row, and the selector stays (only a point inside the same method can move then), unless
+        // the row moves the injection into a method the layer itself adds (E row), which the selector then names in full
         String desc = m.group(3) != null ? m.group(3) : hint;
         if (desc == null) return false;
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         for (String owner : owners) {
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
             if (s == null || !s.newDesc().equals(desc)) continue;
-            if (m.group(3) == null && !s.newName().equals(m.group(2))) continue;
+            boolean renamed = !s.newName().equals(m.group(2));
+            if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
-            if (m.group(3) != null) setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            if (m.group(3) != null || renamed) setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
             setString(at, "target", s.atNew());
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");
             if (toCall) {
