@@ -23,6 +23,36 @@ class SearchTrees1182Test {
         assertEquals(List.of("other:tin_plate"), tree.search("other:tin"));
     }
 
+    /** 1.16's fields, as a mod's subclass reads them: the add order is the result order, and {@code ns:path} intersects the two arrays. */
+    @Test
+    void aSubclassSeesTheSuffixArraysAndTheAddOrder() {
+        class Sub extends ReloadableIdSearchTree1182<String> {
+            Sub() {
+                super(s -> Stream.of(ResourceLocation.parse(s)));
+            }
+
+            int order(String s) {
+                return this.orderT.getInt(s);
+            }
+
+            List<String> paths(String q) {
+                return this.pathTree.search(q);
+            }
+        }
+        Sub tree = new Sub();
+        tree.add("b:gear_two");
+        tree.add("a:gear_one");
+        tree.add("b:plate");
+        tree.refresh();
+        assertEquals(0, tree.order("b:gear_two"));
+        assertEquals(1, tree.order("a:gear_one"));
+        assertEquals(List.of("b:gear_two", "a:gear_one"), tree.search("gear"));
+        assertEquals(List.of("b:gear_two", "a:gear_one"), tree.paths("gear"));
+        assertEquals(List.of("b:gear_two"), tree.search("b:gear"));
+        tree.refresh();
+        assertEquals(List.of("b:gear_two", "a:gear_one"), tree.search("gear"), "a second refresh indexes nothing twice");
+    }
+
     /** A mod's own tree (a 1.18.2 MutableSearchTree implementation) keeps its add and refresh. */
     public static final class ModTree implements SearchTree<String> {
         final List<String> added = new ArrayList<>();
