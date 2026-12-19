@@ -2040,6 +2040,31 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void widgetOverridingOnlyRenderKeepsCallingTheInheritedDrawingWithoutRecursion() {
+        // a 1.16 button overriding render(...) and drawn by this.renderButton(...) inherited from Button
+        String button = "net/minecraft/client/gui/components/Button";
+        String desc = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
+        ClassNode node = cls("test/SortButton", button);
+        MethodNode render = method(node, ACC_PUBLIC, "render", desc);
+        render.instructions.add(new VarInsnNode(ALOAD, 0));
+        render.instructions.add(new VarInsnNode(ALOAD, 1));
+        render.instructions.add(new VarInsnNode(ILOAD, 2));
+        render.instructions.add(new VarInsnNode(ILOAD, 3));
+        render.instructions.add(new VarInsnNode(FLOAD, 4));
+        render.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, node.name, "renderWidget", desc, false));
+        render.instructions.add(new InsnNode(RETURN));
+        render.maxStack = render.maxLocals = 5;
+
+        apply(node);
+
+        assertSame(render, findDeclared(node, "renderWidget", desc));
+        MethodInsnNode drawing = find(render, button, "renderWidget");
+        assertNotNull(drawing, "the inherited drawing is called on the superclass");
+        assertEquals(INVOKESPECIAL, drawing.getOpcode());
+        assertNull(find(render, node.name, "renderWidget"), "no call of the renamed override itself (it recursed)");
+    }
+
+    @Test
     void overrideOfFinalRenderThroughImageButtonMovesToRenderWidget() {
         String graphics = "net/minecraft/client/gui/GuiGraphics";
         String desc = "(L" + graphics + ";IIF)V";
