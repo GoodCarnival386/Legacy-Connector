@@ -2104,3 +2104,7 @@ net/minecraft/client/renderer/DimensionSpecialEffects	renderSky	(Lnet/minecraft/
 net/minecraft/client/renderer/DimensionSpecialEffects	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderSky	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;Lorg/joml/Matrix4f;ZLjava/lang/Runnable;)Z	MissingMembersClient1201	effectsRenderSky	-
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
+# Entity.getPortalWaitTime() (1.21 moved the wait to NetherPortalBlock.getPortalTransitionTime; not getDimensionChangingDelay, the cooldown): put back on
+# Entity and Player (EntityPortalWaitMixin, PlayerPortalWaitMixin), called through its interface; a mod's super call answers Minecraft's own value
+net/minecraft/world/entity/Entity	getPortalWaitTime	()I@virtual	org/kylepitcock/legacyconnector/v1_20_1/migrate/PortalWait1201	waitTime	(Lnet/minecraft/world/entity/Entity;)I
+net/minecraft/world/entity/Entity	getPortalWaitTime	()I@special	org/kylepitcock/legacyconnector/v1_20_1/migrate/PortalWait1201	base	(Lnet/minecraft/world/entity/Entity;)I

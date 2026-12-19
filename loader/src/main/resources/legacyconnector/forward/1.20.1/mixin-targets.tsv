@@ -88,6 +88,9 @@ E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/min
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z
+# 1.20.1's Entity/Player.getPortalWaitTime() (1.21 asks NetherPortalBlock.getPortalTransitionTime), put back by EntityPortalWaitMixin / PlayerPortalWaitMixin and asked by the portal (PortalWait1201)
+E	net/minecraft/world/entity/Entity	getPortalWaitTime	()I
+E	net/minecraft/world/entity/player/Player	getPortalWaitTime	()I
 # 1.20.1's ClientPacketListener.handleCustomPayload(packet) (1.21.1 handles it in ClientCommonPacketListenerImpl only), put back by ClientPacketListenerPayload1201Mixin
 E	net/minecraft/client/multiplayer/ClientPacketListener	handleCustomPayload	(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V
 # C TAB owner TAB method TAB new owner TAB the one local type the new method stores once (MovedMixinTargets1201Test checks it): a method that moved to another class (1.19: the server resource loading of WorldStem.load is WorldLoader.load)
