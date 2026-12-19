@@ -1218,6 +1218,8 @@ class Mixin1201Test implements Opcodes {
         // the loot data manager stand-in keeps elements/typeKeys/apply, so a library's mixin adding loot tables in code still applies
         assertFalse(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData", null));
         // any other stand-in has nothing to mix into
-        assertTrue(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalker", null));
+        assertTrue(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils", null));
+        // the frost walker stand-in is the class of the entry's enchantment view, so its mixins apply
+        assertFalse(Mixin1201.isMissing("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyFrostWalkerEnchantment", null));
     }
 }
