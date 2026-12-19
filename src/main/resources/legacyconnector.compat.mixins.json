@@ -16,6 +16,7 @@
     "ThermalDuctSubtypeMixin",
     "DragonApiBiomeIdMixin",
     "KubeJSBlockBuilderLegacyAliasesMixin",
+    "KubeJSLegacyScriptTagsMixin",
     "KubeJSBlockEntityLegacyInventoryMixin",
     "KubeJSItemBuilderLegacyGlowMixin",
     "KubeJSItemModificationLegacyBuilderMixin",
