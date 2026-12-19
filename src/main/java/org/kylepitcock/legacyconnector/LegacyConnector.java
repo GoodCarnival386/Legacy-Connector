@@ -77,6 +77,18 @@ public final class LegacyConnector {
             DeferredRegister.create(Registries.CHUNK_GENERATOR, MOD_ID);
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOME_SOURCES =
             DeferredRegister.create(Registries.BIOME_SOURCE, MOD_ID);
+    // legacyconnector:distinct, a pass-through placement step keeping placed features written the same apart (DistinctPlacement)
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>> PLACEMENT_MODIFIERS =
+            DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, MOD_ID);
+
+    static {
+        PLACEMENT_MODIFIERS.register("distinct", () -> {
+            net.minecraft.world.level.levelgen.placement.PlacementModifierType<org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement> t =
+                    () -> org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement.CODEC;
+            org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement.type = t;
+            return t;
+        });
+    }
 
     /** {@code legacyconnector:terrain_1165}: the biome depth and scale of 1.16 noise settings the loader approximated (Terrain1165). */
     // 1.16 surface builders of mods, run as a surface rule (LegacySurfaceRule1165)
@@ -109,7 +121,10 @@ public final class LegacyConnector {
         BIOME_SOURCES.register("overworld_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.OverworldBiomeSource1165.CODEC);
         // Forge 36 world types as world presets: the type's generator, built with the world's seed (WorldTypeGenerator1165).
         CHUNK_GENERATORS.register("forge_world_type_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeGenerator1165.CODEC);
-        BIOME_SOURCES.register("forge_world_type_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeGenerator1165.Source.CODEC);
+        BIOME_SOURCES.register("forge_world_type_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeGenerator1165.SOURCE_CODEC);
+        // dimensions legacy mods made in code, written as data: the generator made again per world seed (CodeDimensions)
+        CHUNK_GENERATORS.register("code_dimension", () -> org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator.CODEC);
+        BIOME_SOURCES.register("code_dimension", () -> org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator.SOURCE_CODEC);
         // 1.16 multi-noise sources of a mod's own biome points (1.16's sampling, see the class).
         BIOME_SOURCES.register("multi_noise_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.MultiNoiseBiomeSource1165.CODEC);
         BIOME_SOURCES.register("legacy_layers", () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource.CODEC);
@@ -235,10 +250,13 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation.init();
         FEATURES.register(modBus);
         org.kylepitcock.legacyconnector.v1_17_1.world.Features1171.register(modBus);
+        // dimension types and dimensions 1.18.2 mods add in code, written as data (a mod's mixins of the 1.18.2 methods run there)
+        org.kylepitcock.legacyconnector.v1_18_2.world.ModDimensions1182.install();
         org.kylepitcock.legacyconnector.v1_16_5.world.TwinOres1165.register(modBus);
         org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.install();   // 1.17 structure sets from code (forward stage A2)   // 1.17 decorated features and patches (forward stage A2)
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
+        PLACEMENT_MODIFIERS.register(modBus);
         DENSITY_FUNCTION_TYPES.register(modBus);
         BLOCK_STATE_PROVIDER_TYPES.register(modBus);
         MATERIAL_RULES.register(modBus);

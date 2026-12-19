@@ -392,17 +392,18 @@ public final class TileEntityBridge {
         if (be instanceof LegacyBlockEntity l) {
             l.replaceLegacy(te);
             if (te != null && te.worldObj == null) te.worldObj = world;
-        } else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston piston && world.mcc$level() != null
+        } else if (te != null && world.mcc$level() != null
                 && world.mcc$level().getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.piston.MovingPistonBlock) {
-            // a mod's piston moving a block: the legacy moving piston becomes the modern one; a mod's own subclass of it (its own fields, its
-            // own move and renderer) stays the mod's object inside a modern moving piston that runs it
+            // a mod's piston moving a block: the legacy moving piston becomes the modern one; a mod's own subclass of it, or a tile entity of the
+            // mod's own that is no moving piston at all (its own fields, its own move and renderer), stays the mod's object inside a modern
+            // moving piston that runs it (the moving block hosted any tile entity set there)
             var level = world.mcc$level();
-            if (LegacyMovingPiston1710.isModOwn(piston)) {
-                piston.worldObj = world;
-                piston.xCoord = pos.getX();
-                piston.yCoord = pos.getY();
-                piston.zCoord = pos.getZ();
-                if (level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(new LegacyMovingPiston1710(pos, level.getBlockState(pos), piston));
+            if (!(te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston piston) || LegacyMovingPiston1710.isModOwn(piston)) {
+                te.worldObj = world;
+                te.xCoord = pos.getX();
+                te.yCoord = pos.getY();
+                te.zCoord = pos.getZ();
+                if (level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(new LegacyMovingPiston1710(pos, level.getBlockState(pos), te));
                 return;
             }
             var modern = piston.mcc$toModern(pos, level.getBlockState(pos));

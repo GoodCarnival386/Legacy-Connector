@@ -243,6 +243,11 @@ public final class FluidBridge {
         }
     }
 
+    /** Whether the fluid type is the one this bridge made for a legacy fluid. */
+    public static boolean isHostedType(net.neoforged.neoforge.fluids.FluidType type) {
+        return type instanceof LegacyFluidType;
+    }
+
     /** The modern fluid of a legacy one, or null. */
     public static synchronized Fluid modernOf(legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid legacy) {
         return legacy == null ? null : MODERN.get(legacy.getName());
@@ -554,6 +559,25 @@ public final class FluidBridge {
                     .density(legacy.getDensity()).temperature(legacy.getTemperature()).viscosity(legacy.getViscosity())
                     .lightLevel(Math.max(0, Math.min(15, legacy.getLuminosity()))).canSwim(false).canDrown(false).supportsBoating(false));
             this.name = name;
+        }
+
+        // what a legacy script set on the legacy fluid after it was built (core/scripts/ScriptLegacyProperties): every reading asks it
+        @Override
+        public int getTemperature() {
+            var legacy = FluidRegistry.getFluid(name);
+            return legacy == null ? super.getTemperature() : legacy.getTemperature();
+        }
+
+        @Override
+        public int getDensity() {
+            var legacy = FluidRegistry.getFluid(name);
+            return legacy == null ? super.getDensity() : legacy.getDensity();
+        }
+
+        @Override
+        public int getViscosity() {
+            var legacy = FluidRegistry.getFluid(name);
+            return legacy == null ? super.getViscosity() : Math.max(1, legacy.getViscosity());
         }
 
         @Override

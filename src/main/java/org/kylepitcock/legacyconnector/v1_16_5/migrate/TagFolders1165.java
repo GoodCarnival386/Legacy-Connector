@@ -48,6 +48,48 @@ public final class TagFolders1165 {
         return false;
     }
 
+    /** 1.21 made the vanilla tag folders singular ({@code tags/item}); 1.16 named them in the plural. */
+    private static final Map<String, String> VANILLA_1_16 = Map.of(
+            "tags/block", "tags/blocks", "tags/item", "tags/items", "tags/fluid", "tags/fluids", "tags/entity_type", "tags/entity_types");
+
+    private static volatile java.lang.reflect.Field directoryField;
+
+    private static String directory(net.minecraft.tags.TagLoader<?> loader) {
+        try {
+            java.lang.reflect.Field f = directoryField;
+            if (f == null) {
+                f = net.minecraft.tags.TagLoader.class.getDeclaredField("directory");
+                f.setAccessible(true);
+                directoryField = f;
+            }
+            return (String) f.get(loader);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return "";
+        }
+    }
+
+    /** A 1.21.1 tag directory as 1.16 named it ({@code tags/items}, a mod registry's own {@code tags/<folder>}); others unchanged. */
+    public static String legacyDirectory(String directory) {
+        if (directory == null) return null;
+        String v = VANILLA_1_16.get(directory);
+        if (v != null) return v;
+        String old = oldDirectory(directory);
+        return old != null ? old : directory;
+    }
+
+    /** 1.16's {@code TagLoader.directory} of this loader ({@code tags/items}). */
+    public static String tagLoaderDirectory(net.minecraft.tags.TagLoader<?> loader) {
+        return legacyDirectory(directory(loader));
+    }
+
+    /** 1.16's {@code TagLoader.name}, the kind of the tags ({@code item}, {@code block}, {@code fluid}, {@code entity_type}; a mod registry: its folder). */
+    public static String tagLoaderName(net.minecraft.tags.TagLoader<?> loader) {
+        String d = directory(loader);
+        String old = oldDirectory(d);
+        if (VANILLA_1_16.containsKey(d) || old == null) return d.startsWith("tags/") ? d.substring(5) : d;
+        return old.substring(old.lastIndexOf('/') + 1);
+    }
+
     /** For tests. */
     static void clear() {
         OLD.clear();

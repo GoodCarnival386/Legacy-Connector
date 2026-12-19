@@ -3668,8 +3668,9 @@ class Mc1201MigrationTest implements Opcodes {
         MethodNode bridge = findDeclared(node, "renderBatched", "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)V");
         assertNotNull(bridge, "renderBatched answers the 1.16 override");
         assertNotNull(find(bridge, "mod/Dispatcher", "renderModel"));
-        // the random and the layer go through ClientCalls1165.chunkRandom, which keeps the layer for getRenderLayer and super.renderModel
-        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165", "chunkRandom"));
+        // the random goes through Random1182.random (the layer is Render1165's, set around the section's draws)
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182", "random"));
+        assertNull(find(bridge, "org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165", "chunkRandom"));
         assertNotNull(find(damage, "org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165", "renderBlockDamage"));
     }
 
@@ -3807,6 +3808,9 @@ class Mc1201MigrationTest implements Opcodes {
             Mc1201Migration.apply(node, h, Mc1201Tables.forSource(c[0]));
             String what = c[0] + " " + c[1];
             assertNotNull(find(m, marks, "enter"), what);
+            // the key is the old name and descriptor (ClientCalls1165.renderModel asks SuperCalls.pending with it)
+            assertTrue(java.util.stream.StreamSupport.stream(m.instructions.spliterator(), false)
+                    .anyMatch(i -> i instanceof org.objectweb.asm.tree.LdcInsnNode l && (c[1] + c[2]).equals(l.cst)), "super call key: " + what);
             assertNotNull(find(m, marks, "exit"), what);
             assertNull(find(m, disp, c[1]) != null && find(m, disp, c[1]).desc.equals(c[2]) ? find(m, disp, c[1]) : null,
                     "the super call of the removed method is gone: " + what);

@@ -8,9 +8,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.List;
+import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
@@ -89,8 +95,42 @@ public final class Mcp1165Names {
     public byte[] renameClass(byte[] data) {
         ClassReader reader = new ClassReader(data);
         ClassWriter writer = new ClassWriter(0);
-        reader.accept(new ClassRemapper(writer, remapper), 0);
+        reader.accept(new ClassVisitor(org.objectweb.asm.Opcodes.ASM9, new ClassRemapper(writer, remapper)) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                return new MethodVisitor(org.objectweb.asm.Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                    @Override
+                    public void visitLdcInsn(Object value) {
+                        super.visitLdcInsn(value instanceof String s && s.contains("field_") ? forwardConstant(s) : value);
+                    }
+                };
+            }
+        }, 0);
         return writer.toByteArray();
+    }
+
+    /**
+     * A string constant of method code with each 1.16 field id that a later version renamed (with certainty, {@link #forwardField}) replaced by
+     * the field's 1.21.1 name; other ids stay for {@link #renameString}. A mod may compare such a constant with {@code Field.getName()} of the
+     * running game (Xaero's minimap matches model part ids that way); a lookup by it finds the field as well. Annotation values (mixin selectors),
+     * refmaps, access transformers and coremods keep the 1.16.5 names, which the stages rename by owner.
+     */
+    String forwardConstant(String s) {
+        Matcher m = MEMBER_TOKEN.matcher(s);
+        StringBuilder sb = null;
+        int last = 0;
+        while (m.find()) {
+            String id = m.group();
+            if (!id.startsWith("field_") || REFLECTED_STAND_INS.containsKey(id)) continue;
+            String name = members.get(id);
+            if (name == null) continue;
+            String forward = forwardField(name);
+            if (forward.equals(name)) continue;
+            if (sb == null) sb = new StringBuilder(s.length());
+            sb.append(s, last, m.start()).append(forward);
+            last = m.end();
+        }
+        return sb == null ? s : sb.append(s, last, s.length()).toString();
     }
 
     /**
@@ -234,6 +274,76 @@ public final class Mcp1165Names {
      * ({@code v1_16_5/migrate/ReflectedFields1165}), which answers in the old type. {@code MinecraftServer.resources}: 1.16's {@code ServerResources}.
      */
     static final java.util.Map<String, String> REFLECTED_STAND_INS = java.util.Map.of("field_195576_ac", "legacy$serverResources");
+
+    /**
+     * The names {@code ReflectedFields1165} answers a failed lookup of by name (its public static fields; kept equal to them by
+     * {@code ReflectedFieldStandIns1165Test}): a reflection on one of these is not missing even though the game class has no such field.
+     */
+    public static final java.util.Set<String> REFLECTED_FIELD_STAND_INS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont",
+            "blockRenderChecks", "locations", "STRUCTURE_FEATURES", "legacy$accessor");
+
+    /** A whole 1.16 SRG id ({@code field_202247_j}, {@code func_70071_h_}). */
+    public static final Pattern SRG_ID = Pattern.compile("(?:func|field)_\\d+_[A-Za-z]+_?");
+
+    /** The 1.16 Mojang name of an SRG id, its reflected stand-in name, or null when the table has none (not available: null too). */
+    public String memberName(String srgId) {
+        String standIn = REFLECTED_STAND_INS.get(srgId);
+        return standIn != null ? standIn : members.get(srgId);
+    }
+
+    /** Field renames of the stages after 1.16.5's names: per stage, a 1.16.5-chain field name to the names its rows rename it to. */
+    private volatile List<Map<String, Set<String>>> fieldRenames;
+
+    /** The stages' field rename rows, for tests: {@code {name, newName}} pairs per stage in chain order. */
+    void fieldRenames(List<Map<String, Set<String>>> renames) {
+        fieldRenames = renames;
+    }
+
+    private List<Map<String, Set<String>>> fieldRenames() {
+        List<Map<String, Set<String>>> r = fieldRenames;
+        if (r != null) return r;
+        List<Map<String, Set<String>>> out = new ArrayList<>();
+        for (ForwardStage stage : ForwardStage.ALL) {
+            Map<String, Set<String>> renames = new HashMap<>();
+            byte[] table = stage.read("mc-members.tsv");
+            if (table != null) {
+                for (String l : new String(table, StandardCharsets.UTF_8).split("\\R")) {
+                    if (l.isBlank() || l.startsWith("#")) continue;
+                    String[] p = l.split("\t");
+                    if (p.length >= 4 && p[2].startsWith(":") && !p[1].equals(p[3])) renames.computeIfAbsent(p[1], k -> new HashSet<>()).add(p[3]);
+                }
+            }
+            out.add(renames);
+        }
+        fieldRenames = out;
+        return out;
+    }
+
+    /** The 1.21.1 fields' names (McMembers1201), for tests. */
+    private volatile Set<String> fieldNames1211;
+
+    void fieldNames1211(Set<String> names) {
+        fieldNames1211 = names;
+    }
+
+    /**
+     * The name a Minecraft field of 1.16.5 name {@code name} has in 1.21.1, through the member renames of every later stage. The tables key a rename
+     * by owner and a string has none, so the name moves only where it is certain: no 1.21.1 class has a field of the old name (none kept it), every
+     * stage that renames that name renames it to one name, and the result is a 1.21.1 field. Otherwise the 1.16.5 name, as before.
+     */
+    String forwardField(String name) {
+        Set<String> fields = fieldNames1211;
+        if (fields == null) fieldNames1211 = fields = McMembers1201.allNames()[1];
+        if (fields.isEmpty() || fields.contains(name)) return name;
+        String n = name;
+        for (Map<String, Set<String>> stage : fieldRenames()) {
+            Set<String> to = stage.get(n);
+            if (to == null) continue;
+            if (to.size() != 1) return name;
+            n = to.iterator().next();
+        }
+        return fields.contains(n) ? n : name;
+    }
 
     private static final Pattern MEMBER_TOKEN = Pattern.compile("(?<![A-Za-z0-9_$])(?:func|field)_\\d+_[A-Za-z]+_*(?![A-Za-z0-9$])");
 

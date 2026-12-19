@@ -39,10 +39,9 @@ record ZLiquid(String name, int amount, Object tag) implements ZenObject {
         return switch (member) {
             case "withAmount", "amount" -> new ZLiquid(name, args.isEmpty() ? 1 : Z.toInt(args.get(0)), tag);
             case "withTag" -> new ZLiquid(name, amount, args.isEmpty() ? null : ZGlobals.plain(args.get(0)));
-            case "addTooltip", "addShiftTooltip", "clearTooltip", "removeTooltip" -> {
-                z.changes().loss("ILiquidStack." + member + " (a liquid has no item stack to show a tooltip on)");
-                yield null;
-            }
+            // on every container holding the liquid (ZItem.tooltip), as CraftTweaker matched a liquid against the hovered stack
+            case "addTooltip", "addShiftTooltip", "clearTooltip", "removeTooltip", "addAdvancedTooltip", "addShiftAdvancedTooltip" ->
+                    ZItem.tooltip(z, "ILiquidStack", this, member, args);
             case "matches", "contains" -> !args.isEmpty() && args.get(0) instanceof ZLiquid l && l.name.equalsIgnoreCase(name);
             case "or" -> ZOr.of(this, args.isEmpty() ? null : args.get(0));
             case "marked", "reuse", "noReturn" -> this;

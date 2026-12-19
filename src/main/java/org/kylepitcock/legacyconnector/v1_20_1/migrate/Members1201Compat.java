@@ -219,4 +219,19 @@ public final class Members1201Compat {
     public static float throwableGravity(net.minecraft.world.entity.projectile.ThrowableProjectile projectile) {
         return (float) projectile.getGravity();
     }
+
+    /** 1.20.1 {@code Mob.lootTable} read through a mod's accessor: the mob's own loot table set on it (1.21.1 keeps a resource key), null when none is. */
+    public static net.minecraft.resources.ResourceLocation mobLootTable(net.minecraft.world.entity.Mob mob) {
+        return mob.lootTable == null ? null : mob.lootTable.location();
+    }
+
+    /** 1.20.1 {@code Mob.lootTable} written through a mod's accessor (a loot table name; 1.21.1 keeps a resource key). */
+    public static void mobSetLootTable(net.minecraft.world.entity.Mob mob, net.minecraft.resources.ResourceLocation table) {
+        mob.lootTable = table == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, table);
+    }
+
+    /** 1.20.1 {@code AbstractCauldronBlock.interactions} (the item map) read through a mod's accessor: 1.21.1 wraps the same map in a named record. */
+    public static java.util.Map<net.minecraft.world.item.Item, net.minecraft.core.cauldron.CauldronInteraction> cauldronInteractions(net.minecraft.world.level.block.AbstractCauldronBlock block) {
+        return block.interactions.map();
+    }
 }

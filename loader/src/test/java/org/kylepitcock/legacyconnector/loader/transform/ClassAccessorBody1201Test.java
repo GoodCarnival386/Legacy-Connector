@@ -56,6 +56,24 @@ class ClassAccessorBody1201Test {
     }
 
     @Test
+    void aKeptFieldWithAnotherMeaningAndAFieldWithoutCounterpartCallTheirHelpers() {
+        // 1.16's TagLoader.directory ("tags/items", 1.21.1 keeps the field as "tags/item") and TagLoader.name ("item", gone)
+        ClassNode mixin = new ClassNode();
+        mixin.name = "mod/mixin/TagLoaderMixin";
+        mixin.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT;
+        MethodNode dir = accessor("getDirectoryX", "()Ljava/lang/String;");
+        dir.invisibleAnnotations.get(0).values = new ArrayList<>(List.of("value", "directory"));
+        MethodNode name = accessor("getNameX", "()Ljava/lang/String;");
+        name.invisibleAnnotations.get(0).values = new ArrayList<>(List.of("value", "name"));
+        mixin.methods.add(dir);
+        mixin.methods.add(name);
+        List<String> done = Mixin1201.classAccessorBodies(mixin, List.of("net/minecraft/tags/TagLoader"), Mc1201Tables.forSource("1.16.5"));
+        assertEquals(List.of("getDirectoryX()Ljava/lang/String;", "getNameX()Ljava/lang/String;"), done);
+        assertEquals("tagLoaderDirectory", call(dir).name);
+        assertEquals("tagLoaderName", call(name).name);
+    }
+
+    @Test
     void anInterfaceAccessorIsLeftToTheCallSiteRedirect() {
         ClassNode mixin = new ClassNode();
         mixin.name = "mod/mixin/RecipeManagerAccessor";

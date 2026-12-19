@@ -18,6 +18,9 @@ public final class MigrateContext {
     private record Stamped(HolderLookup.Provider provider, int generation) {}
 
     private static final ThreadLocal<Stamped> PROVIDER = new ThreadLocal<>();
+    /** The random state a bridged chunk generator method was last called with on this thread, and its world generation. */
+    private record StampedState(net.minecraft.world.level.levelgen.RandomState state, int generation) {}
+    private static final ThreadLocal<StampedState> RANDOM_STATE = new ThreadLocal<>();
     /** Bumped when a world is left: what was remembered before belongs to the registries of that world (issue 113's class of defect). */
     private static volatile int generation;
     private static final ThreadLocal<EntityDataScope> ENTITY_DATA = new ThreadLocal<>();
@@ -75,6 +78,10 @@ public final class MigrateContext {
             PROVIDER.set(new Stamped(p, generation));
             last = p;
             if (p instanceof RegistryAccess ra) lastAccess = ra;
+        } else if (o instanceof net.minecraft.world.level.levelgen.RandomState state) {
+            RANDOM_STATE.set(new StampedState(state, generation));
+        } else if (o instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState state) {
+            RANDOM_STATE.set(new StampedState(state.randomState(), generation));
         } else if (o instanceof SynchedEntityData.Builder builder) {
             EntityDataScope scope = ENTITY_DATA.get();
             if (scope != null && scope.builder == builder) {
@@ -88,6 +95,21 @@ public final class MigrateContext {
                 }
             }
         }
+    }
+
+    /**
+     * The random state a bridged chunk generator method of this thread was last called with (1.19 moved the seeded noise out of the generator into
+     * it), or null. A generator that hands the work to another one (a wrapper and its delegate) passes the delegate no state: the delegate's
+     * calls in the old form find the one the world gave the wrapper here.
+     */
+    public static net.minecraft.world.level.levelgen.RandomState randomState() {
+        StampedState s = RANDOM_STATE.get();
+        if (s == null) return null;
+        if (s.generation() != generation) {
+            RANDOM_STATE.remove();
+            return null;
+        }
+        return s.state();
     }
 
     /** The registry access to use for NBT and component conversion. Never null once a server or a client level exists; a vanilla-only empty one before. */

@@ -103,4 +103,23 @@ class Mixin1201MovedMethodTest {
         String why = Mixin1201.retargetMovedMethod(byOrdinal, byOrdinal.invisibleAnnotations.get(0), "net/minecraft/server/WorldStem");
         assertTrue(why != null && why.contains("ordinal"), why);
     }
+    @Test
+    void aConstructorMixinOfTheOldWorldSettingsTargetsWorldOptions() {
+        // 1.19.2 WorldGenSettings(seed, structures, bonusChest, dimensions, legacyCustomOptions): its options live in WorldOptions since 1.19.3
+        ClassNode node = new ClassNode();
+        node.name = "test/WorldGenSettingsMixin";
+        AnnotationNode target = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        target.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/level/levelgen/WorldGenSettings")))));
+        node.invisibleAnnotations = new ArrayList<>(List.of(target));
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "seed", "(JZZLnet/minecraft/core/Registry;Ljava/util/Optional;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "TAIL"));
+        AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("<init>(JZZLnet/minecraft/core/Registry;Ljava/util/Optional;)V")), "at", new ArrayList<>(List.of(at))));
+        m.visibleAnnotations = new ArrayList<>(List.of(inject));
+        node.methods.add(m);
+        assertEquals(Mixin1201.RETARGETED, Mixin1201.retargetMovedMethod(node, node.invisibleAnnotations.get(0), "net/minecraft/world/level/levelgen/WorldGenSettings"));
+        assertEquals(List.of("net/minecraft/world/level/levelgen/WorldOptions"), Mixin1201.targetsOf(node));
+        assertEquals(List.of("<init>"), inject.values.get(1));
+    }
 }

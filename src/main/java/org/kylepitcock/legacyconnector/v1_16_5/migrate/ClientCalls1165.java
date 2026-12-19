@@ -697,49 +697,46 @@ public final class ClientCalls1165 {
 
     // ------------------------------------------------------------------ a mod's own block renderer dispatcher (1.16 renderModel)
 
-    /** The chunk layer 1.21.1's section compiler is drawing on this thread, as the bridge of a mod's 1.16 {@code renderModel} override saw it last. */
-    private static final ThreadLocal<net.minecraft.client.renderer.RenderType> CHUNK_LAYER = new ThreadLocal<>();
-
-    /**
-     * Bridge argument of a mod's 1.16 {@code BlockRendererDispatcher.renderModel(..., Random, modelData)} override, called from 1.21.1's
-     * {@code renderBatched(..., RandomSource, modelData, renderType)}: the 1.16 random, and the layer is kept for Forge 36's
-     * {@code MinecraftForgeClient.getRenderLayer()} (1.16 set it around each layer's block loop) and for the override's {@code super.renderModel}.
-     */
-    public static java.util.Random chunkRandom(RandomSource random, net.minecraft.client.renderer.RenderType layer) {
-        CHUNK_LAYER.set(layer);
-        return new java.util.Random(random.nextLong());
-    }
-
-    /** The layer of the block being drawn on this thread (null outside a chunk build, 1.16's "not known"). */
-    public static net.minecraft.client.renderer.RenderType chunkLayer() {
-        return CHUNK_LAYER.get();
-    }
-
     /**
      * Forge 36 {@code dispatcher.renderModel(state, pos, level, pose, consumer, checkSides, random, modelData)}: 1.21.1's batched render of the current
-     * layer. On a mod's dispatcher that is the mod's own override (through its bridge), as in 1.16.
+     * layer. On a mod's dispatcher that is the mod's own override (through its bridge), as in 1.16; a mod's {@code super.renderModel} comes here
+     * marked ({@code SuperCalls}), so the bridge passes it to Minecraft's own renderBatched. Where Minecraft's body answers (a super call, a
+     * dispatcher without an override), a state of another render shape than MODEL draws nothing and answers false, as 1.16's body did.
      */
     public static boolean renderModel(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.core.BlockPos pos, net.minecraft.world.level.BlockAndTintGetter level, com.mojang.blaze3d.vertex.PoseStack pose,
             com.mojang.blaze3d.vertex.VertexConsumer consumer, boolean checkSides, java.util.Random random, net.neoforged.neoforge.client.model.data.ModelData data) {
+        boolean minecrafts = !OWN_RENDER_MODEL.get(dispatcher.getClass())
+                || org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.pending(dispatcher, RENDER_MODEL_KEY);
+        if (minecrafts && state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return false;
         dispatcher.renderBatched(state, pos, level, pose, consumer, checkSides, RandomSource.create(),
-                data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, CHUNK_LAYER.get());
+                data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, Render1165.getRenderLayer());
         return true;
     }
 
-    /**
-     * {@code super.renderModel(...)} in a mod's dispatcher: 1.16's own body (a block of the model render shape tesselated with its seed), never the
-     * dispatcher's renderBatched, which the mod's bridge leads back to the mod's override.
-     */
-    public static boolean baseRenderModel(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, net.minecraft.world.level.block.state.BlockState state,
-            net.minecraft.core.BlockPos pos, net.minecraft.world.level.BlockAndTintGetter level, com.mojang.blaze3d.vertex.PoseStack pose,
-            com.mojang.blaze3d.vertex.VertexConsumer consumer, boolean checkSides, java.util.Random random, net.neoforged.neoforge.client.model.data.ModelData data) {
-        if (state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return false;
-        dispatcher.getModelRenderer().tesselateBlock(level, dispatcher.getBlockModel(state), state, pos, pose, consumer, checkSides, RandomSource.create(),
-                state.getSeed(pos), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
-                data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, CHUNK_LAYER.get());
-        return true;
-    }
+    /** The super call key of Forge 36's {@code renderModel} (the loader marks {@code super.renderModel} with its old name and descriptor). */
+    private static final String RENDER_MODEL_KEY = "renderModel(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;"
+            + "Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLjava/util/Random;"
+            + "Lnet/neoforged/neoforge/client/model/data/ModelData;)Z";
+
+    /** Whether a dispatcher class (a mod's) declares its own 1.16 {@code renderModel} below Minecraft's dispatcher. */
+    private static final ClassValue<Boolean> OWN_RENDER_MODEL = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> k = type; k != null && k != net.minecraft.client.renderer.block.BlockRenderDispatcher.class; k = k.getSuperclass()) {
+                try {
+                    k.getDeclaredMethod("renderModel", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.core.BlockPos.class,
+                            net.minecraft.world.level.BlockAndTintGetter.class, com.mojang.blaze3d.vertex.PoseStack.class,
+                            com.mojang.blaze3d.vertex.VertexConsumer.class, boolean.class, java.util.Random.class,
+                            net.neoforged.neoforge.client.model.data.ModelData.class);
+                    return true;
+                } catch (NoSuchMethodException e) {
+                    // not this class
+                }
+            }
+            return false;
+        }
+    };
 
     /**
      * 1.16's {@code RenderType.Type.state} (the composite state of a render type built from one), read on {@code RenderType} since the 1.16.5 class

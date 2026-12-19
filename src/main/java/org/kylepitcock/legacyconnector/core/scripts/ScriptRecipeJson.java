@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptParser.Alt;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptParser.Conditioned;
@@ -124,6 +125,7 @@ public final class ScriptRecipeJson {
             rule.add("ingredient", ingredient(items, c));
             rule.addProperty("kind", c.remainder());
             if (c.remainder().equals("damage")) rule.addProperty("damage", Math.max(1, c.damage()));
+            if (c.remainder().equals("function")) rule.addProperty("function", c.transform());
             if (c.remainder().equals("replace")) {
                 if (c.replaceWith() == null || c.replaceWith() instanceof Null) rule.addProperty("kind", "none");
                 else rule.add("item", result(items, c.replaceWith()));
@@ -206,12 +208,17 @@ public final class ScriptRecipeJson {
         }
         if (v instanceof Conditioned c) {
             JsonElement base = ingredient(items, c.base());
-            if (c.minDamage() < 0 && c.maxDamage() < 0) return base;
+            if (c.minDamage() < 0 && c.maxDamage() < 0 && c.conditions().isEmpty()) return base;
             JsonObject j = new JsonObject();
             j.addProperty("type", "legacyconnector:script");
             j.add("base", base);
             if (c.minDamage() >= 0) j.addProperty("min_damage", c.minDamage());
             if (c.maxDamage() >= 0) j.addProperty("max_damage", c.maxDamage());
+            if (!c.conditions().isEmpty()) {
+                JsonArray keys = new JsonArray();
+                c.conditions().forEach(keys::add);
+                j.add("conditions", keys);
+            }
             return j;
         }
         if (v instanceof Ore o) {
@@ -301,24 +308,67 @@ public final class ScriptRecipeJson {
 
     /** What a set of scripts removed from the recipe list (the scripts' own recipes, {@code legacyconnector:scripts/...}, stay). */
     public record Removals(Set<String> outputsCrafting, Set<String> outputsSmelting, Set<String> inputsSmelting, Set<ResourceLocation> ids,
-                           Set<String> modsCrafting, boolean allCrafting) {
+                           Set<String> modsCrafting, boolean allCrafting, List<Filtered> filtered, List<Exact> exact) {
         public static Removals empty() {
             return new Removals(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(),
-                    false);
+                    false, new ArrayList<>(), new ArrayList<>());
         }
 
         public Removals withAllCrafting(boolean all) {
-            return new Removals(outputsCrafting, outputsSmelting, inputsSmelting, ids, modsCrafting, all);
+            return new Removals(outputsCrafting, outputsSmelting, inputsSmelting, ids, modsCrafting, all, filtered, exact);
         }
 
         public boolean isEmpty() {
             return !allCrafting && outputsCrafting.isEmpty() && outputsSmelting.isEmpty() && inputsSmelting.isEmpty() && ids.isEmpty()
-                    && modsCrafting.isEmpty();
+                    && modsCrafting.isEmpty() && filtered.isEmpty() && exact.isEmpty();
         }
     }
 
-    /** True when {@code r} removes the recipe {@code id} with the JSON {@code json}. */
+    /**
+     * CraftTweaker's {@code recipes.remove(output, true)}: crafting recipes whose result is exactly that stack ({@code matchesExact}: the same
+     * item and the same data, the count aside). {@code result}: the script stack as a recipe result ({@link #result}: id and components).
+     */
+    public record Exact(String output, JsonObject result) {}
+
+    /** Two recipe results as stacks: the same item and the same components (the count aside). */
+    public interface SameResult {
+        boolean test(JsonObject script, JsonObject recipe);
+    }
+
+    /** Without registries: the same item id and equal {@code components} objects (absent: none). */
+    public static final SameResult SAME_COMPONENTS = (a, b) -> {
+        JsonElement ca = a.get("components"), cb = b.get("components");
+        boolean emptyA = ca == null || ca.isJsonObject() && ca.getAsJsonObject().isEmpty();
+        boolean emptyB = cb == null || cb.isJsonObject() && cb.getAsJsonObject().isEmpty();
+        return emptyA ? emptyB : ca.equals(cb);
+    };
+
+    /** The crafting shape a {@link Filtered} removal is limited to. */
+    public enum Shape { SHAPED, SHAPELESS }
+
+    /**
+     * CraftTweaker's {@code removeShaped(output, grid)} / {@code removeShapeless(output, inputs, wildcard)}: crafting recipes of that shape whose
+     * result is one of {@code outputs}; with a {@code filter} (null: none) only those whose ingredients match it. Shaped: one list per row, a cell
+     * is the item ids the script ingredient accepts or null for an empty cell. Shapeless: one row, every entry the ids one script ingredient accepts.
+     */
+    public record Filtered(Set<String> outputs, Shape shape, List<List<Set<String>>> filter, boolean wildcard) {}
+
+    /** True when {@code r} removes the recipe {@code id} with the JSON {@code json} (ingredient tags unknown: a tag cell matches no filter). */
     public static boolean removes(Removals r, ResourceLocation id, JsonElement json) {
+        return removes(r, id, json, tag -> List.of());
+    }
+
+    /**
+     * True when {@code r} removes the recipe {@code id} with the JSON {@code json}; {@code tagItems} answers the item ids of an item tag in
+     * the tag's order (the reload's tags), for the ingredient filters.
+     */
+    public static boolean removes(Removals r, ResourceLocation id, JsonElement json, Function<ResourceLocation, List<String>> tagItems) {
+        return removes(r, id, json, tagItems, SAME_COMPONENTS);
+    }
+
+    /** As above; {@code same} compares an exact removal's stack with a recipe's result. */
+    public static boolean removes(Removals r, ResourceLocation id, JsonElement json, Function<ResourceLocation, List<String>> tagItems,
+                                  SameResult same) {
         if (id.getNamespace().equals("legacyconnector") && id.getPath().startsWith("scripts/")) return false;
         if (r.ids().contains(id)) return true;
         if (json == null || !json.isJsonObject()) return false;
@@ -328,11 +378,96 @@ public final class ScriptRecipeJson {
         boolean crafting = type.startsWith("minecraft:crafting_") && !type.equals("minecraft:crafting_special_repairitem");
         if (crafting && (r.allCrafting() || output != null && r.outputsCrafting().contains(output)
                 || r.modsCrafting().contains(id.getNamespace()))) return true;
+        if (crafting && output != null) {
+            for (Filtered f : r.filtered()) if (filteredRemoves(f, output, o, tagItems)) return true;
+            JsonElement res = o.get("result");
+            for (Exact e : r.exact()) {
+                if (e.output().equals(output) && res != null && res.isJsonObject() && same.test(e.result(), res.getAsJsonObject())) return true;
+            }
+        }
         if (type.equals("minecraft:smelting")) {
             if (output != null && r.outputsSmelting().contains(output)) return true;
             if (o.has("ingredient")) for (String in : ingredientIds(o.get("ingredient"))) if (r.inputsSmelting().contains(in)) return true;
         }
         return false;
+    }
+
+    private static boolean filteredRemoves(Filtered f, String output, JsonObject o, Function<ResourceLocation, List<String>> tagItems) {
+        if (!f.outputs().contains(output)) return false;
+        boolean shaped = o.has("pattern") && o.has("key");
+        if (f.shape() == Shape.SHAPED) {
+            if (!shaped) return false;
+            return f.filter() == null || shapedMatches(f.filter(), o, tagItems);
+        }
+        if (shaped || !o.has("ingredients") || !o.get("ingredients").isJsonArray()) return false;
+        return f.filter() == null || shapelessMatches(f.filter().get(0), f.wildcard(), o.getAsJsonArray("ingredients"), tagItems);
+    }
+
+    /**
+     * CraftTweaker 4's shaped comparison: the grid's width (its longest row) and height equal the recipe's, and cell by cell an empty script
+     * cell needs an empty recipe cell and any other needs a recipe ingredient whose first item it accepts (CraftTweaker tested the first stack
+     * of the recipe's ingredient, unmirrored).
+     */
+    private static boolean shapedMatches(List<List<Set<String>>> grid, JsonObject o, Function<ResourceLocation, List<String>> tagItems) {
+        JsonArray pattern = o.getAsJsonArray("pattern");
+        JsonObject key = o.getAsJsonObject("key");
+        int height = pattern.size(), width = 0;
+        for (JsonElement row : pattern) width = Math.max(width, row.getAsString().length());
+        int gridWidth = 0;
+        for (List<Set<String>> row : grid) gridWidth = Math.max(gridWidth, row.size());
+        if (grid.size() != height || gridWidth != width) return false;
+        for (int j = 0; j < height; j++) {
+            String row = pattern.get(j).getAsString();
+            List<Set<String>> cells = grid.get(j);
+            for (int k = 0; k < width; k++) {
+                Set<String> cell = k < cells.size() ? cells.get(k) : null;
+                char c = k < row.length() ? row.charAt(k) : ' ';
+                String first = c == ' ' ? "" : key.has(String.valueOf(c)) ? firstItem(key.get(String.valueOf(c)), tagItems) : "";
+                if (cell == null) {
+                    if (first == null || !first.isEmpty()) return false;
+                } else if (first == null || first.isEmpty() || !cell.contains(first)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * CraftTweaker 4's shapeless comparison: no more script ingredients than the recipe has, exactly as many unless {@code wildcard}, and each
+     * script ingredient accepts the first item of some recipe ingredient (not one to one: one recipe ingredient may answer several).
+     */
+    private static boolean shapelessMatches(List<Set<String>> inputs, boolean wildcard, JsonArray ingredients,
+                                            Function<ResourceLocation, List<String>> tagItems) {
+        if (inputs.size() > ingredients.size()) return false;
+        if (!wildcard && inputs.size() < ingredients.size()) return false;
+        List<String> firsts = new ArrayList<>();
+        for (JsonElement e : ingredients) firsts.add(firstItem(e, tagItems));
+        for (Set<String> in : inputs) {
+            boolean found = false;
+            for (String first : firsts) found |= first != null && !first.isEmpty() && in.contains(first);
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    /**
+     * The first item of a recipe ingredient's JSON (1.12's {@code getMatchingStacks()[0]}): an item, a tag's first item, the first alternative's;
+     * "" for an ingredient with no items, null for an ingredient type this cannot read (it matches no filter cell).
+     */
+    static String firstItem(JsonElement e, Function<ResourceLocation, List<String>> tagItems) {
+        if (e == null || e.isJsonNull()) return "";
+        if (e.isJsonArray()) return e.getAsJsonArray().isEmpty() ? "" : firstItem(e.getAsJsonArray().get(0), tagItems);
+        if (!e.isJsonObject()) return null;
+        JsonObject j = e.getAsJsonObject();
+        if (j.has("type")) return null;
+        if (j.has("item")) return j.get("item").getAsString();
+        if (j.has("tag")) {
+            ResourceLocation tag = ResourceLocation.tryParse(j.get("tag").getAsString());
+            List<String> items = tag == null ? List.of() : tagItems.apply(tag);
+            return items == null || items.isEmpty() ? "" : items.get(0);
+        }
+        return null;
     }
 
     private static String resultId(JsonObject o) {

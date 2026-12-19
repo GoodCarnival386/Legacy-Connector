@@ -84,6 +84,18 @@ final class ZenHarness {
             return List.of(new ItemRef("minecraft:stick", 0));
         }
 
+        /** A mod's block is a legacy-hosted one (the corpus scripts are legacy packs'), the game's own is not. */
+        @Override
+        public boolean legacyBlock(String version, String name) {
+            return name.indexOf(':') > 0 && !name.startsWith("minecraft:");
+        }
+
+        /** Every liquid but the game's own is a legacy mod's fluid. */
+        @Override
+        public boolean legacyFluid(String version, String liquid) {
+            return !Set.of("water", "lava", "milk").contains(liquid);
+        }
+
         @Override
         public boolean modLoaded(String id) {
             return allMods || mods.contains(id.toLowerCase(Locale.ROOT));
@@ -104,12 +116,12 @@ final class ZenHarness {
             log.add(level + ": " + message);
         }
 
-        /** Liquids with a fluid besides water and lava: {@code fake:<name>}. */
+        /** Liquids with a fluid besides water and lava: {@code fake:<name>} ({@link #allMods}: every mod's liquid). */
         final Set<String> fluids = new HashSet<>(Set.of("oil"));
 
         @Override
         public String fluidId(String version, String liquid) {
-            if (fluids.contains(liquid)) return "fake:" + liquid;
+            if (fluids.contains(liquid) || allMods && legacyFluid(version, liquid)) return "fake:" + liquid;
             return ZenHost.super.fluidId(version, liquid);
         }
 

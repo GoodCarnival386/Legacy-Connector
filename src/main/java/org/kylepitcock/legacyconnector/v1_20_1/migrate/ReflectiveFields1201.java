@@ -13,6 +13,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
  *   <li>{@code Item.maxDamage}, {@code Item.maxStackSize}: the item's default data components ({@link ItemComponentFields1201}).</li>
  *   <li>{@code RegistryObject.value} (Forge, now NeoForge's {@code DeferredHolder}): the bound entry or null.</li>
  *   <li>{@code PoiType.TYPE_BY_STATE} (1.16-1.18): a live view of the state-to-POI map in the old value type ({@link PoiStates1201}).</li>
+ *   <li>Any other field 1.21.1 lacks that an access row answers: that row's helper ({@link FieldAccessRows1201}).</li>
  * </ul>
  */
 public final class ReflectiveFields1201 {
@@ -22,7 +23,14 @@ public final class ReflectiveFields1201 {
     public static Object getPrivateValue(Class cls, Object instance, String name) {
         Object view = view(cls, instance, name);
         if (view != null) return view;
-        return net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(cls, instance, name);
+        try {
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(cls, instance, name);
+        } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
+            // a field 1.21.1 no longer has: the helper of its access row, as a direct read gets (FieldAccessRows1201)
+            FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(cls, name);
+            if (accessor == null) throw e;
+            return accessor.get(instance);
+        }
     }
 
     /** True when the write was taken by a virtual field; false sends it to NeoForge's helper. */

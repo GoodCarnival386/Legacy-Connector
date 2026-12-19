@@ -82,6 +82,45 @@ class CodeDimensionsTest {
         assertTrue(out.isEmpty());
     }
 
+    /** A dimension's generator is made again for each world seed by the source that made it, once per seed. */
+    @Test
+    void twoSeedsGiveTwoGenerators() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("m", "seeded");
+        java.util.List<Long> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+        HolderLookup.Provider lookup = VanillaRegistries.createLookup();
+        var plains = lookup.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
+        var settings = lookup.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        CodeDimensions.addSource("test-seeds", (types, stems, registries, seed) -> {
+            asked.add(seed);
+            DimensionType type = DimensionTypes1165.create(OptionalLong.empty(), true, false, false, true, 1.0, false, true, true, true, 256,
+                    ResourceLocation.withDefaultNamespace("infiniburn_overworld"), ResourceLocation.withDefaultNamespace("overworld"), 0.0F);
+            stems.register(ResourceKey.create(Registries.LEVEL_STEM, id),
+                    new LevelStem(Holder.direct(type), new NoiseBasedChunkGenerator(new FixedBiomeSource(plains), settings)), RegistrationInfo.BUILT_IN);
+        });
+        CodeDimensionGenerator g = new CodeDimensionGenerator("test-seeds", id);
+        var seven = g.forSeed(7L);
+        var nine = g.forSeed(9L);
+        assertTrue(seven instanceof NoiseBasedChunkGenerator && nine instanceof NoiseBasedChunkGenerator, "the source's generators");
+        org.junit.jupiter.api.Assertions.assertNotSame(seven, nine);
+        assertEquals(List.of(7L, 9L), asked);
+        org.junit.jupiter.api.Assertions.assertSame(seven, g.forSeed(7L));   // kept, not made again
+        assertEquals(List.of(7L, 9L), asked);
+        org.junit.jupiter.api.Assertions.assertSame(seven.getBiomeSource(), g.getBiomeSource());   // forwarded to the last asked seed's
+        // a source that is not loaded, or no longer makes the dimension: none (the generator then stands in vanilla's, with a server)
+        org.junit.jupiter.api.Assertions.assertNull(CodeDimensions.generator("gone", id, 7L, null));
+        org.junit.jupiter.api.Assertions.assertNull(CodeDimensions.generator("test-seeds", ResourceLocation.fromNamespaceAndPath("m", "other"), 7L, null));
+    }
+
+    @Test
+    void theWrittenGeneratorNamesTheSourceAndTheDimension() {
+        CodeDimensionGenerator g = new CodeDimensionGenerator("1.16.5", ResourceLocation.fromNamespaceAndPath("m", "spatial"));
+        JsonObject json = CodeDimensionGenerator.CODEC.codec().encodeStart(JsonOps.INSTANCE, g).getOrThrow().getAsJsonObject();
+        assertEquals("{\"source\":\"1.16.5\",\"dimension\":\"m:spatial\"}", json.toString());
+        CodeDimensionGenerator back = CodeDimensionGenerator.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals("1.16.5", back.source());
+        assertEquals(g.dimension(), back.dimension());
+    }
+
     private static JsonObject json(Map<String, Supplier<byte[]>> out, String path) {
         return JsonParser.parseString(new String(out.get(path).get(), StandardCharsets.UTF_8)).getAsJsonObject();
     }
