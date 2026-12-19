@@ -1146,12 +1146,13 @@ public final class InjectionRepair {
         boolean voidCb = ha[cb].getInternalName().endsWith("CallbackInfo");
         String old = desc != null ? desc : hint;
         // a name-only selector without a refmap: the table may know the one old signature the handler's parameters belong to
-        if (old == null && !captured.isEmpty() && !lk.declared().isEmpty() && !localsCapture && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))))) old = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
+        if (old == null && !captured.isEmpty() && !lk.declared().isEmpty() && !localsCapture && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))) && callbackFits(voidCb, d))) old = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
         if (old != null && !localsCapture) {
             // a vanilla method whose parameters 1.21.1 reordered or removed: the table gives the new descriptor and the sources of the old arguments
             TargetRemap.Entry re = TargetRemap.method(owner, name, old, idx.allSupers(owner));
             if (re != null && lk.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(old)))
-                    && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))
+                    && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
+                            : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
                 return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
             }

@@ -36,14 +36,23 @@ class MovedMixinTargets1201Test {
         }
         assertFalse(rows.isEmpty());
         for (String[] row : rows) {
-            String owner = row[3], type = row[4], name = row.length > 5 && !row[5].isBlank() ? row[5] : row[2];
+            // a row of one overload (name(desc)) names the method of that descriptor
+            int paren = row[2].indexOf('(');
+            String desc = paren < 0 ? null : row[2].substring(paren);
+            String owner = row[3], type = row[4], name = row.length > 5 && !row[5].isBlank() ? row[5] : paren < 0 ? row[2] : row[2].substring(0, paren);
             ClassNode node = new ClassNode();
             try (InputStream in = MovedMixinTargets1201Test.class.getClassLoader().getResourceAsStream(owner + ".class")) {
                 assertNotNull(in, owner);
                 new ClassReader(in).accept(node, 0);
             }
-            List<MethodNode> methods = node.methods.stream().filter(m -> m.name.equals(name)).toList();
-            assertEquals(1, methods.size(), owner + "." + name + " methods");
+            List<MethodNode> methods = node.methods.stream().filter(m -> m.name.equals(name) && (desc == null || m.desc.equals(desc))).toList();
+            // a constructor row: the injector keeps the old descriptor, and the class's M row picks the one constructor (no local to reach: "-")
+            if (name.equals("<init>")) {
+                assertFalse(methods.isEmpty(), owner + " constructors");
+                assertEquals("-", type, owner + ".<init> rows store no local");
+                continue;
+            }
+            assertEquals(1, methods.size(), owner + "." + name + (desc == null ? "" : desc) + " methods");
             MethodNode m = methods.get(0);
             if (type.equals("-")) continue;   // no local a @ModifyVariable may reach: such mixins are left out, not retargeted
             Frame<BasicValue>[] frames = new Analyzer<>(new SimpleVerifier()).analyze(owner, m);

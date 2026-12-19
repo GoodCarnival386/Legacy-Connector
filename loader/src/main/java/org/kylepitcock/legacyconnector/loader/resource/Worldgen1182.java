@@ -12,8 +12,9 @@ import java.util.Set;
  * 1.18.2 world generation shapes 1.19 changed, found by their shape (the 1.19+ form never has the old keys), anywhere in a worldgen or dimension file:
  * <ul>
  *   <li>A disk's configuration {@code {state, radius, half_height, targets: [states]}}: 1.19.3 takes {@code {state_provider, target, radius,
- *       half_height}}. 1.18.2 replaced any block of a target's block with the state ({@code matching_blocks}); for a sand or red sand disk it put
- *       sandstone or red sandstone where the sand would hang over air, as 1.21.1's vanilla sand disk does with a rule.</li>
+ *       half_height}}. 1.18.2 replaced any block of a target's block with the state ({@code matching_blocks}); for a disk of a falling block it put
+ *       sandstone (red sandstone under red sand) where the block would hang over air, as 1.21.1's vanilla sand disk does with a rule. The vanilla
+ *       falling blocks are known here; a mod's own falling block is not (the data is converted before its blocks exist), so its disk gets no rule.</li>
  *   <li>{@code leave_vine} without a probability: 1.18.2 hung a vine on each free side with a chance of 1 in 4 (1.19 made it the parameter,
  *       vanilla's 0.25).</li>
  *   <li>A dimension's generator whose settings are written inline in the 1.18.2 form ({@link NoiseSettings1182}).</li>
@@ -47,6 +48,10 @@ final class Worldgen1182 {
         return n;
     }
 
+    /** The vanilla blocks that were a {@code FallingBlock} in 1.18.2, besides the concrete powders (1.18.2 {@code BaseDiskFeature} asked for any). */
+    private static final Set<String> FALLING = Set.of("minecraft:sand", "minecraft:red_sand", "minecraft:gravel", "minecraft:anvil", "minecraft:chipped_anvil",
+            "minecraft:damaged_anvil", "minecraft:dragon_egg");
+
     static boolean isOldDisk(JsonObject config) {
         return config.has("targets") && config.has("state") && !config.has("target") && !config.has("state_provider");
     }
@@ -57,7 +62,7 @@ final class Worldgen1182 {
         provider.add("fallback", simple(state));
         JsonArray rules = new JsonArray();
         String name = state.get("Name") instanceof JsonPrimitive p ? p.getAsString() : "";
-        if (name.equals("minecraft:sand") || name.equals("minecraft:red_sand")) {
+        if (FALLING.contains(name) || name.endsWith("_concrete_powder") && name.startsWith("minecraft:")) {
             JsonObject rule = new JsonObject();
             JsonObject ifTrue = new JsonObject();
             ifTrue.addProperty("type", "minecraft:matching_blocks");

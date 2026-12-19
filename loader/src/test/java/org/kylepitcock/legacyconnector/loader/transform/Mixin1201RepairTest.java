@@ -595,6 +595,21 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void handlerOfAVoidTargetThatNowAnswersAValueKeepsWhatACancelMeant() {
+        // 1.20.1 MobEffect.applyEffectTick returned nothing; 1.21.1 answers whether the effect stays: the handler gets the returnable as its info, then voidCancel=
+        ClassNode n = mixin("m/EffectMixin", "net/minecraft/world/effect/MobEffect");
+        MethodNode h = handler(n, "onTick", "(Lnet/minecraft/world/entity/LivingEntity;I" + CI + ")V");
+        injector(h, INJECT, "applyEffectTick", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/world/entity/LivingEntity;I" + CIR + ")V")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper taking the CallbackInfoReturnable");
+        List<String> calls = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode in : w.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("onTick", "keepEffect"), calls);
+    }
+
+    @Test
     void instanceHandlerCannotTakeAStaticTargetThatReplacedAnInstanceMethod() {
         // Enchantment.getFullname(int) became the static getFullname(Holder, int): an instance handler cannot be re-signed onto it
         ClassNode n = mixin("m/FullnameMixin", "net/minecraft/world/item/enchantment/Enchantment");

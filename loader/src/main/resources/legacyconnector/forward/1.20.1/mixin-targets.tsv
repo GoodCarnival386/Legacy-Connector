@@ -88,11 +88,16 @@ E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/min
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z
+# 1.20.1's Entity/Player.getPortalWaitTime() (1.21 asks NetherPortalBlock.getPortalTransitionTime), put back by EntityPortalWaitMixin / PlayerPortalWaitMixin and asked by the portal (PortalWait1201)
+E	net/minecraft/world/entity/Entity	getPortalWaitTime	()I
+E	net/minecraft/world/entity/player/Player	getPortalWaitTime	()I
 # 1.20.1's ClientPacketListener.handleCustomPayload(packet) (1.21.1 handles it in ClientCommonPacketListenerImpl only), put back by ClientPacketListenerPayload1201Mixin
 E	net/minecraft/client/multiplayer/ClientPacketListener	handleCustomPayload	(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V
 # C TAB owner TAB method TAB new owner TAB the one local type the new method stores once (MovedMixinTargets1201Test checks it): a method that moved to another class (1.19: the server resource loading of WorldStem.load is WorldLoader.load)
 C	net/minecraft/server/WorldStem	load	net/minecraft/server/WorldLoader	Lnet/minecraft/server/packs/resources/CloseableResourceManager;
 # an optional sixth column names the method in the new owner; "-" as the local type: the new method stores none a @ModifyVariable may reach.
+# the method column may name one overload, name(desc) (host names): it takes a selector of that descriptor, or one without a descriptor whose handler
+# starts with those parameters, and wins over a row of the name alone; the selector keeps the descriptor (the new owner has several overloads).
 # 1.19.2's BuiltinRegistries.bootstrap ran while the root registry was writable (mods made their own registries at its end, Repurposed Structures'
 # json conditions); 1.21.1's BuiltInRegistries.createContents is that point (bootStrap freezes right after it)
 C	net/minecraft/data/BuiltinRegistries	bootstrap	net/minecraft/core/registries/BuiltInRegistries	-	createContents
@@ -100,10 +105,19 @@ C	net/minecraft/data/BuiltinRegistries	bootstrap	net/minecraft/core/registries/B
 C	net/minecraft/server/PlayerAdvancements	shouldBeVisible	net/minecraft/server/advancements/AdvancementVisibilityEvaluator	-	evaluateVisiblityForUnfinishedNode
 # 1.19.4 moved the damage source factories to the level's DamageSources (instance methods there)
 C	net/minecraft/world/damagesource/DamageSource	playerAttack	net/minecraft/world/damagesource/DamageSources	-
+# 1.19.2 WorldGenSettings(seed, generateStructures, bonusChest, dimensions, legacyCustomOptions) held the world options; since 1.19.3 they are WorldOptions,
+# built for every new and loaded world (a 1.21.1 WorldGenSettings is built only when level.dat is written). Its private constructor takes them all.
+C	net/minecraft/world/level/levelgen/WorldGenSettings	<init>	net/minecraft/world/level/levelgen/WorldOptions	-
+M	net/minecraft/world/level/levelgen/WorldOptions	<init>	(JZZLnet/minecraft/core/Registry;Ljava/util/Optional;)V	(JZZLjava/util/Optional;)V	0,1,2,MixinTargetCompat.noDimensions@,3
 # 1.16's DimensionType.registerBuiltin and defaultDimensions (gone since 1.18: dimension types and level stems are data) are the layer's stand-ins;
 # a mixin of both (1.16 AE2's spatial storage dimension) runs where the layer writes them as data (ModDimensions1165)
 C	net/minecraft/world/level/dimension/DimensionType	registerBuiltin	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
 C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
+# 1.18.2's DimensionType.registerBuiltin(Writable) and defaultDimensions(access, seed[, cached]) (gone since 1.19: data), the layer's stand-ins: a mixin
+# of them (structure_gel's dimension events, AE2's spatial storage dimension, BYG's nether and end biome sources) runs where ModDimensions1182 writes them as data
+C	net/minecraft/world/level/dimension/DimensionType	registerBuiltin(Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
+C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions(Lnet/minecraft/core/RegistryAccess;J)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
+C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions(Lnet/minecraft/core/RegistryAccess;JZ)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
 # K TAB owner TAB <init> TAB old descriptor TAB method: a constructor 1.21.1 no longer has; the layer's mixin puts back a method with the same descriptor and receiver, called where 1.21.1 makes the object (TargetRemap). 1.18.2 Beardifier(StructureManager, ChunkAccess) is Beardifier.forStructuresInChunk(StructureManager, ChunkPos) since 1.19: LegacyBeardifierConstructedMixin, called from NoiseBasedChunkGenerator.createNoiseChunk (LegacyBeardifierCallMixin)
 K	net/minecraft/world/level/levelgen/Beardifier	<init>	(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)V	lc$constructed
 # --- 2026-12-15 (atm9 runtime errors) ---
@@ -285,6 +299,9 @@ M	net/minecraft/client/renderer/block/model/BlockModel	bakeFace	(Lnet/minecraft/
 M	net/minecraft/client/renderer/texture/SpriteContents	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/metadata/animation/FrameSize;Lcom/mojang/blaze3d/platform/NativeImage;Lnet/minecraft/client/resources/metadata/animation/AnimationMetadataSection;)V	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/metadata/animation/FrameSize;Lcom/mojang/blaze3d/platform/NativeImage;Lnet/minecraft/server/packs/resources/ResourceMetadata;)V	0,1,2,MixinTargetCompat.animationOf@3
 # ArrowItem.isInfinite(ammo, bow, Player) -> (ammo, bow, LivingEntity) (1.21: any shooter); handlers run for players only, as 1.20.1 asked only then
 M	net/minecraft/world/item/ArrowItem	isInfinite	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Z	0,1,MixinTargetCompat.playerOf@2		onlyIf=MixinTargetCompat.isPlayer@2
+# 1.20.1 MobEffect.applyEffectTick returned nothing; 1.21.1 answers whether the effect stays (a cancel kept it: voidCancel). The vanilla effects that
+# override it in 1.21.1 get the legacy handlers through a copy of the mixin targeting the overrides (EffectTickOverrides); the base and native mods' handlers stay as they are.
+M	net/minecraft/world/effect/MobEffect	applyEffectTick	(Lnet/minecraft/world/entity/LivingEntity;I)V	(Lnet/minecraft/world/entity/LivingEntity;I)Z	0,1		voidCancel=MixinTargetCompat.keepEffect
 # TagLoader.load(Map) of 1.16 (a TagCollection, 1.17: build(Map)) is 1.21.1's build(Map) returning the tags as a map: a hook gets the same map of
 # entry lists, each a TagBuilder1182 while the hosting is on (legacyTagLists turns another mod's plain list into one); no value converts
 M	net/minecraft/tags/TagLoader	build	(Ljava/util/Map;)Lnet/minecraft/tags/TagCollection;	(Ljava/util/Map;)Ljava/util/Map;	MixinTargetCompat.legacyTagLists@0	Lnet/minecraft/tags/TagCollection;	retOld=MixinTargetCompat.noTagCollection,retNew=MixinTargetCompat.noBuiltTags

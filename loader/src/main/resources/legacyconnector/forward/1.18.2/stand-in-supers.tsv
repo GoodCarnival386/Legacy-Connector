@@ -56,4 +56,6 @@ org/kylepitcock/legacyconnector/v1_18_2/client/gui/VolumeSlider1182	net/minecraf
 org/kylepitcock/legacyconnector/v1_18_2/world/NoiseSlider1182	java/lang/Record
 org/kylepitcock/legacyconnector/v1_18_2/world/NoiseSamplingSettings1182	java/lang/Record
 org/kylepitcock/legacyconnector/v1_18_2/world/TerrainShaper1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyMutableComponent1182	net/minecraft/network/chat/MutableComponent
+org/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182	java/lang/Object

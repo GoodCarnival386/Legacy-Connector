@@ -2113,3 +2113,7 @@ net/minecraft/world/level/block/AbstractCauldronBlock	$get$interactions	()Ljava/
 # 1.20.1 ServerPlaceRecipe.handleRecipeClicked/recipeClicked with a recipe: 1.21.1 takes its holder (AbstractGaps1201.recipeHolder)
 net/minecraft/recipebook/ServerPlaceRecipe	handleRecipeClicked	(Lnet/minecraft/world/item/crafting/Recipe;Z)V	=args	AbstractGaps1201.recipeHolder@0,1	(Lnet/minecraft/world/item/crafting/RecipeHolder;Z)V
 net/minecraft/recipebook/ServerPlaceRecipe	recipeClicked	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/Recipe;Z)V	=args	0,AbstractGaps1201.recipeHolder@1,2	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/RecipeHolder;Z)V
+# Entity.getPortalWaitTime() (1.21 moved the wait to NetherPortalBlock.getPortalTransitionTime; not getDimensionChangingDelay, the cooldown): put back on
+# Entity and Player (EntityPortalWaitMixin, PlayerPortalWaitMixin), called through its interface; a mod's super call answers Minecraft's own value
+net/minecraft/world/entity/Entity	getPortalWaitTime	()I@virtual	org/kylepitcock/legacyconnector/v1_20_1/migrate/PortalWait1201	waitTime	(Lnet/minecraft/world/entity/Entity;)I
+net/minecraft/world/entity/Entity	getPortalWaitTime	()I@special	org/kylepitcock/legacyconnector/v1_20_1/migrate/PortalWait1201	base	(Lnet/minecraft/world/entity/Entity;)I

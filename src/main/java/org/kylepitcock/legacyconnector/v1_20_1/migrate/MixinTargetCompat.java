@@ -532,4 +532,22 @@ public final class MixinTargetCompat {
     public static net.minecraft.world.entity.player.Player playerOf(net.minecraft.world.entity.LivingEntity entity) {
         return (net.minecraft.world.entity.player.Player) entity;
     }
+
+    /**
+     * 1.19.2's {@code WorldGenSettings} constructor took the level stems; their mixins moved to {@code WorldOptions}, which has none (the stems are the
+     * level stem registry, built separately): the handler gets null there.
+     */
+    public static net.minecraft.core.Registry<?> noDimensions() {
+        return null;
+    }
+
+    /**
+     * {@code voidCancel=} of 1.20.1's {@code MobEffect.applyEffectTick} (void; 1.21.1 answers whether the effect stays): a handler that cancelled skipped the
+     * effect's action for this tick and kept the effect, so the answer is {@code true}. In the copies the loader makes for the effects 1.21.1 ticks in their
+     * own overrides (loader {@code EffectTickOverrides}), the early answer skips that override's action as well.
+     */
+    public static void keepEffect(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.isCancelled()) return;
+        cir.setReturnValue(true);
+    }
 }

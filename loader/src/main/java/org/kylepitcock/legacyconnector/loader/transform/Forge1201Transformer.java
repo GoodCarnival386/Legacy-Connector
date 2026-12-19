@@ -1737,6 +1737,14 @@ public final class Forge1201Transformer {
             int limited = ClientOnlyMods1201.apply(nodes);
             if (limited > 0) result.notes.add("Client-only mod (its minecraft dependency says side=\"CLIENT\"): " + limited + " @Mod/@EventBusSubscriber annotation(s) limited to the client, so a dedicated server does not load its client code");
         }
+        // 1.20.1 ticked six effects in MobEffect.applyEffectTick, 1.21.1 in overrides: a legacy mixin of the base method gets a copy for them
+        for (ClassNode node : new ArrayList<>(nodes)) {
+            ClassNode copy = org.kylepitcock.legacyconnector.loader.transform.mixin1201.EffectTickOverrides.copy(node, result.notes);
+            if (copy == null) continue;
+            nodes.add(copy);
+            migrated.put(copy, 1);
+            mixinStats.addedClasses.computeIfAbsent(node.name, k -> new ArrayList<>()).add(copy.name);
+        }
         java.util.function.UnaryOperator<String> loadsAs = id -> ownIds.contains(id.toLowerCase(java.util.Locale.ROOT)) ? plan.newId(VER, id.toLowerCase(java.util.Locale.ROOT)) : id;
         ModConstructors1201.rememberInstances(nodes, loadsAs);
         for (ClassNode contained : ModConstructors1201.containFailures(nodes, loadsAs)) migrated.merge(contained, 1, Integer::sum);
@@ -2116,7 +2124,7 @@ public final class Forge1201Transformer {
             } else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
                 String json = new String(data, StandardCharsets.UTF_8);
                 if (!plan.isEmpty()) json = relocateMixinConfig(json, ownUnit);
-                data = Mixin1201.config(json, mixinStats.droppedClasses, null).getBytes(StandardCharsets.UTF_8);
+                data = Mixin1201.config(json, mixinStats.droppedClasses, mixinStats.addedClasses, null).getBytes(StandardCharsets.UTF_8);
                 name = cfgRename.getOrDefault(name, name);
             } else if (coremodScripts.contains(name)) {
                 String script = new String(data, StandardCharsets.UTF_8);
