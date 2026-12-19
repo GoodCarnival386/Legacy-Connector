@@ -3,11 +3,12 @@
 // Fixed-function stand-in for legacy geometry (1.7.10 / 1.12.2 GL state, 1.16 render type state) the core shaders cannot draw as the legacy
 // game did: the alpha test with any comparison and reference (or none), GL fog (none, the frame's fog, or linear / exp / exp2 fog with the
 // legacy parameters), projective texture coordinates divided per fragment, and user clip planes. Texture, vertex colour, overlay and
-// lightmap combine as in the vanilla entity shaders. The vertex stage is generated per vertex format (FixedFunctionSource, FixedFunctionPrograms).
+// lightmap combine as in the vanilla entity shaders; the lightmap is sampled per fragment, as GL 1.x's lightmap texture unit did. The vertex stage is generated per vertex format (FixedFunctionSource, FixedFunctionPrograms).
 
 #moj_import <fog.glsl>
 
 uniform sampler2D Sampler0;
+uniform sampler2D Sampler2;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
@@ -24,7 +25,8 @@ uniform float LegacyFogDistance;
 in float vertexDistance;
 in float eyeDepth;
 in vec4 vertexColor;
-in vec4 lightMapColor;
+// the lightmap texture coordinate (GL 1.x's lightmap texture matrix applied); negative: no lightmap
+in vec2 lightMapUV;
 in vec4 overlayColor;
 in vec4 texProj;
 // signed distances to the legacy clip planes (glClipPlane): GL dropped what lies on the negative side
@@ -51,7 +53,7 @@ void main() {
     vec4 color = vertexColor * ColorModulator;
     if (LegacyAlpha.z > 0.5) color *= texture(Sampler0, texProj.xy / texProj.w);
     color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);
-    color *= lightMapColor;
+    if (lightMapUV.x >= 0.0) color *= texture(Sampler2, clamp(lightMapUV, vec2(0.5 / 16.0), vec2(15.5 / 16.0)));
     if (!alphaPasses(color.a)) discard;
     int mode = int(LegacyFog.x + 0.5);
     if (mode == 1) {

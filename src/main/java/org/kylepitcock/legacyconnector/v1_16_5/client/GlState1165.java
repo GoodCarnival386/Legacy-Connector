@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.kylepitcock.legacyconnector.core.glsl.ExpFogSource;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
@@ -16,11 +17,12 @@ import org.lwjgl.opengl.GL14;
  *   <li><b>fog</b>: 1.17 made fog shader state. {@code fogStart}/{@code fogEnd}/{@code fog(GL_FOG_COLOR, ...)} set the shader fog. The equation and density
  *       ({@code fogMode(EXP|EXP2)}, {@code fogDensity}) are kept as GL state ({@link #fogEquation}, {@link #fogDensityValue}): 1.16 render types draw
  *       exponential fog with them exactly (their fixed-function program, {@code RenderTypes1165}), and a 1.16 GLSL program reads them as {@code gl_Fog}.
- *       The core shaders that draw everything else have linear fog only, so there exponential fog becomes the linear fog that looks like it: from the camera
- *       to where the exponential fog is nearly opaque ({@code 2 / density} for {@code EXP2}, {@code 3.9 / density} for {@code EXP}: both about 98% thick
- *       there; a density of 0 or less: no fog). Inside NeoForge's {@code ViewportEvent.RenderFog} (Forge 36's {@code RenderFogEvent} and
+ *       Everything else is drawn with the frame's shader fog, which is linear: exponential fog becomes the linear range that looks like it, with a marked
+ *       start that the game's shaders (and Sodium's terrain shader) read back as the exponential equation ({@link ExpFogSource}; a shader that does not
+ *       know the mark draws the look-alike; a density of 0 or less: no fog). Inside NeoForge's {@code ViewportEvent.RenderFog} (Forge 36's {@code RenderFogEvent} and
  *       {@code FogDensity}, whose listeners set fog with these calls after vanilla had set its own) that range goes into the event, which vanilla applies
- *       after its listeners (setting the shader fog there would be overwritten); every frame starts in linear mode, as 1.16's {@code setupFog} set it.
+ *       after its listeners (setting the shader fog there would be overwritten); every fog setup starts in linear mode with vanilla's range, as 1.16's {@code setupFog} set it
+ *       before {@code RenderFogEvent}, unless a cancelled {@code FogDensity} keeps the previous state ({@link #densityFromEvent}).
  *       NVIDIA's eye-radial distance is the frame's fog distance;</li>
  *   <li><b>attribute stack</b> ({@code pushLightingAttributes}, {@code pushTextureAttributes}, {@code popAttributes}): {@code glPushAttrib} does not exist in
  *       the core profile. 1.16.5 pushed {@code GL_ENABLE_BIT | GL_LIGHTING_BIT} and {@code GL_ENABLE_BIT | GL_TEXTURE_BIT}; what those groups hold that
@@ -42,6 +44,12 @@ public final class GlState1165 {
     /** The linear range last asked for (NaN: none yet), applied again when the mode goes back to linear. */
     private static float linearStart = Float.NaN;
     private static float linearEnd = Float.NaN;
+    /** The equation and linear range in force when the current fog event began (what 1.16's GL state held before this setup). */
+    private static int priorMode = FogMode1165.LINEAR.value;
+    private static float priorStart = Float.NaN;
+    private static float priorEnd = Float.NaN;
+    /** Whether a listener set the equation, start or end during the current fog event (those stay over {@link #densityFromEvent}). */
+    private static boolean modeSet, startSet, endSet;
     /** True while the fog event is posted, and whether a listener set fog during it. */
     private static boolean inFogEvent;
     private static boolean fogTouched;
@@ -79,6 +87,10 @@ public final class GlState1165 {
     static void beginFog(float near, float far) {
         inFogEvent = true;
         fogTouched = false;
+        priorMode = fogMode;
+        priorStart = linearStart;
+        priorEnd = linearEnd;
+        modeSet = startSet = endSet = false;
         fogMode = FogMode1165.LINEAR.value;
         linearStart = near;
         linearEnd = far;
@@ -96,10 +108,7 @@ public final class GlState1165 {
 
     /** The linear range the current state draws: {start, end}, or null when the linear range was never given. */
     static float[] range() {
-        if (fogMode == GL_EXP || fogMode == GL_EXP2) {
-            if (fogDensity <= 0.0F) return new float[] {1.0E6F, 1.0E6F + 1.0F};
-            return new float[] {0.0F, (fogMode == GL_EXP2 ? 2.0F : 3.9F) / fogDensity};
-        }
+        if (fogMode == GL_EXP || fogMode == GL_EXP2) return ExpFogSource.range(fogMode == GL_EXP2, fogDensity);
         if (Float.isNaN(linearStart) && Float.isNaN(linearEnd)) return null;
         return new float[] {Float.isNaN(linearStart) ? RenderSystem.getShaderFogStart() : linearStart, Float.isNaN(linearEnd) ? RenderSystem.getShaderFogEnd() : linearEnd};
     }
@@ -118,11 +127,13 @@ public final class GlState1165 {
 
     public static void fogStart(float start) {
         linearStart = start;
+        startSet |= inFogEvent;
         applyFog();
     }
 
     public static void fogEnd(float end) {
         linearEnd = end;
+        endSet |= inFogEvent;
         applyFog();
     }
 
@@ -134,6 +145,7 @@ public final class GlState1165 {
 
     public static void fogMode(int mode) {
         fogMode = mode;
+        modeSet |= inFogEvent;
         applyFog();
     }
 
@@ -172,12 +184,16 @@ public final class GlState1165 {
     }
 
     /**
-     * A cancelled Forge 36 {@code FogDensity} event's density, set as {@code fogDensity}; an equation still linear is read as {@code EXP2}, the equation
-     * vanilla 1.16 drew fog of a density with (water), as the layer has read this event before (Forge 36's patch of the fog setup was not at hand to check).
+     * A cancelled Forge 36 {@code FogDensity} event: Forge 36's {@code setupFog} then only called {@code fogDensity(density)} and skipped vanilla's
+     * water, lava and linear branches (and its {@code RenderFogEvent}), so the equation and linear range stay what GL held before this setup, the
+     * previous setup's or whatever a mod set since, including in this event's listeners. What {@link #beginFog} assumed for vanilla is dropped again;
+     * with a linear equation the density changes nothing, as in GL.
      */
     static void densityFromEvent(float density) {
+        if (!modeSet) fogMode = priorMode;
+        if (!startSet) linearStart = priorStart;
+        if (!endSet) linearEnd = priorEnd;
         fogDensity = density;
-        if (fogMode != GL_EXP && fogMode != GL_EXP2) fogMode = GL_EXP2;
         applyFog();
     }
 
