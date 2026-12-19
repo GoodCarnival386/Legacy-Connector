@@ -67,7 +67,9 @@ How it runs:
   recipe event (ids `legacyconnector:scripts/<version>/<file>/<name>`), removals by output, input (furnace), recipe id or mod
   (`removeShaped`/`removeShapeless` remove recipes of that shape only and, given ingredients, only those whose ingredients match as
   CraftTweaker 4 compared them: a shaped grid of the same width and height cell by cell, a shapeless list of the same length, or at most the
-  recipe's with the wildcard flag; a recipe ingredient counts as its first item, a tag as the tag's first item), ore
+  recipe's with the wildcard flag; a recipe ingredient counts as its first item, a tag as the tag's first item; `remove(x, true)` removes
+  only recipes whose result is exactly `x`, as CraftTweaker's `matchesExact`: both decoded as stacks, the same item and the same
+  components, the count aside), ore
   dictionary edits through the item tag event (an ore name is its item tag, as on the data path), and `furnace.setFuel` through the
   furnace fuel data map. Item names resolve as on the data path (the script's version names first, then modern ids).
 - Values keep their legacy behaviour: items with `*`, `|`, `withTag`, `anyDamage`, `marked`, `displayName`, `definition`, `ores` and

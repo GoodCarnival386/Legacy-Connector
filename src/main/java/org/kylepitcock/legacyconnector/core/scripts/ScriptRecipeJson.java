@@ -308,21 +308,40 @@ public final class ScriptRecipeJson {
 
     /** What a set of scripts removed from the recipe list (the scripts' own recipes, {@code legacyconnector:scripts/...}, stay). */
     public record Removals(Set<String> outputsCrafting, Set<String> outputsSmelting, Set<String> inputsSmelting, Set<ResourceLocation> ids,
-                           Set<String> modsCrafting, boolean allCrafting, List<Filtered> filtered) {
+                           Set<String> modsCrafting, boolean allCrafting, List<Filtered> filtered, List<Exact> exact) {
         public static Removals empty() {
             return new Removals(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(),
-                    false, new ArrayList<>());
+                    false, new ArrayList<>(), new ArrayList<>());
         }
 
         public Removals withAllCrafting(boolean all) {
-            return new Removals(outputsCrafting, outputsSmelting, inputsSmelting, ids, modsCrafting, all, filtered);
+            return new Removals(outputsCrafting, outputsSmelting, inputsSmelting, ids, modsCrafting, all, filtered, exact);
         }
 
         public boolean isEmpty() {
             return !allCrafting && outputsCrafting.isEmpty() && outputsSmelting.isEmpty() && inputsSmelting.isEmpty() && ids.isEmpty()
-                    && modsCrafting.isEmpty() && filtered.isEmpty();
+                    && modsCrafting.isEmpty() && filtered.isEmpty() && exact.isEmpty();
         }
     }
+
+    /**
+     * CraftTweaker's {@code recipes.remove(output, true)}: crafting recipes whose result is exactly that stack ({@code matchesExact}: the same
+     * item and the same data, the count aside). {@code result}: the script stack as a recipe result ({@link #result}: id and components).
+     */
+    public record Exact(String output, JsonObject result) {}
+
+    /** Two recipe results as stacks: the same item and the same components (the count aside). */
+    public interface SameResult {
+        boolean test(JsonObject script, JsonObject recipe);
+    }
+
+    /** Without registries: the same item id and equal {@code components} objects (absent: none). */
+    public static final SameResult SAME_COMPONENTS = (a, b) -> {
+        JsonElement ca = a.get("components"), cb = b.get("components");
+        boolean emptyA = ca == null || ca.isJsonObject() && ca.getAsJsonObject().isEmpty();
+        boolean emptyB = cb == null || cb.isJsonObject() && cb.getAsJsonObject().isEmpty();
+        return emptyA ? emptyB : ca.equals(cb);
+    };
 
     /** The crafting shape a {@link Filtered} removal is limited to. */
     public enum Shape { SHAPED, SHAPELESS }
@@ -344,6 +363,12 @@ public final class ScriptRecipeJson {
      * the tag's order (the reload's tags), for the ingredient filters.
      */
     public static boolean removes(Removals r, ResourceLocation id, JsonElement json, Function<ResourceLocation, List<String>> tagItems) {
+        return removes(r, id, json, tagItems, SAME_COMPONENTS);
+    }
+
+    /** As above; {@code same} compares an exact removal's stack with a recipe's result. */
+    public static boolean removes(Removals r, ResourceLocation id, JsonElement json, Function<ResourceLocation, List<String>> tagItems,
+                                  SameResult same) {
         if (id.getNamespace().equals("legacyconnector") && id.getPath().startsWith("scripts/")) return false;
         if (r.ids().contains(id)) return true;
         if (json == null || !json.isJsonObject()) return false;
@@ -355,6 +380,10 @@ public final class ScriptRecipeJson {
                 || r.modsCrafting().contains(id.getNamespace()))) return true;
         if (crafting && output != null) {
             for (Filtered f : r.filtered()) if (filteredRemoves(f, output, o, tagItems)) return true;
+            JsonElement res = o.get("result");
+            for (Exact e : r.exact()) {
+                if (e.output().equals(output) && res != null && res.isJsonObject() && same.test(e.result(), res.getAsJsonObject())) return true;
+            }
         }
         if (type.equals("minecraft:smelting")) {
             if (output != null && r.outputsSmelting().contains(output)) return true;
