@@ -249,6 +249,39 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void staticArrowFactoryBecameTheInstanceProjectileFactory_crossbowGetArrow() {
+        // 1.20.1's static CrossbowItem.getArrow(level, shooter, crossbow, ammo); 1.21.1's instance createProjectile(level, shooter, weapon, ammo, crit)
+        ClassNode n = mixin("m/CrossbowMixin", "net/minecraft/world/item/CrossbowItem");
+        String args = "Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;";
+        MethodNode h = handler(n, "markArrows", "(" + args + CIR + ")V", "getArrow(" + args + ")Lnet/minecraft/world/entity/projectile/AbstractArrow;");
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "markArrows$mcc1201");
+        assertNotNull(w);
+        assertEquals("(" + args + "Z" + CIR + ")V", w.desc);
+        assertEquals(0, w.access & ACC_STATIC, "createProjectile is an instance method: the wrapper is one too");
+        assertEquals("createProjectile(" + args + "Z)Lnet/minecraft/world/entity/projectile/Projectile;", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void damageBonusOfAMobTypeIsTheDamageAgainstTheTarget_enchantmentHelperGetDamageBonus() {
+        ClassNode n = mixin("m/EnchantmentHelperMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        String old = "(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;)F";
+        MethodNode h = handler(n, "bonus", "(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;" + CIR + ")V", "getDamageBonus" + old);
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "bonus$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;"
+                + "Lnet/minecraft/world/damagesource/DamageSource;F" + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "mobTypeOf"));
+        assertEquals("modifyDamage(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;"
+                + "Lnet/minecraft/world/damagesource/DamageSource;F)F", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
     void handlerThatDoesNotMatchTheOldShapeIsNotWrapped() {
         ClassNode n = mixin("m/BadMixin", "net/minecraft/client/renderer/GameRenderer");
         // captures (long) where the old target has (float): not a prefix of the old signature

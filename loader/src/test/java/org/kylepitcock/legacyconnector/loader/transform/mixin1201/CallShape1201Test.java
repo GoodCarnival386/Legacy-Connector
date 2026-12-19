@@ -44,6 +44,43 @@ class CallShape1201Test {
     }
 
     @Test
+    void wrapOperationOfAnInstanceCallThatBecameStaticPassesTheMethodsArgumentsOn() {
+        // 1.20.1 potion.getName(prefix) in PotionItem.getDescriptionId(stack); 1.21.1 static Potion.getName(Optional<Holder<Potion>>, prefix).
+        // The handler also takes the stack, an argument of getDescriptionId (MixinExtras)
+        String old = "(Ljava/lang/String;)Ljava/lang/String;";
+        String potion = "net/minecraft/world/item/alchemy/Potion";
+        CallShape1201.Row row = TargetRemap.callShape(potion, "getName", old);
+        assertNotNull(row);
+        assertTrue(row.newStatic());
+        ClassNode node = new ClassNode();
+        node.name = "mod/PotionTooltipMixin";
+        MethodNode h = new MethodNode(Opcodes.ACC_PUBLIC, "describe",
+                "(L" + potion + ";Ljava/lang/String;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;Lnet/minecraft/world/item/ItemStack;)Ljava/lang/String;", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + potion + ";getName" + old));
+        AnnotationNode wrap = new AnnotationNode(CallShape1201.WRAP_OPERATION);
+        wrap.values = new ArrayList<>(List.of("method", List.of("getDescriptionId"), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(wrap));
+        node.methods.add(h);
+        assertTrue(CallShape1201.wrap(node, h, wrap, potion, old, row));
+        MethodNode w = node.methods.get(1);
+        assertEquals("(Ljava/util/Optional;Ljava/lang/String;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;Lnet/minecraft/world/item/ItemStack;)Ljava/lang/String;", w.desc);
+        assertEquals("L" + potion + ";getName(Ljava/util/Optional;Ljava/lang/String;)Ljava/lang/String;", at.values.get(3));
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("potionOf", "potionName", "describe"), calls);
+        // the stack is the wrapper's last argument (slot 4 after this, optional, prefix, operation), passed to the handler as its last
+        org.objectweb.asm.tree.AbstractInsnNode beforeCall = w.instructions.getLast().getPrevious().getPrevious();
+        assertEquals(4, ((org.objectweb.asm.tree.VarInsnNode) beforeCall).var);
+    }
+
+    @Test
+    void theSkullIsDrawnWithTheColourlessOverload() {
+        String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        assertEquals("renderToBuffer(" + ps + "II)V", TargetRemap.at("net/minecraft/client/model/SkullModelBase", "renderToBuffer", "(" + ps + "IIFFFF)V"));
+    }
+
+    @Test
     void wrapWithConditionOfTheHandDrawWithAPoseStackFollowsTheNewCall() {
         // 1.20.1 renderItemInHand(poseStack, camera, partialTick); 1.21.1 renderItemInHand(camera, partialTick, projection): the handler answers whether it draws
         String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)V";
