@@ -161,4 +161,29 @@ class NetData1165Test {
         assertEquals(InteractAction1165.ATTACK, Packets1165.getAction(read));
         assertNull(Packets1165.getHand(read));
     }
+
+    @Test
+    void emptyPacketConstructorsTakeTheDefaults() {
+        // block entity data and particles: 1.16's empty packet, the constructor a subclass's super() links to
+        var be = new net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket(EmptyPackets1165.noPos(), EmptyPackets1165.noType(), EmptyPackets1165.noTag());
+        assertNull(be.getPos());
+        var particles = new net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket(EmptyPackets1165.noParticle(), false, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertEquals(0, particles.getCount());
+        // the fields read(buf) fills are open (the codec round trip itself needs the game's synced registries: not run here)
+        particles.count = 9;
+        particles.particle = net.minecraft.core.particles.ParticleTypes.FLAME;
+        assertEquals(9, particles.getCount());
+        assertEquals(net.minecraft.core.particles.ParticleTypes.FLAME, particles.getParticle());
+    }
+
+    @Test
+    void itemArgumentAndChunkStorageDefaults(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var input = new net.minecraft.commands.arguments.item.ItemArgument(Defaults1165.itemContext()).parse(new com.mojang.brigadier.StringReader("minecraft:stone"));
+        assertEquals(net.minecraft.world.item.Items.STONE, input.getItem());
+        java.io.File folder = dir.toFile();
+        try (var storage = new net.minecraft.world.level.chunk.storage.ChunkStorage(Defaults1165.regionInfo(folder), Defaults1165.path(folder),
+                net.minecraft.util.datafix.DataFixers.getDataFixer(), false)) {
+            assertNull(storage.read(new net.minecraft.world.level.ChunkPos(0, 0)).join().orElse(null));
+        }
+    }
 }
