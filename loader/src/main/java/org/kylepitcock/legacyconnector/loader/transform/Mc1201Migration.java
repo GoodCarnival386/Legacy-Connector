@@ -1659,6 +1659,9 @@ public final class Mc1201Migration {
         Call rule = null;
         boolean special = call.getOpcode() == Opcodes.INVOKESPECIAL;
         boolean nativeRow = false;
+        // super.bypassArmor() of a class extending a layer stand-in that declares the method: the stand-in's own method runs (a row of the host
+        // class would call the method virtually again, back into the mod's override)
+        if (special && h.layerDeclares(call.owner, call.name + call.desc)) return false;
         for (String owner : h.minecraftAncestors(call.owner)) {
             if (special) rule = t.calls.get(owner + "." + call.name + call.desc + "@special");
             else rule = t.calls.get(owner + "." + call.name + call.desc + "@virtual");   // rows that must not touch super calls

@@ -1228,6 +1228,45 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(helper, "the read goes to the row's helper");
     }
 
+    /**
+     * A 1.19.2 source subclass overriding a builder method and calling {@code super.bypassArmor()}: after the swap onto the stand-in (which declares
+     * the method) the super call stays a super call, not the static row of DamageSource that would call the mod's override again.
+     */
+    @Test
+    void aSuperCallToAMethodTheStandInDeclaresKeepsNoRow() {
+        String source = "net/minecraft/world/damagesource/DamageSource";
+        String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192";
+        String builderDesc = "()L" + source + ";";
+        ClassNode c = cls("test/OwnSource", source);
+        MethodNode init = method(c, ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V");
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "<init>", "(Ljava/lang/String;)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = 2;
+        init.maxStack = 2;
+        MethodNode override = method(c, ACC_PUBLIC, "bypassArmor", builderDesc);
+        override.instructions.add(new VarInsnNode(ALOAD, 0));
+        override.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "bypassArmor", builderDesc, false));
+        override.instructions.add(new InsnNode(ARETURN));
+        override.maxLocals = 1;
+        override.maxStack = 1;
+        var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(standIn, source, List.of(), ACC_PUBLIC);
+        info.methods.put("bypassArmor" + builderDesc, ACC_PUBLIC);
+        info.methods.put("<init>(Ljava/lang/String;)V", ACC_PUBLIC);
+        Mc1201Hierarchy h = hierarchy(c).shim(new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(java.util.Map.of(standIn, info)));
+
+        Mc1201Migration.apply(c, h, Mc1201Tables.forSource("1.19.2"));
+
+        assertEquals(standIn, c.superName);
+        MethodInsnNode superCall = find(override, standIn, "bypassArmor");
+        assertNotNull(superCall, "super.bypassArmor() still names the stand-in");
+        assertEquals(INVOKESPECIAL, superCall.getOpcode());
+        for (var in : override.instructions) {
+            assertFalse(in instanceof MethodInsnNode call && call.getOpcode() == INVOKESTATIC, "no static row replaced the super call");
+        }
+    }
+
     /** LibX's AllLootEntry: compose(children[]) of 1.20.1 is bridged from 1.21.1's abstract compose(List). */
     @Test
     void aCompositeLootEntryComposesFromTheListOf1211() {
