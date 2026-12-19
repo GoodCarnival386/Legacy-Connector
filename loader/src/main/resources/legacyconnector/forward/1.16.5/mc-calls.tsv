@@ -1907,6 +1907,8 @@ net/minecraft/CrashReport	saveToFile	(Ljava/io/File;)Z	org/kylepitcock/legacycon
 net/minecraft/CrashReport	getSaveFile	()Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	getSaveFile	-
 net/minecraft/CrashReport	getSystemDetails	()Lnet/minecraft/CrashReportCategory;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	getSystemDetails	-
 net/minecraft/CrashReportCategory	formatLocation	(DDD)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	formatLocation	-
+net/minecraft/CrashReportCategory	formatLocation	(Lnet/minecraft/core/BlockPos;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	formatLocation	-
+net/minecraft/CrashReportCategory	formatLocation	(III)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	formatLocation	-
 # r10-other-mc: resource and data packs (1.18 asked the pack version per type, 1.19.3 built the vanilla pack with a builder, took root files as path
 # elements and dropped the pack constructor, PackSource.decorating and PackRepository.close; FolderRepositorySource1165 in mc-classes.tsv)
 net/minecraft/WorldVersion	getPackVersion	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackRepositories1165	getPackVersion	-
