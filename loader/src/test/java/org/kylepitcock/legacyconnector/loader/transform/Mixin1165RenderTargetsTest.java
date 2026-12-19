@@ -24,7 +24,9 @@ import org.objectweb.asm.tree.MethodNode;
  *       then 1.21.1's (its M row);</li>
  *   <li>{@code InventoryScreen.renderEntityInInventory(x, y, scale, mouseX, mouseY, entity)} is 1.21.1's {@code renderEntityInInventoryFollowsMouse}
  *       (M row with {@code name=}, the old arguments rebuilt by helpers taking several new ones);</li>
- *   <li>{@code Item.getItemStackTileEntityRenderer()} is put back by the layer (E row).</li>
+ *   <li>{@code Item.getItemStackTileEntityRenderer()} is put back by the layer (E row);</li>
+ *   <li>{@code GlStateManager._drawArrays}, which every buffer draw of 1.16 ended in, is 1.21.1's {@code _drawElements} (a removed method followed
+ *       through an M row with {@code name=}).</li>
  * </ul>
  */
 class Mixin1165RenderTargetsTest implements Opcodes {
@@ -141,5 +143,18 @@ class Mixin1165RenderTargetsTest implements Opcodes {
         handler(n, ACC_PUBLIC, "renderer", "(" + CIR + ")V", "getItemStackTileEntityRenderer", "HEAD", null);
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped, "the inject stays");
+    }
+
+    @Test
+    void drawArraysIsDrawElements() {
+        ClassNode n = mixin("m/GlMixin", "com/mojang/blaze3d/platform/GlStateManager");
+        handler(n, ACC_PRIVATE | ACC_STATIC, "afterDraw", "(III" + CI + ")V", "_drawArrays", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, "the inject stays");
+        MethodNode w = find(n, "afterDraw$mcc1201");
+        assertNotNull(w, "a 1.21.1-shaped wrapper");
+        assertEquals("(IIIJ" + CI + ")V", w.desc);
+        assertEquals("_drawElements(IIIJ)V", selector(w));
+        assertEquals(1, calls(w, "zeroInt"));
     }
 }

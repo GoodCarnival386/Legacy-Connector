@@ -409,3 +409,7 @@ K	net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	(Lnet/
 M	net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	(IBZLjava/util/Collection;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData$MapPatch;)V	(Lnet/minecraft/world/level/saveddata/maps/MapId;BZLjava/util/Collection;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData$MapPatch;)V	MixinTargetCompat.mapIdInt@0,1,2,3,4
 # MapRenderer.update(int id, data) takes a MapId (ClientPacketListener.handleMapItemData)
 W	net/minecraft/client/gui/MapRenderer	update	(ILnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	net/minecraft/client/gui/MapRenderer	update	(Lnet/minecraft/world/level/saveddata/maps/MapId;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	0,MixinTargetCompat.mapIdInt@1,2	MixinTargetCompat.mapUpdate
+# 1.16's GlStateManager._drawArrays(mode, first, count): every buffer draw of 1.16 (BufferUploader) ended there; 1.21.1 draws every buffer with
+# _drawElements(mode, count, type, indices). A handler at its return (a mod drawing its own buffers right after the game's draw of a render type)
+# follows the draw there; the old first vertex was always 0.
+M	com/mojang/blaze3d/platform/GlStateManager	_drawArrays	(III)V	(IIIJ)V	0,MixinTargetCompat.zeroInt@,1		name=_drawElements
