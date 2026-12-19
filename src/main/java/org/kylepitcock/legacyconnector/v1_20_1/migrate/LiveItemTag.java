@@ -21,7 +21,7 @@ import net.minecraft.world.item.component.Unbreakable;
  * <p>{@code Damage} is a component only for items built with durability; on other items it stays plain custom data, as 1.20.1 kept it. A tag
  * {@code getTag} hands out for a stack that also has the compound or list keys that are components now ({@code display}, {@code Enchantments},
  * {@code StoredEnchantments}, {@code BlockEntityTag}) shows them: reading them works, putting or removing one writes its component, and so does a write into
- * the nested tag {@code getCompound} hands out (a list changed in place inside it is not seen). A number key a mod wrote before this view existed (in custom data) reads as itself and moves to its component on the next
+ * the nested tag {@code getCompound} hands out (and a list inside it changed in place: Lore). A number key a mod wrote before this view existed (in custom data) reads as itself and moves to its component on the next
  * write or merge.</p>
  */
 final class LiveItemTag extends CompoundTag {
@@ -404,11 +404,95 @@ final class LiveItemTag extends CompoundTag {
             flush();
             return this;
         }
+
+        @Override
+        public net.minecraft.nbt.ListTag getList(String k, int type) {
+            return WriteBackList.over(this, k, type, this::flush);
+        }
     }
 
     @Override
     public net.minecraft.nbt.ListTag getList(String key, int type) {
-        return shows(key) ? shown.getList(key, type) : super.getList(key, type);
+        if (!shows(key)) return super.getList(key, type);
+        // a list changed in place (Enchantments entries added) writes its component back, as it changed the stack in 1.20.1
+        return WriteBackList.over(shown, key, type, () -> ItemStackNbt.writeCompoundKeys(stack, shown));
+    }
+
+    /**
+     * A list handed out from a shown key (or from inside one, {@code display.Lore}): the same entries, put in place of the original, and every change
+     * runs {@code flush}, which writes the components back. Every mutator of {@code ListTag} ends in one of the overridden methods.
+     */
+    static final class WriteBackList extends net.minecraft.nbt.ListTag {
+        private final Runnable flush;
+        private boolean ready;
+
+        private WriteBackList(net.minecraft.nbt.ListTag from, Runnable flush) {
+            this.flush = flush;
+            for (int i = 0; i < from.size(); i++) super.addTag(i, from.get(i));
+            ready = true;
+        }
+
+        /** The list under {@code key} of {@code owner} as a write-back view; an absent key gets an empty list that is added on its first change. */
+        static net.minecraft.nbt.ListTag over(CompoundTag owner, String key, int type, Runnable flush) {
+            // the map itself, never owner.getList (a write-back compound's getList comes back here)
+            Tag stored = owner.tags.get(key);
+            boolean present = stored instanceof net.minecraft.nbt.ListTag;
+            if (present && !((net.minecraft.nbt.ListTag) stored).isEmpty() && ((net.minecraft.nbt.ListTag) stored).getElementType() != type) {
+                return new net.minecraft.nbt.ListTag();  // a list of another element type reads as an empty list, as CompoundTag.getList answers
+            }
+            net.minecraft.nbt.ListTag original = present ? (net.minecraft.nbt.ListTag) stored : new net.minecraft.nbt.ListTag();
+            WriteBackList[] self = new WriteBackList[1];
+            self[0] = new WriteBackList(original, () -> {
+                if (owner.tags.get(key) != self[0]) owner.tags.put(key, self[0]);
+                flush.run();
+            });
+            if (present) owner.tags.put(key, self[0]);
+            return self[0];
+        }
+
+        private void changed() {
+            if (ready) flush.run();
+        }
+
+        @Override
+        public void add(int index, Tag tag) {
+            super.add(index, tag);
+            changed();
+        }
+
+        @Override
+        public Tag set(int index, Tag tag) {
+            Tag old = super.set(index, tag);
+            changed();
+            return old;
+        }
+
+        @Override
+        public Tag remove(int index) {
+            Tag old = super.remove(index);
+            changed();
+            return old;
+        }
+
+        @Override
+        public boolean addTag(int index, Tag tag) {
+            boolean done = super.addTag(index, tag);
+            if (done) changed();
+            return done;
+        }
+
+        @Override
+        public boolean setTag(int index, Tag tag) {
+            boolean done = super.setTag(index, tag);
+            if (done) changed();
+            return done;
+        }
+
+        @Override
+        public void clear() {
+            super.clear();
+            changed();
+        }
     }
 
     @Override
