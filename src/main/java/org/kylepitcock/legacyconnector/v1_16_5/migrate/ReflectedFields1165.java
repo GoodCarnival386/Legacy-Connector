@@ -64,7 +64,7 @@ public final class ReflectedFields1165 {
         boolean capNbt = "capNBT".equals(name) && net.minecraft.world.item.ItemStack.class.isAssignableFrom(owner);
         boolean tooltip = "tooltipFont".equals(name) && extendsClass(owner, "net.minecraft.client.gui.screens.Screen");
         boolean renderChecks = "blockRenderChecks".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemBlockRenderTypes");
-        boolean itemModels = "locations".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemModelShaper");
+        boolean itemModels = "locations".equals(name) && (owner.getName().equals("net.minecraft.client.renderer.ItemModelShaper") || owner.getName().equals(REGISTRY_SHAPER));
         boolean flatStructures = "STRUCTURE_FEATURES".equals(name) && owner == net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings.class;
         if (!server && !capNbt && !tooltip && !renderChecks && !itemModels && !flatStructures) return accessorField(owner, name);
         try {
@@ -72,6 +72,18 @@ public final class ReflectedFields1165 {
         } catch (NoSuchFieldException e) {
             return null;
         }
+    }
+
+    private static final String REGISTRY_SHAPER = "net.neoforged.neoforge.client.model.RegistryAwareItemModelShaper";
+
+    /**
+     * A stand-in a legacy mod's lookup gets BEFORE the real field: Forge 1.19-1.20.1's {@code ForgeItemModelShaper} is NeoForge's
+     * {@code RegistryAwareItemModelShaper} (class rename), which has a private {@code locations} of its own keyed by the item where Forge's was keyed by
+     * the item's holder; a Forge mod asking for that field means Forge's map (connected textures' {@code ModelUtil} reads it through a getter handle).
+     */
+    public static Field forgeFieldFirst(Class<?> owner, String name) {
+        if (owner == null || !"locations".equals(name) || !owner.getName().equals(REGISTRY_SHAPER)) return null;
+        return standIn(owner, name);
     }
 
     /** A copy of {@link #legacy$accessor} standing for the access row of {@code owner.name}, or null when no row answers that field. */
@@ -161,7 +173,8 @@ public final class ReflectedFields1165 {
 
         @Override
         public Object get(Object key) {
-            Object entry = key instanceof java.util.function.Supplier<?> supplier ? supplier.get() : key;
+            // the item, its 1.16 delegate (a Supplier) or its 1.19 holder (Forge 43-47 keyed the map by Holder.Reference)
+            Object entry = key instanceof java.util.function.Supplier<?> supplier ? supplier.get() : key instanceof net.minecraft.core.Holder<?> holder ? holder.value() : key;
             if (!(entry instanceof net.minecraft.world.item.Item item)) return null;
             net.minecraft.client.renderer.ItemModelShaper shaper = net.minecraft.client.Minecraft.getInstance().getItemRenderer().getItemModelShaper();
             net.minecraft.client.resources.model.ModelResourceLocation location = shaper.shapes.get(net.minecraft.world.item.Item.getId(item));
