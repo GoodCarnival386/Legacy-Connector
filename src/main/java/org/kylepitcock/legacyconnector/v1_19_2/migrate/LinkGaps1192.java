@@ -440,4 +440,61 @@ public final class LinkGaps1192 {
     public static net.minecraft.world.entity.animal.MushroomCow.MushroomType getMushroomType(net.minecraft.world.entity.animal.MushroomCow cow) {
         return cow.getVariant();
     }
+
+    // ---- group 5 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /** {@code ThrownTrident.tridentItem}: the trident stack, which 1.21.1 keeps as the arrow's pickup stack. */
+    public static net.minecraft.world.item.ItemStack tridentItem(net.minecraft.world.entity.projectile.ThrownTrident trident) {
+        return trident.getPickupItemStackOrigin();
+    }
+
+    /** {@code NoiseBasedChunkGenerator.defaultBlock}: the settings' default block (1.19.2 cached it in a field). */
+    public static BlockState defaultBlock(net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator generator) {
+        return generator.generatorSettings().value().defaultBlock();
+    }
+
+    /** {@code TreePlacements.SNOW_TREE_PREDICATE}: trees on snow block or powder snow (1.19.2's value). */
+    public static net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate snowTreePredicate() {
+        return net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesBlocks(Direction.DOWN.getNormal(),
+                net.minecraft.world.level.block.Blocks.SNOW_BLOCK, net.minecraft.world.level.block.Blocks.POWDER_SNOW);
+    }
+
+    /** {@code LivingEntity.hurtDir}: the direction of the last hit. */
+    public static float hurtDir(net.minecraft.world.entity.LivingEntity entity) {
+        return entity.getHurtDir();
+    }
+
+    /** {@code CraftingContainer.menu}: the menu of a crafting grid (the transient grid keeps it; other grids have none). */
+    public static net.minecraft.world.inventory.AbstractContainerMenu craftingMenu(net.minecraft.world.inventory.CraftingContainer container) {
+        return container instanceof net.minecraft.world.inventory.TransientCraftingContainer grid ? grid.menu : null;
+    }
+
+    /** {@code MinMaxBounds.serializeToJson()}: the bounds as 1.19.2 wrote them (a number when exact, else min/max, null when any). */
+    public static com.google.gson.JsonElement boundsToJson(net.minecraft.advancements.critereon.MinMaxBounds<?> bounds) {
+        if (bounds instanceof net.minecraft.advancements.critereon.MinMaxBounds.Ints ints) {
+            return net.minecraft.advancements.critereon.MinMaxBounds.Ints.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, ints)
+                    .result().orElse(com.google.gson.JsonNull.INSTANCE);
+        }
+        if (bounds instanceof net.minecraft.advancements.critereon.MinMaxBounds.Doubles doubles) {
+            return net.minecraft.advancements.critereon.MinMaxBounds.Doubles.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, doubles)
+                    .result().orElse(com.google.gson.JsonNull.INSTANCE);
+        }
+        return com.google.gson.JsonNull.INSTANCE;
+    }
+
+    /** 1.19.2 {@code CaveVines.use(state, level, pos)}: picking the berries with no entity named (1.21.1 takes the picker for the game event). */
+    public static net.minecraft.world.InteractionResult caveVinesUse(BlockState state, Level level, BlockPos pos) {
+        return net.minecraft.world.level.block.CaveVines.use(null, state, level, pos);
+    }
+
+    /** {@code AttachedStemBlock.fruit}: the fruit block (1.21.1 keeps its registry key). */
+    public static net.minecraft.world.level.block.Block stemFruit(net.minecraft.world.level.block.AttachedStemBlock stem) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(stem.fruit);
+    }
+
+    /** {@code item.onUsingTick(stack, entity, count)} on any item: 1.21.1 ticks through onUseTick (a 1.19.2 item's override is bridged to it). */
+    public static void usingTick(net.minecraft.world.item.Item item, net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.LivingEntity entity,
+            int count) {
+        item.onUseTick(entity.level(), entity, stack, count);
+    }
 }

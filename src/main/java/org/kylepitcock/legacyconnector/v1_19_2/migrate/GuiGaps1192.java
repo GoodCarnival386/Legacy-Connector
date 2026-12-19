@@ -79,4 +79,37 @@ public final class GuiGaps1192 {
     public static net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner defaultPositioner(net.minecraft.world.item.ItemStack stack) {
         return DefaultTooltipPositioner.INSTANCE;
     }
+
+    // ---- group 5 ---------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code ClientPacketListener.callbackScreen}: the screen to return to on disconnect (moved to the common listener in 1.20.2). */
+    public static net.minecraft.client.gui.screens.Screen callbackScreen(net.minecraft.client.multiplayer.ClientPacketListener listener) {
+        return listener.postDisconnectScreen;
+    }
+
+    /** {@code PlayerInfo.getProfilePublicKey()}: the key of the player's chat session, null without one. */
+    public static net.minecraft.world.entity.player.ProfilePublicKey getProfilePublicKey(net.minecraft.client.multiplayer.PlayerInfo info) {
+        net.minecraft.network.chat.RemoteChatSession session = info.getChatSession();
+        return session == null ? null : session.profilePublicKey();
+    }
+
+    /** {@code ClientPackSource.getDownloadHeaders()}: the headers 1.19.2 sent with resource pack downloads. */
+    public static java.util.Map<String, String> getDownloadHeaders() {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.WorldVersion version = net.minecraft.SharedConstants.getCurrentVersion();
+        return com.google.common.collect.ImmutableMap.of("X-Minecraft-Username", mc.getUser().getName(), "X-Minecraft-UUID",
+                com.mojang.util.UndashedUuid.toString(mc.getUser().getProfileId()), "X-Minecraft-Version", version.getName(), "X-Minecraft-Version-ID",
+                version.getId(), "X-Minecraft-Pack-Format", String.valueOf(version.getPackVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)),
+                "User-Agent", "Minecraft Java/" + version.getName());
+    }
+
+    /** 1.19.2 {@code new User(name, uuid, ...)}: the profile id was a string (undashed, as the session service sends it). */
+    public static java.util.UUID userUuid(String uuid) {
+        return com.mojang.util.UndashedUuid.fromStringLenient(uuid);
+    }
+
+    /** 1.19.2 {@code new ModelPart.Cube(...)} drew every face; 1.21.1 takes the faces to draw (the last parameter). Takes the mirror flag to fit a token. */
+    public static java.util.Set<net.minecraft.core.Direction> allFaces(boolean mirror) {
+        return java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
+    }
 }
