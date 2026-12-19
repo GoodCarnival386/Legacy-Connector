@@ -66,6 +66,17 @@ class ClientCoreRows1165Test implements Opcodes {
     }
     // end: ambient
 
+    // cause: keyboard
+    @Test
+    void theKeyRepeatFlagGoesToTheHelper() {
+        String kb = "Lnet/minecraft/client/KeyboardHandler;";
+        assertEquals(List.of(CLIENT + "Keyboard1165.sendRepeatsToGui(" + kb + ")Z", CLIENT + "Keyboard1165.setSendRepeatsToGui(" + kb + "Z)V"),
+                translated("1.16.5", l -> {
+                    l.add(new FieldInsnNode(GETFIELD, "net/minecraft/client/KeyboardHandler", "sendRepeatsToGui", "Z"));
+                    l.add(new FieldInsnNode(PUTFIELD, "net/minecraft/client/KeyboardHandler", "sendRepeatsToGui", "Z"));
+                }));
+    }
+    // end: keyboard
 
 
 
