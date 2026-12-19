@@ -138,3 +138,8 @@ net/minecraft/client/gui/components/SliderButton	org/kylepitcock/legacyconnector
 net/minecraft/client/gui/components/OptionButton	org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	hand
 net/minecraft/world/level/levelgen/synth/SurfaceNoise	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	hand
 net/minecraft/world/level/levelgen/Decoratable	net/minecraft/world/level/levelgen/feature/Decoratable	hand
+# 1.16's overworld biome source (1.18: the multi-noise source's overworld preset): a stand-in of that source with 1.16's fields
+net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconnector/v1_16_5/world/OverworldBiomeSource1165	hand
+# 1.16 noise sampling and slide settings (gone in 1.19): plain stand-ins a 1.16 mod builds and reads back (NoiseSettings1165)
+net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165	hand
+net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand

@@ -43,7 +43,10 @@ public final class Features1171 {
         features.register("random_patch_1171", () -> RandomPatchFeature1171.INSTANCE);
         features.register(modBus);
         Placements1171.register(modBus);
-        modBus.addListener((net.neoforged.neoforge.registries.NewRegistryEvent e) -> e.register(DECORATORS));
+        modBus.addListener((net.neoforged.neoforge.registries.NewRegistryEvent e) -> {
+            e.register(DECORATORS);
+            e.register(BlockPlacerType1171.REGISTRY);
+        });
         org.kylepitcock.legacyconnector.v1_16_5.world.Registries1165.register(modBus);
     }
 

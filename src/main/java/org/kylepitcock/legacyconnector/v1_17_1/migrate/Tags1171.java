@@ -69,6 +69,14 @@ public final class Tags1171 {
         if (mods != null) synchronized (mods) {
             for (TagKey<?> k : mods) keys.add((TagKey<T>) k);
         }
+        // and every tag the registry holds now: mods look a tag up by name in this list (Create's fluid ingredients: "Unknown fluid tag 'forge:milk'"),
+        // and in 1.16 the tags Forge and the mods declared were in it; data pack tags (the forge: names of NeoForge's c: tags) stand in for those
+        try {
+            Registry<T> reg = (Registry<T>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(registry.location());
+            if (reg != null) reg.getTagNames().forEach(keys::add);
+        } catch (RuntimeException ignored) {
+            // tags not bound yet: the declared ones only
+        }
         java.util.List<Tag1171.Named<T>> out = new java.util.ArrayList<>(keys.size());
         for (TagKey<T> k : keys) out.add(new NamedTag1171<>(k));
         return out;

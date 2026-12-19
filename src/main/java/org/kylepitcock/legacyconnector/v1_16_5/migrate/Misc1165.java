@@ -361,7 +361,7 @@ public final class Misc1165 {
 
     /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo modFileById(net.neoforged.fml.ModList list, String modId) {
-        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) list.getModFileById(modId);
+        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) legacyconnector.v1_20_1.ForgeApiTail1201.modListFileById(list, modId);
     }
 
     /** {@code IForgeItem.getFontRenderer(stack)}: Forge 36's default, no font of the item's own (callers then use the game's). */
@@ -382,6 +382,20 @@ public final class Misc1165 {
         }
         if (!be.getBlockPos().equals(pos)) setPosition(be, pos);
         level.setBlockEntity(be);
+    }
+
+    /**
+     * 1.16's {@code LivingEntity.isHolding(Predicate<Item>)}: 1.17 kept the name and erased descriptor but tests the held {@code ItemStack}, so the mod's
+     * predicate got a stack where it expected an item (Create's haunted bell: ClassCastException every player tick). It is asked the stacks' items.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean isHolding(net.minecraft.world.entity.LivingEntity entity, java.util.function.Predicate predicate) {
+        return entity.isHolding(stack -> predicate.test(stack.getItem()));
+    }
+
+    /** {@code new BoundingBox()} (1.16's {@code MutableBoundingBox()}, gone since 1.17): every coordinate 0, as the empty constructor left it. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox emptyBox() {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 0, 0, 0);
     }
 
     /** {@code new BoundingBox(a, b)} (1.16): the box spanning both corners. */

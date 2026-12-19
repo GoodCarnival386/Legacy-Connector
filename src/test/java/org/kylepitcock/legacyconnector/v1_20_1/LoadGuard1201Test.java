@@ -31,6 +31,15 @@ class LoadGuard1201Test {
         org.junit.jupiter.api.Assertions.assertTrue(LoadGuard1201.failed().get("somemod").contains("built and never registered"));
     }
 
+    /** A mod written before 1.18.2 built objects it never registered as a matter of course: they are left out, and the mod is not marked failed. */
+    @Test
+    void unregisteredObjectsOfAModWrittenBefore1182AreLeftOutWithoutAFailure() {
+        Object ofMod = new StringBuilder("lookup helper");
+        java.util.Set<Object> drop = LoadGuard1201.containUnregistered("minecraft:item", java.util.List.of(ofMod), o -> "oldmod", mod -> "1.16.5");
+        org.junit.jupiter.api.Assertions.assertTrue(drop.contains(ofMod));
+        org.junit.jupiter.api.Assertions.assertFalse(LoadGuard1201.failed().containsKey("oldmod"));
+    }
+
     @Test
     void nonEventTypeFallsBackToInferredListenerRegistration() {
         var bus = BusBuilder.builder().build();

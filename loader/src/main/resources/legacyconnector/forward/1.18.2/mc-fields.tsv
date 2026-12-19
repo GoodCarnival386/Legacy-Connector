@@ -102,6 +102,8 @@ legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	GLOBAL_LOO
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	LOOT_MODIFIER_SERIALIZERS	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_18_2/loot/Loot1182.lootModifierSerializers
 # Forge 36/37 decorators registry (the layer's registry of FeatureDecorator1171)
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	DECORATORS	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_17_1/world/Features1171.decorators
+# Forge 36/37 block placer type registry (the layer's registry of BlockPlacerType1171)
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	BLOCK_PLACER_TYPES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_17_1/world/BlockPlacerType1171.registry
 # enum codecs: 1.18.2 typed CODEC as Codec, 1.19 as StringRepresentable.EnumCodec (a Codec): read the field in its new type
 net/minecraft/core/Direction$Axis	CODEC	Lcom/mojang/serialization/Codec;	-	Lnet/minecraft/util/StringRepresentable$EnumCodec;	-
 net/minecraft/core/Direction	CODEC	Lcom/mojang/serialization/Codec;	-	Lnet/minecraft/util/StringRepresentable$EnumCodec;	-

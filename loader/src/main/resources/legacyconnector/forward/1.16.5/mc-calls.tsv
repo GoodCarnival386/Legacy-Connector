@@ -249,6 +249,7 @@ net/minecraft/client/model/HumanoidModel	accept	(Lnet/minecraft/client/model/geo
 net/minecraft/client/model/AgeableListModel	accept	(Lnet/minecraft/client/model/geom/ModelPart;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	accept	(Ljava/lang/Object;Ljava/lang/Object;)V
 net/minecraft/client/model/AgeableListModel	accept	(Lnet/minecraft/client/model/geom/ModelPart;)V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	accept	(Ljava/lang/Object;Ljava/lang/Object;)V
 # batch 5b: structure boxes, positions, Forge 36 leftovers
+net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	emptyBox	()Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
 net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(Lnet/minecraft/core/Vec3i;Lnet/minecraft/core/Vec3i;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	box	(Lnet/minecraft/core/Vec3i;Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
 net/minecraft/world/level/levelgen/structure/BoundingBox	createProper	(IIIIII)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	createProper	(IIIIII)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
 net/minecraft/world/level/levelgen/structure/BoundingBox	expand	(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	expand	(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)V
@@ -1402,6 +1403,15 @@ net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(Lorg/kyle
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	packet	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;III)Lnet/minecraft/network/protocol/Packet;
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	times	(III)Lnet/minecraft/network/protocol/Packet;
 # --- END link gaps
+# batch 4 (mc1165-tooling): ButtonBlock.sensitive (1.20: the block set type) and ModLauncher 8's naming function
+net/minecraft/world/level/block/ButtonBlock	$get$sensitive	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	buttonSensitive
+cpw/mods/modlauncher/Environment	findNameMapping	(Ljava/lang/String;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	findNameMapping	(Ljava/lang/Object;Ljava/lang/String;)Ljava/util/Optional;
+# batch 4 (mc1165-tooling): Forge 36 mods were Java 8 mods; setAccessible on a JDK member (ClassLoader.defineClass for generated classes) forces
+# access when the module system refuses, as the 1.7.10/1.12.2 pipeline does (ReflectionCompat; JavaCompatRedirects there)
+java/lang/reflect/AccessibleObject	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/AccessibleObject;Z)V
+java/lang/reflect/Method	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Method;Z)V
+java/lang/reflect/Field	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Field;Z)V
+java/lang/reflect/Constructor	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Constructor;Z)V
 # 1.16 GUI calls (GuiLists1165): an options row list built with its own size, the recipe book of 1.16 (narrow flag, removed(), PoseStack rendering)
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	initVisuals	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	initVisuals	-
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	removed	()V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	removed	-
@@ -1458,11 +1468,19 @@ org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	countRandom	(I)Lja
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	chance	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	chance	(Ljava/lang/Object;I)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	range	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	range	(Ljava/lang/Object;I)Ljava/lang/Object;
 # batch 4 (mc1165-tooling): ButtonBlock.sensitive (1.20: the block set type) and ModLauncher 8's naming function
-net/minecraft/world/level/block/ButtonBlock	$get$sensitive	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	buttonSensitive
-cpw/mods/modlauncher/Environment	findNameMapping	(Ljava/lang/String;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	findNameMapping	(Ljava/lang/Object;Ljava/lang/String;)Ljava/util/Optional;
 # batch 4 (mc1165-tooling): Forge 36 mods were Java 8 mods; setAccessible on a JDK member (ClassLoader.defineClass for generated classes) forces
 # access when the module system refuses, as the 1.7.10/1.12.2 pipeline does (ReflectionCompat; JavaCompatRedirects there)
-java/lang/reflect/AccessibleObject	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/AccessibleObject;Z)V
-java/lang/reflect/Method	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Method;Z)V
-java/lang/reflect/Field	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Field;Z)V
-java/lang/reflect/Constructor	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Constructor;Z)V
+# 1.16 noise settings members 1.18 dropped (NoiseSettings1165: the values a 1.16 constructor gave, else 1.16 vanilla's) and 1.16's bedrock positions
+net/minecraft/world/level/levelgen/NoiseSettings	<init>	(ILorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165;Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165;Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165;IIDDZZZZ)V	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	create	(ILorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165;Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165;Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165;IIDDZZZZ)Lnet/minecraft/world/level/levelgen/NoiseSettings;
+net/minecraft/world/level/levelgen/NoiseSettings	noiseSamplingSettings	()Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	noiseSamplingSettings	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSamplingSettings1165;
+net/minecraft/world/level/levelgen/NoiseSettings	topSlideSettings	()Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	topSlideSettings	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165;
+net/minecraft/world/level/levelgen/NoiseSettings	bottomSlideSettings	()Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bottomSlideSettings	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165;
+net/minecraft/world/level/levelgen/NoiseSettings	densityFactor	()D	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	densityFactor	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)D
+net/minecraft/world/level/levelgen/NoiseSettings	densityOffset	()D	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	densityOffset	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)D
+net/minecraft/world/level/levelgen/NoiseSettings	useSimplexSurfaceNoise	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	useSimplexSurfaceNoise	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
+net/minecraft/world/level/levelgen/NoiseSettings	randomDensityOffset	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	randomDensityOffset	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
+net/minecraft/world/level/levelgen/NoiseSettings	islandNoiseOverride	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	islandNoiseOverride	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
+net/minecraft/world/level/levelgen/NoiseSettings	isAmplified	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	isAmplified	(Lnet/minecraft/world/level/levelgen/NoiseSettings;)Z
+net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockRoofPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockRoofPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
+net/minecraft/world/level/levelgen/NoiseGeneratorSettings	getBedrockFloorPosition	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165	bedrockFloorPosition	(Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;)I
+net/minecraft/world/entity/LivingEntity	isHolding	(Ljava/util/function/Predicate;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isHolding	(Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Predicate;)Z

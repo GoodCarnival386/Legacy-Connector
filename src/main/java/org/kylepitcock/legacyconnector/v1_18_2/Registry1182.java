@@ -66,6 +66,9 @@ public final class Registry1182 {
         // decorators in its legacy event, and data pack placements name them (Placements1171.ModDecorator)
         TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "decorator_1171")),
                 org.kylepitcock.legacyconnector.v1_17_1.world.FeatureDecorator1171.class);
+        // Forge 36/37's block placer type registry (BlockPlacerType1171.KEY, spelled out for the same reason)
+        TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "block_placer_type_1171")),
+                org.kylepitcock.legacyconnector.v1_17_1.world.BlockPlacerType1171.class);
         // Keep this key independent of ForgeRegistries.Keys: initializing that nested class reaches
         // LegacyEnchantments.REGISTRY and creates its RegistryBuilder during this late registry
         // event, after NeoForge's NewRegistryEvent has already fired.
