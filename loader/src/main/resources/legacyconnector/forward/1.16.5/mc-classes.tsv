@@ -158,3 +158,10 @@ net/minecraft/advancements/critereon/MinMaxBounds$Floats	net/minecraft/advanceme
 # loot (round 10, fork C): 1.16's gson serializers of the match tool condition and of loot pools, which 1.20.5 reads through codecs
 net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	hand
 net/minecraft/world/level/storage/loot/LootPool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootPoolSerializer1165	hand
+
+# packets (round 10, fork B): 1.17 dropped the container click confirmation (an empty bundle stands in, Packets1165) and made the interact action private
+net/minecraft/network/protocol/game/ClientboundContainerAckPacket	net/minecraft/network/protocol/game/ClientboundBundlePacket	hand
+net/minecraft/network/protocol/game/ServerboundInteractPacket$Action	org/kylepitcock/legacyconnector/v1_16_5/migrate/InteractAction1165	hand
+# commands (round 10, fork B): 1.19 folded /locatebiome into /locate, 1.20.5 changed the item syntax to components (stand-ins with 1.16's behaviour)
+net/minecraft/server/commands/LocateBiomeCommand	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	hand
+net/minecraft/commands/arguments/item/ItemParser	org/kylepitcock/legacyconnector/v1_16_5/migrate/ItemParser1165	hand

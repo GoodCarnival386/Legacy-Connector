@@ -165,3 +165,8 @@ net/minecraft/world/level/levelgen/NoiseGeneratorSettings	BUILTIN_OVERWORLD	Lnet
 net/minecraft/core/Registry	DECORATOR	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.decorators
 net/minecraft/core/Registry	SURFACE_BUILDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.surfaceBuilderKey
 net/minecraft/core/Registry	CONFIGURED_SURFACE_BUILDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.configuredSurfaceBuilderKey
+
+# server levels and players (round 10, fork B): the user cache file constant (ServerLevels1165)
+net/minecraft/server/MinecraftServer	USERID_CACHE_FILE	Ljava/io/File;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.userIdCacheFile
+# commands (round 10, fork B): 1.16's biome suggestions (LocateBiomeCommand1165)
+net/minecraft/commands/synchronization/SuggestionProviders	AVAILABLE_BIOMES	Lcom/mojang/brigadier/suggestion/SuggestionProvider;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165.availableBiomes

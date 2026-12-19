@@ -1577,3 +1577,84 @@ net/minecraft/world/level/saveddata/maps/MapItemSavedData	setOrigin	(DDI)V	org/k
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	load	(Lnet/minecraft/nbt/CompoundTag;)V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	load	-
 
 net/minecraft/world/entity/LivingEntity	isHolding	(Ljava/util/function/Predicate;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isHolding	(Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Predicate;)Z
+
+# server levels and players (round 10, fork B): Forge 36 members of the server, its levels and players that 1.17-1.21 removed or reshaped (ServerLevels1165)
+net/minecraft/server/level/ServerLevel	removeEntity	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
+net/minecraft/server/level/ServerLevel	removeEntityComplete	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
+net/minecraft/server/level/ServerLevel	removePlayer	(Lnet/minecraft/server/level/ServerPlayer;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removePlayer	-
+net/minecraft/server/level/ServerLevel	stopWeather	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	stopWeather	-
+net/minecraft/server/level/ServerLevel	isHumidAt	(Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	isHumidAt	-
+net/minecraft/server/level/ServerLevel	makeObsidianPlatform	(Lnet/minecraft/server/level/ServerLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	makeObsidianPlatform	-
+net/minecraft/server/level/ServerLevel	getWorldServer	()Lnet/minecraft/server/level/ServerLevel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	getWorldServer	-
+net/minecraft/server/level/ServerLevel	$get$entitiesById	()Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	entitiesById	-
+net/minecraft/server/level/ServerLevel	$get$tickingEntities	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	tickingEntities	-
+net/minecraft/server/level/ServerLevel	$set$tickingEntities	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	setTickingEntities	-
+net/minecraft/server/MinecraftServer	getMaxBuildHeight	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	getMaxBuildHeight	-
+net/minecraft/server/MinecraftServer	$get$nextTickTime	()J	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	nextTickTime	-
+net/minecraft/server/MinecraftServer	$set$nextTickTime	(J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	setNextTickTime	-
+net/minecraft/server/level/ServerChunkCache	tick	(Ljava/util/function/BooleanSupplier;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	tickChunkCache	-
+net/minecraft/server/level/ChunkHolder	getFullChunkStatus	(I)Lnet/minecraft/server/level/FullChunkStatus;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	fullChunkStatus	-
+net/minecraft/server/level/progress/StoringChunkProgressListener	<init>	(I)V	net/minecraft/server/level/progress/StoringChunkProgressListener	create	-
+net/minecraft/server/level/ServerPlayerGameMode	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	newGameMode	-
+net/minecraft/server/level/ServerPlayer	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ServerPlayerGameMode;)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.clientInformation@3	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ClientInformation;)V
+net/minecraft/server/level/ServerPlayerGameMode	handleBlockBreakAction	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;Lnet/minecraft/core/Direction;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	handleBlockBreakAction	-
+net/minecraft/server/players/PlayerList	respawn	(Lnet/minecraft/server/level/ServerPlayer;Z)Lnet/minecraft/server/level/ServerPlayer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	respawn	-
+net/minecraft/server/PlayerAdvancements	<init>	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/server/players/PlayerList;Lnet/minecraft/server/ServerAdvancementManager;Ljava/io/File;Lnet/minecraft/server/level/ServerPlayer;)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.path@3,4	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/server/players/PlayerList;Lnet/minecraft/server/ServerAdvancementManager;Ljava/nio/file/Path;Lnet/minecraft/server/level/ServerPlayer;)V
+
+# packets (round 10, fork B): Forge 36 vanilla packets 1.17-1.21 reshaped, built and read through the packets that carry the same data (Packets1165)
+net/minecraft/network/protocol/game/ClientboundLightUpdatePacket	<init>	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/lighting/LevelLightEngine;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	lightUpdate	-
+net/minecraft/network/protocol/game/ClientboundBundlePacket	<init>	(ISZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	containerAck	-
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	getLanguage	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	language	-
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	getName	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FacadeCompat	serverboundPayloadId	-
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	getInternalData	()Lnet/minecraft/network/FriendlyByteBuf;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FacadeCompat	serverboundPayloadData	-
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	getName	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FacadeCompat	clientboundPayloadId	-
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	getInternalData	()Lnet/minecraft/network/FriendlyByteBuf;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FacadeCompat	clientboundPayloadData	-
+net/minecraft/network/protocol/game/ClientboundMoveEntityPacket	entityToPacket	(D)J	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	entityToPacket	-
+net/minecraft/network/protocol/game/ClientboundMoveEntityPacket	packetToEntity	(J)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	packetToEntity	-
+net/minecraft/network/protocol/game/ClientboundMoveEntityPacket	packetToEntity	(JJJ)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	packetToEntity	-
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(ILjava/util/UUID;DDDFFLnet/minecraft/world/entity/EntityType;ILnet/minecraft/world/phys/Vec3;)V	=args	0,1,2,3,4,5,6,7,8,9,org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165.headRotation@6	(ILjava/util/UUID;DDDFFLnet/minecraft/world/entity/EntityType;ILnet/minecraft/world/phys/Vec3;D)V
+net/minecraft/network/protocol/game/ServerboundInteractPacket	<init>	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	interact	-
+net/minecraft/network/protocol/game/ServerboundInteractPacket	<init>	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/Vec3;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	interactAt	-
+net/minecraft/network/protocol/game/ServerboundInteractPacket	<init>	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	attack	-
+net/minecraft/network/protocol/game/ServerboundInteractPacket	getAction	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/InteractAction1165;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	getAction	-
+net/minecraft/network/protocol/game/ServerboundInteractPacket	getHand	()Lnet/minecraft/world/InteractionHand;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	getHand	-
+net/minecraft/network/protocol/game/ServerboundInteractPacket	getLocation	()Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	getLocation	-
+
+# entity data lists (round 10, fork B): 1.16's getAll / pack / unpack / copy / clearDirty / assignValues of DataItems (1.19.3 sends DataValues; SyncedData1165)
+net/minecraft/network/syncher/SynchedEntityData	getAll	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	getAll	-
+net/minecraft/network/syncher/SynchedEntityData	clearDirty	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	clearDirty	-
+net/minecraft/network/syncher/SynchedEntityData	pack	(Ljava/util/List;Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	pack	-
+net/minecraft/network/syncher/SynchedEntityData	unpack	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	unpack	-
+net/minecraft/network/syncher/SynchedEntityData	assignValues	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	assignValues	-
+net/minecraft/network/syncher/SynchedEntityData$DataItem	copy	()Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;	org/kylepitcock/legacyconnector/v1_16_5/migrate/SyncedData1165	copy	-
+
+# chunk entity queries and chunk access (round 10, fork B): 1.17 moved entities out of chunks; a chunk's queries ask the level (ChunkQueries1165)
+net/minecraft/world/level/chunk/LevelChunk	getEntities	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/List;Ljava/util/function/Predicate;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkQueries1165	getEntities	-
+net/minecraft/world/level/chunk/LevelChunk	getEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/List;Ljava/util/function/Predicate;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkQueries1165	getEntitiesOfClass	-
+net/minecraft/world/level/chunk/ChunkAccess	getLights	()Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkQueries1165	getLights	-
+net/minecraft/world/level/chunk/ImposterProtoChunk	<init>	(Lnet/minecraft/world/level/chunk/LevelChunk;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkQueries1165	imposter	-
+net/minecraft/world/level/LevelAccessor	getLoadedEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;	=	getEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;
+net/minecraft/world/level/LevelAccessor	getLoadedEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;	=	getEntitiesOfClass	(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;
+
+# level storage (round 10, fork B): files became paths, chunk reads futures, the dragon fight a record (LevelStorage1165)
+net/minecraft/world/level/chunk/storage/ChunkStorage	read	(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	read	-
+net/minecraft/server/level/ChunkMap	read	(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	read	(Lnet/minecraft/world/level/chunk/storage/ChunkStorage;Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;
+net/minecraft/world/level/storage/LevelStorageSource	getLevelList	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	getLevelList	-
+net/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess	getDimensionPath	(Lnet/minecraft/resources/ResourceKey;)Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	getDimensionPath	-
+net/minecraft/world/level/storage/LevelSummary	getIcon	()Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	getIcon	-
+net/minecraft/world/level/storage/WorldData	endDragonFightData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	endDragonFightData	-
+net/minecraft/world/level/storage/WorldData	getDataPackConfig	()Lnet/minecraft/world/level/DataPackConfig;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	getDataPackConfig	-
+net/minecraft/world/level/storage/PrimaryLevelData	setXSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setXSpawn	-
+net/minecraft/world/level/storage/PrimaryLevelData	setYSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setYSpawn	-
+net/minecraft/world/level/storage/PrimaryLevelData	setZSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setZSpawn	-
+
+# commands (round 10, fork B): 1.16's locate result and item input (LocateBiomeCommand1165)
+net/minecraft/server/commands/LocateCommand	showLocateResult	(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Ljava/lang/String;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	showLocateResult	-
+net/minecraft/commands/arguments/item/ItemInput	<init>	(Lnet/minecraft/world/item/Item;Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	itemInput	-
+
+# bit storage (round 10, fork B): 1.18 made BitStorage an interface; the old constructors build its SimpleBitStorage (BitStorage1165)
+net/minecraft/util/BitStorage	<init>	(II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BitStorage1165	create	-
+net/minecraft/util/BitStorage	<init>	(II[J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BitStorage1165	create	-
+
+# profile textures (round 10, fork B): authlib 5 returns the textures as a record (Profiles1165)
+com/mojang/authlib/minecraft/MinecraftSessionService	getTextures	(Lcom/mojang/authlib/GameProfile;Z)Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Profiles1165	getTextures	-

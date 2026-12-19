@@ -158,3 +158,6 @@ net/minecraft/tags/FluidTags	getStaticTags	()Ljava/util/List;	org/kylepitcock/le
 
 # block predicate results (round 10, fork A): 1.16/1.17 resolved a parsed predicate's tags in a container; 1.18 results are the test (BlockPredicates1171)
 net/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result	create	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockPredicates1171	create
+
+# packets (round 10, fork B): 1.16/1.17's int number of a block entity data packet (BlockEntities1171.dataPacket keeps it in the tag)
+net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	getType	()I	org/kylepitcock/legacyconnector/v1_17_1/migrate/BlockEntities1171	getType	-
