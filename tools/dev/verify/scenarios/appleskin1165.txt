@@ -3,7 +3,7 @@
 # overlay threw IncompatibleClassChangeError "Expected static field ForgeIngameGui1182.rightHeight" every frame. Survival, half a hunger bar, bread in
 # the hand: AppleSkin draws its saturation outline and the hunger the bread would restore over the vanilla food bar (the restored shanks come from
 # the old textures/gui/icons.png, which the layer puts back together from the 1.20.2+ HUD sprites: LegacyGuiIcons). Run quiet and off the system drive:
-#   NOPERF=1 SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165-client VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client \
+#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165-client VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh appleskin1165
 mods: 1.16.5 appleskin-forge-mc1.16
 cmd /fill -6 148 -6 6 148 6 minecraft:stone
