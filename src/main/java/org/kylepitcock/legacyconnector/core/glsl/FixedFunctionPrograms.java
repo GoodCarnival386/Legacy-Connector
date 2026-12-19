@@ -153,6 +153,19 @@ public final class FixedFunctionPrograms {
     /** Diffuse lighting by the normals, the lightmap and the overlay (formats without the attribute ignore the switch). */
     public static void shading(ShaderInstance shader, boolean lit, boolean lightmap, boolean overlay) {
         shader.safeGetUniform("LegacyShading").set(lit ? 1.0F : 0.0F, lightmap ? 1.0F : 0.0F, overlay ? 1.0F : 0.0F, 0.0F);
+        lights(shader, GameLights.current(), RenderSystem.getModelViewMatrix());
+    }
+
+    /** The game's two lights as legacy code left them ({@link GameLights}), directions a mod set brought into the draw's normal space. */
+    static void lights(ShaderInstance shader, GameLights.State s, Matrix4f modelView) {
+        for (int i = 0; i < 2; i++) {
+            float[] d = s.diffuse(i);
+            org.joml.Vector3f dir = s.direction(i, modelView);
+            shader.safeGetUniform("LegacyLight" + i).set(d[0], d[1], d[2], dir == null ? 0.0F : 1.0F);
+            if (dir != null) shader.safeGetUniform("LegacyLightDir" + i).set(dir.x, dir.y, dir.z);
+        }
+        float[] a = s.ambientSum();
+        shader.safeGetUniform("LegacyLightAmbient").set(a[0], a[1], a[2]);
     }
 
     /** Projective texture coordinates (s, t, r, q) = a * (u, v, 0, 1) + b * (position, 1), divided per fragment; null: plain texturing. */

@@ -11,8 +11,8 @@ import org.lwjgl.opengl.GL11;
 /**
  * 1.16 {@code GlStateManager} members of the fixed-function pipeline 1.17 replaced with shaders (round 10, blaze3d rows). Where 1.17 keeps the state
  * (fog, line width, texture bindings) the member answers or sets it. Texture coordinate generation and the texture matrix are kept per texture
- * unit and drawn by the fixed-function programs of 1.16 render types ({@link #texProj}). Where 1.17's core profile has no such state (client-side
- * vertex arrays, fixed-function lights) the call does nothing, as the other removed switches do ({@code Render1165.none}): what the mod
+ * unit and drawn by the fixed-function programs of 1.16 render types ({@link #texProj}); client-side vertex arrays are drawn by raw draws
+ * ({@code ClientArrays1165}); the game's two lights as a mod sets them ({@code glLight}) light the fixed-function programs ({@code GameLights}), as the other removed switches do ({@code Render1165.none}): what the mod
  * drew with them is drawn without that state, or (client arrays) not at all.
  */
 public final class GlFixed1165 {
@@ -143,13 +143,39 @@ public final class GlFixed1165 {
         return u.on[i] && (u.mode[i] == GL_OBJECT_LINEAR || u.mode[i] == GL_EYE_LINEAR);
     }
 
-    // ---- client-side vertex arrays and fixed-function lights (no core-profile equivalent)
+    // ---- client-side vertex arrays (drawn by raw draws) and the game's lights (drawn by the fixed-function programs)
 
-    public static void vertexPointer(int size, int type, int stride, long pointer) {}
+    /** {@code _vertexPointer}: GL 1.x client-side arrays, drawn by raw draws ({@code ClientArrays1165}). */
+    public static void vertexPointer(int size, int type, int stride, long pointer) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.ClientArrays1165.glVertexPointer(size, type, stride, pointer);
+    }
 
-    public static void colorPointer(int size, int type, int stride, long pointer) {}
+    public static void colorPointer(int size, int type, int stride, long pointer) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.ClientArrays1165.glColorPointer(size, type, stride, pointer);
+    }
 
-    public static void light(int light, int pname, FloatBuffer params) {}
+    /** {@code _light}: the game's two lights as a mod recolours or moves them ({@code GameLights}), drawn by the fixed-function programs. */
+    public static void light(int light, int pname, FloatBuffer params) {
+        if (params == null || params.remaining() < 4) return;
+        int p = params.position();
+        org.kylepitcock.legacyconnector.core.glsl.GameLights.light(light, pname,
+                new float[] {params.get(p), params.get(p + 1), params.get(p + 2), params.get(p + 3)}, modelView());
+    }
+
+    public static void light(int light, int pname, float[] params) {
+        org.kylepitcock.legacyconnector.core.glsl.GameLights.light(light, pname, params, modelView());
+    }
+
+    /** {@code _lightModel}: the light model's ambient colour. */
+    public static void lightModel(int pname, FloatBuffer params) {
+        if (params == null || params.remaining() < 4) return;
+        int p = params.position();
+        org.kylepitcock.legacyconnector.core.glsl.GameLights.lightModel(pname, new float[] {params.get(p), params.get(p + 1), params.get(p + 2), params.get(p + 3)});
+    }
+
+    public static void lightModel(int pname, float[] params) {
+        org.kylepitcock.legacyconnector.core.glsl.GameLights.lightModel(pname, params);
+    }
 
     // ---- state 1.17 keeps
 

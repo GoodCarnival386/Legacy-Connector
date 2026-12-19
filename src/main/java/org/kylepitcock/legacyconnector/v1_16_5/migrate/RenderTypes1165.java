@@ -178,6 +178,23 @@ public final class RenderTypes1165 {
         FixedFunctionPrograms.fog(program, mode, RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), GlState1165.fogDensityValue(), c[0], c[1], c[2], true);
     }
 
+    /** GL's state outside any render type: no alpha test, no lighting, the frame's fog; textures, lightmap and overlay by the format. */
+    private static final Holder PLAIN = new Holder();
+
+    /**
+     * The program a raw draw outside any 1.16 render type (client-side vertex arrays) draws {@code format} with, configured from GL's state, or the
+     * core shader of the format where the fixed-function programs are off; null when there is none.
+     */
+    public static ShaderInstance plainProgram(VertexFormat format) {
+        ShaderInstance program = Holder.program(format);
+        if (program != null) {
+            configure(program, PLAIN, format);
+            return program;
+        }
+        Supplier<ShaderInstance> core = Render1165.shaderFor(format);
+        return core == null ? null : core.get();
+    }
+
     /**
      * The program's fog mode for a fog shard: none for {@code NO_FOG} or while fog is switched off ({@code disableFog}: the shader fog start out of reach);
      * otherwise the GL fog equation in force: the frame's (linear) fog, or exponential fog of the density set ({@code fogMode(EXP|EXP2)},
