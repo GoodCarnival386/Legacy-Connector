@@ -63,16 +63,6 @@ public final class Mc1201Hierarchy {
         return this;
     }
 
-    /**
-     * Whether a class of the layer (shim index: the shim and the forward stages' stand-ins) declares the method {@code nameDesc} with a body. A super
-     * call to it runs that method: a call row of the host class the stand-in extends is not for it.
-     */
-    public boolean layerDeclares(String owner, String nameDesc) {
-        if (shim == null || owner == null || !shim.contains(owner)) return false;
-        Integer access = shim.get(owner).methods.get(nameDesc);
-        return access != null && (access & Opcodes.ACC_ABSTRACT) == 0;
-    }
-
     public Mc1201Hierarchy peers(Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) {
         this.peers = peers == null ? Map.of() : peers;
         return this;

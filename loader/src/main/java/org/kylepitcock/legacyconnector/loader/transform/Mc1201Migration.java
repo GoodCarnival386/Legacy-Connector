@@ -51,6 +51,8 @@ public final class Mc1201Migration {
 
     /** What {@link #apply} did, per kind (for the report line). */
     static final class Counts {
+        /** Super calls a superclass swap pointed at its stand-in, which declares the method: no call row applies to them. */
+        final java.util.Set<AbstractInsnNode> standInSuperCalls = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         int calls;
         int constructors;
         int fields;
@@ -109,7 +111,7 @@ public final class Mc1201Migration {
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
         swapBiomeSourceSuper(node);
-        swapDamageSourceSuper(node);
+        swapDamageSourceSuper(node, c);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         String recordHost = node.superName;
@@ -579,7 +581,7 @@ public final class Mc1201Migration {
      * looked up per use like every other legacy source (the generated {@code damage_type} of its id once a world exists): with {@code super(holder)}
      * the type was fixed when the class initialised, before any world, as an unregistered type that a damage packet cannot send.
      */
-    private static void swapDamageSourceSuper(ClassNode node) {
+    private static void swapDamageSourceSuper(ClassNode node, Counts counts) {
         final String source = "net/minecraft/world/damagesource/DamageSource";
         final String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192";
         if (!source.equals(node.superName)) return;
@@ -594,11 +596,14 @@ public final class Mc1201Migration {
             }
         }
         if (!legacy) return;
-        // every super call goes to the stand-in, which declares the 1.19.2 builder and flag methods itself: through the static call rows a
-        // super.bypassArmor() inside the mod's own bypassArmor() override would call the override again and never return
+        // every super call goes to the stand-in, which declares the 1.19.2 builder and flag methods itself, and keeps no call row: through the static
+        // rows of DamageSource a super.bypassArmor() inside the mod's own bypassArmor() override would call the override again and never return
         for (MethodNode m : node.methods) {
             for (AbstractInsnNode in : m.instructions.toArray()) {
-                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source)) call.owner = standIn;
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source)) {
+                    call.owner = standIn;
+                    if (!call.name.equals("<init>")) counts.standInSuperCalls.add(call);
+                }
             }
         }
         node.superName = standIn;
@@ -1023,6 +1028,8 @@ public final class Mc1201Migration {
                 } else if (switchMapSize(m, call)) {
                     // an enum switch's ordinal table (new int[E.values().length]) must cover every constant of the running game, so a values() row that
                     // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
+                } else if (c.standInSuperCalls.contains(call)) {
+                    // a super call the superclass swap pointed at its stand-in's own method
                 } else if (redirectMarked(m, call, h, t, c.current)) {
                     c.calls++;
                     // an in-place row keeps the call: what it now names may be a bridged method of a later stage that needs the registry provider
@@ -1659,9 +1666,6 @@ public final class Mc1201Migration {
         Call rule = null;
         boolean special = call.getOpcode() == Opcodes.INVOKESPECIAL;
         boolean nativeRow = false;
-        // super.bypassArmor() of a class extending a layer stand-in that declares the method: the stand-in's own method runs (a row of the host
-        // class would call the method virtually again, back into the mod's override)
-        if (special && h.layerDeclares(call.owner, call.name + call.desc)) return false;
         for (String owner : h.minecraftAncestors(call.owner)) {
             if (special) rule = t.calls.get(owner + "." + call.name + call.desc + "@special");
             else rule = t.calls.get(owner + "." + call.name + call.desc + "@virtual");   // rows that must not touch super calls
