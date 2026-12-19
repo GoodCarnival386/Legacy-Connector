@@ -627,11 +627,18 @@ public final class BlockBridge {
      */
     public static synchronized boolean registerImplicitNow(Block block) {
         if (implicitSweepDone || block == null || block.mcc$vanilla != null || !hasIdBasedMods()) return false;
-        // only fluid blocks (Mystcraft's): they register as blocks without an item. Any other block may still be registered by its mod with an ItemBlock class of its own
-        // (Forestry's subtype items) after it asked for the item; registering it here first took that class away and dropped 30 items.
-        if (block.getMaterial() == null || !block.getMaterial().isLiquid()) return false;
         int id = legacyconnector.v1_6_4.net.minecraft.util.Ids.claimedBlockId(block);
         if (id <= 0 || legacyconnector.v1_6_4.net.minecraft.util.Ids.block(id) != block) return false;
+        // a block whose mod wrote its own ItemBlock into Item.itemsList (Item.itemsList[id] = new ItemBlock(id - 256): Mystcraft's crystal, Forestry's
+        // ore) had that item from then on, and the mod may build stacks of it in the same phase (Mystcraft's symbols, in its init): registered now
+        // with that item, as registerImplicitDeclared does for the rest after every init
+        if (block.mcc$modern == null && !NAMES.containsKey(block)
+                && legacyconnector.v1_6_4.net.minecraft.util.Ids.item(id) instanceof ItemBlock own && own.mcc$block() == block) {
+            return registerImplicitOne(block, id) && ItemBridge.fromBlock(block) != null;
+        }
+        // otherwise only fluid blocks (Mystcraft's): they register as blocks without an item. Any other block may still be registered by its mod with an ItemBlock class
+        // of its own (Forestry's subtype items) after it asked for the item; registering it here first took that class away and dropped 30 items.
+        if (block.getMaterial() == null || !block.getMaterial().isLiquid()) return false;
         if (block.mcc$modern != null) return ensureItemBlock(block, id);
         // A block the mod has not registered yet is left alone here: mods build stacks of their blocks before they call
         // GameRegistry.registerBlock(block, itemClass), and registering it now with a plain ItemBlock would drop that item class and its

@@ -1960,6 +1960,13 @@ net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	<init>	(Lne
 net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
 net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	mapItemDataPacket
 net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
+# the 1.20.1 fields of the map packet (a record since 1.20.5: a MapId, Optionals): a mixin's shadow of them reads the old value
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$get$mapId	()I	RemovedCalls1201	mapPacketId	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$set$mapId	(I)V	RemovedCalls1201	mapPacketIdSet	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$get$decorations	()Ljava/util/List;	RemovedCalls1201	mapPacketDecorations	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$set$decorations	(Ljava/util/List;)V	RemovedCalls1201	mapPacketFieldSet	(Lnet/minecraft/network/protocol/game/ClientboundMapItemDataPacket;Ljava/lang/Object;)V
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$get$colorPatch	()Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData$MapPatch;	RemovedCalls1201	mapPacketColorPatch	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$set$colorPatch	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData$MapPatch;)V	RemovedCalls1201	mapPacketFieldSet	(Lnet/minecraft/network/protocol/game/ClientboundMapItemDataPacket;Ljava/lang/Object;)V
 net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	addEntityPacket
 net/minecraft/network/protocol/game/ClientboundAddEntityPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
 net/minecraft/network/protocol/game/ClientboundRespawnPacket	<init>	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;JLnet/minecraft/world/level/GameType;Lnet/minecraft/world/level/GameType;ZZBLjava/util/Optional;I)V	RemovedCalls1201	respawnPacket
