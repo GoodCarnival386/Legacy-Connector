@@ -221,3 +221,4 @@ net/minecraft/data/recipes/SimpleCookingRecipeBuilder$Result	org/kylepitcock/leg
 net/minecraft/data/recipes/SingleItemRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
 net/minecraft/data/recipes/SmithingTransformRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
 net/minecraft/data/recipes/SmithingTrimRecipeBuilder$Result	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult
+net/minecraft/client/Timer	net/minecraft/client/DeltaTracker$Timer
