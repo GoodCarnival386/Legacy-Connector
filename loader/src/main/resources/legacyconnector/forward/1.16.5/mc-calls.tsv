@@ -1015,6 +1015,12 @@ net/minecraft/world/effect/MobEffect	getEffect	()Lnet/minecraft/world/effect/Mob
 net/minecraft/world/effect/MobEffect	shouldRender	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	shouldRender
 net/minecraft/world/effect/MobEffect	shouldRenderHUD	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	shouldRenderHUD
 net/minecraft/world/entity/player/Player	createPlayerUUID	(Ljava/lang/String;)Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	offlineUuid
+# 1.16 MinMaxBounds.Floats is 1.17 Doubles (mc-classes.tsv): its members that took floats take doubles
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	matches	(F)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	matches
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	exactly	(F)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	exactly	-
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	between	(FF)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	between	-
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	atLeast	(F)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	atLeast	-
+net/minecraft/advancements/critereon/MinMaxBounds$Doubles	atMost	(F)Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Bounds1165	atMost	-
 # the 1.17-1.20.1 durability trigger factory of a player predicate, an item predicate and the durability range (1.20.2 took optionals)
 net/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance	changedDurability	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)Lnet/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	changedDurability
 # batch other-mc-members (2026-12-17, round 3), second part: 1.16's BannerPatternItem named one pattern, 1.19's names its item tag (BannerItems1165)
