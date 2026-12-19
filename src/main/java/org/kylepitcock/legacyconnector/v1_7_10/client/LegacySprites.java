@@ -158,6 +158,10 @@ public final class LegacySprites {
                     };
                 }
             }
+            // a file only a mod's custom pack has (getCustomResourcePackClass: Fisk's Heroes serves its HeroPacks' renderers, models
+            // and textures from it); 1.7.10 kept that pack among the game's packs
+            var custom = org.kylepitcock.legacyconnector.v1_7_10.LegacyModPacks.customPackWith(location);
+            if (custom != null) return LegacyResourcePacks.resource(custom, location);
             // A name a mod derived from getIconName() carries the atlas folder twice here ("items/weedwoodsword" + the loader's own
             // "textures/items/"): 1.7.10 returned the registered name without it. Retry with the folder once.
             String once = rawPath.replaceFirst("^textures/(items|blocks)/\\1/", "textures/$1/");

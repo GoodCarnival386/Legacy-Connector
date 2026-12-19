@@ -48,6 +48,14 @@ public final class MixinTargetClientCompat {
      * {@code this=} helper of the C rows that moved 1.19.2 {@code ItemRenderer}'s GUI item methods to {@code GuiGraphics}: a handler that took the mixin
      * for the item renderer gets the game's, and the graphics object becomes the one its 1.19.2 item calls draw with ({@code Gui1192.pose}).
      */
+    /**
+     * {@code this=} helper of the C row that moved Forge 1.19.2 {@code Screen.renderTooltipInternal} to {@code GuiGraphics}: a handler that took the mixin
+     * for the screen gets the screen being drawn (1.19.2 drew a screen's tooltip from its own render; null outside a screen, as no screen drew then).
+     */
+    public static net.minecraft.client.gui.screens.Screen screenOf(Object graphics) {
+        return net.minecraft.client.Minecraft.getInstance().screen;
+    }
+
     public static net.minecraft.client.renderer.entity.ItemRenderer itemRendererOf(Object graphics) {
         if (graphics instanceof net.minecraft.client.gui.GuiGraphics g) org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.pose(g);
         return net.minecraft.client.Minecraft.getInstance().getItemRenderer();

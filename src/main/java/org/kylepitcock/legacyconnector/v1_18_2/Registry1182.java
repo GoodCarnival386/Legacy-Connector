@@ -90,6 +90,8 @@ public final class Registry1182 {
         org.kylepitcock.legacyconnector.v1_18_2.world.Biomes1182.install(layerBus);
         // ArgumentTypes.register: command argument types into their 1.19 registry
         org.kylepitcock.legacyconnector.v1_18_2.migrate.Arguments1182.install(layerBus);
+        // a level's random drawn from off its thread (1.18.2's Level.random was a thread-safe java.util.Random)
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.install();
         org.kylepitcock.legacyconnector.v1_19_2.migrate.DataRegisters1192.install(layerBus);
         // 1.19.2 command arguments that need the build context of the command registration (Commands1192)
         org.kylepitcock.legacyconnector.v1_19_2.migrate.Commands1192.install();

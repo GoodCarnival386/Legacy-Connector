@@ -56,6 +56,45 @@ public final class ScreenFields1165 {
         return screen.canSeeEffects() && mc.player != null && !mc.player.getActiveEffects().isEmpty();
     }
 
+    /** Screens that wrote {@code doRenderEffects = false}: 1.21.1's {@code canSeeEffects()} answers false for them (EffectScreenHidden1165Mixin). */
+    private static final java.util.Set<Object> EFFECTS_HIDDEN = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
+
+    /** A screen's write of {@code doRenderEffects}: false hides the effect column (the 1.16 screens that wrote it kept the inventory centred). */
+    public static void setDoRenderEffects(EffectRenderingInventoryScreen<?> screen, boolean value) {
+        if (screen == null) return;
+        if (value) EFFECTS_HIDDEN.remove(screen);
+        else EFFECTS_HIDDEN.add(screen);
+    }
+
+    /** Whether the screen wrote {@code doRenderEffects = false} last. */
+    public static boolean effectsHidden(Object screen) {
+        return !EFFECTS_HIDDEN.isEmpty() && EFFECTS_HIDDEN.contains(screen);
+    }
+
+    // ------------------------------------------------------------------ Widget.narrate / nextNarration (1.16)
+
+    /** Each widget's 1.16 {@code nextNarration} time (written by the widget, read back by it). */
+    private static final java.util.Map<Object, Long> NEXT_NARRATION = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 1.16 {@code widget.narrate()}: its narration ("button" and the message, when active) said now when the narrator speaks system messages. */
+    public static void narrate(net.minecraft.client.gui.components.AbstractWidget widget) {
+        if (!widget.active) return;
+        String text = net.minecraft.network.chat.Component.translatable("gui.narrate.button", widget.getMessage()).getString();
+        if (text.isEmpty()) return;
+        Minecraft.getInstance().getNarrator().sayNow(text);
+        NEXT_NARRATION.put(widget, Long.MAX_VALUE);
+    }
+
+    /** 1.16 {@code widget.nextNarration}: the time the widget last set (Long.MAX_VALUE after narrating), else 0. */
+    public static long nextNarration(net.minecraft.client.gui.components.AbstractWidget widget) {
+        Long t = NEXT_NARRATION.get(widget);
+        return t == null ? 0L : t;
+    }
+
+    public static void setNextNarration(net.minecraft.client.gui.components.AbstractWidget widget, long time) {
+        NEXT_NARRATION.put(widget, time);
+    }
+
     // ------------------------------------------------------------------ CreateWorldScreen.displayOptions
 
     private static volatile Field tabManager;

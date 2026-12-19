@@ -918,6 +918,78 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aShadowOfTheOldOuterSpriteReadsTheContentsAndItsOwnerAndTheFrameOrdinalFollows() {
+        // Steam 'n' Rails: @Mixin(TextureAtlasSprite.AnimatedTexture) shadows its outer sprite and modifies uploadFrame(frame)'s frame (ordinal 0 int);
+        // 1.21.1: SpriteContents.AnimatedTexture, outer SpriteContents, uploadFrame(x, y, frame)
+        String tex = "net/minecraft/client/renderer/texture/";
+        ClassNode n = mixin("m/AnimatedMixin", tex + "SpriteContents$AnimatedTexture");
+        org.objectweb.asm.tree.FieldNode shadow = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "f_174747_", "L" + tex + "TextureAtlasSprite;", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(shadow);
+        MethodNode h = new MethodNode(ACC_PRIVATE, "modifyFrame", "(I)I", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 0));
+        h.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "f_174747_", "L" + tex + "TextureAtlasSprite;"));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new VarInsnNode(ILOAD, 1));
+        h.instructions.add(new InsnNode(IRETURN));
+        h.maxLocals = 2;
+        h.maxStack = 1;
+        n.methods.add(h);
+        AnnotationNode a = injector(h, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "uploadFrame", "LOAD", null);
+        a.values.addAll(List.of("argsOnly", true, "ordinal", 0));
+        runWithRefmap(n, "uploadFrame", "L" + tex + "SpriteContents$AnimatedTexture;uploadFrame(I)V");
+        assertTrue(n.methods.contains(h), "the handler stays");
+        assertEquals("this$0", shadow.name);
+        assertEquals("L" + tex + "SpriteContents;", shadow.desc);
+        var get = (org.objectweb.asm.tree.FieldInsnNode) h.instructions.get(1);
+        assertEquals("this$0", get.name);
+        var lookup = (org.objectweb.asm.tree.MethodInsnNode) get.getNext();
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/client/SpriteOwners1192", lookup.owner);
+        assertEquals("(L" + tex + "SpriteContents;)L" + tex + "TextureAtlasSprite;", lookup.desc);
+        assertEquals(List.of("uploadFrame(III)V"), methods(a));
+        int ord = -1;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) if ("ordinal".equals(a.values.get(i))) ord = (Integer) a.values.get(i + 1);
+        assertEquals(2, ord, "the frame is the third int of 1.21.1's uploadFrame(x, y, frame)");
+        // FrameInfo is a static class in both versions: a sprite shadow there is not an outer read and is left to the usual missing-shadow handling
+        ClassNode n2 = mixin("m/FrameInfoMixin", tex + "SpriteContents$FrameInfo");
+        org.objectweb.asm.tree.FieldNode s2 = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "sprite", "L" + tex + "TextureAtlasSprite;", null, null);
+        s2.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n2.fields.add(s2);
+        run(n2);
+        assertFalse(n2.fields.stream().anyMatch(f -> f.name.equals("this$0")));
+    }
+
+    @Test
+    void aShadowOfTheSpritesOldAnimatedTextureReadsItFromTheContentsAndItsFirstFrameUploadGoesThroughTheSprite() {
+        // Steam 'n' Rails: a TextureAtlasSprite mixin reads the sprite's animatedTexture (1.19.3: SpriteContents.animatedTexture) and calls its
+        // uploadFirstFrame() (1.21.1: uploadFirstFrame(x, y), the sprite's origin)
+        String tex = "net/minecraft/client/renderer/texture/";
+        String at = tex + "SpriteContents$AnimatedTexture";
+        ClassNode n = mixin("m/SpriteToggleMixin", tex + "TextureAtlasSprite");
+        org.objectweb.asm.tree.FieldNode shadow = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "animatedTexture", "L" + at + ";", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(shadow);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "uploadFrame", "(Z)V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "animatedTexture", "L" + at + ";"));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, at, "uploadFirstFrame", "()V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = 2;
+        m.maxStack = 1;
+        n.methods.add(m);
+        run(n);
+        assertEquals("contents", shadow.name);
+        assertEquals("L" + tex + "SpriteContents;", shadow.desc);
+        List<String> code = new ArrayList<>();
+        for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi) code.add(fi.owner + "." + fi.name);
+            else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) code.add(mi.owner + "." + mi.name + mi.desc);
+        }
+        assertEquals(List.of(n.name + ".contents", tex + "SpriteContents.animatedTexture", at + ".this$0",
+                "org/kylepitcock/legacyconnector/v1_19_2/client/SpriteOwners1192.uploadFirstFrame(L" + tex + "SpriteContents;)V"), code, "not stubbed to a default");
+    }
+
+    @Test
     void reorderedVanillaTargetGetsAWrapperHandler() {
         String old6 = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;"
                 + "Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V";

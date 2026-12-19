@@ -1,0 +1,53 @@
+# #143: Ars Magica 2 (1.4.0.009, with AnimationAPI) in a client. Covers the four points of the report:
+# 1. picking up an Arcane Compendium unlocks "the secrets of the arcane" (server pickup event, chat line, unlock packets to the client);
+# 2. the compendium opens through the item, and a chapter shows its text (the reporter saw empty chapters);
+# 3. the creation animation: a book in an item frame beside liquid etherium, right-clicked, is watched by AM2's frame watcher on both
+#    sides (client: symbol particles flying into the frame, shot "frame-progress") and turns into a compendium;
+# 4. the ender boots: a sneaking jump flips gravity, decided on the client (LivingJumpEvent of the local player) and sent to the server.
+# All four passed on the head this scenario was written on; no defect reproduced (the report was made on an older nightly).
+# Judge the shots: "chapter" shows the Foreword text on the left page, "frame-progress" shows white symbols around the framed book,
+# "frame-done" shows the compendium (purple cover) in the frame. Not checked: the camera's upside-down roll while flipped.
+mods: 1.7.10 1.7.10_AM2-1.4.0.009
+mods: 1.7.10 AnimationAPI-1.7.10
+wait 80
+cmd /fill -4 148 -4 4 148 4 minecraft:stone
+cmd /tp @s 0.5 149 -0.5 0 20
+cmd /summon item ~ ~1 ~ {Item:{id:"arsmagica2:arcanecompendium",count:1},PickupDelay:0}
+wait 40
+expect ^chat .*You have unlocked the secrets of the arcane! :: (function(){var c=mc.gui.getChat();var f=c.getClass().getDeclaredField('allMessages');f.setAccessible(true);var l=f.get(c);var out=[];for(var i=0;i<l.size()&&i<4;i++)out.push(l.get(i).content().getString());return 'chat '+out.join(' || ');})()
+expect ^unlocked (1[0-9][0-9]|2[0-4][0-9])$ :: (function(){try{var cl=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').class.getClassLoader();var AC=cl.loadClass('am2.lore.ArcaneCompendium');var inst=AC.getField('instance').get(null);var f=AC.getDeclaredField('compendium');f.setAccessible(true);var it=f.get(inst).values().iterator();var un=0;while(it.hasNext()){if(!it.next().isLocked())un++;}return 'unlocked '+un;}catch(x){return 'unlocked err '+x;}})()
+cmd /item replace entity @s weapon.mainhand with arsmagica2:arcanecompendium
+slot 0
+wait 10
+useitem
+wait 30
+expect ^screen am2.guis.GuiCompendiumIndex$ :: (function(){var s=mc.screen;if(s==null)return 'screen none';var f=s.getClass().getDeclaredFields();for(var i=0;i<f.length;i++){if(f[i].getName()=='legacy'){f[i].setAccessible(true);var v=f[i].get(s);return 'screen '+(v==null?null:v.getClass().getName());}}return 'screen '+s.getClass().getName();})()
+click 210 90
+wait 20
+expect ^screen am2.guis.GuiArcaneCompendium$ :: (function(){var s=mc.screen;if(s==null)return 'screen none';var f=s.getClass().getDeclaredFields();for(var i=0;i<f.length;i++){if(f[i].getName()=='legacy'){f[i].setAccessible(true);var v=f[i].get(s);return 'screen '+(v==null?null:v.getClass().getName());}}return 'screen '+s.getClass().getName();})()
+expect ^lines [1-9][0-9]* +Ars Magica began :: (function(){var s=mc.screen;var f=s.getClass().getDeclaredField('legacy');f.setAccessible(true);var g=f.get(s);var lf=g.getClass().getDeclaredField('lines');lf.setAccessible(true);var l=lf.get(g);return 'lines '+l.size()+' '+String(l.get(0)).substring(0,40);})()
+shot chapter
+expect ^closed$ :: (function(){mc.setScreen(null);return 'closed';})()
+cmd /clear @s
+cmd /setblock 0 149 3 minecraft:stone
+cmd /setblock 1 148 2 arsmagica2:liquidessence
+cmd /summon item_frame 0 149 2 {Facing:2,Item:{id:"minecraft:book",count:1}}
+wait 20
+expect ^interact SUCCESS :: (function(){try{var IF=Java.type('net.minecraft.world.entity.decoration.ItemFrame');var AABB=Java.type('net.minecraft.world.phys.AABB');var l=mc.level.getEntitiesOfClass(IF.class,new AABB(-5,140,-5,5,160,5));if(l.size()==0)return 'interact noframe';return 'interact '+mc.gameMode.interact(mc.player,l.get(0),Java.type('net.minecraft.world.InteractionHand').MAIN_HAND);}catch(x){return 'interact err '+x;}})()
+wait 40
+expect ^frames watched 2 client minecraft:book$ :: (function(){try{var cl=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').class.getClassLoader();var AM=cl.loadClass('am2.AMCore');var p=AM.getField('proxy').get(null);var w=p.getClass().getField('itemFrameWatcher').get(p);var W=cl.loadClass('am2.ItemFrameWatcher');var wf=W.getDeclaredField('watchedFrames');wf.setAccessible(true);var n=wf.get(w).size();var IF=Java.type('net.minecraft.world.entity.decoration.ItemFrame');var AABB=Java.type('net.minecraft.world.phys.AABB');var l=mc.level.getEntitiesOfClass(IF.class,new AABB(-5,140,-5,5,160,5));return 'frames watched '+n+' client '+(l.size()>0?l.get(0).getItem().getItem():'none');}catch(x){return 'frames err '+x;}})()
+shot frame-progress
+wait 400
+expect ^frames watched 0 client arsmagica2:arcanecompendium$ :: (function(){try{var cl=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').class.getClassLoader();var AM=cl.loadClass('am2.AMCore');var p=AM.getField('proxy').get(null);var w=p.getClass().getField('itemFrameWatcher').get(p);var W=cl.loadClass('am2.ItemFrameWatcher');var wf=W.getDeclaredField('watchedFrames');wf.setAccessible(true);var n=wf.get(w).size();var IF=Java.type('net.minecraft.world.entity.decoration.ItemFrame');var AABB=Java.type('net.minecraft.world.phys.AABB');var l=mc.level.getEntitiesOfClass(IF.class,new AABB(-5,140,-5,5,160,5));return 'frames watched '+n+' client '+(l.size()>0?l.get(0).getItem().getItem():'none');}catch(x){return 'frames err '+x;}})()
+shot frame-done
+cmd /item replace entity @s armor.feet with arsmagica2:enderboots
+cmd /gamemode survival
+wait 10
+expect ^flip client false server false$ :: (function(){try{var cl=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').class.getClassLoader();var EB=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var EP=cl.loadClass('am2.playerextensions.ExtendedProperties');var For=EP.getMethod('For',cl.loadClass('legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase'));var c=For.invoke(null,EB.wrap(mc.player)).getIsFlipped();var s=For.invoke(null,EB.wrap(server.getPlayerList().getPlayers().get(0))).getIsFlipped();return 'flip client '+c+' server '+s;}catch(x){var c=x;while(c.getCause&&c.getCause()!=null)c=c.getCause();return 'flip err '+c;}})()
+expect ^shift$ :: (function(){mc.options.keyShift.setDown(true);return 'shift';})()
+wait 5
+jump
+wait 10
+expect ^unshift$ :: (function(){mc.options.keyShift.setDown(false);return 'unshift';})()
+expect ^flip client true server true$ :: (function(){try{var cl=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').class.getClassLoader();var EB=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var EP=cl.loadClass('am2.playerextensions.ExtendedProperties');var For=EP.getMethod('For',cl.loadClass('legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase'));var c=For.invoke(null,EB.wrap(mc.player)).getIsFlipped();var s=For.invoke(null,EB.wrap(server.getPlayerList().getPlayers().get(0))).getIsFlipped();return 'flip client '+c+' server '+s;}catch(x){var c=x;while(c.getCause&&c.getCause()!=null)c=c.getCause();return 'flip err '+c;}})()
+cmd /gamemode creative

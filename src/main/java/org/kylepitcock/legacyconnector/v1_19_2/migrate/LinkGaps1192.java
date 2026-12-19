@@ -381,15 +381,161 @@ public final class LinkGaps1192 {
         return horse.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH);
     }
 
-    /** 1.19.2 {@code PlayerList.broadcastSystemMessage(message, chatType)}: 1.21.1 sends system messages to chat (overlay false). */
+    /**
+     * 1.19 {@code PlayerList.broadcastSystemMessage(message, chatType)}: the chat type picked chat or the action bar, which is 1.21.1's overlay
+     * flag ({@link #overlay}).
+     */
     public static void broadcastSystemMessage(net.minecraft.server.players.PlayerList list, net.minecraft.network.chat.Component message,
             ResourceKey<?> chatType) {
-        list.broadcastSystemMessage(message, false);
+        list.broadcastSystemMessage(message, overlay(chatType));
+    }
+
+    private static final ResourceLocation GAME_INFO = ResourceLocation.withDefaultNamespace("game_info");
+
+    /** A 1.19 system message's chat type as 1.21.1's overlay flag: {@code ChatType.GAME_INFO} was the action bar, every other type chat. */
+    public static boolean overlay(ResourceKey<?> chatType) {
+        return chatType != null && GAME_INFO.equals(chatType.location());
     }
 
     /** {@code PlayerList.getPlayerForLogin(profile, publicKey)}: 1.21.1 takes the client's settings; a new player has the defaults. */
     public static ServerPlayer getPlayerForLogin(net.minecraft.server.players.PlayerList list, com.mojang.authlib.GameProfile profile,
             net.minecraft.world.entity.player.ProfilePublicKey publicKey) {
         return list.getPlayerForLogin(profile, net.minecraft.server.level.ClientInformation.createDefault());
+    }
+
+    // ---- group 4 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /** {@code RegistryAccess.knownRegistries()}: the data-driven registries a world loads from data packs (1.21.1 keeps the list on the loader). */
+    public static Iterable<net.minecraft.resources.RegistryDataLoader.RegistryData<?>> knownRegistries() {
+        return net.minecraft.resources.RegistryDataLoader.WORLDGEN_REGISTRIES;
+    }
+
+    /** {@code RegistryData.codec()}: the codec of one entry. */
+    public static com.mojang.serialization.Codec<?> registryDataCodec(net.minecraft.resources.RegistryDataLoader.RegistryData<?> data) {
+        return data.elementCodec();
+    }
+
+    /** {@code TropicalFish.getBaseVariant(variant)}: the low byte (the body shape). */
+    public static int getBaseVariant(int variant) {
+        return variant & 255;
+    }
+
+    /** {@code TropicalFish.getPatternVariant(variant)}: the second byte (the pattern). */
+    public static int getPatternVariant(int variant) {
+        return (variant & 0xFF00) >> 8;
+    }
+
+    /** {@code NbtUtils.update(fixer, type, tag, version)}: the tag brought up to the running game's version. */
+    public static net.minecraft.nbt.CompoundTag nbtUpdate(com.mojang.datafixers.DataFixer fixer, net.minecraft.util.datafix.DataFixTypes type,
+            net.minecraft.nbt.CompoundTag tag, int version) {
+        return type.updateToCurrentVersion(fixer, tag, version);
+    }
+
+    /** {@code StructurePlaceSettings.shouldKeepLiquids()}: keeping the liquids is 1.21.1's waterlogging setting. */
+    public static boolean shouldKeepLiquids(net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings settings) {
+        return settings.shouldApplyWaterlogging();
+    }
+
+    /** {@code MushroomCow.getMushroomType()}: the variant. */
+    public static net.minecraft.world.entity.animal.MushroomCow.MushroomType getMushroomType(net.minecraft.world.entity.animal.MushroomCow cow) {
+        return cow.getVariant();
+    }
+
+    // ---- group 5 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /** {@code ThrownTrident.tridentItem}: the trident stack, which 1.21.1 keeps as the arrow's pickup stack. */
+    public static net.minecraft.world.item.ItemStack tridentItem(net.minecraft.world.entity.projectile.ThrownTrident trident) {
+        return trident.getPickupItemStackOrigin();
+    }
+
+    /** {@code NoiseBasedChunkGenerator.defaultBlock}: the settings' default block (1.19.2 cached it in a field). */
+    public static BlockState defaultBlock(net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator generator) {
+        return generator.generatorSettings().value().defaultBlock();
+    }
+
+    /** {@code TreePlacements.SNOW_TREE_PREDICATE}: trees on snow block or powder snow (1.19.2's value). */
+    public static net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate snowTreePredicate() {
+        return net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesBlocks(Direction.DOWN.getNormal(),
+                net.minecraft.world.level.block.Blocks.SNOW_BLOCK, net.minecraft.world.level.block.Blocks.POWDER_SNOW);
+    }
+
+    /** A write of {@code ThrownTrident.tridentItem}: the arrow's pickup stack (an empty stack gives the default one, as {@code setPickupItemStack}). */
+    public static void setTridentItem(net.minecraft.world.entity.projectile.ThrownTrident trident, net.minecraft.world.item.ItemStack stack) {
+        trident.pickupItemStack = stack.isEmpty() ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT) : stack;
+    }
+
+    /**
+     * A write of {@code LivingEntity.hurtDir}: 1.21.1 keeps the hit direction on players only (the camera tilt reads it); other entities answer 0 and
+     * nothing reads theirs, so the write has nowhere to go.
+     */
+    public static void setHurtDir(net.minecraft.world.entity.LivingEntity entity, float dir) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player) player.hurtDir = dir;
+    }
+
+    /** {@code LivingEntity.hurtDir}: the direction of the last hit. */
+    public static float hurtDir(net.minecraft.world.entity.LivingEntity entity) {
+        return entity.getHurtDir();
+    }
+
+    /** {@code CraftingContainer.menu}: the menu of a crafting grid (the transient grid keeps it; other grids have none). */
+    public static net.minecraft.world.inventory.AbstractContainerMenu craftingMenu(net.minecraft.world.inventory.CraftingContainer container) {
+        return container instanceof net.minecraft.world.inventory.TransientCraftingContainer grid ? grid.menu : null;
+    }
+
+    /** {@code MinMaxBounds.serializeToJson()}: the bounds as 1.19.2 wrote them (a number when exact, else min/max, null when any). */
+    public static com.google.gson.JsonElement boundsToJson(net.minecraft.advancements.critereon.MinMaxBounds<?> bounds) {
+        if (bounds instanceof net.minecraft.advancements.critereon.MinMaxBounds.Ints ints) {
+            return net.minecraft.advancements.critereon.MinMaxBounds.Ints.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, ints)
+                    .result().orElse(com.google.gson.JsonNull.INSTANCE);
+        }
+        if (bounds instanceof net.minecraft.advancements.critereon.MinMaxBounds.Doubles doubles) {
+            return net.minecraft.advancements.critereon.MinMaxBounds.Doubles.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, doubles)
+                    .result().orElse(com.google.gson.JsonNull.INSTANCE);
+        }
+        return com.google.gson.JsonNull.INSTANCE;
+    }
+
+    /** 1.19.2 {@code CaveVines.use(state, level, pos)}: picking the berries with no entity named (1.21.1 takes the picker for the game event). */
+    public static net.minecraft.world.InteractionResult caveVinesUse(BlockState state, Level level, BlockPos pos) {
+        return net.minecraft.world.level.block.CaveVines.use(null, state, level, pos);
+    }
+
+    /** {@code AttachedStemBlock.fruit}: the fruit block (1.21.1 keeps its registry key). */
+    public static net.minecraft.world.level.block.Block stemFruit(net.minecraft.world.level.block.AttachedStemBlock stem) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(stem.fruit);
+    }
+
+    /** {@code item.onUsingTick(stack, entity, count)} on any item: 1.21.1 ticks through onUseTick (a 1.19.2 item's override is bridged to it). */
+    public static void usingTick(net.minecraft.world.item.Item item, net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.LivingEntity entity,
+            int count) {
+        item.onUseTick(entity.level(), entity, stack, count);
+    }
+
+    // ---- group 6 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /** {@code HolderLookup.forRegistry(registry)}: the registry's own lookup. */
+    public static net.minecraft.core.HolderLookup<?> forRegistry(Registry<?> registry) {
+        return registry.asLookup();
+    }
+
+    /** {@code EntitySelector.predicate}: the selector's filters that need no position (1.21.1 keeps them as a list). */
+    public static java.util.function.Predicate<net.minecraft.world.entity.Entity> selectorPredicate(
+            net.minecraft.commands.arguments.selector.EntitySelector selector) {
+        return net.minecraft.Util.allOf(selector.contextFreePredicates);
+    }
+
+    /** {@code EntitySelectorParser.ORDER_ARBITRARY}: leaves the entities in the order they were found. */
+    public static java.util.function.BiConsumer<net.minecraft.world.phys.Vec3, List<? extends net.minecraft.world.entity.Entity>> orderArbitrary() {
+        return (pos, entities) -> {};
+    }
+
+    /** {@code DiggerItem.speed}: the tier's mining speed (1.19.2 copied it into the item). */
+    public static float diggerSpeed(net.minecraft.world.item.DiggerItem item) {
+        return item.getTier().getSpeed();
+    }
+
+    /** 1.19.2 {@code calculateEntityAnimation(entity, flying)} updated the given entity's walk animation; 1.21.1 asks the entity itself. */
+    public static void calculateEntityAnimation(net.minecraft.world.entity.LivingEntity receiver, net.minecraft.world.entity.LivingEntity entity, boolean flying) {
+        entity.calculateEntityAnimation(flying);
     }
 }

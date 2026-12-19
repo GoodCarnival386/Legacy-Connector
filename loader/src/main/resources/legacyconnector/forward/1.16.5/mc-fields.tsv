@@ -247,3 +247,8 @@ net/minecraft/commands/synchronization/SuggestionProviders	AVAILABLE_BIOMES	Lcom
 net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-
 # r21: 1.16 BlockStateProviderType.FOREST_FLOWER_PROVIDER: a unit type of vanilla's flower forest provider (ForestFlowerProvider1165)
 net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType	FOREST_FLOWER_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/ForestFlowerProvider1165.forestFlowerProvider
+# #659 group 4: protected statics 1.16 subclasses read through their own class. Entity's and Block's log4j LOGGER (private slf4j loggers since 1.17);
+# AxeItem.STRIPABLES (renamed STRIPPABLES; mc-members.tsv renames reads on AxeItem itself)
+net/minecraft/world/entity/Entity	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.entityLogger
+net/minecraft/world/level/block/Block	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.blockLogger
+net/minecraft/world/item/AxeItem	STRIPABLES	Ljava/util/Map;	STRIPPABLES	Ljava/util/Map;	-

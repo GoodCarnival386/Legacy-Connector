@@ -537,6 +537,27 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   than the target, which failed the whole mixin. A 1.19.2 `getDrops(state, LootContext.Builder)` handler gets `Loot1192.wrap` of 1.21.1's
   `LootParams.Builder`. An `@Inject` handler that reads none of its captured parameters drops them all (Mixin takes all or none), so it fits a reshaped
   method or constructor (Steam 'n' Rails' `TextureAtlasSprite` constructor hook, which only registers the sprite).
+- **Inner classes under a new outer** (`Mixin1201.rerouteOuterShadow`): 1.19.3 moved the sprite's `AnimatedTexture` and `InterpolationData` into
+  `SpriteContents`, so their outer instance is the contents. A legacy mixin's `@Shadow` of the outer sprite becomes 1.21.1's outer field, and each read
+  asks `SpriteOwners1192` for the sprite holding those contents (a weak map filled when a sprite is made). An `argsOnly` `@ModifyVariable` whose
+  parameter 1.21.1 kept behind added parameters of its type gets the new ordinal (`uploadFrame(frame)` is `uploadFrame(x, y, frame)`, M row). A sprite
+  mixin's `@Shadow` of the sprite's old `animatedTexture` reads `contents.animatedTexture` (`Mixin1201.MOVED_FIELDS`, only where the mixin runs in that
+  package), and its calls of the old `uploadFirstFrame()` go to the holding sprite's `uploadFirstFrame()` (`OUTER_CALLS`).
+- **Vanilla data fixing is guarded** (`Mixin1201.guardDataFix`, runtime `DataFixGuard1201`): every injector handler of a legacy mixin whose targets are
+  in `net.minecraft.util.datafix` runs in a try/catch; an exception is logged once per handler and vanilla's result stands (a void handler returns, a
+  value modifier answers its input). A mod's data-fix hook can never fail vanilla's loading of saves or structure templates. (Steam 'n' Rails 1.19.2
+  hooks `DataFixTypes.update` and runs its own fixer with `DataFixTypes.getType()`, private since 1.20: a 1.19.2 row reads it through
+  `DataFixTypesAccess1192`; without it the soft link answered null and every vanilla village template failed to load.)
+- **A mixin of a method that moved to an unrelated class moves whole** (Forge 1.19.2 `Screen.renderTooltipInternal` is 1.21.1
+  `GuiGraphics.renderTooltipInternal`; a tooltip library's `ScreenMixin` hooks its start, end and the point after drawing). The split-off copy
+  (`$Moved`) takes the C row's receiver helper for its `(Screen) this` (`MixinTargetClientCompat.screenOf`: the screen being drawn), extends `Object`
+  when it used nothing of the parent it extended to look like the old target, and keeps a `@Shadow` the new target declares itself
+  (`GuiGraphics.tooltipStack`, `ShadowsToSuper`). The original loses the handlers that moved and any missing shadow only its field initializers set.
+  An S row may now remap a locals-capturing `@Inject`: optional columns give the new point's ordinal, the new method's locals at that point and, per
+  old captured local, its index there. The tooltip's "after drawing" point (the third `ItemRenderer.blitOffset` use, gone since 1.20) becomes the
+  one `popPose()`, and the handler gets the pre event, width, height and drawn position it had in 1.19.2, not the positioner sizes 1.21.1 stores
+  first (`ScopedCaptures1201Test` checks each map against the 1.21.1 bytecode). Forge 43's tooltip hooks take the caller's own font before the
+  item's tooltip font (`Tooltips1192.fontFor`), as Forge 43 did; 1.21.1's hooks would prefer the item's. Not checked in a game client.
 - **Retyped captures** (`InjectionRepair`): a MixinExtras `@ModifyReturnValue` handler captures a prefix of its target's parameters. When 1.21.1 retyped
   one it captured, a parameter that still carries the old value is converted back on entry into the same slot, so the handler reads what it read in
   1.20.1: a map id `int` is a `MapId` (`id()`), a registry object is a `Holder` of it (`value()`). A retyped parameter the handler never reads is
