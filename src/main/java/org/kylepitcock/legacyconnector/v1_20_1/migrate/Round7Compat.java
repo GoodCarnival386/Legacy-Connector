@@ -61,6 +61,8 @@ public final class Round7Compat {
             if (component != null) return component;
             // Forge's ForgeConfigSpec.childConfig: the stand-in the rewritten Field.get answers with the loaded config
             if (ForgeConfigInternals1201.isChildConfig(clazz, name)) return ForgeConfigInternals1201.childConfigField();
+            // Forge's ModConfig.configData: the stand-in whose Field.get/set read and store the config's loaded data
+            if (ForgeConfigInternals1201.isConfigData(clazz, name)) return ForgeConfigInternals1201.configDataField();
             java.lang.reflect.Field standIn = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(clazz, name);
             if (standIn != null) return standIn;
             if (clazz != null && clazz.getName().startsWith("net.neoforged.bus.")) {

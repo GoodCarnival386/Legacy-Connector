@@ -150,6 +150,24 @@ class ScanGaps1201Test {
     }
 
     @Test
+    void anItemsToStringIsItsPathAsIn1201() throws Exception {
+        assertEquals("oak_planks", RoundCompat.itemName(net.minecraft.world.item.Items.OAK_PLANKS));
+        assertEquals("stick", RoundCompat.itemName(net.minecraft.world.item.Items.STICK));
+        // a script engine calls it by reflection
+        assertEquals("oak_planks", legacyconnector.v1_20_1.Early1201.methodInvoke(net.minecraft.world.item.Item.class.getMethod("toString"),
+                net.minecraft.world.item.Items.OAK_PLANKS));
+        // other toString calls are unchanged
+        assertEquals("abc", legacyconnector.v1_20_1.Early1201.methodInvoke(Object.class.getMethod("toString"), "abc"));
+    }
+
+    @Test
+    void aFluidStackGetsNoItemKey() {
+        var stack = com.google.gson.JsonParser.parseString("{\"id\":\"minecraft:lava\",\"amount\":50}");
+        RecipeCompat.aliasResult(stack);
+        assertFalse(stack.getAsJsonObject().has("item"), "a fluid result is no item stack");
+    }
+
+    @Test
     void vanillaEnchantmentIdsAnswerBeforeAWorldExists() {
         var registry = HolderCompat.enchantmentRegistry();
         var unbreaking = net.minecraft.resources.ResourceLocation.withDefaultNamespace("unbreaking");
