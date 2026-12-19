@@ -921,3 +921,5 @@ net/minecraft/world/entity/animal/axolotl/Axolotl$Variant	BY_ID	[Lnet/minecraft/
 net/minecraft/client/renderer/entity/ParrotRenderer	PARROT_LOCATIONS	[Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientMisc1192.parrotLocations
 # 1.19.2 ModelBakery.UNREFERENCED_TEXTURES (materials to stitch; 1.19.3 atlas definitions replaced it): a set whose materials join their atlas
 net/minecraft/client/resources/model/ModelBakery	UNREFERENCED_TEXTURES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/UnreferencedTextures1192.unreferencedTextures
+# vanilla tags 1.20 removed keep their id; the layer's data pack gives them the 1.19.2 contents (RemovedTags1192)
+net/minecraft/tags/BlockTags	REPLACEABLE_PLANTS	Lnet/minecraft/tags/TagKey;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedTags1192.blockTag
