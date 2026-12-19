@@ -2988,6 +2988,11 @@ net/minecraft/world/level/block/entity/BannerBlockEntity	getItem	(Lnet/minecraft
 net/minecraft/world/level/block/entity/BannerPattern	name	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	name
 net/minecraft/world/level/block/entity/JigsawBlockEntity	getPool	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	jigsawPool
 net/minecraft/world/level/block/entity/SignBlockEntity	$get$isEditable	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	signEditable
+net/minecraft/world/inventory/AnvilMenu	setItemName	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	anvilItemName	-
+net/minecraft/world/level/block/entity/ChestBlockEntity	$get$openness	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	chestOpenness	-
+net/minecraft/world/level/block/entity/ChestBlockEntity	$set$openness	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setChestOpenness	-
+net/minecraft/world/level/block/entity/ChestBlockEntity	$get$oOpenness	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	chestOOpenness	-
+net/minecraft/world/level/block/entity/ChestBlockEntity	$set$oOpenness	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setChestOOpenness	-
 net/minecraft/world/level/block/entity/SignBlockEntity	$set$isEditable	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setEditable
 net/minecraft/world/level/block/entity/SignBlockEntity	getRenderMessage	(ILjava/util/function/Function;)Lnet/minecraft/util/FormattedCharSequence;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	signRenderMessage
 net/minecraft/world/level/block/entity/BarrelBlockEntity	<init>	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165.pos@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.barrelState@0;org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.retypeBarrel@0	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V
