@@ -408,14 +408,6 @@ public final class ClientCalls1165 {
 
     // round 10 (session mc1165-render): the other vanilla models 1.16 mods build or extend
 
-    /**
-     * {@code IllagerModel(inflate, yOffset, texWidth, texHeight)}: vanilla's illager layer (64 x 64). Every 1.16 illager renderer passed (0, 0, 64, 64);
-     * 1.17's mesh takes no inflation or offset, so other values get the plain body.
-     */
-    public static ModelPart illagerRoot(float inflate, float yOffset, int texWidth, int texHeight) {
-        return net.minecraft.client.model.IllagerModel.createBodyLayer().bakeRoot();
-    }
-
     /** {@code new CreeperModel()}. */
     public static ModelPart creeperRoot() {
         return creeperRoot(0.0F);
@@ -429,11 +421,6 @@ public final class ClientCalls1165 {
     /** {@code new LlamaModel(inflate)} (0.5 is the decor overlay). */
     public static ModelPart llamaRoot(float inflate) {
         return net.minecraft.client.model.LlamaModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
-    }
-
-    /** {@code VillagerModel(inflate, texWidth, texHeight)} (a subclass's super call; 1.17's body takes no inflation, see {@link #villagerRoot(float)}). */
-    public static ModelPart villagerRoot(float inflate, int texWidth, int texHeight) {
-        return LayerDefinition.create(VillagerModel.createBodyModel(), texWidth, texHeight).bakeRoot();
     }
 
     /** {@code new WitchModel(inflate)}: vanilla's witch layer (1.17's takes no inflation; vanilla passed 0). */
@@ -464,11 +451,6 @@ public final class ClientCalls1165 {
     /** {@code new ParrotModel()}. */
     public static ModelPart parrotRoot() {
         return net.minecraft.client.model.ParrotModel.createBodyLayer().bakeRoot();
-    }
-
-    /** {@code new ChickenModel()}. */
-    public static ModelPart chickenRoot() {
-        return net.minecraft.client.model.ChickenModel.createBodyLayer().bakeRoot();
     }
 
     /** {@code new CodModel()}. */

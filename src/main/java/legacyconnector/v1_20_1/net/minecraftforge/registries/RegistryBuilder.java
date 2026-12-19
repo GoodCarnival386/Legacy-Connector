@@ -105,8 +105,6 @@ public class RegistryBuilder<T> {
         return this;
     }
 
-    private String tagFolder;
-
     public RegistryBuilder<T> add(IForgeRegistry.AddCallback<T> cb) {
         add.add(cb);
         return this;
