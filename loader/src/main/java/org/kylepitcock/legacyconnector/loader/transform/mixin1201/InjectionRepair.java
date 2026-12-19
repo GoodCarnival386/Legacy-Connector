@@ -912,7 +912,8 @@ public final class InjectionRepair {
                 if (d.equals("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;")
                         || d.equals("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;")) { c = i; break; }
             }
-            if (c != ta.length || c != ha.length - 1) return false;
+            if (c != ha.length - 1) return false;
+            if (c != ta.length) return dropAllCaptures(handler, ha, c, methods, m, pin, target, text, owner, id, counts);
             lead = 0;
             end = c;
         } else if (MODIFY_RETURN.equals(injector)) {
@@ -935,7 +936,8 @@ public final class InjectionRepair {
             if (pin) methods.set(0, (m.group(1) != null ? m.group(1) : "") + m.group(2) + target);
             return true;
         }
-        if (INJECT.equals(injector)) return false; // an @Inject takes every target parameter: none can be dropped
+        // an @Inject takes every target parameter or none: one that reads none of them drops them all
+        if (INJECT.equals(injector)) return dropAllCaptures(handler, ha, end, methods, m, pin, target, text, owner, id, counts);
         if (hasParamAnnotations(handler, lead + keep, ha.length)) return false;
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         int from = isStatic ? 0 : 1;
@@ -969,6 +971,53 @@ public final class InjectionRepair {
         counts.handlersChanged++;
         counts.notes.add("Mixin " + id + ": injection into " + text + " re-signed for 1.21.1: captured parameter(s) " + dropped
                 + " dropped from the handler (retyped in 1.21.1, never read by the handler), target is now " + owner.replace('/', '.') + "." + m.group(2) + target);
+        return true;
+    }
+
+    /**
+     * An {@code @Inject} handler of a method 1.21.1 reshaped that reads none of the target parameters it captures (Steam 'n' Rails' sprite constructor
+     * hook registers {@code this} only): Mixin accepts a handler that takes all target parameters or none, so it takes just its {@code CallbackInfo}, which
+     * fits the one 1.21.1 overload. The callback is copied into its old slot on entry; the dropped slots become unused locals. A {@code CallbackInfo}
+     * only (a value-returning target's callback holds a value of the old type).
+     */
+    private static boolean dropAllCaptures(MethodNode handler, Type[] ha, int cb, List<Object> methods, Matcher m, boolean pin, String target, String text,
+            String owner, String id, Counts counts) {
+        if (cb <= 0 || cb != ha.length - 1 || !ha[cb].getDescriptor().equals("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;")) return false;
+        if (hasParamAnnotations(handler, 0, ha.length)) return false;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        int from = isStatic ? 0 : 1;
+        int to = from;
+        for (int i = 0; i < cb; i++) to += ha[i].getSize();
+        for (AbstractInsnNode insn = handler.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            int v = insn instanceof org.objectweb.asm.tree.VarInsnNode vi ? vi.var : insn instanceof org.objectweb.asm.tree.IincInsnNode ii ? ii.var : -1;
+            if (v >= from && v < to) return false; // reads (or writes) a captured parameter
+        }
+        for (var list : Arrays.asList(handler.visibleLocalVariableAnnotations, handler.invisibleLocalVariableAnnotations)) {
+            if (list == null) continue;
+            for (var a : list) for (int slot : a.index) if (slot >= from && slot < to) return false;
+        }
+        StringBuilder dropped = new StringBuilder();
+        for (int i = 0; i < cb; i++) dropped.append(dropped.length() == 0 ? "" : ", ").append(ha[i].getClassName());
+        org.objectweb.asm.tree.InsnList entry = new org.objectweb.asm.tree.InsnList();
+        entry.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, from));
+        entry.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ASTORE, to));
+        handler.instructions.insert(entry);
+        if (handler.localVariables != null) {
+            final int f = from, t = to;
+            handler.localVariables.removeIf(lv -> lv.index >= f && lv.index < t);
+        }
+        handler.visibleParameterAnnotations = null;
+        handler.invisibleParameterAnnotations = null;
+        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), ha[cb]);
+        handler.parameters = null;
+        handler.signature = null;
+        handler.maxLocals = Math.max(handler.maxLocals, to + 1);
+        handler.maxStack = Math.max(handler.maxStack, 1);
+        if (pin) methods.set(0, (m.group(1) != null ? m.group(1) : "") + m.group(2) + target);
+        counts.repaired++;
+        counts.handlersChanged++;
+        counts.notes.add("Mixin " + id + ": injection into " + text + " re-signed for 1.21.1: captured parameter(s) " + dropped
+                + " dropped from the handler (1.21.1 reshaped the method, the handler never reads them), target is now " + owner.replace('/', '.') + "." + m.group(2) + target);
         return true;
     }
 
@@ -1096,6 +1145,12 @@ public final class InjectionRepair {
             // a nullable parameter (a skull without an owner): null stays null
             return new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/RetypedCaptures1201", "gameProfile",
                     "(Lnet/minecraft/world/item/component/ResolvableProfile;)Lcom/mojang/authlib/GameProfile;", false);
+        }
+        if (now.getInternalName().equals("net/minecraft/world/level/storage/loot/LootParams$Builder")
+                && was.getInternalName().equals("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192")) {
+            // 1.19.2 getDrops(state, LootContext.Builder) takes LootParams.Builder since 1.20: the handler gets the old builder over the same parameters
+            return new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "wrap",
+                    "(Lnet/minecraft/world/level/storage/loot/LootParams$Builder;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;", false);
         }
         if (now.getInternalName().equals("net/minecraft/core/Holder") && was.getSort() == Type.OBJECT && !was.getInternalName().equals("java/lang/Object")
                 && !was.getInternalName().equals("net/minecraft/core/Holder")) {
@@ -1313,7 +1368,11 @@ public final class InjectionRepair {
         }
         // the old signature is known (descriptor in the annotation, or from the refmap)
         Type[] oldArgs = Type.getArgumentTypes(old);
-        if (desc == null && lk.declared().contains(old)) return Outcome.EXACT;
+        if (desc == null && lk.declared().contains(old)) {
+            // a name-only selector takes the first method of that name: where 1.21.1 declares several, the refmap's descriptor pins the one meant
+            // (the translated jar has no refmap)
+            return lk.declared().size() > 1 ? Outcome.repair(prefix + name + old, List.of()) : Outcome.EXACT;
+        }
         if (!isPrefix(captured, Arrays.asList(oldArgs))) return Outcome.KEEP;
         Type oldReturn = Type.getReturnType(old);
         if (captured.isEmpty()) {
