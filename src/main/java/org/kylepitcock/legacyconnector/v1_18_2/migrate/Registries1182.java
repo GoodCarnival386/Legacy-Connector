@@ -32,7 +32,8 @@ public final class Registries1182 {
     /**
      * The registry for {@code type} now has a name (a mod made it with {@code RegistryBuilder.setType(type)} in the NewRegistry event): every register
      * asked for by that class before (another mod's {@code create(Type.class, modid)} while it constructed) moves to it, as {@link #makeRegistry} moves
-     * the registry owner's own. Before, such a register kept its provisional key and its entries never reached the registry.
+     * the registry owner's own. Before, such a register kept its provisional key and its entries never reached the registry. Holders asked for
+     * by that class or a sub class ({@link #holder}, {@code RegistryObject.of(name, type, modid)}) take the key too.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void named(Class<?> type, ResourceKey<? extends Registry<?>> key) {

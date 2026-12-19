@@ -93,6 +93,9 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
 - `./gradlew compileJava` is the compile check. It is incremental (a change recompiles the changed sources and what depends on them):
   javac's output (`build/classes/java/main`) stays as compiled, and `widenShimClasses` copies it to `build/classes/java/widened` and makes
   the shim public and non-final there (`ShimAccessWidener`); that copy is the main source set's classes (runs, jars, the shim index).
+  The widening is incremental too (`build/widen-state.txt`): when the set of class files and the widener's own classes are unchanged,
+  only the changed class files are copied and widened (seconds instead of several minutes); a class added or removed, a changed
+  widener or a missing state widens everything again.
   `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.
@@ -914,6 +917,13 @@ another mod's API (`legacyconnector/v*/codechicken`, `cofh`, `baubles`, `thaumcr
 in `tools/dev/mod-specific-baseline.txt` per file and can only go down: `python3 tools/dev/check_mod_specific.py --update` lowers the numbers after you
 remove some. A new mod-specific fix goes under a `compat/` package, labelled and keyed by mod id, so it stays easy to remove. If outside contributors
 start sending per-mod fixes, the next step is a plugin interface plus a separate optional jar for them (how Sinytra Connector does it with ConnectorExtras).
+
+**Forward tables.** `tools/dev/check_forward_tables.py` (part of `./gradlew check`) lints `loader/src/main/resources/legacyconnector/forward/`: two rows of
+one stage with the same key (the loader keeps the last row of a key, so the earlier one silently loses; a generated `mc-classes` row below a hand row
+of the same class is by design), rows repeated word for word in the other tables, and helpers of this repository a row names whose class or method
+does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
+Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
+`python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

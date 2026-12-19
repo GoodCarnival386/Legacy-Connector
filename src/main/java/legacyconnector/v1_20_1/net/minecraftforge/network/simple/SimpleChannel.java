@@ -457,8 +457,9 @@ public class SimpleChannel {
         return new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(wrap(message));
     }
 
+    /** Forge 1.20.1's answer from the connection's channel list: whether the other side has this channel (NeoForge negotiates the payload types the same way). */
     public boolean isRemotePresent(net.minecraft.network.Connection manager) {
-        return true;
+        return net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(manager, null, name);
     }
 
     /** {@code channel.messageBuilder(Msg.class, id).encoder(..).decoder(..).consumerMainThread(..).add()}. */

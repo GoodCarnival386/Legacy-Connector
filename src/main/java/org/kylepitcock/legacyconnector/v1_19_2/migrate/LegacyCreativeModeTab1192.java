@@ -103,19 +103,6 @@ public abstract class LegacyCreativeModeTab1192 {
         return id;
     }
 
-    static int idOf(@Nullable CreativeModeTab selected) {
-        if (selected == null) return -1;
-        LegacyCreativeModeTab1192[] tabs = TABS;
-        for (LegacyCreativeModeTab1192 t : tabs) {
-            if (t != null && t.modern == selected) return t.id;
-        }
-        for (LegacyCreativeModeTab1192 t : tabs) {
-            ResourceKey<CreativeModeTab> key = t == null ? null : t.modernKey();
-            if (key != null && net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(key) == selected) return t.id;
-        }
-        return -1;
-    }
-
     /** The label the tab was made with ({@code itemGroup.<label>} is its title key). */
     public String getLabel() {
         return langId;

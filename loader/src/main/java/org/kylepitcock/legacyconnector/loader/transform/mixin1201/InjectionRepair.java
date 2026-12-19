@@ -1703,7 +1703,13 @@ public final class InjectionRepair {
         }
         if (rest == null || !rest.startsWith("(")) return Outcome.KEEP;
         String moved = TargetRemap.at(owner, name, rest);
-        if (moved != null && AT_SELECTOR_ONLY.contains(injector)) return Outcome.repair("L" + owner + ";" + moved, List.of());
+        if (moved != null && AT_SELECTOR_ONLY.contains(injector)) {
+            // a handler that takes the call's value (@ModifyExpressionValue) needs the value of the old type
+            if (!injector.equals(INJECT) && !injector.equals(MODIFY_VARIABLE)
+                    && !Type.getReturnType(rest).equals(Type.getReturnType(moved.substring(moved.indexOf('(')))))
+                return Outcome.dead("call " + name + rest + " is " + moved + " in 1.21.1, whose value has another type than this injector's handler takes");
+            return Outcome.repair("L" + owner + ";" + moved, List.of());
+        }
         HostIndex.Lookup lk = idx.methods(owner, name);
         if (lk == null) return Outcome.KEEP;
         if (lk.gone()) return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");

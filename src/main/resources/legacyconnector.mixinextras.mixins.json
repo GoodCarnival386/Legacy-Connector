@@ -8,6 +8,8 @@
   "mixins": [
     "AttackArrowCheckHookMixin",
     "BlockPredicateLegacyBlocksMixin",
+    "LegacyBlockSpawnRuleMixin",
+    "LegacyBannerUpgrade1165Mixin",
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",
     "SurfaceExtensions1165Mixin",

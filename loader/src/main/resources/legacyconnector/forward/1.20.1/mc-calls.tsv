@@ -722,6 +722,9 @@ net/minecraft/world/level/block/state/BlockState	isValidSpawn	(Lnet/minecraft/wo
 net/minecraft/world/level/block/Block	isValidSpawn	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z	GapCompat	blockIsValidSpawn
 net/minecraft/world/level/block/state/BlockState	getExpDrop	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;II)I	GapCompat	stateExpDrop
 net/minecraft/world/level/block/Block	getExpDrop	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;II)I	GapCompat	blockExpDrop
+# super calls inside a block's own isValidSpawn/getExpDrop override (marked or bridged: the plain rows above would ask it back): Forge's defaults
+net/minecraft/world/level/block/Block	getExpDrop	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;II)I@special	GapCompat	blockExpDropDefault
+net/minecraft/world/level/block/Block	isValidSpawn	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z@special	GapCompat	blockIsValidSpawnDefault
 net/minecraft/world/damagesource/DamageSource	isIndirect	()Z	GapCompat	isIndirect
 net/minecraft/world/SimpleContainer	createTag	()Lnet/minecraft/nbt/ListTag;	GapCompat	containerCreateTag
 net/minecraft/world/SimpleContainer	fromTag	(Lnet/minecraft/nbt/ListTag;)V	GapCompat	containerFromTag
@@ -2079,3 +2082,10 @@ net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/wo
 net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	MissingMembersClient1201	renderClouds	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-
+# group 3 (2026-12-18): more 1.20.1 members mods call at run time (recipe inputs, filtered lookups, predicate builders, render type self-optional, maps by id)
+net/minecraft/world/item/crafting/RepairItemRecipe	matches	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/level/Level;)Z	=args	RoundCompat.craftInput@0,1	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/level/Level;)Z
+net/minecraft/core/HolderLookup	filterElements	(Ljava/util/function/Predicate;)Lnet/minecraft/core/HolderLookup;	MissingMembers1201	filterElements	-
+net/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder	mainhand	(Lnet/minecraft/advancements/critereon/ItemPredicate;)Lnet/minecraft/advancements/critereon/EntityEquipmentPredicate$Builder;	MissingMembers1201	equipmentMainhand	-
+net/minecraft/advancements/critereon/MobEffectsPredicate	and	(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/advancements/critereon/MobEffectsPredicate;	MissingMembers1201	effectsAnd	-
+net/minecraft/client/renderer/RenderType	asOptional	()Ljava/util/Optional;	MissingMembersClient1201	renderTypeOptional	-
+net/minecraft/client/gui/MapRenderer	getOrCreateMapInstance	(ILnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)Lnet/minecraft/client/gui/MapRenderer$MapInstance;	MissingMembersClient1201	mapInstance	-

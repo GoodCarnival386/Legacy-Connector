@@ -529,6 +529,14 @@ def checkModSpecific = tasks.register('checkModSpecific', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mod_specific.py'] : ['python3', 'tools/dev/check_mod_specific.py']
 }
 tasks.named('check') { dependsOn checkModSpecific }
+// Forward tables: no two rows of one stage with the same key (the loader keeps the last), no row naming a helper class or method that does not exist;
+// existing problems are frozen in tools/dev/forward-tables-baseline.txt and may only shrink.
+def checkForwardTables = tasks.register('checkForwardTables', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_forward_tables.py'] : ['python3', 'tools/dev/check_forward_tables.py']
+}
+tasks.named('check') { dependsOn checkForwardTables }
 // @WrapOperation/@Redirect handlers return exactly the wrapped call's type (javac takes a supertype, Mixin refuses it at boot)
 def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
     outputs.upToDateWhen { false }
@@ -1208,17 +1216,83 @@ def widenShimClasses = tasks.register('widenShimClasses') {
     def fileOps = project.objects.newInstance(InjectedFileOps).fs
     def execOps = project.objects.newInstance(InjectedExecOps).execOps // Gradle 9 removed project.javaexec
     def java21 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    def stateFile = layout.buildDirectory.file('widen-state.txt')
     doLast {
         def out = widenedClasses.get().asFile
-        fileOps.sync {
-            from compiled
-            into out
+        def javacOut = compiled.get().asFile
+        // What javac wrote, by path: size and time. When only existing classes changed (and the widener did not), just those are copied and
+        // widened; an added or removed class, a changed widener or a missing state copies and widens everything, as before.
+        def listing = { File root ->
+            def m = new TreeMap<String, String>()
+            if (root.isDirectory()) root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                m[root.toPath().relativize(f.toPath()).toString().replace('\\', '/')] = "${f.length()}:${f.lastModified()}"
+            }
+            m
         }
-        execOps.javaexec {
-            executable = java21.get().executablePath.asFile.absolutePath
-            classpath = loaderClasspath
-            mainClass = 'org.kylepitcock.legacyconnector.loader.shim.ShimAccessWidener'
-            args out.absolutePath
+        def now = listing(javacOut)
+        // the widener's code, by content: the loader jar is rebuilt (new name and time) on every snapshot build, its classes only when they change
+        def tool = { ->
+            def md = java.security.MessageDigest.getInstance('SHA-256')
+            loaderClasspath.files.sort { it.name.replaceAll(/[-_.0-9a-zA-Z]*snapshot[^.]*/, '') }.each { f ->
+                if (f.isFile() && f.name.endsWith('.jar')) {
+                    new java.util.zip.ZipFile(f).withCloseable { z ->
+                        z.entries().toList().findAll { it.name.endsWith('.class') }.sort { it.name }.each { e ->
+                            md.update(e.name.getBytes('UTF-8'))
+                            z.getInputStream(e).withCloseable { md.update(it.readAllBytes()) }
+                        }
+                    }
+                } else if (f.isDirectory()) {
+                    def classes = []
+                    f.eachFileRecurse(groovy.io.FileType.FILES) { c -> if (c.name.endsWith('.class')) classes << c }
+                    classes.collect { [f.toPath().relativize(it.toPath()).toString().replace('\\', '/'), it] }.sort { it[0] }.each { rel, c ->
+                        md.update(rel.getBytes('UTF-8')); md.update(c.bytes)
+                    }
+                }
+            }
+            md.digest().encodeHex().toString()
+        }()
+        File state = stateFile.get().asFile
+        def before = [:]
+        String beforeTool = null
+        if (state.isFile() && out.isDirectory()) state.eachLine { l ->
+            if (l.startsWith('tool\t')) beforeTool = l.substring(5)
+            else { def i = l.lastIndexOf('\t'); if (i > 0) before[l.substring(0, i)] = l.substring(i + 1) }
+        }
+        def changed = now.findAll { k, v -> before[k] != v }.keySet() as List
+        boolean incremental = beforeTool == tool && before.keySet() == now.keySet()
+        def widen = { List<String> extra ->
+            execOps.javaexec {
+                executable = java21.get().executablePath.asFile.absolutePath
+                classpath = loaderClasspath
+                mainClass = 'org.kylepitcock.legacyconnector.loader.shim.ShimAccessWidener'
+                args(extra + [out.absolutePath])
+            }
+        }
+        state.delete() // a run that fails part way leaves no state: the next one is a full run
+        if (incremental) {
+            changed.each { rel ->
+                File target = new File(out, rel)
+                target.parentFile.mkdirs()
+                java.nio.file.Files.copy(new File(javacOut, rel).toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+            def shim = changed.findAll { it.startsWith('legacyconnector/') }
+            if (!shim.isEmpty()) {
+                File list = new File(temporaryDir, 'widen-only.txt')
+                list.text = shim.join('\n')
+                widen(['--only', list.absolutePath])
+            }
+            logger.lifecycle("widenShimClasses: ${changed.size()} changed class file(s) copied, ${shim.size()} widened")
+        } else {
+            fileOps.sync {
+                from compiled
+                into out
+            }
+            widen([])
+        }
+        state.parentFile.mkdirs()
+        state.withWriter('UTF-8') { w ->
+            w << 'tool\t' << tool << '\n'
+            now.each { k, v -> w << k << '\t' << v << '\n' }
         }
     }
 }

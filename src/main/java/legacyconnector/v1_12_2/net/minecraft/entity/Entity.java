@@ -745,6 +745,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (e.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l) {
             var a = l.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
             if (a != null) a.setBaseValue(v);
+        } else if (e.mcc$entity != null) {
+            org.kylepitcock.legacyconnector.core.LegacyStepHeight.set(e.mcc$entity, v);
         }
     }
 

@@ -141,8 +141,7 @@ public final class Spawner1165 {
 
     /**
      * {@code spawner.spawnPotentials} (1.16: a mutable {@code List} of weighted entries; 1.17 an immutable weighted list): a list view that reads the
-     * spawner's entries and writes every change back as a new weighted list. 1.16 entries kept their own weight; the layer's 1.16 {@code SpawnData}
-     * carries none, so an entry the mod adds gets weight 1 and an entry it reads back keeps the weight the spawner had for it.
+     * spawner's entries and writes every change back as a new weighted list, each entry with its 1.16 weight ({@link #weightOf}).
      */
     public static java.util.List<SpawnData> spawnPotentials(BaseSpawner spawner) {
         return new PotentialsView(spawner);
@@ -165,12 +164,34 @@ public final class Spawner1165 {
         }
     }
 
+    /**
+     * The weight of each 1.16 entry ({@code WeightedSpawnerEntity}, whose stand-in is 1.21.1's {@code SpawnData}, which carries none): the weight it was
+     * made with, or the one a spawner's list gave it when the mod read it. By identity: two entries with the same entity weigh as they were made.
+     */
+    private static final java.util.Map<SpawnData, Integer> WEIGHTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** A 1.16 entry made with {@code weight} (1.16 never drew an entry of weight 0, and no negative one). */
+    public static SpawnData weighted(SpawnData data, int weight) {
+        WEIGHTS.put(data, Math.max(0, weight));
+        return data;
+    }
+
+    /** The 1.16 weight of an entry: the one it was made with or read with, else 1. */
+    public static int weightOf(SpawnData data) {
+        Integer w = WEIGHTS.get(data);
+        return w == null ? 1 : w;
+    }
+
     private static void write(BaseSpawner spawner, java.util.List<SpawnData> entries, net.minecraft.util.random.SimpleWeightedRandomList<SpawnData> before) {
         if (POTENTIALS == null) return;
         java.util.Map<SpawnData, Integer> weights = new java.util.IdentityHashMap<>();
         for (var w : before.unwrap()) weights.putIfAbsent(w.data(), w.weight().asInt());
         net.minecraft.util.random.SimpleWeightedRandomList.Builder<SpawnData> b = net.minecraft.util.random.SimpleWeightedRandomList.builder();
-        for (SpawnData d : entries) if (d != null) b.add(d, Math.max(1, weights.getOrDefault(d, 1)));
+        for (SpawnData d : entries) {
+            if (d == null) continue;
+            Integer own = WEIGHTS.get(d);
+            b.add(d, own != null ? own : weights.getOrDefault(d, 1));
+        }
         try {
             POTENTIALS.set(spawner, b.build());
         } catch (IllegalAccessException e) {
@@ -188,7 +209,10 @@ public final class Spawner1165 {
 
         private java.util.List<SpawnData> entries() {
             java.util.List<SpawnData> out = new java.util.ArrayList<>();
-            for (var w : read(spawner).unwrap()) out.add(w.data());
+            for (var w : read(spawner).unwrap()) {
+                WEIGHTS.put(w.data(), w.weight().asInt());
+                out.add(w.data());
+            }
             return out;
         }
 

@@ -109,7 +109,8 @@ net/minecraft/world/item/ItemStack	getToolTypes	()Ljava/util/Set;	org/kylepitcoc
 net/minecraft/world/item/ItemStack	getHarvestLevel	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestLevel
 
 # small 1.17 changes: Mth.sqrt(double) gone, the carried stack moved to the menu, isAir lost its world, Slot.onTake returns nothing,
-# hasTileEntity is hasBlockEntity, Entity.remove() is discard() (a legacy override of remove() is no longer called by the game: 1.17 removes with a reason)
+# hasTileEntity is hasBlockEntity, Entity.remove() is discard() (a legacy override of remove() or remove(keepData) answers 1.17's remove(reason): mc-bridges.tsv;
+# their super calls run Forge 36's default, remove(false), then 1.21.1's own remove(reason) above the legacy overrides)
 net/minecraft/util/Mth	sqrt	(D)F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	sqrt
 net/minecraft/world/entity/player/Inventory	getCarried	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getCarried
 net/minecraft/world/entity/player/Inventory	setCarried	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setCarried
@@ -120,9 +121,11 @@ net/minecraft/world/level/block/state/BlockState	hasTileEntity	()Z	=	hasBlockEnt
 net/minecraft/world/level/block/Block	hasTileEntity	(Lnet/minecraft/world/level/block/state/BlockState;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	baseHasTileEntity
 net/minecraft/world/level/block/Block	hasTileEntity	(Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	hasTileEntity
 net/minecraft/world/entity/Entity	remove	()V	=	discard	()V
-net/minecraft/world/entity/Entity	remove	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	remove
-net/minecraft/world/entity/Entity	$get$removed	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isRemoved
-net/minecraft/world/entity/Entity	$set$removed	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setRemoved
+net/minecraft/world/entity/Entity	remove	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	remove
+net/minecraft/world/entity/Entity	remove	()V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	removeDefault
+net/minecraft/world/entity/Entity	remove	(Z)V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	removeKeepDefault
+net/minecraft/world/entity/Entity	$get$removed	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	isRemoved
+net/minecraft/world/entity/Entity	$set$removed	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setRemoved
 
 # item rendering: 1.17 added the random seed (and 1.19.4 the level) to renderStatic and getModel
 net/minecraft/client/renderer/entity/ItemRenderer	renderStatic	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;IILcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	renderStatic
@@ -1146,6 +1149,7 @@ net/minecraft/network/chat/Component	visitSelf	(Lnet/minecraft/network/chat/Form
 net/minecraft/world/item/Item	isShield	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	isShieldDefault
 net/minecraft/world/level/block/Block	canBeReplacedByLeaves	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	canBeReplacedByLeavesDefault
 net/minecraft/world/level/block/Block	canBeReplacedByLogs	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	canBeReplacedByLogsDefault
+net/minecraft/world/level/block/Block	canCreatureSpawn	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/entity/EntityType;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	canCreatureSpawnDefault
 net/minecraft/world/level/block/Block	addHitEffects	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/client/particle/ParticleEngine;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	noOwnHitEffects
 net/minecraft/world/level/block/Block	addDestroyEffects	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/client/particle/ParticleEngine;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	noOwnDestroyEffects
 net/minecraft/world/level/block/Block	getFogColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/client/BlockEffects1165	fogColor
@@ -1332,6 +1336,12 @@ net/minecraft/client/model/SheepFurModel	<init>	()V	=args	org/kylepitcock/legacy
 net/minecraft/client/model/SilverfishModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.silverfishRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/WitherBossModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.witherRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/ArmorStandArmorModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.armorStandArmorRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ArmorStandArmorModel	<init>	(FII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.armorStandArmorRoot@0+1+2	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ArmorStandModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.armorStandRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ArmorStandModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.armorStandRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/ChickenModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.chickenRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/DrownedModel	<init>	(FZ)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.drownedRoot@0+1	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/DrownedModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.drownedRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/CatModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.catRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/LavaSlimeModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.lavaSlimeRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/ShieldModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.shieldRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
@@ -1403,7 +1413,6 @@ net/minecraft/client/sounds/WeighedSoundEvents	getSound	()Lnet/minecraft/client/
 net/minecraft/server/level/ServerPlayerGameMode	setGameModeForPlayer	(Lnet/minecraft/world/level/GameType;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setGameMode	-
 net/minecraft/world/entity/raid/Raid	getLeaderBannerInstance	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	leaderBanner	-
 net/neoforged/neoforge/common/util/BlockSnapshot	getReplacedBlock	()Lnet/minecraft/world/level/block/state/BlockState;	=	getState	()Lnet/minecraft/world/level/block/state/BlockState;
-net/minecraft/world/entity/npc/VillagerProfession	getJobPoiType	()Lnet/minecraft/world/entity/ai/village/poi/PoiType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	jobPoiType	-
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	packet	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/protocol/Packet;
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	packet	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165;Lnet/minecraft/network/chat/Component;III)Lnet/minecraft/network/protocol/Packet;
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	<init>	(III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TitleType1165	times	(III)Lnet/minecraft/network/protocol/Packet;
@@ -1617,15 +1626,6 @@ net/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver	carve	(Lnet/mine
 net/minecraft/world/level/levelgen/carver/WorldCarver	$get$replaceableBlocks	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/world/Carvers1165	replaceableBlocks	(Lnet/minecraft/world/level/levelgen/carver/WorldCarver;)Ljava/util/Set;
 net/minecraft/world/level/levelgen/carver/WorldCarver	$set$replaceableBlocks	(Ljava/util/Set;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Carvers1165	setReplaceableBlocks	(Lnet/minecraft/world/level/levelgen/carver/WorldCarver;Ljava/util/Set;)V
 net/minecraft/world/entity/LivingEntity	isHolding	(Ljava/util/function/Predicate;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isHolding	(Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Predicate;)Z
-
-# 1.16's VISIBLE_LIVING_ENTITIES memory held a list (1.17: NEAREST_VISIBLE_LIVING_ENTITIES, a NearestVisibleLivingEntities): brain reads and writes of it
-net/minecraft/world/entity/ai/Brain	getMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	getMemory	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)Ljava/util/Optional;
-net/minecraft/world/entity/ai/Brain	setMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	setMemory	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)V
-net/minecraft/world/entity/ai/Brain	setMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/util/Optional;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	setMemory	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/util/Optional;)V
-net/minecraft/world/entity/ai/Brain	setMemoryWithExpiry	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	setMemoryWithExpiry	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;J)V
-net/minecraft/world/entity/ai/Brain	isMemoryValue	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	isMemoryValue	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)Z
-# a login payload handler of Forge 36 saw the login listener as the connection's listener; those payloads now arrive in the configuration phase
-net/minecraft/network/Connection	getPacketListener	()Lnet/minecraft/network/PacketListener;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LoginListener1165	getPacketListener	(Lnet/minecraft/network/Connection;)Lnet/minecraft/network/PacketListener;
 # 1.16 chunk statuses a mod builds or registers are inert (1.21.1 has no extension point: status list and pyramids are fixed); a write to a vanilla status field keeps vanilla's status, with one warning (ChunkStatuses1165)
 net/minecraft/world/level/chunk/status/ChunkStatus	<init>	(Ljava/lang/String;Lnet/minecraft/world/level/chunk/status/ChunkStatus;ILjava/util/EnumSet;Lnet/minecraft/world/level/chunk/status/ChunkType;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$GenerationTask;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$LoadingTask;)V	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165	create
 net/minecraft/world/level/chunk/status/ChunkStatus	register	(Ljava/lang/String;Lnet/minecraft/world/level/chunk/status/ChunkStatus;ILjava/util/EnumSet;Lnet/minecraft/world/level/chunk/status/ChunkType;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$GenerationTask;)Lnet/minecraft/world/level/chunk/status/ChunkStatus;	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165	register	-
@@ -1644,3 +1644,12 @@ net/minecraft/world/level/chunk/status/ChunkStatus	$put$LIGHT	(Lnet/minecraft/wo
 net/minecraft/world/level/chunk/status/ChunkStatus	$put$SPAWN	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165	putSpawn	-
 net/minecraft/world/level/chunk/status/ChunkStatus	$put$HEIGHTMAPS	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165	putHeightmaps	-
 net/minecraft/world/level/chunk/status/ChunkStatus	$put$FULL	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)V	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165	putFull	-
+
+# 1.16's VISIBLE_LIVING_ENTITIES memory held a list (1.17: NEAREST_VISIBLE_LIVING_ENTITIES, a NearestVisibleLivingEntities): brain reads and writes of it
+net/minecraft/world/entity/ai/Brain	getMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	getMemory	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)Ljava/util/Optional;
+net/minecraft/world/entity/ai/Brain	setMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	setMemory	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)V
+net/minecraft/world/entity/ai/Brain	setMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/util/Optional;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	setMemory	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/util/Optional;)V
+net/minecraft/world/entity/ai/Brain	setMemoryWithExpiry	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	setMemoryWithExpiry	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;J)V
+net/minecraft/world/entity/ai/Brain	isMemoryValue	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Memories1165	isMemoryValue	(Lnet/minecraft/world/entity/ai/Brain;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)Z
+# a login payload handler of Forge 36 saw the login listener as the connection's listener; those payloads now arrive in the configuration phase
+net/minecraft/network/Connection	getPacketListener	()Lnet/minecraft/network/PacketListener;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LoginListener1165	getPacketListener	(Lnet/minecraft/network/Connection;)Lnet/minecraft/network/PacketListener;

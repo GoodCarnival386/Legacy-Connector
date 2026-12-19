@@ -93,6 +93,84 @@ public final class MixinTargetCompat {
         return false;
     }
 
+    /**
+     * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
+     * six-argument 1.21.1 method always spawns the experience).
+     */
+    public static boolean trueFlag() {
+        return true;
+    }
+
+    /**
+     * The hand of 1.20.1's {@code BlockBehaviour.use(..., InteractionHand, ...)}: 1.21.1 calls {@code useWithoutItem} only for the main hand (after
+     * {@code useItemOn} passed to the default interaction, {@code ServerPlayerGameMode.useItemOn}, {@code MultiPlayerGameMode.performUseItemOn}).
+     */
+    public static net.minecraft.world.InteractionHand mainHand() {
+        return net.minecraft.world.InteractionHand.MAIN_HAND;
+    }
+
+    /** An icon stream 1.20.1's {@code Window.setIcon(InputStream, InputStream)} got; 1.21.1 reads the icons from a pack itself: none. */
+    public static java.io.InputStream noStream() {
+        return null;
+    }
+
+    /** A 1.21.1 {@code useItemOn} result as 1.20.1's {@code use} answered it ({@code ItemInteractionResult.result()}). */
+    public static Object oldInteractionResult(Object result) {
+        return result instanceof net.minecraft.world.ItemInteractionResult r ? r.result() : result;
+    }
+
+    /**
+     * The {@code ItemInteractionResult} of a 1.20.1 {@code use} result a handler set; an unchanged result keeps 1.21.1's own (PASS_TO_DEFAULT stays). A PASS
+     * the handler set means the block did nothing with the click: the default block interaction is skipped too, the item is used next, as 1.20.1 did after a PASS.
+     */
+    public static Object itemInteractionResult(Object result, Object original) {
+        if (original instanceof net.minecraft.world.ItemInteractionResult o && o.result() == result) return original;
+        if (!(result instanceof net.minecraft.world.InteractionResult r)) return original;
+        return switch (r) {
+            case SUCCESS, SUCCESS_NO_ITEM_USED -> net.minecraft.world.ItemInteractionResult.SUCCESS;
+            case CONSUME -> net.minecraft.world.ItemInteractionResult.CONSUME;
+            case CONSUME_PARTIAL -> net.minecraft.world.ItemInteractionResult.CONSUME_PARTIAL;
+            case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
+        };
+    }
+
+    /** Forge's {@code changeDimension(ServerLevel, ITeleporter)}: 1.21.1's {@code DimensionTransition} holds what the teleporter decided; no teleporter object. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter noTeleporter() {
+        return null;
+    }
+
+    /** Forge's trade loading got the server start event; NeoForge's {@code postVillagerEvents} gets the registries: no event object exists there. */
+    public static net.neoforged.neoforge.event.server.ServerAboutToStartEvent noServerAboutToStart() {
+        return null;
+    }
+
+    /** 1.20.1 {@code IOWorker}'s name argument: the storage type of 1.21.1's {@code RegionStorageInfo} ({@code chunk}, {@code poi}, {@code entities}). */
+    public static String storageName(net.minecraft.world.level.chunk.storage.RegionStorageInfo info) {
+        return info == null ? null : info.type();
+    }
+
+    /** The colour of a 1.21.1 {@code TextColor.parseColor} result, as 1.20.1 answered it: the colour, or null when the text was not one. */
+    public static Object colorOfResult(Object result) {
+        return result instanceof com.mojang.serialization.DataResult<?> r ? r.result().orElse(null) : null;
+    }
+
+    /** The {@code DataResult} of a colour a 1.20.1 {@code parseColor} handler answered: the colour as a success, null as an error; unchanged keeps 1.21.1's own. */
+    public static Object colorResult(Object color, Object original) {
+        if (original instanceof com.mojang.serialization.DataResult<?> o && o.result().orElse(null) == color) return original;
+        if (color instanceof net.minecraft.network.chat.TextColor c) return com.mojang.serialization.DataResult.success(c, com.mojang.serialization.Lifecycle.stable());
+        return original instanceof com.mojang.serialization.DataResult<?> o && o.isError() ? original
+                : com.mojang.serialization.DataResult.error(() -> "Invalid color");
+    }
+
+    /**
+     * 1.20.1's {@code RenderType.end(BufferBuilder, int, int, int)} drew the builder's contents; 1.21.1's {@code draw(MeshData)} gets the finished mesh,
+     * and no builder exists at that point: none.
+     */
+    public static com.mojang.blaze3d.vertex.BufferBuilder noBuffer() {
+        return null;
+    }
+
     /** 1.20.1's {@code onDisconnect(Component reason)}: the reason of 1.21.1's {@code DisconnectionDetails}. */
     public static net.minecraft.network.chat.Component disconnectReason(net.minecraft.network.DisconnectionDetails details) {
         return details.reason();

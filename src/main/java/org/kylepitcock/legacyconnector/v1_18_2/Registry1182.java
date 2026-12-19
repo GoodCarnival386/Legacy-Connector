@@ -110,12 +110,10 @@ public final class Registry1182 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void modRegistry(ResourceKey<?> key, Class<?> type) {
-        if (key != null && type != null && TYPES.putIfAbsent(key, type) == null) {
-            MOD_REGISTRIES.add(key);
-            // another mod's register asked for by this entry class before the registry existed (ProjectRed's parts, created while it constructs, for
-            // CB Multipart's registry made in the NewRegistry event): it holds a provisional key until now
-            org.kylepitcock.legacyconnector.v1_18_2.migrate.Registries1182.named(type, (ResourceKey) key);
-        }
+        if (key != null && type != null && TYPES.putIfAbsent(key, type) == null) MOD_REGISTRIES.add(key);
+        // holders asked for by this class before the registry existed take its key (another mod's register asked for while it constructs,
+        // e.g. parts created for a registry made in the NewRegistry event, hold a provisional key until now)
+        if (key != null && type != null) org.kylepitcock.legacyconnector.v1_18_2.migrate.Registries1182.named(type, (ResourceKey) key);
     }
 
     /** The registries legacy mods made ({@link #modRegistry}): their entry count is logged after their event. */

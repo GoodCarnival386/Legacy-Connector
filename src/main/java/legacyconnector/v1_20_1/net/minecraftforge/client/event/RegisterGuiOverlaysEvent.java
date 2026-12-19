@@ -39,19 +39,30 @@ public class RegisterGuiOverlaysEvent extends Event implements IModBusEvent {
         };
     }
 
+    /** The id of a new overlay, recorded for {@code GuiOverlayManager.findOverlay}. */
+    private ResourceLocation named(String name, IGuiOverlay overlay) {
+        ResourceLocation id = id(name);
+        legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.GuiOverlayManager.mcc$registered(id, overlay);
+        return id;
+    }
+
     public void registerBelowAll(String name, IGuiOverlay overlay) {
-        delegate.registerBelowAll(id(name), layer(id(name), overlay));
+        ResourceLocation id = named(name, overlay);
+        delegate.registerBelowAll(id, layer(id, overlay));
     }
 
     public void registerBelow(ResourceLocation other, String name, IGuiOverlay overlay) {
-        delegate.registerBelow(other, id(name), layer(id(name), overlay));
+        ResourceLocation id = named(name, overlay);
+        delegate.registerBelow(other, id, layer(id, overlay));
     }
 
     public void registerAbove(ResourceLocation other, String name, IGuiOverlay overlay) {
-        delegate.registerAbove(other, id(name), layer(id(name), overlay));
+        ResourceLocation id = named(name, overlay);
+        delegate.registerAbove(other, id, layer(id, overlay));
     }
 
     public void registerAboveAll(String name, IGuiOverlay overlay) {
-        delegate.registerAboveAll(id(name), layer(id(name), overlay));
+        ResourceLocation id = named(name, overlay);
+        delegate.registerAboveAll(id, layer(id, overlay));
     }
 }
