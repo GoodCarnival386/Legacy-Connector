@@ -442,6 +442,7 @@
     "ProgramLegacyGlslMixin",
     "ProgramExpFogMixin",
     "BufferUploaderLegacyProgramMixin",
+    "RenderSystemGameLightsMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
     "GuiGraphicsTooltipStyle1165Mixin",

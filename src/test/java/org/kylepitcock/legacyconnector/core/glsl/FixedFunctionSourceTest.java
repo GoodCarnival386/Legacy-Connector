@@ -51,7 +51,7 @@ class FixedFunctionSourceTest {
         String v = FixedFunctionSource.vertex(FixedFunctionSource.Attributes.of(List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal")));
         assertTrue(v.startsWith("#version 150\n"), v);
         assertTrue(v.contains("#moj_import <light.glsl>"), v);
-        assertTrue(v.contains("vertexColor = LegacyShading.x > 0.5 ? minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, Color) : Color;"), v);
+        assertTrue(v.contains("vertexColor = LegacyShading.x > 0.5 ? legacy_light(Normal, Color) : Color;"), v);
         assertTrue(v.contains("lightMapUV = LegacyShading.y > 0.5 ? (vec2(UV2) + 8.0) / 256.0 : vec2(-1.0);"), "the lightmap is sampled per fragment");
         assertFalse(v.contains("texelFetch(Sampler2"), v);
         assertTrue(v.contains("overlayColor = LegacyShading.z > 0.5 ? texelFetch(Sampler1, UV1, 0) : vec4(1.0);"), v);
@@ -90,5 +90,18 @@ class FixedFunctionSourceTest {
             for (JsonElement e : json.getAsJsonArray("samplers")) listed.add(e.getAsJsonObject().get("name").getAsString());
             assertEquals(wanted, listed, "attributes " + attrs);
         }
+    }
+
+    /** GL's lighting with the game's lights as legacy code left them; the json defaults are the game's own (minecraft_mix_light's 0.6 and 0.4). */
+    @Test
+    void lightingReadsTheGameLights() {
+        FixedFunctionSource.Attributes a = FixedFunctionSource.Attributes.of(List.of("Position", "Color", "UV0", "Normal"));
+        String v = FixedFunctionSource.vertex(a);
+        assertTrue(v.contains("vertexColor = LegacyShading.x > 0.5 ? legacy_light(Normal, Color) : Color;"), v);
+        assertTrue(v.contains("vec3 lit = LegacyLightAmbient + LegacyLight0.rgb * max(0.0, dot(l0, normal))"), v);
+        String json = FixedFunctionSource.json("legacyconnector:x", a);
+        assertTrue(json.contains("\"name\":\"LegacyLight1\""), json);
+        assertTrue(json.contains("[0.6,0.6,0.6,0]"), json);
+        assertTrue(json.contains("[0.4,0.4,0.4]"), json);
     }
 }

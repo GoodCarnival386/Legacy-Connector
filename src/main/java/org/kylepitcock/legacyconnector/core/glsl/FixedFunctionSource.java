@@ -65,6 +65,20 @@ public final class FixedFunctionSource {
         if (a.normal) {
             s.append("uniform vec3 Light0_Direction;\n");
             s.append("uniform vec3 Light1_Direction;\n");
+            s.append("// GL_LIGHT0/1 as legacy code set them (GameLights): diffuse rgb and w 1 where a mod set the direction (LegacyLightDir*), the\n");
+            s.append("// ambient term (light model plus the lights'); the game's values (0.6, 0.4) give minecraft_mix_light\n");
+            s.append("uniform vec4 LegacyLight0;\n");
+            s.append("uniform vec4 LegacyLight1;\n");
+            s.append("uniform vec3 LegacyLightDir0;\n");
+            s.append("uniform vec3 LegacyLightDir1;\n");
+            s.append("uniform vec3 LegacyLightAmbient;\n");
+            s.append("\n");
+            s.append("vec4 legacy_light(vec3 normal, vec4 color) {\n");
+            s.append("    vec3 l0 = LegacyLight0.w > 0.5 ? LegacyLightDir0 : Light0_Direction;\n");
+            s.append("    vec3 l1 = LegacyLight1.w > 0.5 ? LegacyLightDir1 : Light1_Direction;\n");
+            s.append("    vec3 lit = LegacyLightAmbient + LegacyLight0.rgb * max(0.0, dot(l0, normal)) + LegacyLight1.rgb * max(0.0, dot(l1, normal));\n");
+            s.append("    return vec4(color.rgb * min(lit, vec3(1.0)), color.a);\n");
+            s.append("}\n");
         }
         if (a.shaded()) s.append("// x: diffuse lighting, y: lightmap, z: overlay (1 on, 0 off)\nuniform vec4 LegacyShading;\n");
         s.append('\n');
@@ -85,7 +99,7 @@ public final class FixedFunctionSource {
         s.append("    vertexDistance = fog_distance(Position, FogShape);\n");
         s.append("    eyeDepth = abs(eye.z);\n");
         String color = a.color ? "Color" : "vec4(1.0)";
-        if (a.normal) s.append("    vertexColor = LegacyShading.x > 0.5 ? minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, ").append(color)
+        if (a.normal) s.append("    vertexColor = LegacyShading.x > 0.5 ? legacy_light(Normal, ").append(color)
                 .append(") : ").append(color).append(";\n");
         else s.append("    vertexColor = ").append(color).append(";\n");
         // GL 1.x: the lightmap unit's texture matrix (scale 1/256, translate 8) on the lightmap coordinate, interpolated and sampled per fragment
@@ -132,6 +146,11 @@ public final class FixedFunctionSource {
         if (a.normal) {
             uniform(s, "Light0_Direction", "float", 3, "[0,0,0]");
             uniform(s, "Light1_Direction", "float", 3, "[0,0,0]");
+            uniform(s, "LegacyLight0", "float", 4, "[0.6,0.6,0.6,0]");
+            uniform(s, "LegacyLight1", "float", 4, "[0.6,0.6,0.6,0]");
+            uniform(s, "LegacyLightDir0", "float", 3, "[0,0,0]");
+            uniform(s, "LegacyLightDir1", "float", 3, "[0,0,0]");
+            uniform(s, "LegacyLightAmbient", "float", 3, "[0.4,0.4,0.4]");
         }
         if (a.shaded()) uniform(s, "LegacyShading", "float", 4, "[1,1,1,0]");
         s.setLength(s.length() - 1); // the last comma
