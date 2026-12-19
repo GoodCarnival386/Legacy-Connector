@@ -1173,5 +1173,21 @@ class Mixin1201RepairTest implements Opcodes {
         AnnotationNode mf = wf.invisibleAnnotations.get(0);
         assertEquals(2, annotationValue(mf, "ordinal"));
         assertEquals(List.of("MixinTargetCompat.colorAlpha", "FadeMixin.fade", "MixinTargetCompat.withAlpha"), calls(wf));
+
+        // Camera.getMaxZoom took the camera distance as a double until 1.20.4, a float since: a @ModifyVariable of it (a 1.16.5 mod's zoom limit)
+        // modifies the float parameter
+        ClassNode c = mixin("m/ZoomMixin", "net/minecraft/client/Camera");
+        MethodNode zoom = handler(c, "zoom", "(D)D");
+        zoom.instructions.clear();
+        zoom.instructions.add(new VarInsnNode(DLOAD, 1));
+        zoom.instructions.add(new InsnNode(DRETURN));
+        injector(zoom, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "getMaxZoom(D)D", "HEAD", null);
+        st = run(c);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode wz = find(c, "zoom$mcc1201rewrap");
+        assertTrue(wz != null, "wrapper added: " + st.repair.notes);
+        assertEquals("(F)F", wz.desc);
+        assertEquals(List.of("getMaxZoom(F)F"), methods(wz.invisibleAnnotations.get(0)));
+        assertEquals(List.of("MixinTargetCompat.floatToDouble", "ZoomMixin.zoom", "MixinTargetCompat.withDouble"), calls(wz));
     }
 }

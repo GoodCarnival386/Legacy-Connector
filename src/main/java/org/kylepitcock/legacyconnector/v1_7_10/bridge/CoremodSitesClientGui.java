@@ -212,6 +212,23 @@ public final class CoremodSitesClientGui {
         }
     }
 
+    /**
+     * The creative screen selects a tab (opening runs it for the tab already selected): 1.7.10's {@code setCurrentCreativeTab} listed the tab again
+     * every time ({@code displayAllReleventItems}), and mods rely on it, e.g. a tab whose listing follows a filter the mod's own button cycles. The modern
+     * tab's contents were built once; a legacy tab is built again here, before the screen fills its grid from it. Other tabs are left alone.
+     */
+    public static void relistIfLegacyTab(CreativeModeTab tab) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (tab == null || mc.player == null || mc.level == null) return;
+        if (!CreativeTabBridge.isLegacyTab(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab))) return;
+        try {
+            boolean op = mc.options.operatorItemsTab().get() && mc.player.canUseGameMasterBlocks();
+            tab.buildContents(new CreativeModeTab.ItemDisplayParameters(mc.player.connection.enabledFeatures(), op, mc.level.registryAccess()));
+        } catch (RuntimeException | LinkageError ex) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").debug("Listing the creative tab again failed: {}", ex.toString());
+        }
+    }
+
     /** The 1.7.10 tab index of a modern tab (see {@link #legacyTab}), or -1 for a tab 1.7.10 never had. */
     public static int legacyTabIndex(CreativeModeTab modern) {
         var tab = modern == null ? null : legacyTab(modern);

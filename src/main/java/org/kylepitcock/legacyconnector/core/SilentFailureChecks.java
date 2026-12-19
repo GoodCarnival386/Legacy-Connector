@@ -262,6 +262,14 @@ public final class SilentFailureChecks {
 
     // ---------------------------------------------------------------- network
 
+    /**
+     * Legacy channels travel as the play-phase payload. The one payload meant for another phase is Forge's login wrapper ({@code LoginExchange}): it
+     * carries the login payloads of legacy channels in the configuration phase, where NeoForge 1.21.1 put what Forge sent as login queries.
+     */
+    static boolean configurationPayloadExpected(String phase, ResourceLocation id) {
+        return phase.equals("CONFIGURATION") && id.equals(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange.TYPE.id());
+    }
+
     @SuppressWarnings("unchecked")
     private List<String> networkPhases() {
         List<String> out = new ArrayList<>();
@@ -273,8 +281,9 @@ public final class SilentFailureChecks {
             for (var proto : regs.entrySet()) {
                 for (ResourceLocation id : proto.getValue().keySet()) {
                     if (!id.getNamespace().equals("legacyconnector")) continue;
-                    if (String.valueOf(proto.getKey()).equals("PLAY")) playSeen = true;
-                    else out.add("payload " + id + " registered for the " + proto.getKey() + " phase");
+                    String phase = String.valueOf(proto.getKey());
+                    if (phase.equals("PLAY")) playSeen = true;
+                    else if (!configurationPayloadExpected(phase, id)) out.add("payload " + id + " registered for the " + phase + " phase");
                 }
             }
             if (!playSeen) out.add("the play-phase LegacyPayload is not registered at all");

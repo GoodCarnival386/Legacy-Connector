@@ -243,26 +243,6 @@ public final class ModernViews1710 {
     }
 
     /**
-     * ScreenEvent.Init.Pre of the creative screen: 1.7.10's creative inventory listed its selected tab again every time it opened
-     * ({@code initGui} -> {@code setCurrentCreativeTab} -> {@code displayAllReleventItems}), and mods rely on it: a tab whose listing follows a filter
-     * the mod's own button cycles reopens the screen to show the new listing. The modern tab's contents were built once; a legacy tab that is
-     * selected is built again before the screen fills its grid from it.
-     */
-    static void onInitPre(ScreenEvent.Init.Pre e) {
-        if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)) return;
-        var tab = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.selectedCreativeTab();
-        var mc = net.minecraft.client.Minecraft.getInstance();
-        if (tab == null || mc.player == null || mc.level == null
-                || !org.kylepitcock.legacyconnector.v1_7_10.bridge.CreativeTabBridge.isLegacyTab(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab))) return;
-        try {
-            boolean op = mc.options.operatorItemsTab().get() && mc.player.canUseGameMasterBlocks();
-            tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(mc.player.connection.enabledFeatures(), op, mc.level.registryAccess()));
-        } catch (RuntimeException | LinkageError ex) {
-            LoggerFactory.getLogger("LegacyConnector/Gui").debug("Listing the creative tab again failed: {}", ex.toString());
-        }
-    }
-
-    /**
      * ScreenEvent.Init.Post of a game screen: posts the legacy InitGuiEvents with a stand-in, and the buttons the handlers added
      * become widgets of the screen. Legacy-hosted screens post their own events (ScreenEvents1710).
      */
