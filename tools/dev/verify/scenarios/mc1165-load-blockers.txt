@@ -12,7 +12,11 @@
 # Two gaps the same mods showed once in the world:
 # - Forge 36-40's DynamicBucketModel, which a mod's own bucket geometry builds and bakes (a potion bucket): the layer's stand-in bakes NeoForge's
 #   DynamicFluidContainerModel (stage B forge-classes row); it was a soft link, and the bucket baked as the missing model;
-# - a @ModifyVariable of Camera.getMaxZoom's double parameter (a float since 1.20.5): it modifies the float parameter now (rewrap0 flag), it was dropped.
+# - a @ModifyVariable of Camera.getMaxZoom's double parameter (a float since 1.20.5): it modifies the float parameter now (rewrap0 flag), it was dropped;
+# - a block whose 1.16 factory is a default method of the mod's own ITileEntityProvider subinterface: the interface gets the 1.21.1 newBlockEntity as a
+#   default (BlockEntity1165Pass), placing the block threw AbstractMethodError;
+# - recipes a mod reads from a manager during the first data load keep their ids (RecipeCompat.unwrap): the mod's recipe cache keyed by id died on a
+#   duplicate placeholder key (and a null id on the server).
 # Run quiet and off the system drive:
 #   NOPERF=1 SEARCH_EXTRA=<dir with the three jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh mc1165-load-blockers
 mods: 1.16.5 paladin-furniture-mod-1.5.1-forge-mc1.16.5
@@ -26,6 +30,10 @@ expect ^freezing [1-9][0-9]*$ :: (function(){ var R=Java.type('net.minecraft.cor
 expect ^mix accessor true$ :: (function(){ var c=Java.type('org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyBrewing$Mix').class; var names=[]; var is=c.getInterfaces(); for (var i=0;i<is.length;i++) names.push(String(is[i].getName())); return 'mix accessor ' + (names.indexOf('blusunrize.immersiveengineering.mixin.accessors.MixPredicateAccess') >= 0); })()
 expect ^bucket model baked true$ :: (function(){ var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var item=R.ITEM.get(Java.type('net.minecraft.resources.ResourceLocation').parse('immersiveengineering:potion_bucket')); var model=mc.getItemRenderer().getModel(new (Java.type('net.minecraft.world.item.ItemStack'))(item), mc.level, mc.player, 0); var missing=mc.getModelManager().getMissingModel(); return 'bucket model baked ' + (model != null && model != missing && model.getQuads(null, null, Java.type('net.minecraft.util.RandomSource').create()).size() > 0); })()
 expect ^zoom mixin true$ :: (function(){ var c=Java.type('net.minecraft.client.Camera').class; var ms=c.getDeclaredMethods(); for (var i=0;i<ms.length;i++) { if (String(ms[i].getName()).indexOf('getMaxZoom') >= 0 && String(ms[i].getName()) != 'getMaxZoom') return 'zoom mixin true'; } return 'zoom mixin false'; })()
+cmd /setblock 2 149 2 armourers_workshop:armourer
+wait 10
+expect ^armourer placed true entity true$ :: (function(){ var P=Java.type('net.minecraft.core.BlockPos'); var lvl=server.overworld(); var id=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(lvl.getBlockState(new P(2,149,2)).getBlock())); return 'armourer placed ' + (id == 'armourers_workshop:armourer') + ' entity ' + (lvl.getBlockEntity(new P(2,149,2)) != null); })()
+expect ^crusher cache [1-9][0-9]*$ :: (function(){ var cl=java.lang.Thread.currentThread().getContextClassLoader(); var m=java.lang.Class.forName('blusunrize.immersiveengineering.api.crafting.CrusherRecipe', true, cl).getField('recipeList').get(null); return 'crusher cache ' + (m == null ? 0 : m.size()); })()
 shot mc1165-load-blockers
 logabsent AbstractMethodError
 logabsent Error executing task on Client
@@ -37,3 +45,5 @@ logabsent IllegalClassLoadError
 logabsent MixPredicateAccess
 logabsent DynamicBucketModel
 logabsent aw2\$getMaxZoom
+logabsent Duplicate key
+logabsent newBlockEntity
