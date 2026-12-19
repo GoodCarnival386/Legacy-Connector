@@ -9,10 +9,8 @@ import java.util.function.Supplier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -298,16 +296,13 @@ public final class Render1165 {
 
     /**
      * Forge 36's {@code GuiUtils.drawHoveringText(poseStack, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, font)}: the vanilla tooltip
-     * (which wraps and keeps itself on screen) at the pose the caller drew with.
+     * (which wraps and keeps itself on screen) at the pose the caller drew with, wrapped to the call's maximum width
+     * ({@link org.kylepitcock.legacyconnector.v1_16_5.client.gui.Gui1165#drawHoveringText}).
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings("rawtypes")
     public static void drawHoveringText(PoseStack poseStack, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth, Font font) {
-        if (lines == null || lines.isEmpty()) return;
-        Minecraft mc = Minecraft.getInstance();
-        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        g.pose().last().pose().mul(poseStack.last().pose());
-        g.renderComponentTooltip(font, (List<? extends FormattedText>) lines, mouseX, mouseY, ItemStack.EMPTY);
-        g.flush();
+        org.kylepitcock.legacyconnector.v1_16_5.client.gui.Gui1165.drawHoveringText(ItemStack.EMPTY, poseStack, lines, mouseX, mouseY, screenWidth,
+                screenHeight, maxTextWidth, font);
     }
 
     /** {@code MinecraftForgeClient.getRenderLayer()} (Forge 36, the layer a chunk was being built for): Forge 37 dropped it; null is "not known". */

@@ -381,6 +381,7 @@
   "client": [
     "SelectionListRenderAccess",
     "ButtonRenderBg1165Mixin",
+    "ClientHandshakeLoginListener1165Mixin",
     "SliderRenderBg1165Mixin",
     "CheckboxRenderBg1165Mixin",
     "LocalPlayerCommands1192Mixin",
@@ -408,6 +409,7 @@
     "BufferUploaderLegacyProgramMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
+    "GuiGraphicsTooltipStyle1165Mixin",
     "LevelRendererHandlers1165Mixin",
     "CameraHook1122r8AMixin",
     "GameRendererHook1122r8AMixin",
