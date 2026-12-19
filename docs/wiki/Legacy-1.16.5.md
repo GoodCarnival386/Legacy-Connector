@@ -237,6 +237,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   for multipart blocks) answers the 1.21.1 draw calls: its `renderModel(..., Random, IModelData)`, `renderBlockDamage`, `renderFluid` and
   `renderBlock` overrides are called from `renderBatched`, `renderBreakingTexture`, `renderLiquid` and `renderSingleBlock`. Sodium meshes
   sections without the dispatcher, so these blocks are drawn in chunks without Sodium only. Not checked in a client.
+- `forge:multi-layer` block models become NeoForge composites whose children carry the layer as `render_type` (the shared 1.20.1 data
+  conversion, `DataConverter1201`). Forge 36 read only the chunk layer names under `layers`; other keys (a `base` layer, stray `textures`) were
+  never drawn and are left out. Not checked in a client.
 - Client resources left as losses (2026-12-18): a mod that adds its items to the game's creative-name search tree adds them to nothing
   (1.21.1 builds that tree from the creative tabs); `Minecraft.assetIndex` (read only to build a 1.16 server resource pack source, which 1.20.3
   replaced). A variable typed `TextureAtlasHolder` holding a
