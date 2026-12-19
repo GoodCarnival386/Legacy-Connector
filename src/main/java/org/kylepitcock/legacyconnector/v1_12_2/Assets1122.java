@@ -1291,9 +1291,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /**
      * Most states beyond the metadata one block may have for them to get models of their own (more are connection states from
-     * getActualState, drawn by the models of their metadata as before).
+     * getActualState, drawn by the models of their metadata as before). One block may hold a whole mod's machines in a property the metadata
+     * does not hold (IndustrialCraft 2's {@code te}: 189 types x 6 facings, over a thousand distinct models): past the cap all of them drew
+     * the metadata's model, a missing texture. STATE_MODEL_BUDGET still bounds a pack.
      */
-    private static final int MAX_STATE_MODELS = 512;
+    private static final int MAX_STATE_MODELS = 2048;
     /**
      * Most such models of all blocks together: a colour times a facing/delay property is hundreds per block (Colored Redstone's repeaters:
      * 16 colours x 4 delays x 4 facings x 2 locked, 496 states beyond the metadata, each its own textures and rotation); the budget keeps a pack
