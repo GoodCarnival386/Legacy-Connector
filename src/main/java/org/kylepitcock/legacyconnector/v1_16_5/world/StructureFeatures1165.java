@@ -75,6 +75,17 @@ public final class StructureFeatures1165 {
         }
     }
 
+    /**
+     * 1.16/1.17 {@code StructureFeatures.register(name, configuredStructure)} (private; mods reach it through a static {@code @Invoker}): what its body did,
+     * {@code BuiltinRegistries.register(BuiltinRegistries.CONFIGURED_STRUCTURE_FEATURE, name, structure)}, through the layer's path for that registry (the
+     * configured structure is a 1.21.1 structure); answers the structure.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ConfiguredStructureFeature1171<?> register(String name, ConfiguredStructureFeature1171<?> structure) {
+        return (ConfiguredStructureFeature1171<?>) org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(
+                (net.minecraft.core.Registry) org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("STRUCTURES"), name, structure);
+    }
+
     private static final Map<String, ConfiguredStructureFeature1171<?>> CACHE = new ConcurrentHashMap<>();
     private static final Map<Object, ResourceLocation> STRUCTURE_OF = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     /** 1.21.1 structure id -> biomes mods added it to. */

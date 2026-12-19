@@ -979,7 +979,6 @@ final class Mixin1201 {
         }
     }
 
-    /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
     /** The field an {@code @Accessor} without a value names, the way Mixin infers it: {@code getRecipes}, {@code isOpen}, {@code setRecipes} to the lower-camel rest. */
     static String accessorTargetName(String method) {
         for (String prefix : new String[] {"get", "is", "set"}) {
@@ -990,13 +989,17 @@ final class Mixin1201 {
         return null;
     }
 
+    /**
+     * The target of an {@code @Invoker} without a value, as Mixin reads it: {@code callFoo} / {@code invokeFoo} target {@code foo}, and a name without
+     * such a prefix targets the method of that very name ({@code @Invoker static ConfiguredFeature register(String, ConfiguredFeature)}).
+     */
     private static String invokerTargetName(String method) {
         for (String prefix : new String[] {"invoke", "call"}) {
             if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
                 return Character.toLowerCase(method.charAt(prefix.length())) + method.substring(prefix.length() + 1);
             }
         }
-        return null;
+        return method.startsWith("<") ? null : method;
     }
 
     /**
@@ -2345,7 +2348,8 @@ final class Mixin1201 {
                 return inflect(rest);
             }
         }
-        return null;
+        // an invoker named as its target (Mixin's rule for a name without call/invoke): the refmap keys it by that name
+        return invoker && !method.startsWith("<") ? method : null;
     }
 
     /**

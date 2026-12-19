@@ -355,3 +355,5 @@ net/minecraft/world/entity/Entity	eyeBlockPosition	()Lnet/minecraft/core/BlockPo
 net/minecraft/world/level/block/entity/BlockEntity	getTileData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	tileData	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/nbt/CompoundTag;
 # Forge 40's condition context answered a tag as a 1.18 Tag of holders (1.19 Forge: a collection of holders)
 net/neoforged/neoforge/common/conditions/ICondition$IContext	getTag	(Lnet/minecraft/tags/TagKey;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	conditionTag	-
+# 1.16 SChunkDataPacket(chunk, sectionMask), renamed ClientboundLevelChunkWithLightPacket by stage A2; 1.17 dropped partial chunk packets
+net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	<init>	(Lnet/minecraft/world/level/chunk/LevelChunk;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelCalls1165	chunkPacket	(Lnet/minecraft/world/level/chunk/LevelChunk;I)Lnet/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket;
