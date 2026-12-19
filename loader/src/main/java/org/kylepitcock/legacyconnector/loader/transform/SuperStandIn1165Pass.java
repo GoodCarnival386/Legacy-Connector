@@ -1,0 +1,59 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import java.util.Map;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/**
+ * Forward stage A1 (1.16.5 to 1.17.1): a mod class extending a game class whose 1.16 constructor 1.17 removed. A table row can turn a
+ * {@code new X(...)} into a factory call, but a subclass's {@code super(...)} needs a super class that still has the constructor, so such a class
+ * extends the class below that has it (the game's own concrete class, or a layer stand-in): {@code Framebuffer(w, h, useDepth, onMac)} is
+ * {@code TextureTarget}'s (1.17 split the concrete framebuffer off the abstract {@code RenderTarget}); {@code RenderState.TextureState()} (a shard
+ * binding no texture) is the layer's {@code TextureStateShard1165}. The super calls (constructor and methods) follow. Only a class whose own
+ * constructor calls the removed one moves; other uses of the type stay the game's. Names are the host's.
+ */
+final class SuperStandIn1165Pass {
+    /** A game class, the 1.16 constructor descriptor 1.17 removed, and the class below it that declares that constructor. */
+    record Rebase(String from, String ctorDesc, String to) {}
+
+    static final Map<String, Rebase> REBASES = Map.of(
+            "com/mojang/blaze3d/pipeline/RenderTarget",
+            new Rebase("com/mojang/blaze3d/pipeline/RenderTarget", "(IIZZ)V", "com/mojang/blaze3d/pipeline/TextureTarget"),
+            "net/minecraft/client/renderer/RenderStateShard$TextureStateShard",
+            new Rebase("net/minecraft/client/renderer/RenderStateShard$TextureStateShard", "()V",
+                    "org/kylepitcock/legacyconnector/v1_16_5/client/TextureStateShard1165"));
+
+    private SuperStandIn1165Pass() {}
+
+    static int apply(ClassNode node) {
+        Rebase r = node.superName == null ? null : REBASES.get(node.superName);
+        if (r == null || !callsRemovedConstructor(node, r)) return 0;
+        node.superName = r.to();
+        if (node.signature != null) node.signature = node.signature.replace("L" + r.from() + ";", "L" + r.to() + ";");
+        int n = 1;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(r.from())) {
+                    call.owner = r.to();
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
+    private static boolean callsRemovedConstructor(ClassNode node, Rebase r) {
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>") || m.instructions == null) continue;
+            for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(r.from())
+                        && call.name.equals("<init>") && call.desc.equals(r.ctorDesc())) return true;
+            }
+        }
+        return false;
+    }
+}

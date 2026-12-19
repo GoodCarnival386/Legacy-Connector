@@ -78,6 +78,9 @@ public interface TagCollection1171<T> {
             @SuppressWarnings("unchecked")
             Registry<T> r = (Registry<T>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(registry.location());
             if (r != null) r.getTagNames().forEach(k -> out.put(k.location(), new NamedTag1171<>(k)));
+            // tags this reload loaded that the registry does not hold bound yet (a recipe serializer looking one up while recipes parse)
+            for (ResourceLocation name : PendingTags1171.of(registry).keySet())
+                out.computeIfAbsent(name, n -> new NamedTag1171<>(net.minecraft.tags.TagKey.create(registry, n)));
             return out;
         };
     }

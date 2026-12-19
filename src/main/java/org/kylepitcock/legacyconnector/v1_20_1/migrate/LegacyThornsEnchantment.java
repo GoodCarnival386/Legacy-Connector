@@ -49,4 +49,14 @@ public class LegacyThornsEnchantment extends LegacyEnchantment {
     public static int getDamage(int level, RandomSource random) {
         return level > 10 ? level - 10 : 1 + random.nextInt(4);
     }
+
+    /** 1.16's {@code shouldHit(level, Random)} (1.18 changed the random to {@code RandomSource}). */
+    public static boolean shouldHit(int level, java.util.Random random) {
+        return level > 0 && random.nextFloat() < 0.15F * level;
+    }
+
+    /** 1.16's {@code getDamage(level, Random)}. */
+    public static int getDamage(int level, java.util.Random random) {
+        return level > 10 ? level - 10 : 1 + random.nextInt(4);
+    }
 }

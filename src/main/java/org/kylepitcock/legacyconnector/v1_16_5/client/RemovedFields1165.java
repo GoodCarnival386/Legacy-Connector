@@ -132,13 +132,22 @@ public final class RemovedFields1165 {
 
     // ------------------------------------------------------------------ ModelBakery.STATIC_DEFINITIONS
 
-    private static final Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block,
+    private static volatile Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block,
             net.minecraft.world.level.block.state.BlockState>> STATIC_DEFINITIONS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
+     * {@code ModelBakery.STATIC_DEFINITIONS = map}: mods replaced 1.16's immutable map with a mutable copy before adding their own entries; later reads
+     * answer the map they put, as in 1.16.
+     */
+    public static void setStaticDefinitions(Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<
+            net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState>> map) {
+        STATIC_DEFINITIONS = map;
+    }
+
+    /**
      * 1.16's mutable {@code ModelBakery.STATIC_DEFINITIONS} (state definitions of model locations without a block, the item frame's; mods added their
-     * own). 1.21.1 keeps an immutable map private in {@code BlockStateModelLoader} and offers no hook: what mods put here is kept and not loaded (the
-     * blockstate files of those locations are not read; counted as a loss on the 1.16.5 page).
+     * own). 1.21.1 keeps an immutable map private in {@code BlockStateModelLoader}: what mods put here is kept here and loaded after the
+     * game's own ones ({@link StaticDefinitions1165}).
      */
     public static Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.level.block.state.StateDefinition<net.minecraft.world.level.block.Block,
             net.minecraft.world.level.block.state.BlockState>> staticDefinitions() {

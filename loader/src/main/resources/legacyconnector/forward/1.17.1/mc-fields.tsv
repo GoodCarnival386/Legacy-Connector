@@ -720,3 +720,9 @@ net/minecraft/data/worldgen/StructureFeatures	RUINED_PORTAL_SWAMP	Lorg/kylepitco
 net/minecraft/data/worldgen/StructureFeatures	RUINED_PORTAL_MOUNTAIN	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/StructureFeatures1165.field
 net/minecraft/data/worldgen/StructureFeatures	RUINED_PORTAL_OCEAN	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/StructureFeatures1165.field
 net/minecraft/data/worldgen/StructureFeatures	RUINED_PORTAL_NETHER	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/ConfiguredStructureFeature1171;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/StructureFeatures1165.field
+# static tag helpers (round 10, fork A): the HELPER field of each tags class (StaticTagHelper1171)
+net/minecraft/tags/BlockTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171.blocks
+net/minecraft/tags/ItemTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171.items
+net/minecraft/tags/FluidTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171.fluids
+net/minecraft/tags/EntityTypeTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171.entityTypes
+net/minecraft/tags/GameEventTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171.gameEvents

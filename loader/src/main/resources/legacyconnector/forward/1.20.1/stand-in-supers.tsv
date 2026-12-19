@@ -54,6 +54,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	net/minecr
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMelonBlock	net/minecraft/world/level/block/Block
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMendingEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobSpellProvider	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation	net/minecraft/resources/ResourceLocation
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMultiShotEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMultipartBuilder	java/lang/Object
@@ -76,6 +77,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySerializationContext	java/
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySimpleCriterionTrigger	net/minecraft/advancements/critereon/SimpleCriterionTrigger
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySimpleFoiledItem	net/minecraft/world/item/Item
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySingleItemMaker	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkinTextureCallback	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySoulSpeedEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock	net/minecraft/world/level/block/Block
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySweepingEdgeEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment

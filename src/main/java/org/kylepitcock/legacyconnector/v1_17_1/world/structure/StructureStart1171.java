@@ -155,6 +155,29 @@ public abstract class StructureStart1171<C extends FeatureConfiguration> impleme
         return !pieces.isEmpty();
     }
 
+    /** The configured structure (a 1.21.1 structure) whose {@code generate} made this start, when known. */
+    private net.minecraft.world.level.levelgen.structure.Structure lc$generatedBy;
+
+    static void generatedBy(StructureStart1171<?> start, net.minecraft.world.level.levelgen.structure.Structure structure) {
+        if (start != null && start != INVALID_START) start.lc$generatedBy = structure;
+    }
+
+    /** The 1.21.1 structure this start is one of: the one it views, or the configured structure that generated it; null when unknown. */
+    public net.minecraft.world.level.levelgen.structure.Structure structure() {
+        return this instanceof View<?> view ? view.start.getStructure() : lc$generatedBy;
+    }
+
+    /**
+     * This start as a start the world holds (1.16's chunks stored the start a mod gave them): the start it views, else a new 1.21.1 start of
+     * {@code structure} with its pieces and references; 1.21.1's empty start for an invalid one.
+     */
+    public net.minecraft.world.level.levelgen.structure.StructureStart toModern(net.minecraft.world.level.levelgen.structure.Structure structure) {
+        if (this instanceof View<?> view) return view.start;
+        if (!isValid() || structure == null) return net.minecraft.world.level.levelgen.structure.StructureStart.INVALID_START;
+        return new net.minecraft.world.level.levelgen.structure.StructureStart(structure, getChunkPos(), getReferences(),
+                new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(List.copyOf(getPieces())));
+    }
+
     /** A 1.21.1 start the world holds, seen as a 1.16/1.17 start of {@code feature} (its pieces, box and references); null for none. */
     public static <C extends FeatureConfiguration> StructureStart1171<C> of(net.minecraft.world.level.levelgen.structure.StructureStart start, StructureFeature1171<C> feature) {
         if (start == null || !start.isValid()) return null;

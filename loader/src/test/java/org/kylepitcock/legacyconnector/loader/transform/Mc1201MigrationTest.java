@@ -3638,6 +3638,60 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(other, "org/kylepitcock/legacyconnector/v1_20_1/migrate/GapCompat", "blockExpDrop"));
     }
 
+    /**
+     * Loss row 33: a Forge 36 dispatcher subclass (put into Minecraft by the mod) answers 1.21.1's section compiler: its {@code renderModel(..., Random,
+     * modelData)} override is called from {@code renderBatched(..., RandomSource, modelData, layer)}, and its call of another dispatcher's
+     * {@code renderBlockDamage} goes to the layer.
+     */
+    @Test
+    void a1165DispatcherSubclassOverridesAnswerTheSectionCompiler() {
+        String disp = "net/minecraft/client/renderer/block/BlockRenderDispatcher";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        ClassNode node = cls("mod/Dispatcher", disp);
+        MethodNode m = method(node, ACC_PUBLIC, "renderModel", "(" + head + "ZLjava/util/Random;" + md + ")Z");
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new InsnNode(IRETURN));
+        m.maxStack = 1;
+        m.maxLocals = 9;
+        MethodNode damage = method(node, ACC_PUBLIC, "damage", "(L" + disp + ";)V");
+        damage.instructions.add(new VarInsnNode(ALOAD, 1));
+        for (int i = 0; i < 6; i++) damage.instructions.add(new InsnNode(ACONST_NULL));
+        damage.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, disp, "renderBlockDamage", "(" + head + md + ")V", false));
+        damage.instructions.add(new InsnNode(RETURN));
+        damage.maxStack = 7;
+        damage.maxLocals = 2;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        MethodNode bridge = findDeclared(node, "renderBatched", "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)V");
+        assertNotNull(bridge, "renderBatched answers the 1.16 override");
+        assertNotNull(find(bridge, "mod/Dispatcher", "renderModel"));
+        // the random and the layer go through ClientCalls1165.chunkRandom, which keeps the layer for getRenderLayer and super.renderModel
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165", "chunkRandom"));
+        assertNotNull(find(damage, "org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165", "renderBlockDamage"));
+    }
+
+    /** Forge 36-40 mods read DimensionSpecialEffects.EFFECTS (to put their own effects): the read answers the layer's view. */
+    @Test
+    void a1165DimensionEffectsMapIsTheLayersView() {
+        for (String source : new String[] {"1.16.5", "1.17.1", "1.18.2"}) {
+            ClassNode node = cls("mod/SkyClient", "java/lang/Object");
+            MethodNode m = method(node, ACC_PUBLIC | Opcodes.ACC_STATIC, "effects", "()Ljava/lang/Object;");
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC, "net/minecraft/client/renderer/DimensionSpecialEffects", "EFFECTS",
+                    "Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;"));
+            m.instructions.add(new InsnNode(ARETURN));
+            m.maxStack = 1;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+            MethodInsnNode call = find(m, "org/kylepitcock/legacyconnector/v1_16_5/client/DimensionEffects1165", "effects");
+            assertNotNull(call, source);
+            assertEquals("()Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;", call.desc, source);
+        }
+    }
+
     /** A 1.16 point type made with its predicate keeps it; a subclass's getPredicate override is marked, its super call reads the made one. */
     @Test
     void a1165PoiTypePredicates() {
@@ -4093,12 +4147,15 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(m, MIGRATE + "MissingMembers1201", "canSpawnAtBody"));
     }
 
-    /** 1.20.1's client Timer and blaze3d MemoryTracker are layer stand-ins with their old members. */
+    /**
+     * 1.20.1's client Timer is the game's own DeltaTracker.Timer (its fields renamed in mc-members, so reflection and accessors find the game's timer),
+     * with the old constructor and advanceTime as calls for a mod's own clock; blaze3d MemoryTracker is a layer stand-in with its old members.
+     */
     @Test
     void removedClassesBecomeTheirStandIns() throws Exception {
         try (var in = ForwardStage.D_1201.open("mc-classes.tsv")) {
             String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            assertTrue(t.contains("net/minecraft/client/Timer\t" + MIGRATE + "LegacyTimer"));
+            assertTrue(t.contains("net/minecraft/client/Timer\tnet/minecraft/client/DeltaTracker$Timer"));
             assertTrue(t.contains("com/mojang/blaze3d/platform/MemoryTracker\t" + MIGRATE + "LegacyMemoryTracker"));
         }
     }

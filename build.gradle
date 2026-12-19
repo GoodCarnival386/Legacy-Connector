@@ -1222,12 +1222,15 @@ def widenShimClasses = tasks.register('widenShimClasses') {
     doLast {
         def out = widenedClasses.get().asFile
         def javacOut = compiled.get().asFile
-        // What javac wrote, by path: size and time. When only existing classes changed (and the widener did not), just those are copied and
-        // widened; an added or removed class, a changed widener or a missing state copies and widens everything, as before.
+        // What javac wrote, by path: size and content checksum (javac rewrites unchanged classes with new times). While the widener is unchanged, only the changed and added class files are copied (removed
+        // ones deleted) and the widener widens them plus the classes they can affect (ShimAccessWidener --incremental); a changed widener or a
+        // missing state copies and widens everything.
         def listing = { File root ->
             def m = new TreeMap<String, String>()
             if (root.isDirectory()) root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
-                m[root.toPath().relativize(f.toPath()).toString().replace('\\', '/')] = "${f.length()}:${f.lastModified()}"
+                def crc = new java.util.zip.CRC32()
+                crc.update(java.nio.file.Files.readAllBytes(f.toPath()))
+                m[root.toPath().relativize(f.toPath()).toString().replace('\\', '/')] = "${f.length()}:${Long.toHexString(crc.value)}"
             }
             m
         }
@@ -1297,7 +1300,9 @@ def widenShimClasses = tasks.register('widenShimClasses') {
             else { def i = l.lastIndexOf('\t'); if (i > 0) before[l.substring(0, i)] = l.substring(i + 1) }
         }
         def changed = now.findAll { k, v -> before[k] != v }.keySet() as List
-        boolean incremental = beforeTool == tool && before.keySet() == now.keySet()
+        def removed = (before.keySet() - now.keySet()) as List
+        // classes added or removed stay incremental: the widener adds their subclasses and the classes with a legacy field of their type
+        boolean incremental = beforeTool == tool && !before.isEmpty()
         def widen = { List<String> extra ->
             execOps.javaexec {
                 executable = java21.get().executablePath.asFile.absolutePath
@@ -1313,13 +1318,14 @@ def widenShimClasses = tasks.register('widenShimClasses') {
                 target.parentFile.mkdirs()
                 java.nio.file.Files.copy(new File(javacOut, rel).toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             }
-            def shim = changed.findAll { it.startsWith('legacyconnector/') }
+            removed.each { rel -> new File(out, rel).delete() }
+            def shim = (changed + removed).findAll { it.startsWith('legacyconnector/') }
             if (!shim.isEmpty()) {
-                File list = new File(temporaryDir, 'widen-only.txt')
+                File list = new File(temporaryDir, 'widen-changed.txt')
                 list.text = shim.join('\n')
-                widen(['--only', list.absolutePath])
+                widen(['--incremental', list.absolutePath, javacOut.absolutePath])
             }
-            logger.lifecycle("widenShimClasses: ${changed.size()} changed class file(s) copied, ${shim.size()} widened")
+            logger.lifecycle("widenShimClasses: ${changed.size()} changed and ${removed.size()} removed class file(s), ${shim.size()} shim name(s) passed to the widener")
         } else {
             fileOps.sync {
                 from compiled

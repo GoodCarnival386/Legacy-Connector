@@ -25,16 +25,6 @@ public final class LevelCalls1165 {
     }
 
 
-    /**
-     * 1.16 {@code new SChunkDataPacket(chunk, sectionMask)} (a mod resending chunks it rewrote in place): 1.17 dropped the partial chunk packet,
-     * so the whole chunk goes, with its light (1.18 sends both together). The client ends up with the same sections the masked packet updated, plus the
-     * unchanged ones it already had.
-     */
-    public static net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket chunkPacket(net.minecraft.world.level.chunk.LevelChunk chunk,
-            int sectionMask) {
-        return new net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket(chunk, chunk.getLevel().getLightEngine(), null, null);
-    }
-
     /** 1.16's spawn packet answered its yaw as the packed byte angle (0-255 per turn); 1.19 answers degrees. */
     public static int packedYRot(ClientboundAddEntityPacket packet) {
         return Mth.floor(packet.getYRot() * 256.0F / 360.0F);

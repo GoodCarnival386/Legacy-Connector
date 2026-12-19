@@ -123,4 +123,26 @@ class RecipeCompatTest {
         ingredient.acknowledge();
         assertFalse(ingredient.checkInvalidation());
     }
+    /** A reshaped file of a type the hosted legacy mod serializes is read back in its mod's shape; one a 1.21.1 serializer reads stays reshaped. */
+    @Test
+    void hostedSerializersFilesKeepTheirModsShape() {
+        com.google.gson.JsonObject hosted = com.google.gson.JsonParser.parseString(
+                "{\"type\":\"examplemod:mixing\",\"results\":[{\"id\":\"examplemod:honey\",\"amount\":1000}],"
+                        + "\"neoforge:conditions\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"examplemod\"}],"
+                        + "\"legacyconnector:original\":{\"results\":[{\"fluid\":\"examplemod:honey\",\"amount\":1000}]}}").getAsJsonObject();
+        com.google.gson.JsonObject modern = com.google.gson.JsonParser.parseString(
+                "{\"type\":\"othermod:mixing\",\"results\":[{\"id\":\"othermod:honey\",\"amount\":1000}],"
+                        + "\"legacyconnector:original\":{\"results\":[{\"fluid\":\"othermod:honey\",\"amount\":1000}]}}").getAsJsonObject();
+        Map<ResourceLocation, com.google.gson.JsonElement> files = new java.util.HashMap<>();
+        files.put(ResourceLocation.fromNamespaceAndPath("examplemod", "honey"), hosted);
+        files.put(ResourceLocation.fromNamespaceAndPath("othermod", "honey"), modern);
+        RecipeCompat.useHostedOriginals(files, type -> type.startsWith("examplemod:"));
+
+        assertEquals("examplemod:mixing", hosted.get("type").getAsString());
+        assertEquals("examplemod:honey", hosted.getAsJsonArray("results").get(0).getAsJsonObject().get("fluid").getAsString());
+        assertFalse(hosted.has("legacyconnector:original"));
+        assertTrue(hosted.has("neoforge:conditions"));
+        assertTrue(modern.has("legacyconnector:original"));
+        assertEquals("othermod:honey", modern.getAsJsonArray("results").get(0).getAsJsonObject().get("id").getAsString());
+    }
 }
