@@ -357,6 +357,29 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void overwriteOfAReSignedTargetMovesToTheNewShape() {
+        // 1.20.1 CombatRules.getDamageAfterAbsorb(damage, armor, toughness); 1.21.1 adds the entity and the damage source (an M row maps 1,3,4)
+        ClassNode n = mixin("m/CombatRulesMixin", "net/minecraft/world/damagesource/CombatRules");
+        MethodNode o = new MethodNode(ACC_PUBLIC | ACC_STATIC, "getDamageAfterAbsorb", "(FFF)F", null, null);
+        o.instructions.add(new org.objectweb.asm.tree.VarInsnNode(FLOAD, 0));
+        o.instructions.add(new org.objectweb.asm.tree.InsnNode(FRETURN));
+        o.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        n.methods.add(o);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        String newDesc = "(Lnet/minecraft/world/entity/LivingEntity;FLnet/minecraft/world/damagesource/DamageSource;FF)F";
+        MethodNode moved = n.methods.stream().filter(m -> m.name.equals("getDamageAfterAbsorb") && m.desc.equals(newDesc)).findFirst().orElse(null);
+        assertNotNull(moved, "an overwrite in the 1.21.1 shape");
+        assertEquals("Lorg/spongepowered/asm/mixin/Overwrite;", moved.visibleAnnotations.get(0).desc);
+        assertTrue((moved.access & ACC_STATIC) != 0 && (moved.access & ACC_PUBLIC) != 0);
+        MethodNode body = n.methods.stream().filter(m -> m.name.equals("legacyconnector$overwritten$getDamageAfterAbsorb")).findFirst().orElse(null);
+        assertNotNull(body, "the mod's body under its own name");
+        assertEquals("(FFF)F", body.desc);
+        assertTrue(body.visibleAnnotations == null || body.visibleAnnotations.isEmpty(), "no longer an overwrite");
+        assertTrue((body.access & ACC_PRIVATE) != 0);
+    }
+
+    @Test
     void yarnNamedInjectorSelectorIsReadThroughTheRefmap() {
         // a Forge jar built from an Architectury common module keeps Yarn names in its annotations (BetterF3: onKey); its refmap ties them to SRG
         ClassNode n = mixin("m/KeyHook", "net/minecraft/client/KeyboardHandler");
