@@ -118,7 +118,8 @@ public final class TargetRemap {
         /**
          * {@code onlyIf=Class.method@N}: the handler runs only when the static {@code (new argument N)Z} test answers true. For a new target that also runs
          * where the old one never ran (1.21.1 {@code ArrowItem.isInfinite} takes any LivingEntity; 1.20.1 asked it for players only): elsewhere the target
-         * keeps vanilla's result, as before. Several tests joined by {@code &} must all answer true.
+         * keeps vanilla's result, as before. Several tests joined by {@code &} must all answer true. {@code Class.method@} (no argument) is a static
+         * {@code ()Z} test: what the old argument carried is known only around some callers (the player using a lead on {@code Mob.canBeLeashed}).
          */
         public String onlyIf() {
             return flag("onlyIf=");
@@ -697,10 +698,14 @@ public final class TargetRemap {
             for (String test : onlyIf.split("&")) {
                 int at = test.indexOf('@');
                 if (at < 0) return false;
-                int i = Integer.parseInt(test.substring(at + 1));
-                if (i < 0 || i >= newArgs.length) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                il.add(helper(test.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+                if (at == test.length() - 1) {
+                    il.add(helper(test.substring(0, at), "()Z"));
+                } else {
+                    int i = Integer.parseInt(test.substring(at + 1));
+                    if (i < 0 || i >= newArgs.length) return false;
+                    il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                    il.add(helper(test.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+                }
                 run = new org.objectweb.asm.tree.LabelNode();
                 il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));
                 il.add(new InsnNode(Opcodes.RETURN));

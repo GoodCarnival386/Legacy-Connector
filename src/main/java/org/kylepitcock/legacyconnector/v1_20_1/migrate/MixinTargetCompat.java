@@ -516,6 +516,35 @@ public final class MixinTargetCompat {
                 .orElse(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.EMPTY);
     }
 
+    /**
+     * 1.20.1 {@code Mob.canBeLeashed(Player)} was asked with the player using a lead; 1.21.1 {@code canBeLeashed()} takes none. Its one 1.21.1 caller is
+     * {@code Entity.interact} (through {@code canHaveALeashAttachedToIt}), where {@code EntityLeashingPlayer1201Mixin} holds the player while it asks;
+     * elsewhere there is none, and handlers that need it do not run ({@link #hasLeashingPlayer}, the row's onlyIf= test).
+     */
+    public static net.minecraft.world.entity.player.Player leashingPlayer() {
+        return LEASHING.get();
+    }
+
+    public static boolean hasLeashingPlayer() {
+        return LEASHING.get() != null;
+    }
+
+    /** The player using a lead, while {@code Entity.interact} asks whether the entity can be leashed (set by {@code EntityLeashingPlayer1201Mixin}). */
+    public static final ThreadLocal<net.minecraft.world.entity.player.Player> LEASHING = new ThreadLocal<>();
+
+    /** 1.20.1 {@code setLootTable(ResourceLocation, long)} took the table's location; 1.21.1 {@code setLootTable(ResourceKey)} its key (null kept). */
+    public static net.minecraft.resources.ResourceLocation lootTableLocation(net.minecraft.resources.ResourceKey<?> key) {
+        return key == null ? null : key.location();
+    }
+
+    /**
+     * The seed of 1.20.1's {@code setLootTable(ResourceLocation, long)}: 1.21.1 sets it after {@code setLootTable(ResourceKey)}
+     * ({@code RandomizableContainer.setLootTable(key, seed)}), so this is the block entity's seed as it stands at that point.
+     */
+    public static long lootTableSeedOf(Object blockEntity) {
+        return ((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) blockEntity).getLootTableSeed();
+    }
+
     /** 1.21.1 {@code ArrowItem.isInfinite} takes any shooter; 1.20.1 took a player (onlyIf= test, then the cast). */
     public static boolean isPlayer(net.minecraft.world.entity.LivingEntity entity) {
         return entity instanceof net.minecraft.world.entity.player.Player;

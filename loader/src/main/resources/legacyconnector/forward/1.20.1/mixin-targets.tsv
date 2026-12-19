@@ -349,3 +349,7 @@ M	net/minecraft/client/multiplayer/ClientLevel	addPlayer	(ILnet/minecraft/client
 M	net/minecraft/client/gui/GuiGraphics	renderItem	(Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/client/resources/model/BakedModel;)V	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V	2,3,4,MixinTargetClientCompat.guiModelOf@2
 # the moved Screen.renderTooltipInternal (C row above): the pose stack is the graphics object's; flag locals: handlers capturing the pre event keep it
 M	net/minecraft/client/gui/GuiGraphics	renderTooltipInternal	(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;II)V	(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;)V	MixinTargetClientCompat.graphicsPose@this,1,2,3		locals
+# 1.21.1 Mob.canBeLeashed() takes no player; the player using a lead is held around its one caller, Entity.interact (EntityLeashingPlayer1201Mixin).
+M	net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z	()Z	MixinTargetCompat.leashingPlayer@		onlyIf=MixinTargetCompat.hasLeashingPlayer@
+# 1.20.5 split setLootTable(ResourceLocation, long): the block entity takes the key, RandomizableContainer.setLootTable(key, seed) sets the seed after it.
+M	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	setLootTable	(Lnet/minecraft/resources/ResourceLocation;J)V	(Lnet/minecraft/resources/ResourceKey;)V	MixinTargetCompat.lootTableLocation@0,MixinTargetCompat.lootTableSeedOf@this

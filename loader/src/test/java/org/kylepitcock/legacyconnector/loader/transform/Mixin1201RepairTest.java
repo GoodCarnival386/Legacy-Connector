@@ -595,6 +595,32 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void handlerOfAPlayerTheNewTargetNoLongerTakesRunsOnlyWhereThePlayerIsKnown() {
+        // 1.20.1 Mob.canBeLeashed(Player); 1.21.1 canBeLeashed(): the player using a lead comes from the layer (no-argument onlyIf= test and helper)
+        ClassNode n = mixin("m/MobMixin", "net/minecraft/world/entity/Mob");
+        MethodNode h = handler(n, "onLeash", "(Lnet/minecraft/world/entity/player/Player;" + CIR + ")V");
+        injector(h, INJECT, "canBeLeashed", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(" + CIR + ")V")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper in the 1.21.1 shape");
+        assertEquals(List.of("hasLeashingPlayer", "leashingPlayer", "onLeash"), callNames(w));
+    }
+
+    @Test
+    void handlerOfTheOldLootTableSetterGetsTheLocationAndTheSeed() {
+        // 1.20.1 setLootTable(ResourceLocation, long); 1.21.1 setLootTable(ResourceKey) on the block entity
+        ClassNode n = mixin("m/ChestMixin", "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity");
+        MethodNode h = handler(n, "onSet", "(Lnet/minecraft/resources/ResourceLocation;J" + CI + ")V");
+        injector(h, INJECT, "setLootTable", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = n.methods.stream().filter(m -> m.desc.equals("(Lnet/minecraft/resources/ResourceKey;" + CI + ")V")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper in the 1.21.1 shape");
+        assertEquals(List.of("lootTableLocation", "lootTableSeedOf", "onSet"), callNames(w));
+    }
+
+    @Test
     void handlerOfAVoidTargetThatNowAnswersAValueKeepsWhatACancelMeant() {
         // 1.20.1 MobEffect.applyEffectTick returned nothing; 1.21.1 answers whether the effect stays: the handler gets the returnable as its info, then voidCancel=
         ClassNode n = mixin("m/EffectMixin", "net/minecraft/world/effect/MobEffect");
