@@ -695,9 +695,9 @@ net/minecraft/client/gui/components/OptionsList	addSmall	(Lorg/kylepitcock/legac
 net/minecraft/client/gui/components/OptionsList	addSmall	([Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	addSmall	-
 
 # rendering leftovers (session mc1165-render, 2026-12-17): fog, attribute stack, projection, threads and smaller fixed-function calls (GlState1165,
-# Projection1165); fog equation and density are remembered only, the attribute stack keeps what 1.21.1 still has (colour, fog, blend/depth/cull)
-com/mojang/blaze3d/systems/RenderSystem	pushLightingAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushAttributes	-
-com/mojang/blaze3d/systems/RenderSystem	pushTextureAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushAttributes	-
+# Projection1165); fog equation and density are remembered only, the attribute stack restores 1.16.5's push masks (GlAttributes1165)
+com/mojang/blaze3d/systems/RenderSystem	pushLightingAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushLightingAttributes	-
+com/mojang/blaze3d/systems/RenderSystem	pushTextureAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushTextureAttributes	-
 com/mojang/blaze3d/systems/RenderSystem	popAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	popAttributes	-
 com/mojang/blaze3d/systems/RenderSystem	fogStart	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	fogStart	-
 com/mojang/blaze3d/systems/RenderSystem	fogEnd	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	fogEnd	-
@@ -710,8 +710,8 @@ com/mojang/blaze3d/systems/RenderSystem	setupEndPortalTexGen	()V	org/kylepitcock
 com/mojang/blaze3d/systems/RenderSystem	mulTextureByProjModelView	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	noTexGen	-
 com/mojang/blaze3d/systems/RenderSystem	setupOutline	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	noTexGen	-
 com/mojang/blaze3d/systems/RenderSystem	teardownOutline	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	noTexGen	-
-com/mojang/blaze3d/platform/GlStateManager	_pushLightingAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushAttributes	-
-com/mojang/blaze3d/platform/GlStateManager	_pushTextureAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushAttributes	-
+com/mojang/blaze3d/platform/GlStateManager	_pushLightingAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushLightingAttributes	-
+com/mojang/blaze3d/platform/GlStateManager	_pushTextureAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushTextureAttributes	-
 com/mojang/blaze3d/platform/GlStateManager	_popAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	popAttributes	-
 com/mojang/blaze3d/platform/GlStateManager	_fogStart	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	fogStart	-
 com/mojang/blaze3d/platform/GlStateManager	_fogEnd	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	fogEnd	-
@@ -724,7 +724,6 @@ com/mojang/blaze3d/platform/GlStateManager	_setupEndPortalTexGen	()V	org/kylepit
 com/mojang/blaze3d/platform/GlStateManager	_mulTextureByProjModelView	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	noTexGen	-
 com/mojang/blaze3d/platform/GlStateManager	_setupOutline	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	noTexGen	-
 com/mojang/blaze3d/platform/GlStateManager	_teardownOutline	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	noTexGen	-
-com/mojang/blaze3d/systems/RenderSystem	pushAttributes	()V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	pushAttributes	-
 com/mojang/blaze3d/systems/RenderSystem	fogMode	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/FogMode1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	fogMode	-
 com/mojang/blaze3d/systems/RenderSystem	fog	(IFFFF)V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	fog	-
 com/mojang/blaze3d/platform/GlStateManager	_fog	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	fog	-

@@ -2,8 +2,6 @@ package org.kylepitcock.legacyconnector.v1_16_5.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.function.Supplier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -22,8 +20,8 @@ import org.lwjgl.opengl.GL14;
  *       these calls after vanilla had set its own) the result goes into the event, which vanilla applies after its listeners (setting the shader fog
  *       there would be overwritten); every frame starts in linear mode, as 1.16's {@code setupFog} set it. NVIDIA's eye-radial distance has no counterpart;</li>
  *   <li><b>attribute stack</b> ({@code pushLightingAttributes}, {@code pushTextureAttributes}, {@code popAttributes}): {@code glPushAttrib} does not exist in
- *       the core profile. The state a 1.16 mod changes between push and pop that 1.21.1 still has is saved and restored: shader colour, shader fog
- *       (start, end, colour) and the blend, depth test and cull switches;</li>
+ *       the core profile. 1.16.5 pushed {@code GL_ENABLE_BIT | GL_LIGHTING_BIT} and {@code GL_ENABLE_BIT | GL_TEXTURE_BIT}; what those groups hold that
+ *       1.21.1 still has is saved and restored through {@code GlStateManager} (so its cache stays true), see {@link GlAttributes1165};</li>
  *   <li>{@code assertThread(check)}, {@code isInInitPhase()}, {@code blendColor}, {@code drawArrays}, {@code glBindBuffer(target, supplier)} and the
  *       texture coordinate generation of the end portal (gone with fixed function: the end portal is a shader since 1.17).</li>
  * </ul>
@@ -175,33 +173,19 @@ public final class GlState1165 {
 
     // ------------------------------------------------------------------ attribute stack
 
-    /** What {@link #pushAttributes()} saved. */
-    private record Saved(float[] color, float fogStart, float fogEnd, float[] fogColor, boolean blend, boolean depth, boolean cull) {}
-
-    private static final Deque<Saved> ATTRIBUTES = new ArrayDeque<>();
-
-    /** {@code pushLightingAttributes()}, {@code pushTextureAttributes()} and {@code pushAttributes()}: save the state 1.21.1 still has. */
-    public static void pushAttributes() {
-        if (ATTRIBUTES.size() >= 64) return; // GL's stack is 16 deep; a mod that never pops must not grow this without bound
-        ATTRIBUTES.push(new Saved(RenderSystem.getShaderColor().clone(), RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(),
-                RenderSystem.getShaderFogColor().clone(), GL11.glIsEnabled(GL11.GL_BLEND), GL11.glIsEnabled(GL11.GL_DEPTH_TEST),
-                GL11.glIsEnabled(GL11.GL_CULL_FACE)));
+    /** {@code pushLightingAttributes()}: 1.16.5's {@code glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT)}. */
+    public static void pushLightingAttributes() {
+        GlAttributes1165.push(GlAttributes1165.ENABLE_BIT | GlAttributes1165.LIGHTING_BIT);
     }
 
-    /** {@code popAttributes()}: restore what the last push saved; an unmatched pop does nothing (GL would raise a stack underflow). */
+    /** {@code pushTextureAttributes()}: 1.16.5's {@code glPushAttrib(GL_ENABLE_BIT | GL_TEXTURE_BIT)}. */
+    public static void pushTextureAttributes() {
+        GlAttributes1165.push(GlAttributes1165.ENABLE_BIT | GlAttributes1165.TEXTURE_BIT);
+    }
+
+    /** {@code popAttributes()}: what the last push saved comes back; an unmatched pop does nothing (GL would raise a stack underflow). */
     public static void popAttributes() {
-        Saved s = ATTRIBUTES.poll();
-        if (s == null) return;
-        RenderSystem.setShaderColor(s.color[0], s.color[1], s.color[2], s.color[3]);
-        RenderSystem.setShaderFogStart(s.fogStart);
-        RenderSystem.setShaderFogEnd(s.fogEnd);
-        RenderSystem.setShaderFogColor(s.fogColor[0], s.fogColor[1], s.fogColor[2], s.fogColor[3]);
-        if (s.blend) RenderSystem.enableBlend();
-        else RenderSystem.disableBlend();
-        if (s.depth) RenderSystem.enableDepthTest();
-        else RenderSystem.disableDepthTest();
-        if (s.cull) RenderSystem.enableCull();
-        else RenderSystem.disableCull();
+        GlAttributes1165.pop();
     }
 
     // ------------------------------------------------------------------ threads

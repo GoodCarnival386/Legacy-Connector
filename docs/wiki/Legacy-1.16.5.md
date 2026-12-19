@@ -175,8 +175,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - `MultiPlayerGameMode.handleInventoryMouseClick` returns the stack the slot held before the click, which is what 1.16 reported for a plain click,
   not the exact result of every click type. Chat messages by id are found again only if they were added through the adapted `addMessage(c, id)`.
 - Fog: exponential fog is drawn as the linear fog that looks like it (1.17's shaders have linear fog only), and only when set from a fog event
-  listener or outside rendering; `pushAttributes` saves only the shader colour, fog and the blend, depth and cull switches, not every GL attribute
-  1.16 saved.
+  listener or outside rendering. `pushLightingAttributes`/`pushTextureAttributes` save what 1.16.5's masks (`GL_ENABLE_BIT` with `GL_LIGHTING_BIT` or
+  `GL_TEXTURE_BIT`) hold that 1.21.1 still has: every switch, fog on or off, the light directions, the active unit, each unit's bound texture and the
+  shader textures (`GlAttributes1165`); state outside the masks stays as the mod set it, as in 1.16.
 - 1.16 shader programs: a mod program draws only what goes through `BufferUploader.drawWithShader` while it is bound (immediate draws of the mod's
   own buffers); a render type whose shard binds the program draws with it only if the draw happens inside that shard's setup. Built-in GLSL
   variables the translator does not know (fixed-function lighting, `gl_Fog`) are not supplied. Not seen in a game client.
