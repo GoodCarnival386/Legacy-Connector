@@ -87,6 +87,17 @@ class ClientCoreRows1165Test implements Opcodes {
     }
     // end: packsource
 
+    // cause: minecraft
+    @Test
+    void crashReportAndProfilePropertiesReachTheHelper() {
+        String fill = "(Lnet/minecraft/client/resources/language/LanguageManager;Ljava/lang/String;Lnet/minecraft/client/Options;Lnet/minecraft/CrashReport;)V";
+        assertEquals(List.of(CLIENT + "Minecraft1165.fillReport" + fill,
+                CLIENT + "Minecraft1165.getProfileProperties(L" + MC + ";)Lcom/mojang/authlib/properties/PropertyMap;"), translated("1.16.5", l -> {
+            l.add(new MethodInsnNode(INVOKESTATIC, MC, "fillReport", fill, false));
+            l.add(new MethodInsnNode(INVOKEVIRTUAL, MC, "getProfileProperties", "()Lcom/mojang/authlib/properties/PropertyMap;", false));
+        }));
+    }
+    // end: minecraft
 
 
 }
