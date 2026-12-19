@@ -493,11 +493,21 @@ public final class RoundCompat {
         net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
         if (color == null && text != null && text.startsWith("#")) {
             try {
-                color = net.minecraft.network.chat.TextColor.fromRgb(Integer.parseInt(text.substring(1), 16));
+                color = fromRgb(Integer.parseInt(text.substring(1), 16));
             } catch (NumberFormatException e) {
                 return null;
             }
         }
+        return color;
+    }
+
+    /**
+     * {@code TextColor.fromRgb(int)}: up to 1.20.1 the colour kept the whole int (an {@code #AARRGGBB} parsed by a mod kept its alpha, read back
+     * with {@code getValue()}); 1.21.1 keeps 24 bits. A value with a high byte gets it back; the colour is a new object, as before.
+     */
+    public static net.minecraft.network.chat.TextColor fromRgb(int value) {
+        net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.fromRgb(value);
+        if ((value & 0xFF000000) != 0) ((org.kylepitcock.legacyconnector.mixin.TextColorValueAccess) (Object) color).legacyconnector$setValue(value);
         return color;
     }
 
