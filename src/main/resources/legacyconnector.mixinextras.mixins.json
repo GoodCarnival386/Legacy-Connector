@@ -8,6 +8,7 @@
   "mixins": [
     "AttackArrowCheckHookMixin",
     "BlockPredicateLegacyBlocksMixin",
+    "EntityPushthrough1165Mixin",
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",
     "TemptGoal1165Mixin",

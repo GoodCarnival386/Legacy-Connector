@@ -89,3 +89,5 @@ net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/wo
 # 1.16 AbstractSelectionList.renderList(pose, x, y, mouseX, mouseY, partialTick), overridden by mods' lists: 1.21.1 calls renderListItems(graphics,
 # mouseX, mouseY, partialTick); x and y are what 1.16 handed it (the rows' left edge, the scrolled top) (GuiLists1165)
 net/minecraft/client/gui/components/AbstractSelectionList	renderList	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIF)V	renderListItems	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.rowLeft@this,org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.listTop@this,1,2,3	-	-
+# Input.tick(sneaking) of a 1.16.5 movement input: 1.19 added the sneak speed, so the game calls tick(sneaking, speed), which now runs the mod's override
+net/minecraft/client/player/Input	tick	(Z)V	tick	(ZF)V	-	-	-

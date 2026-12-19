@@ -1018,6 +1018,13 @@ net/minecraft/client/multiplayer/ClientHandshakePacketListenerImpl	<init>	(Lnet/
 net/minecraft/client/multiplayer/ClientLevel	setScoreboard	(Lnet/minecraft/world/scores/Scoreboard;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientNet1165	setScoreboard	-
 net/minecraft/client/multiplayer/ServerList	add	(Lnet/minecraft/client/multiplayer/ServerData;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientNet1165	addServer	-
 net/minecraft/client/multiplayer/ServerStatusPinger	pingServer	(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientNet1165	pingServer	-
+# client player (session mc1165-fc-screens, 2026-12-18; helpers v1_16_5/client/Player1165, Pushthrough1165): the input's tick (1.19: with the sneak
+# speed), a name's skin location (1.20.2: PlayerSkin), PlayerInfo's texture map (1.20.2: a PlayerSkin supplier), Entity.pushthrough (1.17: removed)
+net/minecraft/client/player/Input	tick	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Player1165	inputTick	-
+net/minecraft/client/player/AbstractClientPlayer	getSkinLocation	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/client/Player1165	getSkinLocation	-
+net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/client/Player1165	textureLocations	-
+net/minecraft/world/entity/Entity	$get$pushthrough	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pushthrough1165	get	-
+net/minecraft/world/entity/Entity	$set$pushthrough	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pushthrough1165	set	-
 net/minecraft/client/gui/MapRenderer	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;ZI)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165	render	-
 net/minecraft/client/gui/MapRenderer	update	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165	update	-
 net/minecraft/client/Minecraft	getResourcePackDirectory	()Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	resourcePackDirectory	-
