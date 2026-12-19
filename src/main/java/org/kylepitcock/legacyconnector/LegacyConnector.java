@@ -243,6 +243,8 @@ public final class LegacyConnector {
         modBus.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptItemProperties::onModifyDefaultComponents);
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops::onLivingDrops);
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips::onDatapackSync);
+        // every legacy version: one recipe the network codec cannot write disconnected every joining player (was registered by the 1.7.10 platform only)
+        org.kylepitcock.legacyconnector.core.RecipeSyncGuard.register();
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.ScriptTooltipsClient.register();
         modBus.addListener(org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation::onBuildTab);
         // messages NeoForge (1.20.1) mods send to legacy mods, delivered at NeoForge's IMC phase
