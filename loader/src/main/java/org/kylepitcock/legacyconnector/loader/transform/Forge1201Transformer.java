@@ -621,6 +621,18 @@ public final class Forge1201Transformer {
     }
 
     /** A class name in the packages of an installed native library (not Minecraft, NeoForge or the JDK). */
+    /** The Mojang name of a method SRG id of the jar's version ({@code func_} on 1.16.5, {@code m_} after), or null. */
+    private java.util.function.Function<String, String> srgIds(Mcp1165Names mcp) {
+        if (mcp != null) return n -> n.startsWith("func_") ? mcp.members.get(n) : null;
+        Map<String, String> table = srg;
+        return n -> n.startsWith("m_") && table != null ? table.get(n) : null;
+    }
+
+    /** A class of the side that has SRG ids (the game, Forge, FML, Mojang's libraries), named as the jar names it before the renames. */
+    static boolean srgSideType(String name) {
+        return name.startsWith("net/minecraft/") || name.startsWith("net/minecraftforge/") || name.startsWith("com/mojang/") || name.startsWith("cpw/mods/");
+    }
+
     private static boolean nativeLibraryName(String name) {
         if (name.isEmpty() || name.startsWith("net/minecraft/") || name.startsWith("net/neoforged/") || name.startsWith("com/mojang/") || name.startsWith("java/")) return false;
         return NativeClasses1201.presence(name) != null;
@@ -719,6 +731,7 @@ public final class Forge1201Transformer {
             }
             Mapper mapper = new Mapper(names);
             Mcp1165Names mcp = mcpNames();
+            Map<String, byte[]> raw = new LinkedHashMap<>();
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String name = e.getName();
@@ -730,8 +743,17 @@ public final class Forge1201Transformer {
                 }
                 if (e.isDirectory() || !name.endsWith(".class") || name.startsWith("META-INF/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    byte[] data = in.readAllBytes();
-                    out.add(peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, this::peerMixinStandIns));
+                    raw.put(name.substring(0, name.length() - 6), in.readAllBytes());
+                }
+            }
+            // the methods its translation renames apart from a game method (SelfCallCollisions), published for the jars that call or override them
+            SelfCallCollisions.Result selfCalls = SelfCallCollisions.apply(raw, srgIds(mcp), Forge1201Transformer::srgSideType);
+            for (var c : raw.entrySet()) {
+                try {
+                    byte[] data = c.getValue();
+                    var info = peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, this::peerMixinStandIns);
+                    if (!selfCalls.renamed().isEmpty()) info.selfCallRenamed.addAll(selfCalls.renamedIn(c.getKey()));
+                    out.add(info);
                 } catch (RuntimeException ex) {
                     // reported when the jar itself is translated
                 }
@@ -1066,6 +1088,17 @@ public final class Forge1201Transformer {
             }
         }
         Mcp1165Names mcp = mcpNames();
+        // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
+        // (also a method another jar of the set renamed so: this jar's calls and overrides follow it; each peer lookup is a recorded question)
+        final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers0 = peers;
+        SelfCallCollisions.Result selfCalls = SelfCallCollisions.apply(classes, srgIds(mcp), Forge1201Transformer::srgSideType,
+                setPeers0 == null ? null : setPeers0::get);
+        if (!selfCalls.renamed().isEmpty()) result.notes.add("Methods renamed with " + SelfCallCollisions.SUFFIX + " because the class calls the game method of"
+                + " the same name and descriptor by its SRG id (one method once renamed; it would call itself): " + new java.util.TreeSet<>(selfCalls.renamed()));
+        if (!selfCalls.reflected().isEmpty()) result.notes.add("String constants naming a method renamed with " + SelfCallCollisions.SUFFIX + " (reflection by"
+                + " that name now finds the game's method, not the mod's): " + new java.util.TreeSet<>(selfCalls.reflected()));
+        if (!selfCalls.kept().isEmpty()) result.notes.add("Methods that collide with a game method the class calls by SRG id but also implement a type outside"
+                + " the jar and the game, so they keep their name (the SRG call reaches the mod's method): " + new java.util.TreeSet<>(selfCalls.kept()));
         if (mcp != null) {
             // a Forge 1.16.5 jar: MCP class names and func_/field_ ids become Mojang's 1.16.5 names first; stage A1's rows are keyed by those
             int renamed = mcp.renameJar(classes, other);
