@@ -357,6 +357,26 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void yarnNamedInjectorSelectorIsReadThroughTheRefmap() {
+        // a Forge jar built from an Architectury common module keeps Yarn names in its annotations (BetterF3: onKey); its refmap ties them to SRG
+        ClassNode n = mixin("m/KeyHook", "net/minecraft/client/KeyboardHandler");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "onKey", "(JIIIILorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        h.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("onKey")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(inject));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/KeyHook", Map.of("onKey", "Lnet/minecraft/client/KeyboardHandler;m_90893_(JIIII)V"));
+        Mixin1201.apply(n, Map.of("m_90893_", "keyPress"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        String method = String.valueOf(((List<?>) inject.values.get(1)).get(0));
+        assertTrue(method.contains("keyPress(JIIII)V"), method);
+        assertEquals(1, st.refmapSpellings);
+    }
+
+    @Test
     void explicitNameTheTargetHasIsLeftAlone() {
         // a 1.20.1 jar names the Mojang member already: its refmap entry never overrides a value the 1.21.1 target has
         ClassNode n = mixin("m/FireInvoker3", "net/minecraft/world/level/block/FireBlock");
