@@ -27,7 +27,7 @@ public final class Hooks1165 {
     /** {@code Item.isShield(stack, entity)}: whether the stack is a shield (axes disable it, it takes the blocked damage, it blocks). */
     /**
      * A block's Forge 36 {@code canCreatureSpawn(state, world, pos, placementType, entityType)}: Forge asked it in the on-ground spawn check about the
-     * block under the mob, where vanilla asks the state's spawn predicate ({@code CreatureSpawn1165Mixin}).
+     * block under the mob, where vanilla asks the state's spawn predicate ({@code LegacyBlockSpawnRuleMixin}).
      */
     public interface CreatureSpawn {
         boolean canCreatureSpawn(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,

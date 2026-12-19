@@ -27,10 +27,37 @@ public final class Villagers1182 {
         return com.google.common.collect.ImmutableSet.copyOf(block.getStateDefinition().getPossibleStates());
     }
 
-    /** {@code new PoiType(name, states, maxTickets, validRange)}: the name comes from the registry entry since 1.19. */
+    /**
+     * The 1.16-1.18 predicate a point type was made with ({@code PoiType.getPredicate()}): which point types a villager whose profession works at this
+     * type takes and keeps as its job site (1.16's FindJobTask, GatherPOITask and SwitchVillagerJobTask asked the profession's job type for it; 1.19
+     * moved it to the profession's job site predicates, {@link #jobSite}). Kept by identity: the records of two types with the same states are equal.
+     */
+    private static final java.util.Map<PoiType, java.util.function.Predicate<PoiType>> PREDICATES = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** {@code new PoiType(name, states, maxTickets, validRange)}: the name comes from the registry entry since 1.19; the type takes only itself. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static PoiType newPoiType(String name, Set states, int maxTickets, int validRange) {
         return new PoiType(states, maxTickets, validRange);
+    }
+
+    /** {@code new PoiType(name, states, maxTickets, predicate, validRange)}: the record of the states, tickets and range, its predicate kept beside it. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static PoiType newPoiType(String name, Set states, int maxTickets, java.util.function.Predicate predicate, int validRange) {
+        PoiType type = new PoiType(states, maxTickets, validRange);
+        if (predicate != null) PREDICATES.put(type, predicate);
+        return type;
+    }
+
+    /** {@code type.getPredicate()}: a mod subclass's own override ({@link LegacyPoiPredicate}), else the predicate it was made with. */
+    public static java.util.function.Predicate<PoiType> predicate(PoiType type) {
+        if (type instanceof LegacyPoiPredicate own) return own.getPredicate();
+        return predicateDefault(type);
+    }
+
+    /** {@code super.getPredicate()} inside an override: the predicate the type was made with, else the type itself (1.16's four-argument types). */
+    public static java.util.function.Predicate<PoiType> predicateDefault(PoiType type) {
+        java.util.function.Predicate<PoiType> made = PREDICATES.get(type);
+        return made != null ? made : other -> other == type;
     }
 
     /**
@@ -43,9 +70,13 @@ public final class Villagers1182 {
         return new VillagerProfession(name, site, site, requestedItems, secondaryPoi, workSound);
     }
 
-    /** A 1.18.2 profession's one job site type as 1.19's predicate over holders (a mod subclass's super call takes it too); none for null. */
+    /**
+     * A 1.16-1.18 profession's one job site type as 1.19's predicate over holders (a mod subclass's super call takes it too): the holders whose type the
+     * job site type's own predicate accepts ({@link #predicate}: the type itself unless it was made with another), asked each time as 1.16's tasks
+     * asked it; none for null.
+     */
     public static java.util.function.Predicate<Holder<PoiType>> jobSite(PoiType jobSite) {
-        return jobSite == null ? holder -> false : holder -> holder.value() == jobSite;
+        return jobSite == null ? holder -> false : holder -> predicate(jobSite).test(holder.value());
     }
 
     /** {@code profession.getJobPoiType()} (1.19: predicates over holders): the first registered type the profession's job site predicate holds, null for none. */

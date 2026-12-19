@@ -96,15 +96,6 @@ public final class Misc1182 {
         return dir;
     }
 
-    /**
-     * Minecraft 1.18.2's {@code new PoiType(name, states, maxTickets, predicate, validRange)}: a record of the states, tickets and range since 1.19.
-     * The name comes from the registry entry, and the predicate (which point types the type accepts) moved to the villager profession.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.entity.ai.village.poi.PoiType poiType(String name, java.util.Set states, int maxTickets, java.util.function.Predicate predicate, int validRange) {
-        return new net.minecraft.world.entity.ai.village.poi.PoiType(states, maxTickets, validRange);
-    }
-
     /** {@link #writeRegistryId(net.minecraft.network.FriendlyByteBuf, Object)} called through Forge's buffer extension interface. */
     public static void writeRegistryId(net.neoforged.neoforge.common.extensions.IFriendlyByteBufExtension buf, Object entry) {
         writeRegistryId((net.minecraft.network.FriendlyByteBuf) buf, entry);
@@ -174,12 +165,6 @@ public final class Misc1182 {
         java.util.Map<net.minecraft.resources.ResourceLocation, java.util.Collection<net.minecraft.core.Holder<T>>> out = new java.util.HashMap<>();
         registry.getTags().forEach(p -> out.put(p.getFirst().location(), p.getSecond().stream().toList()));
         return out;
-    }
-
-    /** Minecraft 1.16 to 1.18's {@code new PoiType(name, states, maxTickets, validRange)} (the type matching itself): a record since 1.19. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.entity.ai.village.poi.PoiType poiType(String name, java.util.Set states, int maxTickets, int validRange) {
-        return new net.minecraft.world.entity.ai.village.poi.PoiType(states, maxTickets, validRange);
     }
 
     /** Minecraft 1.16 to 1.18's {@code PoiType.registerBlockStates(type)}: NeoForge maps a point type's states when the type is registered. */
