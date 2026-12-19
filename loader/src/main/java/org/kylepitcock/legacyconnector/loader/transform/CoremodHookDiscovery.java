@@ -43,7 +43,15 @@ public final class CoremodHookDiscovery {
     /** {@link Hook#combineOp()} of a hook after which the method returns when the hook answers false. */
     public static final String RETURNS_ON_FALSE = "ifne_return";
 
-    public record Hook(String site, String owner, String name, String desc, List<String> added, List<String> removed) {
+    /**
+     * {@code raw}: the key the instruction diff gave before {@link #canonical} moved the insertion to its real place, or "" when it is the same as
+     * {@code site}. Places written against such a key before the move keep their hook through it (the run time's fallback).
+     */
+    public record Hook(String site, String owner, String name, String desc, List<String> added, List<String> removed, String raw) {
+        public Hook(String site, String owner, String name, String desc, List<String> added, List<String> removed) {
+            this(site, owner, name, desc, added, removed, "");
+        }
+
         /**
          * The arithmetic instruction the transformer put right after the call ({@code fmul}: the value on the stack is combined with the hook's result
          * without a helper method), or "" when there is none.
@@ -122,9 +130,12 @@ public final class CoremodHookDiscovery {
             MethodNode old = methods.get(m.name + m.desc);
             if (old == null) continue;
             Map<String, Integer> seen = new HashMap<>();
+            Map<String, Integer> seenRaw = new HashMap<>();
             List<String> was = text(old);
+            String method = before.name + "." + m.name + m.desc + "#";
             for (Run found : runs(was, text(m))) {
                 Run run = canonical(found, was);
+                Map<String, Integer> occurrence = new HashMap<>();
                 for (int i = 0; i < run.added.size(); i++) {
                     String insn = run.added.get(i);
                     if (!insn.startsWith("invokestatic ")) continue;
@@ -133,10 +144,20 @@ public final class CoremodHookDiscovery {
                     int paren = target.indexOf('(');
                     String owner = target.substring(0, dot);
                     if (isPlatform(owner)) continue;
-                    String site = before.name + "." + m.name + m.desc + "#" + anchor(run, i);
+                    String site = method + anchor(run, i);
                     int n = seen.merge(site, 1, Integer::sum);
                     if (n > 1) site += "@" + n;
-                    out.add(new Hook(site, owner, target.substring(dot + 1, paren), target.substring(paren), List.copyOf(run.added), List.copyOf(run.removed)));
+                    // the same call in the run as the diff found it: its key there, counted as the diff's keys were
+                    int nth = occurrence.merge(insn, 1, Integer::sum);
+                    int j = nthIndex(found.added, insn, nth);
+                    String raw = "";
+                    if (j >= 0) {
+                        raw = method + anchor(found, j);
+                        int r = seenRaw.merge(raw, 1, Integer::sum);
+                        if (r > 1) raw += "@" + r;
+                        if (raw.equals(site)) raw = "";
+                    }
+                    out.add(new Hook(site, owner, target.substring(dot + 1, paren), target.substring(paren), List.copyOf(run.added), List.copyOf(run.removed), raw));
                 }
             }
         }
@@ -150,6 +171,13 @@ public final class CoremodHookDiscovery {
      * further down (a hook put right after a call in the method's body was replayed before it). Only then is the insertion moved back over the
      * instructions it repeats, to the instruction the transformer put it after; a key that already names the right place stays as it is.
      */
+    /** The index of the {@code nth} (from 1) occurrence of {@code insn} in {@code list}, or -1. */
+    private static int nthIndex(List<String> list, String insn, int nth) {
+        int k = 0;
+        for (int i = 0; i < list.size(); i++) if (list.get(i).equals(insn) && ++k == nth) return i;
+        return -1;
+    }
+
     static Run canonical(Run run, List<String> was) {
         Run r = run;
         while (r.removed().isEmpty() && r.previous() != null && !r.added().isEmpty() && r.added().getLast().equals(r.previous())
