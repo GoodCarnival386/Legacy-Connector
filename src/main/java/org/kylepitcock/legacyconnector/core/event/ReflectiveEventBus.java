@@ -599,6 +599,24 @@ public final class ReflectiveEventBus {
         return out;
     }
 
+    /** Every registered object (a {@link Class} for static handlers) with its listeners, in registration order: Forge's {@code listeners} map as legacy code reads it. */
+    public synchronized Map<Object, List<ListenerView>> listenersByOwner() {
+        Map<Object, List<ListenerView>> out = new java.util.LinkedHashMap<>();
+        for (Listener l : listeners) {
+            if (l.owner == null) continue;
+            out.computeIfAbsent(l.owner, k -> new ArrayList<>()).add(new ListenerView(l.name, l.priority, l.owner, event -> {
+                try {
+                    l.handle.invoke(event);
+                } catch (RuntimeException | Error e) {
+                    throw e;
+                } catch (Throwable t) {
+                    throw new RuntimeException(t);
+                }
+            }));
+        }
+        return out;
+    }
+
     public boolean hasListeners(Class<?> eventType) {
         Boolean known = interest.get(eventType);
         if (known != null) return known;
