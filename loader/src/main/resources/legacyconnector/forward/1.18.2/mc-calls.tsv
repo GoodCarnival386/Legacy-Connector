@@ -582,3 +582,10 @@ net/minecraft/tags/StructureTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/
 # which answered a boolean
 net/minecraft/client/renderer/block/BlockRenderDispatcher	renderSingleBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/neoforged/neoforge/client/model/data/ModelData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	renderBlock	-
 net/minecraft/client/renderer/block/BlockRenderDispatcher	renderLiquid	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	renderLiquid	-
+
+# Forge 36-40 entity removal on a server level (removed in Forge 43, 1.19): removeEntity(entity) is removeEntity(entity, false); both end in the
+# entity's discard (ServerLevels1165; Forge 37-40 ignore keepData, Forge 36 used it for the capabilities)
+net/minecraft/server/level/ServerLevel	removeEntity	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
+net/minecraft/server/level/ServerLevel	removeEntity	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
+net/minecraft/server/level/ServerLevel	removeEntityComplete	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removeEntity	-
+net/minecraft/server/level/ServerLevel	removePlayer	(Lnet/minecraft/server/level/ServerPlayer;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	removePlayer	-

@@ -22,7 +22,8 @@ import net.minecraft.world.level.levelgen.feature.EndPlatformFeature;
 
 /**
  * Forge 36 (1.16.5) members of the server, its levels and its players that 1.17-1.21 removed or reshaped (stage A1 rows in
- * {@code forward/1.16.5/mc-calls.tsv}, "server levels and players (round 10, fork B)"). Each answers as 1.16 did, through the 1.21.1 member that does the
+ * {@code forward/1.16.5/mc-calls.tsv}, "server levels and players (round 10, fork B)"; the entity removal ones Forge kept until 1.19 are stage B
+ * rows in {@code forward/1.18.2/mc-calls.tsv}). Each answers as 1.16 did, through the 1.21.1 member that does the
  * same work.
  */
 public final class ServerLevels1165 {
@@ -31,8 +32,17 @@ public final class ServerLevels1165 {
     // ---- ServerLevel ---------------------------------------------------------------------------------------------------------------------------------
 
     /**
-     * {@code removeEntity(entity, keepData)} / {@code removeEntityComplete(entity, keepData)}: Forge's keepData kept the entity's capabilities for a
-     * dimension change; 1.17 says why an entity leaves with its removal reason.
+     * {@code removeEntity(entity)} (Forge 36-40): {@code removeEntity(entity, false)}. Forge 37-40 refused it while the level ticked its entities
+     * (the entity list could not change then); 1.21.1 removes an entity at any time through its removal reason, so there is nothing to refuse.
+     */
+    public static void removeEntity(ServerLevel level, Entity entity) {
+        removeEntity(level, entity, false);
+    }
+
+    /**
+     * {@code removeEntity(entity, keepData)} / {@code removeEntityComplete(entity, keepData)} (stage B rows, Forge 36-40; Forge 43 removed them): Forge
+     * 36's keepData kept the entity's capabilities for a dimension change (Forge 37-40 pass it on unread and discard the entity); 1.17 says why an
+     * entity leaves with its removal reason.
      */
     public static void removeEntity(ServerLevel level, Entity entity, boolean keepData) {
         Entity.RemovalReason reason = keepData ? Entity.RemovalReason.CHANGED_DIMENSION : Entity.RemovalReason.DISCARDED;
