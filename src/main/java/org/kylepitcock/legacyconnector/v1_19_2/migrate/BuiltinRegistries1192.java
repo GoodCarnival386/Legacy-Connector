@@ -463,7 +463,9 @@ public final class BuiltinRegistries1192 {
                 if (reference != null) return reference;
             }
             Object out = call(method, target, args);
-            if (target == local && args != null && args.length == 1 && (method.getName().equals("get") && out == null
+            // template pools only: a mod copies one to extend it (Pools1192.registerOrOverride); other entries handed out would be written into mods'
+            // data inline (whole vanilla objects) where 1.19.2 wrote a reference
+            if (target == local && key.equals(Registries.TEMPLATE_POOL) && args != null && args.length == 1 && (method.getName().equals("get") && out == null
                     || method.getName().equals("getOptional") && out instanceof Optional<?> o && o.isEmpty())) {
                 // one of the game's own entries read before a world exists (1.18.2/1.19.2 built them in code): the game's bootstrap value
                 ResourceLocation id = args[0] instanceof ResourceKey<?> k && k.registry().equals(key.location()) ? k.location()

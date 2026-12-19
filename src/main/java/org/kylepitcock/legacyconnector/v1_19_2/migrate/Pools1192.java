@@ -130,7 +130,8 @@ public final class Pools1192 {
             return BuiltinRegistries1192.register((Registry) registry, key, value);
         }
         Object existing = registry.get(key);
-        if (existing != null) return BuiltinRegistries1192.register((Registry) registry, key, value);
+        // a pool a mod registered in code is overridden; one of the game's pools read before a world (vanillaValue) is the world's data, extended below
+        if (existing != null && BuiltinRegistries1192.vanillaName(existing) == null) return BuiltinRegistries1192.register((Registry) registry, key, value);
         var ops = BuiltinRegistries1192.dataOps(com.mojang.serialization.JsonOps.INSTANCE);
         int added = 0;
         // a copy of one of the game's pools (read before a world, BuiltinRegistries1192.vanillaValue): its own elements are the world's pool's already
