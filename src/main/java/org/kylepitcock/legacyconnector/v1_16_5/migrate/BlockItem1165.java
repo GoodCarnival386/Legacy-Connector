@@ -515,11 +515,6 @@ public final class BlockItem1165 {
         return 0.0F;
     }
 
-    /** 1.16's {@code item.maxDamage}: the item's durability (0: none). */
-    public static int itemMaxDamage(Item item) {
-        return item.components().getOrDefault(DataComponents.MAX_DAMAGE, 0);
-    }
-
     private static java.lang.reflect.Field itemComponents;
 
     /**

@@ -1535,7 +1535,6 @@ net/minecraft/world/item/CrossbowItem	addChargedProjectile	(Lnet/minecraft/world
 net/minecraft/world/item/SpawnEggItem	$get$color1	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	eggBackground
 net/minecraft/world/item/SpawnEggItem	$get$color2	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	eggHighlight
 net/minecraft/world/item/DiggerItem	$get$attackDamageBaseline	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	diggerAttackDamage
-net/minecraft/world/item/Item	$get$maxDamage	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemMaxDamage
 net/minecraft/world/item/Item	$set$maxDamage	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setItemMaxDamage
 net/minecraft/world/item/ItemFrameItem	<init>	(Lnet/minecraft/world/item/Item$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.itemFrameType@0,0	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/item/Item$Properties;)V
 # Item.Properties fields of 1.16 (1.20.5: default components of the properties; a mod's properties copy reads and writes them)
