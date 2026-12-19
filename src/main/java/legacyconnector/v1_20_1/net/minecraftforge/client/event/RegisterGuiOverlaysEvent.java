@@ -21,7 +21,7 @@ public class RegisterGuiOverlaysEvent extends Event implements IModBusEvent {
     }
 
     private ResourceLocation id(String name) {
-        return ResourceLocation.fromNamespaceAndPath(namespace != null ? namespace : ModLoadingContext.get().getActiveNamespace(), name);
+        return ResourceLocation.fromNamespaceAndPath(namespace != null ? namespace : legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
     }
 
     private static final java.util.Set<ResourceLocation> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();

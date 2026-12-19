@@ -282,10 +282,11 @@ public final class ForgeApiTailClient1201 {
         return event.getSkin(PlayerSkin.Model.byName(skin)) instanceof LivingEntityRenderer<?, ?> living ? living : null;
     }
 
-    // the registrations that took a bare name in 1.20.1 and a ResourceLocation now: the name lives in the namespace of the mod being loaded
+    // the registrations that took a bare name in 1.20.1 and a ResourceLocation now: the name lives in the namespace of the mod being loaded, its content
+    // namespace (a mod hosted under a reserved id as <id>_legacy keeps <id>: its model files name "<id>:turtle")
 
     private static ResourceLocation activeName(String name) {
-        return name.indexOf(':') >= 0 ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(ModLoadingContext.get().getActiveNamespace(), name);
+        return name.indexOf(':') >= 0 ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
     }
 
     /** {@code ModelEvent.RegisterAdditional.register(ResourceLocation)}: the model is a standalone one in 1.21.1. */
