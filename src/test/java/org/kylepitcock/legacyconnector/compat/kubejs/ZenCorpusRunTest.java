@@ -21,7 +21,7 @@ import org.kylepitcock.legacyconnector.compat.kubejs.ZenHarness.FakeHost;
  * failures do not show here. A report, not a gate: the corpus mixes packs and add-ons that are not present.
  */
 class ZenCorpusRunTest {
-    private static final Path CORPUS = Path.of(System.getProperty("legacyconnector.zsCorpus", "test-mods-zs"));
+    private static final Path CORPUS = Path.of(org.kylepitcock.legacyconnector.core.flags.Flags.ZS_CORPUS.get("test-mods-zs"));
 
     private static int count(String s, String part) {
         int n = 0;

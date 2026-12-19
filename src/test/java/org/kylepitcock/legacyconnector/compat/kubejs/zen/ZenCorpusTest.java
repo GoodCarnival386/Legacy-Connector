@@ -23,8 +23,7 @@ import org.junit.jupiter.api.Test;
  */
 class ZenCorpusTest {
 
-    private static final Path CORPUS = Path.of(System.getProperty("legacyconnector.zsCorpus",
-            "test-mods-zs"));
+    private static final Path CORPUS = Path.of(org.kylepitcock.legacyconnector.core.flags.Flags.ZS_CORPUS.get("test-mods-zs"));
 
     /**
      * Diagnostics accepted in the corpus: file path relative to the corpus (forward slashes) -> exact diagnostic messages.
