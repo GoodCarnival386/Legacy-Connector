@@ -229,9 +229,8 @@ public class CraftingManager {
      * The list as 1.7.10 showed it once a server runs: vanilla's recipes first (read-only views, see {@link VanillaRecipes1710}), then what
      * legacy mods registered. Additions go to the mods' list (and so to the recipe bridge). A vanilla entry a mod removes leaves the list (every
      * remover pattern: {@code remove(i--)} loops, iterators, {@code removeIf}): 1.7.10's list shrank, and a loop that removes by index and steps
-     * back revisited the same entry forever when it stayed (TConstruct 1.6.4's recipe remover hung in preInit). The game keeps that recipe: the
-     * layer cannot take a vanilla recipe out of the modern recipe manager yet, which is reported as degraded behaviour. A vanilla entry cannot be
-     * replaced.
+     * back revisited the same entry forever when it stayed (TConstruct 1.6.4's recipe remover hung in preInit). The recipe leaves the game too
+     * (VanillaRecipes1710.remove: the generated pack disables it). A vanilla entry cannot be replaced.
      * It is an {@code ArrayList}, as 1.7.10's was: mods cast it (Enchiridion's recipe pages: {@code (ArrayList) getRecipeList()}; a
      * ClassCastException there closed the book as it opened). Its elements are a copy of both sides, refreshed by {@link #sync} whenever
      * {@code getRecipeList()} is called and either side changed; every change made through it is applied to the mods' list as well.
@@ -361,18 +360,7 @@ public class CraftingManager {
         }
 
         private static void droppedVanilla(Object recipe) {
-            var active = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
-            String owner = active != null ? active.getModId() : "legacy mods";
-            String what;
-            try {
-                what = recipe instanceof IRecipe r && r.getRecipeOutput() != null ? String.valueOf(r.getRecipeOutput()) : String.valueOf(recipe);
-            } catch (RuntimeException | LinkageError e) {
-                what = String.valueOf(recipe);
-            }
-            String result = what;
-            org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.OTHER, owner,
-                    "vanilla recipe removed", () -> "removed vanilla recipe(s) from CraftingManager's list (e.g. " + result
-                            + "): they left the list, but the game still has them");
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaRecipes1710.remove(recipe);
         }
 
         @Override
