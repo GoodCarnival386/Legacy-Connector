@@ -607,4 +607,50 @@ public final class ClientCalls1165 {
     public static java.util.Optional<net.minecraft.client.renderer.RenderType> renderTypeAsOptional(net.minecraft.client.renderer.RenderType type) {
         return java.util.Optional.of(type);
     }
+
+    // ------------------------------------------------------------------ a mod's own block renderer dispatcher (1.16 renderModel)
+
+    /** The chunk layer 1.21.1's section compiler is drawing on this thread, as the bridge of a mod's 1.16 {@code renderModel} override saw it last. */
+    private static final ThreadLocal<net.minecraft.client.renderer.RenderType> CHUNK_LAYER = new ThreadLocal<>();
+
+    /**
+     * Bridge argument of a mod's 1.16 {@code BlockRendererDispatcher.renderModel(..., Random, modelData)} override, called from 1.21.1's
+     * {@code renderBatched(..., RandomSource, modelData, renderType)}: the 1.16 random, and the layer is kept for Forge 36's
+     * {@code MinecraftForgeClient.getRenderLayer()} (1.16 set it around each layer's block loop) and for the override's {@code super.renderModel}.
+     */
+    public static java.util.Random chunkRandom(RandomSource random, net.minecraft.client.renderer.RenderType layer) {
+        CHUNK_LAYER.set(layer);
+        return new java.util.Random(random.nextLong());
+    }
+
+    /** The layer of the block being drawn on this thread (null outside a chunk build, 1.16's "not known"). */
+    public static net.minecraft.client.renderer.RenderType chunkLayer() {
+        return CHUNK_LAYER.get();
+    }
+
+    /**
+     * Forge 36 {@code dispatcher.renderModel(state, pos, level, pose, consumer, checkSides, random, modelData)}: 1.21.1's batched render of the current
+     * layer. On a mod's dispatcher that is the mod's own override (through its bridge), as in 1.16.
+     */
+    public static boolean renderModel(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.level.BlockAndTintGetter level, com.mojang.blaze3d.vertex.PoseStack pose,
+            com.mojang.blaze3d.vertex.VertexConsumer consumer, boolean checkSides, java.util.Random random, net.neoforged.neoforge.client.model.data.ModelData data) {
+        dispatcher.renderBatched(state, pos, level, pose, consumer, checkSides, RandomSource.create(),
+                data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, CHUNK_LAYER.get());
+        return true;
+    }
+
+    /**
+     * {@code super.renderModel(...)} in a mod's dispatcher: 1.16's own body (a block of the model render shape tesselated with its seed), never the
+     * dispatcher's renderBatched, which the mod's bridge leads back to the mod's override.
+     */
+    public static boolean baseRenderModel(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.level.BlockAndTintGetter level, com.mojang.blaze3d.vertex.PoseStack pose,
+            com.mojang.blaze3d.vertex.VertexConsumer consumer, boolean checkSides, java.util.Random random, net.neoforged.neoforge.client.model.data.ModelData data) {
+        if (state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return false;
+        dispatcher.getModelRenderer().tesselateBlock(level, dispatcher.getBlockModel(state), state, pos, pose, consumer, checkSides, RandomSource.create(),
+                state.getSeed(pos), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, CHUNK_LAYER.get());
+        return true;
+    }
 }

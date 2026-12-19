@@ -56,6 +56,29 @@ public abstract class LegacyGuiComponent {
         Gui1192.fillGradient(ps, x1, y1, x2, y2, colorFrom, colorTo, blitOffset);
     }
 
+    /**
+     * 1.16's {@code AbstractGui.fillGradient(matrix, builder, x1, y1, x2, y2, z, colorFrom, colorTo)} (protected static, opened by access transformers; 1.17 moved it out): the four
+     * vertices of the gradient written into the mod's own position-color buffer, top edge {@code colorFrom}, bottom {@code colorTo}, which the mod draws.
+     */
+    public static void fillGradient(org.joml.Matrix4f m, org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder b, int x1, int y1, int x2, int y2,
+            int z, int colorFrom, int colorTo) {
+        float a1 = (colorFrom >> 24 & 255) / 255.0F, r1 = (colorFrom >> 16 & 255) / 255.0F, g1 = (colorFrom >> 8 & 255) / 255.0F, b1 = (colorFrom & 255) / 255.0F;
+        float a2 = (colorTo >> 24 & 255) / 255.0F, r2 = (colorTo >> 16 & 255) / 255.0F, g2 = (colorTo >> 8 & 255) / 255.0F, b2 = (colorTo & 255) / 255.0F;
+        b.vertex(m, x2, y1, z).color(r1, g1, b1, a1);
+        b.endVertex();
+        b.vertex(m, x1, y1, z).color(r1, g1, b1, a1);
+        b.endVertex();
+        b.vertex(m, x1, y2, z).color(r2, g2, b2, a2);
+        b.endVertex();
+        b.vertex(m, x2, y2, z).color(r2, g2, b2, a2);
+        b.endVertex();
+    }
+
+    /** 1.16 and 1.19.2's {@code innerBlit(matrix, x1, x2, y1, y2, z, u0, u1, v0, v1)} (private, opened by mods' access transformers): a textured quad. */
+    public static void innerBlit(org.joml.Matrix4f m, int x1, int x2, int y1, int y2, int z, float u0, float u1, float v0, float v1) {
+        Gui1192.innerBlit(m, x1, x2, y1, y2, z, u0, u1, v0, v1);
+    }
+
     public static void drawCenteredString(PoseStack ps, Font font, String text, int x, int y, int color) {
         Gui1192.drawCenteredString(ps, font, text, x, y, color);
     }

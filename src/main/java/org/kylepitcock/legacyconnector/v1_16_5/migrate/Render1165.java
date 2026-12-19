@@ -310,9 +310,12 @@ public final class Render1165 {
         g.flush();
     }
 
-    /** {@code MinecraftForgeClient.getRenderLayer()} (Forge 36, the layer a chunk was being built for): Forge 37 dropped it; null is "not known". */
+    /**
+     * {@code MinecraftForgeClient.getRenderLayer()} (Forge 36, the layer a chunk was being built for): Forge 37 dropped it. The layer a mod's own
+     * 1.16 dispatcher override is drawing ({@link ClientCalls1165#chunkLayer}), else null, "not known".
+     */
     public static RenderType getRenderLayer() {
-        return null;
+        return ClientCalls1165.chunkLayer();
     }
 
     /** {@code ForgeHooksClient.setRenderLayer(layer)}: nothing reads it any more. */
