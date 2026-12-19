@@ -77,6 +77,18 @@ public final class LegacyConnector {
             DeferredRegister.create(Registries.CHUNK_GENERATOR, MOD_ID);
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOME_SOURCES =
             DeferredRegister.create(Registries.BIOME_SOURCE, MOD_ID);
+    // legacyconnector:distinct, a pass-through placement step keeping placed features written the same apart (DistinctPlacement)
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>> PLACEMENT_MODIFIERS =
+            DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, MOD_ID);
+
+    static {
+        PLACEMENT_MODIFIERS.register("distinct", () -> {
+            net.minecraft.world.level.levelgen.placement.PlacementModifierType<org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement> t =
+                    () -> org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement.CODEC;
+            org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement.type = t;
+            return t;
+        });
+    }
 
     /** {@code legacyconnector:terrain_1165}: the biome depth and scale of 1.16 noise settings the loader approximated (Terrain1165). */
     // 1.16 surface builders of mods, run as a surface rule (LegacySurfaceRule1165)
@@ -242,6 +254,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.install();   // 1.17 structure sets from code (forward stage A2)   // 1.17 decorated features and patches (forward stage A2)
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
+        PLACEMENT_MODIFIERS.register(modBus);
         DENSITY_FUNCTION_TYPES.register(modBus);
         BLOCK_STATE_PROVIDER_TYPES.register(modBus);
         MATERIAL_RULES.register(modBus);

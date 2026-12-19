@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_19_2.migrate;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.SharedConstants;
@@ -29,6 +30,7 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -136,6 +138,56 @@ class Worldgen1192Test {
         JsonObject written = file(out, "data/w1192test/worldgen/biome/origin_valley.json");
         assertEquals("w1192test:origin_cave", written.getAsJsonObject("carvers").get("air").getAsString(), written.get("carvers").toString());
         assertTrue(out.containsKey("data/w1192test/worldgen/configured_carver/origin_cave.json"));
+        // the biome object the mod keeps (its biome source hands it back) is found by the id it was registered under: the world's biome is the
+        // registry's copy read from this data, another object
+        assertEquals("w1192test:origin_valley", BuiltinRegistries1192.registeredHolder(net.minecraft.core.registries.Registries.BIOME, biome)
+                .flatMap(net.minecraft.core.Holder::unwrapKey).map(k -> k.location().toString()).orElseGet(() ->
+                        String.valueOf(WorldgenData1192.idOf(net.minecraft.core.registries.Registries.BIOME, biome))));
+    }
+
+    /**
+     * A feature added to a biome as an object before its feature type is registered (BOP's biomes are built before its features' registry event)
+     * keeps its place: only "Unregistered holder" reasons defer the decision to the data pack writer, anything else still drops it at once.
+     */
+    @Test
+    void onlyUnregisteredHoldersDeferTheDecision() {
+        assertTrue(DirectHolders1192.onlyUnregistered("Unregistered holder in ResourceKey[minecraft:root / minecraft:worldgen/feature]: Direct{x}; "
+                + "Unregistered holder in ResourceKey[minecraft:root / minecraft:worldgen/placement_modifier_type]: Direct{y}"));
+        assertTrue(DirectHolders1192.onlyUnregistered("Unregistered holder in ResourceKey[minecraft:root / minecraft:worldgen/feature]: Direct{x} | "
+                + "Can't access registry ResourceKey[minecraft:root / minecraft:block]"));
+        assertFalse(DirectHolders1192.onlyUnregistered("Not a JSON object: 3"));
+        assertFalse(DirectHolders1192.onlyUnregistered("Unregistered holder in ResourceKey[minecraft:root / minecraft:worldgen/feature]: Direct{x} | No key type"));
+        assertFalse(DirectHolders1192.onlyUnregistered(""));
+    }
+
+    /** What a biome names but the writer could not write is left out of the biome's data (an id without a file stops the registries loading). */
+    @Test
+    void aBiomeLeavesOutWhatWasNotWritten() {
+        JsonObject biome = JsonParser.parseString("{\"features\":[[\"a:kept\",\"a:gone\"],[],[\"a:gone\",\"minecraft:trees\"]],"
+                + "\"carvers\":{\"air\":[\"a:cave\",\"a:gone_carver\"],\"liquid\":\"a:gone_carver\"},\"temperature\":0.5}").getAsJsonObject();
+        WorldgenData1192.withoutUnwritten(net.minecraft.resources.ResourceLocation.parse("a:valley"), biome, java.util.Set.of("a:gone", "a:gone_carver"));
+        assertEquals("[[\"a:kept\"],[],[\"minecraft:trees\"]]", biome.get("features").toString());
+        assertEquals("{\"air\":[\"a:cave\"]}", biome.get("carvers").toString());
+        assertEquals(0.5, biome.get("temperature").getAsDouble());
+    }
+
+    /**
+     * Placed features written the same are kept apart by a pass-through step naming their id (vanilla's step list finds them by identity: index -1
+     * otherwise; one shared id instead is an order cycle across biomes listing them differently).
+     */
+    @Test
+    void featuresWrittenTheSameAreKeptApart() {
+        java.util.Set<String> written = new java.util.HashSet<>();
+        JsonElement first = JsonParser.parseString("{\"feature\":\"a:f\",\"placement\":[]}");
+        assertSame(first, WorldgenData1192.distinct(net.minecraft.resources.ResourceLocation.parse("a:one"), first, written));
+        JsonElement second = WorldgenData1192.distinct(net.minecraft.resources.ResourceLocation.parse("a:two"),
+                JsonParser.parseString("{\"feature\":\"a:f\",\"placement\":[]}"), written);
+        assertEquals("{\"feature\":\"a:f\",\"placement\":[{\"type\":\"legacyconnector:distinct\",\"of\":\"a:two\"}]}", second.toString());
+        assertEquals(new org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement("a:two"),
+                org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement.CODEC.codec().parse(com.mojang.serialization.JsonOps.INSTANCE,
+                        second.getAsJsonObject().getAsJsonArray("placement").get(0)).getOrThrow());
+        assertNotEquals(new org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement("a:two"),
+                new org.kylepitcock.legacyconnector.core.worldgen.DistinctPlacement("a:three"));
     }
 
     @Test

@@ -121,6 +121,9 @@ public abstract class SeededChunkGenerator extends ChunkGenerator {
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState random, long seed) {
         ChunkGenerator g = forSeed(seed);
         if (g == null) return super.createState(structureSets, random, seed);
+        // the level is made after the biome modifiers ran; a delegate asked for its feature list before (validate at the world's load) keeps the
+        // unmodified biomes' features, and vanilla's decoration step then finds the modified biomes' features in no step (index -1)
+        g.refreshFeaturesPerStep();
         logLayout(g, random, seed);
         return g.createState(structureSets, random, seed);
     }
@@ -142,8 +145,8 @@ public abstract class SeededChunkGenerator extends ChunkGenerator {
 
     @Override
     public void refreshFeaturesPerStep() {
-        ChunkGenerator g = current;
-        if (g != null) g.refreshFeaturesPerStep();
+        // every delegate built so far (the biome modifiers ran again: a data pack reload)
+        for (ChunkGenerator g : bySeed.values()) if (g != null) g.refreshFeaturesPerStep();
     }
 
     @Override
@@ -180,7 +183,77 @@ public abstract class SeededChunkGenerator extends ChunkGenerator {
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         ChunkGenerator g = delegate();
-        if (g != null) g.applyBiomeDecoration(level, chunk, structures);
+        if (g == null) return;
+        try {
+            g.applyBiomeDecoration(level, chunk, structures);
+        } catch (IndexOutOfBoundsException | net.minecraft.ReportedException e) {
+            if (e instanceof net.minecraft.ReportedException r && !(r.getCause() instanceof IndexOutOfBoundsException)) throw r;
+            // vanilla's step reads each biome's features by their place in the generator's per-step list, built from the biome source's possible
+            // biomes: a biome the legacy source places but never declared has features that list lacks (index -1). The chunk keeps what it has
+            // (a generator never throws); the biomes at fault are named once
+            if (DECORATION_WARNED.add(describe())) LOG.error("{}: a chunk at {} was not decorated: its biomes {} are not among the biome source's possible biomes "
+                    + "(the legacy source places biomes it does not declare); features of its biomes missing from the per-step list: {}", describe(), chunk.getPos(),
+                    undeclared(g, around(level, chunk)), unlisted(g, around(level, chunk)), e);
+        }
+    }
+
+    private static final java.util.Set<String> DECORATION_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The chunk and its eight neighbours: vanilla's decoration step reads the biomes of all nine. */
+    private static java.util.List<ChunkAccess> around(WorldGenLevel level, ChunkAccess chunk) {
+        java.util.List<ChunkAccess> out = new java.util.ArrayList<>();
+        try {
+            net.minecraft.world.level.ChunkPos.rangeClosed(chunk.getPos(), 1).forEach(p -> out.add(level.getChunk(p.x, p.z)));
+        } catch (RuntimeException e) {
+            out.add(chunk);
+        }
+        return out;
+    }
+
+    /** The features of the chunk's biomes the per-step list built from the source's possible biomes does not hold (biome, step, feature), a few. */
+    private static java.util.List<String> unlisted(ChunkGenerator g, java.util.List<ChunkAccess> chunks) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            var steps = net.minecraft.world.level.biome.FeatureSorter.buildFeaturesPerStep(java.util.List.copyOf(g.getBiomeSource().possibleBiomes()),
+                    h -> h.value().getGenerationSettings().features(), true);
+            java.util.Set<Holder<Biome>> biomes = new java.util.LinkedHashSet<>();
+            for (ChunkAccess chunk : chunks) for (var section : chunk.getSections()) section.getBiomes().getAll(biomes::add);
+            for (Holder<Biome> biome : biomes) {
+                var features = biome.value().getGenerationSettings().features();
+                for (int k = 0; k < features.size() && k < steps.size(); k++) {
+                    var mapping = steps.get(k).indexMapping();
+                    for (var f : features.get(k)) {
+                        if (mapping.applyAsInt(f.value()) >= 0) continue;
+                        boolean equalElsewhere = false;
+                        for (var s : steps) if (s.features().contains(f.value())) equalElsewhere = true;
+                        if (out.size() < 6) out.add(biome.unwrapKey().map(Object::toString).orElse("?") + " step " + k + ": "
+                                + f.unwrapKey().map(Object::toString).orElse(String.valueOf(f.value().feature().value().feature())) + (equalElsewhere ? " (listed in another step)" : ""));
+                    }
+                }
+            }
+        } catch (RuntimeException ex) {
+            out.add("(diagnosis failed: " + ex + ")");
+        }
+        return out;
+    }
+
+    /** The chunk's biomes the generator's source does not declare (ids, or the biome's text for one without an id). */
+    private static java.util.Set<String> undeclared(ChunkGenerator g, java.util.List<ChunkAccess> chunks) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        try {
+            var possible = g.getBiomeSource().possibleBiomes();
+            java.util.Set<Biome> values = new java.util.HashSet<>();
+            for (Holder<Biome> h : possible) values.add(h.value());
+            for (ChunkAccess chunk : chunks) for (var section : chunk.getSections()) {
+                section.getBiomes().getAll(h -> {
+                    if (!possible.contains(h) && !values.contains(h.value())) out.add(h.unwrapKey().map(k -> k.location().toString()).orElse("unregistered " + h.value()));
+                    else if (!possible.contains(h)) out.add(h.unwrapKey().map(k -> k.location().toString()).orElse("?") + " (a holder the source does not list)");
+                });
+            }
+        } catch (RuntimeException ignored) {
+            // the diagnosis only
+        }
+        return out;
     }
 
     @Override
