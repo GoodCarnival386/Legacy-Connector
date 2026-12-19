@@ -142,7 +142,13 @@ final class Forge1201Events {
         else if (result == Event$Result.ALLOW) e.setCanPickup(TriState.TRUE);
     }
 
+    /**
+     * Forge 1.20.1's {@code AllowDespawn}, posted where Forge's {@code Mob.checkDespawn} patch posted it: after the peaceful removal and only for a mob that is
+     * neither persistence-required nor kept by its own rule ({@link NativeResults1201#forgeAskedAbout}). NeoForge posts {@code MobDespawnEvent} before
+     * those checks, for every mob.
+     */
     private static void onDespawn(net.neoforged.neoforge.event.entity.living.MobDespawnEvent e) {
+        if (!NativeResults1201.forgeAskedAbout(e.getEntity())) return;
         var old = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.MobSpawnEvent$AllowDespawn(e.getEntity(), e.getLevel());
         NeoForge.EVENT_BUS.post(old);
         Event$Result result = legacyconnector.v1_20_1.ForgeApi1201.eventGetResult(old);

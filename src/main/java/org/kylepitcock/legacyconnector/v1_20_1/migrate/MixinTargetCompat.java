@@ -71,6 +71,56 @@ public final class MixinTargetCompat {
         return false;
     }
 
+    /**
+     * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
+     * six-argument 1.21.1 method always spawns the experience).
+     */
+    public static boolean trueFlag() {
+        return true;
+    }
+
+    /**
+     * The hand of 1.20.1's {@code BlockBehaviour.use(..., InteractionHand, ...)}: 1.21.1 calls {@code useWithoutItem} only for the main hand (after
+     * {@code useItemOn} passed to the default interaction, {@code ServerPlayerGameMode.useItemOn}, {@code MultiPlayerGameMode.performUseItemOn}).
+     */
+    public static net.minecraft.world.InteractionHand mainHand() {
+        return net.minecraft.world.InteractionHand.MAIN_HAND;
+    }
+
+    /** An icon stream 1.20.1's {@code Window.setIcon(InputStream, InputStream)} got; 1.21.1 reads the icons from a pack itself: none. */
+    public static java.io.InputStream noStream() {
+        return null;
+    }
+
+    /** A 1.21.1 {@code useItemOn} result as 1.20.1's {@code use} answered it ({@code ItemInteractionResult.result()}). */
+    public static Object oldInteractionResult(Object result) {
+        return result instanceof net.minecraft.world.ItemInteractionResult r ? r.result() : result;
+    }
+
+    /**
+     * The {@code ItemInteractionResult} of a 1.20.1 {@code use} result a handler set; an unchanged result keeps 1.21.1's own (PASS_TO_DEFAULT stays). A PASS
+     * the handler set means the block did nothing with the click: the default block interaction is skipped too, the item is used next, as 1.20.1 did after a PASS.
+     */
+    public static Object itemInteractionResult(Object result, Object original) {
+        if (original instanceof net.minecraft.world.ItemInteractionResult o && o.result() == result) return original;
+        if (!(result instanceof net.minecraft.world.InteractionResult r)) return original;
+        return switch (r) {
+            case SUCCESS, SUCCESS_NO_ITEM_USED -> net.minecraft.world.ItemInteractionResult.SUCCESS;
+            case CONSUME -> net.minecraft.world.ItemInteractionResult.CONSUME;
+            case CONSUME_PARTIAL -> net.minecraft.world.ItemInteractionResult.CONSUME_PARTIAL;
+            case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
+        };
+    }
+
+    /**
+     * 1.20.1's {@code RenderType.end(BufferBuilder, int, int, int)} drew the builder's contents; 1.21.1's {@code draw(MeshData)} gets the finished mesh,
+     * and no builder exists at that point: none.
+     */
+    public static com.mojang.blaze3d.vertex.BufferBuilder noBuffer() {
+        return null;
+    }
+
     /** 1.20.1's {@code onDisconnect(Component reason)}: the reason of 1.21.1's {@code DisconnectionDetails}. */
     public static net.minecraft.network.chat.Component disconnectReason(net.minecraft.network.DisconnectionDetails details) {
         return details.reason();

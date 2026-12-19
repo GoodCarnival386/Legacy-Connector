@@ -52,19 +52,17 @@ public final class ForgeApiTail1201 {
     public static int lootingLevel(LivingDropsEvent event) {
         Integer known = LOOTING.get(event);
         if (known != null) return known;
-        LivingEntity target = event.getEntity();
         net.minecraft.world.damagesource.DamageSource source = event.getSource();
-        int level = 0;
-        if (source != null && source.getEntity() instanceof LivingEntity killer) {
-            level = killer.level().registryAccess().registry(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                    .flatMap(r -> r.getHolder(net.minecraft.world.item.enchantment.Enchantments.LOOTING))
-                    .map(h -> net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(h, killer)).orElse(0);
-        }
-        var legacy = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LootingLevelEvent(target, source, level);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(legacy);
-        int out = legacy.getLootingLevel();
+        int out = commonHooksLootingLevel(event.getEntity(), source == null ? null : source.getEntity(), source);
         LOOTING.put(event, out);
         return out;
+    }
+
+    /** The level of the looting enchantment on the killer's equipment (1.20.1 {@code EnchantmentHelper.getMobLooting}: the main hand). */
+    private static int lootingEnchantment(LivingEntity killer) {
+        return killer.level().registryAccess().registry(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap(r -> r.getHolder(net.minecraft.world.item.enchantment.Enchantments.LOOTING))
+                .map(h -> net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(h, killer)).orElse(0);
     }
 
     /** Forge's {@code OnDatapackSyncEvent.getPlayers()}: the player that joined, or everyone after a {@code /reload}. */
@@ -340,9 +338,17 @@ public final class ForgeApiTail1201 {
         EXP.put(e, exp);
     }
 
+    /**
+     * Forge 1.20.1's {@code ForgeHooks.getLootingLevel(Entity target, Entity killer, DamageSource cause)}: the killer's looting level when it is a living
+     * entity, then, for a living target, Forge's {@code LootingLevelEvent} (which may change it).
+     */
     public static int commonHooksLootingLevel(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.Entity killer,
             net.minecraft.world.damagesource.DamageSource source) {
-        return 0;
+        int level = killer instanceof LivingEntity living ? lootingEnchantment(living) : 0;
+        if (!(target instanceof LivingEntity living)) return level;
+        var legacy = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LootingLevelEvent(living, source, level);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(legacy);
+        return legacy.getLootingLevel();
     }
 
     public static net.minecraft.core.Registry<?> registerEventVanillaRegistry(net.neoforged.neoforge.registries.RegisterEvent e) {
