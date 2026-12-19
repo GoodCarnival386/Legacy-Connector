@@ -175,4 +175,20 @@ class NoiseSettings1165Test {
         assertArrayEquals(SETTINGS.getBytes(StandardCharsets.UTF_8), out.get("data/m/worldgen/noise_settings/other.json"));
         assertTrue(stats.counts.isEmpty());
     }
+
+    /** Loss row 51: 1.16's random density offset enters the gradient, times the density factor, through the layer's function. */
+    @Test
+    void randomDensityOffsetIsCarried() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        String with = SETTINGS.replace("\"density_factor\":1.0", "\"density_factor\":0.5,\"random_density_offset\":true,\"simplex_surface_noise\":true");
+        m.put("data/m/worldgen/noise_settings/other.json", with.getBytes(StandardCharsets.UTF_8));
+        String settings = new String(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()).get("data/m/worldgen/noise_settings/other.json"),
+                StandardCharsets.UTF_8);
+        assertTrue(settings.contains("\"type\":\"legacyconnector:random_density_1165\",\"cell_width\":4}"), settings);
+        assertTrue(settings.contains("\"cell_width\":4}},\"argument2\":{\"type\":\"minecraft:constant\",\"argument\":0.5}"),
+                "times the density factor: " + settings);
+        String without = new String(NoiseSettings1165.applyAll(jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}"),
+                new DataConverter1201.Stats()).get("data/m/worldgen/noise_settings/other.json"), StandardCharsets.UTF_8);
+        assertFalse(without.contains("random_density_1165"), without);
+    }
 }

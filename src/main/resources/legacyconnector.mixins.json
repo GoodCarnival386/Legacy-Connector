@@ -22,6 +22,7 @@
     "DimensionStorageFolderMixin",
     "GenerationChunkHolderLegacyStatusMixin",
     "ChunkMapWorldGenContextAccess",
+    "StructureManagerLevelAccess",
     "PlayerJumpTriggerAccess",
     "PlayerFoodDataAccess",
     "FishingHookHookedAccess",

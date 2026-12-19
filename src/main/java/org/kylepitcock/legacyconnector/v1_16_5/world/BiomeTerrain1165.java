@@ -77,6 +77,16 @@ public final class BiomeTerrain1165 {
         if (surface != null) SETTINGS_SURFACE.put(settings, surface);
     }
 
+    /** A surface builder written to the settings of the biome {@code id} after it was built: the biome's surface from now on. */
+    public static void idSurface(String id, Object surface) {
+        if (id != null && surface != null) SURFACE_BY_ID.put(id, surface);
+    }
+
+    /** A vanilla structure written to settings not yet tied to a biome id: it joins the structure's biome tag with the biome built from them. */
+    public static void settingsStart(Object settings, ResourceLocation structure) {
+        SETTINGS_STARTS.computeIfAbsent(settings, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(structure);
+    }
+
     /** A vanilla structure (1.16 {@code StructureFeatures}) added to a biome built in code: it joins the structure's biome tag once the biome has an id. */
     public static void structureStart(Object generationBuilder, ResourceLocation structure) {
         PENDING_STARTS.computeIfAbsent(generationBuilder, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(structure);
@@ -208,6 +218,22 @@ public final class BiomeTerrain1165 {
         }
         java.util.List<ResourceLocation> starts = BUILT_STARTS.get(biome);
         if (starts != null) for (ResourceLocation s : starts) StructureFeatures1165.addBiome(s, id);
+    }
+
+    /**
+     * 1.16 Forge's {@code BiomeLoadingEvent.setDepth}/{@code setScale} for the biome {@code id} (a NaN keeps that value): recorded by id, which
+     * {@link Terrain1165} reads again when a level's random state is built (after the biomes loaded), so the terrain follows it as in 1.16.
+     */
+    public static void setTerrain(String id, float depth, float scale) {
+        if (id == null) return;
+        float[] byId = BY_ID.computeIfAbsent(id, k -> new float[] {Float.NaN, Float.NaN});
+        if (!Float.isNaN(depth)) byId[0] = depth;
+        if (!Float.isNaN(scale)) byId[1] = scale;
+    }
+
+    /** The depth and scale recorded for {@code id} by a builder or a setter ({@code NaN} where not given), or null: none recorded. */
+    static float[] recorded(String id) {
+        return id == null || id.isEmpty() ? null : BY_ID.get(id);
     }
 
     public static float depth(String id) {
