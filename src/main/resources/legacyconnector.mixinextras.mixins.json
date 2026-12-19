@@ -13,6 +13,7 @@
     "SurfaceExtensions1165Mixin",
     "TemptGoal1165Mixin",
     "StructureStartEmulationMixin",
+    "StructureStartMonument1171Mixin",
     "WorldGenRegionEmulationMixin"
   ],
   "injectors": {

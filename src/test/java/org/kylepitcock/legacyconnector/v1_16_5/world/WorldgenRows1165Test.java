@@ -285,4 +285,37 @@ class WorldgenRows1165Test {
             return 0;
         }
     }
+
+    /** A mod's jigsaw piece subclass (1.16's piece factory). */
+    static final class ModPiece extends net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece {
+        ModPiece(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates,
+                net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement element, BlockPos pos, int delta,
+                net.minecraft.world.level.block.Rotation rotation, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+            super(templates, element, pos, delta, rotation, box, net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+        }
+    }
+
+    @Test
+    void assembledPoolPiecesAreMadeThroughTheModsFactory() {
+        var box = new net.minecraft.world.level.levelgen.structure.BoundingBox(1, 2, 3, 9, 8, 7);
+        var piece = new net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece(null,
+                net.minecraft.world.level.levelgen.structure.pools.EmptyPoolElement.INSTANCE, new BlockPos(1, 2, 3), 4,
+                net.minecraft.world.level.block.Rotation.CLOCKWISE_90, box,
+                net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+        var junction = new net.minecraft.world.level.levelgen.structure.pools.JigsawJunction(5, 6, 7, 1,
+                net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID);
+        piece.addJunction(junction);
+        var made = org.kylepitcock.legacyconnector.v1_18_2.world.structure.JigsawPlacement1182.throughFactory(piece, ModPiece::new, null);
+        ModPiece mod = assertInstanceOf(ModPiece.class, made);
+        assertEquals(new BlockPos(1, 2, 3), mod.getPosition());
+        assertEquals(4, mod.getGroundLevelDelta());
+        assertEquals(net.minecraft.world.level.block.Rotation.CLOCKWISE_90, mod.getRotation());
+        assertEquals(box, mod.getBoundingBox());
+        assertEquals(List.of(junction), mod.getJunctions());
+        // vanilla's factory keeps the assembled piece, and a piece the mod made already is not made twice
+        assertSame(piece, org.kylepitcock.legacyconnector.v1_18_2.world.structure.JigsawPlacement1182.throughFactory(piece,
+                (t, e, p, d, r, b) -> new net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece(t, e, p, d, r, b,
+                        net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING), null));
+        assertSame(mod, org.kylepitcock.legacyconnector.v1_18_2.world.structure.JigsawPlacement1182.throughFactory(mod, ModPiece::new, null));
+    }
 }
