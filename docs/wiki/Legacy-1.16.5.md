@@ -168,10 +168,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   fog instead of taking its colour. With the lightmap on, the entity shader always lights by the normals. Flat shading has no counterpart
   (a real loss, small: only per-vertex colour gradients differ); `MinecraftForgeClient.getRenderLayer()` is not adapted. `TextureStateShard()` is a shard that binds nothing.
 - Model parts: a mod class extending 1.16's `ModelRenderer` is a subclass of the 1.21.1 part (the loader opens the final class). `cubes`/`children`
-  reads are views of the part's own collections: on a baked vanilla part they cannot be changed (1.17 bakes immutable lists). A child added through
-  `children` can only be appended. Vanilla models built in code get vanilla's layer root: an inflation value that 1.17's mesh has no place for
-  (`VillagerModel`, `EndermanModel`, the non-armour `SkeletonModel`) and a slime texture offset other than 0 or 16 are not kept; the other
-  vanilla model constructors (`QuadrupedModel`, `IllagerModel`, the zombie and biped models, which mods extend and then fill) are not adapted.
+  reads are live views of the part's own list and map; a baked vanilla part gets mutable copies the first time a 1.16 call reaches it, so its boxes and
+  children can be changed and children inserted anywhere (`Parts1165.own`). Vanilla models built in code get vanilla's layer mesh rebuilt with the 1.16
+  arguments: the inflation on every box 1.16 inflated (`VillagerModel`, `EndermanModel` except the head, `SkeletonModel`), the slime cube's texture
+  offset, and the illager's inflation and y offset (`IllagerModel(inflate, yOffset, w, h)`, which mods extend). Not seen in a game client.
 - `MultiPlayerGameMode.handleInventoryMouseClick` returns the stack the slot held before the click, which is what 1.16 reported for a plain click,
   not the exact result of every click type. Chat messages by id are found again only if they were added through the adapted `addMessage(c, id)`.
 - Fog: exponential fog is drawn as the linear fog that looks like it (1.17's shaders have linear fog only), and only when set from a fog event

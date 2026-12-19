@@ -1005,6 +1005,7 @@ net/minecraft/client/Minecraft	crash	(Lnet/minecraft/CrashReport;)V	org/kylepitc
 net/minecraft/client/multiplayer/MultiPlayerGameMode	handleInventoryMouseClick	(IIILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	handleInventoryMouseClick	-
 net/minecraft/client/model/ElytraModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.elytraRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/BoatModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.boatRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/VillagerModel	<init>	(FII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.villagerRoot@0+1+2	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/VillagerModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.villagerRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/resources/language/LanguageInfo	getJavaLocale	()Ljava/util/Locale;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	javaLocale	-
 net/minecraft/client/model/SkullModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
@@ -1041,8 +1042,8 @@ net/minecraft/client/multiplayer/ClientLevel	$get$entitiesById	()Lit/unimi/dsi/f
 net/minecraft/client/multiplayer/ClientLevel	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165	setMapData	-
 # ItemOverrides.overrideModels (1.21.1 keeps each model in its BakedOverride), read directly or by an instance mixin accessor (session mc1165-forge-client)
 net/minecraft/client/renderer/block/model/ItemOverrides	$get$overrideModels	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	overrideModels	-
-# ModelRenderer.cubeList (ModelPart.cubes): a mutable ObjectList in 1.16, an immutable List since 1.17; read directly or by a mixin accessor (session mc1165-forge-client)
-net/minecraft/client/model/geom/ModelPart	$get$cubes	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	partCubes	-
+# ModelRenderer.cubeList (ModelPart.cubes): a mutable ObjectList in 1.16, immutable when baked since 1.17; read directly or by a mixin accessor: the part's own mutable list (Parts1165)
+net/minecraft/client/model/geom/ModelPart	$get$cubes	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	cubes	-
 # level, chunk and server round 3 (2026-12-17): Forge 36 members of levels, chunks, block entities, spawners and the server (LevelChunks1165)
 net/minecraft/world/level/Level	<init>	(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/dimension/DimensionType;Ljava/util/function/Supplier;ZZJ)V	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.registryAccess@,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.dimensionType@2,3,4,5,6,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.maxChainedNeighborUpdates@	(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/core/Holder;Ljava/util/function/Supplier;ZZJI)V
 net/minecraft/world/level/block/entity/SkullBlockEntity	updateGameprofile	(Lcom/mojang/authlib/GameProfile;)Lcom/mojang/authlib/GameProfile;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	updateGameprofile	(Lcom/mojang/authlib/GameProfile;)Lcom/mojang/authlib/GameProfile;
@@ -1321,6 +1322,7 @@ net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	$get$inventor
 # rendering, round 5 (session mc1165-render, 2026-12-18): 1.16 entity model constructors mods call or subclass (vanilla's layer baked with the 1.16 arguments)
 net/minecraft/client/model/ZombieModel	<init>	(FZ)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.zombieRoot@0+1	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/ZombieModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.zombieRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/IllagerModel	<init>	(FFII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.illagerRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/QuadrupedModel	<init>	(IFZFFFFI)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.quadrupedRoot@0+1,2,3,4,5,6,7	(Lnet/minecraft/client/model/geom/ModelPart;ZFFFFI)V
 net/minecraft/client/model/SheepModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.sheepRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/SheepFurModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.sheepFurRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
