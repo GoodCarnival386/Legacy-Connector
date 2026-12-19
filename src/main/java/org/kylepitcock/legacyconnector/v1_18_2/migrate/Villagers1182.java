@@ -48,6 +48,15 @@ public final class Villagers1182 {
         return type;
     }
 
+    /**
+     * After a point type subclass's {@code super(name, states, maxTickets, predicate, validRange)} call (the loader's post hook): the predicate it passed,
+     * kept against the new object as {@link #newPoiType} keeps a constructed type's. Library types go as {@code Object} (the hook's descriptor).
+     */
+    @SuppressWarnings("unchecked")
+    public static void keepPredicate(Object type, Object predicate) {
+        if (type instanceof PoiType poi && predicate != null) PREDICATES.put(poi, (java.util.function.Predicate<PoiType>) predicate);
+    }
+
     /** {@code type.getPredicate()}: a mod subclass's own override ({@link LegacyPoiPredicate}), else the predicate it was made with. */
     public static java.util.function.Predicate<PoiType> predicate(PoiType type) {
         if ((Object) type instanceof LegacyPoiPredicate own) return own.getPredicate();

@@ -32,7 +32,9 @@
     "KubeJSKeybindLegacyMappingMixin",
     "PalladiumCoreRendererRegistryProbeMixin",
     "SodiumMeshingHeldFluidMixin",
-    "SodiumSliceHeldFluidMixin"
+    "SodiumSliceHeldFluidMixin",
+    "SodiumExpFogMixin",
+    "IrisExpFogMixin"
   ],
   "injectors": {
     "defaultRequire": 0

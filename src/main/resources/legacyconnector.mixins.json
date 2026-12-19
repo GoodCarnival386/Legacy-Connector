@@ -105,6 +105,7 @@
     "InactiveProfilerGame1122Mixin",
     "PistonBaseGame1122Mixin",
     "PistonMovingGame1122Mixin",
+    "PistonMovingLegacyTile1710Mixin",
     "PlayerGame1122Mixin",
     "ItemEntityHookModern1122Mixin",
     "ServerGamePacketListenerHookModern1122Mixin",
@@ -393,6 +394,7 @@
     "VanillaSwapEffectTick1122Mixin"
   ],
   "client": [
+    "PlayerTabOverlayVisibilityMixin",
     "SelectionListRenderAccess",
     "ButtonRenderBg1165Mixin",
     "ClientHandshakeLoginListener1165Mixin",
@@ -420,6 +422,7 @@
     "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
+    "ProgramExpFogMixin",
     "BufferUploaderLegacyProgramMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
@@ -443,6 +446,7 @@
     "LocalPlayerHookModern1122bMixin",
     "OptionsDataFixHookModern1122bMixin",
     "PistonHeadRendererHookModern1122bMixin",
+    "PistonHeadRendererLegacyTile1710Mixin",
     "CapeLayerHookRender1122bMixin",
     "ClientLanguageHookRender1122bMixin",
     "ClientLevelHookRender1122bMixin",

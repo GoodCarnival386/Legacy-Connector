@@ -52,7 +52,8 @@ class FixedFunctionSourceTest {
         assertTrue(v.startsWith("#version 150\n"), v);
         assertTrue(v.contains("#moj_import <light.glsl>"), v);
         assertTrue(v.contains("vertexColor = LegacyShading.x > 0.5 ? minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, Color) : Color;"), v);
-        assertTrue(v.contains("lightMapColor = LegacyShading.y > 0.5 ? texelFetch(Sampler2, UV2 / 16, 0) : vec4(1.0);"), v);
+        assertTrue(v.contains("lightMapUV = LegacyShading.y > 0.5 ? (vec2(UV2) + 8.0) / 256.0 : vec2(-1.0);"), "the lightmap is sampled per fragment");
+        assertFalse(v.contains("texelFetch(Sampler2"), v);
         assertTrue(v.contains("overlayColor = LegacyShading.z > 0.5 ? texelFetch(Sampler1, UV1, 0) : vec4(1.0);"), v);
         assertTrue(v.contains("texProj = LegacyTexA * vec4(UV0, 0.0, 1.0) + LegacyTexB * vec4(Position, 1.0);"), v);
     }
@@ -65,7 +66,9 @@ class FixedFunctionSourceTest {
         assertTrue(v.contains("vertexColor = vec4(1.0);"), "white: the shader colour still applies");
         assertTrue(v.contains("texProj = vec4(0.0, 0.0, 0.0, 1.0);"), v);
         assertTrue(v.contains("overlayColor = vec4(1.0);"), v);
-        assertTrue(v.contains("lightMapColor = LegacyShading.y > 0.5"), v);
+        assertTrue(v.contains("lightMapUV = LegacyShading.y > 0.5"), v);
+        String noLightmap = FixedFunctionSource.vertex(FixedFunctionSource.Attributes.of(List.of("Position", "Color")));
+        assertTrue(noLightmap.contains("lightMapUV = vec2(-1.0);"), "no lightmap coordinate: no lightmap");
     }
 
     /** For every attribute set: the JSON lists exactly the uniforms and samplers the generated vertex stage and the shared fragment stage declare. */
