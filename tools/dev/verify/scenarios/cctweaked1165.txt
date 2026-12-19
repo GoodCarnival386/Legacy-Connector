@@ -5,7 +5,7 @@
 # reserved rename) and its recipes reach the client, a computer places, ticks (its executor reads netty's HTTP codec, which 1.21.1 lacks: the layer bundles netty-codec-http) and its screen opens.
 # Run quiet and off
 # the system drive, e.g.
-#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165-client VERIFY_CLIENT_DIR=<scratch dir> \
+#   NOPERF=1 SEARCH_EXTRA=<dir with the 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
 #     VERIFY_WORLD_TIMEOUT=1200 tools/dev/verify-client.sh cctweaked1165
 mods: 1.16.5 cc-tweaked-1.16.5
 mods: 1.16.5 curios-forge-1.16.5

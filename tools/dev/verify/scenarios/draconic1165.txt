@@ -1,7 +1,7 @@
 # 1.16.5 client smoke test (CodeChickenLib + BrandonsCore + Draconic Evolution from ATM 6): the world loads with Draconic Evolution's blocks, and a
 # BrandonsCore sound packet (a CodeChickenLib PacketCustom: the mod's own readRegistryId, not FriendlyByteBuf's) reaches the client handler without
 # the ClassCastException every packet threw. Run quiet and off the system drive, e.g.
-#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165-client VERIFY_CLIENT_DIR=<scratch dir> \
+#   NOPERF=1 SEARCH_EXTRA=<dir with the 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
 #     VERIFY_WORLD_TIMEOUT=1200 tools/dev/verify-client.sh draconic1165
 mods: 1.16.5 CodeChickenLib-1.16.5
 mods: 1.16.5 BrandonsCore-1.16.5

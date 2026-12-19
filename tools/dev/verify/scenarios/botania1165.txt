@@ -1,7 +1,7 @@
 # 1.16.5 client smoke test (Botania + Patchouli + Curios from ATM 6): the world loads, Botania blocks place and keep their block entities, the
 # lexicon opens Patchouli's book screen with the book's categories, the lexicon in the hand is Botania's 3D book (its texture is a material added to
 # 1.16's ModelBakery.UNREFERENCED_TEXTURES, stitched on the first resource load), the inventory opens with Curios installed. Run quiet and off the system drive, e.g.
-#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165-client VERIFY_CLIENT_DIR=<scratch dir> \
+#   NOPERF=1 SEARCH_EXTRA=<dir with the 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh botania1165
 mods: 1.16.5 Botania-1.16.5
 mods: 1.16.5 Patchouli-1.16
