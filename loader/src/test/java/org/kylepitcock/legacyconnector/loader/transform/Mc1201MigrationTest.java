@@ -3668,7 +3668,8 @@ class Mc1201MigrationTest implements Opcodes {
         MethodNode bridge = findDeclared(node, "renderBatched", "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)V");
         assertNotNull(bridge, "renderBatched answers the 1.16 override");
         assertNotNull(find(bridge, "mod/Dispatcher", "renderModel"));
-        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182", "random"));
+        // the random and the layer go through ClientCalls1165.chunkRandom, which keeps the layer for getRenderLayer and super.renderModel
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165", "chunkRandom"));
         assertNotNull(find(damage, "org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165", "renderBlockDamage"));
     }
 
