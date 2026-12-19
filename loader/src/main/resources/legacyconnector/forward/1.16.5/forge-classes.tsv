@@ -201,6 +201,7 @@ net/minecraftforge/client/ICloudRenderHandler	org/kylepitcock/legacyconnector/v1
 net/minecraftforge/client/IWeatherRenderHandler	org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherRenderHandler1165	hand
 net/minecraftforge/client/IWeatherParticleRenderHandler	org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherParticleRenderHandler1165	hand
 net/minecraftforge/client/event/EntityViewRenderEvent$FogDensity	org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	hand
+net/minecraftforge/client/event/EntityViewRenderEvent$RenderFogEvent	org/kylepitcock/legacyconnector/v1_16_5/client/RenderFogEvent1165	hand
 net/minecraftforge/client/event/InputUpdateEvent	net/minecraftforge/client/event/MovementInputUpdateEvent	hand
 net/minecraftforge/client/event/GuiContainerEvent	net/minecraftforge/client/event/ContainerScreenEvent	hand
 net/minecraftforge/client/event/GuiContainerEvent$DrawForeground	net/minecraftforge/client/event/ContainerScreenEvent$DrawForeground	hand
