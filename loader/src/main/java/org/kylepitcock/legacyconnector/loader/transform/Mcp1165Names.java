@@ -235,6 +235,22 @@ public final class Mcp1165Names {
      */
     static final java.util.Map<String, String> REFLECTED_STAND_INS = java.util.Map.of("field_195576_ac", "legacy$serverResources");
 
+    /**
+     * The names {@code ReflectedFields1165} answers a failed lookup of by name (its public static fields; kept equal to them by
+     * {@code ReflectedFieldStandIns1165Test}): a reflection on one of these is not missing even though the game class has no such field.
+     */
+    public static final java.util.Set<String> REFLECTED_FIELD_STAND_INS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont",
+            "blockRenderChecks", "locations", "STRUCTURE_FEATURES");
+
+    /** A whole 1.16 SRG id ({@code field_202247_j}, {@code func_70071_h_}). */
+    public static final Pattern SRG_ID = Pattern.compile("(?:func|field)_\\d+_[A-Za-z]+_?");
+
+    /** The 1.16 Mojang name of an SRG id, its reflected stand-in name, or null when the table has none (not available: null too). */
+    public String memberName(String srgId) {
+        String standIn = REFLECTED_STAND_INS.get(srgId);
+        return standIn != null ? standIn : members.get(srgId);
+    }
+
     private static final Pattern MEMBER_TOKEN = Pattern.compile("(?<![A-Za-z0-9_$])(?:func|field)_\\d+_[A-Za-z]+_*(?![A-Za-z0-9$])");
 
     /**
