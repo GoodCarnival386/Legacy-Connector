@@ -459,6 +459,19 @@ public final class LinkGaps1192 {
                 net.minecraft.world.level.block.Blocks.SNOW_BLOCK, net.minecraft.world.level.block.Blocks.POWDER_SNOW);
     }
 
+    /** A write of {@code ThrownTrident.tridentItem}: the arrow's pickup stack (an empty stack gives the default one, as {@code setPickupItemStack}). */
+    public static void setTridentItem(net.minecraft.world.entity.projectile.ThrownTrident trident, net.minecraft.world.item.ItemStack stack) {
+        trident.pickupItemStack = stack.isEmpty() ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT) : stack;
+    }
+
+    /**
+     * A write of {@code LivingEntity.hurtDir}: 1.21.1 keeps the hit direction on players only (the camera tilt reads it); other entities answer 0 and
+     * nothing reads theirs, so the write has nowhere to go.
+     */
+    public static void setHurtDir(net.minecraft.world.entity.LivingEntity entity, float dir) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player) player.hurtDir = dir;
+    }
+
     /** {@code LivingEntity.hurtDir}: the direction of the last hit. */
     public static float hurtDir(net.minecraft.world.entity.LivingEntity entity) {
         return entity.getHurtDir();
@@ -496,5 +509,28 @@ public final class LinkGaps1192 {
     public static void usingTick(net.minecraft.world.item.Item item, net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.LivingEntity entity,
             int count) {
         item.onUseTick(entity.level(), entity, stack, count);
+    }
+
+    // ---- group 6 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
+
+    /** {@code HolderLookup.forRegistry(registry)}: the registry's own lookup. */
+    public static net.minecraft.core.HolderLookup<?> forRegistry(Registry<?> registry) {
+        return registry.asLookup();
+    }
+
+    /** {@code EntitySelector.predicate}: the selector's filters that need no position (1.21.1 keeps them as a list). */
+    public static java.util.function.Predicate<net.minecraft.world.entity.Entity> selectorPredicate(
+            net.minecraft.commands.arguments.selector.EntitySelector selector) {
+        return net.minecraft.Util.allOf(selector.contextFreePredicates);
+    }
+
+    /** {@code EntitySelectorParser.ORDER_ARBITRARY}: leaves the entities in the order they were found. */
+    public static java.util.function.BiConsumer<net.minecraft.world.phys.Vec3, List<? extends net.minecraft.world.entity.Entity>> orderArbitrary() {
+        return (pos, entities) -> {};
+    }
+
+    /** {@code DiggerItem.speed}: the tier's mining speed (1.19.2 copied it into the item). */
+    public static float diggerSpeed(net.minecraft.world.item.DiggerItem item) {
+        return item.getTier().getSpeed();
     }
 }

@@ -57,6 +57,10 @@ public final class SoftLink1201 implements Opcodes {
         final Set<String> missingClasses = new TreeSet<>();
         final Set<String> missingMethods = new TreeSet<>();
         final Set<String> missingFields = new TreeSet<>();
+        /** The missing fields a mod writes (put instructions or setter handles): a stand-in drops those writes, so the report says so. */
+        final Set<String> writtenFields = new TreeSet<>();
+        /** The missing fields a mod reads. A field in both sets is read and written. */
+        final Set<String> readFields = new TreeSet<>();
         /** Calls and field accesses reconnected to the member that took their place ({@link CallAdapter1201}): symbol, new descriptor, what changed. */
         final Set<String> adapted = new TreeSet<>();
         /**
@@ -77,10 +81,17 @@ public final class SoftLink1201 implements Opcodes {
             List<String> out = new ArrayList<>();
             for (String c : missingClasses) out.add("Soft link: class " + c.replace('/', '.') + " does not exist in 1.21.1; stand-in throws when used");
             for (String m : missingMethods) out.add("Soft link: method " + m.replace('/', '.') + " does not exist in 1.21.1; stand-in returns the receiver (fluent), does nothing (void), answers an empty/zero default (pure query) or throws a named SoftLinkException when called (see Soft link policy)");
-            for (String f : missingFields) out.add("Soft link: field " + f.replace('/', '.') + " does not exist in 1.21.1; reads give the default value");
+            for (String f : missingFields) out.add("Soft link: field " + f.replace('/', '.') + " does not exist in 1.21.1; " + fieldEffect(f));
             for (String a : adapted) out.add("Reconnected: " + a.replace('/', '.'));
             for (String l : losses) out.add("Loss: " + l.replace('/', '.'));
             return out;
+        }
+
+        /** What a stand-in field does for this mod: its reads give the default value, its writes are dropped (an mc-calls row needs a $set$ form for those). */
+        private String fieldEffect(String field) {
+            boolean written = writtenFields.contains(field), read = readFields.contains(field) || !written;
+            return read && written ? "read and written: reads give the default value, writes are dropped"
+                    : written ? "written only: writes are dropped" : "reads give the default value";
         }
 
         /** {@code class owner}, {@code method owner.name(desc)}, {@code field owner.name:desc} per symbol (the offline gap report keeps them as unresolved). */
@@ -839,7 +850,11 @@ public final class SoftLink1201 implements Opcodes {
                     }
                 }
                 if (cls || (hostOrMod(fi.owner) && fieldMissing(fi.owner, fi.name, fi.desc))) {
-                    if (!cls) stats.missingFields.add(fi.owner + "." + fi.name + ":" + fi.desc);
+                    if (!cls) {
+                        String sym = fi.owner + "." + fi.name + ":" + fi.desc;
+                        stats.missingFields.add(sym);
+                        (fi.getOpcode() == PUTFIELD || fi.getOpcode() == PUTSTATIC ? stats.writtenFields : stats.readFields).add(sym);
+                    }
                     repl = field(fi);
                 }
             } else if (in instanceof TypeInsnNode ti && missingClass(Type.getObjectType(ti.desc).getSort() == Type.ARRAY
@@ -984,6 +999,10 @@ public final class SoftLink1201 implements Opcodes {
                         : methodMissing(h.getOwner(), h.getName(), h.getDesc());
                 if (gone) {
                     (isField ? stats.missingFields : stats.missingMethods).add(h.getOwner() + "." + h.getName() + (isField ? ":" : "") + h.getDesc());
+                    if (isField) {
+                        boolean put = h.getTag() == org.objectweb.asm.Opcodes.H_PUTFIELD || h.getTag() == org.objectweb.asm.Opcodes.H_PUTSTATIC;
+                        (put ? stats.writtenFields : stats.readFields).add(h.getOwner() + "." + h.getName() + ":" + h.getDesc());
+                    }
                     return h.getOwner() + "." + h.getName() + h.getDesc();
                 }
             }

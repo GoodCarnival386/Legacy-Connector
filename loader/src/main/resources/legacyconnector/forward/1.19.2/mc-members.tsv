@@ -143,3 +143,5 @@ net/minecraft/server/level/ChunkHolder$FullChunkStatus	BORDER	:*	FULL	hand
 net/minecraft/server/level/ChunkHolder$FullChunkStatus	TICKING	:*	BLOCK_TICKING	hand
 # MouseHandler.accumulatedScroll: the vertical wheel since 1.20.2 added horizontal scrolling (accessor mixins read it)
 net/minecraft/client/MouseHandler	accumulatedScroll	:D	accumulatedScrollY	hand
+# LevelRenderer.playingRecords: the jukebox sounds playing by position, playingJukeboxSongs since 1.21 (same map)
+net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	playingJukeboxSongs	hand
