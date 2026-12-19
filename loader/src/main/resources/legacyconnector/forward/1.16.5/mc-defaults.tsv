@@ -4,3 +4,6 @@
 
 # --- 1.17 made widget narration abstract (helpers in org/kylepitcock/legacyconnector/v1_16_5/client/gui/Narration1165)
 net/minecraft/client/gui/components/AbstractWidget	updateWidgetNarration	(Lnet/minecraft/client/gui/narration/NarrationElementOutput;)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Narration1165.updateWidgetNarration	-
+# --- 1.21.1's KeyBindsList.Entry.refreshEntry() (1.16's ControlList.Entry had none: its entries updated their buttons while drawing; the method
+# is widened to protected in META-INF/accesstransformer.cfg so a legacy entry in another package can implement it; helper v1_16_5/client/Controls1165)
+net/minecraft/client/gui/screens/options/controls/KeyBindsList$Entry	refreshEntry	()V	org/kylepitcock/legacyconnector/v1_16_5/client/Controls1165.refreshEntry	-

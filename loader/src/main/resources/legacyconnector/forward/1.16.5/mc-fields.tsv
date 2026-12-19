@@ -177,3 +177,6 @@ net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft
 net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-
 # r10-other-mc: GameType.NOT_SET (the previous game mode of a player who never changed it) is null since 1.17
 net/minecraft/world/level/GameType	NOT_SET	Lnet/minecraft/world/level/GameType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/OtherMc1165.notSet
+# removed screen fields (session mc1165-fc-screens, 2026-12-18): the selected creative tab's index (1.19.3 keeps the tab), the accessibility options
+net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	selectedTab	I	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165.selectedTab
+net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen	OPTIONS	[Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165.accessibilityOptions
