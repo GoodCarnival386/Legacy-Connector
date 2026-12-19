@@ -390,3 +390,10 @@ M	net/minecraft/server/WorldStem	registryAccess	()Lnet/minecraft/core/RegistryAc
 A	net/minecraft/client/model/SkullModelBase	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V
 # potion.getName(prefix) is the static Potion.getName(Optional<Holder<Potion>>, prefix) (PotionItem.getDescriptionId: the stack's potion contents)
 W	net/minecraft/world/item/alchemy/Potion	getName	(Ljava/lang/String;)Ljava/lang/String;	net/minecraft/world/item/alchemy/Potion	getName	(Ljava/util/Optional;Ljava/lang/String;)Ljava/lang/String;	MixinTargetCompat.potionOf@0,1	MixinTargetCompat.potionName@0	static
+# 1.16-1.19's InventoryScreen.renderEntityInInventory(x, y, scale, mouseX, mouseY, entity), the mouse-following draw of the inventory's player: 1.20 named it
+# renderEntityInInventoryFollowsMouse (GuiGraphics first), 1.20.2 gave it the box x1, y1, x2, y2 and a y offset; 1.21.1's renderEntityInInventory is the
+# raw draw of another shape. The old feet point and relative mouse are rebuilt (InventoryEntityTarget1201); name= renames this descriptor only.
+M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInventory	(IIIFFLnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V	InventoryEntityTarget1201.centre@1+3,InventoryEntityTarget1201.feet@2+4+5+6+9,5,InventoryEntityTarget1201.towards@1+3+7,InventoryEntityTarget1201.towards@2+4+8,9		name=renderEntityInInventoryFollowsMouse
+# Forge 1.16's Item.getItemStackTileEntityRenderer() (the item renderer Forge 36 drew a built-in model item with; Forge 37 moved it to the client
+# extensions), put back by LegacyItemStackRendererMixin and asked by the item renderer (ItemRendererLegacyGetterMixin) and 1.16 callers (Client1165)
+E	net/minecraft/world/item/Item	getItemStackTileEntityRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;

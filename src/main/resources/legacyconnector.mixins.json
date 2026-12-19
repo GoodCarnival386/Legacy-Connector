@@ -414,6 +414,8 @@
     "AbstractVillagerClientOffers1201Mixin"
   ],
   "client": [
+    "LegacyItemStackRendererMixin",
+    "ItemRendererLegacyGetterMixin",
     "PlayerTabOverlayVisibilityMixin",
     "SelectionListRenderAccess",
     "ButtonRenderBg1165Mixin",

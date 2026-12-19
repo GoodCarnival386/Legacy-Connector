@@ -28,7 +28,7 @@ class MixinTargetCompatTest {
                 String arg = tokens[p].substring(at + 1);
                 String desc = arg.isEmpty() ? "()" + oldArgs[p].getDescriptor()
                         : arg.equals("this") ? "(Ljava/lang/Object;)" + oldArgs[p].getDescriptor() // the target instance
-                        : "(" + newArgs[Integer.parseInt(arg)].getDescriptor() + ")" + oldArgs[p].getDescriptor();
+                        : "(" + newArgsOf(newArgs, arg) + ")" + oldArgs[p].getDescriptor();
                 assertTrue(exists(helperClass(tokens[p]), method, desc), "helper " + method + desc + " of row " + f[2] + f[3]);
                 helpers++;
             }
@@ -46,6 +46,13 @@ class MixinTargetCompatTest {
         assertTrue(helpers > 10, "helpers checked: " + helpers);
         assertEquals(0.0F, MixinTargetCompat.colorRed(0xFF00FFFF), 0.0F);
         assertEquals(1.0F, MixinTargetCompat.colorAlpha(0xFF000000), 0.0F);
+    }
+
+    /** The descriptors of the new parameters a helper takes: {@code N}, or {@code N+M+...} for several. */
+    private static String newArgsOf(Type[] newArgs, String arg) {
+        StringBuilder d = new StringBuilder();
+        for (String n : arg.split("\\+")) d.append(newArgs[Integer.parseInt(n.trim())].getDescriptor());
+        return d.toString();
     }
 
     private static Class<?> helperClass(String token) throws ClassNotFoundException {
