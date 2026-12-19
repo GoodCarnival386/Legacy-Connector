@@ -520,3 +520,11 @@ org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171	empty	()Lorg/kylepitcock
 org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171	<init>	(Ljava/util/Collection;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	of	(Ljava/util/Collection;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;
 org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171	getValues	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	getValues	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Ljava/util/List;
 net/minecraft/tags/TagManager$LoadResult	tags	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	loadResultTags	(Lnet/minecraft/tags/TagManager$LoadResult;)Ljava/util/Map;
+# vanilla tag classes' create(String) read a full id in 1.18.2 (new ResourceLocation(name)); 1.21.1 forces minecraft: (Tags1182)
+net/minecraft/tags/BlockTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	blockTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;
+net/minecraft/tags/ItemTags	bind	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	itemTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;
+net/minecraft/tags/EntityTypeTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	entityTypeTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;
+net/minecraft/tags/FluidTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	fluidTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;
+net/minecraft/tags/GameEventTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	gameEventTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;
+net/minecraft/tags/BiomeTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	biomeTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;
+net/minecraft/tags/StructureTags	create	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Tags1182	structureTag	(Ljava/lang/String;)Lnet/minecraft/tags/TagKey;

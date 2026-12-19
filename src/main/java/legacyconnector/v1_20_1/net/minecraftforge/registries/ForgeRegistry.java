@@ -117,6 +117,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         ResourceLocation id = r == null || value == null ? null : r.getKey(mcc$raw(value));
         // a wrapper of a data-driven (vanilla or native) enchantment is not an entry of the legacy registry: its own id answers
         if (id == null && value instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment e) return e.wrappedId();
+        // a data-driven world generation registry before any world: a mod's entry registered in code so far (the reverse of getValue)
+        if (id == null && r == null && value != null) id = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
         return id;
     }
 
@@ -127,7 +129,11 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     public Optional<ResourceKey<V>> getResourceKey(V value) {
         Registry<V> r = mcc$registryOrNull();
-        return r == null || value == null ? Optional.empty() : r.getResourceKey(mcc$raw(value));
+        if (value == null) return Optional.empty();
+        if (r != null) return r.getResourceKey(mcc$raw(value));
+        // a data-driven world generation registry before any world: a mod's entry registered in code so far (Forge 40 answered from its registry)
+        ResourceLocation id = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
+        return id == null ? Optional.empty() : Optional.of(ResourceKey.create(getRegistryKey(), id));
     }
 
     public Set<ResourceLocation> getKeys() {

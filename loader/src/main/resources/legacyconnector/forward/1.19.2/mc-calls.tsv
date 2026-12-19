@@ -135,6 +135,9 @@ net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	ambientLoopSound	(Ln
 net/minecraft/core/Holder$Reference	createStandAlone	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	createStandAlone	-
 net/minecraft/core/Holder$Reference	createIntrusive	(Lnet/minecraft/core/Registry;Ljava/lang/Object;)Lnet/minecraft/core/Holder$Reference;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	createIntrusive	-
 net/minecraft/core/Holder$Reference	bind	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	bind	-
+# 1.19.2 holder.getType() (STAND_ALONE or INTRUSIVE): 1.19.3 kept the type as a private field only. Mods bind the intrusive holder of an object they
+# built and do not register (an item a block makes and the mod leaves out) only when the holder says it is intrusive
+net/minecraft/core/Holder$Reference	getType	()Lnet/minecraft/core/Holder$Reference$Type;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	referenceType	(Lnet/minecraft/core/Holder$Reference;)Lnet/minecraft/core/Holder$Reference$Type;
 net/minecraft/core/HolderSet$Named	<init>	(Lnet/minecraft/core/Registry;Lnet/minecraft/tags/TagKey;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	named	(Lnet/minecraft/core/Registry;Lnet/minecraft/tags/TagKey;)Lnet/minecraft/core/HolderSet$Named;
 # structure placements took (generator, random state, seed) until 1.19.3 bundled them into the ChunkGeneratorStructureState (Placements1192):
 # a mod's old call, a super call included, goes to the 1.21.1 method with the state of that generator
