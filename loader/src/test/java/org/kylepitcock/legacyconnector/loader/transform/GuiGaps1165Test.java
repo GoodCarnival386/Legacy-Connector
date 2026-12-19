@@ -124,4 +124,19 @@ class GuiGaps1165Test implements Opcodes {
         assertNull(find(m, gel, "changeFocus"));
         assertNull(find(m, widget, "changeFocus"));
     }
+
+    @Test
+    void aButtonsTooltipFieldWriteIsKept() {
+        String button = "net/minecraft/client/gui/components/Button";
+        ClassNode n = cls("test/MyButton", button);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "set", "()V", null, null);
+        m.maxLocals = 4;
+        m.maxStack = 4;
+        m.instructions.add(new FieldInsnNode(PUTFIELD, button, "onTooltip", "L" + MIG1192 + "LegacyButtonOnTooltip;"));
+        m.instructions.add(new InsnNode(RETURN));
+        n.methods.add(m);
+        apply(n);
+
+        assertNotNull(find(m, MIG1192 + "Gui1192Widgets", "setOnTooltip"));
+    }
 }
