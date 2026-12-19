@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -158,6 +159,14 @@ class ScanGaps1201Test {
                 net.minecraft.world.item.Items.OAK_PLANKS));
         // other toString calls are unchanged
         assertEquals("abc", legacyconnector.v1_20_1.Early1201.methodInvoke(Object.class.getMethod("toString"), "abc"));
+        // a script engine's own string conversion (receiver typed Object) and String.valueOf
+        assertEquals("oak_planks", RoundCompat.objectName(net.minecraft.world.item.Items.OAK_PLANKS));
+        assertEquals("abc", RoundCompat.objectName("abc"));
+        assertEquals("stick", RoundCompat.stringOf(net.minecraft.world.item.Items.STICK));
+        assertEquals("null", RoundCompat.stringOf(null));
+        assertThrows(NullPointerException.class, () -> RoundCompat.objectName(null));
+        // super.toString() of an item class: the path, without a virtual call
+        assertEquals("oak_planks", RoundCompat.itemPath(net.minecraft.world.item.Items.OAK_PLANKS));
     }
 
     @Test

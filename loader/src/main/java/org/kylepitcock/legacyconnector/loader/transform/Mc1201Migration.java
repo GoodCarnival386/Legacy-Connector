@@ -1596,6 +1596,9 @@ public final class Mc1201Migration {
         };
     }
 
+    /** Methods {@code java.lang.Object} declares that a table row may redirect: only calls whose owner is Object itself. */
+    private static final java.util.Set<String> OBJECT_METHODS = java.util.Set.of("toString()Ljava/lang/String;", "hashCode()I", "equals(Ljava/lang/Object;)Z");
+
     /** The first rule found at the receiver type or one of its Minecraft ancestors, if no mod class declares the method. */
     private static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
@@ -1625,6 +1628,10 @@ public final class Mc1201Migration {
         // abstract method of that name and descriptor is not an override of it (Registrate's Builder.getRegistryType() went to the registry entry helper and
         // answered the builder's class: "Unknown registration ... for type BlockBuilder", no block of the mod registered)
         if (call.getOpcode() != Opcodes.INVOKESTATIC && "java/lang/Object".equals(rule.owner()) && h.modDeclaresAbstract(call.owner, call.name, call.desc)) return false;
+        // a row for a method Object itself declares (toString) is for calls made on a receiver typed Object (a script engine's host object): a call on
+        // any other class resolves to that class's own method, and the rows of Minecraft classes (Item.toString) are found before this one
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && "java/lang/Object".equals(rule.owner()) && !"java/lang/Object".equals(call.owner)
+                && OBJECT_METHODS.contains(call.name + call.desc)) return false;
         // a static method the mod declares is its own even when an ancestor's instance method has its name and descriptor (Botania's
         // TileCorporeaIndex.clearCache() met the row of BlockEntity.clearCache(): the redirect left no receiver for the helper, a VerifyError)
         if (call.getOpcode() == Opcodes.INVOKESTATIC && !nativeTarget && h.isMod(call.owner) && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;

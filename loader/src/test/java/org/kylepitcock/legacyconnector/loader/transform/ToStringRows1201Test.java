@@ -1,0 +1,76 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/**
+ * {@code toString} rows: up to 1.20.1 an item's {@code toString} was its registry path. A call on a receiver typed Object (a script engine's host
+ * object) and {@code String.valueOf(Object)} go to the helper that answers that for items; calls on other classes are left alone, and a super call
+ * in an item class goes to the helper that makes no virtual call (it would reach the override again).
+ */
+class ToStringRows1201Test implements Opcodes {
+    private static final String ROUND = "org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat";
+
+    private static MethodInsnNode migrate(String superName, String owner, String name, String desc, int opcode) {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "test/Caller";
+        n.superName = superName;
+        MethodNode m = new MethodNode(ACC_PUBLIC, "run", "(Ljava/lang/Object;)Ljava/lang/String;", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, opcode == INVOKESPECIAL ? 0 : 1));
+        m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, Mc1201Tables.get());
+        return (MethodInsnNode) m.instructions.getLast().getPrevious();
+    }
+
+    private static String target(MethodInsnNode call) {
+        return call.owner + "." + call.name + call.desc;
+    }
+
+    @Test
+    void objectToStringGoesToTheItemAwareHelper() {
+        assertEquals(ROUND + ".objectName(Ljava/lang/Object;)Ljava/lang/String;",
+                target(migrate("java/lang/Object", "java/lang/Object", "toString", "()Ljava/lang/String;", INVOKEVIRTUAL)));
+    }
+
+    @Test
+    void stringValueOfGoesToTheItemAwareHelper() {
+        assertEquals(ROUND + ".stringOf(Ljava/lang/Object;)Ljava/lang/String;",
+                target(migrate("java/lang/Object", "java/lang/String", "valueOf", "(Ljava/lang/Object;)Ljava/lang/String;", INVOKESTATIC)));
+    }
+
+    @Test
+    void toStringOfOtherClassesIsLeftAlone() {
+        assertEquals("java/lang/StringBuilder.toString()Ljava/lang/String;",
+                target(migrate("java/lang/Object", "java/lang/StringBuilder", "toString", "()Ljava/lang/String;", INVOKEVIRTUAL)));
+        assertEquals("net/minecraft/world/level/block/Block.toString()Ljava/lang/String;",
+                target(migrate("java/lang/Object", "net/minecraft/world/level/block/Block", "toString", "()Ljava/lang/String;", INVOKEVIRTUAL)));
+    }
+
+    @Test
+    void superToStringOfAPlainClassIsLeftAlone() {
+        assertEquals("java/lang/Object.toString()Ljava/lang/String;",
+                target(migrate("java/lang/Object", "java/lang/Object", "toString", "()Ljava/lang/String;", INVOKESPECIAL)));
+    }
+
+    @Test
+    void itemCallsGoToTheItemHelpers() {
+        assertEquals(ROUND + ".itemName(Lnet/minecraft/world/item/Item;)Ljava/lang/String;",
+                target(migrate("java/lang/Object", "net/minecraft/world/item/BlockItem", "toString", "()Ljava/lang/String;", INVOKEVIRTUAL)));
+        // super.toString() in an item class that overrides toString: no virtual call back into the override
+        assertEquals(ROUND + ".itemPath(Lnet/minecraft/world/item/Item;)Ljava/lang/String;",
+                target(migrate("net/minecraft/world/item/Item", "net/minecraft/world/item/Item", "toString", "()Ljava/lang/String;", INVOKESPECIAL)));
+    }
+}

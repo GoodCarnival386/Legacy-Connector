@@ -405,10 +405,31 @@ public final class RoundCompat {
      * an item not registered yet answers as on 1.21.1.
      */
     public static String itemName(net.minecraft.world.item.Item item) {
-        if (OWN_TO_STRING.get(item.getClass())) return item.toString();
+        return OWN_TO_STRING.get(item.getClass()) ? item.toString() : itemPath(item);
+    }
+
+    /**
+     * {@code super.toString()} in an item class that overrides it: {@code Item}'s own 1.20.1 answer, the registry path, without a virtual call (that would
+     * reach the override again). An item not registered yet answers as {@code Item.toString()} does on 1.21.1.
+     */
+    public static String itemPath(net.minecraft.world.item.Item item) {
         net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
         return id == null || (id.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getDefaultKey()) && item != net.minecraft.world.item.Items.AIR)
-                ? item.toString() : id.getPath();
+                ? net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(item).getRegisteredName() : id.getPath();
+    }
+
+    /**
+     * {@code object.toString()} called on a receiver typed {@code Object}: an item answers its 1.20.1 name ({@link #itemName}), anything else its own
+     * {@code toString}. Script engines turn host objects into text this way (Rhino's {@code NativeJavaObject.getDefaultValue}, {@code ScriptRuntime.toString}),
+     * so {@code "" + item} in a 1.18.2-1.20.1 script gives the path again. A null receiver throws as the call did.
+     */
+    public static String objectName(Object object) {
+        return object instanceof net.minecraft.world.item.Item item ? itemName(item) : object.toString();
+    }
+
+    /** {@code String.valueOf(object)}: {@link #objectName}, and "null" for null as before. */
+    public static String stringOf(Object object) {
+        return object == null ? "null" : objectName(object);
     }
 
     /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */
