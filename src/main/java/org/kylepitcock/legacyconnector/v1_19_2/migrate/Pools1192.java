@@ -28,6 +28,11 @@ public final class Pools1192 {
         return BuiltinRegistries1192.reference(ResourceKey.create(Registries.TEMPLATE_POOL, id));
     }
 
+    /** A mod pool subclass's {@code super(name, fallback, ...)}: the fallback as 1.21.1's holder (the name has no place in 1.21.1's pool). */
+    public static Holder<StructureTemplatePool> fallbackHolder(ResourceLocation id) {
+        return fallback(id);
+    }
+
     /** {@code new StructureTemplatePool(name, fallback, elements, projection)}. */
     public static StructureTemplatePool newPool(ResourceLocation name, ResourceLocation fallback,
             List<Pair<Function<StructureTemplatePool.Projection, ? extends StructurePoolElement>, Integer>> elements, StructureTemplatePool.Projection projection) {

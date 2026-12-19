@@ -11,6 +11,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
  *   <li>{@code RecipeManager.recipes}: recipes by type, then id (1.21.1 keeps a multimap of holders, {@code byType}), {@link LegacyRecipeMaps}.</li>
  *   <li>{@code RecipeManager.byName}: recipes by id as bare recipes (1.21.1 holds {@code RecipeHolder}s).</li>
  *   <li>{@code Item.maxDamage}, {@code Item.maxStackSize}: the item's default data components ({@link ItemComponentFields1201}).</li>
+ *   <li>{@code RegistryObject.value} (Forge, now NeoForge's {@code DeferredHolder}): the bound entry or null.</li>
  *   <li>{@code PoiType.TYPE_BY_STATE} (1.16-1.18): a live view of the state-to-POI map in the old value type ({@link PoiStates1201}).</li>
  * </ul>
  */
@@ -45,6 +46,12 @@ public final class ReflectiveFields1201 {
         if (instance instanceof RecipeManager manager && cls != null && RecipeManager.class.isAssignableFrom(cls)) {
             if ("recipes".equals(name)) return LegacyRecipeMaps.recipes(manager);
             if ("byName".equals(name)) return LegacyRecipeMaps.byName(manager);
+        }
+        // Forge's RegistryObject.value (the bound entry, null before registration): the layer's RegistryObject is NeoForge's DeferredHolder, which keeps a
+        // holder instead; null-safe, as the field was
+        if ("value".equals(name) && instance instanceof net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder && cls != null
+                && cls.isAssignableFrom(net.neoforged.neoforge.registries.DeferredHolder.class)) {
+            return holder.isBound() ? holder.get() : null;
         }
         // 1.16-1.18's PoiType.TYPE_BY_STATE (BlockState -> PoiType): a live view of 1.21.1's state map in PoiTypes
         if ("TYPE_BY_STATE".equals(name) && cls == net.minecraft.world.entity.ai.village.poi.PoiType.class) return PoiStates1201.VIEW;
