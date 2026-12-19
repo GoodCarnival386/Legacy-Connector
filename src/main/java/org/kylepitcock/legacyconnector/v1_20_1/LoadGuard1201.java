@@ -121,6 +121,8 @@ public final class LoadGuard1201 {
                 if (IN_COMPUTE_CAMERA_ANGLES.get()) return;
                 IN_COMPUTE_CAMERA_ANGLES.set(Boolean.TRUE);
             }
+            // a thread Forge never fired game events on (the creative search tree's tooltip workers): main-thread state answers it with copies
+            boolean offThread = LegacyThreads.enter();
             try {
                 listener.accept(event);
             } catch (VirtualMachineError e) {
@@ -131,6 +133,7 @@ public final class LoadGuard1201 {
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
             } finally {
+                if (offThread) LegacyThreads.exit();
                 if (cameraAngles) IN_COMPUTE_CAMERA_ANGLES.set(Boolean.FALSE);
             }
         };

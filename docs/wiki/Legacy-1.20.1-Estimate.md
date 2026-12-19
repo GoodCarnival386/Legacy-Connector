@@ -1151,6 +1151,11 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
   1.19.2 item calls draw into); without such a helper a class moves only when the new owner extends the old one (a handler would otherwise fail its
   cast), and the report names it. An `M` row flag `locals` says the new body keeps the old locals: a handler capturing them gets a wrapper that passes
   them on (LegendaryTooltips' pre-event capture). Iceberg's tooltip mixin stays out: it shadows Forge's `Screen.tooltipFont`, which `GuiGraphics` lacks.
+  Forge 1.16's `renderGuiItem(stack, x, y)` and `tryRenderGuiItem(entity, stack, x, y)` follow the same way to `renderFakeItem` and the private
+  `renderItem(entity, level, stack, x, y, seed, guiOffset)` (which every `GuiGraphics.render(Fake)Item` goes through, as every 1.16
+  `renderAndDecorate(Fake)Item` went through `tryRenderGuiItem`), and 1.16's `ClientWorld.onEntityRemoved(entity)` to
+  `ClientLevel$EntityCallbacks.onTrackingEnd(entity)`. The split-off copy names itself in its handlers' debug tables: Mixin checks the type javac
+  recorded for `this` against the new target's hierarchy and refused the copy otherwise (client scenario `aw-moved-hooks`).
 - **A field write replaced by a call.** 1.19.2 `MerchantScreen.render` set `ItemRenderer.blitOffset` before drawing each offer; 1.21.1 pushes the pose
   at the same place with the same locals. An `S` row of the method's own name moves an `@Inject` at the field write to that call (FIELD becomes
   INVOKE), and its locals-capturing handler then follows `render(GuiGraphics, ...)` (Inventory Profiles Next).
