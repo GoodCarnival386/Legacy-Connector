@@ -516,4 +516,31 @@ class SoftLink1201Test implements Opcodes {
         assertFalse(c.methods.contains(m), "injector with throwing SoftLink stand-in should be dropped");
         assertTrue(s.stats.mixinSymbols.contains("method " + SUB + ".gone()I"), "missing symbol still reported");
     }
+
+    @Test
+    void aShimFacadeAboveAModClassDoesNotHideAMissingInheritedMethod() {
+        // a 1.19.2 boss implements the shim's INBTSerializable facade and calls the removed createLootContext on itself: the facade is known
+        // (its own method links), so the inherited call is missing and is stubbed, instead of staying and failing with NoSuchMethodError
+        String facade = "legacyconnector/v1_20_1/net/minecraftforge/common/util/INBTSerializable";
+        ClassNode boss = cls("mod/Boss", BASE);
+        boss.interfaces.add(facade);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "die", "()V", null, null);
+        boss.methods.add(m);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/Boss", "createLootContext", "()Ljava/lang/Object;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/Boss", "serializeNBT", "()Ljava/lang/Object;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(facade, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
+        info.methods.put("serializeNBT()Ljava/lang/Object;", ACC_PUBLIC | ACC_ABSTRACT);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(boss);
+        SoftLink1201 s = new SoftLink1201(List.of(boss), h).shim(new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(Map.of(facade, info)));
+        s.apply(boss);
+        assertFalse(has(m, INVOKEVIRTUAL, "createLootContext"), "the missing inherited method is stubbed");
+        assertTrue(has(m, INVOKEVIRTUAL, "serializeNBT"), "the facade's own method links");
+        assertTrue(s.stats.missingMethods.contains("mod/Boss.createLootContext()Ljava/lang/Object;"));
+    }
 }
