@@ -310,13 +310,29 @@ public final class Render1165 {
                 screenHeight, maxTextWidth, font);
     }
 
-    /** {@code MinecraftForgeClient.getRenderLayer()} (Forge 36, the layer a chunk was being built for): Forge 37 dropped it; null is "not known". */
+    /**
+     * Forge 36's current render layer ({@code ForgeHooksClient.renderLayer}, a thread-local): set while a block or fluid is drawn into one chunk
+     * layer (section compile), while a falling or piston-moved block is drawn per layer, and while a layered item model draws each of its layers;
+     * null elsewhere. The 1.21.1 places are wrapped by the {@code RenderLayer1165*Mixin} classes; models and blocks ask it from their draw code.
+     */
+    private static final ThreadLocal<RenderType> RENDER_LAYER = new ThreadLocal<>();
+
+    /** {@code MinecraftForgeClient.getRenderLayer()}: the layer this thread draws now, null outside a per-layer draw. */
     public static RenderType getRenderLayer() {
-        return null;
+        return RENDER_LAYER.get();
     }
 
-    /** {@code ForgeHooksClient.setRenderLayer(layer)}: nothing reads it any more. */
+    /** {@code ForgeHooksClient.setRenderLayer(layer)}: sets this thread's current layer (null clears it), as Forge 36 did. */
     public static void setRenderLayer(RenderType layer) {
+        if (layer == null) RENDER_LAYER.remove();
+        else RENDER_LAYER.set(layer);
+    }
+
+    /** The per-layer draw places: sets the layer and answers the one it replaces, which {@link #setRenderLayer} puts back after the draw. */
+    public static RenderType enterRenderLayer(RenderType layer) {
+        RenderType before = RENDER_LAYER.get();
+        setRenderLayer(layer);
+        return before;
     }
 
     /** {@code BlockRenderDispatcher.renderBlock(state, pose, buffers, light, overlay, modelData)} (Forge 36): the single-block render with every render type. */

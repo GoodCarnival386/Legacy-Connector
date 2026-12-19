@@ -188,3 +188,7 @@ net/minecraft/world/level/levelgen/NoiseSettings	NETHER_NOISE_SETTINGS	Lnet/mine
 net/minecraft/world/level/levelgen/NoiseSettings	END_NOISE_SETTINGS	Lnet/minecraft/world/level/levelgen/NoiseSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_18_2/world/Noise1182.settings
 net/minecraft/world/level/levelgen/NoiseSettings	CAVES_NOISE_SETTINGS	Lnet/minecraft/world/level/levelgen/NoiseSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_18_2/world/Noise1182.settings
 net/minecraft/world/level/levelgen/NoiseSettings	FLOATING_ISLANDS_NOISE_SETTINGS	Lnet/minecraft/world/level/levelgen/NoiseSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_18_2/world/Noise1182.settings
+# Forge 36-40's DimensionSpecialEffects.EFFECTS (made public by mods' access transformers, or read through a static accessor): mods put their own
+# effects there for their dimensions' ids. 1.21.1's forType asks NeoForge's DimensionSpecialEffectsManager instead, so the field is a view whose
+# entries the manager answers too (DimensionEffects1165, DimensionEffects1165Mixin). In stage B so 1.16.5, 1.17.1 and 1.18.2 jars share it
+net/minecraft/client/renderer/DimensionSpecialEffects	EFFECTS	Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/DimensionEffects1165.effects
