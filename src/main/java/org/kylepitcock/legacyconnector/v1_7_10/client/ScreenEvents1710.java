@@ -27,7 +27,6 @@ public final class ScreenEvents1710 {
             screenOpen = open;
         });
         NeoForge.EVENT_BUS.addListener(ModernViews1710::onInit);
-        NeoForge.EVENT_BUS.addListener(ModernViews1710::onInitPre);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> ModernViews1710.closed(e.getScreen()));
         NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseScrolled.Pre e) -> legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$scrolled(e.getScrollDeltaY()));
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post e) -> {
