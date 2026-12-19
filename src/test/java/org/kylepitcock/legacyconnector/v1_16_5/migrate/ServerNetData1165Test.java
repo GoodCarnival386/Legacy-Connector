@@ -87,6 +87,14 @@ class ServerNetData1165Test {
 
     @Test
     void itemParserReadsATagWhenTestingAllowsIt() throws CommandSyntaxException {
+        // tags bind with data packs: before that any tag name is accepted; once bound (another test may have bound some), only bound ones
+        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        boolean bound = registry.getTagNames().findAny().isPresent();
+        boolean logsBound = registry.getTag(net.minecraft.tags.ItemTags.LOGS).isPresent();
+        if (bound && !logsBound) {
+            assertThrows(CommandSyntaxException.class, () -> new ItemParser1165(new StringReader("#minecraft:logs"), true).parse());
+            return;
+        }
         ItemParser1165 parser = new ItemParser1165(new StringReader("#minecraft:logs"), true).parse();
         assertNull(parser.getItem());
         assertEquals("minecraft:logs", parser.getTagId().toString());

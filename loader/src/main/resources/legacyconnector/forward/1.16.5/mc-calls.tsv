@@ -1498,7 +1498,7 @@ net/minecraft/server/MinecraftServer	getMaxBuildHeight	()I	org/kylepitcock/legac
 net/minecraft/server/MinecraftServer	$get$nextTickTime	()J	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	nextTickTime	-
 net/minecraft/server/MinecraftServer	$set$nextTickTime	(J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	setNextTickTime	-
 net/minecraft/server/level/ServerChunkCache	tick	(Ljava/util/function/BooleanSupplier;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	tickChunkCache	-
-net/minecraft/server/level/ChunkHolder	getFullChunkStatus	(I)Lnet/minecraft/server/level/FullChunkStatus;	net/minecraft/server/level/ChunkLevel	fullStatus	-
+net/minecraft/server/level/ChunkHolder	getFullChunkStatus	(I)Lnet/minecraft/server/level/FullChunkStatus;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	fullChunkStatus	-
 net/minecraft/server/level/progress/StoringChunkProgressListener	<init>	(I)V	net/minecraft/server/level/progress/StoringChunkProgressListener	create	-
 net/minecraft/server/level/ServerPlayerGameMode	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	newGameMode	-
 net/minecraft/server/level/ServerPlayer	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ServerPlayerGameMode;)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.clientInformation@3	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ClientInformation;)V

@@ -121,6 +121,11 @@ public final class ServerLevels1165 {
 
     // ---- chunks --------------------------------------------------------------------------------------------------------------------------------------
 
+    /** {@code ChunkHolder.getFullChunkStatus(level)}: 1.20 moved the ticket level to status mapping to {@code ChunkLevel}. */
+    public static net.minecraft.server.level.FullChunkStatus fullChunkStatus(int level) {
+        return net.minecraft.server.level.ChunkLevel.fullStatus(level);
+    }
+
     /** {@code ServerChunkCache.tick(hasTimeLeft)}: 1.16 always ticked the chunks; 1.17+ say so with a flag. */
     public static void tickChunkCache(ServerChunkCache cache, BooleanSupplier hasTimeLeft) {
         cache.tick(hasTimeLeft, true);
