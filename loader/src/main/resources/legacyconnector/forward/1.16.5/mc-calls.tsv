@@ -3178,6 +3178,9 @@ net/minecraft/server/level/ServerLevel	stopWeather	()V	org/kylepitcock/legacycon
 net/minecraft/server/level/ServerLevel	isHumidAt	(Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	isHumidAt	-
 net/minecraft/server/level/ServerLevel	makeObsidianPlatform	(Lnet/minecraft/server/level/ServerLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	makeObsidianPlatform	-
 net/minecraft/server/level/ServerLevel	getWorldServer	()Lnet/minecraft/server/level/ServerLevel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	getWorldServer	-
+# Forge 36 BipedArmorLayer.getArmorModelHook(entity, stack, slot, model): the item's own armor model, else the layer's
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	getArmorModelHook	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/client/model/HumanoidModel;)Lnet/minecraft/client/model/HumanoidModel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ArmorModel1165	armorModelHook	-
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	getArmorModelHook	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/client/model/HumanoidModel;)Lnet/minecraft/client/model/HumanoidModel;@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/ArmorModel1165	armorModelHook	-
 net/minecraft/server/level/ServerLevel	$get$entitiesById	()Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	entitiesById	-
 net/minecraft/server/level/ServerLevel	$get$tickingEntities	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	tickingEntities	-
 net/minecraft/server/level/ServerLevel	$set$tickingEntities	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	setTickingEntities	-
