@@ -270,7 +270,8 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   test off (no 0.1 cutoff: transparent texels drawn with blending off come out opaque, as in 1.7.10), `GL_FOG` off in the world, and fog
   parameters legacy code set itself with `glFog*` (linear, exp or exp2 by eye depth, its colour; kept until the outermost render context
   ends) wrap the type with the fixed-function program of its vertex format (`FixedFunctionPrograms`: one per format, the vertex stage generated
-  from the format's attributes, shared with the 1.16.5 render types). Untextured
+  from the format's attributes, shared with the 1.16.5 render types; the lightmap is sampled per pixel from the interpolated coordinate, as GL's
+  lightmap texture unit did, where the core shaders read it per vertex). Untextured
   world geometry with `GL_FOG` on is fogged by the frame's fog. Textured sky geometry drawn with `GL_FOG` on and fog parameters the legacy
   code set itself is fogged with them as well (the Betweenlands' rift overlay); the sky's own fog is unchanged. Not used under an Iris shader
   pack; the system property `-Dlegacyconnector.render.fixedFunction=false` turns the programs off.

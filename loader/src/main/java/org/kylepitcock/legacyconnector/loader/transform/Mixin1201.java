@@ -470,6 +470,7 @@ final class Mixin1201 {
             Map.entry("net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries"),
             Map.entry("net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "containerLootTableOf"),
             Map.entry("net/minecraft/world/item/ArmorItem.defaultModifiers", "armorDefaultModifiers"),
+            Map.entry("net/minecraft/client/gui/components/PlayerTabOverlay.visibilityId", "tabOverlayVisibilityId"),
             // Forge's chunk-keyed model data cache; NeoForge keys it by section (a read-only lookup view)
             Map.entry("net/neoforged/neoforge/client/model/data/ModelDataManager.modelDataCache", "modelDataCacheOf"),
             // Forge's StrictNBTIngredient.stack (the class maps onto Ingredient): the stack of a LegacyStrictNBTIngredient subclass, else the ingredient's first item
