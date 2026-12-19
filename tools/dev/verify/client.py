@@ -246,7 +246,8 @@ def run_scenario(sc, out_root):
     # VERIFY_EXTRA: more Gradle properties for the client (-PembeddedLibs for a scenario with a native Scala provider, whose module the
     # layer's own Scala library on the development class path would otherwise clash with)
     extra = ("-PshotDir=" + shot_dir(game_dir) + " " + os.environ.get("VERIFY_EXTRA", "")).strip()
-    env = dict(os.environ, SCENARIO="control", WORLD=sc.world, EXTRA=extra)
+    # LC_REPO_ROOT: the checkout, for scenario JavaScript that loads its helper files (the game folder may be elsewhere: VERIFY_CLIENT_DIR)
+    env = dict(os.environ, SCENARIO="control", WORLD=sc.world, EXTRA=extra, LC_REPO_ROOT=ROOT)
     env.setdefault("JAVA_HOME", "C:/Program Files/Java/jdk-21")
     glog = open(os.path.join(shots, "gradle.log"), "w")
     cl.proc = subprocess.Popen([os.environ.get("BASH_EXE", "bash"), "tools/dev/quick-shots.sh"], cwd=ROOT, env=env, stdout=glog, stderr=subprocess.STDOUT)
