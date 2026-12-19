@@ -41,7 +41,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * </pre>
  * argmap: one token per old parameter, comma separated: an index into the new parameters, {@code this} (the new target instance, for a static method
  * that became an instance method of one of its parameters' classes: 1.20 {@code NbtUtils.update(fixer, type, tag, ..)} is {@code type.update(fixer, tag, ..)}), {@code Class.method@N} (static helper of the migrate package taking
- * new parameter N and answering the old parameter) or {@code Class.method@} (static helper with no argument). The callback parameter of the handler follows
+ * new parameter N and answering the old parameter; {@code Class.method@N+M} takes several, in that order) or {@code Class.method@} (static helper with no argument). The callback parameter of the handler follows
  * unchanged. Optional 7th column: the old return type (the new target returns void, or another value type: then the flags {@code retOld} and {@code retNew} adapt it,
  * see {@link Entry#valueAdapted()}; an {@code @Inject} handler gets a {@code CallbackInfoReturnable} of the old type, a MixinExtras {@code @ModifyReturnValue}
  * handler is wrapped in the conversion). Optional 8th column, comma separated flags:
@@ -50,7 +50,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code cancel=Class.method@N} (after the handler, a static helper taking the callback and new parameter N; it undoes what the caller of the new target
  * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
  * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
- * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}).
+ * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}) and
+ * {@code name=<newName>} (the new target's name, for this old descriptor only, see {@link Entry#newName}).
  */
 public final class TargetRemap {
     /** argmap token: the old parameter is the new target instance (cast to the old parameter's type); needs an instance wrapper. */
@@ -72,6 +73,15 @@ public final class TargetRemap {
          */
         public boolean keepsLocals() {
             return flags.contains("locals");
+        }
+
+        /**
+         * {@code name=<newName>}: the new target also has another name, for this old descriptor only (1.16-1.19's {@code InventoryScreen.renderEntityInInventory(x,
+         * y, scale, mouseX, mouseY, entity)} is 1.20's {@code renderEntityInInventoryFollowsMouse}, while 1.21.1 still has a {@code renderEntityInInventory}
+         * of another meaning, so no {@code R} row can rename the name for every descriptor). Null when the name stays.
+         */
+        public String newName() {
+            return flag("name=");
         }
 
         /** The {@code cancel=} helper token ({@code Class.method@N}), or null. */
@@ -819,6 +829,16 @@ public final class TargetRemap {
                 if (wrapperStatic) return false;
                 il.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 hd = "(Ljava/lang/Object;)" + ha[p].getDescriptor();
+            } else if (arg.contains("+")) {
+                // several new parameters make the old one (Class.method@N+M): the helper takes them in that order
+                StringBuilder d = new StringBuilder("(");
+                for (String n : arg.split("\\+")) {
+                    int i = Integer.parseInt(n.trim());
+                    if (i < 0 || i >= newArgs.length) return false;
+                    il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                    d.append(newArgs[i].getDescriptor());
+                }
+                hd = d.append(')').append(ha[p].getDescriptor()).toString();
             } else {
                 boolean cast = arg.endsWith(CAST);
                 int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
