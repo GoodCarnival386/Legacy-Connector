@@ -39,8 +39,8 @@ public final class LegacyThreads {
     private static final class Client {
         static boolean isMainThread() {
             var mc = net.minecraft.client.Minecraft.getInstance();
-            // before the game exists only the loading threads run: no handler of a game event can be off its thread yet
-            return mc == null || mc.isSameThread();
+            // before the game exists there is no main thread to compare with: the thread counts as off it (harmless, nothing main-thread-owned exists yet)
+            return mc != null && mc.isSameThread();
         }
     }
 }
