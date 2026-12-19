@@ -33,6 +33,11 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         return mcc$legacy(mcc$registry().byId(id));
     }
 
+    /** Forge 36's tag folder of this registry ({@code RegistryBuilder.tagFolder}), or null when it was given none. */
+    public String getTagFolder() {
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.TagFolders1165.folder(getRegistryKey());
+    }
+
     public ResourceLocation getKey(int id) {
         V v = mcc$registry().byId(id);
         return v == null ? null : mcc$registry().getKey(v);
