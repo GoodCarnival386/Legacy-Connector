@@ -50,6 +50,26 @@ public final class LegacyBrewing {
             this.to = to;
         }
 
+        /** Forge 36 to 40's {@code from} field ({@code IRegistryDelegate<T>}, 1.19 made it a holder). */
+        public static org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryDelegate1182<?> fromDelegate(Mix<?> mix) {
+            return org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.delegate(mix.from.value());
+        }
+
+        /** Forge 36 to 40's {@code to} field. */
+        public static org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryDelegate1182<?> toDelegate(Mix<?> mix) {
+            return org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.delegate(mix.to.value());
+        }
+
+        /** Vanilla 1.16's {@code from} field (the value itself). */
+        public static Object fromValue(Mix<?> mix) {
+            return mix.from.value();
+        }
+
+        /** Vanilla 1.16's {@code to} field (the value itself). */
+        public static Object toValue(Mix<?> mix) {
+            return mix.to.value();
+        }
+
         /** 1.20.1 Forge's constructor: the registry resolves the values to their holders. */
         public Mix(IForgeRegistry<T> registry, T from, Ingredient ingredient, T to) {
             this(registry.getDelegateOrThrow(from), ingredient, registry.getDelegateOrThrow(to));

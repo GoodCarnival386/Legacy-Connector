@@ -7,6 +7,9 @@ net/minecraft/client/renderer/RenderStateShard$AlphaStateShard	org/kylepitcock/l
 net/minecraft/client/renderer/RenderStateShard$ShadeModelStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/ShadeModelStateShard1165	hand
 net/minecraft/client/renderer/RenderStateShard$DiffuseLightingStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/DiffuseLightingStateShard1165	hand
 net/minecraft/client/renderer/RenderStateShard$FogStateShard	org/kylepitcock/legacyconnector/v1_16_5/migrate/FogStateShard1165	hand
+# mc1165-tooling: 1.16's RenderType$Type (Mojang: CompositeRenderType), the type RenderType.create returned: a mod field of that type (CB Multipart's
+# highlight type) failed verification against RenderTypes1165.create, and 1.21.1's CompositeRenderType is package-private. Final in 1.16 too, so no mod extends it.
+net/minecraft/client/renderer/RenderType$CompositeRenderType	net/minecraft/client/renderer/RenderType	hand
 com/mojang/blaze3d/vertex/BufferBuilder$State	com/mojang/blaze3d/vertex/BufferBuilder$SortState	gen
 net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$ItemComparator	net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$ItemRowComparator	gen
 net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$BooleanRuleEntry$1	net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$CategoryRuleEntry$1	gen

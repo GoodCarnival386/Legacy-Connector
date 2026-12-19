@@ -12,6 +12,19 @@ import net.minecraft.resources.ResourceLocation;
 public class TagContainer1171 {
     static final TagContainer1171 HOST = new TagContainer1171();
 
+    /** The container over the host registries. */
+    public static TagContainer1171 host() {
+        return HOST;
+    }
+
+    /** 1.16.5's {@code TagContainer.EMPTY} ({@code ITagCollectionSupplier.TAG_COLLECTION_SUPPLIER}): no tags in any registry. */
+    public static final TagContainer1171 EMPTY = new TagContainer1171() {
+        @Override
+        public <T> TagCollection1171<T> getOrEmpty(ResourceKey<? extends Registry<T>> registry) {
+            return TagCollection1171.empty();
+        }
+    };
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T> TagCollection1171<T> getOrEmpty(ResourceKey<? extends Registry<T>> registry) {
         return TagCollection1171.of((ResourceKey) registry);
