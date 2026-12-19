@@ -1,6 +1,5 @@
 package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
-import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import java.util.List;
 import java.util.Objects;
@@ -795,11 +794,6 @@ public final class MiddleCompat {
     /** The level a bridged {@code isPathfindable} override gets: 1.21.1 has no level there, so an empty one (all air). */
     public static net.minecraft.world.level.BlockGetter emptyGetter(BlockState state) {
         return net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
-    }
-
-    /** The position a bridged {@code isPathfindable} override gets: the origin. */
-    public static BlockPos originPos(BlockState state) {
-        return BlockPos.ZERO;
     }
 
     /** {@code Potion.byName(String)}. */
