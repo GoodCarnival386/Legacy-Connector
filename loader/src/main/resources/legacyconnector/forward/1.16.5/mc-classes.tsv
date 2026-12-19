@@ -165,3 +165,9 @@ net/minecraft/world/level/levelgen/carver/NoneCarverConfiguration	org/kylepitcoc
 net/minecraft/world/level/chunk/ChunkStatus$GenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$GenerationTask	hand
 net/minecraft/world/level/chunk/ChunkStatus$LoadingTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$LoadingTask	hand
 net/minecraft/world/level/chunk/ChunkStatus$SimpleGenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$SimpleGenerationTask	hand
+# 1.16 overworld layers getDefaultLayer builds (Layers.getDefaultLayer)
+net/minecraft/world/level/newbiome/layer/BiomeInitLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeInitLayer	hand
+net/minecraft/world/level/newbiome/layer/BiomeEdgeLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeEdgeLayer	hand
+net/minecraft/world/level/newbiome/layer/RegionHillsLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	hand
+net/minecraft/world/level/newbiome/layer/ShoreLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	hand
+net/minecraft/world/level/newbiome/layer/OceanMixerLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	hand

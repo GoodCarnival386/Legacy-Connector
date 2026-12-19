@@ -4,12 +4,15 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.util.function.LongFunction;
 import org.kylepitcock.legacyconnector.v1_16_5.newbiome.area.Area;
 import org.kylepitcock.legacyconnector.v1_16_5.newbiome.area.AreaFactory;
+import org.kylepitcock.legacyconnector.v1_16_5.newbiome.area.LazyArea;
 import org.kylepitcock.legacyconnector.v1_16_5.newbiome.context.BigContext;
+import org.kylepitcock.legacyconnector.v1_16_5.newbiome.context.LazyAreaContext;
 import org.kylepitcock.legacyconnector.v1_16_5.newbiome.layer.traits.AreaTransformer1;
 
 /**
- * 1.16's {@code Layers} (MCP {@code LayerUtil}): the helpers mods' layer stacks use (zoom, ocean tests, biome categories). 1.16's vanilla
- * overworld stack ({@code getDefaultLayer}) is not here: 1.21.1's overworld is not made of layers.
+ * 1.16's {@code Layers} (MCP {@code LayerUtil}): the helpers mods' layer stacks use (zoom, ocean tests, biome categories) and 1.16's overworld stack
+ * ({@code getDefaultLayer}), which mods build their own biome sources on (1.21.1's overworld is not made of layers; this is 1.16's, with Forge 36's
+ * weighted biome lists in {@link BiomeInitLayer}).
  */
 public class Layers {
     private static final Int2IntOpenHashMap CATEGORIES = new Int2IntOpenHashMap();
@@ -46,6 +49,59 @@ public class Layers {
         AreaFactory<T> factory = parent;
         for (int i = 0; i < count; ++i) factory = layer.run(context.apply(seed + i), factory);
         return factory;
+    }
+
+    /** 1.16's {@code getDefaultLayer(seed, legacyBiomeInitLayer, biomeSize, riverSize)}: the overworld's biome layer stack, read as biomes. */
+    public static Layer getDefaultLayer(long seed, boolean legacyBiomeInitLayer, int biomeSize, int riverSize) {
+        AreaFactory<LazyArea> factory = getDefaultLayer(legacyBiomeInitLayer, biomeSize, riverSize, salt -> new LazyAreaContext(25, seed, salt));
+        return new Layer(factory);
+    }
+
+    /** 1.16's stack, step for step (salts and order as 1.16.5's {@code LayerUtil}). */
+    public static <T extends Area, C extends BigContext<T>> AreaFactory<T> getDefaultLayer(boolean legacyBiomeInitLayer, int biomeSize, int riverSize,
+            LongFunction<C> context) {
+        AreaFactory<T> land = IslandLayer.INSTANCE.run(context.apply(1L));
+        land = ZoomLayer.FUZZY.run(context.apply(2000L), land);
+        land = AddIslandLayer.INSTANCE.run(context.apply(1L), land);
+        land = ZoomLayer.NORMAL.run(context.apply(2001L), land);
+        land = AddIslandLayer.INSTANCE.run(context.apply(2L), land);
+        land = AddIslandLayer.INSTANCE.run(context.apply(50L), land);
+        land = AddIslandLayer.INSTANCE.run(context.apply(70L), land);
+        land = RemoveTooMuchOceanLayer.INSTANCE.run(context.apply(2L), land);
+        AreaFactory<T> ocean = OceanLayer.INSTANCE.run(context.apply(2L));
+        ocean = zoom(2001L, ZoomLayer.NORMAL, ocean, 6, context);
+        land = AddSnowLayer.INSTANCE.run(context.apply(2L), land);
+        land = AddIslandLayer.INSTANCE.run(context.apply(3L), land);
+        land = AddEdgeLayer.CoolWarm.INSTANCE.run(context.apply(2L), land);
+        land = AddEdgeLayer.HeatIce.INSTANCE.run(context.apply(2L), land);
+        land = AddEdgeLayer.IntroduceSpecial.INSTANCE.run(context.apply(3L), land);
+        land = ZoomLayer.NORMAL.run(context.apply(2002L), land);
+        land = ZoomLayer.NORMAL.run(context.apply(2003L), land);
+        land = AddIslandLayer.INSTANCE.run(context.apply(4L), land);
+        land = AddMushroomIslandLayer.INSTANCE.run(context.apply(5L), land);
+        land = AddDeepOceanLayer.INSTANCE.run(context.apply(4L), land);
+        land = zoom(1000L, ZoomLayer.NORMAL, land, 0, context);
+        AreaFactory<T> river = zoom(1000L, ZoomLayer.NORMAL, land, 0, context);
+        river = RiverInitLayer.INSTANCE.run(context.apply(100L), river);
+        AreaFactory<T> biomes = new BiomeInitLayer(legacyBiomeInitLayer).run(context.apply(200L), land);
+        biomes = RareBiomeLargeLayer.INSTANCE.run(context.apply(1001L), biomes);
+        biomes = zoom(1000L, ZoomLayer.NORMAL, biomes, 2, context);
+        biomes = BiomeEdgeLayer.INSTANCE.run(context.apply(1000L), biomes);
+        AreaFactory<T> hills = zoom(1000L, ZoomLayer.NORMAL, river, 2, context);
+        biomes = RegionHillsLayer.INSTANCE.run(context.apply(1000L), biomes, hills);
+        river = zoom(1000L, ZoomLayer.NORMAL, river, 2, context);
+        river = zoom(1000L, ZoomLayer.NORMAL, river, riverSize, context);
+        river = RiverLayer.INSTANCE.run(context.apply(1L), river);
+        river = SmoothLayer.INSTANCE.run(context.apply(1000L), river);
+        biomes = RareBiomeSpotLayer.INSTANCE.run(context.apply(1001L), biomes);
+        for (int i = 0; i < biomeSize; ++i) {
+            biomes = ZoomLayer.NORMAL.run(context.apply(1000L + i), biomes);
+            if (i == 0) biomes = AddIslandLayer.INSTANCE.run(context.apply(3L), biomes);
+            if (i == 1 || biomeSize == 1) biomes = ShoreLayer.INSTANCE.run(context.apply(1000L), biomes);
+        }
+        biomes = SmoothLayer.INSTANCE.run(context.apply(1000L), biomes);
+        biomes = RiverMixerLayer.INSTANCE.run(context.apply(100L), biomes, river);
+        return OceanMixerLayer.INSTANCE.run(context.apply(100L), biomes, ocean);
     }
 
     public static boolean isSame(int a, int b) {
