@@ -98,6 +98,11 @@ public final class Packets1165 {
 
     private static InteractValues values(ServerboundInteractPacket packet) {
         InteractValues v = new InteractValues();
+        // an empty 1.16 packet (Interact1165: a mod's subclass before read) has no action yet; 1.16 answered null
+        if (packet.action == null) {
+            v.action = null;
+            return v;
+        }
         packet.dispatch(v);
         return v;
     }

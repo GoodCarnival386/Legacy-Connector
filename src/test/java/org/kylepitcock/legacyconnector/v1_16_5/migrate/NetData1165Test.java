@@ -21,6 +21,11 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.world.InteractionHand;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -122,5 +127,38 @@ class NetData1165Test {
         assertTrue(loaded.trackingPosition);
         assertEquals(17, loaded.colors[3 + 4 * 128]);
         assertInstanceOf(ModMap.class, loaded, "the mod's own class keeps its state");
+    }
+
+    /** A 1.16 mod's own interact packet: {@code super()} then {@code read(buf)}, and {@code super(entity, hand, sneaking)} then {@code write(buf)}. */
+    static final class ModInteract extends ServerboundInteractPacket {
+        ModInteract() {
+            super(Interact1165.noEntity(), false, Interact1165.noAction());
+        }
+
+        ModInteract(int entity, InteractionHand hand, boolean sneaking) {
+            super(entity, sneaking, Interact1165.interaction(hand));
+        }
+    }
+
+    @Test
+    void interactPacketSubclassWritesAndReadsBack() {
+        ModInteract empty = new ModInteract();
+        assertNull(Packets1165.getAction(empty), "1.16's empty packet has no action");
+
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        new ModInteract(42, InteractionHand.OFF_HAND, true).write(buf);
+        Interact1165.read(empty, buf);
+        assertEquals(42, empty.entityId);
+        assertTrue(empty.isUsingSecondaryAction());
+        assertEquals(InteractAction1165.INTERACT, Packets1165.getAction(empty));
+        assertEquals(InteractionHand.OFF_HAND, Packets1165.getHand(empty));
+        assertEquals(0, buf.readableBytes(), "the whole packet was read");
+
+        FriendlyByteBuf attack = new FriendlyByteBuf(Unpooled.buffer());
+        new ServerboundInteractPacket(7, false, Interact1165.attack()).write(attack);
+        ModInteract read = new ModInteract();
+        Interact1165.read(read, attack);
+        assertEquals(InteractAction1165.ATTACK, Packets1165.getAction(read));
+        assertNull(Packets1165.getHand(read));
     }
 }
