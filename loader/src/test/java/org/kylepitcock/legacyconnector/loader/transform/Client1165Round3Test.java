@@ -73,10 +73,9 @@ class Client1165Round3Test {
         node.methods.add(m);
         migrate(node);
         List<MethodInsnNode> c = calls(m);
-        // cubes: the part's own list made mutable once (RemovedFields1165, also behind mixin accessors); children: Parts1165's live view
-        assertEquals(List.of("partCubes", "children"), c.stream().map(x -> x.name).toList());
-        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165", c.get(0).owner);
-        assertEquals(MIGRATE + "Parts1165", c.get(1).owner);
+        // cubes: the part's own list made mutable once (also behind mixin accessors); children: a live view of its own map; both Parts1165
+        assertEquals(List.of("cubes", "children"), c.stream().map(x -> x.name).toList());
+        assertTrue(c.stream().allMatch(x -> x.owner.equals(MIGRATE + "Parts1165")), "Parts1165 helpers");
         assertTrue(c.stream().allMatch(x -> x.getOpcode() == Opcodes.INVOKESTATIC), "static helpers");
         assertTrue(Arrays.stream(m.instructions.toArray()).noneMatch(i -> i instanceof FieldInsnNode), "no field read is left");
     }

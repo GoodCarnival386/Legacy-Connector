@@ -13,8 +13,9 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Forge 36 to 40's {@code EntityViewRenderEvent.FogDensity} (NeoForge has no density event): posted on the game bus before NeoForge's
- * {@code ViewportEvent.RenderFog} reaches other listeners. Cancelled with a density, it sets the fog as 1.16's exponential fog of that density looked:
- * linear from the camera to {@code 2 / density} (where 1.16's {@code exp2} fog was about 98% thick); a density of 0 or less means no fog.
+ * {@code ViewportEvent.RenderFog} reaches other listeners. Cancelled with a density, it sets exponential fog of that density as GL state
+ * ({@link GlState1165}): 1.16 render types draw it exactly, the core shaders as the linear fog that looks like it (to {@code 2 / density}, where
+ * {@code exp2} fog is about 98% thick); a density of 0 or less means no fog. The fog is measured around the camera (1.16's eye-radial distance).
  * Getters carry the Forge 36 and the later names.
  */
 public class FogDensity1165 extends Event implements ICancellableEvent {
@@ -38,16 +39,9 @@ public class FogDensity1165 extends Event implements ICancellableEvent {
         FogDensity1165 legacy = new FogDensity1165(event, 0.1F);
         NeoForge.EVENT_BUS.post(legacy);
         if (!legacy.isCanceled()) return;
-        float d = legacy.getDensity();
-        if (d <= 0.0F) {
-            event.setNearPlaneDistance(1.0E6F);
-            event.setFarPlaneDistance(1.0E6F + 1.0F);
-        } else {
-            event.setNearPlaneDistance(0.0F);
-            event.setFarPlaneDistance(2.0F / d);
-        }
+        // GlState1165 (installed with this event) puts the range into the event at its end
+        GlState1165.densityFromEvent(legacy.getDensity());
         event.setFogShape(FogShape.SPHERE);
-        event.setCanceled(true);
     }
 
     public float getDensity() {

@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
@@ -66,15 +65,6 @@ public final class GapCompat {
     /** {@code new SpawnData(entityTag, customSpawnRules)}: 1.21.1 added the equipment table (none). */
     public static net.minecraft.world.level.SpawnData newSpawnData(CompoundTag entity, Optional<net.minecraft.world.level.SpawnData.CustomSpawnRules> rules) {
         return new net.minecraft.world.level.SpawnData(entity, rules, Optional.empty());
-    }
-
-    /** The jigsaw piece constructor without the liquid settings 1.21 added (the default of the vanilla pools). */
-    public static net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece newPoolPiece(
-            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates,
-            net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement element, BlockPos pos, int groundLevelDelta,
-            net.minecraft.world.level.block.Rotation rotation, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
-        return new net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece(templates, element, pos, groundLevelDelta, rotation, box,
-                LiquidSettings.APPLY_WATERLOGGING);
     }
 
     /** {@code Player.triggerRecipeCrafted(Recipe, List)}: 1.21.1 takes the holder (the recipe's id is looked up in the recipe manager). */

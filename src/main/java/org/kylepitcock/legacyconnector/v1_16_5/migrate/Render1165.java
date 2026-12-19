@@ -180,6 +180,11 @@ public final class Render1165 {
         FogRenderer.setupNoFog();
     }
 
+    /** Whether fog is switched off by {@code disableFog()} and nothing has set fog since (the fog switch 1.16's {@code GL_ENABLE_BIT} saved). */
+    public static boolean fogOff() {
+        return !Float.isNaN(fogStartBeforeOff) && RenderSystem.getShaderFogStart() == Float.MAX_VALUE;
+    }
+
     /** {@code enableFog()}: the fog start {@code disableFog()} replaced comes back (1.16 fog stayed configured while switched off). */
     public static void enableFog() {
         if (Float.isNaN(fogStartBeforeOff)) return;

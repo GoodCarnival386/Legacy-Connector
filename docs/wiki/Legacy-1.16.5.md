@@ -71,7 +71,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Capabilities | `CapabilityManager.INSTANCE.register(Class, IStorage, Callable)`, `Capability.getStorage/readNBT/writeNBT/getDefaultInstance`, `IStorage` | the 1.20.1 facade (`legacyconnector.v1_20_1...capabilities`) |
 | Block entities | constructor place, factory, ticker, `load(BlockState, CompoundTag)` (bridge to `loadAdditional`), `BlockEntityType.Builder.of(Supplier, ...)`, `hasTileEntity` | `BlockEntity1165`, `mc-calls.tsv`, `mc-bridges.tsv` |
 | Rendering | `RenderSystem` fixed-function colour, texture, matrix (on the model-view stack) and lighting calls; `BufferBuilder.begin(int, VertexFormat)` with a shader picked by format; `ItemRenderer.renderStatic/getModel` with the level and seed 1.17 added; renderer registration (`ClientRegistry.bindTileEntityRenderer`, `RenderingRegistry.registerEntityRenderingHandler`) through vanilla's `BlockEntityRenderers`/`EntityRenderers`; item renderers given with `Item.Properties.setISTER` through `RegisterClientExtensionsEvent`; `new ItemStackTileEntityRenderer()` | `Render1165`, `ClientRegistry1165`, `RenderingRegistry1165`, `IRenderFactory1165`, `Isters1165`, `Client1165` |
-| Render types | a `CompositeState` a 1.16 mod builds gets a shader chosen by the vertex format it is created with (entity and block formats: the translucent shaders); the GL draw mode becomes `VertexFormat.Mode` (`RenderType.create`, `new RenderType(...)`, `mode()`); the removed alpha, shade-model, diffuse-lighting and fog shards stand in as shards that do nothing (1.17 moved them into shaders) | `RenderTypes1165`, `AlphaStateShard1165` and the three others, `mc-fields.tsv` |
+| Render types | a `CompositeState` a 1.16 mod builds draws with the fixed-function program of the vertex format it is created with (one program per format, its vertex stage generated: `FixedFunctionPrograms`), the state as uniforms: the alpha cut-off (`GL_GREATER`, any value, none without the shard), diffuse lighting, lightmap and overlay as their shards say, texturing unless the state has no texture, the fog shard (none, the frame's fog, black, a mod's own) with linear or exponential fog; flat shading (1.16's default) copies each primitive's provoking vertex colour and normal before upload (`FlatShading`); the GL draw mode becomes `VertexFormat.Mode` (`RenderType.create`, `new RenderType(...)`, `mode()`); the removed alpha, shade-model, diffuse-lighting and fog shards stand in as shards the builder remembers | `RenderTypes1165`, `AlphaStateShard1165` and the three others, `mc-fields.tsv` |
 | Model parts | a part built in code (`new ModelRenderer(model, u, v)`, `addBox`, `texOffs`, `setTexSize`, `addChild`, `mirror`; `Model.texWidth/texHeight`) is a 1.21.1 `ModelPart` made with a mutable cube list and child map; the texture offset, size and mirror flag the next box uses are kept beside it | `Parts1165` |
 | Removed and reshaped API (batch 4) | `BlockEntityRenderDispatcher.instance`, `Minecraft.getItemInHandRenderer`, Forge 36's `GuiUtils.drawHoveringText` (the vanilla tooltip at the caller's pose), `MinecraftForgeClient.getRenderLayer` (null: not known) and `ForgeHooksClient.setRenderLayer`, `DeferredWorkQueue.runLater` (runs at once), `ForgeHooks.getBurnTime(stack)`, `CollisionContext.getEntity`, `DyeColor.getColorValue`, `RegistryAccess.createRegistry`, `ChunkMap.getPlayers` (a stream), `knockback(float, ...)`, `distSqr(x, y, z, useCenter)`, `DustParticleOptions(r, g, b, scale)`, the 1.16 slot packet (state id 0: the client's next click gets a full resync), `isOnGround`, `BlockState.getLightValue`, `menu.slots`, `MutableBlockPos.setX/Y/Z`, `Blocks.GRASS_PATH` | `Misc1165`, `Render1165`, `mc-calls.tsv`, `mc-fields.tsv`, `forge-call-rewrites.tsv` |
 | Renamed overrides (batch 4) | `getPickBlock` -> `getCloneItemStack`, `removedByPlayer` -> `onDestroyedByPlayer`, the durability bar (`showDurabilityBar`, `getDurabilityForDisplay`, `getRGBDurabilityForDisplay` -> `isBarVisible`, `getBarWidth`, `getBarColor`), `causeFallDamage(float, float)` (a fall damage source): a bridge per override, calls through helpers, super calls to Forge 36's default | `mc-bridges.tsv`, `Misc1165` |
@@ -122,6 +122,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Forge 36 client events (batch 13) | `EntityViewRenderEvent.FogDensity` (a cancelable event posted from NeoForge's fog event; a cancelled one sets exponential-looking linear fog from its density), `InputUpdateEvent` and `GuiContainerEvent.DrawForeground/DrawBackground` (renamed members), `FOVUpdateEvent.getEntity`, `PlaySoundEvent.getSound/getResultSound/setResultSound`, `ClientChatReceivedEvent.getSenderUUID`, `ClientPlayerNetworkEvent.getNetworkManager`, `RenderTooltipEvent.Pre/Color` (built by mods with Forge 36's arguments; `getLines`, `getBackground`, `getMaxWidth`); `DimensionRenderInfo.setSkyRenderHandler`, `setCloudRenderHandler`, `setWeatherRenderHandler`, `setWeatherParticleRenderHandler` (a handler replaces the level renderer's sky, clouds, rain and rain particles for that dimension's effects; mixin `LevelRendererHandlers1165Mixin`) | `ClientEvents1165`, `FogDensity1165`, `Sky1165` |
 | Forge 36 common events (batch 13) | `ProjectileImpactEvent.Arrow/Fireball/Throwable` (posted after NeoForge's impact event for those projectiles; cancelling one cancels the impact), `PlaySoundAtEntityEvent` (from NeoForge's sound-at-entity event, changes written back), `EntityEvent.EnteringChunk` (on every section change, chunk coordinates of the sections), `AnvilRepairEvent.getItemResult/getItemInput/getIngredientInput`; `ForgeEventFactory.doSpecialSpawn`, `canEntitySpawn`, `canEntitySpawnSpawner`, `saplingGrowTree`, `getItemBurnTime`, `onItemTooltip`, `getPotentialSpawns`, `onEnderPearlLand`, `onHoeUse` with their 1.16 arguments; the login network leftovers (`GatherLoginPayloadsEvent.add`, `getLoginIndex`, `PacketDistributor.NMLIST`) | `Events1165`, `ProjectileImpact1165`, `PlaySoundAtEntity1165`, `EnteringChunk1165`, the 1.20.1 network facades |
 | Rendering, round 4 fix phase (2026-12-18) | Exponential fog: a fog event listener's `fogMode(EXP/EXP2)` and `fogDensity` calls become the event's linear range (0 to `3.9 / density` for EXP, `2 / density` for EXP2, about 98% thick there; density 0: no fog), linear `fogStart/End` calls made during the event go into it too (NeoForge only uses a cancelled event's range, and vanilla's fog setup overwrote direct calls); outside the event the calls set the shader fog as before. 1.16 shader programs (`ShaderLoader.compileShader(type, name, stream, pack)`, `ProgramManager.createProgram/linkProgram(Effect)/releaseProgram/glUseProgram`, the `GlStateManager`/`RenderSystem` uniform and attribute calls) run on the layer's virtual GL programs: GLSL 1.10/1.20 sources are translated to 1.50, and while such a program is bound, draws through `BufferUploader.drawWithShader` use it instead of the render type's shader (mixin `BufferUploaderLegacyProgramMixin`). Mixins: a `@Redirect`, `@ModifyArg(s)`, `@ModifyConstant`, `@ModifyExpressionValue` or `@WrapOperation` into a method whose parameters 1.17+ reshaped follows its `M` row of `mixin-targets.tsv` when its handler does not read the old parameters; a `@ModifyVariable` at HEAD of a parameter the row rebuilds becomes a HEAD `@Inject` handed the rebuilt value (its return value is dropped). New rows: `LevelRenderer.renderLevel` and `renderSky` (1.16 shapes), `LoadingOverlay.drawProgressBar`, `ItemRenderer.getArmorFoilBuffer`, `ClientLevel.doAnimateTick`, `ServerLevel` constructor, `Gui.render`, `Gui.renderEffects`, `ClientRecipeBook.getCategory`. Recognition: a mod's own extension classes named after vanilla ones (`mod/extensions/net/minecraft/world/entity/...`) no longer count as 1.17 references, so a 1.16 jar that ships them is hosted as 1.16.5 | `GlState1165`, `Shaders1165`, `LegacyPrograms`, `InjectionRepair`, `TargetRemap`, `MixinTargets1165`, `Mc1165Jars` |
+| Rendering, fixed-function programs (2026-12-18) | 1.16 render types draw with a fixed-function program per vertex format (shared with 1.7.10 and 1.12.2, whose three hand-written programs it replaces; the vertex stage is generated from the format's attributes): any alpha cut-off, the diffuse lighting, lightmap and overlay switches, an untextured state, the fog shards with exact exponential fog (`fogMode(EXP/EXP2)`, `fogDensity`, a cancelled `FogDensity`; the core shaders keep the linear look-alike). Flat shading, 1.16's default shade model, copies each quad's, triangle's or line's provoking vertex colour and normal to its other vertices before upload, as GL used the provoking vertex's colour for the whole primitive (any shader, Iris packs too). A 1.16 mod's GLSL reads `gl_Fog` (linear range, density) and `gl_LightSource[0..1]`/`gl_LightModel` (the game's diffuse lights as 1.16's `setupLevelDiffuseLighting` set them). Not seen in a game client | `RenderTypes1165`, `FixedFunctionPrograms`, `FixedFunctionSource`, `FlatShading`, `GlState1165`, `LegacyGlFog`, `LegacyFixedState.gameLighting` |
 | Batch 13: loader | The loader's class hierarchy reads `stand-in-supers.tsv` for supertypes too (it used to read it only for stack frames): a mod class extending a stage stand-in (a Forge 36 `Slider` subclass) gets the rows of the Minecraft class above it (`render(PoseStack, ...)`, `blit`, `drawCenteredString`, overrides) | `Mc1201Hierarchy` |
 | Server data load (2026-12-18) | 1.16 built a `DataPackRegistries` for every server data load (world start, `/reload`) in its static `loadResources`, which handed the data packs to `resourceManager.reload(..)`. The layer does the same where 1.21.1 opens the server data packs (mixin `ServerDataPacks1165Mixin` on `MultiPackResourceManager`): `ServerResources1165.serverDataPacks` makes one stand-in per load (mods' constructor injections run then; `getDataPackRegistries()` answers that same object) and calls the static `ServerResources1165.reload` with the packs. Mods' `@ModifyArg`/`@Inject` on the old `reload` call follow it there (new `T` rows of `forward/1.20.1/mixin-targets.tsv`, `TargetRemap.standInCall`; a `@Redirect`, which takes the old receiver, cannot), and the pack list they answer is the one the game loads. A resource manager a hook builds over the same packs does not start another load. Abstract `@Accessor` methods of a mixin *class* (the mod's duck interface implemented through them) of a field the call tables emulate (`RecipeManager.recipes`) get a body calling the `$get$`/`$set$` helper (`Mixin1201.classAccessorBodies`) instead of being removed. Tested on a server with KubeJS + Rhino + Architectury + FTB Chunks/Library/Teams (suite `kubejs1165`): startup and server scripts load, their events fire, the server reaches the self test. Not tested in a client; `/reload` not tested. |
 | Inherited Forge member renames (2026-12-18) | `forge-members.tsv` rows name Forge's own classes (the generator writes a row per Forge subclass). A mod's own subclass of a Forge class (an event of the mod extending `LivingEvent`, whose calls of the inherited `getEntityLiving()` name the mod's class) now gets the row of its nearest Forge supertype (`Forge1201Transformer.forgeMember`): through the jar's own classes, and through other jars of the set (recorded after the Forge renames). Declarations go the same way, so an override is renamed with the method. Every source version on the Forge pipeline (1.16.5 to 1.20.1). Client scenario `tconstruct1165-tick`: the player ticks, no NoSuchMethodError (before: the first tick stopped the game). |
@@ -154,45 +155,50 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Tooltip post events: the lines are the tooltip's text components as drawn (wrapped); image components have no line.
 - `ForgeWorldType`: a mod's world type loads but is not offered on the create-world screen (1.21.1 presets are data; their generator needs a codec).
 - The barrier particle (1.16 `ParticleTypes.BARRIER`) is smoke: since 1.18 the barrier icon is `BLOCK_MARKER` with a block state, not a simple particle type.
-- A mod's decorator in a placed feature that is written out as data (it never is by the game itself) is written as a modifier that keeps the position.
 - A register asked for by class keeps the provisional registry key in any `ResourceKey` the mod read from it before `makeRegistry(name)` named it
   (holders it handed out and `RegistryObject.of(name, Class, modid)` lookups take the real key; no 1.16 jar of the survey reads such a key).
 - A digger's block set makes those blocks correct for drops with the item (1.21.1's tool rule), where Forge 36 left drops to the tier and tool type.
 - A block's tool modification override is asked for NeoForge's simulated questions too, and gets a null tool type for abilities 1.16 did not have.
 - An item with several tool types gets one `Tool` component; blocks above its best harvest level are denied for all of them.
 - `@CapabilityInject` is filled when the class initializes, not when the capability is registered; a capability of an installed mod is there from the start.
-- Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; if NeoForge has already built the renderers by then,
-  they appear after the next resource reload (not checked in a client).
-- Render types: the shader is the core one for the format, not one matching the mod's exact state. A 1.16 alpha cut-off is honoured on the block
-  format only (cutout below 0.1 for any cut-off under 0.5, cutout mipped at 0.5 and above); the entity shaders discard below 0.1 whatever the shard,
-  the position formats only fully transparent pixels. Fog shards run around the type's draws (no fog, black fog, a mod's own). An entity-format
-  type without the lightmap draws fullbright with vanilla's emissive entity shader (diffuse lighting on) or eyes shader (off); these fade with
-  fog instead of taking its colour. With the lightmap on, the entity shader always lights by the normals. Flat shading has no counterpart
-  (a real loss, small: only per-vertex colour gradients differ); `MinecraftForgeClient.getRenderLayer()` is not adapted. `TextureStateShard()` is a shard that binds nothing.
+- Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; one bound after the game built its renderers also goes
+  into the live dispatcher (built on the render thread with the dispatcher's own context, `LateRenderers1165`). Other mods' `AddLayers` listeners reach
+  such a renderer at the next resource reload (not checked in a client).
+- Render types (fixed-function programs and flat shading added 2026-12-18, not seen in a game client): linear fog of the frame is the core shaders'
+  (smoothstep, by the frame's fog distance) so a type's geometry matches the terrain around it; exponential fog is exact. Flat shading leaves strips,
+  fans and line strips smooth (their primitives share vertices). The lightmap is read per vertex, as the 1.21.1 entity shaders do (1.16 sampled it per
+  pixel). Under an Iris shader pack (its programs replace the core shaders and skip unknown ones) a type draws with the core shader for its format
+  instead, as before: the alpha cut-off is then honoured on the block format only (cutout below 0.1 for a cut-off under 0.5, cutout mipped at 0.5
+  and above), an entity-format type without the lightmap draws fullbright with the emissive entity or eyes shader, and fog shards run around the
+  draw on the shader fog; flat shading still applies there. `MinecraftForgeClient.getRenderLayer()` is not adapted. `TextureStateShard()` is a shard that binds nothing.
 - Model parts: a mod class extending 1.16's `ModelRenderer` is a subclass of the 1.21.1 part (the loader opens the final class). `cubes`/`children`
-  reads are views of the part's own collections: on a baked vanilla part they cannot be changed (1.17 bakes immutable lists). A child added through
-  `children` can only be appended. Vanilla models built in code get vanilla's layer root: an inflation value that 1.17's mesh has no place for
-  (`VillagerModel`, `EndermanModel`, the non-armour `SkeletonModel`) and a slime texture offset other than 0 or 16 are not kept; the other
-  vanilla model constructors (`QuadrupedModel`, `IllagerModel`, the zombie and biped models, which mods extend and then fill) are not adapted.
+  reads are live views of the part's own list and map; a baked vanilla part gets mutable copies the first time a 1.16 call reaches it, so its boxes and
+  children can be changed and children inserted anywhere (`Parts1165.own`). Vanilla models built in code get vanilla's layer mesh rebuilt with the 1.16
+  arguments: the inflation on every box 1.16 inflated (`VillagerModel`, `EndermanModel` except the head, `SkeletonModel`), the slime cube's texture
+  offset, and the illager's inflation and y offset (`IllagerModel(inflate, yOffset, w, h)`, which mods extend). Not seen in a game client.
 - `MultiPlayerGameMode.handleInventoryMouseClick` returns the stack the slot held before the click, which is what 1.16 reported for a plain click,
   not the exact result of every click type. Chat messages by id are found again only if they were added through the adapted `addMessage(c, id)`.
-- Fog: exponential fog is drawn as the linear fog that looks like it (1.17's shaders have linear fog only), and only when set from a fog event
-  listener or outside rendering; `pushAttributes` saves only the shader colour, fog and the blend, depth and cull switches, not every GL attribute
-  1.16 saved.
+- Fog: exponential fog is exact in 1.16 render types and 1.16 GLSL programs; everything the core shaders draw (terrain, vanilla and other mods'
+  entities) gets the linear fog that looks like it (1.17's shaders and NeoForge's fog event have linear fog only), and only when set from a fog event
+  listener or outside rendering. `pushLightingAttributes`/`pushTextureAttributes` save what 1.16.5's masks (`GL_ENABLE_BIT` with `GL_LIGHTING_BIT` or
+  `GL_TEXTURE_BIT`) hold that 1.21.1 still has: every switch, fog on or off, the light directions, the active unit, each unit's bound texture and the
+  shader textures (`GlAttributes1165`); state outside the masks stays as the mod set it, as in 1.16.
 - 1.16 shader programs: a mod program draws only what goes through `BufferUploader.drawWithShader` while it is bound (immediate draws of the mod's
-  own buffers); a render type whose shard binds the program draws with it only if the draw happens inside that shard's setup. Built-in GLSL
-  variables the translator does not know (fixed-function lighting, `gl_Fog`) are not supplied. Not seen in a game client.
+  own buffers); a render type whose shard binds the program draws with it only if the draw happens inside that shard's setup. `gl_Fog` carries
+  GL's linear range, density and the fog colour; `gl_LightSource[0..1]` and `gl_LightModel` the game's two diffuse lights as 1.16 set them (0.6
+  diffuse, 0.4 ambient, directions in eye space); materials keep GL's initial values. Not seen in a game client.
 - Mixins into reshaped targets: a `@ModifyVariable` of a parameter 1.21.1 removed replaces the value only where the row names the expression the
   new method takes it from (`expr` flags: the partial tick of `LevelRenderer.renderLevel` and `GameRenderer.renderLevel`, the pose stack of
   `GameRenderer.renderLevel`); for the other rebuilt parameters it reads the value and its answer replaces nothing. A `@Redirect` whose handler also
   captures old target parameters gets them rebuilt by the row; one with `@Local` or other sugar on its parameters stays dropped. Not checked in a client.
 - `BakedModel` methods 1.17 removed (`isAmbientOcclusion(state)`, `isLayered`, `getLayerModels`): calls are adapted, and since round 4 a mod model's
   override is asked by the game through NeoForge's `useAmbientOcclusion(state, data, type)` and `getRenderPasses(stack, fabulous)` (one pass per
-  layer pair when the model is layered). The pair's render type is the pass's only one; Forge 36 also read `isLayered` for blocks, which 1.21.1 never asks.
+  layer pair when the model is layered). The pair's render type is the pass's only one. Forge 36 read `isLayered`/`getLayerModels` for items only (`ForgeHooksClient.drawItemLayered`); a block's layers came from `RenderTypeLookup` and its multi-layer model picked quads by the layer being built (`MinecraftForgeClient.getRenderLayer()`).
 - Forge 36's OBJ loader is NeoForge's underneath (`OBJLoader1165`, `OBJModel1165`): the parse, the quads and the material library are NeoForge's,
   Forge 36's shape (plain maps of groups and objects, `ModelMesh` faces and materials, `makeQuad`) is a view of the same lists. A mod that edits the
-  parsed lists edits NeoForge's model. `VertexLighterFlat` lights flat (the block's own light, no smooth-light matrix) and nothing pipes a world's
-  quads through it; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
+  parsed lists edits NeoForge's model. `VertexLighterFlat` and `VertexLighterSmoothAo` light with NeoForge's `FlatQuadLighter`/`SmoothQuadLighter`
+  (Forge 36's override points kept; `BlockInfo` keeps Forge 36's flat light but not its smooth-light matrix getters) and nothing pipes a world's quads
+  through them; `ModelBakery.STATIC_DEFINITIONS` entries are kept, not loaded (1.21.1's map is immutable and private).
 - Scorge mods (CB Multipart, ProjectRed) run on a dedicated server (2026-12-18: CB Multipart, ProjectRed Core, CodeChicken Lib and the native
   Scalable Cats Force; the trait compiler generates its tile classes, the registries fill, recipes load), not tested in a client. Needed for it,
   all generic: mod ids with `-` or `.` load as valid ids with the original as their namespace (`ModIdChars1201`); `setAccessible` on a JDK member
@@ -200,6 +206,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   reflective `ClassLoader.defineClass` is not preloaded (`ClassDefiners1201`, marker `META-INF/legacyconnector/no-preload`); class names in pickled
   Scala signatures follow the class renames (`ScalaPickles`); the classes of a native language-provider library jar are known to frame
   computation (`LibraryBridges`). A jar whose `mods.toml` names only Minecraft 1.15.2 is not taken by the 1.16.5 chain.
+- Client run (2026-12-18, CB Multipart, ProjectRed Core + Transmission, CodeChicken Lib, native Scalable Cats Force): the world loads, a red alloy
+  wire and a stone cover place on both sides as trait-compiled tiles (`TileMultiPart_cmp$$n`, parts `Microblock_cmb$$n`). Needed for it, all generic:
+  modules of one mod that share a package (ProjectRed's main classes in `mrtjp/projectred`) keep their generated mod entries in their own jar
+  (`SplitPackageResolver.relocatedEntry`, package `legacyconnector_entry/...`); a register asked for by entry class before another mod makes that
+  registry in the NewRegistry event moves to it (`Registries1182.named`); the runtime knows a renamed mod id under both forms; 1.16's
+  `RenderType$Type` is `RenderType` (1.21.1's `CompositeRenderType` is package-private) and 1.16's `lines()` is a position-colour line type
+  (`RenderTypes1165.lines`: 1.17 added a normal 1.16 mods never write). Not drawn yet: multipart blocks in chunks (CodeChicken Lib's
+  `CCBlockRendererDispatcher` overrides 1.16's `renderModel(..., Random, IModelData)`, which 1.21.1's section compiler never calls).
 - Not adapted yet (offline survey of 2026-12-17): `ClientLevel.setScoreboard`, `MapRenderer.getData`/
   `getMapInstanceIfExists`, `ModelBakery.UNREFERENCED_TEXTURES`/`STATIC_DEFINITIONS`, `Minecraft.getClientPackSource`, `ConnectScreen(screen, mc, data)`,
   `ModelBakery.getBakedModel`, `ObjectSelectionList.renderListItems`, `TextureAtlasHolder.prepare`, `GlStateManager.TexGen`, `MemoryTracker` in jars of
@@ -212,9 +226,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - AE2 8: its mixin accessor of 1.16's `Features` (gone) stops its feature registration; the failure is contained and AE2 is left out.
 - Banner patterns a 1.16 mod names (`BannerPattern.RHOMBUS_MIDDLE` and the like) are the vanilla patterns; a mod's own pattern made with
   `BannerPattern.create` is not offered on looms.
-- Surface builders: a 1.16 biome's surface builder (`Builder.surfaceBuilder`, `ConfiguredSurfaceBuilders`) does not change the biome. Since 1.18 the
-  dimension's surface rules give the surface; a modern overworld gives every biome the grass and dirt of 1.16's default builder, so sand, gravel or
-  mycelium surfaces of mod biomes are lost.
+- Surface builders: a 1.16 biome built in code lays its surface with its own builder in the overworld (the layer's rule joins the overworld's surface
+  rules through TerraBlender) and in a mod dimension (the dimension's converted surface rules). A 1.16 biome that a mod ships as a data file and puts
+  into the overworld gets the overworld's grass and dirt: the overworld rule knows only the builders recorded from code.
 - A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) is converted to an approximation (`NoiseSettings1165`: 1.16's
   height formula from the biomes' depth and scale, the surface builders as surface rules, the structures list as biome tags); simplex surface noise,
   the random density offset and spacing other than vanilla's are not carried.
@@ -223,8 +237,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   biome placement (each next to its nearest vanilla climate), not by the mod's layer layout.
 - A 1.16 mod's own chunk generator (a `ChunkGenerator` subclass) constructs, but its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`,
   `getBaseHeight` without the height accessor) are not bridged to 1.21.1's methods.
-- Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome is empty
-  (since 1.18 structures name their biomes), `addDefaultOverworldLandStructures` adds nothing, and the superflat structure map is kept but not read.
+- Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome lists the
+  structures whose biomes hold it (since 1.18 structures name their biomes); the superflat structure map is kept but not read.
 - `StructureTemplate.placeInWorldChunk` places within the bounding box `setChunkPos` gave (the chunk's column), like 1.16; without `setChunkPos` it places
   the whole template.
 - A command argument type a mod registers in common setup (after the registries froze) under an id or class that is not a constant in its code
@@ -232,7 +246,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Equal direct placed features that translated mods add to biomes are shared (one instance per value), as vanilla's feature index expects.
 - Batch 13 (Forge 36 client API) is checked offline only: none of the models, the slider, the fog density event, the sky handlers or the reshaped
   events has been seen in a game client.
-- `FogDensity`: 1.17 dropped exponential fog; a cancelled event's density becomes linear fog from 0 to `2 / density` blocks.
+- `FogDensity`: a cancelled event's density is exponential fog (exp2 unless a listener set another equation):
+  exact in 1.16 render types, linear from 0 to `2 / density` blocks for the core shaders.
 - Tooltips: a width a `RenderTooltipEvent.Pre` listener sets re-wraps the text lines in the same frame with NeoForge's wrapping; image components
   keep their size. Not checked in a client.
 - A sky, cloud or weather handler replaces vanilla's drawing and NeoForge's `DimensionSpecialEffects` override of the same part for every dimension
@@ -383,7 +398,7 @@ World generation server run of this round (same eight jars, fresh world, seed 11
 Round 4 of the same area (2026-12-18, not a client):
 
 - **Registry codecs while the data pack loads.** 1.16/1.17's `RegistryLookupCodec` now finds the registry behind the decoding `RegistryOps` when no server exists yet (the owner the ops hold is the registry's own lookup). Twilight Forest's two dimensions get past the biome registry; they stop one step later, on the mod's 1.16 biome layer stack (`TFBiomeProvider.makeLayers`), and are still left out of the data (2 entries, the same count as before; the cause moved).
-- **Chunk biome containers** (`ChunkBiomeContainer1165`): `chunk.getBiomes()` gives a copy of the chunk's biomes in 1.16's 4x64x4 layout; `getNoiseBiome`, the `biomes` array, `writeBiomes`, `new ChunkBiomeContainer(registry, biomes)` and `(registry, ids)`; `new LevelChunk(level, pos, container)` drops the container. Loss: writing the `biomes` array changes the copy, not the chunk (mods that repaint biomes in place, such as a mob's biome change or a magic log, change nothing). Not done: the constructor that fills a container from a biome source, `ProtoChunk.setBiomes`, `LevelChunk.replaceWithPacketData` with a container, the long `LevelChunk` constructor.
+- **Chunk biome containers** (`ChunkBiomeContainer1165`): `chunk.getBiomes()` gives a copy of the chunk's biomes in 1.16's 4x64x4 layout; `getNoiseBiome`, the `biomes` array, `writeBiomes`, `new ChunkBiomeContainer(registry, biomes)` and `(registry, ids)`; `new LevelChunk(level, pos, container)` drops the container. (Writes to the `biomes` array reach the chunk since the loss rows of 2026-12-18, below.) Not done: the constructor that fills a container from a biome source, `ProtoChunk.setBiomes`, `LevelChunk.replaceWithPacketData` with a container, the long `LevelChunk` constructor.
 - **Pack resources from a file:** `FolderPackResources` is a stand-in (`FolderPackResources1165`, on the 1.19.2 pack base) that mods build and extend (`file`, `getRelativePath`, `validatePath`, `logWarning`); `new FilePackResources(file)` opens the zip through 1.21.1's resources supplier (`PackFiles1165`).
 - `BlockBehaviour$Properties.materialColor` is the game's `mapColor` (access transformer).
 
@@ -416,6 +431,26 @@ Round 6 of the same area (2026-12-18, offline survey and unit tests, not a clien
 - **Chunk sections:** 1.16 sections knew their bottom y and a chunk had sixteen of them (section y 0 to 15). `getSections()` answers that view of the chunk (null outside the chunk's height, 1.16's empty section), `getOrCreateSection(sectionY)` the section at that section y (stage A2 had passed 1.16's section y on as 1.17's index from the chunk's bottom: 64 blocks too low in the overworld), `getHighestSection()` the highest with blocks, `new ChunkSection(y)` an empty section; each is noted in a weak side table that `bottomBlockY()` reads (0, with one warning, for a section no 1.16 call handed out).
 
 Link numbers (strict, the same jars measured on `637d6c665` and after): ATM 6 169 -> **170 of 343** (Waystones), Modrinth top 400 244 -> **251 of 441** (Butcher's Delight, Dynamic Trees Plus, Waystones, Better Village, End Remastered, Spooky Trees, and one jar that waited only on another mod); no jar lost. Fewer gaps in jars still blocked, among them Twilight Forest (13 lines fewer), Bumblezone, Repurposed Structures, MTR and IDAS.
+
+World generation loss rows (2026-12-18, unit tests and offline checks, not a server run, not a client):
+
+- **Chunk statuses:** a 1.16 mod that replaces a vanilla chunk status's work (`ChunkStatus` registry override) runs it once per chunk, when the chunk's
+  status goes up (1.16 ran a status's work once per transition; 1.21.1 asks the step again for neighbours), on the generating thread (`ChunkStatuses1165`,
+  `GenerationChunkHolderLegacyStatusMixin`).
+- **Biome arrays:** writing a chunk's 1.16 `biomes` array reaches the chunk's section palettes: the container a chunk hands out is one per chunk, and its
+  changed cells are written into the sections the next time it is asked for and at the end of each level tick (`ChunkBiomeContainer1165`).
+- **Structures of a biome:** `addDefaultOverworldLandStructures` and the badlands variant add 1.16's mineshaft and stronghold to the biome's structure
+  tags; `settings.structures()` answers the structures whose biomes hold the biome (a mod's own as configured, the game's as 1.16's constants).
+- **Badlands pillars and icebergs:** a 1.16 biome whose surface builder is `eroded_badlands` or `frozen_ocean` (from code or a data file) joins the tag
+  `legacyconnector:surface_1165/eroded_badlands` or `frozen_ocean`, and 1.21.1's surface system runs its pillar or iceberg extension for those biomes
+  as for the vanilla ones (`SurfaceExtensions1165`).
+- **Perlin noise with positive octaves:** `new PerlinNoise(random, octaves)` with octaves above zero builds the upper octaves from the second random
+  1.16 drew from octave 0, lowest first (`Noises1165`; checked against the 1.16.5 game classes).
+- **Processor types:** `StructureProcessorType.register(name, codec)` registers under the name as 1.16 read it (`minecraft:` without a namespace).
+- **Jigsaw piece factories:** the pieces 1.21.1 assembles for 1.16-1.18 jigsaw calls are made again through the mod's piece factory with the same
+  element, position, ground level, rotation, box and junctions, so a mod's own pool piece class places and saves them.
+- **Mansions and monuments of a mod:** a mod's own mansion fills its cobblestone foundation in 1.21.1's post-placement step; a mod's own monument read
+  back from a chunk gets its rooms built again, as 1.21.1 does for its own (`StructureStartMonument1171Mixin`).
 
 ## Testing
 

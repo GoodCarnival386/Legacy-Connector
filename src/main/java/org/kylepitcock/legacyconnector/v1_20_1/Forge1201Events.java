@@ -57,6 +57,8 @@ final class Forge1201Events {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Forge1201Events::onChangeTarget);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Events::onCropGrowPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Events::onCreateFluidSource);
+        // Forge's MobSpawnEvent.AllowDespawn, asked where NeoForge asks MobDespawnEvent (Mob.checkDespawn)
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onDespawn);
         // burn times of 1.20.1 library items whose 1.21.1 class lost the field (handed over by the loader, lib-calls.tsv): the item's own value comes first
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyFuel1201::onBurnTime);
         // @HasResult events whose NeoForge counterpart has its own result enum: the mods' Event.setResult is applied after their handlers
@@ -138,6 +140,14 @@ final class Forge1201Events {
         Event$Result result = old.getResult();
         if (old.isCanceled() || result == Event$Result.DENY) e.setCanPickup(TriState.FALSE);
         else if (result == Event$Result.ALLOW) e.setCanPickup(TriState.TRUE);
+    }
+
+    private static void onDespawn(net.neoforged.neoforge.event.entity.living.MobDespawnEvent e) {
+        var old = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.MobSpawnEvent$AllowDespawn(e.getEntity(), e.getLevel());
+        NeoForge.EVENT_BUS.post(old);
+        Event$Result result = legacyconnector.v1_20_1.ForgeApi1201.eventGetResult(old);
+        if (result == Event$Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobDespawnEvent.Result.ALLOW);
+        else if (result == Event$Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobDespawnEvent.Result.DENY);
     }
 
     private static void onCanSleep(CanPlayerSleepEvent e) {

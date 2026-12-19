@@ -363,6 +363,12 @@ public final class LegacyJarInspector {
         return PINNED_NATIVE;
     }
 
+    /** True when a Minecraft range contains a version of the Forge 1.16 to 1.19 lines (the ones a mods.toml jar of this layer can be). */
+    static boolean pinsForge116To119(String mc) {
+        for (int[] v : new int[][] {{1, 16, 5}, {1, 16, 1}, {1, 17, 1}, {1, 18, 2}, {1, 19, 2}, {1, 19, 4}}) if (rangeContains(mc, v)) return true;
+        return false;
+    }
+
     /**
      * A jar with {@code neoforge.mods.toml} whose {@code minecraft} dependency excludes 1.21.1 but names 1.20.x. With a {@code mods.toml} next to it, or without
      * any code (a data pack), it is a 1.20.1 jar for this layer; a NeoForge 1.20.2+ jar with code is left to the game and reported. A range that accepts
@@ -377,7 +383,18 @@ public final class LegacyJarInspector {
         // no Minecraft pin at all (a multi-loader jar whose NeoForge file is a template): decided by the code like the 1.21.1 case, see below
         if (mc == null || mc.isBlank()) return zip.getEntry("META-INF/mods.toml") == null ? null : inspectMislabelledForgeJar(zip, path, "(no minecraft pin)");
         if (rangeContains(mc, new int[] {1, 21, 1})) return inspectMislabelledForgeJar(zip, path, mc);
-        if (!rangeContains(mc, new int[] {1, 20, 1}) && !rangeContains(mc, new int[] {1, 20})) return null;
+        if (!rangeContains(mc, new int[] {1, 20, 1}) && !rangeContains(mc, new int[] {1, 20})) {
+            // a Forge 1.16 to 1.19 jar that ships its mods.toml a second time as neoforge.mods.toml (same text, an old Minecraft pin): NeoForge rejects
+            // the copy, the Forge file is the jar's real metadata
+            if (zip.getEntry("META-INF/mods.toml") != null && pinsForge116To119(mc)) {
+                LegacyJar jar = inspectForge1201(zip, path);
+                if (jar != null) {
+                    jar.versionEvidence = "neoforge.mods.toml copies mods.toml (minecraft " + mc.strip() + "); " + jar.versionEvidence;
+                    return jar;
+                }
+            }
+            return null;
+        }
         boolean forgeToml = zip.getEntry("META-INF/mods.toml") != null;
         boolean hasCode = false;
         for (var en = zip.entries(); en.hasMoreElements(); ) {

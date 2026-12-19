@@ -65,6 +65,17 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | Short `gameEvent` overloads (`Level.gameEvent(event, pos)`, `(source, event, target)`, `Entity.gameEvent(event, pos)`, ...) | the full form they called (`GameEvents1182`) |
 | `GameEvent` constants 1.19 renamed (`FISHING_ROD_CAST`/`REEL_IN`, `ELYTRA_FREE_FALL`, `PISTON_EXTEND`/`CONTRACT`, `RING_BELL`, `ENTITY_KILLED`, `DRINKING_FINISH`, `BLOCK_PRESS`/`UNPRESS`/`SWITCH`/`UNSWITCH`, `DISPENSE_FAIL`, `MOB_INTERACT`) | the event 1.21.1's vanilla code emits at the same place (`ITEM_INTERACT_START`/`FINISH`, `ELYTRA_GLIDE`, `BLOCK_ACTIVATE`/`DEACTIVATE`, `BLOCK_CHANGE`, `ENTITY_DIE`, `DRINK`, `ENTITY_INTERACT`), checked against the 1.21.1 classes |
 | `AnvilRepairEvent.getItemResult`/`getItemInput`/`getIngredientInput`, `BlockEntity.getTileData`, `Entity.eyeBlockPosition`, `ColumnPos(BlockPos)`, `ICondition.IContext.getTag` | the 1.19+ names (`getOutput`/`getLeft`/`getRight`, `getPersistentData`), the floored eye block, `ColumnPos(x, z)`, the context's holders as a 1.18 `Tag` |
+| `NoiseSettings` with 1.18's `NoiseSamplingSettings`, `NoiseSlider`s and `TerrainShaper` (`NoiseSettings.create`, `overworldNoiseSettings`, `NoiseRouterData.overworld(settings, ...)`, `nether`, `end`, ...) | stand-ins kept beside the 1.21.1 record (`v1_18_2/world/Noise1182`); the router builders rebuild 1.21.1's routers with the settings' own slides (lerps on clamped y gradients), base 3D noise (sampling per cell) and terrain shaper (vanilla settings give vanilla's numbers). Not covered: a terrain shaper built from a mod's own splines, seeded `NoiseRouter`s |
+| 1.18.2 `noise_settings` files (router plus `sampling`/`top_slide`/`bottom_slide` in `noise`, no `spawn_target`) | loader `NoiseSettings1182`: the overworld's spawn target (1.18.2 used it for every dimension), `slide` as the file's slides, `old_blended_noise` with the file's sampling; `terrain_shaper_spline` is counted (`noise_settings_1182_spline`), not converted |
+| 1.18.2 disks (`state`, `targets`), `leave_vine` without a probability, a dimension's inline 1.18.2 noise settings | loader `Worldgen1182`: a rule-based provider and a `matching_blocks` target (1.18.2 matched by block; sand and red sand keep their sandstone over air, gravel's 1.18.2 sandstone is not kept), 1.18.2's chance of 1 in 4, the settings converted as above |
+| A sapling made without a tree grower (it grows its own trees) | a grower without features |
+| A renamed vanilla enum's own `valueOf` (`AttributeModifier.Operation.valueOf("ADDITION")`) | the 1.20.1 rename table, as for `Enum.valueOf` |
+| `LootPool` entries read by reflection | arrays, as Forge 40 kept them (only Forge 36 had patched them into lists) |
+| `NoiseGeneratorSettings` (10 arguments), `NoiseBasedChunkGenerator`/`ChunkGenerator` constructors with registries and a seed, `seed`, `withSeed`, `defaultBlock`, `globalFluidPicker`, `new Beardifier(StructureFeatureManager, ChunkAccess)` | 1.21.1's forms (`ChunkGenerators1182`): the world's seed, the same generator, the beardifier of the chunk's structures |
+| `StructureFeature.bootstrap()`, `((ConfiguredStructureFeature) structure).config` over any registered structure | empty, as in 1.18.2; `Structures1182.configOf` (a configuration of its own, equal to no mod's, for a vanilla or native structure) |
+| A 1.18.2 structure whose start or piece code throws | left out of that chunk, logged once per structure (a chunk task that throws is never finished, and the server waits on it) |
+| `Tag` as 1.18.2 had it (a class: `Tag.empty()`, `new Tag(values)`, `getValues()`), `TagManager.LoadResult.tags()` | the shared `Tag1171` stand-in is an interface, so the calls go through `Tags1182`; the load result's holder collections are seen as 1.18.2 tags |
+| Members 1.19 moved or removed (`Motive`, `PoiType` members, `Cat.setCatType`, `CaveVines.use`, tree decorators, `getToolModifiedState`, renderer provider contexts, `FontSet.getGlyphInfo`, chunk status names, Forge 40 server config flags, ...) | `Members1182`, `ClientMembers1182` and table rows: the 1.21.1 member that does the same (`setCatType`: 1.18's numbering, a random cat for an unknown number as 1.18 did) |
 
 ## Link numbers (ATM 7: 338 jars, offline survey `gap1182`)
 
@@ -91,8 +102,9 @@ reference it.
 ## Known limits
 
 - Structures: 1.18.2's `StructureFeature` (a codec and a piece generator, configured and registered in code) became the data-driven `Structure`
-  and `StructureType` in 1.19. Not adapted: mods that add structures (28 ATM 7 jars reference the API) fail to link where they use it.
-  Their data stays loadable: a structure tag of such a mod keeps only the structures that exist (its entries are made optional), and what it
+  and `StructureType` in 1.19. A 1.18.2 structure runs as a 1.21.1 `Structure` of a stand-in type (`v1_18_2/world/structure`:
+  `StructureFeature1182`, `ConfiguredStructureFeature1182`) that calls the mod's piece generator; a start or piece that throws leaves the
+  structure out of that chunk. Not covered: a chunk generator's structure overrides. A mod's structure data stays loadable: a structure tag of such a mod keeps only the structures that exist (its entries are made optional), and what it
   names but cannot get (in ATM 7: BYG's four rock arches) is a counted loss on the mod.
 - A feature a mod configures in code is written into the world generation data. When it cannot be written (its trunk placer or another part has
   no registered type, or the encoder fails), it places nothing: a no-op feature keeps its id so that what names it still loads, and the loss is

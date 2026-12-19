@@ -110,9 +110,12 @@ public final class Registry1182 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void modRegistry(ResourceKey<?> key, Class<?> type) {
-        if (key != null && type != null && TYPES.putIfAbsent(key, type) == null) MOD_REGISTRIES.add(key);
-        // holders asked for by this class before the registry existed take its key
-        if (key != null && type != null) org.kylepitcock.legacyconnector.v1_18_2.migrate.Registries1182.named(type, (ResourceKey) key);
+        if (key != null && type != null && TYPES.putIfAbsent(key, type) == null) {
+            MOD_REGISTRIES.add(key);
+            // another mod's register asked for by this entry class before the registry existed (ProjectRed's parts, created while it constructs, for
+            // CB Multipart's registry made in the NewRegistry event): it holds a provisional key until now
+            org.kylepitcock.legacyconnector.v1_18_2.migrate.Registries1182.named(type, (ResourceKey) key);
+        }
     }
 
     /** The registries legacy mods made ({@link #modRegistry}): their entry count is logged after their event. */
@@ -181,6 +184,9 @@ public final class Registry1182 {
         }
         // the next event after the item event: every mod bus (deferred registers included) has had its items
         if (releaseAfterItems != null) for (ResourceKey<? extends Registry<?>> held : releaseAfterItems) postLegacy(held, modIds);
+        // Forge 36/40 sorted the events after blocks and items by registry name: minecraft:worldgen/biome came before every other worldgen registry
+        // (carvers, features, structure features, tree decorators...), whose handlers may read the mod's biomes (a structure's biome set)
+        if (key.location().getPath().startsWith("worldgen/") && !key.equals(Registries.BIOME)) postBiomesOnce(modIds);
         postLegacy(key, modIds);
         if (key.equals(Registries.ITEM)) {
             synchronized (HELD) {
@@ -222,9 +228,7 @@ public final class Registry1182 {
         for (ResourceKey<? extends Registry<?>> held : stillHeld) postLegacy(held, modIds);
         // no LOW phase of a registry event follows: the late part of what is still pending goes out now
         postLate(modIds);
-        // Forge 36's surface builders (no 1.21.1 registry): before the biomes that name them
-        org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.post(modIds);
-        postBiomes(modIds);
+        postBiomesOnce(modIds);
         ResourceKey key = WORLD_TYPES;
         net.minecraft.core.MappedRegistry<Object> own = new net.minecraft.core.MappedRegistry<>(key, com.mojang.serialization.Lifecycle.stable());
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(own);
@@ -240,6 +244,22 @@ public final class Registry1182 {
                     rl.getNamespace(), "world_type " + rl,
                     "world type " + rl + " (Forge 40 world type registry): world presets are data pack entries in 1.21.1, it is not offered in world creation");
         }
+    }
+
+    private static boolean biomesPosted;
+
+    /**
+     * The legacy biome event, once: before the first other worldgen registry event (Forge 36/40's order by name), or after the last register event
+     * when no legacy worldgen registry has one.
+     */
+    private static void postBiomesOnce(Collection<String> modIds) {
+        synchronized (HELD) {
+            if (biomesPosted) return;
+            biomesPosted = true;
+        }
+        // Forge 36's surface builders (no 1.21.1 registry): before the biomes that name them
+        org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.post(modIds);
+        postBiomes(modIds);
     }
 
     /** Forge 40's {@code RegistryEvent.Register<Biome>}: the biomes become data pack files through the 1.19.2 built-in registry stand-in. */

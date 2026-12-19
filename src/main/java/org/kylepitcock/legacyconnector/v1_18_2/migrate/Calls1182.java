@@ -109,4 +109,10 @@ public final class Calls1182 {
             net.neoforged.neoforge.common.conditions.ICondition.IContext context, net.minecraft.tags.TagKey<T> key) {
         return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171.fromSet(new java.util.LinkedHashSet<>(context.getTag(key)));
     }
+
+    /** 1.18.2's {@code TagAppender.add(T)} (one value; 1.21.1 kept only keys): same path as the varargs form. */
+    public static net.minecraft.data.tags.TagsProvider.TagAppender<Object> tagAdd(net.minecraft.data.tags.TagsProvider.TagAppender<Object> appender,
+            Object value) {
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.Recipes1165.add(appender, new Object[] {value});
+    }
 }

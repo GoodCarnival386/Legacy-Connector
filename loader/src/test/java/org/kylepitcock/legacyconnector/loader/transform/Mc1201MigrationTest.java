@@ -2513,6 +2513,38 @@ class Mc1201MigrationTest implements Opcodes {
         for (var in : m.instructions) assertFalse(in instanceof FieldInsnNode f && f.name.equals("renderChunksInFrustum"), "field access left");
     }
 
+    /** authlib 4 response getters are authlib 6 record accessors; the removed error getters, textures-by-type and the GET request go to AuthlibCompat. */
+    @Test
+    void authlibFourCallsReachAuthlibSix() {
+        String response = "com/mojang/authlib/yggdrasil/response/MinecraftProfilePropertiesResponse";
+        String sessions = "com/mojang/authlib/minecraft/MinecraftSessionService";
+        String service = "com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService";
+        ClassNode c = cls("test/Profiles", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "read", "(L" + response + ";L" + sessions + ";L" + service + ";)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, response, "getId", "()Ljava/util/UUID;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, response, "getErrorMessage", "()Ljava/lang/String;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, sessions, "getTextures", "(Lcom/mojang/authlib/GameProfile;Z)Ljava/util/Map;", true));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, service, "performGetRequest", "(Ljava/net/URL;)Ljava/lang/String;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertNotNull(find(m, response, "id"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "noError"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "getTextures"));
+        assertNotNull(find(m, MIGRATE + "AuthlibCompat", "performGetRequest"));
+        assertNull(find(m, response, "getId"));
+    }
+
     /** Forge's three-argument RecipeSerializer.fromJson(id, json, context) goes to the recipe helper with the context (1.21.1 has no such method). */
     @Test
     void recipeSerializerFromJsonWithContextGoesToTheRecipeHelper() {
@@ -3783,4 +3815,40 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(m, helper, "newGson"), "new Gson() goes to the layer");
         assertNotNull(find(m, "com/google/gson/GsonBuilder", "<init>"), "the builder itself is the mod's");
     }
+    /** 1.20.1 members 1.21.1 removed that mods call at run time: each call reaches its helper. */
+    @Test
+    void removedRuntimeMembersReachTheirHelpers() {
+        String bundle = "net/minecraft/world/item/BundleItem";
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        String functions = "net/minecraft/server/ServerFunctionManager";
+        ClassNode c = cls("test/Calls", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "run", "(L" + functions + ";)I");
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, bundle, "add", "(" + stack + stack + ")I", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/world/level/NaturalSpawner", "canSpawnAtBody",
+                "(Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(ICONST_0));
+        m.instructions.add(new InsnNode(IRETURN));
+        apply(c);
+        assertNotNull(find(m, MIGRATE + "MissingMembers1201", "bundleAdd"));
+        assertNotNull(find(m, MIGRATE + "MissingMembers1201", "canSpawnAtBody"));
+    }
+
+    /** 1.20.1's client Timer and blaze3d MemoryTracker are layer stand-ins with their old members. */
+    @Test
+    void removedClassesBecomeTheirStandIns() throws Exception {
+        try (var in = ForwardStage.D_1201.open("mc-classes.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(t.contains("net/minecraft/client/Timer\t" + MIGRATE + "LegacyTimer"));
+            assertTrue(t.contains("com/mojang/blaze3d/platform/MemoryTracker\t" + MIGRATE + "LegacyMemoryTracker"));
+        }
+    }
+
 }

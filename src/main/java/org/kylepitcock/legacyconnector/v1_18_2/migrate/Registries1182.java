@@ -1,5 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_18_2.migrate;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -27,20 +29,56 @@ public final class Registries1182 {
         return legacyconnector.v1_20_1.ForgeApi1201.makeRegistry(register, builder);
     }
 
+    /**
+     * The registry for {@code type} now has a name (a mod made it with {@code RegistryBuilder.setType(type)} in the NewRegistry event): every register
+     * asked for by that class before (another mod's {@code create(Type.class, modid)} while it constructed) moves to it, as {@link #makeRegistry} moves
+     * the registry owner's own. Before, such a register kept its provisional key and its entries never reached the registry.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void named(Class<?> type, ResourceKey<? extends Registry<?>> key) {
+        if (type == null || key == null) return;
+        List<DeferredRegister> waiting = new ArrayList<>();
+        synchronized (UNNAMED) {
+            for (var it = UNNAMED.entrySet().iterator(); it.hasNext(); ) {
+                var e = it.next();
+                if (!e.getValue().equals(type)) continue;
+                waiting.add(e.getKey());
+                it.remove();
+            }
+        }
+        for (DeferredRegister register : waiting) {
+            if (!register.getRegistryKey().equals(key)) rename(register, (ResourceKey) key);
+        }
+        MADE.putIfAbsent(type, key);
+        // holders RegistryObject.of(name, type, modid) gave out for this class (or a subclass) before take the key too
+        for (Map.Entry<Class<?>, java.util.List<net.neoforged.neoforge.registries.DeferredHolder<?, ?>>> e : WAITING.entrySet()) {
+            if (!type.isAssignableFrom(e.getKey())) continue;
+            if (!WAITING.remove(e.getKey(), e.getValue())) continue;
+            synchronized (e.getValue()) {
+                for (net.neoforged.neoforge.registries.DeferredHolder<?, ?> h : e.getValue()) rekey(h, key);
+            }
+        }
+    }
+
     /** {@code DeferredRegister.create(type, modid)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister create(Class<?> type, String modid) {
         ResourceKey key = keyOf(type);
         if (key == null) key = built(type);
-        if (key == null) {
-            // Forge 36/37: the register of a mod's own registry, named later by makeRegistry(name, builder) ({@link #makeRegistry(DeferredRegister, String,
-            // Supplier)}); until then it holds its entries under a provisional registry key, which that call replaces
-            DeferredRegister register = DeferredRegister.create(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                    "legacyconnector", "unnamed/" + modid + "/" + type.getName().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_"))), modid);
-            UNNAMED.put(register, type);
-            return register;
-        }
+        if (key == null) return provisional(type, modid);
         return DeferredRegister.create(key, modid);
+    }
+
+    /**
+     * Forge 36/37: the register of a registry not named yet, by the mod's own makeRegistry(name, builder) ({@link #makeRegistry(DeferredRegister, String,
+     * Supplier)}) or another mod's RegistryBuilder ({@link #named}); until then it holds its entries under a provisional registry key, which that replaces.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static DeferredRegister provisional(Class<?> type, String modid) {
+        DeferredRegister register = DeferredRegister.create(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                "legacyconnector", "unnamed/" + modid + "/" + type.getName().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_"))), modid);
+        UNNAMED.put(register, type);
+        return register;
     }
 
     /**
@@ -96,19 +134,6 @@ public final class Registries1182 {
      * a provisional key and takes the registry's key when a registry for the class (or a super class) is named ({@link #named}).
      */
     private static final Map<Class<?>, java.util.List<net.neoforged.neoforge.registries.DeferredHolder<?, ?>>> WAITING = new ConcurrentHashMap<>();
-
-    /** The registry of entries {@code type} has its key now (made by a mod): by-class lookups find it, and holders waiting for it take the key. */
-    public static void named(Class<?> type, ResourceKey<? extends Registry<?>> key) {
-        if (type == null || key == null) return;
-        MADE.put(type, key);
-        for (Map.Entry<Class<?>, java.util.List<net.neoforged.neoforge.registries.DeferredHolder<?, ?>>> e : WAITING.entrySet()) {
-            if (!type.isAssignableFrom(e.getKey())) continue;
-            if (!WAITING.remove(e.getKey(), e.getValue())) continue;
-            synchronized (e.getValue()) {
-                for (net.neoforged.neoforge.registries.DeferredHolder<?, ?> h : e.getValue()) rekey(h, key);
-            }
-        }
-    }
 
     private static void rekey(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder, ResourceKey<? extends Registry<?>> registry) {
         try {

@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
 import it.unimi.dsi.fastutil.objects.AbstractObjectList;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,27 +17,23 @@ import net.minecraft.core.Direction;
 /**
  * 1.16's {@code ModelRenderer} (Mojang: {@code ModelPart}) was built in code: {@code new ModelRenderer(model, u, v)}, then {@code addBox}, {@code texOffs},
  * {@code addChild}, {@code mirror}. 1.17 bakes parts from layer definitions; 1.21.1's {@code ModelPart} is final and takes its cubes and children in the
- * constructor, but keeps the list and the map it is given. A legacy part is a {@code ModelPart} built with a mutable list and map; the 1.16 builder
- * calls add cubes and children to them, the texture offset, size and mirror flag the next cube uses live here. 1.16's {@code Model.texWidth/texHeight}
- * (gone in 1.17) are kept per model and give a new part its texture size.
+ * constructor, but draws from the list and the map it holds (both fields are opened by the access transformer). Every part a 1.16 mod builds or touches
+ * holds a mutable cube list ({@code ObjectArrayList}, 1.16's {@code ObjectList}) and child map ({@code LinkedHashMap}, in insertion order): a part built
+ * here gets them at once, a part 1.21.1 baked (whose cube list is immutable) gets copies the first time a 1.16 call reaches it ({@link #own}). The 1.16
+ * builder calls and the {@code cubes}/{@code children} field reads then work on the part's own storage, so every change reaches what it draws. The texture
+ * offset, size and mirror flag the next cube uses live beside the part; 1.16's {@code Model.texWidth/texHeight} (gone in 1.17) are kept per model and
+ * give a new part its texture size.
  */
 public final class Parts1165 {
     private Parts1165() {}
 
     /** What a 1.16 part knew besides its cubes: where the next cube's texture starts, the texture size, the mirror flag. */
     static final class Data {
-        final List<ModelPart.Cube> cubes;
-        final Map<String, ModelPart> children;
         int u;
         int v;
         float texWidth = 64.0F;
         float texHeight = 32.0F;
         boolean mirror;
-
-        Data(List<ModelPart.Cube> cubes, Map<String, ModelPart> children) {
-            this.cubes = cubes;
-            this.children = children;
-        }
     }
 
     private static final Map<ModelPart, Data> PARTS = Collections.synchronizedMap(new WeakHashMap<>());
@@ -44,10 +41,8 @@ public final class Parts1165 {
     private static final java.util.Set<Direction> ALL_FACES = EnumSet.allOf(Direction.class);
 
     private static ModelPart make(float texWidth, float texHeight, int u, int v) {
-        List<ModelPart.Cube> cubes = new ArrayList<>();
-        Map<String, ModelPart> children = new LinkedHashMap<>();
-        ModelPart part = new ModelPart(cubes, children);
-        Data data = new Data(cubes, children);
+        ModelPart part = new ModelPart(new ObjectArrayList<>(), new LinkedHashMap<>());
+        Data data = new Data();
         data.texWidth = texWidth;
         data.texHeight = texHeight;
         data.u = u;
@@ -56,30 +51,25 @@ public final class Parts1165 {
         return part;
     }
 
-    private static Data data(ModelPart part) {
-        Data d = PARTS.get(part);
-        if (d == null) d = adoptBaked(part);
-        if (d == null) throw new IllegalStateException("A baked 1.17+ model part cannot take 1.16 boxes");
-        return d;
+    /**
+     * Gives the part a mutable cube list and child map of its own, once: a part 1.21.1 baked from a layer definition holds an immutable cube list (and an
+     * array map), so a 1.16 mod that edits a vanilla part's boxes or children (an armor model that empties the humanoid head and hangs its own boxes
+     * under it) gets copies with the same entries in the same order. Safe to call on every access.
+     */
+    static synchronized ModelPart own(ModelPart part) {
+        if (!(part.cubes instanceof ObjectArrayList<ModelPart.Cube>)) part.cubes = new ObjectArrayList<>(part.cubes);
+        if (!(part.children instanceof LinkedHashMap<String, ModelPart>)) part.children = new LinkedHashMap<>(part.children);
+        return part;
     }
 
-    /**
-     * A part 1.21.1 baked from a layer definition (a humanoid model's head, which a 1.16 armor model empties and hangs its own boxes under): its cube list
-     * and child map become mutable copies, so the 1.16 builder calls work on it as on a part built with {@code new} (texture size 64 x 32, 1.16's default).
-     */
-    @SuppressWarnings("unchecked")
-    private static synchronized Data adoptBaked(ModelPart part) {
+    /** The builder state of a part; a part 1.21.1 baked gets 1.16's defaults (texture 64 x 32, offset 0, 0). */
+    private static Data data(ModelPart part) {
+        own(part);
         Data d = PARTS.get(part);
-        if (d != null || part == null) return d;
-        List<ModelPart.Cube> cubes = part.cubes;
-        List<ModelPart.Cube> ownCubes = cubes instanceof ArrayList<?> || cubes instanceof it.unimi.dsi.fastutil.objects.ObjectArrayList<?>
-                ? cubes : new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(cubes);
-        Map<String, ModelPart> ownChildren = new LinkedHashMap<>(part.children);
-        part.cubes = ownCubes;
-        part.children = ownChildren;
-        d = new Data(ownCubes, ownChildren);
-        PARTS.put(part, d);
-        return d;
+        if (d != null) return d;
+        synchronized (PARTS) {
+            return PARTS.computeIfAbsent(part, p -> new Data());
+        }
     }
 
     // ---- constructors
@@ -122,8 +112,7 @@ public final class Parts1165 {
     }
 
     public static void setMirror(ModelPart part, boolean mirror) {
-        Data d = PARTS.get(part);
-        if (d != null) d.mirror = mirror;
+        data(part).mirror = mirror;
     }
 
     public static ModelPart addBox(ModelPart part, float x, float y, float z, float w, float h, float d) {
@@ -163,13 +152,21 @@ public final class Parts1165 {
 
     private static ModelPart box(ModelPart part, float x, float y, float z, float w, float h, float d, float gx, float gy, float gz, boolean mirror) {
         Data data = data(part);
-        data.cubes.add(new ModelPart.Cube(data.u, data.v, x, y, z, w, h, d, gx, gy, gz, mirror, data.texWidth, data.texHeight, ALL_FACES));
+        part.cubes.add(new ModelPart.Cube(data.u, data.v, x, y, z, w, h, d, gx, gy, gz, mirror, data.texWidth, data.texHeight, ALL_FACES));
         return part;
     }
 
+    /** {@code addChild(child)}: 1.16 appended to the part's child list; the child gets a name of its own ({@link #freeName}). */
     public static void addChild(ModelPart part, ModelPart child) {
-        Data d = data(part);
-        d.children.put("legacy_" + d.children.size(), child);
+        own(part);
+        part.children.put(freeName(part.children), child);
+    }
+
+    /** A name for a child added by a 1.16 call ({@code legacy_N}) that no child of the map has yet, so it never replaces one. */
+    static String freeName(Map<String, ModelPart> children) {
+        String key = "legacy_" + children.size();
+        for (int n = children.size() + 1; children.containsKey(key); n++) key = "legacy_" + n;
+        return key;
     }
 
     // ---- Model.texWidth / texHeight (gone in 1.17)
@@ -198,33 +195,21 @@ public final class Parts1165 {
 
     // ---- mod classes that extend 1.16's ModelRenderer (rendering leftovers, 2026-12-17)
     // super(model[, u, v]) / super(texWidth, texHeight, u, v) of a subclass becomes 1.21.1's super(cubes, children) (the loader opens the final class
-    // for it): the =args tokens make the mutable list and map, and the post hook registers the new part with them, so the 1.16 builder calls work on
-    // the subclass as on a part built with new. The list and map wait in a thread-local between the two (nothing else runs in between: ModelPart's
-    // constructor only stores them).
-
-    private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+    // for it): the =args tokens make the mutable list and map, and the post hook registers the new part's builder state (texture size and offset).
 
     /** {@code =args} token: the cube list the subclass hands to ModelPart's constructor. */
     public static List<ModelPart.Cube> pendingCubes() {
-        List<ModelPart.Cube> cubes = new ArrayList<>();
-        PENDING.set(new Object[] {cubes, null});
-        return cubes;
+        return new ObjectArrayList<>();
     }
 
     /** {@code =args} token: the child map, after {@link #pendingCubes()}. */
     public static Map<String, ModelPart> pendingChildren() {
-        Map<String, ModelPart> children = new LinkedHashMap<>();
-        Object[] p = PENDING.get();
-        if (p != null) p[1] = children;
-        return children;
+        return new LinkedHashMap<>();
     }
 
-    @SuppressWarnings("unchecked")
     private static void adopt(Object part, float texWidth, float texHeight, int u, int v) {
-        Object[] p = PENDING.get();
-        PENDING.remove();
-        if (!(part instanceof ModelPart mp) || p == null || p[1] == null) return;
-        Data data = new Data((List<ModelPart.Cube>) p[0], (Map<String, ModelPart>) p[1]);
+        if (!(part instanceof ModelPart mp)) return;
+        Data data = new Data();
         data.texWidth = texWidth;
         data.texHeight = texHeight;
         data.u = u;
@@ -255,22 +240,27 @@ public final class Parts1165 {
 
     /** {@code part.createShallowCopy()} of 1.16: a part with the same pose, texture size, offset and mirror flag, without cubes or children. */
     public static ModelPart createShallowCopy(ModelPart part) {
-        Data d = PARTS.get(part);
-        ModelPart copy = d != null ? make(d.texWidth, d.texHeight, d.u, d.v) : make(64.0F, 32.0F, 0, 0);
-        if (d != null) PARTS.get(copy).mirror = d.mirror;
+        Data d = data(part);
+        ModelPart copy = make(d.texWidth, d.texHeight, d.u, d.v);
+        PARTS.get(copy).mirror = d.mirror;
         copy.copyFrom(part);
         return copy;
     }
 
-    // ---- ModelRenderer.children (round 3): 1.16 kept an ObjectList; 1.21.1 keeps a name -> part Map (opened by the access transformer). The legacy
-    // field read gets a live list view of the same storage, so a mod that walks or changes a part's children changes the real part. ModelRenderer.cubes
-    // is RemovedFields1165.partCubes: it swaps a baked part's immutable list for a mutable one once, so mods can edit vanilla parts' boxes too.
+    // ---- ModelRenderer.cubes / children (round 3): 1.16 kept two ObjectLists; 1.21.1 keeps a cube List and a name -> part Map. The legacy field reads
+    // answer the part's own (mutable, see own) list and a live list view of its map, so a mod that walks or changes them changes the real part.
 
-    /** {@code part.children} of 1.16: the child parts in order; an added child gets a generated name, as {@link #addChild} gives it. */
-    public static ObjectList<ModelPart> children(ModelPart part) {
-        return new ChildView(part.children);
+    /** {@code part.cubes} of 1.16: the part's own cube list, live. */
+    public static ObjectList<ModelPart.Cube> cubes(ModelPart part) {
+        return (ObjectList<ModelPart.Cube>) own(part).cubes;
     }
 
+    /** {@code part.children} of 1.16: the child parts in order; a child added through the list gets a name of its own ({@link #freeName}). */
+    public static ObjectList<ModelPart> children(ModelPart part) {
+        return new ChildView(own(part).children);
+    }
+
+    /** A list view of a part's child map in its order: reads, replacement and removal by index, and insertion at any index. */
     static final class ChildView extends AbstractObjectList<ModelPart> {
         private final Map<String, ModelPart> map;
 
@@ -291,12 +281,19 @@ public final class Parts1165 {
         @Override public ModelPart remove(int index) { return map.remove(keyAt(index)); }
         @Override public void clear() { map.clear(); }
 
+        /** Insertion at {@code index}: the map is filled again in the new order (a {@code LinkedHashMap} keeps insertion order), the same map object. */
         @Override
         public void add(int index, ModelPart value) {
-            if (index != map.size()) throw new UnsupportedOperationException("1.21.1 keeps a part's children by name: they can only be appended");
-            String key = "legacy_" + map.size();
-            for (int n = map.size() + 1; map.containsKey(key); n++) key = "legacy_" + n;
-            map.put(key, value);
+            if (index < 0 || index > map.size()) throw new IndexOutOfBoundsException(index);
+            String key = freeName(map);
+            if (index == map.size()) {
+                map.put(key, value);
+                return;
+            }
+            List<Map.Entry<String, ModelPart>> entries = new ArrayList<>(map.entrySet().stream().map(e -> Map.entry(e.getKey(), e.getValue())).toList());
+            entries.add(index, Map.entry(key, value));
+            map.clear();
+            for (Map.Entry<String, ModelPart> e : entries) map.put(e.getKey(), e.getValue());
         }
     }
 }

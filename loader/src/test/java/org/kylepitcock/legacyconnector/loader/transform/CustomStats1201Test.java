@@ -35,6 +35,12 @@ class CustomStats1201Test {
         init.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/ForgeApiTail1201", "makeCustomStat",
                 "(Ljava/lang/String;" + FORMATTER + ")Lnet/minecraft/resources/ResourceLocation;", false));
         init.instructions.add(new InsnNode(Opcodes.POP));
+        // the mod's own helper of that name with a bare name: its namespace is the helper's business, not listed
+        init.instructions.add(new LdcInsnNode("own_helper"));
+        init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "m/ModStatsHelper", "makeCustomStat",
+                "(Ljava/lang/String;" + FORMATTER + ")Lnet/minecraft/resources/ResourceLocation;", false));
+        init.instructions.add(new InsnNode(Opcodes.POP));
         // a name built at run time: not listed
         init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
         init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));

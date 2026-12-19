@@ -44,7 +44,9 @@ public final class LegacyEnchantmentViews {
             case "projectile_protection" -> new LegacyProtectionEnchantment(r, LegacyProtectionEnchantment.Type.PROJECTILE, none);
             case "respiration" -> new LegacyOxygenEnchantment(r, none);
             case "aqua_affinity" -> new LegacyWaterWorkerEnchantment(r, none);
+            case "thorns" -> new LegacyThornsEnchantment(r, none);
             case "depth_strider" -> new LegacyWaterWalkerEnchantment(r, none);
+            case "frost_walker" -> new LegacyFrostWalkerEnchantment(r, none);
             case "binding_curse" -> new LegacyBindingCurseEnchantment(r, none);
             case "vanishing_curse" -> new LegacyVanishingCurseEnchantment(r, none);
             case "soul_speed" -> new LegacySoulSpeedEnchantment(r, none);
@@ -80,7 +82,7 @@ public final class LegacyEnchantmentViews {
 
     /** The vanilla ids {@link #create} has a stand-in class for. */
     static final java.util.List<String> VANILLA_IDS = java.util.List.of("protection", "fire_protection", "feather_falling", "blast_protection",
-            "projectile_protection", "respiration", "aqua_affinity", "depth_strider", "binding_curse", "vanishing_curse", "soul_speed", "swift_sneak", "sharpness",
+            "projectile_protection", "respiration", "aqua_affinity", "thorns", "depth_strider", "frost_walker", "binding_curse", "vanishing_curse", "soul_speed", "swift_sneak", "sharpness",
             "smite", "bane_of_arthropods", "knockback", "fire_aspect", "looting", "sweeping_edge", "efficiency", "silk_touch", "unbreaking", "fortune", "power",
             "punch", "flame", "infinity", "luck_of_the_sea", "lure", "loyalty", "impaling", "riptide", "channeling", "multishot", "quick_charge", "piercing",
             "mending");
@@ -163,6 +165,17 @@ public final class LegacyEnchantmentViews {
     /** Whether a mixin merged anything into the class or its stand-in super classes. */
     static boolean mixed(Class<?> c) {
         return MIXED.computeIfAbsent(c, LegacyEnchantmentViews::scan);
+    }
+
+    private static final Map<Class<?>, Boolean> OWN_MIXED = new ConcurrentHashMap<>();
+
+    /** Whether a mixin merged anything into the class itself (its super classes not counted). */
+    private static boolean scanOwn(Class<?> c) {
+        for (Method m : c.getDeclaredMethods()) {
+            for (var a : m.getDeclaredAnnotations()) if (a.annotationType().getName().endsWith(".MixinMerged")) return true;
+            if (handlerName(m.getName())) return true;
+        }
+        return false;
     }
 
     private static boolean scan(Class<?> c) {
@@ -268,6 +281,26 @@ public final class LegacyEnchantmentViews {
             LOG_ONCE.warn("a legacy enchantment hook failed after an attack: {}", e.toString());
         } finally {
             ASKING.set(Boolean.FALSE);
+        }
+    }
+
+    /**
+     * {@code LivingEntity.onChangedBlock}: 1.20.1 called {@code FrostWalkerEnchantment.onEntityMoved(entity, level, pos, frostWalkerLevel)} there, the level being
+     * the highest on the entity's equipment in the enchantment's slots. 1.21.1 freezes the water through the entry's {@code location_changed} effect, which has
+     * run by now; when a mixin changed the stand-in class itself (not only {@code Enchantment}) its {@code onEntityMoved} runs too, so the mixin's additions happen where 1.20.1 had them (its own
+     * water pass finds the water frozen already). Without such a mixin nothing is called.
+     */
+    public static void changedBlock(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity entity, net.minecraft.core.BlockPos pos) {
+        if (!OWN_MIXED.computeIfAbsent(LegacyFrostWalkerEnchantment.class, LegacyEnchantmentViews::scanOwn)) return;
+        Holder<Enchantment> frostWalker = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getHolder(net.minecraft.world.item.enchantment.Enchantments.FROST_WALKER).orElse(null);
+        if (frostWalker == null) return;
+        int enchantmentLevel = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(frostWalker, entity);
+        if (enchantmentLevel <= 0) return;
+        try {
+            LegacyFrostWalkerEnchantment.onEntityMoved(entity, level, pos, enchantmentLevel);
+        } catch (RuntimeException e) {
+            LOG_ONCE.warn("a legacy frost walker hook failed: {}", e.toString());
         }
     }
 
