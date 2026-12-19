@@ -26,6 +26,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
      * Blocks binds them; null for every mod block): the base methods below answer from it before their defaults.
      */
     public org.kylepitcock.legacyconnector.v1_12_2.bridge.VanillaTable1122.Row mcc$vanilla;
+    /** The metadata reads StatesBridge1122.stateOfMeta corrects (null until first asked). */
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState[] mcc$metaReads;
 
     /** The metadata of a state of this block, for the vanilla table. */
     protected final int mcc$vmeta(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
