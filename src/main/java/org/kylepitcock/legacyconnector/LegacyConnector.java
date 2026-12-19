@@ -99,6 +99,7 @@ public final class LegacyConnector {
         BIOME_SOURCES.register("legacy_1122", () -> org.kylepitcock.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.CODEC);
         BIOME_SOURCES.register("legacy_b173", () -> org.kylepitcock.legacyconnector.vb1_7_3.dimension.BiomeSourceB173.CODEC);
         // World presets of legacy mod world types: the overworld multi-noise source with the world type's legacy biome layers.
+        BIOME_SOURCES.register("overworld_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.OverworldBiomeSource1165.CODEC);
         BIOME_SOURCES.register("legacy_layers", () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource.CODEC);
     }
 
@@ -125,6 +126,15 @@ public final class LegacyConnector {
     }
 
     private static final DeferredRegister<net.minecraft.advancements.CriterionTrigger<?>> TRIGGERS = DeferredRegister.create(Registries.TRIGGER_TYPE, MOD_ID);
+
+    /** Item predicates of types mods registered with Forge's ItemPredicate.register, in the data of legacy jars (v1_20_1.migrate.LegacyItemSubPredicate). */
+    private static final DeferredRegister<net.minecraft.advancements.critereon.ItemSubPredicate.Type<?>> ITEM_SUB_PREDICATES =
+            DeferredRegister.create(Registries.ITEM_SUB_PREDICATE_TYPE, MOD_ID);
+
+    static {
+        ITEM_SUB_PREDICATES.register(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyItemSubPredicate.NAME,
+                () -> org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyItemSubPredicate.TYPE);
+    }
 
     static {
         // The criteria of 1.12.2 advancements that use a trigger a mod registered itself (v1_12_2.advancement.LegacyTrigger1122).
@@ -174,6 +184,9 @@ public final class LegacyConnector {
             // the config switch, not the mod set: a synced registry entry must be the same on a client and a server whose mod sets differ (client-only mods)
             if (!"false".equalsIgnoreCase(org.kylepitcock.legacyconnector.core.LegacyConfig.currentValue("experimental.forge1201", "true").trim())) {
                 org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacySmithingSerializer1192.register(modBus);
+                // 1.16/1.17 ParticleTypes.BARRIER (1.18 draws barriers as a block marker): a synced particle type, so keyed by the switch too
+                org.kylepitcock.legacyconnector.v1_17_1.world.BarrierParticle1171.register(modBus);
+                if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_17_1.client.BarrierParticle1171Client.register(modBus);
             }
         }
         org.kylepitcock.legacyconnector.core.SilentFailureChecks.register();
@@ -212,6 +225,7 @@ public final class LegacyConnector {
         STRUCTURE_TYPES.register(modBus);
         STRUCTURE_PIECES.register(modBus);
         TRIGGERS.register(modBus);
+        ITEM_SUB_PREDICATES.register(modBus);
         modBus.addListener(org.kylepitcock.legacyconnector.core.worldgen.BiomePlacement::onCommonSetup);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts::onAttributeCreation);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge::onModifyDefaultComponents);
@@ -231,10 +245,10 @@ public final class LegacyConnector {
         modBus.addListener(org.kylepitcock.legacyconnector.core.LegacyChunkLoading::register);
         org.kylepitcock.legacyconnector.core.LegacyChunkLoading.init();
         // Optional: Create's contraption movement checks follow the legacy piston rules (also used by Create Aeronautics).
-        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("create")) org.kylepitcock.legacyconnector.compat.create.CreateCompat.init();
+        org.kylepitcock.legacyconnector.core.NativeMods.startOptional("create", () -> org.kylepitcock.legacyconnector.compat.create.CreateCompat.init());
         // Optional: the chunks of Sable / Create Aeronautics ships join the legacy lists of loaded chunks and tile entities.
-        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("sable")) org.kylepitcock.legacyconnector.compat.sable.SableCompat.init();
-        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("biolith")) org.kylepitcock.legacyconnector.compat.biolith.BiolithEnd.init();
+        org.kylepitcock.legacyconnector.core.NativeMods.startOptional("sable", () -> org.kylepitcock.legacyconnector.compat.sable.SableCompat.init());
+        org.kylepitcock.legacyconnector.core.NativeMods.startOptional("biolith", () -> org.kylepitcock.legacyconnector.compat.biolith.BiolithEnd.init());
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.StitchedAtlases.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.FrameStallLog.register();
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.client.Client1710.register(modBus);
@@ -242,6 +256,8 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.vb1_7_3.client.ClientB173.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.client.LegacyConnectorClient.register(container);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.pack.ModernizedTextures.register();
+        // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
+        if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.LegacyGuiIcons.register();
         // LOWEST: legacy loading runs after every modern mod registered its own entries for that registry.
         modBus.addListener(EventPriority.LOWEST, LegacyLifecycle::onRegister);
         modBus.addListener(LegacyLifecycle::onCommonSetup);
@@ -286,6 +302,7 @@ public final class LegacyConnector {
         });
         org.kylepitcock.legacyconnector.compat.Compat1710.register();
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710::contribute);
+        GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112::contribute);
         // library bridges under compat/ (generated pack parts, capabilities, client hooks)
         org.kylepitcock.legacyconnector.compat.LibraryCompat.init(modBus);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.register();
@@ -304,6 +321,8 @@ public final class LegacyConnector {
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.core.recipe.SameThings::contribute);
 
         IEventBus game = NeoForge.EVENT_BUS;
+        // a legacy item swapped after its default components were built: stacks made before answer its current modifiers (ItemBridge.adoptModItem)
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge::onAttributeModifiers);
         // translated 1.20.1 mods read enchantments in their tags-updated handlers: the registries of that reload are the ones to read from (before the server exists)
         game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistryAccess());

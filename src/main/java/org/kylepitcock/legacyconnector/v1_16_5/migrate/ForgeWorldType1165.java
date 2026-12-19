@@ -8,17 +8,46 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 /**
  * Forge 36's {@code ForgeWorldType}: a world type for the create-world screen, made from a chunk generator factory and registered in Forge's world type
  * registry. NeoForge 1.21.1 has no such registry (world presets are data, and a preset's generator must have a codec), so a mod's world type is kept
- * but not offered: the mod loads, the world type does not appear.
+ * but not offered; the biomes its biome source makes join the overworld through the legacy biome placement ({@code WorldTypeBiomes1165}).
  */
 public class ForgeWorldType1165 {
     private final IBasicChunkGeneratorFactory factory;
 
+    private static final java.util.List<ForgeWorldType1165> ALL = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     public ForgeWorldType1165(IBasicChunkGeneratorFactory factory) {
         this.factory = factory;
+        ALL.add(this);
+        org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeBiomes1165.install();
+    }
+
+    /** Every world type mods made. */
+    public static java.util.List<ForgeWorldType1165> all() {
+        return ALL;
     }
 
     public IBasicChunkGeneratorFactory factory() {
         return factory;
+    }
+
+    /** Forge 36's {@code createChunkGenerator(biomes, settings, seed, generatorSettings)}: the factory's generator; a world type may override it. */
+    public ChunkGenerator createChunkGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed, String generatorSettings) {
+        return factory == null ? null : factory.createChunkGenerator(biomes, settings, seed);
+    }
+
+    /**
+     * Forge 36's {@code createSettings(registries, seed, generateStructures, generateLoot, generatorSettings)}: world settings with 1.16's default
+     * nether and end and this type's generator as the overworld; a world type may override it.
+     */
+    public net.minecraft.world.level.levelgen.WorldGenSettings createSettings(net.minecraft.core.RegistryAccess registries, long seed, boolean generateStructures,
+            boolean generateLoot, String generatorSettings) {
+        Registry<net.minecraft.world.level.dimension.DimensionType> types = registries.registryOrThrow(net.minecraft.core.registries.Registries.DIMENSION_TYPE);
+        Registry<Biome> biomes = registries.registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        Registry<NoiseGeneratorSettings> noise = registries.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+        var dimensions = org.kylepitcock.legacyconnector.v1_16_5.world.Generators1165.withOverworld(types,
+                org.kylepitcock.legacyconnector.v1_16_5.world.DimensionTypes1165.defaultDimensions(types, biomes, noise, seed),
+                createChunkGenerator(biomes, noise, seed, generatorSettings));
+        return org.kylepitcock.legacyconnector.v1_16_5.world.Generators1165.worldGenSettings(seed, generateStructures, generateLoot, dimensions);
     }
 
     public String getTranslationKey() {

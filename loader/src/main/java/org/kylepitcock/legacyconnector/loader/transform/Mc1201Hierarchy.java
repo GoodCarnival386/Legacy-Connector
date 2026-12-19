@@ -150,7 +150,46 @@ public final class Mc1201Hierarchy {
         return mod.containsKey(name);
     }
 
+    /**
+     * Whether a class of this jar declares {@code name desc} abstract on the way up from {@code owner} (its own interface method, which {@link #declaredIn}
+     * leaves out: an abstract redeclaration of a Minecraft method does not stop that method's row).
+     */
+    public boolean modDeclaresAbstract(String owner, String name, String desc) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(owner));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            ClassNode n = mod.get(c);
+            if (n == null) continue;
+            for (MethodNode m : n.methods) if (m.name.equals(name) && m.desc.equals(desc) && (m.access & Opcodes.ACC_ABSTRACT) != 0) return true;
+            todo.addAll(supers(c));
+        }
+        return false;
+    }
+
     /** A non-final class of another mod jar (a peer, not a game class): a class of this jar may keep it as its super class. */
+    /**
+     * True when {@code name} is a class of another jar of the set whose super classes are all classes of the set up to {@code Object} or {@code Record},
+     * outside a datagen package, with no interface named like a data provider: a plain builder family of that jar (see {@code Datagen1201.plainBuilderFamily},
+     * the same judgement for the jar's own classes).
+     */
+    public boolean plainPeerFamily(String name) {
+        if (!peers.containsKey(name) || name.toLowerCase(java.util.Locale.ROOT).matches(".*/datagens?/.*")) return false;
+        String c = name;
+        for (int depth = 0; c != null && depth < 32; depth++) {
+            var p = peers.get(c);
+            if (p == null) return false;
+            if (p.interfaces != null) for (String i : p.interfaces) {
+                String simple = i.substring(i.lastIndexOf('/') + 1);
+                if (simple.contains("Provider") || simple.contains("FinishedRecipe") || simple.contains("Datagen") || i.startsWith("net/minecraft/data/")) return false;
+            }
+            if ("java/lang/Object".equals(p.superName) || "java/lang/Record".equals(p.superName)) return true;
+            c = p.superName;
+        }
+        return false;
+    }
+
     public boolean isExtensiblePeer(String name) {
         var p = peers.get(name);
         return p != null && !mc().containsKey(name) && (p.access & org.objectweb.asm.Opcodes.ACC_FINAL) == 0
@@ -185,7 +224,8 @@ public final class Mc1201Hierarchy {
 
     /** Resolve a protected Entity data field without intercepting a hiding field declared by a mod. */
     boolean inheritsEntityData(String owner, String name, String desc) {
-        while (owner != null) {
+        // bounded like the other walks (see declaredByModOrPeer)
+        for (int guard = 0; guard < 64 && owner != null; guard++) {
             if (owner.equals("net/minecraft/world/entity/Entity")) return true;
             ClassNode local = mod.get(owner);
             if (local != null) {
@@ -207,7 +247,8 @@ public final class Mc1201Hierarchy {
 
     /** True when a class of the mod (or a peer jar) on the way up from {@code owner} declares the field itself: it is not Minecraft's. */
     boolean declaredByModOrPeer(String owner, String name, String desc) {
-        while (owner != null) {
+        // bounded like the other walks: a peer whose super class is itself (a class renamed onto a JDK class) spun this loop forever (gap1182 over ATM 7 hung)
+        for (int guard = 0; guard < 64 && owner != null; guard++) {
             ClassNode local = mod.get(owner);
             if (local != null) {
                 if (local.fields.stream().anyMatch(field -> field.name.equals(name) && field.desc.equals(desc))) return true;
@@ -223,6 +264,11 @@ public final class Mc1201Hierarchy {
             return false;
         }
         return false;
+    }
+
+    /** The classes of the jar being translated (and of the jars added with it). */
+    java.util.Collection<ClassNode> modClasses() {
+        return java.util.Collections.unmodifiableCollection(mod.values());
     }
 
     /** A class of the jar being translated (or of the jars added with it), or null. */
@@ -278,6 +324,9 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer", "com/mojang/blaze3d/vertex/VertexConsumer"),
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer$Buffered", MIG + "LegacyQuadBakingVertexConsumer"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
+            Map.entry(MIG + "LegacyUserMigratedException", "com/mojang/authlib/exceptions/InvalidCredentialsException"),
+            // the supplier mob bucket (a 1.20.1 MobBucketItem subclass, 1.16's FishBucketItem1165): calls on a mod's bucket reach the rules of BucketItem/Item
+            Map.entry(MIG + "LegacyMobBucketItem", "net/minecraft/world/item/MobBucketItem"),
             // item and block stand-ins: calls on a mod subclass (this.isEdible()) must reach the rules of Item/Block
             Map.entry(MIG + "LegacyBowlFoodItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "LegacyRecordItem", "net/minecraft/world/item/Item"),
@@ -315,6 +364,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyDiggingEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyFireAspectEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyFishingSpeedEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyFrostWalkerEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyKnockbackEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyLootBonusEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyMendingEnchantment", MIG + "LegacyEnchantment"),
@@ -325,6 +375,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacySoulSpeedEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacySweepingEdgeEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacySwiftSneakEnchantment", MIG + "LegacyEnchantment"),
+            Map.entry(MIG + "LegacyThornsEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentChannelingEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentImpalerEnchantment", MIG + "LegacyEnchantment"),
             Map.entry(MIG + "LegacyTridentLoyaltyEnchantment", MIG + "LegacyEnchantment"),
@@ -375,6 +426,21 @@ public final class Mc1201Hierarchy {
     }
 
     private static volatile Map<String, String> standInSupers;
+
+    /**
+     * Whether {@code name} is a stand-in event of a forward stage (stand-in-supers.tsv): its super chain reaches NeoForge's {@code Event} or one of NeoForge's
+     * event classes. Forge's Event had setCanceled/isCanceled/isCancelable itself; NeoForge's has not, and a stand-in that extends it directly
+     * (RenderLevelLast1182) has no such method either.
+     */
+    public static boolean standInEvent(String name) {
+        Map<String, String> supers = standInSupers();
+        String s = supers.get(name);
+        for (int i = 0; s != null && i < 16; i++) {
+            if (s.equals("net/neoforged/bus/api/Event") || s.startsWith("net/neoforged/") && s.contains("/event/")) return true;
+            s = supers.get(s);
+        }
+        return false;
+    }
 
     /** {@code stand-in-supers.tsv} of every forward stage: the super class of each stand-in class of the stages' helper packages, as its source declares it. */
     static Map<String, String> standInSupers() {

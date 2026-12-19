@@ -70,7 +70,8 @@ final class Worldgen1165 {
             Map.entry("warped_fungi", "warped_fungus"), Map.entry("warped_fungi_planted", "warped_fungus_planted"),
             Map.entry("ore_debris_large", "ore_ancient_debris_large"), Map.entry("ore_debris_small", "ore_ancient_debris_small"),
             Map.entry("well", "desert_well"), Map.entry("spring_lava", "spring_lava_overworld"), Map.entry("spring_open", "spring_nether_open"),
-            Map.entry("spring_closed", "spring_nether_closed"));
+            Map.entry("spring_closed", "spring_nether_closed"), Map.entry("swamp_tree", "swamp_oak"),
+            Map.entry("flower_forest", "flower_flower_forest"));
 
     /** 1.16 vanilla configured carvers to 1.21's (the underwater ones were dropped by 1.18: the ordinary carvers reach water now). */
     private static final Map<String, String> CARVER_IDS = Map.of("cave", "cave", "canyon", "canyon", "ocean_cave", "cave_extra_underground",
@@ -98,7 +99,66 @@ final class Worldgen1165 {
     }
 
     static Map<String, byte[]> applyAll(Map<String, byte[]> entries, DataConverter1201.Stats stats) {
-        if (!isOld(entries)) return entries;
+        if (!isOld(entries)) return oldPacks(entries) ? featurePoolElements(entries, stats) : entries;
+        return featurePoolElements(features(entries, stats), stats);
+    }
+
+    /** Whether the jar's data pack says it is 1.16/1.17 data ({@code pack.mcmeta} pack format 7 or older). */
+    static boolean oldPacks(Map<String, byte[]> entries) {
+        JsonObject meta = parse(entries.get("pack.mcmeta"));
+        if (meta == null || !(meta.get("pack") instanceof JsonObject pack) || !(pack.get("pack_format") instanceof JsonPrimitive f) || !f.isNumber()) return false;
+        int format = f.getAsInt();
+        return format >= 1 && format <= 7;
+    }
+
+    /**
+     * 1.16/1.17 template pools: a feature pool element named a configured feature, 1.18's names a placed feature. One the jar converted to a placed
+     * feature of the same id stays; any other (a mod's configured feature registered in code, a vanilla one) becomes an inline placed feature of
+     * that configured feature without placement, which is what 1.16 placed there.
+     */
+    static Map<String, byte[]> featurePoolElements(Map<String, byte[]> entries, DataConverter1201.Stats stats) {
+        Map<String, byte[]> out = null;
+        for (var e : entries.entrySet()) {
+            if (idOf(e.getKey(), "worldgen/template_pool") == null) continue;
+            JsonObject o = parse(e.getValue());
+            if (o == null || !(o.get("elements") instanceof JsonArray elements)) continue;
+            boolean changed = false;
+            for (JsonElement entry : elements) {
+                if (entry instanceof JsonObject eo && eo.get("element") instanceof JsonObject el) changed |= featureElement(el, entries);
+            }
+            if (!changed) continue;
+            if (out == null) out = new LinkedHashMap<>(entries);
+            out.put(e.getKey(), json(o));
+            stats.add("worldgen_1165_pool_feature_inline");
+        }
+        return out == null ? entries : out;
+    }
+
+    private static boolean featureElement(JsonObject el, Map<String, byte[]> entries) {
+        boolean changed = false;
+        String type = el.get("element_type") instanceof JsonPrimitive t ? t.getAsString() : "";
+        if (type.equals("minecraft:list_pool_element") && el.get("elements") instanceof JsonArray list) {
+            for (JsonElement inner : list) if (inner instanceof JsonObject io) changed |= featureElement(io, entries);
+            return changed;
+        }
+        if (!(el.get("feature") instanceof JsonPrimitive ref) || !ref.isString()) return false;
+        String id = ref.getAsString();
+        if (!id.contains(":")) id = "minecraft:" + id;
+        if (entries.containsKey(path(id, "placed_feature"))) return false;
+        String configured = id;
+        if (id.startsWith("minecraft:")) {
+            configured = vanillaConfigured(id);
+            if (configured == null) return false;   // no 1.21 configured feature of that id: left as it was (reported when the pool is read)
+        }
+        JsonObject placed = new JsonObject();
+        placed.addProperty("feature", configured);
+        placed.add("placement", new JsonArray());
+        el.add("feature", placed);
+        return true;
+    }
+
+    /** The configured features and biomes of an old jar (see {@link #applyAll}). */
+    private static Map<String, byte[]> features(Map<String, byte[]> entries, DataConverter1201.Stats stats) {
         Map<String, byte[]> out = new LinkedHashMap<>(entries);
         Context ctx = new Context(entries, stats);
         // configured features: each becomes configured + placed of the same id
@@ -205,7 +265,13 @@ final class Worldgen1165 {
                 return new Placed(inner.feature(), mods);
             }
             JsonObject feature = feature(type, config);
-            return feature == null ? null : new Placed(feature, new JsonArray());
+            if (feature == null) return null;
+            JsonArray mods = new JsonArray();
+            // a tree's water depth (1.16: the tree refused a spot under deeper water): the placement filter 1.18 moved it to
+            if (config.has("trunk_placer") && config.get("max_water_depth") instanceof JsonPrimitive depth && depth.isNumber()) {
+                mods.add(with("minecraft:surface_water_depth_filter", "max_water_depth", new JsonPrimitive(depth.getAsInt())));
+            }
+            return new Placed(feature, mods);
         }
 
         /** A configured feature where 1.21 wants a placed one (selector entries, patches): a placed feature id, or one written inline. */
@@ -329,23 +395,7 @@ final class Worldgen1165 {
                     c = l;
                 }
                 case "minecraft:disk", "minecraft:ice_patch" -> {
-                    JsonObject d = new JsonObject();
-                    JsonObject provider = new JsonObject();
-                    provider.addProperty("type", "minecraft:rule_based_state_provider");
-                    provider.add("fallback", simpleProvider(c.get("state")));
-                    provider.add("rules", new JsonArray());
-                    d.add("state_provider", provider);
-                    JsonArray blocks = new JsonArray();
-                    if (c.get("targets") instanceof JsonArray targets) for (JsonElement s : targets) {
-                        if (s instanceof JsonObject so && so.has("Name")) blocks.add(so.get("Name"));
-                    }
-                    JsonObject target = new JsonObject();
-                    target.addProperty("type", "minecraft:matching_blocks");
-                    target.add("blocks", blocks);
-                    d.add("target", target);
-                    d.add("radius", c.has("radius") ? c.get("radius") : new JsonPrimitive(2));
-                    d.add("half_height", c.has("half_height") ? c.get("half_height") : new JsonPrimitive(1));
-                    c = d;
+                    c = disk(c);
                     t = "minecraft:disk";
                 }
                 case "minecraft:huge_fungus" -> {
@@ -366,13 +416,16 @@ final class Worldgen1165 {
                     c = s;
                 }
                 case "minecraft:fossil" -> {
-                    stats.add("worldgen_1165_fossil_lost");
-                    return null;
+                    // 1.16's fossil had no configuration (the templates were built in); 1.21's vanilla fossil_upper names the same templates
+                    c = fossilUpper();
                 }
                 default -> {
                     // unchanged since 1.16, or a mod's feature type (its own codec reads the configuration); a vanilla patch configuration
                     // under another feature type is a patch all the same
                     if (type.startsWith("minecraft:") && c.has("state_provider") && c.has("block_placer")) c = randomPatch(c);
+                    // a mod's feature type on the game's 1.16 tree or disk configuration (its codec is the game's 1.21 one): that configuration's conversion
+                    else if (!type.startsWith("minecraft:") && c.has("trunk_provider") && c.has("trunk_placer") && c.has("foliage_placer") && c.has("minimum_size")) c = tree(c);
+                    else if (!type.startsWith("minecraft:") && c.has("state") && c.has("targets") && c.has("half_height") && !c.has("state_provider")) c = disk(c);
                 }
             }
             c = stateProviders(c).getAsJsonObject();
@@ -442,7 +495,28 @@ final class Worldgen1165 {
             return p;
         }
 
-        /** 1.16 {@code TreeConfiguration}: leaves are foliage, the ground block is explicit, the water depth moves to the placement (lost). */
+        /** 1.16 {@code DiskConfiguration} (state, target states): 1.18's state provider and block predicate. */
+        JsonObject disk(JsonObject c) {
+            JsonObject d = new JsonObject();
+                    JsonObject provider = new JsonObject();
+                    provider.addProperty("type", "minecraft:rule_based_state_provider");
+                    provider.add("fallback", simpleProvider(c.get("state")));
+                    provider.add("rules", new JsonArray());
+                    d.add("state_provider", provider);
+                    JsonArray blocks = new JsonArray();
+                    if (c.get("targets") instanceof JsonArray targets) for (JsonElement s : targets) {
+                        if (s instanceof JsonObject so && so.has("Name")) blocks.add(so.get("Name"));
+                    }
+                    JsonObject target = new JsonObject();
+                    target.addProperty("type", "minecraft:matching_blocks");
+                    target.add("blocks", blocks);
+                    d.add("target", target);
+                    d.add("radius", c.has("radius") ? c.get("radius") : new JsonPrimitive(2));
+                    d.add("half_height", c.has("half_height") ? c.get("half_height") : new JsonPrimitive(1));
+            return d;
+        }
+
+        /** 1.16 {@code TreeConfiguration}: leaves are foliage, the ground block is explicit, the water depth moves to the placement ({@link #convert}). */
         JsonObject tree(JsonObject c) {
             if (c.has("leaves_provider") && !c.has("foliage_provider")) c.add("foliage_provider", c.remove("leaves_provider"));
             c.remove("heightmap");
@@ -491,12 +565,9 @@ final class Worldgen1165 {
                 case "minecraft:heightmap" -> mods.add(heightmap("MOTION_BLOCKING"));
                 case "minecraft:heightmap_world_surface" -> mods.add(heightmap("WORLD_SURFACE_WG"));
                 case "minecraft:top_solid_heightmap" -> mods.add(heightmap("OCEAN_FLOOR_WG"));
-                case "minecraft:heightmap_spread_double" -> {
-                    // y between 0 and twice the surface: the surface, then up to as high again (1.21's vanilla patches do the spread themselves)
-                    mods.add(heightmap("MOTION_BLOCKING"));
-                }
-                // 1.16: up to 32 above; 1.21's offset reaches 16
-                case "minecraft:spread_32_above" -> mods.add(offset(0, 0, 16));
+                // y between the bottom and twice the surface, and up to 32 above: the layer's placement modifiers of 1.17's two decorators
+                case "minecraft:heightmap_spread_double" -> mods.add(with("legacyconnector:heightmap_spread_double_1171", "heightmap", new JsonPrimitive("MOTION_BLOCKING")));
+                case "minecraft:spread_32_above" -> mods.add(type("legacyconnector:spread_32_above_1171"));
                 case "minecraft:range", "minecraft:range_biased", "minecraft:range_very_biased" -> {
                     int bottom = intOf(c, "bottom_offset", 0);
                     int top = intOf(c, "top_offset", 0);
@@ -585,9 +656,39 @@ final class Worldgen1165 {
                         mods.add(with("minecraft:height_range", "height", h));
                     }
                 }
-                default -> stats.add("worldgen_1165_decorator_lost");
+                default -> {
+                    if (type.startsWith("minecraft:")) {
+                        stats.add("worldgen_1165_decorator_lost");
+                    } else {
+                        // a mod's own decorator: the layer's modifier runs it with its configuration, read by the decorator's codec
+                        JsonObject m = type("legacyconnector:mod_decorator_1171");
+                        m.addProperty("decorator", type);
+                        m.add("config", o.get("config") instanceof JsonObject raw ? raw.deepCopy() : new JsonObject());
+                        mods.add(m);
+                        stats.add("worldgen_1165_mod_decorator");
+                    }
+                }
             }
             return mods;
+        }
+
+        /** Vanilla 1.21.1's {@code fossil_upper} configuration: the spine and skull templates, rotted, with coal on the overlay. */
+        static JsonObject fossilUpper() {
+            JsonObject c = new JsonObject();
+            JsonArray fossils = new JsonArray();
+            JsonArray overlays = new JsonArray();
+            for (String kind : new String[] {"spine", "skull"}) {
+                for (int i = 1; i <= 4; i++) {
+                    fossils.add("minecraft:fossil/" + kind + "_" + i);
+                    overlays.add("minecraft:fossil/" + kind + "_" + i + "_coal");
+                }
+            }
+            c.add("fossil_structures", fossils);
+            c.add("overlay_structures", overlays);
+            c.addProperty("fossil_processors", "minecraft:fossil_rot");
+            c.addProperty("overlay_processors", "minecraft:fossil_coal");
+            c.addProperty("max_empty_corners_allowed", 4);
+            return c;
         }
 
         JsonArray biomeFeatures(JsonArray steps) {

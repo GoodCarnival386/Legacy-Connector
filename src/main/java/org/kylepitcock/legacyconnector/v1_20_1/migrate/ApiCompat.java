@@ -136,11 +136,6 @@ public final class ApiCompat {
         return Round4Compat.readFluidStack(buf);
     }
 
-    /** {@code new FluidStack(FluidStack, int)}. */
-    public static FluidStack fluidCopy(FluidStack stack, int amount) {
-        return stack.copyWithAmount(amount);
-    }
-
     private static boolean warnedNullFluid;
 
     /**
@@ -365,8 +360,13 @@ public final class ApiCompat {
     /** The legacy grower behind each {@code TreeGrower} made for a sapling: asked for its feature when the tree grows (see {@code TreeGrowerLegacyMixin}). */
     private static final java.util.Map<net.minecraft.world.level.block.grower.TreeGrower, LegacyTreeGrower> LEGACY_GROWERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
+    private static final net.minecraft.world.level.block.grower.TreeGrower NO_GROWER = new net.minecraft.world.level.block.grower.TreeGrower(
+            "legacy_none", java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty());
+
     /** {@code new SaplingBlock(AbstractTreeGrower, props)}: a {@code TreeGrower} that asks the old grower for its feature key when a tree grows. */
     public static net.minecraft.world.level.block.grower.TreeGrower saplingGrower(LegacyTreeGrower grower) {
+        // a sapling made without a grower grows its trees itself (it overrides advanceTree; the old SaplingBlock only kept the null): one that grows none
+        if (grower == null) return NO_GROWER;
         net.minecraft.world.level.block.grower.TreeGrower made = new net.minecraft.world.level.block.grower.TreeGrower(
                 "legacy_" + grower.getClass().getName().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_"), java.util.Optional.empty(), java.util.Optional.empty(),
                 java.util.Optional.empty());
@@ -543,4 +543,14 @@ public final class ApiCompat {
 
     /** {@code EnchantmentHelper.doPostHurtEffects(victim, attacker)}: thorns and friends run inside {@code hurt} in 1.21.1. */
     public static void doPostHurtEffects(LivingEntity victim, Entity attacker) {}
+    /**
+     * Forge 1.20.1's {@code LoadingFailedException.getErrors()} (the class is NeoForge's {@code ModLoadingException} now, which holds issues): one
+     * exception per issue, as Forge listed one per failed mod. A mod that reads the client mod loader's error (null while loading went well) checks this.
+     */
+    public static java.util.List<net.neoforged.fml.ModLoadingException> loadingErrors(net.neoforged.fml.ModLoadingException failure) {
+        java.util.List<net.neoforged.fml.ModLoadingException> out = new java.util.ArrayList<>();
+        if (failure == null) return out;
+        for (net.neoforged.fml.ModLoadingIssue issue : failure.getIssues()) out.add(new net.neoforged.fml.ModLoadingException(issue));
+        return out;
+    }
 }

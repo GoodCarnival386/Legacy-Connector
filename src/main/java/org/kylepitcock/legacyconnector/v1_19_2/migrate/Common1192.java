@@ -60,6 +60,16 @@ public final class Common1192 {
         return new TranslatableContents(key, null, TranslatableContents.NO_ARGS);
     }
 
+    /** {@code =args} token of a {@code TranslatableContents} subclass's 1.19.2 super call: no fallback key (1.19.2 had none). */
+    public static String noFallback() {
+        return null;
+    }
+
+    /** {@code =args} token of a {@code TranslatableContents} subclass's {@code super(key)}: the empty argument array 1.19.2 used. */
+    public static Object[] noArgs() {
+        return TranslatableContents.NO_ARGS;
+    }
+
     /** {@code new TranslatableContents(key, args)}: no fallback. */
     public static TranslatableContents translatable(String key, Object[] args) {
         return new TranslatableContents(key, null, args);
@@ -250,4 +260,24 @@ public final class Common1192 {
     public static void loadTemplate(StructureTemplate template, CompoundTag tag) {
         template.load(BuiltInRegistries.BLOCK.asLookup(), tag);
     }
+
+    // --- ATM8 client gaps
+    /**
+     * {@code RecipeManager.getAllRecipesFor(type)} of 1.19.2 code: smithing had one kind of recipe then (the upgrade recipe, now the transform recipe), and
+     * 1.19.2 code casts every smithing recipe to it; the trim recipes 1.19.4 added are left out of what it sees (an item list plugin and its addon failed
+     * to register their smithing recipes, pack client run 42). Other types are the list 1.20.1 code gets.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.List allRecipesFor(net.minecraft.world.item.crafting.RecipeManager manager, net.minecraft.world.item.crafting.RecipeType type) {
+        java.util.List all = org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat.getAllRecipesFor(manager, type);
+        return smithingAsIn1192(type, all);
+    }
+
+    /** The recipes 1.19.2 code may see of a type: for smithing only the transform recipes; any other type unchanged. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static java.util.List smithingAsIn1192(net.minecraft.world.item.crafting.RecipeType type, java.util.List all) {
+        if (type != net.minecraft.world.item.crafting.RecipeType.SMITHING) return all;
+        return (java.util.List) all.stream().filter(r -> r instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe).toList();
+    }
+    // --- END ATM8 client gaps
 }

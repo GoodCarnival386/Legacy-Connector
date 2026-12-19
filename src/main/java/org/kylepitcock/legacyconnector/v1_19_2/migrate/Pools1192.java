@@ -28,6 +28,11 @@ public final class Pools1192 {
         return BuiltinRegistries1192.reference(ResourceKey.create(Registries.TEMPLATE_POOL, id));
     }
 
+    /** A mod pool subclass's {@code super(name, fallback, ...)}: the fallback as 1.21.1's holder (the name has no place in 1.21.1's pool). */
+    public static Holder<StructureTemplatePool> fallbackHolder(ResourceLocation id) {
+        return fallback(id);
+    }
+
     /** {@code new StructureTemplatePool(name, fallback, elements, projection)}. */
     public static StructureTemplatePool newPool(ResourceLocation name, ResourceLocation fallback,
             List<Pair<Function<StructureTemplatePool.Projection, ? extends StructurePoolElement>, Integer>> elements, StructureTemplatePool.Projection projection) {
@@ -43,9 +48,30 @@ public final class Pools1192 {
         return pool;
     }
 
-    /** {@code StructureTemplatePool.getName()}: the name the pool was made with, or null for one the layer did not make. */
+    /**
+     * After a mod's pool subclass called {@code super(name, fallback, elements[, projection])}: keeps the name it gave (1.21.1's pool has no place for
+     * it), so {@code getName()} and {@code Pools.register(pool)} work for subclasses as for pools the layer made.
+     */
+    public static void named(Object pool, Object name) {
+        if (pool instanceof StructureTemplatePool p && name instanceof ResourceLocation id) NAMES.put(p, id);
+    }
+
+    /**
+     * {@code StructureTemplatePool.getName()}: the name the pool was made with (by the layer or a subclass's super call); for a pool of the world's
+     * data, its key in the template pool registry; the empty pool's name as the last answer (1.19.2 never answered null).
+     */
     public static ResourceLocation getName(StructureTemplatePool pool) {
-        return NAMES.get(pool);
+        ResourceLocation name = NAMES.get(pool);
+        if (name != null || pool == null) return name;
+        try {
+            var registry = BuiltinRegistries1192.registry("TEMPLATE_POOL");
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            ResourceLocation key = registry == null ? null : ((net.minecraft.core.Registry) registry).getKey(pool);
+            if (key != null) return key;
+        } catch (RuntimeException e) {
+            // no registry reachable yet: the fallback below
+        }
+        return net.minecraft.data.worldgen.Pools.EMPTY.location();
     }
 
     /**
@@ -55,6 +81,14 @@ public final class Pools1192 {
      */
     public static Holder<StructureTemplatePool> bootstrap(Registry<StructureTemplatePool> registry) {
         return registry == null ? null : registry.getHolder(net.minecraft.data.worldgen.Pools.EMPTY).orElse(null);
+    }
+
+    /** The holder of {@code key} when the registry already holds it, else null. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static Holder<?> existingHolder(net.minecraft.core.Registry registry, ResourceKey key) {
+        if (!registry.containsKey(key)) return null;
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").debug("registerOrOverride of {} in {}: the registry's entry stays", key.location(), registry.key().location());
+        return (Holder<?>) registry.getHolder(key).orElse(null);
     }
 
     /** {@code Pools.register(pool)}: registers the pool under its own name. */
@@ -83,6 +117,12 @@ public final class Pools1192 {
     public static Holder<?> registerOrOverride(net.minecraft.core.WritableRegistry registry, java.util.OptionalInt id, ResourceKey key, Object value,
             com.mojang.serialization.Lifecycle lifecycle) {
         if (!(value instanceof StructureTemplatePool pool) || !registry.key().equals(Registries.TEMPLATE_POOL) || !BuiltinRegistries1192.isStandInKey(registry.key())) {
+            // --- ATM8 client gaps: an entry the registry already holds (a dimension the mod's data pack defines, registered again in code at server
+            // start) cannot be replaced in a 1.21.1 registry; the registry's entry stays, as the data's. Registering it failed the world start (pack
+            // client run 27)
+            Holder<?> held = existingHolder(registry, key);
+            if (held != null) return held;
+            // --- END ATM8 client gaps
             return BuiltinRegistries1192.register((Registry) registry, key, value);
         }
         Object existing = registry.get(key);

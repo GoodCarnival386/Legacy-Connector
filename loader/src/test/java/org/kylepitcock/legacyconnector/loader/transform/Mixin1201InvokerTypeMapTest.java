@@ -1,0 +1,118 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Type;
+
+/**
+ * ATM8 client run 15: a 1.19.2 mixin invoker of the protected {@code ElementsModel.addQuads(context, builder, ModelBakery, sprites, state, location)}.
+ * 1.21.1's method takes a ModelBaker and no location; the invoker is re-declared for it, the old parameters of the same type carried by position, the
+ * baker supplied by the layer (the baker of the bake in progress), the bakery and the location dropped.
+ */
+class Mixin1201InvokerTypeMapTest {
+    private static final String OLD = "(Lnet/neoforged/neoforge/client/model/geometry/IGeometryBakingContext;Lnet/neoforged/neoforge/client/model/IModelBuilder;"
+            + "Lnet/minecraft/client/resources/model/ModelBakery;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;"
+            + "Lnet/minecraft/resources/ResourceLocation;)V";
+    private static final String NEW = "(Lnet/neoforged/neoforge/client/model/geometry/IGeometryBakingContext;Lnet/neoforged/neoforge/client/model/IModelBuilder;"
+            + "Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;)V";
+
+    @Test
+    void addQuadsOfTheForge43ShapeGetsTheBakerSupplied() {
+        String[] supply = new String[5];
+        int[] from = Mixin1201.typeMap(Type.getArgumentTypes(OLD), Type.getArgumentTypes(NEW), supply);
+        assertArrayEquals(new int[] {0, 1, -1, 3, 4}, from);
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/client/model/Bakery1192.baker", supply[2]);
+    }
+
+    @Test
+    void aNewParameterWithoutSupplierIsNoMatch() {
+        String[] supply = new String[2];
+        assertNull(Mixin1201.typeMap(Type.getArgumentTypes("(I)V"), Type.getArgumentTypes("(ILnet/minecraft/core/BlockPos;)V"), supply));
+    }
+
+    /**
+     * An invoker of the protected {@code LivingEntityRenderer.setupRotations(entity, pose, bob, yRot, partialTick)}: 1.21.1 added a scale. The bridge row carries
+     * the old parameters; the scale comes from the call table's own row for the method ({@code RoundCompat.defaultScale@4}, from the partial tick).
+     */
+    @Test
+    void setupRotationsGetsItsScaleFromTheCallRow() {
+        String target = "net/minecraft/client/renderer/entity/LivingEntityRenderer";
+        String old = "(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V";
+        org.objectweb.asm.tree.MethodNode m = new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT,
+                "callSetupRotations", old, null, null);
+        org.objectweb.asm.tree.AnnotationNode a = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        a.values = new java.util.ArrayList<>(java.util.List.of("value", "setupRotations"));
+        m.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(a));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.reshapeBridgedInvoker(m, target, "m/AccessorLivingEntityRenderer", st, Mc1201Tables.get(), new Mc1201Hierarchy()));
+        assertEquals("(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V", m.desc);
+        Mixin1201.Reshaped r = st.reshapedInvokers.get("m/AccessorLivingEntityRenderer.callSetupRotations" + old);
+        assertArrayEquals(new int[] {0, 1, 2, 3, 4, -1}, r.from());
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.defaultScale@4", r.supply()[5]);
+    }
+
+    private static org.objectweb.asm.tree.MethodNode invoker(int access, String name, String desc, String target) {
+        org.objectweb.asm.tree.MethodNode m = new org.objectweb.asm.tree.MethodNode(access, name, desc, null, null);
+        org.objectweb.asm.tree.AnnotationNode a = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        if (target != null) a.values = new java.util.ArrayList<>(java.util.List.of("value", target));
+        m.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(a));
+        if ((access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0) {
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ATHROW));
+        }
+        return m;
+    }
+
+    /** 1.20.1's clouds were built into a BufferBuilder; 1.21.1's private {@code buildClouds} takes the tesselator: the builder's tesselator is passed. */
+    @Test
+    void buildCloudsGetsTheBuildersTesselator() {
+        String old = "(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "callBuildClouds", old, null);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.reshapeBridgedInvoker(m, "net/minecraft/client/renderer/LevelRenderer", "m/LevelRendererAccessor", st,
+                Mc1201Tables.get(), new Mc1201Hierarchy()));
+        assertEquals("(Lcom/mojang/blaze3d/vertex/Tesselator;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;", m.desc);
+        Mixin1201.Reshaped r = st.reshapedInvokers.get("m/LevelRendererAccessor.callBuildClouds" + old);
+        assertArrayEquals(new int[] {-1, 1, 2, 3, 4}, r.from());
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder.tesselatorOf@0", r.supply()[0]);
+    }
+
+    /** Forge 1.20.1's instance {@code AbstractFurnaceBlockEntity.canBurn}: 1.21.1's is static with other parameters; the invoker calls the layer's helper. */
+    @Test
+    void furnaceCanBurnInvokerCallsTheHelper() {
+        String desc = "(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/core/NonNullList;I)Z";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "callCanBurn", desc, null);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedInstanceInvoker(m, "net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity",
+                "m/FurnaceAccessor", st, Mc1201Tables.get(), new Mc1201Hierarchy()));
+        String stand = st.instanceStandIns.get("m/FurnaceAccessor.callCanBurn" + desc);
+        org.junit.jupiter.api.Assertions.assertTrue(stand.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201|furnaceCanBurn|"), stand);
+    }
+
+    /** 1.20.1's {@code RenderChunk.beginLayer(BufferBuilder)}: the section has no such method in 1.21.1; the invoker starts the buffer through the helper. */
+    @Test
+    void beginLayerInvokerCallsTheHelper() {
+        String desc = "(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "invokeBeginLayer", desc, null);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedInstanceInvoker(m, "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection",
+                "m/RenderChunkAccess", st, Mc1201Tables.get(), new Mc1201Hierarchy()));
+        String stand = st.instanceStandIns.get("m/RenderChunkAccess.invokeBeginLayer" + desc);
+        org.junit.jupiter.api.Assertions.assertTrue(stand.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201|beginLayer|"), stand);
+    }
+
+    /** 1.20.1's static {@code MapItem.createAndStoreSavedData}: the static invoker's body calls the helper, which stores the map and names it on the stack. */
+    @Test
+    void createAndStoreSavedDataInvokerCallsTheHelper() {
+        String desc = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;IIIZZLnet/minecraft/resources/ResourceKey;)V";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "callCreateAndStoreSavedData", desc, null);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/world/item/MapItem", "m/MapItemAccessor", st, Mc1201Tables.get()));
+        java.util.List<String> calls = new java.util.ArrayList<>();
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+        assertEquals(java.util.List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201.createAndStoreSavedData" + desc), calls);
+    }
+}

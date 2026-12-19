@@ -188,12 +188,18 @@ public final class LoadGuard1201 {
             "net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent",
             "net.neoforged.neoforge.client.event.RegisterShadersEvent",
             "net.neoforged.neoforge.client.event.EntityRenderersEvent",
-            "net.neoforged.neoforge.client.event.ModelEvent$RegisterAdditional");
+            "net.neoforged.neoforge.client.event.ModelEvent$RegisterAdditional",
+            // --- ATM8 client gaps: BakingCompleted comes after the models are final (NeoForge posts it for reading them; a legacy handler builds its own
+            // wrappers there). A half-done one misses only its own models; rethrown, it failed the whole client resource reload and the rerun of mod
+            // setup broke every mod (pack client runs 20-23). ModifyBakingResult stays rethrown: its handlers edit the shared result.
+            "net.neoforged.neoforge.client.event.ModelEvent$BakingCompleted");
 
     static boolean additiveModEvent(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (ADDITIVE_MOD_EVENTS.contains(c.getName())) return true;
         return false;
     }
+
+    private static final String BAKE_EVENT = "net.neoforged.neoforge.client.event.ModelEvent$ModifyBakingResult";
 
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
         return legacyListener(modId, listener, containLoadFailures, () -> loadingDone, LoadGuard1201::additiveModEvent);
@@ -212,6 +218,9 @@ public final class LoadGuard1201 {
                     if (org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable()) > before) {
                         org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.noteAdder(loot.getName(), modId);
                     }
+                } else if (event.getClass().getName().equals(BAKE_EVENT)) {
+                    // the bake's own sprites while a legacy handler runs (atlases are installed after the bake; see BakeTextures)
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.during(event, () -> listener.accept(event));
                 } else {
                     listener.accept(event);
                 }
@@ -414,10 +423,19 @@ public final class LoadGuard1201 {
      */
     public static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending) {
         if (Forge1201Runtime.modIds().isEmpty()) return java.util.Set.of();
-        return containUnregistered(registry, pending, LoadGuard1201::builderOf);
+        return containUnregistered(registry, pending, LoadGuard1201::builderOf, Forge1201Runtime::sourceVersion);
     }
 
     static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Object, String> modOf) {
+        return containUnregistered(registry, pending, modOf, mod -> null);
+    }
+
+    /**
+     * {@code versionOf} gives the version a mod was written for: one written before 1.18.2 (1.16.5...) built objects it never registered as a matter of
+     * course (Create's lookup helpers), since those versions had no intrusive holders; its objects are dropped with a warning, not put on it as a failure.
+     */
+    static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Object, String> modOf,
+            java.util.function.Function<String, String> versionOf) {
         java.util.Set<Object> drop = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         if (loadingDone || !enabled()) return drop;
         Map<String, java.util.List<String>> byMod = new java.util.LinkedHashMap<>();
@@ -429,12 +447,18 @@ public final class LoadGuard1201 {
             java.util.List<String> names = byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>());
             if (names.size() < 10) names.add(value.getClass().getName());
         }
-        byMod.forEach((mod, names) -> fail(mod, "registration (" + registry + ")",
-                new IllegalStateException("built and never registered, left out of the registry: " + names)));
+        byMod.forEach((mod, names) -> {
+            if (org.kylepitcock.legacyconnector.util.LegacyCallers.beforeIntrusiveHolders(versionOf.apply(mod))) {
+                LOG.warn("Registry {}: object(s) legacy mod {} built and never registered (harmless before 1.18.2) are left out: {}", registry, mod, names);
+                return;
+            }
+            fail(mod, "registration (" + registry + ")", new IllegalStateException("built and never registered, left out of the registry: " + names));
+        });
         return drop;
     }
 
-    private static final Map<Object, String> BUILT_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** By identity: the object is still in its constructor here, and its own {@code hashCode} may read fields not set yet or ask for its registry name. */
+    private static final Map<Object, String> BUILT_BY = new com.google.common.collect.MapMaker().weakKeys().makeMap();
     private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
     /**

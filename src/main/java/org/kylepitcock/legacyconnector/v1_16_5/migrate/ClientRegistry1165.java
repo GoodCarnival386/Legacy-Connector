@@ -8,6 +8,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -18,7 +19,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Forge 36's {@code net.minecraftforge.fml.client.registry.ClientRegistry} (the loader renames it to this class, {@code forward/1.16.5/forge-classes.tsv}).
  * Key bindings and entity shaders go to the later Forge's {@code ClientRegistry} of the layer; a block entity renderer bound with its dispatcher factory
- * becomes a 1.17+ provider in vanilla's {@code BlockEntityRenderers}, the dispatcher taken from the provider context.
+ * becomes a 1.17+ provider in vanilla's {@code BlockEntityRenderers}, the dispatcher taken from the provider context; bound after the dispatcher built its
+ * renderers, it also goes into the live dispatcher ({@link LateRenderers1165}).
  */
 public final class ClientRegistry1165 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.16.5");
@@ -38,7 +40,7 @@ public final class ClientRegistry1165 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T extends BlockEntity> void bindTileEntityRenderer(BlockEntityType<T> type,
             Function<? super BlockEntityRenderDispatcher, ? extends BlockEntityRenderer<? super T>> factory) {
-        BlockEntityRenderers.register(type, context -> {
+        BlockEntityRendererProvider<BlockEntity> provider = context -> {
             try {
                 BlockEntityRenderer renderer = (BlockEntityRenderer) factory.apply(context.getBlockEntityRenderDispatcher());
                 if (renderer != null) return renderer;
@@ -49,6 +51,8 @@ public final class ClientRegistry1165 {
                 }
             }
             return NOOP_BER;
-        });
+        };
+        BlockEntityRenderers.register(type, provider);
+        LateRenderers1165.blockEntity(type, provider);
     }
 }

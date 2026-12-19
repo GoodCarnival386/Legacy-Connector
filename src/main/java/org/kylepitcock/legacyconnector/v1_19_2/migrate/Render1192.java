@@ -33,30 +33,6 @@ public final class Render1192 {
         com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(matrix, sortingFor(matrix));
     }
 
-    /**
-     * {@code ModelBakery.getAtlasSet()} (gone in 1.19.3): the game's atlases, which the model manager holds now. Mods read a sprite of it next
-     * ({@link #getSprite}).
-     */
-    public static net.minecraft.client.resources.model.AtlasSet getAtlasSet(net.minecraft.client.resources.model.ModelBakery bakery) {
-        try {
-            if (atlasesField == null) {
-                java.lang.reflect.Field f = ModelManager.class.getDeclaredField("atlases");
-                f.setAccessible(true);
-                atlasesField = f;
-            }
-            return (net.minecraft.client.resources.model.AtlasSet) atlasesField.get(Minecraft.getInstance().getModelManager());
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return null;
-        }
-    }
-
-    private static volatile java.lang.reflect.Field atlasesField;
-
-    /** {@code AtlasSet.getSprite(material)} (gone in 1.19.3): the material's sprite in its atlas, as the old method looked it up. */
-    public static TextureAtlasSprite getSprite(net.minecraft.client.resources.model.AtlasSet atlases, net.minecraft.client.resources.model.Material material) {
-        return material.sprite();
-    }
-
     static com.mojang.blaze3d.vertex.VertexSorting sortingFor(org.joml.Matrix4f m) {
         boolean orthographic = m.m03() == 0.0F && m.m13() == 0.0F && m.m23() == 0.0F && m.m33() == 1.0F;
         return orthographic ? com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z : com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN;
@@ -142,8 +118,15 @@ public final class Render1192 {
         return built != null ? built : ResourceLocation.withDefaultNamespace("blocks");
     }
 
-    /** {@code new BoatModel(root, hasChest)}: 1.19.3 made the chest boat its own model class. */
+    /**
+     * {@code new BoatModel(root, hasChest)}: 1.19.3 made the chest boat its own model class. A root without the boat's parts (a mod looping over every
+     * {@code Boat.Type} bakes the raft layer of the bamboo type 1.20 added) gets a boat built from vanilla's boat layer, so it still renders, with that
+     * type's texture; before, its renderer failed and the whole client resource reload with it (pack client run 25).
+     */
     public static BoatModel boatModel(ModelPart root, boolean chest) {
+        // --- ATM8 client gaps
+        if (root == null || !root.hasChild("water_patch")) root = boatBodyModel(chest).bakeRoot();
+        // --- END ATM8 client gaps
         return chest ? new ChestBoatModel(root) : new BoatModel(root);
     }
 

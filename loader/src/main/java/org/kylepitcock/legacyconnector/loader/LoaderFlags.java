@@ -67,6 +67,8 @@ public enum LoaderFlags {
     /** Size cap of the shared cache in GiB (0 = no cap). */
     SHARED_CACHE_MAX_GB("legacyconnector.sharedCacheMaxGb", Type.INT, "20", Category.PERF, "Size cap of the shared translation cache in GiB (0 = no cap): past it the least recently used entries go first, down to 90% of the cap."),
     /** Threads translating jars at once (0 = automatic). */
+    CLASS_ONLY_CACHE("legacyconnector.classOnlyCache", Type.TOGGLE, "true", Category.PERF, "Overrides the config key perf.classOnlyCache: a translated legacy jar stores only what the layer wrote (classes, generated and changed files, META-INF); its unchanged files are read from the user's jar, which is never modified, moved or copied. false writes whole translated jars."),
+    OVERLAY_ORIGINALS("legacyconnector.overlayOriginals", Type.STRING, "", Category.INTERNAL, "Set by the loader: one line per class-only translated jar, the translated jar and the user's jar it reads its unchanged files from, tab separated."),
     TRANSLATION_DEPS("legacyconnector.translationDeps", Type.TOGGLE, "true", Category.PERF, "Cached 1.20.1 translations are kept per mod: each records which classes of the other mods (and of the native 1.21.1 mods) it looked up, and is reused while those answers stay the same, so adding or removing a mod re-translates only the mods that used it. false keys every translation on the whole mod set again."),
     TRANSLATION_THREADS("legacyconnector.translationThreads", Type.INT, "0", Category.PERF, "Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first)."),
     /** Vanilla client jar of a legacy version (key written with the version without dots, for example vanilla1122); default: config coremods.vanillaJar or the launcher's copy. */
@@ -133,6 +135,10 @@ public enum LoaderFlags {
     GAP_TRANSLATE("gap.translate", Type.FLAG, "false", Category.TOOL, "1.20.1 gap analyzer: runs the jars through the real 1.20.1 transformer first."),
     /** 1.20.1 gap analyzer: directory to keep the translated jars in. */
     GAP_TRANSLATED_DIR("gap.translated.dir", Type.PATH, "unset", Category.TOOL, "1.20.1 gap analyzer: directory to keep the translated jars in."),
+    /** Offline tools (gap analyzers, offline check): folder their temporary folders go in (default: java.io.tmpdir). */
+    TOOL_TMP("legacyconnector.tmp", Type.PATH, "unset", Category.TOOL, "Offline tools (gap analyzers, offline check): folder their temporary folders go in (default java.io.tmpdir; the Gradle property -PlcTmp or the environment variable LEGACYCONNECTOR_TMP sets it and java.io.tmpdir)."),
+    /** Offline tools: keep their temporary folders when they finish (deleted by default, on success and on failure). */
+    TOOL_TMP_KEEP("legacyconnector.tmp.keep", Type.FLAG, "false", Category.TOOL, "Offline tools: keep their temporary folders when they finish (by default they are deleted, on success and on failure)."),
     /** 1.20.1 mixin survey: number of samples per target. */
     SURVEY_SAMPLE("survey.sample", Type.INT, "30", Category.TOOL, "1.20.1 mixin survey: number of samples per target."),
     /** 1.20.1 mixin triage: directory with the rename tables. */

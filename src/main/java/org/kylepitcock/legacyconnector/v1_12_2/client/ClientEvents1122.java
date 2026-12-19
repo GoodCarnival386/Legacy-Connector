@@ -76,6 +76,8 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onBossBar);
         bus.addListener(ClientEvents1122::onStage);
         bus.addListener(ClientEvents1122::onHighlight);
+        // after the legacy highlight event: a handler that drew its own outline has canceled it
+        bus.addListener(ClientEvents1122::onSelectedBox);
         bus.addListener(ClientEvents1122::onLivingPre);
         bus.addListener(ClientEvents1122::onLivingPost);
         bus.addListener(ClientEvents1122::onPlayerPre);
@@ -137,15 +139,16 @@ public final class ClientEvents1122 {
     /** Posts and reports a failing handler once per kind of failure; returns whether the event was cancelled. */
 
     /**
-     * A handler of a mod with a shifted deep-layer generator draws what that pass computed (legacy y, the floor at 0): moved down by the
-     * dimension's floor so it lines up with the blocks the pass placed (CustomOreGen's wireframes were 64 blocks above their veins).
+     * A handler of a mod with a shifted deep-layer generator that draws what that pass computed (legacy y, the floor at 0): moved down by the
+     * dimension's floor so it lines up with the blocks the pass placed. Only mods {@link RenderShift1122#shiftsWorldLast} names (none in the
+     * generic layer): other mods with shifted generators draw live positions there (Embers' particles were 64 blocks under the ground).
      * Returns whether a matrix was pushed, to be undone by {@link #exitOwner}.
      */
     public static boolean enterOwner(Object container) {
         if (!RenderShift1122.worldLast || !(container instanceof org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122 c)) return false;
         var level = Minecraft.getInstance().level;
-        if (level == null || level.getMinBuildHeight() >= 0
-                || !org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.hasShiftedGenerator(c.getModId())) return false;
+        if (level == null || level.getMinBuildHeight() >= 0 || !RenderShift1122.shiftsWorldLast(c.getModId(),
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.hasShiftedGenerator(c.getModId()))) return false;
         RenderContext.push();
         RenderContext.translate(0, level.getMinBuildHeight(), 0);
         return true;
@@ -442,6 +445,21 @@ public final class ClientEvents1122 {
             pose.popPose();
             setCamera(cam);
         }
+    }
+
+    /** A block whose mod overrides {@code getSelectedBoundingBox}: the outline is that box, as 1.12 drew it (the modern one is the shape). */
+    private static void onSelectedBox(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        var pos = e.getTarget().getBlockPos();
+        var state = mc.level.getBlockState(pos);
+        if (!(state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase host)) return;
+        var box = host.mcc$core().mcc$selectedBox(state, mc.level, pos);
+        if (box == null) return;
+        var cam = e.getCamera().getPosition();
+        net.minecraft.client.renderer.LevelRenderer.renderLineBox(e.getPoseStack(), e.getMultiBufferSource().getBuffer(net.minecraft.client.renderer.RenderType.lines()),
+                box.move(-cam.x, -cam.y, -cam.z), 0.0F, 0.0F, 0.0F, 0.4F);
+        e.setCanceled(true);
     }
 
     /** The entity's position relative to the camera, as 1.12's renderers got it. */

@@ -1,0 +1,36 @@
+package org.kylepitcock.legacyconnector.v1_19_2.migrate;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.metadata.animation.FrameSize;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceMetadata;
+
+/**
+ * The base of a Forge 1.19.2 mod's own sprite class, built by its sprite loader with 1.19.2's constructor
+ * {@code (atlas, info, mipLevel, atlasWidth, atlasHeight, x, y, image)} (the loader pass {@code OldSprite1192Pass} moves such a class here). In 1.19.2 the
+ * sprite owned its image and wrote it to the atlas in {@code upload(x, y, mipImages)}, which a class could override to make the image (a procedural
+ * texture); 1.19.3 moved the image into {@code SpriteContents}. Here the image the loader was given becomes the contents, and each time the contents are
+ * uploaded to the atlas (the first frame, each frame change of an animation) the class's {@code upload} runs on the contents' images first
+ * ({@link #uploadImages}, called from {@code ForgeSpriteLoaders1201.uploading}), as 1.19.2 called it at each upload. The layer's own {@code upload} has
+ * nothing more to write: the atlas uploads the contents right after.
+ */
+public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
+    private static final ResourceLocation NO_ATLAS = ResourceLocation.withDefaultNamespace("textures/atlas/blocks.png");
+
+    protected LegacyAtlasSprite1192(TextureAtlas atlas, LegacySpriteInfo1192 info, int mipLevel, int atlasWidth, int atlasHeight, int x, int y,
+            NativeImage image) {
+        super(atlas == null ? NO_ATLAS : atlas.location(), new SpriteContents(info.name(), new FrameSize(info.width(), info.height()), image,
+                ResourceMetadata.EMPTY), atlasWidth, atlasHeight, x, y);
+    }
+
+    /** 1.19.2's upload of the sprite's images to the atlas: here the contents are uploaded by the atlas. */
+    protected void upload(int x, int y, NativeImage[] images) {}
+
+    /** The atlas uploads the contents' images (mip levels): the class's {@code upload} writes them first. */
+    public final void uploadImages(int frameX, int frameY, NativeImage[] images) {
+        upload(frameX, frameY, images);
+    }
+}

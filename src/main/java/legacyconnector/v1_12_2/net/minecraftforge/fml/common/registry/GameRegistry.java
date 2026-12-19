@@ -17,6 +17,14 @@ public class GameRegistry {
         TileEntityBridge1122.registerClass(tileEntityClass, id);
     }
 
+    /**
+     * 1.11.2: the id plus the ids older versions of the mod saved the tile under. Only the id is registered: the old ids only mattered for
+     * loading worlds saved by those versions, which this host never reads.
+     */
+    public static void registerTileEntityWithAlternatives(Class<? extends TileEntity> tileEntityClass, String id, String... alternatives) {
+        registerTileEntity(tileEntityClass, id);
+    }
+
     public static void registerTileEntity(Class<? extends TileEntity> tileEntityClass, ResourceLocation key) {
         TileEntityBridge1122.registerClass(tileEntityClass, key.toString());
         TileEntityBridge1122.registerClass(tileEntityClass, key.getPath());

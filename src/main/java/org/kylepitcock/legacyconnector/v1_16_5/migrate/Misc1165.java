@@ -85,21 +85,6 @@ public final class Misc1165 {
         }
     }
 
-    /** Forge 36 {@code Entity.remove(keepData)}: kept data meant the entity was unloaded, not killed. */
-    public static void remove(Entity entity, boolean keepData) {
-        entity.remove(keepData ? Entity.RemovalReason.UNLOADED_TO_CHUNK : Entity.RemovalReason.DISCARDED);
-    }
-
-    /** The 1.16 field {@code Entity.removed}. */
-    public static boolean isRemoved(Entity entity) {
-        return entity.isRemoved();
-    }
-
-    /** A write of {@code Entity.removed = true}: the entity is discarded (1.17 removes with a reason); clearing it is not possible any more. */
-    public static void setRemoved(Entity entity, boolean removed) {
-        if (removed && !entity.isRemoved()) entity.discard();
-    }
-
     /** 1.16 {@code Entity.hasPassenger(Class)}: 1.17+ replaced it with {@code hasPassenger(Predicate)}. */
     public static boolean hasPassenger(Entity entity, Class<?> cls) {
         if (entity == null || cls == null) return false;
@@ -361,7 +346,7 @@ public final class Misc1165 {
 
     /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo modFileById(net.neoforged.fml.ModList list, String modId) {
-        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) list.getModFileById(modId);
+        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) legacyconnector.v1_20_1.ForgeApiTail1201.modListFileById(list, modId);
     }
 
     /** {@code IForgeItem.getFontRenderer(stack)}: Forge 36's default, no font of the item's own (callers then use the game's). */
@@ -382,6 +367,20 @@ public final class Misc1165 {
         }
         if (!be.getBlockPos().equals(pos)) setPosition(be, pos);
         level.setBlockEntity(be);
+    }
+
+    /**
+     * 1.16's {@code LivingEntity.isHolding(Predicate<Item>)}: 1.17 kept the name and erased descriptor but tests the held {@code ItemStack}, so the mod's
+     * predicate got a stack where it expected an item (Create's haunted bell: ClassCastException every player tick). It is asked the stacks' items.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean isHolding(net.minecraft.world.entity.LivingEntity entity, java.util.function.Predicate predicate) {
+        return entity.isHolding(stack -> predicate.test(stack.getItem()));
+    }
+
+    /** {@code new BoundingBox()} (1.16's {@code MutableBoundingBox()}, gone since 1.17): every coordinate 0, as the empty constructor left it. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox emptyBox() {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 0, 0, 0);
     }
 
     /** {@code new BoundingBox(a, b)} (1.16): the box spanning both corners. */
@@ -442,6 +441,28 @@ public final class Misc1165 {
     /** The block state at a place, for calls 1.17 gave the state to ({@code stepOn}). */
     public static BlockState stateAt(Level level, BlockPos pos) {
         return level.getBlockState(pos);
+    }
+
+    /** 1.16's {@code StructureTemplate.getSize()}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos templateSize(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template) {
+        return new net.minecraft.core.BlockPos(template.getSize());
+    }
+
+    /** 1.16's {@code StructureTemplate.getSize(rotation)}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos templateSize(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template,
+            net.minecraft.world.level.block.Rotation rotation) {
+        return new net.minecraft.core.BlockPos(template.getSize(rotation));
+    }
+
+    /** 1.16's {@code StructurePoolElement.getSize(manager, rotation)}: a block position (1.17: a {@code Vec3i}). */
+    public static net.minecraft.core.BlockPos poolElementSize(net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement element,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager manager, net.minecraft.world.level.block.Rotation rotation) {
+        return new net.minecraft.core.BlockPos(element.getSize(manager, rotation));
+    }
+
+    /** 1.16's {@code UniformInt.of(base, spread)} (MCP {@code FeatureSpread}): the range {@code [base, base + spread]}. */
+    public static net.minecraft.util.valueproviders.UniformInt uniformInt(int base, int spread) {
+        return net.minecraft.util.valueproviders.UniformInt.of(base, base + Math.max(0, spread));
     }
 
     /** {@code UniformInt.fixed(value)}: a range of one value. */
@@ -617,12 +638,12 @@ public final class Misc1165 {
 
     /** Forge 36 {@code AddReloadListenerEvent.getDataPackRegistries()}. */
     public static ServerResources1165 serverResources(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
-        return new ServerResources1165(event.getServerResources(), null);
+        return ServerResources1165.current(event.getServerResources(), null);
     }
 
     /** Forge 36 {@code MinecraftServer.getDataPackRegistries()}. */
     public static ServerResources1165 serverResourcesOf(net.minecraft.server.MinecraftServer server) {
-        return new ServerResources1165(null, server);
+        return ServerResources1165.current(null, server);
     }
 
     /** 1.16 {@code WorldgenRandom.setBaseChunkSeed(x, z)}. */
@@ -661,7 +682,7 @@ public final class Misc1165 {
 
     /** 1.16 {@code new SpawnData(weight, entity)}: the entity to spawn (the weight moved to the spawner's list in 1.17). */
     public static net.minecraft.world.level.SpawnData spawnData(int weight, net.minecraft.nbt.CompoundTag entity) {
-        return new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty(), java.util.Optional.empty());
+        return Spawner1165.weighted(new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty(), java.util.Optional.empty()), weight);
     }
 
     /** 1.16 {@code new SpawnData(saved)}: from the tag {@link #spawnDataSave} writes. */
@@ -669,17 +690,17 @@ public final class Misc1165 {
         return spawnData(saved.getInt("Weight"), saved.getCompound("Entity"));
     }
 
-    /** 1.16 {@code spawnData.save()}: its weight (1) and entity. */
+    /** 1.16 {@code spawnData.save()}: its weight ({@link Spawner1165#weightOf}) and entity. */
     public static net.minecraft.nbt.CompoundTag spawnDataSave(net.minecraft.world.level.SpawnData data) {
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         tag.put("Entity", data.entityToSpawn());
-        tag.putInt("Weight", 1);
+        tag.putInt("Weight", Spawner1165.weightOf(data));
         return tag;
     }
 
-    /** 1.16 {@code spawnData.weight}: a single entry weighs 1. */
+    /** 1.16 {@code spawnData.weight}: the weight the entry was made with, or the one its spawner's list gives it ({@link Spawner1165#weightOf}). */
     public static int spawnDataWeight(net.minecraft.world.level.SpawnData data) {
-        return 1;
+        return Spawner1165.weightOf(data);
     }
 
     // ---- batch 10: found by the first 1.16.5 server run
@@ -786,10 +807,9 @@ public final class Misc1165 {
     /**
      * Forge 36's {@code BannerPattern.create(enumName, fileName, hashName, hasPatternItem)}: a pattern whose asset is 1.16's texture name (1.16 read
      * {@code textures/entity/banner/<fileName>.png} in the minecraft namespace) and whose translation key is 1.16's
-     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: this one is not in the banner pattern registry, so it is not offered on looms.
+     * {@code block.minecraft.banner.<fileName>}. 1.21 patterns are data: {@link BannerData1165} puts it in the generated pack.
      */
     public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, boolean hasPatternItem) {
-        return new net.minecraft.world.level.block.entity.BannerPattern(net.minecraft.resources.ResourceLocation.withDefaultNamespace(fileName),
-                "block.minecraft.banner." + fileName);
+        return BannerData1165.create(enumName, fileName, hashName, hasPatternItem);
     }
 }

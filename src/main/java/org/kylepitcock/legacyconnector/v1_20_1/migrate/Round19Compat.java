@@ -139,4 +139,23 @@ public final class Round19Compat {
         TRIGGER_IDS.put(trigger, id);
         return trigger;
     }
+
+    /**
+     * {@code new ItemUsedOnLocationTrigger.TriggerInstance(player, location, item)}, the item-on-block condition's constructor from 1.16
+     * ({@code RightClickBlockWithItemTrigger.Instance}) to 1.19.2 ({@code ItemInteractWithBlockTrigger}): 1.19.4 folded the location and the item into one
+     * loot context predicate, as vanilla's {@code itemUsedOnBlock(location, tool)} still builds it (a {@code LocationCheck} and a {@code MatchTool}). A
+     * null or absent part checks nothing, as the old {@code ANY} did. The condition is marked as the item-used-on-block trigger's for advancement builders.
+     */
+    public static net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance newItemUsedOnBlockInstance(
+            net.minecraft.advancements.critereon.ContextAwarePredicate player, net.minecraft.advancements.critereon.LocationPredicate location,
+            net.minecraft.advancements.critereon.ItemPredicate item) {
+        java.util.List<net.minecraft.world.level.storage.loot.predicates.LootItemCondition> checks = new java.util.ArrayList<>(2);
+        if (location != null) checks.add(new net.minecraft.world.level.storage.loot.predicates.LocationCheck(java.util.Optional.of(location),
+                net.minecraft.core.BlockPos.ZERO));
+        if (item != null) checks.add(new net.minecraft.world.level.storage.loot.predicates.MatchTool(java.util.Optional.of(item)));
+        var instance = new net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance(java.util.Optional.ofNullable(player),
+                checks.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(net.minecraft.advancements.critereon.ContextAwarePredicate.create(
+                        checks.toArray(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0]))));
+        return Round6Compat.condition(net.minecraft.advancements.CriteriaTriggers.ITEM_USED_ON_BLOCK.createCriterion(instance));
+    }
 }

@@ -34,11 +34,18 @@ import org.slf4j.LoggerFactory;
 public final class Forge1201Runtime {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Forge1201");
     private static volatile Set<String> modIds;
+    private static volatile boolean active;
 
     private Forge1201Runtime() {
     }
 
+    /** True once the Forge 1.20.1 facades are installed (a translated 1.20.1 mod is present): the layer's own hooks of 1.20.1 events ask it. */
+    public static boolean active() {
+        return active;
+    }
+
     public static void init(IEventBus modBus) {
+        active = true;
         Set<String> modIds = modIds();
         LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
@@ -87,6 +94,8 @@ public final class Forge1201Runtime {
         modBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.registries.RegisterEvent e) ->
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.onRegister(e, modIds()));
         org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyComponents.COMPONENTS.register(modBus);
+        // map decorations of legacy subclasses (1.20.1's MapDecoration was open, 1.21.1's is a record): one type per class and legacy type
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.MapDecorations1201::register);
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> {
             if (e.getRegistryKey().equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.CONDITION_CODECS)) {
                 e.register(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.CONDITION_CODECS,
@@ -106,9 +115,15 @@ public final class Forge1201Runtime {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyItemModifiers::onModifyDefaultComponents);
         // Item.maxDamage / maxStackSize written by reflection while mods load: the item's default max_damage / max_stack_size components
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201::onModifyDefaultComponents);
+        // Forge 36 tool types and digger block sets: the item's default tool component (rules per tool type and harvest level)
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.migrate.Harvest1165::onModifyDefaultComponents);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyJukeboxSongs::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
+        // custom stats legacy mods make in common setup: their constant ids into the stat registry while it is open
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.CustomStats1201::onRegister);
+        // what legacy mods put in vanilla maps NeoForge reads from data maps (hero gifts, compost chances, stripped logs)
+        org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_16_5.migrate.DataMaps1165::data);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addLateContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.LenientData1201::contribute);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.simple.SimpleChannel::registerAll);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.event.EventNetworkChannel::registerAll);
@@ -116,6 +131,7 @@ public final class Forge1201Runtime {
         // raw custom payloads on channels no 1.20.1 channel object owns; login messages of SimpleChannels (configuration phase)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRawPayload::register);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.simple.SimpleChannel::registerLoginTasks);
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.event.EventNetworkChannel::registerLoginTasks);
         // loot tables are parsed before the server exists: the handlers of legacy mods read enchantments through the registries of this reload
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.LootTableLoadEvent e) ->
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistries()));
@@ -144,10 +160,12 @@ public final class Forge1201Runtime {
         int entities = 0;
         int blockEntities = 0;
         for (String id : new java.util.TreeSet<>(modIds())) {
-            int b = count(BuiltInRegistries.BLOCK, id);
-            int i = count(BuiltInRegistries.ITEM, id);
-            int e = count(BuiltInRegistries.ENTITY_TYPE, id);
-            int t = count(BuiltInRegistries.BLOCK_ENTITY_TYPE, id);
+            // a reserved id loads as <id>_legacy, its content keeps the original namespace
+            String ns = legacyconnector.v1_20_1.ForgeApi1201.originalNamespace(id);
+            int b = count(BuiltInRegistries.BLOCK, ns);
+            int i = count(BuiltInRegistries.ITEM, ns);
+            int e = count(BuiltInRegistries.ENTITY_TYPE, ns);
+            int t = count(BuiltInRegistries.BLOCK_ENTITY_TYPE, ns);
             blocks += b;
             items += i;
             entities += e;
@@ -247,6 +265,7 @@ public final class Forge1201Runtime {
         // Forge's registration event goes to the mods that listen to it, on their own mod buses
         for (String id : modIds) {
             ModList.get().getModContainerById(id).ifPresent(c -> {
+                if (c.getEventBus() == null) return; // a data-only mod has no event bus
                 try {
                     c.getEventBus().post(new RegisterCapabilitiesEvent());
                 } catch (RuntimeException ex) {

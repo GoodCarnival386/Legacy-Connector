@@ -102,6 +102,22 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals("lc$constructed(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)V", method.get(0));
     }
 
+    /**
+     * The handler a wrapper now calls is a plain method merged into the target as it is: a second mod's handler of the same name and descriptor met it there and
+     * Mixin took it for an overwrite ("cannot reduce visibility"). It goes private and {@code @Unique}, so Mixin renames it on a clash.
+     */
+    @Test
+    void theWrappedHandlerIsAPrivateUniqueMethod() {
+        ClassNode n = mixin("m/RenderMixin", "net/minecraft/client/renderer/GameRenderer");
+        MethodNode h = handler(n, "onRender", "(FJZ" + CI + ")V", "render(FJZ)V");
+        h.access = org.objectweb.asm.Opcodes.ACC_PUBLIC;
+        run(n);
+        assertNotNull(find(n, "onRender$mcc1201"));
+        assertEquals(org.objectweb.asm.Opcodes.ACC_PRIVATE, h.access);
+        assertTrue(h.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Unique;")), "@Unique");
+        assertTrue(h.invisibleAnnotations.stream().noneMatch(a -> a.desc.equals(INJECT)), "the injector moved to the wrapper");
+    }
+
     @Test
     void helperDerivedParameters_gameRendererRender() {
         ClassNode n = mixin("m/RenderMixin", "net/minecraft/client/renderer/GameRenderer");
@@ -351,5 +367,98 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals("(Lnet/minecraft/client/resources/model/ModelBakery$TextureGetter;" + CI + ")V", w.desc);
         assertEquals(1, calls(w, "spriteFunction"));
         assertEquals(0, st.repair.dropped);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String selector(MethodNode m) {
+        for (AnnotationNode a : m.invisibleAnnotations) {
+            if (!a.desc.equals(INJECT)) continue;
+            return String.valueOf(((List<Object>) a.values.get(a.values.indexOf("method") + 1)).get(0));
+        }
+        return null;
+    }
+
+    private static boolean loadsThis(MethodNode m) {
+        for (AbstractInsnNode i : m.instructions) if (i instanceof VarInsnNode v && v.getOpcode() == org.objectweb.asm.Opcodes.ALOAD && v.var == 0) return true;
+        return false;
+    }
+
+    /** 1.20.2 dropped updateRegistryTags' RegistryAccess argument: the wrapper hands the old handler the access the object itself holds ({@code Helper@this}). */
+    @Test
+    void droppedArgumentReadFromTheTargetInstance_updateRegistryTags() {
+        ClassNode n = mixin("m/ReloadableServerResourcesMixin", "net/minecraft/server/ReloadableServerResources");
+        handler(n, "onTags", "(Lnet/minecraft/core/RegistryAccess;" + CI + ")V", "updateRegistryTags(Lnet/minecraft/core/RegistryAccess;)V");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onTags$mcc1201");
+        assertNotNull(w);
+        assertEquals("(" + CI + ")V", w.desc);
+        assertEquals(1, calls(w, "registryAccessOf"));
+        assertTrue(loadsThis(w), "the helper gets the target instance");
+        assertEquals("updateRegistryTags()V", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    /** A static target has no instance: a {@code Helper@this} argument cannot be given, and the handler is not wrapped with a wrong value. */
+    @Test
+    void theTargetInstanceIsNotAvailableToAStaticHandler() {
+        ClassNode n = mixin("m/ReloadableServerResourcesMixin", "net/minecraft/server/ReloadableServerResources");
+        MethodNode h = handler(n, "onTags", "(Lnet/minecraft/core/RegistryAccess;" + CI + ")V", "updateRegistryTags(Lnet/minecraft/core/RegistryAccess;)V");
+        h.access |= org.objectweb.asm.Opcodes.ACC_STATIC;
+        run(n);
+        assertNull(find(n, "onTags$mcc1201"));
+    }
+
+    /** 1.20.2 loadResources takes the layered registry access; the old handler gets its composite (the frozen access 1.20.1 passed). */
+    @Test
+    void layeredAccessToTheFrozenOne_loadResources() {
+        String rest = "Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;";
+        String old = "(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;" + rest + ")Ljava/util/concurrent/CompletableFuture;";
+        ClassNode n = mixin("m/ReloadableServerResourcesMixin", "net/minecraft/server/ReloadableServerResources");
+        MethodNode h = handler(n, "onLoad", "(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;" + rest + CIR + ")V",
+                "loadResources" + old);
+        h.access |= org.objectweb.asm.Opcodes.ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onLoad$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/LayeredRegistryAccess;" + rest + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "compositeAccess"));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    /** 1.20.5 folded loadRegistryContents into loadContentsFromManager (arguments reordered, the registry key read from the registry). */
+    @Test
+    void renamedAndReorderedWithTheKeyFromTheRegistry_loadRegistryContents() {
+        ClassNode n = mixin("m/RegistryDataLoaderMixin", "net/minecraft/resources/RegistryDataLoader");
+        MethodNode h = handler(n, "onLoad", "(Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;Lnet/minecraft/server/packs/resources/ResourceManager;"
+                + "Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/WritableRegistry;Lcom/mojang/serialization/Decoder;Ljava/util/Map;" + CI + ")V", "loadRegistryContents");
+        h.access |= org.objectweb.asm.Opcodes.ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onLoad$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;"
+                + "Lnet/minecraft/core/WritableRegistry;Lcom/mojang/serialization/Decoder;Ljava/util/Map;" + CI + ")V", w.desc);
+        assertEquals(1, calls(w, "registryKey"));
+        assertTrue(selector(w).startsWith("loadContentsFromManager"), selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    /** setViewDistance is setServerViewDistance in 1.21.1, same parameter. */
+    @Test
+    void renamedMethod_chunkMapSetViewDistance() {
+        ClassNode n = mixin("m/ChunkMapMixin", "net/minecraft/server/level/ChunkMap");
+        MethodNode h = handler(n, "onView", "(I" + CI + ")V", "setViewDistance");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(selector(h).startsWith("setServerViewDistance"), selector(h));
+    }
+
+    /** Entity.canEnterPose is put back by the layer (E row): an injection into it is kept. */
+    @Test
+    void injectionIntoARestoredMethodStays_entityCanEnterPose() {
+        ClassNode n = mixin("m/EntityMixin", "net/minecraft/world/entity/Entity");
+        MethodNode h = handler(n, "onPose", "(Lnet/minecraft/world/entity/Pose;" + CIR + ")V", "canEnterPose");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(selector(h).startsWith("canEnterPose"), selector(h));
     }
 }

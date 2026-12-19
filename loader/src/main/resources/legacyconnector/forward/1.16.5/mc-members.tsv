@@ -10,7 +10,6 @@ com/mojang/realmsclient/gui/screens/RealmsLongRunningMcoTaskScreen	buttonsClear	
 com/mojang/realmsclient/gui/screens/RealmsPlayerScreen	access$1200	(Lcom/mojang/realmsclient/gui/screens/RealmsPlayerScreen;)Lnet/minecraft/client/gui/Font;	access$300	gen
 com/mojang/realmsclient/gui/screens/RealmsPlayerScreen	access$300	(I)I	access$000	gen
 com/mojang/realmsclient/gui/screens/RealmsSelectWorldTemplateScreen	access$600	(I)I	access$100	gen
-net/minecraft/client/gui/screens/ConfirmLinkScreen	init	()V	<clinit>	gen
 net/minecraft/client/gui/screens/LanguageSelectScreen$LanguageSelectionList	access$200	(Lnet/minecraft/client/gui/screens/LanguageSelectScreen$LanguageSelectionList;)I	access$000	gen
 net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen	access$500	(Lnet/minecraft/client/gui/screens/debug/GameModeSwitcherScreen;)Lnet/minecraft/client/renderer/entity/ItemRenderer;	access$000	gen
 net/minecraft/client/gui/screens/inventory/AbstractFurnaceScreen	tick	()V	containerTick	gen
@@ -46,11 +45,7 @@ net/minecraft/gametest/framework/GameTestTicker	singleton	:Lnet/minecraft/gamete
 net/minecraft/network/ConnectionProtocol$PacketSet	idToConstructor	:Ljava/util/List;	idToDeserializer	gen
 net/minecraft/network/protocol/game/ClientGamePacketListener	handleRemoveEntity	(Lnet/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket;)V	handleRemoveEntities	gen
 net/minecraft/network/protocol/game/ClientboundAwardStatsPacket	getId	(Lnet/minecraft/stats/Stat;)I	getStatIdCap	gen
-net/minecraft/network/protocol/game/ClientboundBossEventPacket	<init>	()V	<clinit>	gen
-net/minecraft/network/protocol/game/ClientboundBossEventPacket$1	<clinit>	()V	<init>	gen
 net/minecraft/network/protocol/game/ServerboundContainerClickPacket	getItem	()Lnet/minecraft/world/item/ItemStack;	getCarriedItem	gen
-net/minecraft/network/protocol/game/ServerboundInteractPacket	<init>	()V	<clinit>	gen
-net/minecraft/network/protocol/status/ServerboundStatusRequestPacket	read	(Lnet/minecraft/network/FriendlyByteBuf;)V	<init>	gen
 net/minecraft/resources/RegistryWriteOps	registryHolder	:Lnet/minecraft/core/RegistryAccess;	registryAccess	gen
 net/minecraft/server/level/ChunkMap	getEntityTickingRangeFuture	(Lnet/minecraft/world/level/ChunkPos;)Ljava/util/concurrent/CompletableFuture;	prepareEntityTickingChunk	gen
 net/minecraft/server/level/ServerLevel	dumpBlockEntities	(Ljava/io/Writer;)V	dumpBlockEntityTickers	gen
@@ -60,7 +55,6 @@ net/minecraft/server/packs/resources/ReloadableResourceManager	createFullReload	
 net/minecraft/server/packs/resources/SimpleReloadableResourceManager	createFullReload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/minecraft/server/packs/resources/ReloadInstance;	createReload	gen
 net/minecraft/tags/FluidTags	getWrappers	()Ljava/util/List;	getStaticTags	gen
 net/minecraft/tags/TagLoader	name	:Ljava/lang/String;	PATH_SUFFIX	gen
-net/minecraft/tags/TagManager	<init>	()V	<clinit>	gen
 net/minecraft/util/Mth	roundUp	(II)I	roundToward	gen
 net/minecraft/util/datafix/fixes/JigsawRotationFix	renames	:Ljava/util/Map;	RENAMES	gen
 net/minecraft/world/BossEvent	percent	:F	progress	gen
@@ -89,7 +83,6 @@ net/minecraft/world/level/chunk/ChunkStatus	getStatus	(I)Lnet/minecraft/world/le
 net/minecraft/world/level/levelgen/feature/VoidStartPlatformFeature	PLATFORM_ORIGIN	:Lnet/minecraft/core/BlockPos;	PLATFORM_OFFSET	gen
 net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer$FoliageAttachment	foliagePos	()Lnet/minecraft/core/BlockPos;	pos	gen
 net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer$FoliageAttachment	foliagePos	:Lnet/minecraft/core/BlockPos;	pos	gen
-net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	()V	<clinit>	gen
 net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftCorridor	placeCobWeb	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Ljava/util/Random;FIII)V	maybePlaceCobWeb	gen
 net/minecraft/world/level/levelgen/structure/StructureStart	boundingBox	:Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	cachedBoundingBox	gen
 net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getLandNode	(IIIIDLnet/minecraft/core/Direction;Lnet/minecraft/world/level/pathfinder/BlockPathTypes;)Lnet/minecraft/world/level/pathfinder/Node;	findAcceptedNode	gen
@@ -103,3 +96,17 @@ net/minecraft/world/level/levelgen/structure/BoundingBox	z0	:I	minZ	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	x1	:I	maxX	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	y1	:I	maxY	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	z1	:I	maxZ	hand
+# rendering and client, round 3 (session mc1165-render, 2026-12-17): Forge 36's KeyBinding.getKeyModifierDefault is NeoForge's getDefaultKeyModifier
+net/minecraft/client/KeyMapping	getKeyModifierDefault	()Lnet/neoforged/neoforge/client/settings/KeyModifier;	getDefaultKeyModifier	hand
+# world generation data round 3 (2026-12-17): 1.16's tree leaves provider is 1.17's foliage provider
+net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration	leavesProvider	:Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;	foliageProvider	hand
+# level, chunk and server round 3 (2026-12-17): 1.16's util IntRange getters (UniformInt)
+net/minecraft/util/valueproviders/UniformInt	getMinInclusive	()I	getMinValue	hand
+net/minecraft/util/valueproviders/UniformInt	getMaxInclusive	()I	getMaxValue	hand
+# level, chunk and server round 4 (2026-12-17): 1.16 Properties.materialColor read by mods is the game's mapColor
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	materialColor	:Ljava/util/function/Function;	mapColor	hand
+# rendering round 5 (session mc1165-render, 2026-12-18): 1.16 QuadrupedModel.leg0-3 are 1.17's named legs (same order as createBodyMesh)
+net/minecraft/client/model/QuadrupedModel	leg0	:Lnet/minecraft/client/model/geom/ModelPart;	rightHindLeg	hand
+net/minecraft/client/model/QuadrupedModel	leg1	:Lnet/minecraft/client/model/geom/ModelPart;	leftHindLeg	hand
+net/minecraft/client/model/QuadrupedModel	leg2	:Lnet/minecraft/client/model/geom/ModelPart;	rightFrontLeg	hand
+net/minecraft/client/model/QuadrupedModel	leg3	:Lnet/minecraft/client/model/geom/ModelPart;	leftFrontLeg	hand

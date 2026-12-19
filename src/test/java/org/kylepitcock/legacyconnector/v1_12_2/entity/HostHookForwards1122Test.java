@@ -61,5 +61,24 @@ class HostHookForwards1122Test {
         legacy.immune = true;
         assertTrue(host.ignoreExplosion(null));
         assertEquals(2, legacy.explosionCalls);
+        // the mod's answer, and the modern default through the mod's call of super (no endless loop)
+        assertFalse(host.isInvulnerable());
+        legacy.godMode = true;
+        assertTrue(host.isInvulnerable());
+        assertEquals(net.minecraft.world.level.material.PushReaction.NORMAL, host.getPistonPushReaction());
+        legacy.immovable = true;
+        assertEquals(net.minecraft.world.level.material.PushReaction.BLOCK, host.getPistonPushReaction());
+        // canBeRidden(vehicle): asked of the rider when it mounts (the modern canRide)
+        assertEquals(Boolean.TRUE, HostForwards1122.canRide(legacy, null));
+        legacy.ridesNothing = true;
+        assertEquals(Boolean.FALSE, HostForwards1122.canRide(legacy, null));
+        // canPassengerSteer: the mod says which side moves its vehicle
+        assertFalse(host.isControlledByLocalInstance());
+        legacy.steersHere = true;
+        assertTrue(host.isControlledByLocalInstance());
+        // isEntityEqual: nothing else is the entity until the mod names its part
+        assertFalse(HostForwards1122.sameEntity(legacy, null));
+        // canBeLeashedTo belongs to living entities: a plain entity leaves the modern lead check alone
+        assertEquals(null, HostForwards1122.leashableBy(legacy, null));
     }
 }

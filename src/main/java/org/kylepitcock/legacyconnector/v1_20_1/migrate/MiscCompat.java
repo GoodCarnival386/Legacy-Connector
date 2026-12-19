@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -29,10 +28,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 
@@ -173,26 +169,6 @@ public final class MiscCompat {
 
     public static Item.Properties diggerProps(net.minecraft.world.item.Tier tier, int damage, float speed, Item.Properties props) {
         return props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed));
-    }
-
-    public static net.minecraft.world.item.SwordItem newSword(net.minecraft.world.item.Tier tier, int damage, float speed, Item.Properties props) {
-        return new net.minecraft.world.item.SwordItem(tier, props.attributes(net.minecraft.world.item.SwordItem.createAttributes(tier, damage, speed)));
-    }
-
-    public static net.minecraft.world.item.AxeItem newAxe(net.minecraft.world.item.Tier tier, float damage, float speed, Item.Properties props) {
-        return new net.minecraft.world.item.AxeItem(tier, props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed)));
-    }
-
-    public static net.minecraft.world.item.ShovelItem newShovel(net.minecraft.world.item.Tier tier, float damage, float speed, Item.Properties props) {
-        return new net.minecraft.world.item.ShovelItem(tier, props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed)));
-    }
-
-    public static net.minecraft.world.item.PickaxeItem newPickaxe(net.minecraft.world.item.Tier tier, int damage, float speed, Item.Properties props) {
-        return new net.minecraft.world.item.PickaxeItem(tier, props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed)));
-    }
-
-    public static net.minecraft.world.item.HoeItem newHoe(net.minecraft.world.item.Tier tier, int damage, float speed, Item.Properties props) {
-        return new net.minecraft.world.item.HoeItem(tier, props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed)));
     }
 
     private static com.google.gson.Gson lootModifierGson;
@@ -337,14 +313,6 @@ public final class MiscCompat {
     }
 
     // ------------------------------------------------------------------ blocks
-
-    public static DoorBlock newDoor(BlockBehaviour.Properties properties, BlockSetType type) {
-        return new DoorBlock(type, properties);
-    }
-
-    public static TrapDoorBlock newTrapDoor(BlockBehaviour.Properties properties, BlockSetType type) {
-        return new TrapDoorBlock(type, properties);
-    }
 
     // ------------------------------------------------------------------ nbt and containers
 
@@ -614,15 +582,28 @@ public final class MiscCompat {
         return copy;
     }
 
+    /** {@code Ingredient.toJson()}: a 1.20.1 ingredient with its own serializer in that serializer's form, as Forge wrote it; any other through the codec. */
     public static JsonElement ingredientToJson(Ingredient ingredient) {
+        JsonElement legacy = legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.toLegacyJson(ingredient);
+        if (legacy != null) return legacy;
         return Ingredient.CODEC.encodeStart(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), ingredient).getOrThrow(IllegalStateException::new);
     }
 
     public static void ingredientToNetwork(Ingredient ingredient, FriendlyByteBuf buf) {
         // a 1.20.1 ingredient with its own serializer goes in that serializer's form, as Forge's toNetwork wrote it (read back by ingredientFromNetwork)
         if (legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.writeLegacy(buf, ingredient)) return;
+        // a 1.21.1 custom ingredient (what a Forge one became: difference, intersection, compound, components): in its own form, as Forge 1.20.1 wrote a
+        // non-vanilla ingredient; its item list may be empty (a difference that leaves nothing) and readers refuse an empty ingredient
+        if (ingredient.isCustom() && buf instanceof net.minecraft.network.RegistryFriendlyByteBuf registry) {
+            buf.writeVarInt(CUSTOM_FORM);
+            Ingredient.CONTENTS_STREAM_CODEC.encode(registry, ingredient);
+            return;
+        }
         ingredientItemsToNetwork(ingredient, buf);
     }
+
+    /** Count marker of a 1.21.1 custom ingredient written in its own form ({@link Ingredient#CONTENTS_STREAM_CODEC}). */
+    static final int CUSTOM_FORM = -2;
 
     /** The plain form: the matching items. */
     public static void ingredientItemsToNetwork(Ingredient ingredient, FriendlyByteBuf buf) {
@@ -635,9 +616,13 @@ public final class MiscCompat {
     public static Ingredient ingredientFromNetwork(FriendlyByteBuf buf) {
         int n = buf.readVarInt();
         if (n == -1) return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getIngredient(buf.readResourceLocation(), buf);
+        if (n == CUSTOM_FORM) return Ingredient.CONTENTS_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
         List<ItemStack> stacks = new ArrayList<>(n);
         for (int i = 0; i < n; i++) stacks.add(readItem(buf));
-        return Ingredient.of(stacks.stream().filter(s -> !s.isEmpty()).map(ItemStack::getItem).toArray(net.minecraft.world.level.ItemLike[]::new));
+        // one item value per stack read, an empty one included, as Forge 1.20.1's fromNetwork built it: a mod reading values[0] of what it sent (Alchemistry's
+        // IngredientStack) found one there. Dropping the empty stacks gave Ingredient.EMPTY, its values[0] failed in the recipe sync and the client was
+        // disconnected (ATM9 pack run)
+        return Ingredient.fromValues(stacks.stream().map(Ingredient.ItemValue::new));
     }
 
     // ------------------------------------------------------------------ small signature changes (milestone 2)
@@ -782,6 +767,14 @@ public final class MiscCompat {
     private static <V, T extends V> T registerLateValue(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
         synchronized (LATE_REGISTRATION) {
             if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(registry, id)) return value;
+            // up to 1.20.4 a second registration of an id was logged ("Adding duplicate key") and loading went on; 1.21.1 throws. The first entry stays
+            // registered, the caller gets its own value back
+            if (registry != null && id != null && registry.containsKey(id)) {
+                if (DUPLICATES_LOGGED.add(registry.key().location() + " " + id))
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registries").warn("Adding duplicate key {} to registry {}: kept the first entry, as Minecraft 1.20.1 went on",
+                            id, registry.key().location());
+                return value;
+            }
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
                 mapped.frozen = false;
                 try {
@@ -795,6 +788,7 @@ public final class MiscCompat {
     }
 
     private static final Object LATE_REGISTRATION = new Object();
+    private static final java.util.Set<String> DUPLICATES_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * {@code LootItemConditionalFunction.simpleBuilder(Function<LootItemCondition[], LootItemFunction>)} (until 1.20.4): 1.20.5 hands the function a

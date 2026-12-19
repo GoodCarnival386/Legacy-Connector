@@ -60,8 +60,16 @@ public final class Gui1192 {
     public static PoseStack pose(GuiGraphics graphics) {
         if (graphics == null) return new PoseStack();
         current = graphics;
+        handedOut.set(graphics.pose().last().pose());
         return graphics.pose();
     }
+
+    /**
+     * The matrix of the current graphics object when it was handed to the mod: what the host had applied (container offsets and the like, which
+     * 1.19.2 kept in the model-view matrix). {@code ItemRenderer}'s 1.19.2 GUI item methods take no {@code PoseStack} and drew with the model-view
+     * matrix only, so the mod's own transforms on its stack after that point do not move them; {@link #items} draws with this matrix.
+     */
+    private static final org.joml.Matrix4f handedOut = new org.joml.Matrix4f();
 
     /** The graphics object last handed to a bridged method, or null before the first one. */
     public static GuiGraphics current() {
@@ -364,16 +372,6 @@ public final class Gui1192 {
     // ------------------------------------------------------------------ Screen
 
     /** {@code Screen.renderBackground(PoseStack)}: asks for the background the 1.20.1 way (see {@code ClientCompat.renderBackground}). */
-    /**
-     * {@code ClientTooltipComponent.renderImage(font, x, y, pose, itemRenderer, blitOffset)} called by a mod (a component drawing another): 1.20 draws
-     * through the graphics of the pose; a translated component's old method answers the new one through its bridge. The blit offset was the z of the
-     * item renderer, which the pose carries now.
-     */
-    public static void renderImage(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent component, net.minecraft.client.gui.Font font,
-            int x, int y, PoseStack ps, net.minecraft.client.renderer.entity.ItemRenderer itemRenderer, int blitOffset) {
-        component.renderImage(font, x, y, graphics(ps));
-    }
-
     public static void renderBackground(Screen screen, PoseStack ps) {
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ClientCompat.renderBackground(screen, graphics(ps));
     }
@@ -472,12 +470,16 @@ public final class Gui1192 {
     /** Runs {@code draw} on the current graphics with the item blit offset applied as a z translation (1.19.2 put items at 100 + blitOffset). */
     private static void items(java.util.function.Consumer<GuiGraphics> draw) {
         GuiGraphics g = graphics();
+        boolean handed = g == current;
         float z = itemBlitOffset;
-        if (z == 0.0F) {
+        if (z == 0.0F && (!handed || g.pose().last().pose().equals(handedOut))) {
             draw.accept(g);
             return;
         }
         g.pose().pushPose();
+        // the item ignores what the mod did to its stack since it got it (1.19.2 drew GUI items with the model-view matrix alone); a mod that wanted
+        // its transforms on the item put them into the model-view matrix, which 1.21.1 still applies (ClientCompat.getModelViewStack)
+        if (handed) g.pose().last().pose().set(handedOut);
         g.pose().translate(0.0F, 0.0F, z);
         try {
             draw.accept(g);
@@ -545,6 +547,75 @@ public final class Gui1192 {
         if (!widget.active || !widget.visible) return false;
         widget.setFocused(!widget.isFocused());
         return widget.isFocused();
+    }
+
+    /** Per class: a legacy {@code changeFocus(boolean)} override it declares or inherits (the mod's own focus rule), else none. */
+    private static final ClassValue<java.lang.invoke.MethodHandle> FOCUS_OVERRIDE = new ClassValue<>() {
+        @Override protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                if (c.getName().startsWith("net.minecraft.")) break;
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("changeFocus", boolean.class);
+                    if (m.getReturnType() != boolean.class || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (NoSuchMethodException | IllegalAccessException | RuntimeException ignored) {
+                    // not declared here (or not reachable): look further up
+                }
+            }
+            return null;
+        }
+    };
+
+    /**
+     * {@code changeFocus(forward)} of any 1.16-1.19.2 event listener: its own override if it has one (a mod widget or screen), else what 1.19.2's
+     * default did: a widget toggles its focus ({@link #changeFocus(AbstractWidget, boolean)}), a container moves focus to its next child
+     * ({@link #changeFocus(net.minecraft.client.gui.components.events.ContainerEventHandler, boolean)}), anything else refuses.
+     */
+    public static boolean listenerChangeFocus(Object listener, boolean forward) {
+        // typed Object, not a client class: a common class holding the call must still link on a dedicated server
+        if (listener == null) return false;
+        java.lang.invoke.MethodHandle own = FOCUS_OVERRIDE.get(listener.getClass());
+        if (own != null) {
+            try {
+                return (boolean) own.invoke(listener, forward);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new RuntimeException(t);
+            }
+        }
+        if (listener instanceof AbstractWidget w) return changeFocus(w, forward);
+        if (listener instanceof net.minecraft.client.gui.components.events.ContainerEventHandler c) return changeFocus(c, forward);
+        return false;
+    }
+
+    /** {@code super.changeFocus(forward)} of a listener that is neither a widget nor a container: 1.16-1.19.2's interface default refused. */
+    public static boolean noChangeFocus(Object listener, boolean forward) {
+        return false;
+    }
+
+    /**
+     * 1.16-1.19.2 {@code ContainerEventHandler.changeFocus(forward)} (gone in 1.19.3, where keyboard navigation became focus paths), the old default body:
+     * the focused child keeps the focus if it can move it inside itself; otherwise the children after it (before it, going back) are asked in turn and the
+     * first one that takes the focus becomes the focused child; none: no child is focused and the answer is false.
+     */
+    public static boolean changeFocus(net.minecraft.client.gui.components.events.ContainerEventHandler handler, boolean forward) {
+        net.minecraft.client.gui.components.events.GuiEventListener focused = handler.getFocused();
+        if (focused != null && listenerChangeFocus(focused, forward)) return true;
+        List<? extends net.minecraft.client.gui.components.events.GuiEventListener> children = handler.children();
+        int index = focused == null ? -1 : children.indexOf(focused);
+        int start = focused != null && index >= 0 ? index + (forward ? 1 : 0) : (forward ? 0 : children.size());
+        java.util.ListIterator<? extends net.minecraft.client.gui.components.events.GuiEventListener> it = children.listIterator(start);
+        while (forward ? it.hasNext() : it.hasPrevious()) {
+            net.minecraft.client.gui.components.events.GuiEventListener next = forward ? it.next() : it.previous();
+            if (listenerChangeFocus(next, forward)) {
+                handler.setFocused(next);
+                return true;
+            }
+        }
+        handler.setFocused(null);
+        return false;
     }
 
     public static int renderCentered(MultiLineLabel label, PoseStack ps, int x, int y) {

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.MultiLineLabel;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -204,38 +203,11 @@ public final class MiddleClientCompat {
         return format.getOffset(format.getElements().get(index));
     }
 
-    /** Legacy formats supplied the element's texture index, not its global format ID. */
-    public static VertexFormatElement newVertexFormatElement(int index, VertexFormatElement.Type type,
-            VertexFormatElement.Usage usage, int count) {
-        synchronized (VertexFormatElement.class) {
-            return VertexFormatElement.register(VertexFormatElement.findNextId(), index, type, usage, count);
-        }
-    }
-
     /** {@code new VertexFormat(ImmutableMap<String, VertexFormatElement>)}. */
     public static com.mojang.blaze3d.vertex.VertexFormat newVertexFormat(com.google.common.collect.ImmutableMap<String, VertexFormatElement> elements) {
         com.mojang.blaze3d.vertex.VertexFormat.Builder builder = com.mojang.blaze3d.vertex.VertexFormat.builder();
         elements.forEach((name, element) -> Round10ClientCompat.addTo(builder, name, element));
         return builder.build();
-    }
-
-    /** 1.21.1 reads animation through the sprite's resource metadata. */
-    public static net.minecraft.client.renderer.texture.SpriteContents newSpriteContents(ResourceLocation name,
-            net.minecraft.client.resources.metadata.animation.FrameSize size, com.mojang.blaze3d.platform.NativeImage image,
-            net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animation) {
-        var metadata = new net.minecraft.server.packs.resources.ResourceMetadata.Builder()
-                .put(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.SERIALIZER, animation).build();
-        return new net.minecraft.client.renderer.texture.SpriteContents(name, size, image, metadata);
-    }
-
-    /**
-     * Forge's {@code SpriteContents(name, size, image, animation, ForgeTextureMetadata)}: the last argument named a custom texture loader, a Forge
-     * feature NeoForge 1.21.1 dropped; mods pass null (the plain contents), which is what this builds. LOSS: a non-null loader is not consulted.
-     */
-    public static net.minecraft.client.renderer.texture.SpriteContents newSpriteContents(ResourceLocation name,
-            net.minecraft.client.resources.metadata.animation.FrameSize size, com.mojang.blaze3d.platform.NativeImage image,
-            net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animation, Object forgeMetadata) {
-        return newSpriteContents(name, size, image, animation);
     }
 
     /** {@code consumer.putBulkData(pose, quad, r, g, b, light, overlay)}: fully opaque. */
@@ -334,16 +306,18 @@ public final class MiddleClientCompat {
         return ResourceLocation.fromNamespaceAndPath(namespace, path);
     }
 
-    public static String modelNamespace(net.minecraft.client.resources.model.ModelResourceLocation location) {
-        return location.id().getNamespace();
-    }
-
     public static String modelPath(net.minecraft.client.resources.model.ModelResourceLocation location) {
         return location.id().getPath();
     }
 
+    /**
+     * {@code Gui.GUI_ICONS_LOCATION}: the sheet 1.20.2 split into HUD sprites. A mod drawing its own hearts, armor or attack indicator from it found
+     * no texture ("Failed to load texture: minecraft:textures/gui/icons.png", ATM9 pack run); the sheet is composed from the 1.21.1 sprites at the
+     * old positions the first time the field is read on the render thread (as for the 1.7.10 and 1.12.2 mods).
+     */
     public static ResourceLocation guiIcons() {
-        return ResourceLocation.withDefaultNamespace("textures/gui/icons.png");
+        org.kylepitcock.legacyconnector.v1_7_10.client.LegacyIcons.ensure();
+        return org.kylepitcock.legacyconnector.v1_7_10.client.LegacyIcons.LOCATION;
     }
 
     // ------------------------------------------------------------------ widgets and render types
@@ -370,25 +344,9 @@ public final class MiddleClientCompat {
         return y + label.getLineCount() * lineHeight;
     }
 
-    /** {@code new Checkbox(x, y, width, height, label, selected)}. */
-    public static Checkbox newCheckbox(int x, int y, int width, int height, Component label, boolean selected) {
-        return Checkbox.builder(label, Minecraft.getInstance().font)
-                .pos(x, y)
-                .maxWidth(Math.max(1, width))
-                .selected(selected)
-                .build();
-    }
-
-    public static Checkbox newCheckbox(int x, int y, int width, int height, Component label, boolean selected, boolean showLabel) {
-        return Checkbox.builder(showLabel ? label : Component.empty(), Minecraft.getInstance().font)
-                .pos(x, y)
-                .maxWidth(Math.max(1, width))
-                .selected(selected)
-                .build();
-    }
-
+    /** {@code RenderType.glintDirect()}: the item glint; 1.21.1's getFoilBufferDirect takes {@code glint()} where 1.20.1 took this one. */
     public static RenderType glintDirect() {
-        return RenderType.entityGlintDirect();
+        return RenderType.glint();
     }
 
     public static RenderType armorGlint() {

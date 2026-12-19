@@ -7,6 +7,7 @@ net/minecraft/data/BuiltinRegistries$RegistryBootstrap	net/minecraft/core/Regist
 net/minecraft/client/renderer/texture/TextureAtlasSprite$FrameInfo	net/minecraft/client/renderer/texture/SpriteContents$FrameInfo	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$AnimatedTexture	net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	net/minecraft/client/renderer/texture/SpriteContents$InterpolationData	hand
+net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	hand
 net/minecraft/server/level/ChunkHolder$FullChunkStatus	net/minecraft/server/level/FullChunkStatus	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Result	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result	hand
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument	net/minecraft/commands/arguments/ResourceOrTagKeyArgument	hand
@@ -105,3 +106,10 @@ net/minecraft/client/OptionInstance$TooltipSupplierFactory	java/util/function/Fu
 net/minecraft/world/level/gameevent/GameEvent$Message	org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192	hand
 # --- ATM8 gaps: the pack section serializer (gone in 1.19.3; PackMetadataSection.TYPE reads the section now)
 net/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192	hand
+net/minecraft/network/protocol/game/ClientboundPlayerPositionPacket$RelativeArgument	net/minecraft/world/entity/RelativeMovement	hand
+# --- link gaps (tooling lane, 2026-12-18): BlockMaterialPredicate (removed with materials in 1.20)
+net/minecraft/world/level/block/state/predicate/BlockMaterialPredicate	org/kylepitcock/legacyconnector/v1_19_2/migrate/BlockMaterialPredicate1192	hand
+# mc1165-tooling: 1.20 renamed the per-layer light engine (LevelLightEngine.blockEngine/skyEngine, checkBlock; the layer AT opens the two fields)
+net/minecraft/world/level/lighting/LayerLightEngine	net/minecraft/world/level/lighting/LightEngine	gen
+# 1.19.2 FolderPackResources(File) (1.19.3: PathPackResources with a location): the 1.16.5 stand-in, which is 1.19.2's API
+net/minecraft/server/packs/FolderPackResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	hand

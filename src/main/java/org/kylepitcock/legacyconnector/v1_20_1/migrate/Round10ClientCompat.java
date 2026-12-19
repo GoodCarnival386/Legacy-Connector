@@ -193,11 +193,6 @@ public final class Round10ClientCompat {
 
     // ---- screens ------------------------------------------------------------------------------------------------------------------------------
 
-    /** {@code new BookViewScreen.WrittenBookAccess(stack)}: the written-book view of an item stack is {@code BookAccess.fromItem} now. */
-    public static net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess bookAccess(net.minecraft.world.item.ItemStack stack) {
-        return net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(stack);
-    }
-
     /** {@code JoinMultiplayerScreen.setToolTip(List<Component>)}: the tooltip is drawn in the next render pass (1.21.1's {@code setTooltipForNextRenderPass}). */
     public static void setToolTip(net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen screen, java.util.List<net.minecraft.network.chat.Component> lines) {
         if (lines == null) return;

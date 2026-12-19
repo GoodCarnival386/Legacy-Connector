@@ -136,13 +136,104 @@ public final class CallRewrites1201 {
      * {@code StemGrownBlock} is gone: mods' fruit blocks extend a stand-in, but vanilla's melon and pumpkin are plain blocks, so
      * {@code (StemGrownBlock) Blocks.MELON} cannot be cast to it. Where such a value is only used as a fruit (the stem constructors,
      * {@code getStem}/{@code getAttachedStem}), the cast becomes a cast to {@code Block}. The constructor descriptor then names {@code Block},
-     * which the call table turns into 1.21.1's resource keys.
+     * which the call table turns into 1.21.1's resource keys. A type test {@code instanceof StemGrownBlock} asks {@code Round10Compat.isStemGrown}, so
+     * the melon and pumpkin pass it as they did in 1.20.1 (a machine that renders a stem crop checks its fruit block with it).
      */
     private static int rewriteStemGrownBlock(ClassNode node) {
         int rewritten = 0;
         for (MethodNode method : node.methods) {
-            if (method.instructions == null || method.instructions.size() == 0) continue;
+            rewritten += stemGrownCalls(method);
+        }
+        return rewritten + retypeStemGrown(node);
+    }
+
+    private static final String STEM_GROWN_DESC = "L" + STEM_GROWN + ";";
+
+    private static String stemGrownAsBlock(String desc) {
+        return desc == null || !desc.contains(STEM_GROWN_DESC) ? desc : desc.replace(STEM_GROWN_DESC, "L" + BLOCK + ";");
+    }
+
+    /**
+     * A value of type {@code StemGrownBlock} (a field, a parameter, a cast kept in a local) is a {@code Block} in the translated code: vanilla's melon
+     * and pumpkin, which mods keep in such fields, are not instances of the stand-in. The calls on it are the helpers' ({@code getStem},
+     * {@code getAttachedStem}) or {@code Block}'s own methods. A mod's own subclass still extends the stand-in (its constructor and super calls keep it).
+     */
+    private static int retypeStemGrown(ClassNode node) {
+        int rewritten = 0;
+        for (var field : node.fields) {
+            String desc = stemGrownAsBlock(field.desc);
+            if (!desc.equals(field.desc)) {
+                field.desc = desc;
+                field.signature = stemGrownAsBlock(field.signature);
+                rewritten++;
+            }
+        }
+        for (MethodNode method : node.methods) {
+            String desc = stemGrownAsBlock(method.desc);
+            if (!desc.equals(method.desc)) {
+                method.desc = desc;
+                method.signature = stemGrownAsBlock(method.signature);
+                rewritten++;
+            }
+            if (method.localVariables != null) {
+                for (var local : method.localVariables) {
+                    local.desc = stemGrownAsBlock(local.desc);
+                    local.signature = stemGrownAsBlock(local.signature);
+                }
+            }
+            if (method.instructions == null) continue;
+            for (AbstractInsnNode in : method.instructions.toArray()) {
+                if (in instanceof FieldInsnNode field) {
+                    String d = stemGrownAsBlock(field.desc);
+                    if (!d.equals(field.desc)) {
+                        field.desc = d;
+                        rewritten++;
+                    }
+                } else if (in instanceof MethodInsnNode call) {
+                    String d = stemGrownAsBlock(call.desc);
+                    if (!d.equals(call.desc)) {
+                        call.desc = d;
+                        rewritten++;
+                    }
+                    // a Block method called on a StemGrownBlock-typed value: the value is a Block now
+                    if (call.owner.equals(STEM_GROWN) && call.getOpcode() == Opcodes.INVOKEVIRTUAL) {
+                        call.owner = BLOCK;
+                        rewritten++;
+                    }
+                } else if (in instanceof TypeInsnNode type && (type.getOpcode() == Opcodes.CHECKCAST || type.getOpcode() == Opcodes.ANEWARRAY)) {
+                    String d = type.desc.equals(STEM_GROWN) ? BLOCK : stemGrownAsBlock(type.desc);
+                    if (!d.equals(type.desc)) {
+                        type.desc = d;
+                        rewritten++;
+                    }
+                } else if (in instanceof org.objectweb.asm.tree.FrameNode frame) {
+                    retypeFrame(frame.local);
+                    retypeFrame(frame.stack);
+                } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                    indy.desc = stemGrownAsBlock(indy.desc);
+                }
+            }
+        }
+        return rewritten;
+    }
+
+    private static void retypeFrame(java.util.List<Object> types) {
+        if (types == null) return;
+        for (int i = 0; i < types.size(); i++) {
+            if (STEM_GROWN.equals(types.get(i))) types.set(i, BLOCK);
+        }
+    }
+
+    private static int stemGrownCalls(MethodNode method) {
+        int rewritten = 0;
+        if (method.instructions != null && method.instructions.size() > 0) {
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction instanceof TypeInsnNode test && test.getOpcode() == Opcodes.INSTANCEOF && test.desc.equals(STEM_GROWN)) {
+                    // block instanceof StemGrownBlock: true for vanilla's melon and pumpkin too, as in 1.20.1 (Round10Compat.isStemGrown)
+                    method.instructions.set(test, new MethodInsnNode(Opcodes.INVOKESTATIC, STEM_HELPERS, "isStemGrown", "(Ljava/lang/Object;)Z", false));
+                    rewritten++;
+                    continue;
+                }
                 if (!(instruction instanceof MethodInsnNode call)) continue;
                 if (call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>")
                         && (call.owner.equals(STEM_BLOCK) || call.owner.equals(ATTACHED_STEM_BLOCK))
@@ -346,7 +437,10 @@ public final class CallRewrites1201 {
         return rewritten;
     }
 
-    /** {@code Enum.valueOf(Class, String)} by name (reflective mods): constants 1.21.1 renamed resolve through the helper. */
+    /**
+     * {@code Enum.valueOf(Class, String)} by name (reflective mods) and a renamed enum's own {@code valueOf(String)}: constants 1.21.1 renamed resolve
+     * through the helper.
+     */
     private static int rewriteEnumValueOf(ClassNode node) {
         int n = 0;
         for (MethodNode m : node.methods) {
@@ -357,11 +451,27 @@ public final class CallRewrites1201 {
                     c.owner = HELPERS;
                     c.name = "enumValueOf";
                     n++;
+                } else if (in instanceof MethodInsnNode c && c.getOpcode() == Opcodes.INVOKESTATIC && "valueOf".equals(c.name)
+                        && RENAMED_ENUMS.contains(c.owner) && ("(Ljava/lang/String;)L" + c.owner + ";").equals(c.desc)
+                        && !c.owner.equals(node.name)) {
+                    // Operation.valueOf(json.get("operation")) (Apotheosis affixes): the enum's own valueOf with an old name
+                    m.instructions.insertBefore(c, new org.objectweb.asm.tree.LdcInsnNode(org.objectweb.asm.Type.getObjectType(c.owner)));
+                    m.instructions.insertBefore(c, new org.objectweb.asm.tree.InsnNode(Opcodes.SWAP));
+                    m.instructions.insertBefore(c, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "enumValueOf",
+                            "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;", false));
+                    org.objectweb.asm.tree.TypeInsnNode cast = new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, c.owner);
+                    m.instructions.set(c, cast);
+                    in = cast;
+                    n++;
                 }
             }
         }
         return n;
     }
+
+    /** The vanilla enums whose constants 1.21.1 renamed ({@code Compat1201.ENUM_RENAMES}). */
+    private static final java.util.Set<String> RENAMED_ENUMS = java.util.Set.of(ATTRIBUTE_MODIFIER_OPERATION, EQUIPMENT_SLOT_TYPE,
+            "net/minecraft/world/level/storage/loot/LootContext$EntityTarget");
 
     /** {@code Enum.name()} (also on the renamed enums themselves): constants 1.21.1 renamed keep their 1.20.1 name. */
     private static int rewriteEnumName(ClassNode node) {
