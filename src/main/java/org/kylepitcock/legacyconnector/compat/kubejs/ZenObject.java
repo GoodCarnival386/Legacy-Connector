@@ -10,6 +10,11 @@ interface ZenObject {
     /** The ZenScript type name, for reports and {@code instanceof} ({@code IItemStack}, {@code IOreDictEntry}, ...). */
     String typeName();
 
+    /** {@code x instanceof t} for a type other than {@link #typeName} (a super type: an {@code IPlayer} is an {@code IEntityLivingBase}). */
+    default boolean zinstance(String type) {
+        return false;
+    }
+
     default Object zget(Z z, String name) {
         return Z.NONE;
     }

@@ -92,6 +92,71 @@ public final class ScriptStacks {
         return v == null ? null : StringTag.valueOf(String.valueOf(v));
     }
 
+    /**
+     * NBT as the values of a legacy data tag (the reverse of {@link #toNbt}): compounds as maps in key order, lists and arrays as lists,
+     * numbers as their Java type, strings.
+     */
+    public static Object fromNbt(Tag t) {
+        if (t instanceof CompoundTag c) {
+            Map<String, Object> out = new java.util.LinkedHashMap<>();
+            for (String key : c.getAllKeys()) out.put(key, fromNbt(c.get(key)));
+            return out;
+        }
+        if (t instanceof net.minecraft.nbt.CollectionTag<?> l) {
+            List<Object> out = new java.util.ArrayList<>();
+            for (Tag x : l) out.add(fromNbt(x));
+            return out;
+        }
+        if (t instanceof StringTag s) return s.getAsString();
+        if (t instanceof ByteTag b) return b.getAsByte();
+        if (t instanceof ShortTag s) return s.getAsShort();
+        if (t instanceof IntTag i) return i.getAsInt();
+        if (t instanceof LongTag l) return l.getAsLong();
+        if (t instanceof FloatTag f) return f.getAsFloat();
+        if (t instanceof DoubleTag d) return d.getAsDouble();
+        return null;
+    }
+
+    /** A modern stack as a legacy script saw it: the name its version spells, metadata, count and data tag (null: none). */
+    public record LegacyStack(String name, int meta, int count, Map<String, Object> tag) {}
+
+    /**
+     * {@code stack} as a script of {@code version} saw it: a legacy mod's or the game's item through the layer's legacy stack of that version
+     * (name, metadata and tag as legacy code reads them), any other item by its modern id, its damage and its custom data.
+     */
+    @SuppressWarnings("unchecked")
+    public static LegacyStack legacy(String version, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        try {
+            if (version.startsWith("1.12")) {
+                var l = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack);
+                if (l != null && !l.isEmpty()) {
+                    var name = legacyconnector.v1_12_2.net.minecraft.item.Item.REGISTRY.getNameForObject(l.getItem());
+                    if (name != null) {
+                        var tag = l.getTagCompound();
+                        return new LegacyStack(name.toString(), l.getMetadata(), stack.getCount(),
+                                tag == null ? null : (Map<String, Object>) fromNbt(tag.mcc$modern()));
+                    }
+                }
+            } else if (version.startsWith("1.7")) {
+                var l = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
+                if (l != null && l.getItem() != null) {
+                    String name = legacyconnector.v1_7_10.net.minecraft.item.Item.itemRegistry.getNameForObject(l.getItem());
+                    if (name != null) {
+                        var tag = l.getTagCompound();
+                        return new LegacyStack(name, l.getItemDamage(), stack.getCount(),
+                                tag == null ? null : (Map<String, Object>) fromNbt(tag.mcc$modern()));
+                    }
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // no legacy view of that version: the modern item below
+        }
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return new LegacyStack(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.isDamageableItem() ? stack.getDamageValue() : 0,
+                stack.getCount(), data == null ? null : (Map<String, Object>) fromNbt(data.copyTag()));
+    }
+
     /** The modern stack a script item with that legacy tag is, or null when there is no such item. */
     public static ItemStack stack(String version, String name, int meta, Map<String, Object> tag) {
         String full = name.indexOf(':') < 0 ? "minecraft:" + name : name;

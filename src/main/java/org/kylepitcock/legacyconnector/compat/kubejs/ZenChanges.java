@@ -41,6 +41,15 @@ public final class ZenChanges {
     public record Loot(List<String> tables, boolean clear, List<String> remove, String addItem, int min, int max, float chance) {}
 
     public final List<Tooltip> tooltips = new ArrayList<>();
+    /**
+     * A script function a file handed over ({@code kind}: recipe, action, transform, transformNew, condition, tooltip, drop), kept to be
+     * called from its native hook (compat/kubejs/ZenFunctions); {@code scope} is the file's scope.
+     */
+    public record Handed(String kind, dev.latvian.mods.rhino.Function function, String version, String path, boolean ignoreBracketErrors,
+                         dev.latvian.mods.rhino.Scriptable scope) {}
+
+    /** The functions the run handed over, by their {@code core/scripts/ScriptFunctions} key. */
+    public final Map<String, Handed> functions = new LinkedHashMap<>();
     public final List<Property> properties = new ArrayList<>();
     /** Legacy loot changes as the scripts named them (items still script names, resolved when the modifier is written). */
     public final List<Loot> loot = new ArrayList<>();
@@ -143,7 +152,8 @@ public final class ZenChanges {
         int tags = tagAdds.values().stream().mapToInt(Set::size).sum() + tagRemoves.values().stream().mapToInt(Set::size).sum();
         return ran.size() + " file(s) run, " + skipped.size() + " skipped, " + recipes.size() + " recipe(s) added, " + removed
                 + " removal(s), " + tags + " tag change(s), " + fuels.size() + " fuel(s), " + tooltips.size() + " tooltip change(s), "
-                + properties.size() + " item propert(ies), " + loot.size() + " loot change(s), " + drops.size() + " entity drop change(s), " + unresolved.size() + " unresolved member(s), "
+                + properties.size() + " item propert(ies), " + loot.size() + " loot change(s), " + drops.size() + " entity drop change(s), " + functions.size()
+                + " script function(s), " + unresolved.size() + " unresolved member(s), "
                 + unsupported.size() + " unsupported statement(s), " + errors.size() + " error(s)";
     }
 }
