@@ -3672,6 +3672,25 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(damage, "org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165", "renderBlockDamage"));
     }
 
+    /** Forge 36-40 mods read DimensionSpecialEffects.EFFECTS (to put their own effects): the read answers the layer's view. */
+    @Test
+    void a1165DimensionEffectsMapIsTheLayersView() {
+        for (String source : new String[] {"1.16.5", "1.17.1", "1.18.2"}) {
+            ClassNode node = cls("mod/SkyClient", "java/lang/Object");
+            MethodNode m = method(node, ACC_PUBLIC | Opcodes.ACC_STATIC, "effects", "()Ljava/lang/Object;");
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC, "net/minecraft/client/renderer/DimensionSpecialEffects", "EFFECTS",
+                    "Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;"));
+            m.instructions.add(new InsnNode(ARETURN));
+            m.maxStack = 1;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+            MethodInsnNode call = find(m, "org/kylepitcock/legacyconnector/v1_16_5/client/DimensionEffects1165", "effects");
+            assertNotNull(call, source);
+            assertEquals("()Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;", call.desc, source);
+        }
+    }
+
     /** A 1.16 point type made with its predicate keeps it; a subclass's getPredicate override is marked, its super call reads the made one. */
     @Test
     void a1165PoiTypePredicates() {

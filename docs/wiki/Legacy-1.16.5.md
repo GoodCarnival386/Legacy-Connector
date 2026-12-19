@@ -276,6 +276,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   keep their size. Not checked in a client.
 - A sky, cloud or weather handler replaces vanilla's drawing and NeoForge's `DimensionSpecialEffects` override of the same part for every dimension
   that shares those effects, as in 1.16 (vanilla 1.16 kept one `DimensionRenderInfo` per effects id, so a handler set on it applied to all of them).
+  Effects a mod puts into `DimensionRenderInfo.EFFECTS` (by access transformer or accessor) for its dimension's id are that id's effects
+  (`DimensionEffects1165`: NeoForge's effects manager answers them too), so a handler set on them draws that dimension only, as in 1.16.
+  Not checked in a client.
 - `ProjectileImpactEvent.Arrow/Fireball/Throwable` are posted after NeoForge's event, so a listener of the base event sees the impact first.
 - Login payloads (`GatherLoginPayloadsEvent`, a `SimpleChannel`'s login messages) travel in NeoForge's configuration phase, wrapped with their index
   as Forge's login wrapper did (`LoginExchange`); the server waits for the answers it asked for, as Forge's handshake did, but continues with a
