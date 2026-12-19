@@ -2309,8 +2309,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return getAlwaysRenderNameTag();
     }
 
+    /**
+     * 1.12: {@code isOnScoreboardTeam(other.getTeam())}, so a mod's own {@code getTeam()} override (a mob that names its team without joining
+     * it on the scoreboard) decides; the modern rule (owners, raiders) still counts for the game's own entities.
+     */
     public boolean isOnSameTeam(Entity other) {
-        return mcc$entity != null && other != null && other.mcc$entity != null && mcc$entity.isAlliedTo(other.mcc$entity);
+        if (other == null) return false;
+        if (isOnScoreboardTeam(other.getTeam())) return true;
+        return mcc$entity != null && other.mcc$entity != null && mcc$entity.isAlliedTo(other.mcc$entity);
     }
 
     // ------------------------------------------------------------------ riding
