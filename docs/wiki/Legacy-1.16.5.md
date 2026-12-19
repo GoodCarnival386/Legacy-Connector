@@ -269,7 +269,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `BannerPattern.create` is not offered on looms.
 - Surface builders: a 1.16 biome built in code lays its surface with its own builder in the overworld (the layer's rule joins the overworld's surface
   rules through TerraBlender) and in a mod dimension (the dimension's converted surface rules). A 1.16 biome that a mod ships as a data file and puts
-  into the overworld gets the overworld's grass and dirt: the overworld rule knows only the builders recorded from code.
+  into the overworld gets the overworld's grass and dirt: the overworld rule knows only the builders recorded from code. No jar of the ATM 6
+  or 1.17.1 test sets has such a biome (loss row 50, 2026-12-19): every 1.16 biome file with a builder other than grass belongs to a mod
+  dimension (Mahou Tsukai's reality marble, Allthemodium's mining worlds, Blood Magic's dungeon, Twilight Forest), which the dimension's
+  converted surface rules lay.
 - A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) is converted to an approximation (`NoiseSettings1165`: 1.16's
   height formula from the biomes' depth and scale, the surface builders as surface rules, the structures list as biome tags); simplex surface noise,
   the random density offset and spacing other than vanilla's are not carried.
@@ -507,7 +510,13 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
 
 - **Chunk statuses:** a 1.16 mod that replaces a vanilla chunk status's work (`ChunkStatus` registry override) runs it once per chunk, when the chunk's
   status goes up (1.16 ran a status's work once per transition; 1.21.1 asks the step again for neighbours), on the generating thread (`ChunkStatuses1165`,
-  `GenerationChunkHolderLegacyStatusMixin`).
+  `GenerationChunkHolderLegacyStatusMixin`). A task that answers "unloaded" (Create's loading worker for a chunk `/create util chunk unload` marked) fails
+  the holder's pending futures from that status up, as 1.21.1 does for a status it disallows, so a waiting `getChunk` gets 1.16's "Chunk not there when
+  requested" instead of waiting forever, and a later request runs the status again. Client scenario `create1165-chunk-unload`. Among 770 1.16.5 jars only
+  Create builds a status, and it replaces `FULL`: no mod there inserts a new status, which would stay inert (1.21.1's status list is fixed).
+  With C2ME's chunk system rewrite (on by default) the replacement does not run: C2ME schedules the steps itself and never calls
+  `GenerationChunkHolder.applyStep`, and Create's `/create util chunk unload` edits vanilla chunk map tables C2ME does not use (the chunk stays loaded;
+  no error, no hang).
 - **Biome arrays:** writing a chunk's 1.16 `biomes` array reaches the chunk's section palettes: the container a chunk hands out is one per chunk, and its
   changed cells are written into the sections the next time it is asked for and at the end of each level tick (`ChunkBiomeContainer1165`).
 - **Structures of a biome:** `addDefaultOverworldLandStructures` and the badlands variant add 1.16's mineshaft and stronghold to the biome's structure
@@ -557,6 +566,15 @@ World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and 
     final and grew an oak from the configuration instead).
   Hidden muted client, seed 1165: BOP's redwoods, maples and autumn trees, jacarandas, lavender and violets generate on vanilla-height land;
   the cherry blossom grove, coniferous forest and marsh were not looked at on land.
+- **Better Strongholds** (row 101, mod-specific under `compat/mods/betterstrongholds`): the mod's 1.16 mixins that cancel the game's stronghold
+  placement and make `/locate stronghold` an error target methods 1.21.1 no longer has and are dropped; the same result is given as data: the
+  mod's stronghold joins `#minecraft:eye_of_ender_located` and `#minecraft:has_structure/stronghold` is written empty (last, replacing what the
+  biome bridges wrote). Server run: the game's stronghold has no biomes, an eye of ender from three far-apart points finds the mod's
+  stronghold; no eye thrown in a client.
+- **Astral Sorcery's collision coremods** (row 104, no loss): `add_custom_voxel_collision` and `add_custom_entity_collision` target 1.16's
+  `VoxelShapeSpliterator` and `Entity.collideBoundingBoxHeuristically`, which 1.17 replaced, so they do not apply. Nothing is lost: in 1.13.12
+  no handler is ever registered with the mod's `CollisionManager` (nothing calls `register`, no class implements its handler interface), so
+  both hooks returned without a change in 1.16 too.
 
 ## Testing
 

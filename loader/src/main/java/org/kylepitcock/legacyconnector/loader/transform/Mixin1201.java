@@ -293,7 +293,7 @@ final class Mixin1201 {
         if (targets.size() == 1) {
             // static invokers of the old target's members stand in before the class moves (their rows are keyed by the old target)
             if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0)) != null) standInBeforeMove(node, targets.get(0), st, t);
-            String moved = retargetMovedMethod(node, mixin, targets.get(0), st);
+            String moved = retargetMovedMethod(node, mixin, targets.get(0), st, h);
             if (moved == RETARGETED) {
                 st.shadowsRetargeted++;
                 targets = targets(mixin);
@@ -2705,12 +2705,6 @@ final class Mixin1201 {
     }
 
     /**
-     * A mixin of a method that moved to another class (C rows of mixin-targets.tsv: 1.19 moved the server's resource loading from WorldStem.load to
-     * WorldLoader.load; KubeJS 1.18.2 creates its server script manager from the resource manager stored there): when every injector of the class selects
-     * that method and the class has no shadow, accessor, invoker or overwrite, the class targets the new owner; descriptors of the selectors are dropped
-     * (the method's parameters changed with the move).
-     */
-    /**
      * Before a class with C rows moves ({@link #retargetMovedMethod}): its static {@code @Invoker}s and {@code @Accessor}s of the old target's removed members
      * call the call table's helpers ({@link #standInRemovedStaticMember}: the rows are keyed by the old target, which the class no longer names afterwards)
      * and become private, plain methods its handlers call (1.16 AE2's {@code DimensionTypeMixin} builds its dimension type through a constructor invoker).
@@ -2742,12 +2736,22 @@ final class Mixin1201 {
     static final String RETARGETED = "retargeted";
 
     static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target) {
-        return retargetMovedMethod(node, mixin, target, null);
+        return retargetMovedMethod(node, mixin, target, null, null);
     }
 
-    static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target, Stats st) {
+    /**
+     * A mixin of a method that moved to another class (C rows of mixin-targets.tsv: 1.19 moved the server's resource loading from WorldStem.load to
+     * WorldLoader.load; KubeJS 1.18.2 creates its server script manager from the resource manager stored there): when every injector of the class selects
+     * a moved method and the class has no shadow, accessor, invoker or overwrite (a split-off copy, {@link #splitMoved}, may keep shadows), the class
+     * targets the new owner; descriptors of the selectors are dropped unless the row names one overload (the method's parameters changed with the move).
+     * A handler that takes the mixin for the old class ({@code (OldOwner) this}) gets the row's {@code this=} helper applied to the new instance
+     * instead; without one the class moves only when the new owner extends the old one ({@code h} null: not checked). Answers {@link #RETARGETED},
+     * null (not a moved method) or why the class is left out.
+     */
+    static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target, Stats st, Mc1201Hierarchy h) {
         List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(target);
         if (rows == null || rows.isEmpty()) return null;
+        String[] receiver = null;
         // a split-off copy keeps the shadows its handlers use until it has moved (ShadowsToSuper rewrites them then)
         boolean copy = st != null && st.splitCopies.contains(node.name);
         boolean sameBody = false;
@@ -2773,6 +2777,11 @@ final class Mixin1201 {
                         String[] row = movedRow(rows, selected, paren < 0 ? null : n.substring(paren), m.desc);
                         if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
                         newOwner = row[1];
+                        String[] helper = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.receiverHelper(row);
+                        if (helper != null) {
+                            if (receiver != null && !java.util.Arrays.equals(receiver, helper)) return null;
+                            receiver = helper;
+                        }
                         // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
                         // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
                         // "=": the method's body moved unchanged, so its locals and points are the old ones
@@ -2790,6 +2799,25 @@ final class Mixin1201 {
             }
         }
         if (injectors.isEmpty()) return null;
+        List<org.objectweb.asm.tree.TypeInsnNode> selfCasts = selfCasts(node, target);
+        if (!selfCasts.isEmpty() && receiver == null && h != null && !h.isSubclassOf(newOwner, target)) {
+            return target + " moved to " + newOwner + "; a handler takes the mixin for a " + target.substring(target.lastIndexOf('/') + 1)
+                    + ", which the new target is not, so the mixin is left out";
+        }
+        if (receiver != null) {
+            for (org.objectweb.asm.tree.TypeInsnNode cast : selfCasts) {
+                for (MethodNode m : node.methods) {
+                    if (!m.instructions.contains(cast)) continue;
+                    m.instructions.set(cast, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, receiver[0], receiver[1],
+                            "(Ljava/lang/Object;)L" + target + ";", false));
+                    break;
+                }
+            }
+            if (st != null && !selfCasts.isEmpty()) {
+                st.repair.notes.add("Mixin " + node.name + ": " + selfCasts.size() + " use(s) of the mixin as " + target + " now take "
+                        + receiver[0].substring(receiver[0].lastIndexOf('/') + 1) + "." + receiver[1] + " of the " + newOwner + " instance");
+            }
+        }
         for (AnnotationNode a : injectors) {
             for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(newNames.get(a)));
         }
@@ -2805,6 +2833,21 @@ final class Mixin1201 {
         }
         if (sameBody && st != null) st.sameBodyMoves.put(node.name, new String[] {target, newOwner});
         return RETARGETED;
+    }
+
+    /** The casts of the mixin instance to {@code type} in its instance methods ({@code (Type) (Object) this}: ALOAD 0 then CHECKCAST). */
+    static List<org.objectweb.asm.tree.TypeInsnNode> selfCasts(ClassNode node, String type) {
+        List<org.objectweb.asm.tree.TypeInsnNode> out = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.VarInsnNode v) || v.getOpcode() != org.objectweb.asm.Opcodes.ALOAD || v.var != 0) continue;
+                org.objectweb.asm.tree.AbstractInsnNode next = in.getNext();
+                while (next != null && next.getOpcode() < 0) next = next.getNext();
+                if (next instanceof org.objectweb.asm.tree.TypeInsnNode c && c.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && c.desc.equals(type)) out.add(c);
+            }
+        }
+        return out;
     }
 
     /** The @At targets of the mixin's injectors that name {@code from} as their owner name {@code to} (a body that moved from one class to the other). */

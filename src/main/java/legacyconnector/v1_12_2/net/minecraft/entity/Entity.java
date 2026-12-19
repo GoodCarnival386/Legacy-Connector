@@ -382,6 +382,25 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      */
     private double mcc$tickPrevX, mcc$tickPrevY, mcc$tickPrevZ;
     private boolean mcc$beforeBase;
+    /** Whether mcc$tickPrev* hold a position yet (a view of a modern entity starts without one). */
+    private boolean mcc$tickPrevKnown;
+
+    /**
+     * Around LivingUpdateEvent of a view of a modern entity (the player, vanilla mobs). 1.12 posted it first thing in
+     * EntityLivingBase.onUpdate, before onEntityUpdate set prevPos, so handlers saw the previous tick's start position: speed abilities
+     * measure |pos - prevPos| there. The modern level sets xo = x before EntityTickEvent.Pre, which made every such distance 0.
+     */
+    public final void mcc$beginEventTick() {
+        var m = mcc$entity;
+        if (m == null) return;
+        if (!mcc$tickPrevKnown) mcc$rememberPrev(m.xo, m.yo, m.zo);
+        mcc$beforeBase = true;
+    }
+
+    /** After LivingUpdateEvent: prevPos reads the modern xo again (1.12's onEntityUpdate had set it by then). */
+    public final void mcc$endEventTick() {
+        mcc$beforeBase = false;
+    }
 
     /** The host calls this before the legacy onUpdate: prevPos reads the remembered 1.12 value until the base update runs. */
     public final void mcc$beginTick() {
@@ -396,6 +415,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             mcc$tickPrevX = m.xo;
             mcc$tickPrevY = m.yo;
             mcc$tickPrevZ = m.zo;
+            mcc$tickPrevKnown = true;
         }
     }
 
@@ -403,6 +423,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         mcc$tickPrevX = x;
         mcc$tickPrevY = y;
         mcc$tickPrevZ = z;
+        mcc$tickPrevKnown = true;
     }
 
     public static double mcc$get$prevPosX(Entity e) {

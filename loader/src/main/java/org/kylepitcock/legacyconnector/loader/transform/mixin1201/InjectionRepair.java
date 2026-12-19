@@ -204,7 +204,7 @@ public final class InjectionRepair {
     private static boolean repairHandler(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
             Map<AnnotationNode, List<String>> hints, Counts counts) {
         String id = node.name + "." + handler.name + simple(handler.desc);
-        boolean trimmed = scopedRetarget(handler, injectors, hosts, id, counts);
+        boolean trimmed = scopedRetarget(handler, injectors, hosts, hints, id, counts);
         trimmed |= trimUnreadCaptures(handler, injectors, hosts, idx, id, counts);
         trimmed |= restoreLostLocals(handler, injectors, hosts, idx, id, counts);
         if (retypedLocal(node, handler, injectors, hosts, idx, id, counts)) return true;
@@ -505,11 +505,18 @@ public final class InjectionRepair {
      * so the handler still modifies the same value.
      */
     static boolean scopedRetarget(MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, String id, Counts counts) {
+        return scopedRetarget(handler, injectors, hosts, Map.of(), id, counts);
+    }
+
+    /** {@code hints}: the refmap's descriptors of the selectors ({@link #refmapHints}), for a name-only selector. */
+    static boolean scopedRetarget(MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, Map<AnnotationNode, List<String>> hints, String id,
+            Counts counts) {
         boolean changed = false;
         Type modified = Type.getReturnType(handler.desc);
         for (AnnotationNode a : injectors) {
             if (INJECT.equals(a.desc)) {
-                changed |= scopedInject(a, hosts, id, counts);
+                List<String> hs = hints.getOrDefault(a, List.of());
+                changed |= scopedInject(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
                 continue;
             }
             if (!MODIFY_ARG.equals(a.desc)) continue;
@@ -543,24 +550,42 @@ public final class InjectionRepair {
     /**
      * An {@code @Inject} at a call 1.21.1 no longer makes, into a method whose old work the layer's own mixin runs in a put-back method of the same
      * parameters ({@code S} row with the old descriptor as new one): selector and call move together, the handler and its captured locals stay as they are
-     * (the put-back method holds the locals the old method had at that call).
+     * (the put-back method holds the locals the old method had at that call). The same row with the method's own name moves a point inside one
+     * method: a field 1.21.1 removed whose write the method replaced by a call at the same place (1.19.2 {@code MerchantScreen.render} set
+     * {@code ItemRenderer.blitOffset} where 1.21.1 pushes the pose), the FIELD point becoming an INVOKE one.
      */
-    private static boolean scopedInject(AnnotationNode a, List<String> hosts, String id, Counts counts) {
+    private static boolean scopedInject(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
         List<Object> methods = stringList(a, "method");
         if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
         AnnotationNode at = singleAt(a);
         String target = at == null ? null : string(at, "target");
         Matcher m = SELECTOR.matcher(sel);
-        if (target == null || !m.matches() || m.group(3) == null) return false;
+        if (target == null || !m.matches()) return false;
+        // a name-only selector: the refmap's descriptor picks the row, and the selector stays (only a point inside the same method can move then)
+        String desc = m.group(3) != null ? m.group(3) : hint;
+        if (desc == null) return false;
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         for (String owner : owners) {
-            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), m.group(3), target);
-            if (s == null || !s.newDesc().equals(m.group(3))) continue;
+            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
+            if (s == null || !s.newDesc().equals(desc)) continue;
+            if (m.group(3) == null && !s.newName().equals(m.group(2))) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
-            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            if (m.group(3) != null) setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
             setString(at, "target", s.atNew());
-            counts.notes.add("Mixin " + id + ": @Inject into " + sel + " at " + target + " moved with its call to " + s.newName() + " at " + s.atNew()
-                    + " (the layer runs the old work there)");
+            boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");
+            if (toCall) {
+                // the row says the method holds the same locals at the call as it did at the field (a locals-capturing handler may follow a reshape)
+                LOCALS_CHECKED.put(a, Boolean.TRUE);
+                setString(at, "value", "INVOKE");
+                for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                    if (!"opcode".equals(at.values.get(i))) continue;
+                    at.values.remove(i + 1);
+                    at.values.remove(i);
+                    break;
+                }
+            }
+            counts.notes.add("Mixin " + id + ": @Inject into " + sel + " at " + target + " moved " + (toCall ? "to the call " + s.atNew() + " made at the same place"
+                    : "with its call to " + s.newName() + " at " + s.atNew() + " (the layer runs the old work there)"));
             return true;
         }
         return false;
@@ -1159,11 +1184,17 @@ public final class InjectionRepair {
         boolean voidCb = ha[cb].getInternalName().endsWith("CallbackInfo");
         String old = desc != null ? desc : hint;
         // a name-only selector without a refmap: the table may know the one old signature the handler's parameters belong to
-        if (old == null && !captured.isEmpty() && !lk.declared().isEmpty() && !localsCapture && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))) && callbackFits(voidCb, d))) old = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
-        if (old != null && !localsCapture) {
+        // a handler capturing locals takes the table's row only when the row says the new body kept the old locals (Entry.keepsLocals)
+        String remapOld = old;
+        if (old == null && !captured.isEmpty() && !lk.declared().isEmpty() && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))) && callbackFits(voidCb, d))) {
+            String unique = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
+            if (!localsCapture) old = unique;
+            remapOld = unique;
+        }
+        if (remapOld != null) {
             // a vanilla method whose parameters 1.21.1 reordered or removed: the table gives the new descriptor and the sources of the old arguments
-            TargetRemap.Entry re = TargetRemap.method(owner, name, old, idx.allSupers(owner));
-            if (re != null && lk.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(old)))
+            TargetRemap.Entry re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
+            if (re != null && (!localsCapture || re.keepsLocals()) && lk.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
                             : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
@@ -1220,7 +1251,9 @@ public final class InjectionRepair {
         List<String> c = new ArrayList<>();
         for (String d : additions(old, decl)) if (callbackFits(voidCb, d)) c.add(d);
         if (c.size() != 1) {
-            if (localsCapture) return Outcome.KEEP;
+            // a handler capturing locals moves only to a point a table row checked against 1.21.1's locals (scopedInject)
+            boolean localsChecked = localsCapture && LOCALS_CHECKED.containsKey(a);
+            if (localsCapture && !localsChecked) return Outcome.KEEP;
             // the same parameters, some of them now a subclass of the old type (FriendlyByteBuf -> RegistryFriendlyByteBuf): the old handler takes the new arguments
             String narrowed = narrowedOverload(idx, old, decl, voidCb);
             if (narrowed != null) {
@@ -1235,7 +1268,7 @@ public final class InjectionRepair {
                 Type[] na = Type.getArgumentTypes(graphics);
                 List<String> args = new ArrayList<>();
                 for (int i = 0; i < oldArgs.length; i++) args.add(na[i].equals(oldArgs[i]) ? Integer.toString(i) : POSE_OF + "@" + i);
-                return Outcome.remap(prefix + name + graphics, new TargetRemap.Entry(graphics, args, "", List.of("graphics")));
+                return Outcome.remap(prefix + name + graphics, new TargetRemap.Entry(graphics, args, "", localsChecked ? List.of("graphics", "locals") : List.of("graphics")));
             }
             return Outcome.dead("signature of " + name + old + " changed in 1.21.1 and is not the old one with parameters added");
         }
@@ -1419,6 +1452,8 @@ public final class InjectionRepair {
 
     static final String POSE_STACK = "com/mojang/blaze3d/vertex/PoseStack";
     static final String GUI_GRAPHICS = "net/minecraft/client/gui/GuiGraphics";
+    /** Injectors whose point an S row moved inside the same method, with the locals checked there (weak: the annotations of one translation). */
+    private static final Map<AnnotationNode, Boolean> LOCALS_CHECKED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** The pose stack of a {@code GuiGraphics}, made the current graphics of the 1.19.2 GUI helpers. */
     static final String POSE_OF = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose";
 

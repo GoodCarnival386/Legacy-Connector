@@ -66,6 +66,14 @@ public final class TargetRemap {
             return flags.contains("instance");
         }
 
+        /**
+         * The new body stores the old one's locals, in the same order, at the points a locals-capturing handler may hook (the method moved with its body,
+         * only its parameters changed): such handlers get a wrapper that passes the captured locals on. Without the flag they are not wrapped.
+         */
+        public boolean keepsLocals() {
+            return flags.contains("locals");
+        }
+
         /** The {@code cancel=} helper token ({@code Class.method@N}), or null. */
         public String cancelHook() {
             for (String f : flags) if (f.startsWith("cancel=")) return f.substring(7);
@@ -313,10 +321,11 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("C") && f.length >= 5) {
-                    // the method column may name one overload (name(desc)); the new name is a name alone
+                    // the method column may name one overload (name(desc)); the new name is a name alone; the seventh column holds flags (this=Helper.method)
                     String method = f[2].trim();
                     String newName = f.length > 5 && !f[5].isBlank() ? f[5].trim() : method.contains("(") ? method.substring(0, method.indexOf('(')) : method;
-                    MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
+                    String flags = f.length > 6 ? f[6].trim() : "";
+                    MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName, flags});
                     continue;
                 }
                 if (f[0].equals("O") && f.length >= 5) {
@@ -392,10 +401,26 @@ public final class TargetRemap {
         return rows == null ? null : rows.get(0);
     }
 
-    /** Every C row of a mixin target class (one per moved method; a class may have several), or null. */
+    /**
+     * Every C row of a mixin target class (one per moved method; a class may have several), or null: {method, new owner, local type, new name, flags}.
+     * Flag {@code this=Class.method}: a static {@code (Object) -> old owner} helper of the layer's migrate package that gives the object the handlers
+     * took the mixin for ({@code (OldOwner) this}) from the new target instance ({@link #receiverHelper}).
+     */
     public static synchronized List<String[]> movedMethods(String owner) {
         load();
         return MOVED.get(owner);
+    }
+
+    /** The {@code this=} helper of a C row as {owner, name} (owner an internal name of the layer's migrate package), or null. */
+    public static String[] receiverHelper(String[] row) {
+        if (row.length < 5) return null;
+        for (String flag : row[4].split(",")) {
+            if (!flag.startsWith("this=")) continue;
+            String ref = flag.substring(5);
+            int dot = ref.lastIndexOf('.');
+            return dot < 0 ? null : new String[] {HELPER_PACKAGE + ref.substring(0, dot), ref.substring(dot + 1)};
+        }
+        return null;
     }
 
     /** The remap of a method target, or null. */
@@ -628,15 +653,17 @@ public final class TargetRemap {
 
     /**
      * Gives {@code annotation} a wrapper handler with the 1.21.1 parameters: the wrapper takes the new target parameters and the callback, rebuilds the
-     * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Returns false (nothing changed)
-     * when the handler's shape is not the one the table describes.
+     * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Locals a handler captures
+     * after the callback are passed on as they are when the row says the new body kept them ({@link Entry#keepsLocals}). Returns false (nothing
+     * changed) when the handler's shape is not the one the table describes.
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
         if (cb < 0 && e.capture() >= 0) return wrapCapture(node, handler, annotation, e, e.capture());
         if (cb < 0 && e.valueAdapted()) return wrapValue(node, handler, annotation, e);
-        if (cb < 0 || cb != ha.length - 1 || cb > e.argMap().size()) return false;
+        if (cb < 0 || cb > e.argMap().size()) return false;
+        Type[] locals = java.util.Arrays.copyOfRange(ha, cb + 1, ha.length);
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         // the new target is an instance method where the old one was static: Mixin wants an instance handler, which calls the mod's static one
@@ -646,10 +673,13 @@ public final class TargetRemap {
         // the old target returned nothing, the new one a value: the handler's CallbackInfo is the new CallbackInfoReturnable
         boolean toValue = e.oldReturn().isEmpty() && Type.getReturnType(e.newDesc()).getSort() != Type.VOID && ha[cb].getInternalName().equals(CALLBACK_INFO);
         if (toValue && e.voidCancel() == null) return false;
+        // captured locals ride after the callback, where the converted callback's slot would be
+        if (locals.length > 0 && (!e.keepsLocals() || convert || adapt || toValue)) return false;
         // the old boolean result moved into the new target: a handler at its end runs where the new target acts on it
         boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
         wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : toValue ? Type.getObjectType(CALLBACK_INFO_RETURNABLE) : ha[cb]);
+        wrapperArgs.addAll(List.of(locals));
         String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201";
         for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
@@ -745,6 +775,11 @@ public final class TargetRemap {
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
         }
         il.add(new VarInsnNode(Opcodes.ALOAD, convert || adapt ? cirSlot : slots[newArgs.length]));
+        int localSlot = slots[newArgs.length] + 1;
+        for (Type local : locals) {
+            il.add(new VarInsnNode(local.getOpcode(Opcodes.ILOAD), localSlot));
+            localSlot += local.getSize();
+        }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
         if (convert) {
@@ -784,7 +819,7 @@ public final class TargetRemap {
         il.add(new InsnNode(Opcodes.RETURN));
         MethodNode w = new MethodNode(wrapperStatic ? handler.access : handler.access & ~Opcodes.ACC_STATIC, name, desc, null, null);
         w.instructions = il;
-        w.maxLocals = slot + 2;
+        w.maxLocals = Math.max(slot + 2, localSlot);
         // helper results (a long takes two slots) and the receiver: generous
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;

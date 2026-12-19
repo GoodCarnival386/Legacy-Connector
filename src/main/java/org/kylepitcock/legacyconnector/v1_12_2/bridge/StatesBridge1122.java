@@ -135,6 +135,13 @@ public final class StatesBridge1122 {
         return fix != null ? fix : block.getStateFromMeta(meta);
     }
 
+    /**
+     * The per-block table behind {@link #stateOfMeta}, built once per block (on the first metadata read, then kept in
+     * {@code Block.mcc$metaReads}) only from that block's own {@code getStateFromMeta}, {@code getMetaFromState} and valid states; there is no
+     * list of blocks. For each metadata 0-15 whose read-back does not write the same metadata again, the entry is the valid state that does,
+     * sharing most properties with the read; every other entry is null (getStateFromMeta answers). Blocks with more than 4096 valid states, or
+     * whose methods throw, get the empty table.
+     */
     static IBlockState[] metaFixes(Block block) {
         try {
             var valid = block.getBlockState().getValidStates();

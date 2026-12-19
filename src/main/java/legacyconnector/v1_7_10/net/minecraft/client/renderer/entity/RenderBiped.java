@@ -162,14 +162,15 @@ public class RenderBiped extends RenderLiving {
      * the held item by the modern item renderer.
      */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, float partialTicks) {
-        mcc$renderHeadItem(entity);
-        mcc$renderHeldItem(entity, modelBipedMain.bipedRightArm);
+        mcc$renderHeadItem(modelBipedMain, entity);
+        if (modelBipedMain != null) mcc$renderHeldItem(entity, modelBipedMain.bipedRightArm);
     }
 
-    private void mcc$renderHeadItem(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+    /** The head item of a biped drawn with {@code model} (also the player renderer's, {@link RenderPlayer#renderEquippedItems}). */
+    static void mcc$renderHeadItem(ModelBiped modelBipedMain, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack head = entity.getEquipmentInSlot(4);
         var pose = RenderContext.pose();
-        if (head == null || pose == null || entity.isInvisible() || head.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) return;
+        if (modelBipedMain == null || head == null || pose == null || entity.isInvisible() || head.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) return;
         RenderContext.push();
         try {
             modelBipedMain.bipedHead.postRender(0.0625F);
@@ -207,7 +208,7 @@ public class RenderBiped extends RenderLiving {
             legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer rightArm) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack held = entity.getHeldItem();
         var pose = RenderContext.pose();
-        if (held == null || pose == null || entity.isInvisible()) return;
+        if (rightArm == null || held == null || pose == null || entity.isInvisible()) return;
         var modern = held.mcc$modern();
         if (modern == null || modern.isEmpty()) return;
         var mc = net.minecraft.client.Minecraft.getInstance();
