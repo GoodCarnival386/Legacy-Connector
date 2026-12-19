@@ -3714,6 +3714,67 @@ class Mc1201MigrationTest implements Opcodes {
         }
     }
 
+    /**
+     * A dispatcher subclass's override that calls {@code super} on the old draw method (1.16 {@code renderModel}, Forge 37-40 {@code renderBatched},
+     * {@code renderSingleBlock}, the fluid draws): the super call goes to the helper marked, and the bridge it reaches passes it on to Minecraft's own
+     * method, never back into the override.
+     */
+    @Test
+    void dispatcherSuperCallsOfBridgedDrawsDoNotLoopThroughTheBridge() {
+        String disp = "net/minecraft/client/renderer/block/BlockRenderDispatcher";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String rt = "Lnet/minecraft/client/renderer/RenderType;";
+        String single = "(Lnet/minecraft/world/level/block/state/BlockState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II" + md;
+        String fluidHead = "(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        String fluid = "Lnet/minecraft/world/level/material/FluidState;";
+        String batchedNew = "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + rt + ")V";
+        String liquidNew = fluidHead + state + fluid + ")V";
+        // source, old name, old descriptor, new name, new descriptor
+        String[][] cases = {
+                {"1.16.5", "renderModel", "(" + head + "ZLjava/util/Random;" + md + ")Z", "renderBatched", batchedNew},
+                {"1.16.5", "renderLiquid", fluidHead + fluid + ")Z", "renderLiquid", liquidNew},
+                {"1.16.5", "renderBlockDamage", "(" + head + md + ")V", "renderBreakingTexture", "(" + head + md + ")V"},
+                {"1.16.5", "renderBlock", single + ")V", "renderSingleBlock", single + rt + ")V"},
+                {"1.17.1", "renderLiquid", fluidHead + fluid + ")Z", "renderLiquid", liquidNew},
+                {"1.18.2", "renderBatched", "(" + head + "ZLjava/util/Random;" + md + ")Z", "renderBatched", batchedNew},
+                {"1.18.2", "renderSingleBlock", single + ")V", "renderSingleBlock", single + rt + ")V"},
+                {"1.18.2", "renderLiquid", fluidHead + state + fluid + ")Z", "renderLiquid", liquidNew}};
+        String marks = MIGRATE + "SuperCalls";
+        for (String[] c : cases) {
+            ClassNode node = cls("mod/Dispatcher", disp);
+            MethodNode m = method(node, ACC_PUBLIC, c[1], c[2]);
+            org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(c[2]);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            int slot = 1;
+            for (org.objectweb.asm.Type a : args) {
+                m.instructions.add(new VarInsnNode(a.getOpcode(ILOAD), slot));
+                slot += a.getSize();
+            }
+            m.instructions.add(new MethodInsnNode(INVOKESPECIAL, disp, c[1], c[2], false));
+            m.instructions.add(new InsnNode(c[2].endsWith("Z") ? IRETURN : RETURN));
+            m.maxStack = slot + 1;
+            m.maxLocals = slot;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource(c[0]));
+            String what = c[0] + " " + c[1];
+            assertNotNull(find(m, marks, "enter"), what);
+            assertNotNull(find(m, marks, "exit"), what);
+            assertNull(find(m, disp, c[1]) != null && find(m, disp, c[1]).desc.equals(c[2]) ? find(m, disp, c[1]) : null,
+                    "the super call of the removed method is gone: " + what);
+            MethodNode bridge = findDeclared(node, c[3], c[4]);
+            assertNotNull(bridge, what);
+            assertNotNull(find(bridge, marks, "forward"), what);
+            MethodInsnNode up = find(bridge, disp, c[3]);
+            assertNotNull(up, what);
+            assertEquals(INVOKESPECIAL, up.getOpcode(), what);
+            assertEquals(c[4], up.desc, what);
+        }
+    }
+
     /** Forge 36-40 mods read DimensionSpecialEffects.EFFECTS (to put their own effects): the read answers the layer's view. */
     @Test
     void a1165DimensionEffectsMapIsTheLayersView() {
