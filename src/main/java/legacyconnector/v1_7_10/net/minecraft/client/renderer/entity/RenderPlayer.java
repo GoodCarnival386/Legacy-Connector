@@ -131,14 +131,53 @@ public class RenderPlayer extends RendererLivingEntity {
 
     /**
      * The cape, helmet and held item. When the game draws the player (this renderer only adds to it) its layers draw them. When a mod's renderer
-     * replaced the player draw, 1.7.10 drew the head item and the held item here, on the renderer's own arm and head: without them the
-     * player held nothing. The cape is not drawn.
+     * replaced the player draw, 1.7.10 drew the head item, the cape and the held item here, on the renderer's own model: without them the
+     * player held nothing and had no cape.
      */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
         super.renderEquippedItems(player, partialTicks);
         if (mcc$additionsOnly) return;
         RenderBiped.mcc$renderHeadItem(modelBipedMain, player);
+        mcc$renderCape(player, partialTicks);
         RenderBiped.mcc$renderHeldItem(modelBipedMain, player);
+    }
+
+    /**
+     * 1.7.10's cape: the player's cape texture on the model's cloak, lifted by how far the cloak lags behind the player (its chasing position,
+     * the modern xCloak/yCloak/zCloak), swung by walking (camera bob) and by sneaking. Not drawn for an invisible player or one who hides it.
+     */
+    private void mcc$renderCape(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
+        if (modelBipedMain == null || org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.pose() == null) return;
+        if (!player.hasCape() || player.isInvisible() || player.getHideCape()) return;
+        if (!(player.mcc$entity instanceof net.minecraft.world.entity.player.Player p)) return;
+        bindTexture(player.getLocationCape());
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.push();
+        try {
+            float pt = partialTicks;
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.translate(0.0F, 0.0F, 0.125F);
+            double dx = p.xCloakO + (p.xCloak - p.xCloakO) * pt - (p.xo + (p.getX() - p.xo) * pt);
+            double dy = p.yCloakO + (p.yCloak - p.yCloakO) * pt - (p.yo + (p.getY() - p.yo) * pt);
+            double dz = p.zCloakO + (p.zCloak - p.zCloakO) * pt - (p.zo + (p.getZ() - p.zo) * pt);
+            float yaw = p.yBodyRotO + (p.yBodyRot - p.yBodyRotO) * pt;
+            double sin = net.minecraft.util.Mth.sin(yaw * (float) Math.PI / 180.0F);
+            double cos = -net.minecraft.util.Mth.cos(yaw * (float) Math.PI / 180.0F);
+            float lift = (float) dy * 10.0F;
+            if (lift < -6.0F) lift = -6.0F;
+            if (lift > 32.0F) lift = 32.0F;
+            float swing = (float) (dx * sin + dz * cos) * 100.0F;
+            float side = (float) (dx * cos - dz * sin) * 100.0F;
+            if (swing < 0.0F) swing = 0.0F;
+            float bob = p.oBob + (p.bob - p.oBob) * pt;
+            lift += net.minecraft.util.Mth.sin((p.walkDistO + (p.walkDist - p.walkDistO) * pt) * 6.0F) * 32.0F * bob;
+            if (p.isCrouching()) lift += 25.0F;
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.rotate(6.0F + swing / 2.0F + lift, 1.0F, 0.0F, 0.0F);
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.rotate(side / 2.0F, 0.0F, 0.0F, 1.0F);
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.rotate(-side / 2.0F, 0.0F, 1.0F, 0.0F);
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
+            modelBipedMain.renderCloak(0.0625F);
+        } finally {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.pop();
+        }
     }
 
     @Override

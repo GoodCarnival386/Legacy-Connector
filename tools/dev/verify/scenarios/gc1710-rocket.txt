@@ -1,6 +1,7 @@
 # #666 Galacticraft 1.7.10: nine landing pads placed by the player form a pad, a tier 1 rocket used on it docks there and is drawn,
 # standing on it (its bottom at the pad's y + 0.4, as 1.7.10 placed it), and the rocket held in the hand in third person
-# (shots gc1710-rocket-pad, gc1710-rocket-held)
+# (shots gc1710-rocket-pad, gc1710-rocket-held), and a cape on the back of the player the mod's renderer draws (red wool
+# stands in for a cape, the offline player has none; shot gc1710-rocket-cape)
 mods: 1.7.10 Galacticraft-1.7-3.0.12
 cmd /fill -3 148 -3 9 148 3 minecraft:stone
 cmd /tp @s 0.5 150 0.5
@@ -21,3 +22,6 @@ shot gc1710-rocket-held-first
 expect CAM :: (function(){var C=Java.type("net.minecraft.client.CameraType");mc.execute(function(){mc.options.setCameraType(C.THIRD_PERSON_FRONT);});return "CAM ok";})()
 wait 30
 shot gc1710-rocket-held
+expect CAPE hasCape=true :: (function(){var lp=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge").wrap(mc.player);var RL=Java.type("legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation");lp.onSkinAvailable(Java.type("com.mojang.authlib.minecraft.MinecraftProfileTexture$Type").CAPE,new RL("textures/block/red_wool.png"));var C=Java.type("net.minecraft.client.CameraType");mc.execute(function(){mc.options.setCameraType(C.THIRD_PERSON_BACK);});var r="CAPE hasCape="+lp.hasCape();log.info(r);return r;})()
+wait 30
+shot gc1710-rocket-cape
