@@ -127,6 +127,19 @@ public final class SoftLink1201 implements Opcodes {
     private final Map<String, Set<String>> mixinMethods = new HashMap<>();
     private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
 
+    /**
+     * The layer's own classes the translation puts above a mod class (the shim's {@code INBTSerializable} facade, ...), with their members. Without it
+     * such an interface answered "unknown" for every inherited member, so a mod class implementing it never had a missing inherited method
+     * stubbed or reported: the call stayed and failed with NoSuchMethodError when it ran.
+     */
+    private org.kylepitcock.legacyconnector.loader.shim.ShimIndex shim;
+
+    /** Judges the layer's classes by the shim index (see {@link #shim}). */
+    SoftLink1201 shim(org.kylepitcock.legacyconnector.loader.shim.ShimIndex index) {
+        this.shim = index;
+        return this;
+    }
+
     SoftLink1201(Iterable<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
         this.hierarchy = hierarchy;
         for (ClassNode n : nodes) mod.put(n.name, n);
@@ -236,6 +249,21 @@ public final class SoftLink1201 implements Opcodes {
         if (owner.equals("java/lang/Object")) return method && OBJECT_METHODS.contains(key) ? Res.FOUND : Res.MISSING;
         if (!seen.add(owner)) return Res.MISSING;
         if (owner.startsWith("java/") || owner.startsWith("javax/")) return resolveJdk(owner, key, method);
+        if (shim != null && !mod.containsKey(owner) && (owner.startsWith("legacyconnector/") || owner.startsWith("org/kylepitcock/legacyconnector/"))) {
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = shim.get(owner);
+            if (info != null) {
+                if ((method ? info.methods : info.fields).containsKey(key)) return Res.FOUND;
+                Res result = Res.MISSING;
+                List<String> above = new ArrayList<>(info.interfaces);
+                if (info.superName != null) above.add(0, info.superName);
+                for (String s : above) {
+                    Res r = resolve(s, key, method, seen);
+                    if (r == Res.FOUND) return Res.FOUND;
+                    if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+                }
+                return result;
+            }
+        }
         ClassNode n = mod.get(owner);
         if (n != null) {
             if (method) {

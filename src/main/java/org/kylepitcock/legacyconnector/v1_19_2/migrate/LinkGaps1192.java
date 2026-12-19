@@ -533,4 +533,9 @@ public final class LinkGaps1192 {
     public static float diggerSpeed(net.minecraft.world.item.DiggerItem item) {
         return item.getTier().getSpeed();
     }
+
+    /** 1.19.2 {@code calculateEntityAnimation(entity, flying)} updated the given entity's walk animation; 1.21.1 asks the entity itself. */
+    public static void calculateEntityAnimation(net.minecraft.world.entity.LivingEntity receiver, net.minecraft.world.entity.LivingEntity entity, boolean flying) {
+        entity.calculateEntityAnimation(flying);
+    }
 }

@@ -162,4 +162,23 @@ public final class Loot1192 {
         net.minecraft.Util.shuffle(items, random);
     }
 
+    /**
+     * 1.19.2 {@code LivingEntity.createLootContext(hitByPlayer, source)} (gone since 1.20; {@code dropFromLootTable} builds the parameters itself): the
+     * builder of the entity's death loot with the same parameters, the last attacking player and their luck only when the kill counts as theirs.
+     */
+    public static LegacyLootContextBuilder1192 createLootContext(net.minecraft.world.entity.LivingEntity entity, boolean hitByPlayer,
+            net.minecraft.world.damagesource.DamageSource source) {
+        LegacyLootContextBuilder1192 builder = new LegacyLootContextBuilder1192((net.minecraft.server.level.ServerLevel) entity.level())
+                .withRandom(entity.getRandom())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, entity)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, entity.position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, source)
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY, source.getEntity())
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DIRECT_ATTACKING_ENTITY, source.getDirectEntity());
+        net.minecraft.world.entity.player.Player player = entity.lastHurtByPlayer;
+        if (hitByPlayer && player != null) {
+            builder = builder.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, player).withLuck(player.getLuck());
+        }
+        return builder;
+    }
 }
