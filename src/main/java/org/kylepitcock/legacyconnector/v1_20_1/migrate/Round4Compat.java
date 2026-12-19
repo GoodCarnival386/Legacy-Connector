@@ -93,7 +93,7 @@ public final class Round4Compat {
         return HolderCompat.holder(enchantment).value().isPrimaryItem(stack);
     }
 
-    /** {@code stack.canApplyAtEnchantingTable(enchantment)} through the IItemStackExtension interface. */
+    /** {@code stack.canApplyAtEnchantingTable(enchantment)} (on ItemStack or through the IItemStackExtension interface): the enchanting table picks primary items. */
     public static boolean stackCanApplyAtEnchantingTable(ItemStack stack, LegacyEnchantment enchantment) {
         return stack.isPrimaryItemFor(HolderCompat.holder(enchantment));
     }
@@ -287,7 +287,7 @@ public final class Round4Compat {
         return entity.getLootTable().location();
     }
 
-    /** {@code super.getLootTable()} of a mod's entity: the default table of its type. */
+    /** {@code super.getLootTable()} and {@code super.getDefaultLootTable()} of a mod's entity: the default table of its type, as the id 1.20.1 returned. */
     public static net.minecraft.resources.ResourceLocation superLootTableLocation(LivingEntity entity) {
         return entity.getType().getDefaultLootTable().location();
     }

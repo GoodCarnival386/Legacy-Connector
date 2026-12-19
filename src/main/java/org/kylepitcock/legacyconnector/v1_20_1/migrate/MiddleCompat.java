@@ -285,11 +285,6 @@ public final class MiddleCompat {
         return entity.getInBlockState();
     }
 
-    /** {@code Entity.canChangeDimensions()}. */
-    public static boolean canChangeDimensions(Entity entity) {
-        return entity.canChangeDimensions(entity.level(), entity.level());
-    }
-
     /** {@code Entity.getMyRidingOffset()}: the vehicle attachment points replaced the offsets; players sat 0.35 lower. */
     public static double getMyRidingOffset(Entity entity) {
         return entity instanceof Player ? -0.35D : 0.0D;
@@ -785,11 +780,6 @@ public final class MiddleCompat {
         return level.dimensionTypeRegistration().unwrapKey().orElse(null);
     }
 
-    /** {@code ItemStack.canApplyAtEnchantingTable(Enchantment)}: the enchanting table picks primary items. */
-    public static boolean canApplyAtEnchantingTable(ItemStack stack, LegacyEnchantment enchantment) {
-        return stack.isPrimaryItemFor(HolderCompat.holder(enchantment));
-    }
-
     /** {@code ItemStack.addAttributeModifier(Attribute, AttributeModifier, EquipmentSlot)}: edits the attribute modifiers component. */
     public static void addAttributeModifier(ItemStack stack, Attribute attribute, AttributeModifier modifier, EquipmentSlot slot) {
         net.minecraft.world.entity.EquipmentSlotGroup group = slot == null ? net.minecraft.world.entity.EquipmentSlotGroup.ANY
@@ -830,11 +820,6 @@ public final class MiddleCompat {
     public static <S extends net.minecraft.world.level.levelgen.structure.Structure> com.mojang.serialization.Codec<S> simpleStructureCodec(
             java.util.function.Function<net.minecraft.world.level.levelgen.structure.Structure.StructureSettings, S> factory) {
         return net.minecraft.world.level.levelgen.structure.Structure.simpleCodec(factory).codec();
-    }
-
-    /** {@code GoalSelector.getRunningGoals()}. */
-    public static java.util.stream.Stream<net.minecraft.world.entity.ai.goal.WrappedGoal> getRunningGoals(net.minecraft.world.entity.ai.goal.GoalSelector selector) {
-        return selector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning);
     }
 
     /** {@code DispenserBlockEntity.addItem(ItemStack)}: the first empty slot, or -1. */
@@ -952,12 +937,6 @@ public final class MiddleCompat {
     public static int getLootingModifier(net.minecraft.world.level.storage.loot.LootContext context) {
         Entity killer = context.getParamOrNull(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY);
         return killer instanceof LivingEntity living ? level(living.getMainHandItem(), Enchantments.LOOTING) : 0;
-    }
-
-    /** The function list of a 1.20.1 loot entry constructor that took an array. */
-    public static java.util.List<net.minecraft.world.level.storage.loot.functions.LootItemFunction> functions(
-            net.minecraft.world.level.storage.loot.functions.LootItemFunction[] functions) {
-        return functions == null ? java.util.List.of() : java.util.Arrays.asList(functions);
     }
 
     /** {@code SkullBlockEntity.updateGameprofile(GameProfile, Consumer)}: the profile as it is (no online lookup). */

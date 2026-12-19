@@ -386,11 +386,6 @@ public final class Round11Compat {
         return net.minecraft.util.GsonHelper.convertToItem(json, member).value();
     }
 
-    /** {@code LootContextParamSets.getKey(set)}: the id a set is registered under (null for an unregistered one). */
-    public static ResourceLocation paramSetKey(net.minecraft.world.level.storage.loot.parameters.LootContextParamSet set) {
-        return net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.REGISTRY.inverse().get(set);
-    }
-
     /** {@code menuType.create(id, inventory, buffer)} (Forge's menu type extension): the extra data buffer carries registry access now. */
     public static net.minecraft.world.inventory.AbstractContainerMenu menuTypeCreate(net.minecraft.world.inventory.MenuType<?> type, int id,
             net.minecraft.world.entity.player.Inventory inventory, net.minecraft.network.FriendlyByteBuf buffer) {
@@ -513,11 +508,6 @@ public final class Round11Compat {
     /** The loot table id of an entity's default table (result adapter of the {@code getDefaultLootTable} bridge: the mod's id becomes the key 1.21.1 wants). */
     public static ResourceKey<net.minecraft.world.level.storage.loot.LootTable> lootTableKey(ResourceLocation id) {
         return id == null ? null : ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
-    }
-
-    /** {@code super.getDefaultLootTable()} of a mod entity: the table of its type, as the id 1.20.1 returned. */
-    public static ResourceLocation superDefaultLootTable(net.minecraft.world.entity.LivingEntity entity) {
-        return entity.getType().getDefaultLootTable().location();
     }
 
     /** {@code LootItemRandomChanceWithLootingCondition.percent}: the unenchanted chance. */
