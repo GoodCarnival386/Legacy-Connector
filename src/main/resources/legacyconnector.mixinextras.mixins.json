@@ -17,7 +17,8 @@
     "TemptGoal1165Mixin",
     "StructureStartEmulationMixin",
     "StructureStartMonument1171Mixin",
-    "WorldGenRegionEmulationMixin"
+    "WorldGenRegionEmulationMixin",
+    "ZombieSummonAid1201Mixin"
   ],
   "client": [
     "DimensionEffects1165Mixin",
