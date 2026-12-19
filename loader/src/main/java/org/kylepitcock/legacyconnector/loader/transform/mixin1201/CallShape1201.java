@@ -29,8 +29,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  * whose new call answers its receiver (a fluent {@code accept}) returns the receiver. A 10th column {@code in=name} limits the row to injectors into
  * methods of that name: the old call may still be made elsewhere ({@code Consumer.accept} is still {@code ServerEntity}'s broadcast). The 10th column
  * holds comma separated flags: {@code in=name}, and {@code static}: the new call is a static one, its operands are its arguments alone (1.21.1's
- * {@code Potion.getName(potion, prefix)} for 1.20.1's {@code potion.getName(prefix)}). A handler may also take arguments of the method it injects into
- * after the operands and the {@code Operation} (MixinExtras): the wrapper takes and passes them on.
+ * {@code Potion.getName(potion, prefix)} for 1.20.1's {@code potion.getName(prefix)}), and {@code ret=Helper.method}: the handler's value, of the old
+ * call's meaning, is turned into the new call's ({@code (Object) -> Object}; 1.20.1's {@code Optional<Recipe>} of {@code getRecipeFor} is an
+ * {@code Optional<RecipeHolder>} in 1.21.1, the same descriptor). A handler may also take arguments of the method it injects into after the operands
+ * and the {@code Operation} (MixinExtras), or after the operands of a {@code @Redirect} (Mixin): the wrapper takes and passes them on.
  */
 public final class CallShape1201 {
     private static final String HELPER_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
@@ -43,9 +45,13 @@ public final class CallShape1201 {
     private CallShape1201() {}
 
     /** One {@code W} row. */
-    public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic) {
+    public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret) {
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope) {
-            this(newOwner, newName, newDesc, operands, operation, scope, false);
+            this(newOwner, newName, newDesc, operands, operation, scope, false, null);
+        }
+
+        public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic) {
+            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, null);
         }
 
         /** The {@code @At} target string of the new call. */
@@ -71,9 +77,9 @@ public final class CallShape1201 {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int expected = oldOps.size() + (wrapOp ? 1 : 0);
         if (ha.length < expected || row.operands().size() != oldOps.size()) return false;
-        // arguments of the injected method the handler takes after the operands (MixinExtras): passed on unchanged
+        // arguments of the injected method the handler takes after the operands (MixinExtras, or a @Redirect's captured arguments): passed on unchanged
         List<Type> trailing = List.of(ha).subList(expected, ha.length);
-        if (!trailing.isEmpty() && !wrapOp) return false;
+        if (!trailing.isEmpty() && condition) return false;
         for (int i = 0; i < oldOps.size(); i++) if (!ha[i].equals(oldOps.get(i))) return false;
         if (wrapOp && !ha[oldOps.size()].getInternalName().equals(OPERATION)) return false;
         if (wrapOp && row.operation() == null) return false;
@@ -131,10 +137,16 @@ public final class CallShape1201 {
             hd.append(")L").append(OPERATION).append(';');
             w.instructions.add(helper(at < 0 ? tok : tok.substring(0, at), hd.toString()));
             for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[newOps.size() + 1 + i]));
+        } else {
+            for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[newOps.size() + i]));
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
         if (fluent) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, slots[0]));
+        else if (row.ret() != null && Type.getReturnType(desc).getSort() >= Type.ARRAY) {
+            w.instructions.add(helper(row.ret(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
+            w.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, Type.getReturnType(desc).getInternalName()));
+        }
         w.instructions.add(new InsnNode(Type.getReturnType(desc).getOpcode(Opcodes.IRETURN)));
         w.maxLocals = slot;
         w.maxStack = slot + 4;
