@@ -43,6 +43,37 @@ class TreeLegacyDoPlace1165Test {
         assertEquals(LegacyBase.class, m.getDeclaringClass());
     }
 
+    /** A native mod's tree with a doPlace of another shape (1.21.1's setters): not a 1.16 override, vanilla's place runs it untouched. */
+    static final class NativeTreeWithOwnDoPlace extends TreeFeature {
+        NativeTreeWithOwnDoPlace() {
+            super(TreeConfiguration.CODEC);
+        }
+
+        @SuppressWarnings("unused")
+        private boolean doPlace(net.minecraft.world.level.WorldGenLevel level, net.minecraft.util.RandomSource random, BlockPos pos,
+                java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> roots,
+                java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> trunk,
+                net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageSetter foliage, TreeConfiguration config) {
+            return false;
+        }
+    }
+
+    /** A 1.16-shaped doPlace that is abstract or returns something else is no override to run. */
+    abstract static class AbstractLegacy extends TreeFeature {
+        AbstractLegacy() {
+            super(TreeConfiguration.CODEC);
+        }
+
+        public abstract boolean doPlace(LevelSimulatedRW level, Random random, BlockPos pos, Set<BlockPos> logs, Set<BlockPos> leaves, BoundingBox box,
+                TreeConfiguration config);
+    }
+
+    @Test
+    void aNativeTreeWithADoPlaceOfAnotherShapeKeepsTheGamesPath() {
+        assertNull(Trees1165.legacyDoPlace(NativeTreeWithOwnDoPlace.class));
+        assertNull(Trees1165.legacyDoPlace(AbstractLegacy.class));
+    }
+
     @Test
     void theGamesTreesHaveNone() {
         assertNull(Trees1165.legacyDoPlace(TreeFeature.class));
