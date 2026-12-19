@@ -26,6 +26,11 @@ public final class ExpFogSource {
         return new float[] {exp2 ? MARK_EXP2 : MARK_EXP, (exp2 ? END_EXP2 : END_EXP) / density};
     }
 
+    /** The density of the GL_EXP2 fog a shader fog range carries ({@link #range}), or NaN when it carries none (linear fog, GL_EXP, no fog). */
+    public static float exp2Density(float start, float end) {
+        return start == MARK_EXP2 && end > 0.0F ? END_EXP2 / end : Float.NaN;
+    }
+
     /**
      * A linear fog function the rewrite knows, by name and the parameter positions (from 0) of the colour, the distance, the fog colour (-1: none,
      * the function answers a fade factor), the start and the end.

@@ -26,6 +26,31 @@ public class LoadController {
     public LoadController() {
     }
 
+    /**
+     * Phantom: FML's per-mod lifecycle channels (mod id -> the Guava bus each mod's own state events were posted to). Libraries
+     * subscribe to every channel by reflection to hear each mod's preInit (WeaponMod's bundled MCLib); see {@link #mcc$get$eventChannels}.
+     */
+    @Deprecated
+    private com.google.common.collect.ImmutableMap<String, com.google.common.eventbus.EventBus> eventChannels;
+    private static final java.util.Map<String, com.google.common.eventbus.EventBus> CHANNELS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** One channel per legacy mod known at the time of the read, made on demand (no subscriber: nothing is posted). */
+    public static com.google.common.collect.ImmutableMap<String, com.google.common.eventbus.EventBus> mcc$get$eventChannels(LoadController controller) {
+        com.google.common.collect.ImmutableMap.Builder<String, com.google.common.eventbus.EventBus> out = com.google.common.collect.ImmutableMap.builder();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (var mod : org.kylepitcock.legacyconnector.core.LegacyMods.ordered()) {
+            if (!org.kylepitcock.legacyconnector.core.LegacyMods.family(mod.version).equals("1.7.10") || !seen.add(mod.legacyId)) continue;
+            out.put(mod.legacyId, CHANNELS.computeIfAbsent(mod.legacyId, com.google.common.eventbus.EventBus::new));
+        }
+        return out.build();
+    }
+
+    /** After the mod's own handlers ran (FML registered its container first on the channel): the others subscribed to the channel hear the event. */
+    public static void mcc$postToChannel(String modId, Object event) {
+        com.google.common.eventbus.EventBus bus = modId == null ? null : CHANNELS.get(modId);
+        if (bus != null) bus.post(event);
+    }
+
     /** A mod reports an error while loading: logged against the mod (the layer decides itself whether the pack still starts). */
     public void errorOccurred(ModContainer mod, Throwable error) {
         String id = mod == null ? "unknown" : mod.getModId();
