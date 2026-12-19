@@ -490,4 +490,15 @@ public final class MixinTargetCompat {
     public static net.minecraft.world.entity.player.Player playerOf(net.minecraft.world.entity.LivingEntity entity) {
         return (net.minecraft.world.entity.player.Player) entity;
     }
+
+    /**
+     * {@code voidCancel=} of 1.20.1's {@code MobEffect.applyEffectTick} (void; 1.21.1 answers whether the effect stays): a handler that cancelled skipped the
+     * effect's action for this tick and kept the effect, so the answer is {@code true}, and the vanilla effect's own action is skipped too
+     * ({@link org.kylepitcock.legacyconnector.core.LegacyEffectTicks}).
+     */
+    public static void keepEffect(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.isCancelled()) return;
+        cir.setReturnValue(true);
+        org.kylepitcock.legacyconnector.core.LegacyEffectTicks.cancelled();
+    }
 }

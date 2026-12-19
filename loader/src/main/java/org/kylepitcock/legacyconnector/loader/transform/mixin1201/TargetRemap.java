@@ -45,6 +45,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * see {@link Entry#valueAdapted()}; an {@code @Inject} handler gets a {@code CallbackInfoReturnable} of the old type, a MixinExtras {@code @ModifyReturnValue}
  * handler is wrapped in the conversion). Optional 8th column, comma separated flags:
  * {@code instance} (the old target was static, the new one is an instance method: the wrapper is an instance method calling the static handler) and
+ * {@code voidCancel=Class.method} (see {@link Entry#voidCancel()}) and
  * {@code cancel=Class.method@N} (after the handler, a static helper taking the callback and new parameter N; it undoes what the caller of the new target
  * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
  * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
@@ -110,6 +111,15 @@ public final class TargetRemap {
          */
         public String onlyIf() {
             return flag("onlyIf=");
+        }
+
+        /**
+         * {@code voidCancel=Class.method}: the old target returned nothing, the new one answers a value ({@code MobEffect.applyEffectTick} answers whether the
+         * effect stays). The handler gets the new {@code CallbackInfoReturnable} as its {@code CallbackInfo}; after it, the static {@code (CallbackInfoReturnable)V}
+         * helper sets the value a cancel of the old target meant (a cancel alone would answer the type's default). Without the flag such a handler is not moved.
+         */
+        public String voidCancel() {
+            return flag("voidCancel=");
         }
 
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
@@ -587,10 +597,13 @@ public final class TargetRemap {
         boolean wrapperStatic = isStatic && !e.instance();
         boolean convert = e.returnConverted();
         boolean adapt = e.valueAdapted() && !convert;
+        // the old target returned nothing, the new one a value: the handler's CallbackInfo is the new CallbackInfoReturnable
+        boolean toValue = e.oldReturn().isEmpty() && Type.getReturnType(e.newDesc()).getSort() != Type.VOID && ha[cb].getInternalName().equals(CALLBACK_INFO);
+        if (toValue && e.voidCancel() == null) return false;
         // the old boolean result moved into the new target: a handler at its end runs where the new target acts on it
         boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
-        wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : ha[cb]);
+        wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : toValue ? Type.getObjectType(CALLBACK_INFO_RETURNABLE) : ha[cb]);
         String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201";
         for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
@@ -689,6 +702,10 @@ public final class TargetRemap {
             il.add(helper(e.retNew(), "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"));
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "propagateValue",
                     "(L" + CALLBACK_INFO_RETURNABLE + ";L" + CALLBACK_INFO_RETURNABLE + ";Ljava/lang/Object;)V", false));
+        }
+        if (toValue) {
+            il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
+            il.add(helper(e.voidCancel(), "(L" + CALLBACK_INFO_RETURNABLE + ";)V"));
         }
         String cancel = e.cancelHook();
         if (cancel != null) {

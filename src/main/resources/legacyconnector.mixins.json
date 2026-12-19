@@ -148,6 +148,7 @@
     "ChunkAccessSectionBottomMixin",
     "LevelChunkSectionBottomMixin",
     "CombatTrackerEntryTimeMixin",
+    "MobEffectBaseTickMixin",
     "SynchedEntityDataBuilderMixin",
     "EntityEarlyDataMixin",
     "SynchedEntityDataUnknownIdMixin",
