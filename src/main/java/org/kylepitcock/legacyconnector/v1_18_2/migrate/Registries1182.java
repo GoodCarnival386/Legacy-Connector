@@ -98,7 +98,12 @@ public final class Registries1182 {
         ResourceKey key = ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(register.getNamespace(), name));
         Class<?> type = UNNAMED.remove(register);
         if (!register.getRegistryKey().equals(key)) rename(register, key);
-        if (type != null) named(type, key);
+        if (type != null) {
+            named(type, key);
+            // typed for the legacy event, as makeRegistry(type, builder) is: mods fill such a registry in their RegistryEvent.Register<type> handler
+            // (the owner registers the empty default entry there). Without it the event never came and the default entry was missing.
+            org.kylepitcock.legacyconnector.v1_18_2.Registry1182.modRegistry(key, type);
+        }
         return legacyconnector.v1_20_1.ForgeApi1201.makeRegistry(register, builder);
     }
 
