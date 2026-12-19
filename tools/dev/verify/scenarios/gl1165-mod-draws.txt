@@ -43,5 +43,13 @@ slot 1
 wait 60
 expect ^aw rendered :: 'aw rendered '+(mc.player.getMainHandItem().isEmpty()?'empty':mc.player.getMainHandItem().getItem())
 shot gl1165-aw-skin
+# --- the IE revolver large in front of the camera (item display, fixed context): ikelos layer on the left, a plain revolver on the right.
+# Last, as on integration af8b78a6a drawing it in the world leaves the pose stack unbalanced ("Pose stack not empty", the client exits).
+cmd /execute at @s anchored eyes run summon minecraft:item_display ^0.45 ^ ^1.6 {item:{id:"immersiveengineering:revolver",count:1,components:{"minecraft:custom_data":{"IE:Shader":{id:"immersiveengineering:shader",Count:1b,tag:{shader_name:"immersiveengineering:ikelos"}}}}},item_display:"fixed",billboard:"center",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.8f,0.8f,0.8f]}}
+cmd /execute at @s anchored eyes run summon minecraft:item_display ^-0.45 ^ ^1.6 {item:{id:"immersiveengineering:revolver",count:1},item_display:"fixed",billboard:"center",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.8f,0.8f,0.8f]}}
+slot 5
+wait 40
+shot gl1165-ie-revolver-display
+cmd /kill @e[type=minecraft:item_display]
 logabsent client-side vertex arrays of a 1.16 mod could not be drawn
 logabsent Could not make the fixed-function shader
