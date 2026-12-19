@@ -126,10 +126,11 @@ public final class Forge1201Runtime {
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.simple.SimpleChannel::registerAll);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.event.EventNetworkChannel::registerAll);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyLibChannel::registerAll);
-        // raw custom payloads on channels no 1.20.1 channel object owns; login messages of SimpleChannels (configuration phase)
+        // after the channels: the login wrapper exists only when a channel has login payloads
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::register);
+        // raw custom payloads on channels no 1.20.1 channel object owns; the login payloads of legacy channels (configuration phase)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRawPayload::register);
-        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.simple.SimpleChannel::registerLoginTasks);
-        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.event.EventNetworkChannel::registerLoginTasks);
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::registerTask);
         // loot tables are parsed before the server exists: the handlers of legacy mods read enchantments through the registries of this reload
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.LootTableLoadEvent e) ->
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistries()));

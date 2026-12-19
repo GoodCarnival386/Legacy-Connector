@@ -731,10 +731,16 @@ public final class Misc1165 {
         return builder;
     }
 
-    /** Forge 36 {@code FMLHandshakeHandler.indexFirst/biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
+    /** Forge 36 {@code FMLHandshakeHandler.biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.function.BiConsumer handshake(ThreeConsumer1165 consumer) {
         return legacyconnector.v1_20_1.net.minecraftforge.network.HandshakeHandler.biConsumerFor((h, m, c) -> consumer.accept(h, m, c));
+    }
+
+    /** Forge 36 {@code FMLHandshakeHandler.indexFirst(ThreeConsumer)}: the message's login index is acknowledged, then the consumer runs. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.function.BiConsumer handshakeIndexFirst(ThreeConsumer1165 consumer) {
+        return legacyconnector.v1_20_1.net.minecraftforge.network.HandshakeHandler.indexFirst((h, m, c) -> consumer.accept(h, m, c));
     }
 
     /**
