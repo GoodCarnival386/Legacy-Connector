@@ -121,6 +121,8 @@ public final class LoadGuard1201 {
                 if (IN_COMPUTE_CAMERA_ANGLES.get()) return;
                 IN_COMPUTE_CAMERA_ANGLES.set(Boolean.TRUE);
             }
+            // a render event's pose stack: what the listener leaves pushed is popped after it (client only; the class touches client rendering)
+            Object[] pose = CLIENT ? org.kylepitcock.legacyconnector.core.client.EventPoseGuard.before(event) : null;
             try {
                 listener.accept(event);
             } catch (VirtualMachineError e) {
@@ -132,8 +134,19 @@ public final class LoadGuard1201 {
                 skipAsForgeDid(event);
             } finally {
                 if (cameraAngles) IN_COMPUTE_CAMERA_ANGLES.set(Boolean.FALSE);
+                if (pose != null) org.kylepitcock.legacyconnector.core.client.EventPoseGuard.after(pose, modId, event);
             }
         };
+    }
+
+    private static final boolean CLIENT = clientDist();
+
+    private static boolean clientDist() {
+        try {
+            return net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 
     /**
