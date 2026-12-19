@@ -38,6 +38,14 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
         this.registries = null;
     }
 
+    /**
+     * 1.16's {@code new LootTableManager(LootPredicateManager)} (both map to this class): an empty manager; predicates are part of the host's loot data,
+     * so the predicate manager is not needed.
+     */
+    public LegacyLootData(LegacyLootData predicates) {
+        this();
+    }
+
     LegacyLootData(MinecraftServer server) {
         this.registries = server == null ? null : server::reloadableRegistries;
     }
