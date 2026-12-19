@@ -173,3 +173,8 @@ org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165	org/kylepitc
 org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165
 org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165
 org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	net/minecraft/world/level/levelgen/carver/CarverConfiguration
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeEdgeLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeInitLayer	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	java/lang/Enum
