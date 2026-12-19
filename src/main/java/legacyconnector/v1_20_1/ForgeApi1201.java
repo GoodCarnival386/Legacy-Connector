@@ -1401,6 +1401,14 @@ public final class ForgeApi1201 {
     private static final java.util.Map<Object, Object> RESULTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /**
+     * Forge's {@code Event.getListenerList()}: the event class's listener table, which NeoForge's bus does not expose; the detached, empty table of
+     * {@code EventListenerHelper} (Registrate's one-time receivers clear it after unregistering through the bus, which NeoForge does).
+     */
+    public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.ListenerList eventGetListenerList(Object event) {
+        return legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.EventListenerHelper.getListenerList(event.getClass());
+    }
+
+    /**
      * Forge's {@code Event.getPhase()} outside a {@code @SubscribeEvent} method (there the loader puts the method's own priority): NeoForge does not say
      * which priority is being dispatched, so the default one.
      */
