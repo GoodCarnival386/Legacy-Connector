@@ -497,8 +497,10 @@ final class ZGlobals {
                     return guarded(z, kind, () -> {
                         List<String> ids = ScriptRecipeJson.itemIds(items(z), value(z, args.get(0), "ingredient"));
                         if (ids.isEmpty()) {
-                            if (args.get(0) instanceof ZOre) z.changes().loss("furnace.setFuel on an ore entry");
-                            else throw new IllegalArgumentException("unknown item " + Z.str(args.get(0)));
+                            // an ore entry with no items yet: its tag, which the ore dictionary's items end up in (a data map takes tags)
+                            String tag = args.get(0) instanceof ZOre ore ? z.host().oreTag(ore.name()) : null;
+                            if (tag == null) throw new IllegalArgumentException("unknown item " + Z.str(args.get(0)));
+                            z.changes().fuels.put("#" + tag, Math.max(0, burn));
                         }
                         for (String id : ids) z.changes().fuels.put(id, Math.max(0, burn));
                     });
@@ -570,7 +572,12 @@ final class ZGlobals {
                     return args.isEmpty() ? null : ZItem.of(z.version(), Z.str(args.get(0)), args.size() > 1 ? Z.toInt(args.get(1)) : 0);
                 }
                 case "setLocalization", "setLocalisation" -> {
-                    z.changes().loss("game.setLocalization (language entries are client resources; not translated)");
+                    // a language entry of the client's generated resource pack (LegacyZenPlugin.generateLang)
+                    z.changes().count("game." + member);
+                    if (args.size() < 2) return badArgs(z, "game." + member);
+                    if (args.size() == 2) z.changes().languages.add(new ZenChanges.Lang(null, Z.str(args.get(0)), Z.str(args.get(1))));
+                    else z.changes().languages.add(new ZenChanges.Lang(Z.str(args.get(0)).toLowerCase(java.util.Locale.ROOT),
+                            Z.str(args.get(1)), Z.str(args.get(2))));
                     return null;
                 }
                 case "getLocalization", "localize" -> {

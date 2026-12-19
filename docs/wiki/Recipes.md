@@ -71,7 +71,10 @@ How it runs:
   only recipes whose result is exactly `x`, as CraftTweaker's `matchesExact`: both decoded as stacks, the same item and the same
   components, the count aside), ore
   dictionary edits through the item tag event (an ore name is its item tag, as on the data path), and `furnace.setFuel` through the
-  furnace fuel data map. Item names resolve as on the data path (the script's version names first, then modern ids).
+  furnace fuel data map (an ore entry with no items yet through its tag's entry). `game.setLocalization(key, text)` and
+  `setLocalization(lang, key, text)` become entries of KubeJS's generated client language files, which sit above the mods' own resources:
+  the first for the language in use (a language change reloads them), the second for that language only, as CraftTweaker wrote the loaded
+  language table; a 1.12/1.7 vanilla key 1.21.1 renamed is written under its modern key too. Item names resolve as on the data path (the script's version names first, then modern ids).
 - Values keep their legacy behaviour: items with `*`, `|`, `withTag`, `anyDamage`, `marked`, `displayName`, `definition`, `ores` and
   the other `IItemStack` members, ore entries, liquids, `IData` maps. Integer arithmetic stays integral (`7 / 2` is 3), a float
   literal or `as float` value stays floating (`7.0 / 2` is 3.5).
@@ -123,10 +126,11 @@ How it runs:
   (`core/scripts/ScriptLegacyProperties`, at the startup pass on both sides and at each server run): legacy mod code reads them as before,
   the legacy fluid types answer temperature, density and viscosity from the legacy fluid, and a block whose hardness a script set takes its
   dig speed from the legacy hardness (the modern state keeps the destroy time it was built with).
+- A liquid's tooltip changes (`<liquid:x>.addTooltip(...)`) apply to every container holding at least that much of it, as CraftTweaker
+  matched a liquid against the hovered stack's contained fluid.
 - What stays a loss is counted and logged once per run ("parts a modern recipe cannot hold"), with members nothing answered: `onlyStack`,
   the hardness of vanilla and native mods' blocks and the temperature, density and viscosity of their fluids (built into the block state and
-  fluid type, and no NeoForge event changes them), other block and fluid properties (resistance, light, luminosity, gaseous) and tooltips on
-  liquids.
+  fluid type, and no NeoForge event changes them) and other block and fluid properties (resistance, light, luminosity, gaseous).
 
 When the original CraftTweaker 4 compiler runs the 1.12.2 folder (see "CraftTweaker 4 scripts and LootTweaker" above), that folder is
 left to it; the 1.7.10 folder still runs through KubeJS. With CraftTweaker 21 installed and no original compiler, `CraftTweakerAPI.apply`

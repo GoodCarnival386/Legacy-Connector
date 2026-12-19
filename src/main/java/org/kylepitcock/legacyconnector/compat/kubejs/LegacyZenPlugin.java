@@ -48,7 +48,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class LegacyZenPlugin implements KubeJSPlugin {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/ZenScript");
-    private static final String NS = "legacyconnector";
+    static final String NS = "legacyconnector";
 
     /** The runtime of the current server script load. */
     private static volatile LegacyZen current;
@@ -96,6 +96,25 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         }
     }
 
+    /** The startup scripts' quiet run (both sides), or null without legacy scripts. */
+    private static volatile java.util.function.Supplier<ZenChanges> startupRun;
+
+    /**
+     * {@code game.setLocalization}: entries of KubeJS's generated client language files, which sit above the mods' own resources. CraftTweaker
+     * wrote the loaded language table; a language change reloads the resources, so an entry for "the language in use" follows it.
+     */
+    @Override
+    public void generateLang(dev.latvian.mods.kubejs.client.LangKubeEvent event) {
+        var run = startupRun;
+        if (run == null) return;
+        try {
+            var entries = run.get().languages;
+            if (!entries.isEmpty()) ZenLangClient.add(event, entries);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("Legacy ZenScript language entries could not be generated", e);
+        }
+    }
+
     @Override
     public void registerBindings(BindingRegistry bindings) {
         if (bindings.type() == ScriptType.SERVER && current != null) bindings.add("LegacyZen", current);
@@ -107,14 +126,18 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         if (manager.scriptType == ScriptType.STARTUP) {
             LegacyZen zen = startup;
             if (zen == null || zen.registered() == 0) return;
-            ScriptItemProperties.source(() -> {
+            // one quiet run per game, asked by whichever comes first: the default components (ScriptItemProperties, registries frozen) or
+            // the client's generated language entries (the first resource reload, after the registries froze in ClientModLoader.begin)
+            java.util.function.Supplier<ZenChanges> run = com.google.common.base.Suppliers.memoize(() -> {
                 ZenChanges quiet = zen.runQuiet(manager.contextFactory.enter());
                 applyLegacyProperties(quiet);
                 // a client's own run of the scripts: its functions draw the script tooltips and test script ingredients on this side
                 if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
                     ScriptFunctions.client(quiet.functions.isEmpty() ? null : new ZenFunctions(zen, quiet.functions, manager.contextFactory::enter));
-                return properties(zen, quiet);
+                return quiet;
             });
+            startupRun = run;
+            ScriptItemProperties.source(() -> properties(zen, run.get()));
             return;
         }
         if (manager.scriptType != ScriptType.SERVER || current == null) return;
@@ -279,6 +302,12 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         if (c.fuels.isEmpty()) return;
         generator.dataMap(NeoForgeDataMaps.FURNACE_FUELS, file -> {
             for (Map.Entry<String, Integer> e : c.fuels.entrySet()) {
+                if (e.getKey().startsWith("#")) {
+                    var tag = net.minecraft.tags.TagKey.create(Registries.ITEM, ResourceLocation.parse(e.getKey().substring(1)));
+                    if (e.getValue() <= 0) file.removeTag(tag);
+                    else file.addTag(tag, new FurnaceFuel(e.getValue()));
+                    continue;
+                }
                 var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(e.getKey()));
                 if (item == Items.AIR) continue;
                 if (e.getValue() <= 0) file.remove(item);

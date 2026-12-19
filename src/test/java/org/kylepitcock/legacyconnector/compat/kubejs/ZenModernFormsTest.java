@@ -208,6 +208,24 @@ class ZenModernFormsTest {
     }
 
     @Test
+    void liquidTooltipsOreFuelsAndLanguageEntriesAreKept() {
+        ZenChanges c = ZenHarness.run(new FakeHost(), "1.12.2", String.join("\n",
+                "<liquid:water>.addTooltip(\"wet\");",
+                "furnace.setFuel(<ore:plankWood>, 300);",
+                "game.setLocalization(\"item.apple.name\", \"Red Apple\");",
+                "game.setLocalization(\"de_DE\", \"tile.x.name\", \"X\");"));
+        assertEquals(List.of(), c.errors);
+        assertEquals(List.of(), c.losses.keySet().stream().toList(), c.losses.toString());
+        // the liquid's tooltip is on every container holding it: the liquid ingredient form
+        assertEquals(1, c.tooltips.size());
+        assertTrue(c.tooltips.get(0).ingredient().toString().contains("\"fluid\":\"minecraft:water\""), c.tooltips.get(0).ingredient().toString());
+        assertEquals("wet", c.tooltips.get(0).text());
+        // the ore entry has no items here: its tag carries the fuel
+        assertEquals(300, c.fuels.get("#" + new FakeHost().oreTag("plankWood")), c.fuels.toString());
+        assertEquals(List.of(new ZenChanges.Lang(null, "item.apple.name", "Red Apple"), new ZenChanges.Lang("de_de", "tile.x.name", "X")), c.languages);
+    }
+
+    @Test
     void blockAndFluidPropertiesOfLegacyHostedOnesAreKept() {
         ZenChanges c = ZenHarness.run(new FakeHost(), "1.12.2", String.join("\n",
                 "<somemod:machine>.hardness = 8;",
@@ -236,7 +254,7 @@ class ZenModernFormsTest {
                 "<minecraft:apple>.addAdvancedTooltip(function(item) { return \"x\"; });",
                 "<liquid:water>.addTooltip(\"wet\");"));
         assertEquals(List.of(), c.errors);
-        assertEquals(5, c.tooltips.size(), c.tooltips.toString());
+        assertEquals(6, c.tooltips.size(), c.tooltips.toString());
         ZenChanges.Tooltip t0 = c.tooltips.get(0);
         assertEquals("addTooltip", t0.kind());
         assertEquals("§aGreen line", t0.text());
@@ -250,7 +268,9 @@ class ZenModernFormsTest {
         assertEquals("addAdvancedTooltip", c.tooltips.get(4).kind());
         assertEquals("1.12.2/test.zs#1", c.tooltips.get(4).text());
         assertFalse(anyLoss(c, "addAdvancedTooltip"), c.losses.toString());
-        assertTrue(anyLoss(c, "ILiquidStack.addTooltip"), c.losses.toString());
+        // the liquid's line: on every container holding it
+        assertEquals("{\"type\":\"legacyconnector:script\",\"fluid\":\"minecraft:water\",\"amount\":1}", c.tooltips.get(5).ingredient().toString());
+        assertFalse(anyLoss(c, "ILiquidStack.addTooltip"), c.losses.toString());
         var entries = c.tooltipEntries();
         var decoded = org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips.decode(
                 org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips.encode(entries));
