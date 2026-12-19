@@ -233,7 +233,8 @@ final class ZGlobals {
                 case "remove", "removeShaped", "removeShapeless", "removeByOutput" -> {
                     z.changes().count(kind);
                     if (args.isEmpty()) return badArgs(z, kind);
-                    if (args.size() > 1 && args.get(1) != null) z.changes().loss("recipes." + member + " ingredient filter (removed by output)");
+                    if (member.equals("remove") && args.size() > 1 && Z.truthyStatic(args.get(1)))
+                        z.changes().loss("recipes.remove exact data match (removed by item, whatever the result's data)");
                     if (args.get(0) instanceof String s) {
                         ResourceLocation id = ResourceLocation.tryParse(s);
                         if (id != null) z.changes().removals.ids().add(id);
@@ -242,7 +243,15 @@ final class ZGlobals {
                     return guarded(z, kind, () -> {
                         List<String> ids = outputIds(z, args.get(0));
                         if (ids.isEmpty() && !(args.get(0) instanceof ZOre)) throw new IllegalArgumentException("unknown item " + Z.str(args.get(0)));
-                        z.changes().removals.outputsCrafting().addAll(ids);
+                        switch (member) {
+                            // CraftTweaker: only recipes of that shape, and with ingredients given only those whose ingredients match them
+                            case "removeShaped" -> z.changes().removals.filtered().add(new ScriptRecipeJson.Filtered(new java.util.LinkedHashSet<>(ids),
+                                    ScriptRecipeJson.Shape.SHAPED, args.size() > 1 && args.get(1) != null ? grid(z, args.get(1)) : null, false));
+                            case "removeShapeless" -> z.changes().removals.filtered().add(new ScriptRecipeJson.Filtered(new java.util.LinkedHashSet<>(ids),
+                                    ScriptRecipeJson.Shape.SHAPELESS, args.size() > 1 && args.get(1) != null ? List.of(row(z, args.get(1), false)) : null,
+                                    args.size() > 2 && Z.truthyStatic(args.get(2))));
+                            default -> z.changes().removals.outputsCrafting().addAll(ids);
+                        }
                     });
                 }
                 case "removeByRecipeName", "removeByName" -> {
@@ -267,6 +276,31 @@ final class ZGlobals {
                     return Z.NONE;
                 }
             }
+        }
+
+        /** A removal filter's grid: one row per script row, a cell the modern ids its ingredient accepts (null: an empty cell). */
+        private static List<List<java.util.Set<String>>> grid(Z z, Object grid) {
+            if (!(Z.norm(grid) instanceof List<?> rows)) throw new IllegalArgumentException("ingredient grid expected, got " + Z.str(grid));
+            List<List<java.util.Set<String>>> out = new ArrayList<>();
+            for (Object row : rows) out.add(row(z, row, true));
+            return out;
+        }
+
+        /** One row of a removal filter; {@code cells}: a null entry is an empty cell (shaped), otherwise it is skipped. */
+        private static List<java.util.Set<String>> row(Z z, Object row, boolean cells) {
+            if (!(Z.norm(row) instanceof List<?> list)) throw new IllegalArgumentException("ingredient list expected, got " + Z.str(row));
+            List<java.util.Set<String>> out = new ArrayList<>();
+            for (Object o : list) {
+                Object v = Z.norm(o);
+                if (v == null) {
+                    if (cells) out.add(null);
+                    continue;
+                }
+                List<String> ids = outputIds(z, v);
+                if (ids.isEmpty() && !(v instanceof ZOre)) throw new IllegalArgumentException("unknown item " + Z.str(v));
+                out.add(new java.util.LinkedHashSet<>(ids));
+            }
+            return out;
         }
 
         /** Recipe functions and actions (the arguments after the grid) run per craft in CraftTweaker; a data recipe cannot hold them. */

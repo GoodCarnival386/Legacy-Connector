@@ -150,10 +150,11 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         ScriptRecipeJson.Removals removals = c.removals;
         int removed = 0;
         if (!removals.isEmpty()) {
+            java.util.function.Function<ResourceLocation, List<String>> tagItems = itemTags(event);
             for (KubeRecipe recipe : event.originalRecipes.values()) {
                 if (recipe.removed || recipe.id == null) continue;
                 var json = recipe.json != null ? recipe.json : recipe.originalJson;
-                if (ScriptRecipeJson.removes(removals, recipe.id, json)) {
+                if (ScriptRecipeJson.removes(removals, recipe.id, json, tagItems)) {
                     recipe.remove();
                     removed++;
                 }
@@ -171,6 +172,26 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
             }
         }
         if (added + removed > 0) LOG.info("Legacy ZenScript recipes: {} added, {} removed", added, removed);
+    }
+
+    /** This reload's item tags (KubeJS keeps them for its recipe event), in each tag's order, for the removal filters' first items. */
+    private static java.util.function.Function<ResourceLocation, List<String>> itemTags(RecipesKubeEvent event) {
+        Map<net.minecraft.tags.TagKey<net.minecraft.world.item.Item>, List<net.minecraft.core.Holder<net.minecraft.world.item.Item>>> bound;
+        try {
+            var lookup = event.registries.cachedItemTags;
+            bound = lookup == null ? Map.of() : lookup.bindingMap();
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("No KubeJS item tags for legacy recipe removal filters: {}", e.toString());
+            bound = Map.of();
+        }
+        Map<net.minecraft.tags.TagKey<net.minecraft.world.item.Item>, List<net.minecraft.core.Holder<net.minecraft.world.item.Item>>> tags = bound;
+        return tag -> {
+            List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> items = tags.get(net.minecraft.tags.TagKey.create(Registries.ITEM, tag));
+            if (items == null) return List.of();
+            List<String> out = new ArrayList<>();
+            for (var h : items) h.unwrapKey().ifPresent(k -> out.add(k.location().toString()));
+            return out;
+        };
     }
 
     private static void applyTags(TagKubeEvent event, ZenChanges c) {
