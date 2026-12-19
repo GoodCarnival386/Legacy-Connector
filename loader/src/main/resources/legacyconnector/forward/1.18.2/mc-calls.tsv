@@ -647,3 +647,7 @@ net/neoforged/neoforge/client/RecipeBookRegistry	addCategoriesFinder	(Lnet/minec
 net/minecraft/WorldVersion	getDataVersion	()Lnet/minecraft/world/level/storage/DataVersion;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDataVersion	dataVersion1182	-
 net/minecraft/util/datafix/DataFixers	getDataFixer	()Lcom/mojang/datafixers/DataFixer;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDataVersion	dataFixer1182	-
 net/minecraft/WorldVersion	getWorldVersion	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDataVersion	worldVersion1182	-
+
+# Block.pushEntitiesUp takes a LevelAccessor since 1.19 (1.18.2: Level; a Level is one). One row on Block covers calls through a mod's own
+# block class (the redirect walks the Minecraft ancestors of the call's owner).
+net/minecraft/world/level/block/Block	pushEntitiesUp	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	=	-	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;

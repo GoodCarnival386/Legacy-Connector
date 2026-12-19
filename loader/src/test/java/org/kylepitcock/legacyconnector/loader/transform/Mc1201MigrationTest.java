@@ -391,6 +391,20 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void legacyTextColorFromRgbKeepsTheHighByte() {
+        // up to 1.20.1 a TextColor kept the whole int (a mod's #AARRGGBB tooltip colour kept its alpha); 1.21.1 masks it to 24 bits
+        ClassNode node = cls("test/Colors", "java/lang/Object");
+        MethodNode m = method(node, ACC_PUBLIC | ACC_STATIC, "parse", "(I)Lnet/minecraft/network/chat/TextColor;");
+        m.instructions.add(new VarInsnNode(ILOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/network/chat/TextColor", "fromRgb", "(I)Lnet/minecraft/network/chat/TextColor;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        MethodInsnNode call = find(m, MIGRATE + "RoundCompat", "fromRgb");
+        assertNotNull(call);
+        assertEquals("(I)Lnet/minecraft/network/chat/TextColor;", call.desc);
+    }
+
+    @Test
     void adaptsLegacyHolderSetFactoryLambdaWithoutReplacingItsCallback() {
         String owner = "test/Registry";
         String target = "Lnet/neoforged/neoforge/registries/holdersets/HolderSetType;";
@@ -630,6 +644,50 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESTATIC, call.getOpcode());
         assertEquals("(L" + ME + ";II)L" + MEI + ";", call.desc);
         for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
+    }
+
+    /** 1.19.2's seven-argument {@code new LootContext(...)} (a recipe viewer rolling mob loot) becomes the stage C factory over {@code LootParams}. */
+    @Test
+    void lootContextConstructorBecomesTheStagedFactory() {
+        String ctx = "net/minecraft/world/level/storage/loot/LootContext";
+        String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        ClassNode c = cls("test/LootRoller", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "roll", "()L" + ctx + ";");
+        m.instructions.add(new TypeInsnNode(NEW, ctx));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_0));
+        for (int i = 0; i < 5; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, ctx, "<init>", desc, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Migration.apply(c, hierarchy(c), Mc1201Tables.forSource("1.19.2"));
+        MethodInsnNode call = find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "newContext");
+        assertNotNull(call, "the constructor goes to the factory");
+        assertEquals(desc.replace(")V", ")L" + ctx + ";"), call.desc);
+        for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
+    }
+
+    /** A subclass of {@code LootContext} calling the 1.19.2 constructor as its super call extends the stand-in, and the super call stays a super call. */
+    @Test
+    void lootContextSubclassExtendsTheStandIn() {
+        String ctx = "net/minecraft/world/level/storage/loot/LootContext";
+        String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContext1192";
+        String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        ClassNode c = cls("test/RandomContext", ctx);
+        MethodNode m = method(c, ACC_PUBLIC, "<init>", "()V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_0));
+        for (int i = 0; i < 5; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, ctx, "<init>", desc, false));
+        m.instructions.add(new InsnNode(RETURN));
+        Mc1201Migration.apply(c, hierarchy(c), Mc1201Tables.forSource("1.19.2"));
+        assertEquals(standIn, c.superName);
+        MethodInsnNode sup = specialCall(m, standIn);
+        assertNotNull(sup, "the super call goes to the stand-in's constructor");
+        assertEquals("<init>", sup.name);
+        assertEquals(desc, sup.desc);
+        assertNull(find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "newContext"), "no factory call in a constructor");
     }
 
     /** LibX: {@code getClass().getAnnotation(Mod.class)} on a translated mod class goes to the helper that also asks the generated entry class. */

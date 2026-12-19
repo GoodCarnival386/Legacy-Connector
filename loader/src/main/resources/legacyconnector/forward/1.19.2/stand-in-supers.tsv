@@ -32,3 +32,5 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/LanguageMetadataSectionSerialize
 org/kylepitcock/legacyconnector/v1_19_2/migrate/WaterFallProvider1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/TextureAtlasHolder1192	net/minecraft/server/packs/resources/SimplePreparableReloadListener
 org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAbstractPackResources1192
+org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityLoot1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContext1192	net/minecraft/world/level/storage/loot/LootContext

@@ -55,7 +55,28 @@ public final class ForgeApiTailClient1201 {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void registerEntityRendererStatic(EntityType type, net.minecraft.client.renderer.entity.EntityRendererProvider provider) {
         if (copyFactory(provider, "entity renderer")) return;
-        net.minecraft.client.renderer.entity.EntityRenderers.register(type, guardedEntityRenderer(type, provider));
+        registerEntityProvider(type, guardedEntityRenderer(type, provider));
+    }
+
+    /**
+     * Vanilla's static {@code EntityRenderers.register}, one caller at a time. Legacy mods call it from their client setup handlers, which run in parallel;
+     * 1.21.1's provider map is a fastutil map, which fails when two threads grow it at once (Forge 1.19.2's was a plain HashMap). Every static
+     * registration the layer makes goes through here.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerEntityProvider(EntityType type, net.minecraft.client.renderer.entity.EntityRendererProvider provider) {
+        synchronized (net.minecraft.client.renderer.entity.EntityRenderers.class) {
+            net.minecraft.client.renderer.entity.EntityRenderers.register(type, provider);
+        }
+    }
+
+    /** Vanilla's static {@code BlockEntityRenderers.register}, one caller at a time (as {@link #registerEntityProvider}). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerBlockEntityProvider(net.minecraft.world.level.block.entity.BlockEntityType type,
+            net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider provider) {
+        synchronized (net.minecraft.client.renderer.blockentity.BlockEntityRenderers.class) {
+            net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(type, provider);
+        }
     }
     // --- END ATM8 client gaps
 
@@ -134,7 +155,7 @@ public final class ForgeApiTailClient1201 {
     public static void registerBlockEntityRendererStatic(net.minecraft.world.level.block.entity.BlockEntityType type,
             net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider provider) {
         if (copyFactory(provider, "block entity renderer")) return;
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(type, guardedBlockEntityRenderer(type, provider));
+        registerBlockEntityProvider(type, guardedBlockEntityRenderer(type, provider));
     }
     // --- END ATM8 client gaps
 

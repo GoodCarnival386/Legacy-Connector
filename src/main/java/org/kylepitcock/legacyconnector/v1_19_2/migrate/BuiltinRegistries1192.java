@@ -461,6 +461,8 @@ public final class BuiltinRegistries1192 {
                 makePending(args);
                 Object reference = referenceBeforeWorld(method, args);
                 if (reference != null) return reference;
+                Object pool = vanillaPoolBeforeWorld(method, args);
+                if (pool != null) return pool;
             }
             Object out = call(method, target, args);
             // template pools only: a mod copies one to extend it (Pools1192.registerOrOverride); other entries handed out would be written into mods'
@@ -501,6 +503,23 @@ public final class BuiltinRegistries1192 {
             }
             LOG.debug("1.19.2 {} {} read by key before it is registered: a reference by id", key.location(), id.location());
             return Holder.Reference.createStandAlone(local.holderOwner(), (ResourceKey) id);
+        }
+
+        /**
+         * {@code BuiltinRegistries.TEMPLATE_POOL.get(id)} of one of the game's own pools before a world exists: 1.19.2 registered vanilla's pools in code,
+         * so a mod read the pool to extend it (copy its elements, add its own, {@code registerOrOverride}); in 1.21.1 they are data. The answer is an
+         * empty pool named by the id ({@link Pools1192#placeholder}): the mod's copy then holds only its own elements, which {@code registerOrOverride}
+         * adds to the world's pool at server start, and the name it reads back is the pool's. Null for anything else.
+         */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private Object vanillaPoolBeforeWorld(Method method, Object[] args) {
+            if (!key.equals(net.minecraft.core.registries.Registries.TEMPLATE_POOL) || !method.getName().equals("get") || args.length != 1) return null;
+            ResourceLocation id = args[0] instanceof ResourceLocation rl ? rl : args[0] instanceof ResourceKey<?> k && k.registry().equals(key.location()) ? k.location() : null;
+            if (id == null || !id.getNamespace().equals("minecraft") || !method.getReturnType().isAssignableFrom(net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.class)) return null;
+            synchronized (local) {
+                if (local.containsKey(id)) return null;
+            }
+            return Pools1192.placeholder(id);
         }
 
         /**

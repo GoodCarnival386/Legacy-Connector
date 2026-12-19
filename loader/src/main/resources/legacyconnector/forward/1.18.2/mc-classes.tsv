@@ -175,3 +175,6 @@ net/minecraft/tags/Tag$OptionalTagEntry	org/kylepitcock/legacyconnector/v1_18_2/
 net/minecraft/server/packs/resources/SimpleResource	net/minecraft/server/packs/resources/Resource	hand
 # 1.18.2's RegistryAccess.Writable (1.19.3 removed it): DimensionType.registerBuiltin's registries and builtinCopy() (WritableAccess1182)
 net/minecraft/core/RegistryAccess$Writable	org/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182	hand
+# 1.19 merged the mob spawn packet into the entity spawn packet (it gained the head rotation): a mod that builds, reads or writes one, or
+# overrides Entity.recreateFromPacket with it, uses the entity packet (stage C maps the LivingEntity constructor, stage D the buffer forms)
+net/minecraft/network/protocol/game/ClientboundAddMobPacket	net/minecraft/network/protocol/game/ClientboundAddEntityPacket	hand

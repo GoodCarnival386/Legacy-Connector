@@ -191,6 +191,30 @@ public final class Render1165 {
 
     // ------------------------------------------------------------------ lighting and state that no longer exists
 
+    /** A white lightmap: what a lightmap lookup gives with the lightmap switched off in GL 1.x. Made on first use (render thread). */
+    private static net.minecraft.resources.ResourceLocation fullBright;
+
+    /**
+     * 1.16's {@code LightTexture.turnOffLightLayer()} (MCP {@code disableLightmap}): GL 1.x switched the lightmap's texture unit off, so what was
+     * drawn next took its vertex colour as it is, full bright (IE's glowing shader layers, say). 1.21.1's binds texture 0 to the lightmap
+     * sampler instead, which the core shaders that read the lightmap ({@code rendertype_translucent} and the rest) sample as black: the layer
+     * drew dark. A white lightmap gives GL's result in every shader, a pack's too. {@code turnOnLightLayer} binds the game's lightmap back.
+     */
+    public static void turnOffLightLayer(net.minecraft.client.renderer.LightTexture lights) {
+        RenderSystem.setShaderTexture(2, fullBright());
+    }
+
+    static net.minecraft.resources.ResourceLocation fullBright() {
+        if (fullBright == null) {
+            com.mojang.blaze3d.platform.NativeImage white = new com.mojang.blaze3d.platform.NativeImage(16, 16, false);
+            white.fillRect(0, 0, 16, 16, 0xFFFFFFFF);
+            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "lightmap_full_bright");
+            Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(white));
+            fullBright = id;
+        }
+        return fullBright;
+    }
+
     /** {@code Lighting.turnBackOn()} (1.16's standard item lighting): the two item lights of 1.21.1. */
     public static void turnBackOn() {
         Lighting.setupFor3DItems();

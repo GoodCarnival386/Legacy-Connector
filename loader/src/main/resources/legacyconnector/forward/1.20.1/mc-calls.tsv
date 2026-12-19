@@ -583,6 +583,8 @@ net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType	<init>	(Lc
 net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RoundCompat.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/item/SmithingTemplateItem	<init>	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Ljava/util/List;Ljava/util/List;)V	=args	0,1,2,3,4,5,6,RoundCompat.noFlagsOf@0	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Ljava/util/List;Ljava/util/List;[Lnet/minecraft/world/flag/FeatureFlag;)V
 net/minecraft/network/chat/TextColor	parseColor	(Ljava/lang/String;)Lnet/minecraft/network/chat/TextColor;	RoundCompat	parseColor	-
+# 1.21.1 keeps 24 bits of a TextColor; up to 1.20.1 it kept the whole int (mods read an #AARRGGBB alpha back with getValue)
+net/minecraft/network/chat/TextColor	fromRgb	(I)Lnet/minecraft/network/chat/TextColor;	RoundCompat	fromRgb	-
 net/minecraft/world/entity/EntityType	updateCustomEntityTag	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/nbt/CompoundTag;)V	RoundCompat	updateCustomEntityTag	-
 net/minecraft/world/entity/ai/goal/GoalSelector	getRunningGoals	()Ljava/util/stream/Stream;	RoundCompat	getRunningGoals	-
 net/minecraft/world/item/EnchantedBookItem	addEnchantment	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/EnchantmentInstance;)V	RoundCompat	addBookEnchantment	-
@@ -1337,6 +1339,8 @@ com/mojang/blaze3d/systems/RenderSystem	assertInInitPhase	()V	Round15ClientCompa
 com/mojang/blaze3d/systems/RenderSystem	setInverseViewRotationMatrix	(Lorg/joml/Matrix3f;)V	Round15ClientCompat	setInverseViewRotationMatrix	-
 com/mojang/blaze3d/systems/RenderSystem	getInverseViewRotationMatrix	()Lorg/joml/Matrix3f;	Round15ClientCompat	getInverseViewRotationMatrix	-
 net/minecraft/client/gui/screens/TitleScreen	$get$panorama	()Lnet/minecraft/client/renderer/PanoramaRenderer;	Round15ClientCompat	titlePanorama	-
+# DisconnectedScreen.reason (1.21.1 keeps it in its DisconnectionDetails); a reconnect helper reads it by reflection, through this row too
+net/minecraft/client/gui/screens/DisconnectedScreen	$get$reason	()Lnet/minecraft/network/chat/Component;	Round15ClientCompat	disconnectedReason	-
 net/minecraft/client/renderer/block/model/BlockElementFace	getFaceData	()Lnet/neoforged/neoforge/client/model/ExtraFaceData;	=	faceData
 net/minecraft/client/renderer/LevelRenderer	countRenderedChunks	()I	=	countRenderedSections
 net/minecraft/client/renderer/LevelRenderer	getChunkRenderDispatcher	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;	=	getSectionRenderDispatcher
@@ -1960,6 +1964,15 @@ net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	<init>	(Lne
 net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
 net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	mapItemDataPacket
 net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
+# the 1.20.1 fields of the map packet (a record since 1.20.5: a MapId, Optionals): a mixin's shadow of them reads the old value
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$get$mapId	()I	RemovedCalls1201	mapPacketId	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$set$mapId	(I)V	RemovedCalls1201	mapPacketIdSet	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$get$decorations	()Ljava/util/List;	RemovedCalls1201	mapPacketDecorations	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$set$decorations	(Ljava/util/List;)V	RemovedCalls1201	mapPacketFieldSet	(Lnet/minecraft/network/protocol/game/ClientboundMapItemDataPacket;Ljava/lang/Object;)V
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$get$colorPatch	()Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData$MapPatch;	RemovedCalls1201	mapPacketColorPatch	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$set$colorPatch	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData$MapPatch;)V	RemovedCalls1201	mapPacketFieldSet	(Lnet/minecraft/network/protocol/game/ClientboundMapItemDataPacket;Ljava/lang/Object;)V
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	addEntityPacket
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
 net/minecraft/network/protocol/game/ClientboundRespawnPacket	<init>	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;JLnet/minecraft/world/level/GameType;Lnet/minecraft/world/level/GameType;ZZBLjava/util/Optional;I)V	RemovedCalls1201	respawnPacket
 net/minecraft/world/level/storage/loot/functions/SetLoreFunction	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;ZLjava/util/List;Lnet/minecraft/world/level/storage/loot/LootContext$EntityTarget;)V	=args	RemovedCalls1201.conditionList@0,2,RemovedCalls1201.loreOperation@1,RemovedCalls1201.entityTarget@3	(Ljava/util/List;Ljava/util/List;Lnet/minecraft/world/level/storage/loot/functions/ListOperation;Ljava/util/Optional;)V
 com/mojang/blaze3d/vertex/VertexConsumer	putBulkData	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;[FFFF[IIZ)V	=args	0,1,2,3,4,5,1.0F,6,7,8	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;[FFFFF[IIZ)V
@@ -2143,3 +2156,5 @@ net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Lj
 net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecraft/world/level/block/state/properties/Property;)Lnet/minecraft/world/level/block/state/StateDefinition$Builder;	StateBuilders1201	add	-
 # Sheets.addWoodType from a mod constructor loaded Sheets before the registries ("Sheets loaded too early"): kept until client setup
 net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
+# a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
+java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-

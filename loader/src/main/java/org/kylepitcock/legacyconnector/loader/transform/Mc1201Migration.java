@@ -112,6 +112,7 @@ public final class Mc1201Migration {
         swapPathPackSuper(node);
         swapBiomeSourceSuper(node);
         swapDamageSourceSuper(node, c);
+        swapLootContextSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         String recordHost = node.superName;
@@ -607,6 +608,29 @@ public final class Mc1201Migration {
             }
         }
         node.superName = standIn;
+    }
+
+    /**
+     * A class extending {@code LootContext} and calling its 1.19.2 constructor {@code (random, luck, level, tables, conditions, params, dynamicDrops)}
+     * (a recipe viewer's random context, made without a level): it extends the stand-in {@code LegacyLootContext1192}, which has that constructor.
+     */
+    private static void swapLootContextSuper(ClassNode node) {
+        final String context = "net/minecraft/world/level/storage/loot/LootContext";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContext1192";
+        final String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        if (!context.equals(node.superName)) return;
+        boolean swapped = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(context) && call.name.equals("<init>")
+                        && call.desc.equals(desc)) {
+                    call.owner = standIn;
+                    swapped = true;
+                }
+            }
+        }
+        if (swapped) node.superName = standIn;
     }
 
     /**

@@ -249,6 +249,62 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void staticArrowFactoryBecameTheInstanceProjectileFactory_crossbowGetArrow() {
+        // 1.20.1's static CrossbowItem.getArrow(level, shooter, crossbow, ammo); 1.21.1's instance createProjectile(level, shooter, weapon, ammo, crit)
+        ClassNode n = mixin("m/CrossbowMixin", "net/minecraft/world/item/CrossbowItem");
+        String args = "Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;";
+        MethodNode h = handler(n, "markArrows", "(" + args + CIR + ")V", "getArrow(" + args + ")Lnet/minecraft/world/entity/projectile/AbstractArrow;");
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "markArrows$mcc1201");
+        assertNotNull(w);
+        assertEquals("(" + args + "Z" + CIR + ")V", w.desc);
+        assertEquals(0, w.access & ACC_STATIC, "createProjectile is an instance method: the wrapper is one too");
+        assertEquals("createProjectile(" + args + "Z)Lnet/minecraft/world/entity/projectile/Projectile;", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void damageBonusOfAMobTypeIsTheDamageAgainstTheTarget_enchantmentHelperGetDamageBonus() {
+        ClassNode n = mixin("m/EnchantmentHelperMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        String old = "(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;)F";
+        MethodNode h = handler(n, "bonus", "(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;" + CIR + ")V", "getDamageBonus" + old);
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "bonus$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;"
+                + "Lnet/minecraft/world/damagesource/DamageSource;F" + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "mobTypeOf"));
+        assertEquals("modifyDamage(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;"
+                + "Lnet/minecraft/world/damagesource/DamageSource;F)F", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void wrapOperationAtABareNewInAMovedMethodFollowsTheRow_repairItemRecipeAssemble() {
+        // the handler wraps `new ItemStack(item)` (NEW naming the class only) in assemble(CraftingContainer, RegistryAccess), which 1.21.1 made
+        // assemble(CraftingInput, HolderLookup.Provider); the constructor is still ItemStack(ItemLike), so the point is the same
+        ClassNode n = mixin("m/RepairItemRecipeMixin", "net/minecraft/world/item/crafting/RepairItemRecipe");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "copyTool", "(Lnet/minecraft/world/level/ItemLike;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)"
+                + "Lnet/minecraft/world/item/ItemStack;", null, null);
+        h.instructions.add(new InsnNode(ACONST_NULL));
+        h.instructions.add(new InsnNode(ARETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "NEW", "target", "net/minecraft/world/item/ItemStack"));
+        AnnotationNode w = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+        w.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(
+                "assemble(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;")),
+                "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(w));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("assemble(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;",
+                String.valueOf(((List<?>) w.values.get(w.values.indexOf("method") + 1)).get(0)));
+    }
+
+    @Test
     void handlerThatDoesNotMatchTheOldShapeIsNotWrapped() {
         ClassNode n = mixin("m/BadMixin", "net/minecraft/client/renderer/GameRenderer");
         // captures (long) where the old target has (float): not a prefix of the old signature
@@ -347,7 +403,7 @@ class Mixin1201TargetRemapTest implements Opcodes {
                 String[] f = line.split("\t", -1);
                 TargetRemap.Entry e = TargetRemap.method(f[1], f[2], f[3]);
                 assertNotNull(e, line);
-                String name = TargetRemap.renamed(f[1], f[2]); // R rows: the 1.21.1 name of a renamed method
+                String name = e.newName() != null ? e.newName() : TargetRemap.renamed(f[1], f[2]); // name= flag, R rows: the 1.21.1 name of a renamed method
                 assertTrue(McMembers1201.get(f[1]).methods().contains(name + e.newDesc()), "1.21.1 has " + f[1] + "." + name + e.newDesc());
                 assertEquals(Type.getArgumentTypes(f[3]).length, e.argMap().size(), "one source per old parameter: " + line);
                 rows++;

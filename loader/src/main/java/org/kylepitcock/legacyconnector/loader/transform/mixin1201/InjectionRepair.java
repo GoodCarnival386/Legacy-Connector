@@ -916,6 +916,17 @@ public final class InjectionRepair {
         List<String> own = new ArrayList<>(lk.declared());
         own.removeAll(TargetRemap.emulated(owner, renamedName));
         if (own.size() != 1) return false;
+        if (INJECT.equals(injector)) {
+            // a table row rebuilds the old arguments of this name for these captured parameters: its remap keeps the handler on the method it hooked
+            // (1.16's renderEntityInInventory is 1.21.1's renderEntityInInventoryFollowsMouse, not the raw draw that kept the name)
+            try {
+                Type[] h = Type.getArgumentTypes(handler.desc);
+                int cb = HandlerResigner.callbackIndex(h);
+                if (cb > 0 && TargetRemap.uniqueOldDescriptor(owner, m.group(2), Arrays.asList(h).subList(0, cb), idx.allSupers(owner)) != null) return false;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         boolean pin = lk.declared().size() > 1;
         Type[] ha;
         try {
@@ -1289,10 +1300,35 @@ public final class InjectionRepair {
         return Type.getMethodDescriptor(Type.VOID_TYPE, Arrays.copyOfRange(ha, 0, cb));
     }
 
+    /**
+     * An {@code @Inject} into a method 1.21.1 removed, whose table row (M with {@code name=}) names the new method that does its work: 1.16's
+     * {@code GlStateManager._drawArrays} (every buffer draw of 1.16) is 1.21.1's {@code _drawElements}. Null when no such row fits the handler.
+     */
+    private static Outcome renamedByRow(HostIndex idx, MethodNode handler, String owner, String prefix, String name, String old, AnnotationNode a) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int cb = HandlerResigner.callbackIndex(ha);
+        if (cb < 0) return null;
+        List<Type> captured = new ArrayList<>(Arrays.asList(ha).subList(0, cb));
+        boolean voidCb = ha[cb].getInternalName().endsWith("CallbackInfo");
+        String o = old != null ? old : TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
+        if (o == null) return null;
+        TargetRemap.Entry re = TargetRemap.method(owner, name, o, idx.allSupers(owner));
+        if (re == null || re.newName() == null || hasLocalsCapture(a) && !re.keepsLocals()) return null;
+        HostIndex.Lookup at = idx.methods(owner, re.newName());
+        if (at == null || !at.declared().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(o)))
+                || !callbackFits(voidCb, re.newDesc()) || captured.size() > re.argMap().size()) return null;
+        return Outcome.remap(prefix + re.newName() + re.newDesc(), re);
+    }
+
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
         String prefix = ownerPart == null ? "" : ownerPart;
         String original = prefix + name + (desc == null ? "" : desc);
-        if (lk.gone()) return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
+        if (lk.gone()) {
+            // a method 1.21.1 no longer has whose work another one does (a row with name=): the injection follows it there
+            Outcome moved = INJECT.equals(injector) ? renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a) : null;
+            if (moved != null) return moved;
+            return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
+        }
         if (lk.declared().isEmpty()) return Outcome.KEEP; // only inherited (Mixin does not inject there) or the chain is unknown: nothing provable
         // a static target needs a static handler; an instance target takes either
         List<String> decl = new ArrayList<>();
@@ -1350,11 +1386,13 @@ public final class InjectionRepair {
         if (remapOld != null) {
             // a vanilla method whose parameters 1.21.1 reordered or removed: the table gives the new descriptor and the sources of the old arguments
             TargetRemap.Entry re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
-            if (re != null && (!localsCapture || re.keepsLocals()) && lk.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld)))
+            // a row that also renames the target (name=) is proved against the new name's overloads
+            HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
+            if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
                             : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
-                return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
+                return Outcome.remap(prefix + (re.newName() != null ? re.newName() : TargetRemap.renamed(owner, name, idx.allSupers(owner))) + re.newDesc(), re);
             }
         }
         if (old == null && !voidCb && !localsCapture) {
@@ -1470,6 +1508,7 @@ public final class InjectionRepair {
             default -> -1;
         };
         if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector))) natural = callShapeNatural(injector, at, name);
+        if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
         if (natural < 0) return null;
         if (ha.length == natural) return Outcome.repair(selector, List.of());
         // a @Redirect whose handler also captures the target's old parameters (Mixin hands them after the call's values): a wrapper of the new shape
@@ -1479,6 +1518,23 @@ public final class InjectionRepair {
         if (!REDIRECT.equals(injector) || captured > oldArgs.length || handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
         for (int i = 0; i < captured; i++) if (!ha[natural + i].equals(oldArgs[i])) return null;
         return Outcome.remap(selector, re.capturing(natural));
+    }
+
+    /**
+     * A {@code @WrapOperation} at {@code NEW} naming the class only (no constructor descriptor): the constructor's operands are the handler's parameters
+     * before its {@code Operation}, so its count is known when 1.21.1's class still has that constructor (RepairItemRecipe.assemble's
+     * {@code new ItemStack(ItemLike)}), else -1.
+     */
+    private static int bareNewNatural(HostIndex idx, AnnotationNode at, Type[] ha) {
+        if (at == null || !"NEW".equals(string(at, "value"))) return -1;
+        String target = string(at, "target");
+        if (target == null || target.contains("(")) return -1;
+        String cls = target.startsWith("L") && target.endsWith(";") ? target.substring(1, target.length() - 1) : target;
+        int op = -1;
+        for (int i = 0; i < ha.length; i++) if (ha[i].getDescriptor().equals("Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;")) { op = i; break; }
+        if (op < 0 || !idx.hasClass(cls)) return -1;
+        String ctor = Type.getMethodDescriptor(Type.VOID_TYPE, Arrays.copyOfRange(ha, 0, op));
+        return idx.methods(cls, "<init>").declared().contains(ctor) ? op + 1 : -1;
     }
 
     /** The target of an {@code INVOKE} point whose method is proven absent in 1.21.1 (no such descriptor on the owner or above), else null. */
