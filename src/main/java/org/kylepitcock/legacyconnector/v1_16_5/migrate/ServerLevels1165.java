@@ -8,14 +8,10 @@ import java.lang.invoke.VarHandle;
 import java.nio.file.Path;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.levelgen.feature.EndPlatformFeature;
@@ -142,11 +138,6 @@ public final class ServerLevels1165 {
     }
 
     // ---- players -------------------------------------------------------------------------------------------------------------------------------------
-
-    /** {@code handleBlockBreakAction(pos, action, face, maxBuildHeight)}: 1.19 added the client's action sequence number, 0 for a server-side call. */
-    public static void handleBlockBreakAction(ServerPlayerGameMode gameMode, BlockPos pos, ServerboundPlayerActionPacket.Action action, Direction face, int maxBuildHeight) {
-        gameMode.handleBlockBreakAction(pos, action, face, maxBuildHeight, 0);
-    }
 
     /** {@code PlayerList.respawn(player, keepEverything)}: keepEverything was the return from the End, every other respawn a death. */
     public static ServerPlayer respawn(PlayerList list, ServerPlayer player, boolean keepEverything) {
