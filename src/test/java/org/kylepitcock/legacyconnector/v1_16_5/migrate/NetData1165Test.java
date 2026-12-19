@@ -21,6 +21,11 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
 /** Round 10 (net / chunk / server / data): RewindableStream and the collision statics, boss bar packets, 1.16 loot number JSON. */
 class NetData1165Test {
@@ -85,5 +90,37 @@ class NetData1165Test {
         var json = NumberProviders1165.serialize(uniform, null);
         assertEquals("minecraft:uniform", json.getAsJsonObject().get("type").getAsString());
         assertInstanceOf(UniformGenerator.class, NumberProviders1165.deserialize(json, null), "round trip");
+    }
+
+    /** A 1.16 mod's own map data: {@code super(name)}, {@code setOrigin}, {@code super.load(tag)} on the opened 1.21.1 class. */
+    static final class ModMap extends MapItemSavedData {
+        ModMap() {
+            super(MapData1165.noCentre(), MapData1165.noCentre(), MapData1165.noScale(), false, false, false, MapData1165.noDimension());
+        }
+    }
+
+    @Test
+    void mapDataSubclassBuildsSetsOriginAndLoads() {
+        ModMap map = new ModMap();
+        assertEquals(0, map.centerX);
+        MapData1165.setOrigin(map, 100, -300, 0);
+        assertEquals(128, map.centerX, "1.16 grid cell centre");
+        assertEquals(-256, map.centerZ);
+        MapData1165.setOrigin(map, 0, 0, 2);
+        assertEquals(192, map.centerX, "scale 2: cells of 512");
+
+        var registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        MapItemSavedData saved = MapItemSavedData.createFresh(1000, -2000, (byte) 1, true, false, Level.NETHER);
+        saved.setColor(3, 4, (byte) 17);
+        CompoundTag tag = saved.save(new CompoundTag(), registries);
+        ModMap loaded = new ModMap();
+        MapData1165.load(loaded, tag);
+        assertEquals(saved.centerX, loaded.centerX);
+        assertEquals(saved.centerZ, loaded.centerZ);
+        assertEquals(1, loaded.scale);
+        assertEquals(Level.NETHER, loaded.dimension);
+        assertTrue(loaded.trackingPosition);
+        assertEquals(17, loaded.colors[3 + 4 * 128]);
+        assertInstanceOf(ModMap.class, loaded, "the mod's own class keeps its state");
     }
 }

@@ -1569,3 +1569,8 @@ net/minecraft/world/level/storage/loot/ValidationContext	<init>	(Lnet/minecraft/
 net/minecraft/world/level/storage/loot/entries/TagEntry	expandTag	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Lnet/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer$Builder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	expandTag	-
 net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator	$get$n	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	binomialN	-
 net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator	$get$p	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	binomialP	-
+
+# map data as a base class (round 10, wide rows): 1.16's MapData(name), setOrigin and load on the 1.21.1 class, its constructor and fields opened by the access transformer (MapData1165)
+net/minecraft/world/level/saveddata/maps/MapItemSavedData	<init>	(Ljava/lang/String;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165.noCentre@,org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165.noCentre@,org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165.noScale@,false,false,false,org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165.noDimension@;org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165.named@0	(IIBZZZLnet/minecraft/resources/ResourceKey;)V
+net/minecraft/world/level/saveddata/maps/MapItemSavedData	setOrigin	(DDI)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	setOrigin	-
+net/minecraft/world/level/saveddata/maps/MapItemSavedData	load	(Lnet/minecraft/nbt/CompoundTag;)V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	load	-
