@@ -915,9 +915,39 @@ public final class ForgeApi1201 {
             }
             return deferredValue(register.getRegistryKey(), value);
         });
-        DeferredHolder holder = register.register(name, entry);
+        DeferredHolder holder;
+        try {
+            holder = register.register(name, entry);
+        } catch (IllegalStateException late) {
+            holder = registerLate(register, id, entry, late);
+        }
         org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(register.getRegistryKey(), id, entry);
         return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
+    }
+
+    /**
+     * An entry added to a deferred register whose registry event has already gone out: Forge 36 to 40 posted the events after blocks and items by
+     * registry name, so a mod adding a sound event while its blocks are built (a sound per block variant) reached the sound register before its event;
+     * NeoForge posts sounds before blocks, and its deferred register refuses late entries. While the registries are still open (every register event
+     * runs before they freeze) the entry goes into the registry directly, as the deferred register would have put it; once they are frozen the refusal
+     * stands.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static DeferredHolder registerLate(DeferredRegister register, ResourceLocation id, EarlyHolder1201.Entry<Object> entry, IllegalStateException late) {
+        String why = late.getMessage();
+        if (why == null || !why.contains("after RegisterEvent has been fired")) throw late;
+        net.minecraft.core.Registry registry = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(register.getRegistryKey().location());
+        if (registry == null) throw late;
+        try {
+            net.minecraft.core.Registry.register(registry, id, entry.get());
+        } catch (IllegalStateException frozen) {
+            late.addSuppressed(frozen);
+            throw late;
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").debug("{} entry {} registered after its registry event (Forge 36 to 40 event order)",
+                register.getRegistryKey().location(), id);
+        DeferredHolder holder = DeferredHolder.create(register.getRegistryKey(), id);
+        return new EarlyHolder1201(holder.getKey(), entry);
     }
 
     /** The value a deferred register's entry supplied, as the 1.21.1 registry holds it (see {@link #drRegister}). */

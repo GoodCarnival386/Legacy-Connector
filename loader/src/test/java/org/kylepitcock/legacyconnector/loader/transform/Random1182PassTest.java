@@ -213,6 +213,46 @@ class Random1182PassTest {
         assertEquals(converted, call.desc);
     }
 
+    @Test
+    void aHostMethodALaterMemberRenameReachesIsConvertedToo() {
+        needIndex();
+        // a mod block implementing ChangeOverTimeBlock calls this.onRandomTick(state, level, pos, random): 1.21.1 names it changeOverTime and the
+        // stage D member rename runs after this pass, so the call is converted while it still has its 1.18.2 name
+        String old = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;" + R + ")V";
+        ClassNode n = cls("x/AgingBlock", "net/minecraft/world/level/block/Block");
+        n.interfaces.add("net/minecraft/world/level/block/ChangeOverTimeBlock");
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "age", old, null, null);
+        for (int i = 0; i <= 4; i++) m.instructions.add(new VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "x/AgingBlock", "onRandomTick", old, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        assertEquals(1, Random1182Pass.apply(n, h, java.util.Set.of(), Mc1201Tables.forSource("1.18.2")));
+        MethodInsnNode call = null;
+        for (AbstractInsnNode i : code(m)) if (i instanceof MethodInsnNode c && c.name.equals("onRandomTick")) call = c;
+        assertNotNull(call);
+        assertEquals(old.replace(R, S), call.desc);
+    }
+
+    @Test
+    void anOverrideALaterBridgeRowStartsFromGetsTheRandomSourceForm() {
+        needIndex();
+        // a 1.18.2 foliage placer's createFoliage(reader, setter, Random, ...): 1.21.1 takes a FoliageSetter, so the host has no RandomSource form;
+        // stage C's bridge row starts from 1.19.2's RandomSource form, which this pass adds
+        String tail = "Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;ILnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer$FoliageAttachment;III)V";
+        String old = "(Lnet/minecraft/world/level/LevelSimulatedReader;Ljava/util/function/BiConsumer;" + R + tail;
+        ClassNode n = cls("x/Placer", "net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer");
+        MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, "createFoliage", old, null, null);
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        assertEquals(0, Random1182Pass.apply(n, h, java.util.Set.of(), null));
+        assertEquals(1, Random1182Pass.apply(n, h, java.util.Set.of(), Mc1201Tables.forSource("1.18.2")));
+        assertTrue(n.methods.stream().anyMatch(x -> x.name.equals("createFoliage") && x.desc.equals(old.replace(R, S))));
+    }
+
     private static final String PRED = "net/minecraft/world/entity/SpawnPlacements$SpawnPredicate";
     private static final String PRED_OLD = "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/core/BlockPos;" + R + ")Z";
     private static final Handle METAFACTORY = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",

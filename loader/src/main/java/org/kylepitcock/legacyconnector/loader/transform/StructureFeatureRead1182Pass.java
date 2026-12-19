@@ -13,13 +13,16 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * ({@code ((ConfiguredStructureFeature) entry.structure().value()).feature}, Better Mineshafts asks whether a structure set entry is vanilla's
  * mineshaft). Since 1.19.3 a structure holder holds a 1.21.1 {@code Structure}; the layer's {@code ConfiguredStructureFeature1182} is one, but vanilla's
  * and native mods' structures are not, so the cast threw for them. The cast and the read become {@code Structures1182.featureOf(Structure)}: a 1.18.2
- * structure's own feature, any other structure's type seen as a 1.18.2 feature (its registry name is the type's id, {@code minecraft:mineshaft}).
+ * structure's own feature, any other structure's type seen as a 1.18.2 feature (its registry name is the type's id, {@code minecraft:mineshaft}). A
+ * read of its {@code config} the same way becomes {@code Structures1182.configOf(Structure)} (a configuration equal to no mod's for a structure that is
+ * no 1.18.2 one).
  */
 final class StructureFeatureRead1182Pass {
     static final String STAND_IN = "org/kylepitcock/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182";
     static final String FEATURE = "org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureFeature1182";
     static final String STRUCTURE = "net/minecraft/world/level/levelgen/structure/Structure";
     static final String HELPER = "org/kylepitcock/legacyconnector/v1_18_2/world/structure/Structures1182";
+    static final String CONFIG = "Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;";
 
     private StructureFeatureRead1182Pass() {}
 
@@ -33,9 +36,17 @@ final class StructureFeatureRead1182Pass {
                 if (!(in instanceof TypeInsnNode cast) || cast.getOpcode() != Opcodes.CHECKCAST || !cast.desc.equals(STAND_IN)) continue;
                 AbstractInsnNode next = cast.getNext();
                 while (next != null && next.getOpcode() < 0) next = next.getNext();   // labels, line numbers, frames
-                if (!(next instanceof FieldInsnNode f) || f.getOpcode() != Opcodes.GETFIELD || !f.owner.equals(STAND_IN) || !f.name.equals("feature")) continue;
+                if (!(next instanceof FieldInsnNode f) || f.getOpcode() != Opcodes.GETFIELD || !f.owner.equals(STAND_IN)) continue;
+                MethodInsnNode call;
+                if (f.name.equals("feature")) {
+                    call = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "featureOf", "(L" + STRUCTURE + ";)L" + FEATURE + ";", false);
+                } else if (f.name.equals("config") && f.desc.equals(CONFIG)) {
+                    // ((ConfiguredStructureFeature) entry.getValue()).config == myConfig: a mod finding its structure's id among all of the registry's
+                    call = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "configOf", "(L" + STRUCTURE + ";)" + CONFIG, false);
+                } else {
+                    continue;
+                }
                 cast.desc = STRUCTURE;
-                MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "featureOf", "(L" + STRUCTURE + ";)L" + FEATURE + ";", false);
                 m.instructions.set(f, call);
                 in = call;
                 n++;

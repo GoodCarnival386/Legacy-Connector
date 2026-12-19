@@ -437,7 +437,10 @@ public final class CallRewrites1201 {
         return rewritten;
     }
 
-    /** {@code Enum.valueOf(Class, String)} by name (reflective mods): constants 1.21.1 renamed resolve through the helper. */
+    /**
+     * {@code Enum.valueOf(Class, String)} by name (reflective mods) and a renamed enum's own {@code valueOf(String)}: constants 1.21.1 renamed resolve
+     * through the helper.
+     */
     private static int rewriteEnumValueOf(ClassNode node) {
         int n = 0;
         for (MethodNode m : node.methods) {
@@ -448,11 +451,27 @@ public final class CallRewrites1201 {
                     c.owner = HELPERS;
                     c.name = "enumValueOf";
                     n++;
+                } else if (in instanceof MethodInsnNode c && c.getOpcode() == Opcodes.INVOKESTATIC && "valueOf".equals(c.name)
+                        && RENAMED_ENUMS.contains(c.owner) && ("(Ljava/lang/String;)L" + c.owner + ";").equals(c.desc)
+                        && !c.owner.equals(node.name)) {
+                    // Operation.valueOf(json.get("operation")) (Apotheosis affixes): the enum's own valueOf with an old name
+                    m.instructions.insertBefore(c, new org.objectweb.asm.tree.LdcInsnNode(org.objectweb.asm.Type.getObjectType(c.owner)));
+                    m.instructions.insertBefore(c, new org.objectweb.asm.tree.InsnNode(Opcodes.SWAP));
+                    m.instructions.insertBefore(c, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "enumValueOf",
+                            "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;", false));
+                    org.objectweb.asm.tree.TypeInsnNode cast = new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, c.owner);
+                    m.instructions.set(c, cast);
+                    in = cast;
+                    n++;
                 }
             }
         }
         return n;
     }
+
+    /** The vanilla enums whose constants 1.21.1 renamed ({@code Compat1201.ENUM_RENAMES}). */
+    private static final java.util.Set<String> RENAMED_ENUMS = java.util.Set.of(ATTRIBUTE_MODIFIER_OPERATION, EQUIPMENT_SLOT_TYPE,
+            "net/minecraft/world/level/storage/loot/LootContext$EntityTarget");
 
     /** {@code Enum.name()} (also on the renamed enums themselves): constants 1.21.1 renamed keep their 1.20.1 name. */
     private static int rewriteEnumName(ClassNode node) {
