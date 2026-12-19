@@ -72,6 +72,41 @@ class SelfCallCollisionsTest {
     }
 
     @Test
+    void anotherJarOfTheSetFollowsTheRenameAndReflectionIsReported() {
+        // jar A: the packet, as in the first test; its pass publishes the rename on the class's ClassInfo (what the peer scan does)
+        Map<String, byte[]> a = new HashMap<>();
+        ClassNode packet = cls("base/Packet", GAME_PACKET);
+        packet.methods.add(method("write", WRITE, new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "base/Packet", "func_148840_b", WRITE, false), new InsnNode(Opcodes.RETURN)));
+        a.put(packet.name, bytes(packet));
+        SelfCallCollisions.Result ra = SelfCallCollisions.apply(a, SRG, Forge1201Transformer::srgSideType);
+        var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("base/Packet", GAME_PACKET, List.of(), Opcodes.ACC_PUBLIC);
+        info.selfCallRenamed.addAll(ra.renamedIn("base/Packet"));
+        assertEquals(java.util.Set.of("write" + WRITE), info.selfCallRenamed);
+
+        // jar B: an add-on's subclass that overrides write, a caller of base.write, and a reflective lookup by the name "write"
+        Map<String, byte[]> b = new HashMap<>();
+        ClassNode addon = cls("addon/MyPacket", "base/Packet");
+        addon.methods.add(method("write", WRITE, new InsnNode(Opcodes.RETURN)));
+        addon.methods.add(method("send", WRITE, new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "base/Packet", "write", WRITE, false),
+                new org.objectweb.asm.tree.LdcInsnNode("write"), new InsnNode(Opcodes.POP), new InsnNode(Opcodes.RETURN)));
+        b.put(addon.name, bytes(addon));
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        SelfCallCollisions.Result rb = SelfCallCollisions.apply(b, SRG, Forge1201Transformer::srgSideType, name -> {
+            asked.add(name);
+            return name.equals("base/Packet") ? info : null;
+        });
+
+        ClassNode out = node(b.get("addon/MyPacket"));
+        assertTrue(out.methods.stream().anyMatch(m -> m.name.equals("write$mod")), "the override follows");
+        assertEquals("write$mod", calls(out).get(0).name, "the call follows");
+        assertEquals(java.util.Set.of("addon/MyPacket.write" + WRITE), rb.renamed());
+        assertEquals(java.util.Set.of("addon/MyPacket: write"), rb.reflected());
+        assertFalse(asked.contains(GAME_PACKET), "the game's classes are never asked of the set");
+    }
+
+    @Test
     void methodOfAnOutsideTypeKeepsItsName() {
         Map<String, byte[]> classes = new HashMap<>();
         // write(buf) also implements a library interface: renaming it would break that contract

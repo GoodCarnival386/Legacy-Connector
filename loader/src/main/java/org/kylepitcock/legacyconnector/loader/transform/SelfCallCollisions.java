@@ -11,13 +11,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -33,8 +37,12 @@ import org.objectweb.asm.tree.MethodNode;
  * built (the reobfuscation would have given it the SRG id). A family with an abstract declaration (a mod interface that a game class implements by
  * name, as in a mod built with Mojang's names) keeps its name: the Mojang rename makes the game method its implementation again. So does a method that
  * also implements a type outside the jar and the game (a JDK or library interface that declares the same name and descriptor): renaming it there would
- * break that contract. Kept ones are reported. Calls from OTHER jars of the set to the renamed method are not followed
- * (they keep the readable name, as before this pass).
+ * break that contract. Kept ones are reported.
+ * <p>
+ * Across the mod set: each jar's peer scan runs the pass too and publishes what it renamed on the class's {@link ClassInfo#selfCallRenamed}. Another
+ * jar's references to such a method (an add-on calling its base mod's packet's {@code write}) and its own overrides of it follow the rename; the peer
+ * lookups behind that are recorded questions of the per-jar cache ({@link TranslationDeps}), so a change of the other jar re-translates this one.
+ * String constants that name a renamed method (reflection by name) are not renamed; they are reported ({@link Result#reflected}).
  */
 public final class SelfCallCollisions {
     /** Appended to the mod's own method name (the 1.7.10 path's suffix too). */
@@ -42,41 +50,52 @@ public final class SelfCallCollisions {
 
     private SelfCallCollisions() {}
 
-    /** What the pass did: methods renamed ({@code owner.name+desc}, their original names) and those kept because a type outside the jar may declare them. */
-    public record Result(Set<String> renamed, Set<String> kept) {
+    /**
+     * What the pass did: methods renamed ({@code owner.name+desc}, their original names; with those that follow a peer jar's rename), those kept because
+     * a type outside the jar may declare them, and string constants naming a renamed method ({@code class: name}: reflection by name finds the game's).
+     */
+    public record Result(Set<String> renamed, Set<String> kept, Set<String> reflected) {
         public boolean isEmpty() {
             return renamed.isEmpty() && kept.isEmpty();
         }
+
+        /** The methods renamed in {@code owner} ({@code name+desc}, original names), for its {@link ClassInfo#selfCallRenamed}. */
+        public Set<String> renamedIn(String owner) {
+            Set<String> out = new HashSet<>();
+            // an internal class name has no dot: the key's first dot ends the owner
+            for (String k : renamed) if (k.substring(0, k.indexOf('.')).equals(owner)) out.add(k.substring(k.indexOf('.') + 1));
+            return out;
+        }
+    }
+
+    private static final Result NONE = new Result(Set.of(), Set.of(), Set.of());
+
+    /** {@link #apply(Map, Function, Predicate, Function)} without a mod set (the jar alone). */
+    public static Result apply(Map<String, byte[]> classes, Function<String, String> srgName, Predicate<String> gameType) {
+        return apply(classes, srgName, gameType, null);
     }
 
     /**
      * @param classes  the jar's classes by internal name, renamed in place where a collision is found
      * @param srgName  the Mojang name of an SRG method id, or null when {@code name} is not one
-     * @param gameType a class of the game or its loader (the side that has SRG ids); never renamed, never a reason to keep
+     * @param gameType a class of the game or its loader (the side that has SRG ids); never renamed, never a reason to keep, never asked of the set
+     * @param peers    the classes of the other jars of the set by name (null: none), with what their own pass renamed
      */
-    public static Result apply(Map<String, byte[]> classes, Function<String, String> srgName, Predicate<String> gameType) {
+    public static Result apply(Map<String, byte[]> classes, Function<String, String> srgName, Predicate<String> gameType, Function<String, ClassInfo> peers) {
         Map<String, ClassNode> nodes = new HashMap<>();
         for (var e : classes.entrySet()) {
-            if (!mentionsSrg(e.getValue())) {
-                // only its structure is needed (a class without SRG calls can still declare or override a colliding method)
-                ClassNode n = new ClassNode();
-                try {
-                    new ClassReader(e.getValue()).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                } catch (RuntimeException ex) {
-                    continue;
-                }
-                nodes.put(e.getKey(), n);
-                continue;
-            }
+            // only the structure of a class without SRG ids is needed, unless the set may have renamed something it calls
+            boolean code = peers != null || mentionsSrg(e.getValue());
             ClassNode n = new ClassNode();
             try {
-                new ClassReader(e.getValue()).accept(n, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                new ClassReader(e.getValue()).accept(n, (code ? 0 : ClassReader.SKIP_CODE) | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             } catch (RuntimeException ex) {
                 continue;
             }
             nodes.put(e.getKey(), n);
         }
         Index index = new Index(nodes);
+        PeerRenames peerRenames = new PeerRenames(peers, nodes, gameType);
 
         // 1. a call through an SRG id whose Mojang name the receiver's jar class (or a jar ancestor) declares itself, with the same descriptor
         Set<String> found = new LinkedHashSet<>();
@@ -92,7 +111,6 @@ public final class SelfCallCollisions {
                 }
             }
         }
-        if (found.isEmpty()) return new Result(Set.of(), Set.of());
 
         // 2. each one with the jar's other declarations of the same method (ancestors and subclasses); kept whole when a type outside may declare it
         Set<String> renamed = new LinkedHashSet<>();
@@ -117,22 +135,41 @@ public final class SelfCallCollisions {
             }
             for (String member : family) (outside ? kept : renamed).add(member + "." + name + desc);
         }
-        if (renamed.isEmpty()) return new Result(Set.of(), kept);
 
-        // 3. the declarations and the jar's references to them renamed
+        // 2b. the jar's own overrides of a method another jar of the set renamed (a subclass of the base mod's packet): they follow it, as a subclass
+        // in that jar would
+        if (peers != null) {
+            for (ClassNode n : nodes.values()) {
+                for (MethodNode m : n.methods) {
+                    if (m.name.startsWith("<") || renamed.contains(n.name + "." + m.name + m.desc)) continue;
+                    if (!peerRenames.inherits(n.name, m.name, m.desc)) continue;
+                    for (String member : index.family(n.name, m.name, m.desc)) renamed.add(member + "." + m.name + m.desc);
+                }
+            }
+        }
+
+        // 3. the declarations and the jar's references to them renamed (references to a peer's renamed method too)
         Remapper remapper = new Remapper() {
             @Override
             public String mapMethodName(String owner, String name, String descriptor) {
-                if (owner == null || !nodes.containsKey(owner)) return name;
-                String declarer = index.declarer(owner, name, descriptor);
-                return declarer != null && renamed.contains(declarer + "." + name + descriptor) ? name + SUFFIX : name;
+                if (owner == null || owner.startsWith("[")) return name;
+                if (nodes.containsKey(owner)) {
+                    String declarer = index.declarer(owner, name, descriptor);
+                    if (declarer != null) return renamed.contains(declarer + "." + name + descriptor) ? name + SUFFIX : name;
+                }
+                return peerRenames.inherits(owner, name, descriptor) ? name + SUFFIX : name;
             }
         };
         Set<String> touched = new HashSet<>();
         for (String key : renamed) touched.add(key.substring(0, key.indexOf('.')));
+        if (peers != null) for (ClassNode n : nodes.values()) if (peerRenames.referencedBy(n)) touched.add(n.name);
+        if (touched.isEmpty() && kept.isEmpty()) return NONE;
+        Set<String> names = new HashSet<>();
+        for (String key : renamed) names.add(key.substring(key.indexOf('.') + 1, key.indexOf('(')));
+        names.addAll(peerRenames.names());
         for (var e : classes.entrySet()) {
             byte[] data = e.getValue();
-            if (!touched.contains(e.getKey()) && !mentionsAny(data, renamed)) continue;
+            if (!touched.contains(e.getKey()) && !mentionsAnyName(data, names)) continue;
             try {
                 ClassReader reader = new ClassReader(data);
                 ClassWriter writer = new ClassWriter(0);
@@ -142,7 +179,90 @@ public final class SelfCallCollisions {
                 // an unreadable class is reported where it is translated
             }
         }
-        return new Result(Set.copyOf(renamed), Set.copyOf(kept));
+
+        // 4. strings that name a renamed method: reflection by name would now find the game's method (reported, not changed)
+        Set<String> reflected = new LinkedHashSet<>();
+        for (var e : classes.entrySet()) {
+            if (!mentionsAnyName(e.getValue(), names)) continue;
+            ClassNode n = new ClassNode();
+            try {
+                new ClassReader(e.getValue()).accept(n, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            } catch (RuntimeException ex) {
+                continue;
+            }
+            for (MethodNode m : n.methods) {
+                if (m.instructions == null) continue;
+                for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                    if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof String str && names.contains(str)) reflected.add(n.name + ": " + str);
+                }
+            }
+        }
+        return new Result(Set.copyOf(renamed), Set.copyOf(kept), Set.copyOf(reflected));
+    }
+
+    /** What the other jars of the set renamed, as their classes publish it; asked only of classes outside the jar and the game. */
+    private static final class PeerRenames {
+        private final Function<String, ClassInfo> peers;
+        private final Map<String, ClassNode> nodes;
+        private final Predicate<String> gameType;
+        /** Per class: the renamed methods ({@code name+desc}) it has from the set (its own and inherited ones). */
+        private final Map<String, Set<String>> memo = new HashMap<>();
+        private final Set<String> names = new HashSet<>();
+
+        PeerRenames(Function<String, ClassInfo> peers, Map<String, ClassNode> nodes, Predicate<String> gameType) {
+            this.peers = peers;
+            this.nodes = nodes;
+            this.gameType = gameType;
+        }
+
+        boolean inherits(String owner, String name, String desc) {
+            return peers != null && renamedOf(owner, new HashSet<>()).contains(name + desc);
+        }
+
+        Set<String> names() {
+            return names;
+        }
+
+        /** True when a reference in {@code n} reaches a method the set renamed. */
+        boolean referencedBy(ClassNode n) {
+            for (MethodNode m : n.methods) {
+                if (m.instructions == null) continue;
+                for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                    if (insn instanceof MethodInsnNode call && inherits(call.owner, call.name, call.desc)) return true;
+                    if (insn instanceof InvokeDynamicInsnNode indy) {
+                        for (Object arg : indy.bsmArgs) if (arg instanceof Handle h && inherits(h.getOwner(), h.getName(), h.getDesc())) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private Set<String> renamedOf(String cls, Set<String> seen) {
+            if (cls == null || cls.startsWith("[") || gameType.test(cls) || cls.startsWith("java/") || !seen.add(cls)) return Set.of();
+            Set<String> known = memo.get(cls);
+            if (known != null) return known;
+            Set<String> out = new HashSet<>();
+            ClassNode own = nodes.get(cls);
+            List<String> supers;
+            if (own != null) {
+                supers = Index.supers(own);
+            } else {
+                ClassInfo info = peers.apply(cls);
+                if (info == null) {
+                    memo.put(cls, Set.of());
+                    return Set.of();
+                }
+                out.addAll(info.selfCallRenamed);
+                for (String sig : info.selfCallRenamed) names.add(sig.substring(0, sig.indexOf('(')));
+                supers = new ArrayList<>();
+                if (info.superName != null) supers.add(info.superName);
+                supers.addAll(info.interfaces);
+            }
+            for (String s : supers) out.addAll(renamedOf(s, seen));
+            Set<String> result = out.isEmpty() ? Set.of() : out;
+            memo.put(cls, result);
+            return result;
+        }
     }
 
     /** The class's constant pool may name an SRG method id (a cheap filter: an id is plain text in it). */
@@ -151,11 +271,8 @@ public final class SelfCallCollisions {
         return contains(data, "func_") || contains(data, "m_");
     }
 
-    private static boolean mentionsAny(byte[] data, Set<String> keys) {
-        for (String k : keys) {
-            String name = k.substring(k.indexOf('.') + 1, k.indexOf('('));
-            if (contains(data, name)) return true;
-        }
+    private static boolean mentionsAnyName(byte[] data, Set<String> names) {
+        for (String name : names) if (contains(data, name)) return true;
         return false;
     }
 
