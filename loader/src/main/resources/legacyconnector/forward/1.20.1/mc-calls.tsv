@@ -2094,3 +2094,5 @@ net/minecraft/client/renderer/DimensionSpecialEffects	renderSky	(Lnet/minecraft/
 net/minecraft/client/renderer/DimensionSpecialEffects	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderSky	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;Lorg/joml/Matrix4f;ZLjava/lang/Runnable;)Z	MissingMembersClient1201	effectsRenderSky	-
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
+# Forge 1.20.1 Particle.shouldCull() of Minecraft's particle classes (super calls in mods' overrides, which mc-bridges turns into the render box): Forge's default
+net/minecraft/client/particle/Particle	shouldCull	()Z	MixinTargetCompat	particleShouldCull	(Lnet/minecraft/client/particle/Particle;)Z
