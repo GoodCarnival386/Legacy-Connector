@@ -150,11 +150,6 @@ public final class LevelChunks1165 {
         return LecternBlock.tryPlaceBook(null, level, pos, state, book);
     }
 
-    /** 1.16's {@code LecternBlock.resetBookState(level, pos, state, hasBook)}. */
-    public static void resetBookState(Level level, BlockPos pos, BlockState state, boolean hasBook) {
-        LecternBlock.resetBookState(null, level, pos, state, hasBook);
-    }
-
     /** 1.16's {@code JukeboxBlock.setRecord(level, pos, state, record)}: the record goes into the jukebox, which marks itself as holding one. */
     public static void setRecord(JukeboxBlock block, LevelAccessor level, BlockPos pos, BlockState state, ItemStack record) {
         if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox) {

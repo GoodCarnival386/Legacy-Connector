@@ -10,7 +10,6 @@ import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
@@ -61,11 +60,6 @@ public final class Features1165 {
                             new org.kylepitcock.legacyconnector.v1_17_1.world.Placements1171.StateConditions(conditions.placeOn(), conditions.placeIn(), conditions.placeUnder()))));
         }
         return null;
-    }
-
-    /** 1.16's {@code Feature.isAir(level, pos)}. */
-    public static boolean isAir(LevelSimulatedReader level, BlockPos pos) {
-        return level.isStateAtPosition(pos, BlockBehaviour.BlockStateBase::isAir);
     }
 
     /** 1.16's {@code Feature.isDirt(Block)}: dirt, grass, podzol, coarse dirt or mycelium (1.18: the dirt tag). */
