@@ -64,13 +64,17 @@ public abstract class LegacyGuiComponent {
             int z, int colorFrom, int colorTo) {
         float a1 = (colorFrom >> 24 & 255) / 255.0F, r1 = (colorFrom >> 16 & 255) / 255.0F, g1 = (colorFrom >> 8 & 255) / 255.0F, b1 = (colorFrom & 255) / 255.0F;
         float a2 = (colorTo >> 24 & 255) / 255.0F, r2 = (colorTo >> 16 & 255) / 255.0F, g2 = (colorTo >> 8 & 255) / 255.0F, b2 = (colorTo & 255) / 255.0F;
-        b.vertex(m, x2, y1, z).color(r1, g1, b1, a1);
+        b.vertex(m, x2, y1, z);
+        b.color(r1, g1, b1, a1);
         b.endVertex();
-        b.vertex(m, x1, y1, z).color(r1, g1, b1, a1);
+        b.vertex(m, x1, y1, z);
+        b.color(r1, g1, b1, a1);
         b.endVertex();
-        b.vertex(m, x1, y2, z).color(r2, g2, b2, a2);
+        b.vertex(m, x1, y2, z);
+        b.color(r2, g2, b2, a2);
         b.endVertex();
-        b.vertex(m, x2, y2, z).color(r2, g2, b2, a2);
+        b.vertex(m, x2, y2, z);
+        b.color(r2, g2, b2, a2);
         b.endVertex();
     }
 
