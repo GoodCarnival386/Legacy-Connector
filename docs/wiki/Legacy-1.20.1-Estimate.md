@@ -535,6 +535,9 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   1.20.1: a map id `int` is a `MapId` (`id()`), a registry object is a `Holder` of it (`value()`). A retyped parameter the handler never reads is
   dropped from it (`(int, ItemStack, boolean)` of `EnchantmentHelper.getAvailableEnchantmentResults`). Injections into the removed
   `EnchantmentHelper.getEnchantments(ItemStack)` are not dropped: they move to `getEnchantmentsForCrafting` (`mixin-targets.tsv`).
+  An `@Inject` or a head/argument `@ModifyVariable` whose selector names the full old descriptor follows the one 1.21.1 overload that differs only in
+  such captured parameters, and converts them the same way (`retypedOverload`: `HumanoidArmorLayer.renderTrim` takes the armor material as a
+  `Holder`, the handler gets the layer's material view); two fitting overloads, or any other difference, leave the injection as it was.
 - Not done: mixin config plugins still run unchanged (they read Forge's `LoadingModList`, which the facades answer); mixins that target another mod's class are untouched.
 
 **Signature changes** (tables in `forward/1.20.1`, helpers in `org/kylepitcock/legacyconnector/v1_20_1/migrate`):

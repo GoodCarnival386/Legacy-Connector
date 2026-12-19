@@ -206,6 +206,7 @@ public final class InjectionRepair {
         String id = node.name + "." + handler.name + simple(handler.desc);
         boolean trimmed = scopedRetarget(handler, injectors, hosts, hints, id, counts);
         trimmed |= trimUnreadCaptures(handler, injectors, hosts, idx, id, counts);
+        trimmed |= retypedOverload(handler, injectors, hosts, idx, id, counts);
         trimmed |= restoreLostLocals(handler, injectors, hosts, idx, id, counts);
         if (retypedLocal(node, handler, injectors, hosts, idx, id, counts)) return true;
         // pass 1: judge every selector and @At; the handler is re-signed once, so all repairs of it must agree on the inserted parameters
@@ -966,6 +967,79 @@ public final class InjectionRepair {
         counts.handlersChanged++;
         counts.notes.add("Mixin " + id + ": injection into " + text + " re-signed for 1.21.1: captured parameter(s) " + dropped
                 + " dropped from the handler (retyped in 1.21.1, never read by the handler), target is now " + owner.replace('/', '.') + "." + m.group(2) + target);
+        return true;
+    }
+
+    /**
+     * A selector with the full old descriptor whose method 1.21.1 kept with some parameters retyped to a type that still carries the old value (an armor
+     * material passed as its registry {@code Holder}: {@code HumanoidArmorLayer.renderTrim}), and no table row for it: the selector takes the one overload
+     * that differs only there, and the handler converts its captured copies back on entry ({@link #convertRetypedCaptures}). Only an {@code @Inject} or a
+     * {@code @ModifyVariable} of an unchanged parameter type at the head or among the arguments, with plain captures (no sugar).
+     */
+    static boolean retypedOverload(MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx, String id, Counts counts) {
+        if (injectors.size() != 1) return false;
+        AnnotationNode a = injectors.get(0);
+        boolean modifyVariable = MODIFY_VARIABLE.equals(a.desc);
+        if (!modifyVariable && !INJECT.equals(a.desc)) return false;
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String text)) return false;
+        Matcher m = SELECTOR.matcher(text);
+        if (!m.matches() || m.group(3) == null || unmappedOrSynthetic(m.group(2))) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        if (owners.size() != 1 || !idx.hasClass(owners.get(0))) return false;
+        String owner = owners.get(0);
+        String name = m.group(2);
+        String desc = m.group(3);
+        List<String> supers = idx.allSupers(owner);
+        if (!TargetRemap.renamed(owner, name, supers).equals(name) || TargetRemap.method(owner, name, desc, supers) != null) return false; // the tables decide
+        HostIndex.Lookup lk = idx.methods(owner, name);
+        if (lk == null || lk.gone() || lk.declared().contains(desc)) return false;
+        Type[] ha;
+        Type[] oldArgs;
+        try {
+            ha = Type.getArgumentTypes(handler.desc);
+            oldArgs = Type.getArgumentTypes(desc);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        int lead;
+        int end;
+        Type value = null;
+        if (modifyVariable) {
+            AnnotationNode at = singleAt(a);
+            if (has(a, "index") || has(a, "name") || at == null || !("HEAD".equals(string(at, "value")) || Boolean.TRUE.equals(value(a, "argsOnly")))) return false;
+            value = Type.getReturnType(handler.desc);
+            if (ha.length < 2 || !ha[0].equals(value)) return false;
+            lead = 1;
+            end = ha.length;
+        } else {
+            int c = HandlerResigner.callbackIndex(ha);
+            if (c < 0 || c != ha.length - 1) return false;
+            lead = 0;
+            end = c;
+        }
+        int captured = end - lead;
+        if (captured == 0 || captured > oldArgs.length || hasParamAnnotations(handler, lead, ha.length)) return false;
+        String found = null;
+        for (String d : lk.declared()) {
+            Type[] na = Type.getArgumentTypes(d);
+            if (na.length != oldArgs.length || !Type.getReturnType(d).equals(Type.getReturnType(desc)) || TargetRemap.emulated(owner, name).contains(d)) continue;
+            boolean fits = true;
+            for (int i = 0; i < na.length && fits; i++) {
+                if (oldArgs[i].equals(na[i])) continue;
+                // a retyped parameter: the handler captures it and converts it back, and it is not the type the @ModifyVariable selects by
+                fits = i < captured && conversion(na[i], ha[lead + i]) != null && (value == null || !value.equals(na[i]) && !value.equals(oldArgs[i]));
+            }
+            if (!fits) continue;
+            if (found != null) return false; // two overloads fit: nothing proves which one the mod meant
+            found = d;
+        }
+        if (found == null) return false;
+        Type[] ta = Type.getArgumentTypes(found);
+        int keep = 0;
+        while (keep < captured && ha[lead + keep].equals(ta[keep])) keep++;
+        if (!convertRetypedCaptures(handler, ha, ta, lead, end, keep, text, owner, name, found, id, counts)) return false;
+        methods.set(0, (m.group(1) != null ? m.group(1) : "") + name + found);
         return true;
     }
 
