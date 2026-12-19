@@ -249,10 +249,27 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - 1.16 biome layers (`newbiome.area`, `newbiome.layer`, `newbiome.context`) are stand-ins with 1.16's algorithms (round 5), so a mod's own layer
   stack runs as it did. In a mod dimension its biome source answers from it; in the overworld a 1.16 world type's biomes join through the climate-based
   biome placement (each next to its nearest vanilla climate), not by the mod's layer layout.
-- A 1.16 mod's own chunk generator (a `ChunkGenerator` subclass) constructs, but its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`,
-  `getBaseHeight` without the height accessor) are not bridged to 1.21.1's methods.
+- A 1.16 mod's own chunk generator (a `ChunkGenerator` or `NoiseChunkGenerator` subclass; 20 jars of the ATM 6 and Modrinth sets) runs inside
+  1.21.1's chunk pipeline: its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`, `applyCarvers`, `applyBiomeDecoration`, `createBiomes`,
+  `createStructures`, `getBaseHeight`, `getBaseColumn`, `getSpawnHeight`, `getMobsAt`) get 1.21.1-shaped bridges (`GeneratorBridge1165`, rows in
+  `mc-bridges.tsv`), `getMinY` answers 0 and `addDebugScreenInfo` nothing (`mc-defaults.tsv`), and calls of vanilla's 1.16 steps (`super.fillFromNoise(...)`)
+  run 1.21.1's with the arguments 1.16 did not pass (`mc-calls.tsv`). Not bridged: `findNearestMapFeature` overrides (SkyblockBuilder, TerraForged:
+  `/locate` and maps use vanilla's search), `hasStronghold` (1.21.1 places strongholds by structure placement), `withSeed` (1.21.1 never re-seeds a
+  generator), and the noise column internals a `NoiseChunkGenerator` subclass overrides (`fillNoiseColumn`, Quark's realistic generator: 1.21.1's noise is
+  a density function router). Unit tests only; not yet run on a server or in a client.
 - Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome lists the
   structures whose biomes hold it (since 1.18 structures name their biomes); the superflat structure map is kept but not read.
+  A start a mod stores (`setStartForFeature`) is kept under the 1.21.1 structure it was generated as (else the feature's first structure);
+  `addReferenceForFeature` references each structure of the feature (1.21.1 references are per structure). `LocateCommand.locate` uses 1.21.1's
+  search; `LocationPredicate.inFeature` without a running server (a data provider) tests no structure.
+- Built biomes (structure_gel's access helpers): a written structure start joins the structure's biomes and a written surface builder becomes the
+  biome's 1.16 surface; writes to `structuresByStep` and `flowerFeatures` change nothing (1.21.1 structures carry their step, flowers come from the
+  biome's features).
+- `NoiseGeneratorSettings`: 1.16's presets are the game's (overworld, amplified, nether, caves, end, floating islands) with the mod's blocks; the 1.16
+  constructor keeps the mod's heights, blocks, sea level and bedrock positions but takes the noise router of the game's settings of the same kind, not
+  one made from the 1.16 sampling and slides.
+- Forge's `BiomeLoadingEvent.setDepth`/`setScale` reach the terrain of noise settings the loader approximated from 1.16 (`terrain_1165`); vanilla
+  1.21.1 terrain has no per-biome depth.
 - `StructureTemplate.placeInWorldChunk` places within the bounding box `setChunkPos` gave (the chunk's column), like 1.16; without `setChunkPos` it places
   the whole template.
 - A command argument type a mod registers in common setup (after the registries froze) under an id or class that is not a constant in its code

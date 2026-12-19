@@ -98,12 +98,81 @@ public final class NoiseSettings1165 {
 
     /** 1.16's {@code getBedrockRoofPosition()}: -10 (none) for the overworld and end, 0 for the nether. */
     public static int bedrockRoofPosition(NoiseGeneratorSettings settings) {
+        int[] own = BEDROCK.get(settings);
+        if (own != null) return own[0];
         return legacy(settings.noiseSettings()) == NETHER ? 0 : -10;
     }
 
     /** 1.16's {@code getBedrockFloorPosition()}: 0, -10 (none) for the end. */
     public static int bedrockFloorPosition(NoiseGeneratorSettings settings) {
+        int[] own = BEDROCK.get(settings);
+        if (own != null) return own[1];
         return legacy(settings.noiseSettings()) == END ? -10 : 0;
+    }
+
+    /** The bedrock roof and floor a 1.16 constructor gave settings (by identity: the settings are a record). */
+    private static final Map<NoiseGeneratorSettings, int[]> BEDROCK = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    private static volatile net.minecraft.core.HolderGetter<NoiseGeneratorSettings> presets;
+
+    /** The game's preset {@code key} (its noise router, surface rule and spawn target). */
+    static NoiseGeneratorSettings preset(net.minecraft.resources.ResourceKey<NoiseGeneratorSettings> key) {
+        net.minecraft.core.HolderGetter<NoiseGeneratorSettings> p = presets;
+        if (p == null) {
+            presets = p = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+        }
+        return p.getOrThrow(key).value();
+    }
+
+    private static boolean stone(net.minecraft.world.level.block.state.BlockState block) {
+        return block != null && block.is(net.minecraft.world.level.block.Blocks.STONE);
+    }
+
+    /** {@code preset} with a mod's default block and fluid. */
+    private static NoiseGeneratorSettings withBlocks(NoiseGeneratorSettings preset, net.minecraft.world.level.block.state.BlockState block,
+            net.minecraft.world.level.block.state.BlockState fluid) {
+        if (block == preset.defaultBlock() && fluid == preset.defaultFluid()) return preset;
+        return new NoiseGeneratorSettings(preset.noiseSettings(), block, fluid, preset.noiseRouter(), preset.surfaceRule(), preset.spawnTarget(),
+                preset.seaLevel(), preset.disableMobGeneration(), preset.aquifersEnabled(), preset.oreVeinsEnabled(), preset.useLegacyRandomSource());
+    }
+
+    /** 1.16 {@code NoiseGeneratorSettings.overworld(structures, amplified, id)}: the game's overworld (amplified) settings, which 1.16's became. */
+    public static NoiseGeneratorSettings overworld(org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureSettings1171 structures, boolean amplified,
+            net.minecraft.resources.ResourceLocation id) {
+        return preset(amplified ? NoiseGeneratorSettings.AMPLIFIED : NoiseGeneratorSettings.OVERWORLD);
+    }
+
+    /** 1.16 {@code NoiseGeneratorSettings.nether(structures, block, fluid, id)}: the nether settings (stone and water: 1.16's caves), with the blocks. */
+    public static NoiseGeneratorSettings nether(org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureSettings1171 structures,
+            net.minecraft.world.level.block.state.BlockState block, net.minecraft.world.level.block.state.BlockState fluid,
+            net.minecraft.resources.ResourceLocation id) {
+        return withBlocks(preset(stone(block) ? NoiseGeneratorSettings.CAVES : NoiseGeneratorSettings.NETHER), block, fluid);
+    }
+
+    /** 1.16 {@code NoiseGeneratorSettings.end(structures, block, fluid, id, ...)}: the end settings (stone: 1.16's floating islands), with the blocks. */
+    public static NoiseGeneratorSettings end(org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureSettings1171 structures,
+            net.minecraft.world.level.block.state.BlockState block, net.minecraft.world.level.block.state.BlockState fluid,
+            net.minecraft.resources.ResourceLocation id, boolean disableMobGeneration, boolean islands) {
+        return withBlocks(preset(stone(block) ? NoiseGeneratorSettings.FLOATING_ISLANDS : NoiseGeneratorSettings.END), block, fluid);
+    }
+
+    /**
+     * 1.16's {@code new NoiseGeneratorSettings(structures, noise, block, fluid, bedrockRoof, bedrockFloor, seaLevel, disableMobGeneration)}: the
+     * mod's heights, blocks, sea level and mob flag with the noise router, surface rule and spawn target of the game's settings of the same kind
+     * (end for island noise, nether for 1.16's nether density, else overworld or amplified); 1.18 settings carry a router, 1.16 ones its parameters.
+     */
+    public static NoiseGeneratorSettings create(org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureSettings1171 structures, NoiseSettings noise,
+            net.minecraft.world.level.block.state.BlockState block, net.minecraft.world.level.block.state.BlockState fluid, int bedrockRoof, int bedrockFloor,
+            int seaLevel, boolean disableMobGeneration) {
+        Legacy kind = legacy(noise);
+        net.minecraft.resources.ResourceKey<NoiseGeneratorSettings> key = kind.islandNoiseOverride() ? NoiseGeneratorSettings.END
+                : kind.densityFactor() == 0 ? NoiseGeneratorSettings.NETHER
+                : kind.amplified() ? NoiseGeneratorSettings.AMPLIFIED : NoiseGeneratorSettings.OVERWORLD;
+        NoiseGeneratorSettings base = preset(key);
+        NoiseGeneratorSettings made = new NoiseGeneratorSettings(noise, block, fluid, base.noiseRouter(), base.surfaceRule(), base.spawnTarget(), seaLevel,
+                disableMobGeneration, base.aquifersEnabled(), base.oreVeinsEnabled(), base.useLegacyRandomSource());
+        BEDROCK.put(made, new int[] {bedrockRoof, bedrockFloor});
+        return made;
     }
 
     private static volatile NoiseGeneratorSettings builtinOverworld;
@@ -111,10 +180,7 @@ public final class NoiseSettings1165 {
     /** 1.16's {@code NoiseGeneratorSettings.BUILTIN_OVERWORLD}: the game's overworld settings. */
     public static NoiseGeneratorSettings builtinOverworld(String field) {
         NoiseGeneratorSettings s = builtinOverworld;
-        if (s == null) {
-            builtinOverworld = s = net.minecraft.data.registries.VanillaRegistries.createLookup()
-                    .lookupOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
-        }
+        if (s == null) builtinOverworld = s = preset(NoiseGeneratorSettings.OVERWORLD);
         return s;
     }
 }
