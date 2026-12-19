@@ -535,6 +535,9 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   1.20.1: a map id `int` is a `MapId` (`id()`), a registry object is a `Holder` of it (`value()`). A retyped parameter the handler never reads is
   dropped from it (`(int, ItemStack, boolean)` of `EnchantmentHelper.getAvailableEnchantmentResults`). Injections into the removed
   `EnchantmentHelper.getEnchantments(ItemStack)` are not dropped: they move to `getEnchantmentsForCrafting` (`mixin-targets.tsv`).
+  An `@Inject` or a head/argument `@ModifyVariable` whose selector names the full old descriptor follows the one 1.21.1 overload that differs only in
+  such captured parameters, and converts them the same way (`retypedOverload`: `HumanoidArmorLayer.renderTrim` takes the armor material as a
+  `Holder`, the handler gets the layer's material view); two fitting overloads, or any other difference, leave the injection as it was.
 - Not done: mixin config plugins still run unchanged (they read Forge's `LoadingModList`, which the facades answer); mixins that target another mod's class are untouched.
 
 **Signature changes** (tables in `forward/1.20.1`, helpers in `org/kylepitcock/legacyconnector/v1_20_1/migrate`):
@@ -1123,6 +1126,28 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
 - **A field write replaced by a call.** 1.19.2 `MerchantScreen.render` set `ItemRenderer.blitOffset` before drawing each offer; 1.21.1 pushes the pose
   at the same place with the same locals. An `S` row of the method's own name moves an `@Inject` at the field write to that call (FIELD becomes
   INVOKE), and its locals-capturing handler then follows `render(GuiGraphics, ...)` (Inventory Profiles Next).
+- **Raw channels nobody owns.** A 1.20.1 packet on a channel that no `SimpleChannel`/`EventNetworkChannel` of the receiving side owns travels as
+  the layer's `legacyconnector:legacy_raw_payload`. Forge 1.20.1 ended such a packet in the listener's `handleCustomPayload` on the game thread: the
+  client logged "Unknown custom packet identifier", the server asked `NetworkHooks.onCustomPayload`, and mods with their own packet systems (Steam 'n'
+  Rails) read their channels at those calls in a mixin. NeoForge's `handleCustomPayload` makes neither call and the layer leaves it as it is: the
+  listeners get a layer method `lc$unownedPayload` (`ClientPacketListenerPayload1201Mixin`, `ServerPacketListenerPayload1201Mixin`) that makes the old
+  call, `LegacyRawPayload.handle` (game thread) calls it once per such packet, and S rows of `mixin-targets.tsv` move mods' injectors at that call into
+  it (a name-only selector is named in full when the new method is one the layer adds, an E row). The warning goes to a silent logger (1.21.1 prints no
+  such line); a packet no injector takes is reported once per channel and ignored, as before. Not tested with a client connected.
+- **A parameter known only at the caller.** 1.21.1 `Mob.canBeLeashed()` dropped the player using the lead. Its one caller, `Entity.interact`, asks
+  it through `canHaveALeashAttachedToIt()`; `EntityLeashingPlayer1201Mixin` holds the player for that call, and the `M` row hands it to handlers of
+  `canBeLeashed(Player)` (`MixinTargetCompat.leashingPlayer@`). An `onlyIf=Helper@` test takes no argument: handlers run only while that player is
+  known, never with a null one. `setLootTable(ResourceLocation, long)` handlers run in `setLootTable(ResourceKey)`; the seed is the block entity's as
+  it stands there (1.21.1 sets the new seed right after).
+- **The stack constructor every stack passes.** Forge 1.20.1 built stacks from an item and copies through `ItemStack(ItemLike, int, CompoundTag
+  capNbt)`; 1.21.1 does so through the private `ItemStack(ItemLike, int, PatchedDataComponentMap)`, which an `M` row names (no capability data).
+  Decoded stacks pass it too in 1.21.1, so such a handler also sees those (Iron's Spells skips stacks that already hold their data).
+- **Conditions on a reshaped call.** A `W` row also takes a MixinExtras `@WrapWithCondition` of a call that returns nothing: the wrapper of the new
+  call answers what the handler answers. An operand token `Helper@` gives a value the new call no longer takes (`GameRenderer.renderItemInHand`
+  dropped the pose stack: the handler gets a fresh one).
+  A 10th column `in=name` limits a `W` row to injectors into that method (1.21.1 `ServerEntity.sendPairingData` sends through NeoForge's
+  `PacketAndPayloadAcceptor`, while `sendChanges` still broadcasts through a `Consumer`); a redirect of a void call whose new call answers its
+  receiver returns the receiver; an operand may widen to `Object`. The row gives the operand count when the call's owner is not a game class.
 - **Targets that became static.** An `M` row whose new target is static (`Screen.getTooltipFromItem(Minecraft, ItemStack)`) makes a handler that
   never reads the mixin instance static before its wrapper is built; one that reads it is dropped.
 - **Merged methods.** `onlyIf=` takes several tests joined by `&`. `EnchantmentHelper.doPostDamageEffects` / `doPostHurtEffects` handlers run in
