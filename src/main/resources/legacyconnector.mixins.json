@@ -162,6 +162,7 @@
     "RecipeManagerContextMixin",
     "RecipeManagerReloadContextMixin",
     "TagLoaderLegacyFolderMixin",
+    "ShapedRecipeForgeShapedMixin",
     "RecipeJsonAliasMixin",
     "TieredItemZeroUsesMixin",
     "ReloadableResourcesContextMixin",
