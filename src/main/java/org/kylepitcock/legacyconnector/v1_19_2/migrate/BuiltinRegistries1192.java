@@ -143,6 +143,16 @@ public final class BuiltinRegistries1192 {
         return Holder.direct(value);
     }
 
+    /** The holder a mod's code registration gave {@code value} in the stand-in of {@code key} before a world (by its id), if it has one. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <T> Optional<Holder<T>> registeredHolder(ResourceKey<? extends Registry<T>> key, T value) {
+        if (!KEYS.containsValue(key) || value == null) return Optional.empty();
+        MappedRegistry<T> local = local((ResourceKey) key);
+        synchronized (local) {
+            return local.getResourceKey(value).flatMap(local::getHolder).map(h -> (Holder<T>) h);
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     static <T> Registry<T> standIn(ResourceKey<? extends Registry<?>> key) {
         return (Registry<T>) STAND_INS.computeIfAbsent(key, k -> (Registry) Proxy.newProxyInstance(Registry.class.getClassLoader(),
@@ -479,8 +489,11 @@ public final class BuiltinRegistries1192 {
             try {
                 return local.register(id, value, RegistrationInfo.BUILT_IN);
             } catch (IllegalStateException e) {
-                // the same object under a second id (MappedRegistry refuses duplicate values): the data file is written all the same, and the
-                // holder comes from a registry of its own
+                // the same object under a second id (MappedRegistry refuses duplicate values): the data file is written all the same, and the holder
+                // is the object's first one. A holder of a registry of its own is "not valid in current registry set" where data names it (a biome
+                // naming a 1.16 BOP carver lost the whole biome), so that is only the fallback
+                var first = local.getResourceKey(value).flatMap(local::getHolder);
+                if (first.isPresent()) return first.get();
                 return new MappedRegistry<>(key, Lifecycle.stable()).register(id, value, RegistrationInfo.BUILT_IN);
             }
         }

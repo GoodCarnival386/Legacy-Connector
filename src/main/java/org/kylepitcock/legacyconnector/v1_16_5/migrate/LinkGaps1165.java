@@ -166,10 +166,14 @@ public final class LinkGaps1165 {
         return n;
     }
 
-    /** {@code registry.getKey(int id)} of Forge 36's ForgeRegistry, which answered with the entry's registry key. */
+    /**
+     * {@code registry.getKey(int id)} of Forge 36's ForgeRegistry, which answered with the entry's registry key. On the biome registry the number is the
+     * 1.16 biome number {@code getID} answered ({@link org.kylepitcock.legacyconnector.v1_16_5.newbiome.LegacyBiomeIds1165}), so both go the same way
+     * (1.16 BOP's layers turn their biome numbers back into keys here: the registry's own number found nothing and generation failed).
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.resources.ResourceKey registryKeyById(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry registry, int id) {
-        net.minecraft.resources.ResourceLocation name = registry.getKey(id);
+        net.minecraft.resources.ResourceLocation name = org.kylepitcock.legacyconnector.v1_16_5.newbiome.LegacyBiomeIds1165.forgeGetKey(registry, id);
         return name == null ? null : net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) registry.getRegistryKey(), name);
     }
 
