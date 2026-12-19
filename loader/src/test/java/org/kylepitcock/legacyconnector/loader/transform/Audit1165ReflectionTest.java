@@ -43,6 +43,26 @@ class Audit1165ReflectionTest implements Opcodes {
         assertFalse(has(r, "color1  ["), r.findings.toString());
     }
 
+    /** With the layer's classes indexed (the survey), a field of a stand-in class (1.16's ItemGroup.langId on LegacyCreativeModeTab1192) is found. */
+    @Test
+    void standInFieldsCount(@TempDir Path dir) throws IOException {
+        Mcp1165Names tab = new Mcp1165Names(Map.of("net/minecraft/item/ItemGroup", "net/minecraft/world/item/CreativeModeTab"), Map.of("field_78034_o", "langId"));
+        Path jar = dir.resolve("t.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+            z.putNextEntry(new ZipEntry("mod/Refl.class"));
+            z.write(constants("field_78034_o"));
+            z.closeEntry();
+        }
+        assertTrue(has(Audit1201.runOriginal1165(jar, tab), "langId  ["), "no layer index: 1.21.1's members only");
+        try {
+            Audit1201.layerFields(Map.of("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192", java.util.Set.of("langId", "id")));
+            TranslationAudit.Result r = Audit1201.runOriginal1165(jar, tab);
+            assertFalse(has(r, "langId  ["), r.findings.toString());
+        } finally {
+            Audit1201.layerFields(Map.of());
+        }
+    }
+
     private static byte[] constants(String... values) {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         cw.visit(V17, ACC_PUBLIC, "mod/Refl", null, "java/lang/Object", null);

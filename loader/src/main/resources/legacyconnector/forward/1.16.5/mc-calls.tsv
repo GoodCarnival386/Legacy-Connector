@@ -2322,3 +2322,6 @@ net/minecraft/network/protocol/game/ClientboundLevelParticlesPacket	write	(Lnet/
 # TagLoader fields of 1.16: the kind of tags ("item") and the folder as 1.16 named it ("tags/items"; 1.21 made the folders singular)
 net/minecraft/tags/TagLoader	$get$name	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/TagFolders1165	tagLoaderName
 net/minecraft/tags/TagLoader	$get$directory	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/TagFolders1165	tagLoaderDirectory
+# 1.16's ItemPredicate.tag (an ITag) and item (one item), read back from the 1.21.1 record (BlockItem1165; the other fields: 1.20.1's rows)
+net/minecraft/advancements/critereon/ItemPredicate	$get$tag	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemPredicateTag	-
+net/minecraft/advancements/critereon/ItemPredicate	$get$item	()Lnet/minecraft/world/item/Item;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemPredicateItem	-

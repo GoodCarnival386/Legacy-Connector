@@ -7,6 +7,7 @@
   "mixins": [
     "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin",
     "LegacyMerchantOffersMethodsMixin",
+    "ItemStackLegacyDurability1201Mixin",
     "VillagerOffersNbt1201Mixin",
     "LegacyBeehiveMethodsMixin",
     "BeehiveOccupant1201Mixin",
@@ -384,6 +385,7 @@
     "BlockEntityTypeNoBlocks1165Mixin",
     "ItemToolTypes1165Mixin",
     "TreeReplace1165Mixin",
+    "TreeLegacyPlace1165Mixin",
     "TrunkReplace1165Mixin",
     "LivingEntityFlyingSpeed1165Mixin",
     "BowItemLegacyLooseMixin",

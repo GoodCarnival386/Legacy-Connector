@@ -176,6 +176,8 @@ public final class Audit1201 {
         // a member the layer answers by its access rows: a reflected field by the helper of its $get$/$set$ or mc-fields row (runtime
         // FieldAccessRows1201), a reflected method by a stand-in of its call row (ReflectiveAdapters1201; any other missing method is a soft link)
         if (accessRowNames()[method ? 0 : 1].contains(name)) return true;
+        // a field of a stand-in class the layer hosts a game class as (1.16's ItemGroup is LegacyCreativeModeTab1192, which has langId)
+        if (!method && standInFieldNames().contains(name)) return true;
         for (var e : t.members.entrySet()) {   // renamed by 1.21.1: the new name exists
             String key = e.getKey();
             int dot = key.lastIndexOf('.', key.indexOf('(') < 0 ? key.length() : key.indexOf('('));
@@ -183,6 +185,36 @@ public final class Audit1201 {
             if (from.equals(name) && names.contains(e.getValue())) return true;
         }
         return false;
+    }
+
+    private static volatile Map<String, Set<String>> layerFields = Map.of();
+    private static volatile Set<String> standInFieldNames;
+
+    /**
+     * The fields of the layer's classes by class (internal names), when the caller has indexed them (the offline survey, {@code Gap1201}); the game's
+     * translation-time audit has none and checks against 1.21.1's members only.
+     */
+    public static void layerFields(Map<String, Set<String>> fields) {
+        layerFields = Map.copyOf(fields);
+        standInFieldNames = null;
+    }
+
+    /** Field names of the stand-in classes the stages' {@code mc-classes.tsv} rows map game classes to (empty without {@link #layerFields}). */
+    static Set<String> standInFieldNames() {
+        Set<String> r = standInFieldNames;
+        if (r != null) return r;
+        Set<String> names = new HashSet<>();
+        Map<String, Set<String>> fields = layerFields;
+        if (!fields.isEmpty()) {
+            for (ForwardStage stage : ForwardStage.ALL) {
+                for (String l : lines(stage, "mc-classes.tsv")) {
+                    String[] p = l.split("\\t");
+                    if (p.length >= 2) names.addAll(fields.getOrDefault(p[1], Set.of()));
+                }
+            }
+        }
+        standInFieldNames = names;
+        return names;
     }
 
     private static volatile Set<String>[] accessRowNames;
