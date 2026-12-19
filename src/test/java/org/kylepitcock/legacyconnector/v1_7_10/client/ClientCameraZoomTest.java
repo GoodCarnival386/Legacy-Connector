@@ -7,6 +7,34 @@ import org.junit.jupiter.api.Test;
 
 /** Verifies {@link ClientEvents1710#zoomedFov} and reflection access to {@link EntityRenderer#cameraZoom}/{@code camRoll}. */
 class ClientCameraZoomTest {
+    // The shim Minecraft's static instance reads the game directory, and the renderers it builds read the client only on a client dist.
+    // Set both here (server side, as ItemRendererOverrideTest does) instead of relying on an earlier test of the JVM, then restore the dist.
+    private static net.neoforged.api.distmarker.Dist before;
+
+    @org.junit.jupiter.api.BeforeAll
+    static void serverSide(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(dir);
+        var loaderDist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        loaderDist.setAccessible(true);
+        if (loaderDist.get(null) == null) loaderDist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        before = net.neoforged.fml.loading.FMLEnvironment.dist;
+        setEnvironmentDist(net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void restoreSide() throws Exception {
+        setEnvironmentDist(before);
+    }
+
+    @SuppressWarnings("removal")
+    private static void setEnvironmentDist(net.neoforged.api.distmarker.Dist d) throws Exception {
+        var uf = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        uf.setAccessible(true);
+        sun.misc.Unsafe u = (sun.misc.Unsafe) uf.get(null);
+        var field = net.neoforged.fml.loading.FMLEnvironment.class.getDeclaredField("dist");
+        u.putObjectVolatile(u.staticFieldBase(field), u.staticFieldOffset(field), d);
+    }
+
     @Test
     void computesZoomedFovAndGuardsInvalidValues() {
         assertEquals(70.0D, ClientEvents1710.zoomedFov(70.0D, 1.0D), 1e-6D);

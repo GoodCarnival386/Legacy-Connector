@@ -22,6 +22,22 @@ class ReflectedFields1165Test {
         assertDoesNotThrow(() -> ReflectedFields1165.set(field, null, null));
     }
 
+    /**
+     * Forge 1.19-1.20.1's {@code ForgeItemModelShaper.locations} (holder-keyed), looked up on NeoForge's renamed class, which has an item-keyed private
+     * field of that name (ATM8 whole-pack client run: a connected textures library's class initializer failed while an item was drawn): the lookup gets
+     * the stand-in first, and its getter handle (the mod reads it through unreflectGetter) reads the layer's map.
+     */
+    @Test
+    void forgeItemModelShaperLocationsIsTheStandIn() throws Throwable {
+        Class<?> shaper = net.neoforged.neoforge.client.model.RegistryAwareItemModelShaper.class;
+        var found = org.kylepitcock.legacyconnector.v1_20_1.migrate.Round7Compat.findField(shaper, "locations");
+        assertSame(ReflectedFields1165.class, found.getDeclaringClass(), "the stand-in, not NeoForge's item-keyed field");
+        assertSame(ReflectedFields1165.class, legacyconnector.v1_20_1.Early1201.classGetDeclaredField(shaper, "locations").getDeclaringClass());
+        var getter = ReflectedFields1165.unreflectGetter(java.lang.invoke.MethodHandles.lookup(), found);
+        assertNotNull(getter.invoke((Object) null), "an instance getter: takes the shaper and answers the map");
+        assertNull(ReflectedFields1165.forgeFieldFirst(shaper, "models"), "other fields of the class are the real ones");
+    }
+
     /** 1.16's {@code FlatGenerationSettings.STRUCTURE_FEATURES} by reflection (issue 659: a class initializer failed the register handler). */
     @Test
     void flatStructureFeaturesReadsAsTheLayersMap() {

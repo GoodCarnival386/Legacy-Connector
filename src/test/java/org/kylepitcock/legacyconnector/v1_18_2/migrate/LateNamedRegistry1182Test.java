@@ -46,6 +46,24 @@ class LateNamedRegistry1182Test {
         assertEquals(ChemicalType.class, Registry1182.typeOf(key));
     }
 
+    /** An entry class of a registry a mod makes with Forge 36's {@code create(Type.class, modid)} then {@code makeRegistry(name, builder)}. */
+    static final class GasType {}
+
+    @Test
+    void aRegistryMadeByNameAfterARegisterByClassGetsItsLegacyRegisterEvent() {
+        // 1.16: the register is asked for by entry class, the registry named later; the owner fills its default entry in RegistryEvent.Register<type>
+        @SuppressWarnings("unchecked")
+        DeferredRegister<GasType> register = (DeferredRegister<GasType>) Registries1182.provisional(GasType.class, "somemod");
+        ResourceKey<net.minecraft.core.Registry<GasType>> key = ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("somemod", "gas"));
+        try {
+            Registries1182.makeRegistry(register, "gas", legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder::new);
+        } catch (NullPointerException noModList) {
+            // making NeoForge's registry needs a running mod list (none in a unit test); the naming and typing come before it
+        }
+        assertEquals(key, register.getRegistryKey());
+        assertEquals(GasType.class, Registry1182.typeOf(key), "typed for RegistryEvent.Register<GasType>");
+    }
+
     /** An entry class of a registry a mod makes in the NewRegistry event ({@code event.create(new RegistryBuilder().setType(Type.class))}). */
     static final class StatType {}
 

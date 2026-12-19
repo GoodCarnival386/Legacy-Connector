@@ -51,6 +51,28 @@ public final class RemovedCalls1201 {
         return packet.mapId().id();
     }
 
+    /** 1.20.1's {@code ClientboundMapItemDataPacket.mapId} field (an int): the record's map id. */
+    public static int mapPacketId(ClientboundMapItemDataPacket packet) {
+        return packet.mapId().id();
+    }
+
+    /** 1.20.1's {@code decorations} field: null when the packet carries none, as before. */
+    public static java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> mapPacketDecorations(ClientboundMapItemDataPacket packet) {
+        return packet.decorations().orElse(null);
+    }
+
+    /** 1.20.1's {@code colorPatch} field: null when the packet carries none, as before. */
+    public static MapItemSavedData.MapPatch mapPacketColorPatch(ClientboundMapItemDataPacket packet) {
+        return packet.colorPatch().orElse(null);
+    }
+
+    /** A write of one of those fields (final in 1.20.1 too): the record keeps its components. */
+    public static void mapPacketFieldSet(ClientboundMapItemDataPacket packet, Object value) {
+    }
+
+    public static void mapPacketIdSet(ClientboundMapItemDataPacket packet, int value) {
+    }
+
     /** {@code MapItem.getSavedData(Integer, Level)}: a null id has no data, as before. */
     public static MapItemSavedData getSavedData(Integer id, Level level) {
         return id == null ? null : net.minecraft.world.item.MapItem.getSavedData(new MapId(id), level);

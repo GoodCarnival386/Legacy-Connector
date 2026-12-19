@@ -39,6 +39,30 @@ final class Mixin1201 {
     /** Totals for the report line. */
     /** An invoker re-declared with {@code newDesc}; {@code from[j]} is the old parameter that new parameter j gets. */
     record Reshaped(String newDesc, int[] from, String[] supply) {
+        /** One line for another jar of the set ({@code ClassInfo.reshapedInvokers}): new descriptor, the map, the suppliers ("-" for none). */
+        String encode() {
+            StringBuilder f = new StringBuilder(), s = new StringBuilder();
+            for (int i = 0; i < from.length; i++) {
+                if (i > 0) { f.append(','); s.append(','); }
+                f.append(from[i]);
+                s.append(supply[i] == null ? "-" : supply[i]);
+            }
+            return newDesc + "|" + f + "|" + s;
+        }
+
+        static Reshaped decode(String line) {
+            String[] p = line.split("\\|", -1);
+            String[] fs = p[1].isEmpty() ? new String[0] : p[1].split(",", -1);
+            String[] ss = p[2].isEmpty() ? new String[0] : p[2].split(",", -1);
+            int[] from = new int[fs.length];
+            String[] supply = new String[fs.length];
+            for (int i = 0; i < fs.length; i++) {
+                from[i] = Integer.parseInt(fs[i]);
+                supply[i] = "-".equals(ss[i]) ? null : ss[i];
+            }
+            return new Reshaped(p[0], from, supply);
+        }
+
         Reshaped(String newDesc, int[] from) {
             this(newDesc, from, new String[from.length]);
         }
@@ -776,6 +800,8 @@ final class Mixin1201 {
                 // a new parameter no old one carries, which the call table's own row for the method computes from an old argument
                 // ({@code LivingEntityRenderer.setupRotations} gained a scale: {@code RoundCompat.defaultScale@4})
                 Mc1201Tables.Call c = tables.calls.get(b.owner() + "." + name + b.oldDesc() + "@virtual");
+                // a plain row applies to virtual calls as well (1.19.2 renderSlot: the graphics from the pose stack, Gui1192.graphics@0)
+                if (c == null) c = tables.calls.get(b.owner() + "." + name + b.oldDesc());
                 if (c != null && "=args".equals(c.helper()) && b.newDesc().equals(c.helperDesc())) from = argsMap(c.helperName(), oldArgs, newArgs, supply);
             }
             if (from == null && !typed) continue;
@@ -1229,6 +1255,12 @@ final class Mixin1201 {
         if (targets.size() != 1) return;
         for (MethodNode m : node.methods) standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
         for (MethodNode m : node.methods) {
+            // an invoker the peer's own translation re-declares with the 1.21.1 descriptor (its jar's calls go through a bridge): this jar's calls do too.
+            // A copy is reshaped: the peer's class is only read here
+            MethodNode copy = new MethodNode(m.access, m.name, m.desc, null, null);
+            copy.visibleAnnotations = m.visibleAnnotations;
+            copy.invisibleAnnotations = m.invisibleAnnotations;
+            if (reshapeBridgedInvoker(copy, targets.get(0), node.name, st, t, h)) continue;
             if (!standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t)) standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h);
         }
     }

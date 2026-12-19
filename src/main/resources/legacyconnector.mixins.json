@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
-    "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin",
+    "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin", "RepairItemRecipeLegacy1201Mixin", "MapItemDataPacketLegacy1201Mixin",
     "LegacyMerchantOffersMethodsMixin",
     "ItemStackLegacyDurability1201Mixin",
     "VillagerOffersNbt1201Mixin",
@@ -414,6 +414,8 @@
     "AbstractVillagerClientOffers1201Mixin"
   ],
   "client": [
+    "LegacyItemStackRendererMixin",
+    "ItemRendererLegacyGetterMixin",
     "PlayerTabOverlayVisibilityMixin",
     "SelectionListRenderAccess",
     "ButtonRenderBg1165Mixin",
@@ -539,6 +541,7 @@
     "GeometryLoaderContainMixin",
     "PerspectiveTransformMixin",
     "ObjLoaderEarlyAssetMixin",
+    "PerspectiveStackMixin",
     "GeometryParentsContainMixin",
     "GeometryBakeContainMixin",
     "GeometryHelperBakeContainMixin",
