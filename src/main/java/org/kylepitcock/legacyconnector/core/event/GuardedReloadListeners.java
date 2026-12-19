@@ -43,6 +43,11 @@ public final class GuardedReloadListeners {
         return reloadContext;
     }
 
+    /** The recipe manager's context of a data reload (RecipeManagerReloadContextMixin): known also when no legacy mod adds a listener. */
+    public static void rememberContext(ICondition.IContext context) {
+        if (context != null) reloadContext = context;
+    }
+
     /** Called by AddReloadListenerEventGuardMixin and ReloadListenerGuardMixin for every listener a mod adds. */
     public static PreparableReloadListener guard(PreparableReloadListener listener) {
         if (listener == null || listener instanceof Guarded) return listener;

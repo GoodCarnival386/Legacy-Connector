@@ -40,9 +40,24 @@ public final class Gui1192Widgets {
         return LegacyButtonOnTooltip.NO_TOOLTIP;
     }
 
-    /** {@code button.onTooltip} (a protected field of 1.19.2's Button): the callback of a button made by {@link #button}, else none. */
+    /** Callbacks mods stored into buttons the layer did not make ({@code button.onTooltip = ...} on their own Button subclass). */
+    private static final java.util.Map<Button, LegacyButtonOnTooltip> STORED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code button.onTooltip} (a protected field of 1.16-1.19.2's Button): the callback the button was made or later given, else none. */
     public static LegacyButtonOnTooltip onTooltip(Object button) {
-        return button instanceof LegacyButton1192 b ? b.legacyTooltip() : LegacyButtonOnTooltip.NO_TOOLTIP;
+        if (button instanceof LegacyButton1192 b) return b.legacyTooltip();
+        LegacyButtonOnTooltip stored = button instanceof Button b ? STORED.get(b) : null;
+        return stored != null ? stored : LegacyButtonOnTooltip.NO_TOOLTIP;
+    }
+
+    /** {@code button.onTooltip = callback}: the callback its {@code renderToolTip} runs from now on, as 1.16-1.19.2's Button read the field. */
+    public static void setOnTooltip(Object button, LegacyButtonOnTooltip callback) {
+        LegacyButtonOnTooltip value = callback == null ? LegacyButtonOnTooltip.NO_TOOLTIP : callback;
+        if (button instanceof LegacyButton1192 b) {
+            b.setLegacyTooltip(value);
+        } else if (button instanceof Button b) {
+            STORED.put(b, value);
+        }
     }
 
     // ---- AbstractWidget.renderToolTip(PoseStack, int, int) of 1.19.2 (gone in 1.19.3, when widgets got Tooltip objects) ----
@@ -84,11 +99,11 @@ public final class Gui1192Widgets {
         }
     }
 
-    /** What 1.19.2's Button.renderToolTip did: runs the button's OnTooltip (only a button made by {@link #button} has one). */
+    /** What 1.19.2's Button.renderToolTip did: runs the button's OnTooltip (made with one by {@link #button}, or stored by the mod later). */
     private static void buttonToolTip(AbstractWidget widget, PoseStack pose, int mouseX, int mouseY) {
-        if (widget instanceof LegacyButton1192 b && b.legacyTooltip() != LegacyButtonOnTooltip.NO_TOOLTIP) {
-            b.legacyTooltip().onTooltip(b, pose, mouseX, mouseY);
-        }
+        if (!(widget instanceof Button b)) return;
+        LegacyButtonOnTooltip callback = onTooltip(b);
+        if (callback != LegacyButtonOnTooltip.NO_TOOLTIP) callback.onTooltip(b, pose, mouseX, mouseY);
     }
 
     /** {@code super.renderToolTip(...)}: AbstractWidget's method was empty, and a translated button's super call never reached an OnTooltip. */

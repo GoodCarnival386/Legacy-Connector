@@ -8,6 +8,7 @@
   "mixins": [
     "AttackArrowCheckHookMixin",
     "BlockPredicateLegacyBlocksMixin",
+    "EntityPushthrough1165Mixin",
     "LegacyBlockSpawnRuleMixin",
     "LegacyBannerUpgrade1165Mixin",
     "LegacyShield1165Mixin",

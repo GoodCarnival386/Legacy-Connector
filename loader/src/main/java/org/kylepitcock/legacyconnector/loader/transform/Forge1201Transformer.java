@@ -378,6 +378,18 @@ public final class Forge1201Transformer {
         }
         var info = peerInfo == null ? null : peerInfo.get(owner);
         if (info == null) return null;
+        if (info.originalSupers != null) {
+            // a class of another jar of the set whose own supertype names are known: judged like a class of this jar. By the renamed names two Forge
+            // classes can be one (IModelData and EmptyModelData both became ModelData), and EmptyModelData's INSTANCE -> EMPTY would rename a mod's own
+            // INSTANCE field of its IModelData enum, which its jar keeps declaring as INSTANCE
+            for (String sup : info.originalSupers) {
+                if (sup == null) continue;
+                String r = forgeMemberOf(sup, name, descriptor);
+                if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+                if (r != null) return r;
+            }
+            return null;
+        }
         // a class of another jar of the set: its supertypes are recorded after the Forge renames, so the rows are looked up by their renamed owner
         List<String> sups = new ArrayList<>();
         if (info.superName != null) sups.add(info.superName);
@@ -744,6 +756,12 @@ public final class Forge1201Transformer {
         ClassNode node = new ClassNode();
         new ClassReader(data).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
+        // the supertypes in the jar's own names (as forge-members.tsv rows are keyed): another jar's lookup of an inherited Forge rename goes through them
+        ClassReader header = new ClassReader(data);
+        String[] ifaces = header.getInterfaces();
+        info.originalSupers = new String[1 + ifaces.length];
+        info.originalSupers[0] = header.getSuperName();
+        System.arraycopy(ifaces, 0, info.originalSupers, 1, ifaces.length);
         for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
         for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
         if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node)) mixins.accept(node, info);
@@ -1339,6 +1357,10 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RendererContext1165Pass.apply(node, hierarchy);
                 // 1.16.5: a mod's carver keeps its 1.16 hooks, on a stand-in super class; configured(config) takes 1.16's configuration
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += Carver1165Pass.apply(node, hierarchy);
+                // 1.16.5: a mod's subclass of a game class whose 1.16 constructor 1.17 removed extends the class below that still has it
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += SuperStandIn1165Pass.apply(node);
+                // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += NotSet1165Pass.apply(node);
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += CapabilityInjectPass.apply(node);
             }
@@ -2221,6 +2243,9 @@ public final class Forge1201Transformer {
         // custom stat ids the mod makes with constant names: registered while the stat registry is open (runtime CustomStats1201)
         byte[] customStats = CustomStats1201.scan(nodes);
         if (customStats != null) outResources.put(CustomStats1201.RESOURCE, customStats);
+        // the jar names the milk fluid: the runtime enables NeoForge's milk fluid for it (runtime MilkFluid1201)
+        byte[] milk = MilkFluid1201.scan(nodes, outResources);
+        if (milk != null) outResources.put(MilkFluid1201.RESOURCE, milk);
         LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }

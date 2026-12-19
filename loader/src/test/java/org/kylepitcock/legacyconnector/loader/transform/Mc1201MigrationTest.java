@@ -4146,12 +4146,15 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(m, MIGRATE + "MissingMembers1201", "canSpawnAtBody"));
     }
 
-    /** 1.20.1's client Timer and blaze3d MemoryTracker are layer stand-ins with their old members. */
+    /**
+     * 1.20.1's client Timer is the game's own DeltaTracker.Timer (its fields renamed in mc-members, so reflection and accessors find the game's timer),
+     * with the old constructor and advanceTime as calls for a mod's own clock; blaze3d MemoryTracker is a layer stand-in with its old members.
+     */
     @Test
     void removedClassesBecomeTheirStandIns() throws Exception {
         try (var in = ForwardStage.D_1201.open("mc-classes.tsv")) {
             String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            assertTrue(t.contains("net/minecraft/client/Timer\t" + MIGRATE + "LegacyTimer"));
+            assertTrue(t.contains("net/minecraft/client/Timer\tnet/minecraft/client/DeltaTracker$Timer"));
             assertTrue(t.contains("com/mojang/blaze3d/platform/MemoryTracker\t" + MIGRATE + "LegacyMemoryTracker"));
         }
     }

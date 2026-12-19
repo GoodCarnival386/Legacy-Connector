@@ -582,17 +582,26 @@ class Mc1201TablesAuditTest {
 
     /**
      * A helper token of an {@code =args} row ({@code Class.method@a+b}) is called with the old arguments' exact types and must answer the new
-     * parameter's type (Mc1201Migration.rewriteArgs): a helper declared with Object parameters is a missing method at run time.
+     * parameter's type (Mc1201Migration.rewriteArgs): a helper declared with Object parameters is a missing method at run time. Every stage's rows are
+     * checked; the types of an earlier stage's row are mapped through its own and every later stage's class table, as the later stages remap the call.
      */
     @Test
     void argsRowHelpersHaveTheCalledDescriptor() throws IOException {
         if (!Files.isDirectory(CLASSES)) return;
-        Map<String, String> cm = classMap();
         List<String> bad = new ArrayList<>();
-        for (String[] r : rows("mc-calls.tsv")) {
+        List<ForwardStage> stages = ForwardStage.ALL;
+        for (int si = 0; si < stages.size(); si++) {
+        List<Map<String, String>> maps = new ArrayList<>();
+        for (ForwardStage later : stages.subList(si, stages.size())) maps.add(stageClassMap(later));
+        List<String[]> stageRows = new ArrayList<>();
+        try (InputStream in = stages.get(si).open("mc-calls.tsv")) {
+            if (in == null) continue;
+            for (String l : lines(in)) stageRows.add(l.split("\t", -1));
+        }
+        for (String[] r : stageRows) {
             if (r.length < 6 || !r[3].equals("=args") || !r[5].startsWith("(")) continue;
-            org.objectweb.asm.Type[] old = org.objectweb.asm.Type.getArgumentTypes(mapDesc(r[2].replace("@special", "").replace("@virtual", "").replace("@static", ""), cm));
-            org.objectweb.asm.Type[] now = org.objectweb.asm.Type.getArgumentTypes(r[5]);
+            org.objectweb.asm.Type[] old = org.objectweb.asm.Type.getArgumentTypes(mapThrough(r[2].replace("@special", "").replace("@virtual", "").replace("@static", ""), maps));
+            org.objectweb.asm.Type[] now = org.objectweb.asm.Type.getArgumentTypes(mapThrough(r[5], maps.subList(1, maps.size())));   // the new descriptor is already in this stage's target names
             String[] toks = r[4].split(";", 2)[0].split(",");
             for (int j = 0; j < toks.length && j < now.length; j++) {
                 String tok = toks[j].strip();
@@ -606,10 +615,29 @@ class Mc1201TablesAuditTest {
                 if (!tok.substring(at + 1).isEmpty()) for (String a : tok.substring(at + 1).split("\\+")) desc.append(old[Integer.parseInt(a)].getDescriptor());
                 desc.append(')').append(now[j].getDescriptor());
                 Set<String> declared = staticMethods(cls);
-                if (declared != null && !declared.contains(helper.substring(dot + 1) + desc)) bad.add(r[0] + "." + r[1] + r[2] + " -> " + cls + "." + helper.substring(dot + 1) + desc);
+                if (declared != null && !declared.contains(helper.substring(dot + 1) + desc))
+                    bad.add(stages.get(si).dir() + ": " + r[0] + "." + r[1] + r[2] + " -> " + cls + "." + helper.substring(dot + 1) + desc);
             }
         }
+        }
         assertTrue(bad.isEmpty(), "=args helper tokens without a helper of the descriptor the rewrite calls:\n" + String.join("\n", bad));
+    }
+
+    private static Map<String, String> stageClassMap(ForwardStage stage) throws IOException {
+        Map<String, String> m = new HashMap<>();
+        try (InputStream in = stage.open("mc-classes.tsv")) {
+            if (in == null) return m;
+            for (String l : lines(in)) {
+                String[] r = l.split("\t", -1);
+                if (r.length >= 2) m.put(r[0], r[1]);
+            }
+        }
+        return m;
+    }
+
+    private static String mapThrough(String desc, List<Map<String, String>> maps) {
+        for (Map<String, String> m : maps) desc = mapDesc(desc, m);
+        return desc;
     }
 
     private static Set<String> staticMethods(String cls) {
