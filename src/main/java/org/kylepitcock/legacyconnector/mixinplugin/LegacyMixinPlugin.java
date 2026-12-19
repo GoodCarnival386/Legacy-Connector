@@ -346,9 +346,17 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     }
                     return false;
                 });
+                boolean translatedMixin = false;
                 for (Object entry : mixins) {
                     IMixinInfo mixin = (IMixinInfo) entry;
-                    if (mixin.getConfig().getName().startsWith(LEGACY_PREFIX)) AsmMixinMetadata.prepare(mixin);
+                    String config = mixin.getConfig().getName();
+                    if (config.startsWith(LEGACY_PREFIX)) AsmMixinMetadata.prepare(mixin);
+                    if (!translatedMixin && (config.startsWith(LEGACY_PREFIX) || fromTranslatedJar(config))) translatedMixin = true;
+                }
+                if (translatedMixin) {
+                    // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
+                    LocalCaptureFrames.fullChops(context.getClassNode());
+                    LocalCaptureFrames.refreshChops(context.getClassInfo(), context.getClassNode());
                 }
                 if (mixins.size() != before) {
                     System.out.println("[LegacyConnector] skipped " + (before - mixins.size()) + " unrelated mixin(s) on "
@@ -398,6 +406,18 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 String mixinRoot = root(configUrl.toString(), config);
                 return LegacyMixinPlugin.libraryMixinAllowed(legacyRoots.containsKey(mixinRoot), legacyRoots.containsKey(targetRoot), modIdsByRoot.containsKey(targetRoot));
             } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        /** The mixin config comes from a translated jar (one with legacy provenance). */
+        private boolean fromTranslatedJar(String config) {
+            try {
+                ClassLoader cl = contextClassLoader();
+                if (!rootsScanned) scan(cl);
+                URL configUrl = cl.getResource(config);
+                return configUrl != null && legacyRoots.containsKey(root(configUrl.toString(), config));
+            } catch (Exception e) {
                 return false;
             }
         }
