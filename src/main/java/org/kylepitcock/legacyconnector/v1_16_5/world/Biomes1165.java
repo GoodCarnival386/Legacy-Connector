@@ -134,12 +134,6 @@ public final class Biomes1165 {
         builder.addFeature(GenerationStep.Decoration.LAKES, MiscOverworldPlacements.LAKE_LAVA_SURFACE);
     }
 
-    /**
-     * 1.16 {@code BiomeDefaultFeatures.addDefaultOverworldLandStructures(builder)}: since 1.18 a structure names its biomes (tags), so a biome adds no
-     * structure starts; nothing to do (a modded biome gets vanilla structures through the vanilla structure tags it is in).
-     */
-    public static void addDefaultOverworldLandStructures(BiomeGenerationSettings.Builder builder) {}
-
     /** 1.16 {@code source.possibleBiomes()} (a list of biomes; a set of holders since 1.18). */
     public static List<Biome> possibleBiomes(BiomeSource source) {
         return source.possibleBiomes().stream().map(Holder::value).toList();

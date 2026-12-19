@@ -108,6 +108,14 @@ public final class StructureFeatures1165 {
         return configured == null ? null : STRUCTURE_OF.get(configured);
     }
 
+    /** The 1.16 constant that stands for a vanilla 1.21.1 structure (the first constant of that structure), or null. */
+    public static ConfiguredStructureFeature1171<?> constantFor(ResourceLocation structure) {
+        for (Map.Entry<String, Object[]> e : NAMES.entrySet()) {
+            if (e.getValue()[1].equals(structure)) return field(e.getKey());
+        }
+        return null;
+    }
+
     /** A mod added a 1.16 constant's structure to {@code biome}. */
     public static synchronized void addBiome(ResourceLocation structure, ResourceLocation biome) {
         if (structure == null || biome == null) return;

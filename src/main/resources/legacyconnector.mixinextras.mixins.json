@@ -10,6 +10,7 @@
     "BlockPredicateLegacyBlocksMixin",
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",
+    "SurfaceExtensions1165Mixin",
     "TemptGoal1165Mixin",
     "StructureStartEmulationMixin",
     "WorldGenRegionEmulationMixin"

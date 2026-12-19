@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
@@ -92,6 +93,44 @@ class WorldgenRows1165Test {
         assertEquals(ResourceLocation.withDefaultNamespace("shipwreck_beached"), StructureFeatures1165.structureOf(StructureFeatures1165.field("SHIPWRECH_BEACHED")));
         assertEquals(ResourceLocation.withDefaultNamespace("fortress"), StructureFeatures1165.structureOf(StructureFeatures1165.field("NETHER_BRIDGE")));
         assertNull(StructureFeatures1165.structureOf(new Object()));
+    }
+
+    @Test
+    void erodedBadlandsAndFrozenOceanBuildersRaiseTheirExtensions() {
+        var config = org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.CONFIG_HELL;
+        assertSame(SurfaceExtensions1165.ERODED_BADLANDS, SurfaceExtensions1165.tagOf(new org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165(
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.ERODED_BADLANDS, config)));
+        assertSame(SurfaceExtensions1165.FROZEN_OCEAN, SurfaceExtensions1165.tagOf(new org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165(
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.FROZEN_OCEAN, config)));
+        assertNull(SurfaceExtensions1165.tagOf(new org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165(
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.BADLANDS, config)));
+        // a biome outside the tags: the vanilla key test alone decides
+        var plains = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+        assertFalse(SurfaceExtensions1165.extends116(plains, net.minecraft.world.level.biome.Biomes.ERODED_BADLANDS));
+        assertFalse(SurfaceExtensions1165.extends116(plains, net.minecraft.world.level.biome.Biomes.DESERT));
+        assertTrue(SurfaceExtensions1165.json(List.of("m:hoodoos")).contains("\"required\":false"));
+    }
+
+    @Test
+    void defaultLandStructuresAre116s() {
+        var lookup = net.minecraft.data.registries.VanillaRegistries.createLookup();
+        var builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+                lookup.lookupOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE),
+                lookup.lookupOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_CARVER));
+        BiomeMembers1165.addDefaultOverworldLandStructures(builder);
+        // 1.16.5: mineshaft and stronghold, joined to those structures' biome tags once the biome built in code has an id
+        assertEquals(List.of(ResourceLocation.withDefaultNamespace("mineshaft"), ResourceLocation.withDefaultNamespace("stronghold")),
+                BiomeTerrain1165.pendingStarts(builder));
+        var mesa = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+                lookup.lookupOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE),
+                lookup.lookupOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_CARVER));
+        BiomeMembers1165.addDefaultOverworldLandMesaStructures(mesa);
+        assertEquals(List.of(ResourceLocation.withDefaultNamespace("mineshaft_mesa"), ResourceLocation.withDefaultNamespace("stronghold")),
+                BiomeTerrain1165.pendingStarts(mesa));
+        // the reverse lookup's constant for a vanilla structure
+        assertSame(StructureFeatures1165.field("STRONGHOLD"), StructureFeatures1165.constantFor(ResourceLocation.withDefaultNamespace("stronghold")));
+        assertNull(StructureFeatures1165.constantFor(ResourceLocation.withDefaultNamespace("trial_chambers")));
     }
 
     @Test
