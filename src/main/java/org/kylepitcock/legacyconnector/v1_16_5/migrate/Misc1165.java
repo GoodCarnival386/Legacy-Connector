@@ -768,20 +768,6 @@ public final class Misc1165 {
         return parts[1];
     }
 
-    /**
-     * {@code ForgeConfigSpec.Builder.comment(...)} with nothing but blank lines: Forge 36 wrote an empty comment, NeoForge refuses the option ("comprises
-     * entirely of blank lines/whitespace"). Such a comment is left out; any other goes on as written.
-     */
-    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String comment) {
-        return comment == null || comment.isBlank() ? builder : builder.comment(comment);
-    }
-
-    public static net.neoforged.neoforge.common.ModConfigSpec.Builder configComment(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String[] comment) {
-        if (comment == null) return builder;
-        for (String line : comment) if (line != null && !line.isBlank()) return builder.comment(comment);
-        return builder;
-    }
-
     /** 1.16's {@code Block.box} (pixels): inverted bounds gave an empty shape, where 1.17 throws. */
     public static net.minecraft.world.phys.shapes.VoxelShape box(double x1, double y1, double z1, double x2, double y2, double z2) {
         return net.minecraft.world.phys.shapes.Shapes.create(x1 / 16.0, y1 / 16.0, z1 / 16.0, x2 / 16.0, y2 / 16.0, z2 / 16.0);

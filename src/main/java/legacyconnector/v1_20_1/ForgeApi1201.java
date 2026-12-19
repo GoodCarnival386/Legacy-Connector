@@ -1245,11 +1245,6 @@ public final class ForgeApi1201 {
         event.register(key, (java.util.function.Consumer) wrapped);
     }
 
-    /** {@code IConfigSpec.self()}: the spec itself (Forge's generic self-type accessor). */
-    public static net.neoforged.fml.config.IConfigSpec configSelf(net.neoforged.fml.config.IConfigSpec spec) {
-        return spec;
-    }
-
     /** {@code RegisterHelper.register(String, value)}: the name is in the namespace of the mod being loaded. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerHelper(RegisterEvent.RegisterHelper helper, String name, Object value) {
@@ -2076,80 +2071,6 @@ public final class ForgeApi1201 {
     /** Forge's {@code RecipeBookCategories.create(name, icons...)} (client). */
     public static net.minecraft.client.RecipeBookCategories recipeBookCategoriesCreate(String name, net.minecraft.world.item.ItemStack... icons) {
         return ForgeApiClient1201.categoriesCreate(name, icons);
-    }
-
-    /**
-     * NightConfig's {@code FileNotFoundAction.CREATE_EMPTY} (the default of every file config builder) creates a missing file through
-     * {@code ConfigFormat.initEmptyFile(f)}, which opens a {@code BufferedWriter} and never closes it. On Windows the leaked handle stays until the
-     * garbage collector reaps it, and until then FML's own atomic write of the same file (REPLACE_ATOMIC move, run when the registered config needs
-     * correcting) is denied: a first start without the config file crashed CoFH Core ("Failed to atomically write the config", issue 271). Probes the
-     * file with a replace and collects garbage until it is free.
-     */
-    static void releaseLeakedConfigFile(java.nio.file.Path file) {
-        if (file == null) return;
-        java.nio.file.Path probe = file.resolveSibling(file.getFileName() + ".lc-probe");
-        for (int i = 0; i < 40; i++) {
-            try {
-                if (!java.nio.file.Files.exists(file)) return;
-                // an open handle (shared for delete) still lets the file be renamed, but not replaced: probe with a replace of the same content
-                java.nio.file.Files.write(probe, java.nio.file.Files.readAllBytes(file));
-                java.nio.file.Files.move(probe, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                return;
-            } catch (java.io.IOException | RuntimeException e) {
-                System.gc();
-                try { Thread.sleep(25); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return; }
-            }
-        }
-        try { java.nio.file.Files.deleteIfExists(probe); } catch (java.io.IOException ignored) { }
-    }
-
-    /**
-     * {@code spec.setConfig(config)}: a mod loading its own config file by hand; NeoForge hands the spec a loaded config instead. {@code LoadedConfig} is a
-     * package-private record of FML (the interface is sealed), built reflectively with a detached ModConfig and no path, so saving through it is not supported.
-     */
-    /** Forge 1.20.1 {@code ForgeConfigSpec.getRaw(path)}: the spec was a config wrapper over its value specs, so this is the spec entry at the path. */
-    public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, String path) {
-        return spec.getSpec().getRaw(path);
-    }
-
-    public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, java.util.List<String> path) {
-        return spec.getSpec().getRaw(path);
-    }
-
-    /** Forge 1.20.1 {@code IConfigSpec.get(path)} (the spec was an UnmodifiableConfig): the spec entry of a NeoForge config spec, null otherwise. */
-    public static Object configSpecGet(net.neoforged.fml.config.IConfigSpec spec, java.util.List<String> path) {
-        return spec instanceof net.neoforged.neoforge.common.ModConfigSpec m ? m.getSpec().get(path) : null;
-    }
-
-    /** Forge 1.20.1 {@code ForgeConfigSpec.correct(config)}: the number of corrected entries. */
-    public static int specCorrect(net.neoforged.neoforge.common.ModConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
-        return spec.correct(config, (action, path, incorrect, corrected) -> { });
-    }
-
-    /** Forge 1.20.1 {@code ModConfig.acceptSyncedConfig(bytes)}: the server's copy of a config, applied as NeoForge's own config sync does. */
-    public static void modConfigAcceptSynced(net.neoforged.fml.config.ModConfig config, byte[] bytes) {
-        net.neoforged.fml.config.ConfigTracker.acceptSyncedConfig(config, bytes);
-    }
-
-    public static void specSetConfig(net.neoforged.neoforge.common.ModConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
-        try {
-            Class<?> type = Class.forName("net.neoforged.fml.config.LoadedConfig", true, net.neoforged.fml.config.IConfigSpec.class.getClassLoader());
-            java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructors()[0];
-            org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(ctor, true);
-            // the spec locks through the config's ModConfig: a detached one (the active mod's container, no file) serves
-            java.lang.reflect.Constructor<?> modConfigCtor = net.neoforged.fml.config.ModConfig.class.getDeclaredConstructors()[0];
-            org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(modConfigCtor, true);
-            Object modConfig = modConfigCtor.newInstance(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()),
-                    "legacy-" + System.identityHashCode(spec) + ".toml", new java.util.concurrent.locks.ReentrantLock());
-            // a file config the mod built itself (autosave on) would write the corrected values to the same file FML writes for the registered
-            // ModConfig: the two writers collide (REPLACE_ATOMIC move denied on Windows, CoFH Core, issue 271). The spec reads a detached copy; FML's own
-            // load of the registered config replaces it.
-            com.electronwill.nightconfig.core.CommentedConfig used = config instanceof com.electronwill.nightconfig.core.file.FileConfig ? com.electronwill.nightconfig.core.CommentedConfig.copy(config) : config;
-            if (config instanceof com.electronwill.nightconfig.core.file.FileConfig fc) releaseLeakedConfigFile(fc.getNioPath());
-            spec.acceptConfig((net.neoforged.fml.config.IConfigSpec.ILoadedConfig) ctor.newInstance(used, null, modConfig));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Could not hand a config to " + spec, e);
-        }
     }
 
     /** Forge 1.20.1's MavenVersionStringHelper implementation; the NeoForge 1.21.1 class no longer exposes this helper. */
