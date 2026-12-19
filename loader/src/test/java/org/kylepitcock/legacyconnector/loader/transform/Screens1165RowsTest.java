@@ -175,4 +175,19 @@ class Screens1165RowsTest {
         assertEquals(List.of(CLIENT + "ClientNet1165.setScoreboard"), names(score));
         assertEquals(List.of(CLIENT + "ClientNet1165.addServer"), names(add));
     }
+
+    @Test
+    void lanServerListKeepsTheDirtyFlag() {
+        ClassNode node = modClass("mod/Lan", "java/lang/Object");
+        String list = "net/minecraft/client/server/LanServerDetection$LanServerList";
+        MethodNode dirty = call(Opcodes.INVOKEVIRTUAL, list, "isDirty", "()Z", list);
+        MethodNode servers = call(Opcodes.INVOKEVIRTUAL, list, "getServers", "()Ljava/util/List;", list);
+        MethodNode clean = call(Opcodes.INVOKEVIRTUAL, list, "markClean", "()V", list);
+        node.methods.addAll(List.of(dirty, servers, clean));
+        migrate(node);
+        String lan = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LanServers1192.";
+        assertEquals(List.of(lan + "isDirty"), names(dirty));
+        assertEquals(List.of(lan + "getServers"), names(servers));
+        assertEquals(List.of(lan + "markClean"), names(clean));
+    }
 }
