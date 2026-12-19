@@ -30,7 +30,7 @@ public final class Villagers1182 {
     /**
      * The 1.16-1.18 predicate a point type was made with ({@code PoiType.getPredicate()}): which point types a villager whose profession works at this
      * type takes and keeps as its job site (1.16's FindJobTask, GatherPOITask and SwitchVillagerJobTask asked the profession's job type for it; 1.19
-     * moved it to the profession's job site predicates, {@link #jobSite}). Kept by identity: the records of two types with the same states are equal.
+     * moved it to the profession's job site predicates, {@link #jobSite}). Kept by identity, never by the record's value equality.
      */
     private static final java.util.Map<PoiType, java.util.function.Predicate<PoiType>> PREDICATES = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
@@ -50,7 +50,7 @@ public final class Villagers1182 {
 
     /** {@code type.getPredicate()}: a mod subclass's own override ({@link LegacyPoiPredicate}), else the predicate it was made with. */
     public static java.util.function.Predicate<PoiType> predicate(PoiType type) {
-        if (type instanceof LegacyPoiPredicate own) return own.getPredicate();
+        if ((Object) type instanceof LegacyPoiPredicate own) return own.getPredicate();
         return predicateDefault(type);
     }
 

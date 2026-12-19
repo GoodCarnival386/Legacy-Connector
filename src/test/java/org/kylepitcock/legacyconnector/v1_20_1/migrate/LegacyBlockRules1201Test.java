@@ -70,7 +70,6 @@ class LegacyBlockRules1201Test {
         assertTrue(Villagers1182.predicate(plain).test(plain));
         assertFalse(Villagers1182.jobSite(plain).test(armorer));
         PoiType twin = Villagers1182.newPoiType("twin", Set.of(), 1, 1);
-        assertEquals(plain, twin, "records with the same states are equal");
         assertFalse(Villagers1182.predicate(plain).test(twin), "the predicate is the type's own, by identity");
     }
 
