@@ -154,7 +154,6 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Tooltip post events: the lines are the tooltip's text components as drawn (wrapped); image components have no line.
 - `ForgeWorldType`: a mod's world type loads but is not offered on the create-world screen (1.21.1 presets are data; their generator needs a codec).
 - The barrier particle (1.16 `ParticleTypes.BARRIER`) is smoke: since 1.18 the barrier icon is `BLOCK_MARKER` with a block state, not a simple particle type.
-- A mod's decorator in a placed feature that is written out as data (it never is by the game itself) is written as a modifier that keeps the position.
 - A register asked for by class keeps the provisional registry key in any `ResourceKey` the mod read from it before `makeRegistry(name)` named it.
 - A digger's block set makes those blocks correct for drops with the item (1.21.1's tool rule), where Forge 36 left drops to the tier and tool type.
 - A block's tool modification override is asked for NeoForge's simulated questions too, and gets a null tool type for abilities 1.16 did not have.
@@ -203,6 +202,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   reflective `ClassLoader.defineClass` is not preloaded (`ClassDefiners1201`, marker `META-INF/legacyconnector/no-preload`); class names in pickled
   Scala signatures follow the class renames (`ScalaPickles`); the classes of a native language-provider library jar are known to frame
   computation (`LibraryBridges`). A jar whose `mods.toml` names only Minecraft 1.15.2 is not taken by the 1.16.5 chain.
+- Client run (2026-12-18, CB Multipart, ProjectRed Core + Transmission, CodeChicken Lib, native Scalable Cats Force): the world loads, a red alloy
+  wire and a stone cover place on both sides as trait-compiled tiles (`TileMultiPart_cmp$$n`, parts `Microblock_cmb$$n`). Needed for it, all generic:
+  modules of one mod that share a package (ProjectRed's main classes in `mrtjp/projectred`) keep their generated mod entries in their own jar
+  (`SplitPackageResolver.relocatedEntry`, package `legacyconnector_entry/...`); a register asked for by entry class before another mod makes that
+  registry in the NewRegistry event moves to it (`Registries1182.named`); the runtime knows a renamed mod id under both forms; 1.16's
+  `RenderType$Type` is `RenderType` (1.21.1's `CompositeRenderType` is package-private) and 1.16's `lines()` is a position-colour line type
+  (`RenderTypes1165.lines`: 1.17 added a normal 1.16 mods never write). Not drawn yet: multipart blocks in chunks (CodeChicken Lib's
+  `CCBlockRendererDispatcher` overrides 1.16's `renderModel(..., Random, IModelData)`, which 1.21.1's section compiler never calls).
 - Not adapted yet (offline survey of 2026-12-17): `ClientLevel.setScoreboard`, `MapRenderer.getData`/
   `getMapInstanceIfExists`, `ModelBakery.UNREFERENCED_TEXTURES`/`STATIC_DEFINITIONS`, `Minecraft.getClientPackSource`, `ConnectScreen(screen, mc, data)`,
   `ModelBakery.getBakedModel`, `ObjectSelectionList.renderListItems`, `TextureAtlasHolder.prepare`, `GlStateManager.TexGen`, `MemoryTracker` in jars of
@@ -216,9 +223,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - AE2 8: its mixin accessor of 1.16's `Features` (gone) stops its feature registration; the failure is contained and AE2 is left out.
 - Banner patterns a 1.16 mod names (`BannerPattern.RHOMBUS_MIDDLE` and the like) are the vanilla patterns; a mod's own pattern made with
   `BannerPattern.create` is not offered on looms.
-- Surface builders: a 1.16 biome's surface builder (`Builder.surfaceBuilder`, `ConfiguredSurfaceBuilders`) does not change the biome. Since 1.18 the
-  dimension's surface rules give the surface; a modern overworld gives every biome the grass and dirt of 1.16's default builder, so sand, gravel or
-  mycelium surfaces of mod biomes are lost.
+- Surface builders: a 1.16 biome built in code lays its surface with its own builder in the overworld (the layer's rule joins the overworld's surface
+  rules through TerraBlender) and in a mod dimension (the dimension's converted surface rules). A 1.16 biome that a mod ships as a data file and puts
+  into the overworld gets the overworld's grass and dirt: the overworld rule knows only the builders recorded from code.
 - A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) is converted to an approximation (`NoiseSettings1165`: 1.16's
   height formula from the biomes' depth and scale, the surface builders as surface rules, the structures list as biome tags); simplex surface noise,
   the random density offset and spacing other than vanilla's are not carried.
@@ -227,8 +234,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   biome placement (each next to its nearest vanilla climate), not by the mod's layer layout.
 - A 1.16 mod's own chunk generator (a `ChunkGenerator` subclass) constructs, but its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`,
   `getBaseHeight` without the height accessor) are not bridged to 1.21.1's methods.
-- Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome is empty
-  (since 1.18 structures name their biomes), `addDefaultOverworldLandStructures` adds nothing, and the superflat structure map is kept but not read.
+- Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome lists the
+  structures whose biomes hold it (since 1.18 structures name their biomes); the superflat structure map is kept but not read.
 - `StructureTemplate.placeInWorldChunk` places within the bounding box `setChunkPos` gave (the chunk's column), like 1.16; without `setChunkPos` it places
   the whole template.
 - 1.16 mods that register command argument types in common setup (after the registries froze) have them left out; a client may not receive those
@@ -387,7 +394,7 @@ World generation server run of this round (same eight jars, fresh world, seed 11
 Round 4 of the same area (2026-12-18, not a client):
 
 - **Registry codecs while the data pack loads.** 1.16/1.17's `RegistryLookupCodec` now finds the registry behind the decoding `RegistryOps` when no server exists yet (the owner the ops hold is the registry's own lookup). Twilight Forest's two dimensions get past the biome registry; they stop one step later, on the mod's 1.16 biome layer stack (`TFBiomeProvider.makeLayers`), and are still left out of the data (2 entries, the same count as before; the cause moved).
-- **Chunk biome containers** (`ChunkBiomeContainer1165`): `chunk.getBiomes()` gives a copy of the chunk's biomes in 1.16's 4x64x4 layout; `getNoiseBiome`, the `biomes` array, `writeBiomes`, `new ChunkBiomeContainer(registry, biomes)` and `(registry, ids)`; `new LevelChunk(level, pos, container)` drops the container. Loss: writing the `biomes` array changes the copy, not the chunk (mods that repaint biomes in place, such as a mob's biome change or a magic log, change nothing). Not done: the constructor that fills a container from a biome source, `ProtoChunk.setBiomes`, `LevelChunk.replaceWithPacketData` with a container, the long `LevelChunk` constructor.
+- **Chunk biome containers** (`ChunkBiomeContainer1165`): `chunk.getBiomes()` gives a copy of the chunk's biomes in 1.16's 4x64x4 layout; `getNoiseBiome`, the `biomes` array, `writeBiomes`, `new ChunkBiomeContainer(registry, biomes)` and `(registry, ids)`; `new LevelChunk(level, pos, container)` drops the container. (Writes to the `biomes` array reach the chunk since the loss rows of 2026-12-18, below.) Not done: the constructor that fills a container from a biome source, `ProtoChunk.setBiomes`, `LevelChunk.replaceWithPacketData` with a container, the long `LevelChunk` constructor.
 - **Pack resources from a file:** `FolderPackResources` is a stand-in (`FolderPackResources1165`, on the 1.19.2 pack base) that mods build and extend (`file`, `getRelativePath`, `validatePath`, `logWarning`); `new FilePackResources(file)` opens the zip through 1.21.1's resources supplier (`PackFiles1165`).
 - `BlockBehaviour$Properties.materialColor` is the game's `mapColor` (access transformer).
 
@@ -420,6 +427,26 @@ Round 6 of the same area (2026-12-18, offline survey and unit tests, not a clien
 - **Chunk sections:** 1.16 sections knew their bottom y and a chunk had sixteen of them (section y 0 to 15). `getSections()` answers that view of the chunk (null outside the chunk's height, 1.16's empty section), `getOrCreateSection(sectionY)` the section at that section y (stage A2 had passed 1.16's section y on as 1.17's index from the chunk's bottom: 64 blocks too low in the overworld), `getHighestSection()` the highest with blocks, `new ChunkSection(y)` an empty section; each is noted in a weak side table that `bottomBlockY()` reads (0, with one warning, for a section no 1.16 call handed out).
 
 Link numbers (strict, the same jars measured on `637d6c665` and after): ATM 6 169 -> **170 of 343** (Waystones), Modrinth top 400 244 -> **251 of 441** (Butcher's Delight, Dynamic Trees Plus, Waystones, Better Village, End Remastered, Spooky Trees, and one jar that waited only on another mod); no jar lost. Fewer gaps in jars still blocked, among them Twilight Forest (13 lines fewer), Bumblezone, Repurposed Structures, MTR and IDAS.
+
+World generation loss rows (2026-12-18, unit tests and offline checks, not a server run, not a client):
+
+- **Chunk statuses:** a 1.16 mod that replaces a vanilla chunk status's work (`ChunkStatus` registry override) runs it once per chunk, when the chunk's
+  status goes up (1.16 ran a status's work once per transition; 1.21.1 asks the step again for neighbours), on the generating thread (`ChunkStatuses1165`,
+  `GenerationChunkHolderLegacyStatusMixin`).
+- **Biome arrays:** writing a chunk's 1.16 `biomes` array reaches the chunk's section palettes: the container a chunk hands out is one per chunk, and its
+  changed cells are written into the sections the next time it is asked for and at the end of each level tick (`ChunkBiomeContainer1165`).
+- **Structures of a biome:** `addDefaultOverworldLandStructures` and the badlands variant add 1.16's mineshaft and stronghold to the biome's structure
+  tags; `settings.structures()` answers the structures whose biomes hold the biome (a mod's own as configured, the game's as 1.16's constants).
+- **Badlands pillars and icebergs:** a 1.16 biome whose surface builder is `eroded_badlands` or `frozen_ocean` (from code or a data file) joins the tag
+  `legacyconnector:surface_1165/eroded_badlands` or `frozen_ocean`, and 1.21.1's surface system runs its pillar or iceberg extension for those biomes
+  as for the vanilla ones (`SurfaceExtensions1165`).
+- **Perlin noise with positive octaves:** `new PerlinNoise(random, octaves)` with octaves above zero builds the upper octaves from the second random
+  1.16 drew from octave 0, lowest first (`Noises1165`; checked against the 1.16.5 game classes).
+- **Processor types:** `StructureProcessorType.register(name, codec)` registers under the name as 1.16 read it (`minecraft:` without a namespace).
+- **Jigsaw piece factories:** the pieces 1.21.1 assembles for 1.16-1.18 jigsaw calls are made again through the mod's piece factory with the same
+  element, position, ground level, rotation, box and junctions, so a mod's own pool piece class places and saves them.
+- **Mansions and monuments of a mod:** a mod's own mansion fills its cobblestone foundation in 1.21.1's post-placement step; a mod's own monument read
+  back from a chunk gets its rooms built again, as 1.21.1 does for its own (`StructureStartMonument1171Mixin`).
 
 ## Testing
 

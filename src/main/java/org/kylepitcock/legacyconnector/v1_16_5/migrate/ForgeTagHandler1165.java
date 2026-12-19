@@ -36,6 +36,32 @@ public final class ForgeTagHandler1165 {
         return NamedTag1171.of(ResourceKey.<T>createRegistryKey(registryName), name);
     }
 
+    /**
+     * Forge 36's {@code getCustomTagTypeNames()}: the registries besides blocks, items, fluids and entity types whose tags are loaded (1.16 Forge
+     * opted registries in; every host registry has tags now, so these are the registries that hold at least one tag).
+     */
+    public static Set<ResourceLocation> getCustomTagTypeNames() {
+        Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
+        net.minecraft.core.registries.BuiltInRegistries.REGISTRY.forEach(r -> {
+            ResourceLocation id = r.key().location();
+            if (!VANILLA_TAG_TYPES.contains(id) && r.getTagNames().findAny().isPresent()) out.add(id);
+        });
+        return out;
+    }
+
+    /** Forge 36's {@code getCustomTagTypes()}: each of those registries' tag collections. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.Map<ResourceLocation, org.kylepitcock.legacyconnector.v1_17_1.migrate.TagCollection1171<?>> getCustomTagTypes() {
+        java.util.Map<ResourceLocation, org.kylepitcock.legacyconnector.v1_17_1.migrate.TagCollection1171<?>> out = new java.util.LinkedHashMap<>();
+        for (ResourceLocation id : getCustomTagTypeNames()) {
+            out.put(id, org.kylepitcock.legacyconnector.v1_17_1.migrate.TagContainer1171.host().getOrEmpty((ResourceKey) ResourceKey.createRegistryKey(id)));
+        }
+        return out;
+    }
+
+    private static final Set<ResourceLocation> VANILLA_TAG_TYPES = Set.of(ResourceLocation.withDefaultNamespace("block"),
+            ResourceLocation.withDefaultNamespace("item"), ResourceLocation.withDefaultNamespace("fluid"), ResourceLocation.withDefaultNamespace("entity_type"));
+
     @SuppressWarnings("unused")
     private static <T> ResourceKey<? extends Registry<T>> key(ResourceLocation name) {
         return ResourceKey.createRegistryKey(name);

@@ -161,3 +161,18 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_END	Lnet/minecraft/wor
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 # 1.16's NoiseGeneratorSettings.BUILTIN_OVERWORLD: the game's overworld settings
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	BUILTIN_OVERWORLD	Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165.builtinOverworld
+# round 10 worldgen: 1.16's Structure.SWAMP_HUT was typed as the hut's feature class (VanillaStructures1165.swampHut casts the layer's constant)
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171	SWAMP_HUT	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171;	-	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165.swampHut
+# round 10 (fork B): 1.16 ConfiguredSurfaceBuilders.STONE (the stone shore's), and Biome.LOGGER
+net/minecraft/data/worldgen/SurfaceBuilders	STONE	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
+net/minecraft/world/level/biome/Biome	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165.logger
+# 1.16 bastion gilded blackstone rules (1.21.1 keeps them private) and the bastion and outpost start pools (1.21.1: keys of data pools; Processors1165)
+net/minecraft/data/worldgen/ProcessorLists	ADD_GILDED_BLACKSTONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.addGildedBlackstone
+net/minecraft/data/worldgen/ProcessorLists	REMOVE_GILDED_BLACKSTONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.removeGildedBlackstone
+net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.bastionStart
+net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.outpostStart
+# 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
+net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre
+# 1.16 chunk statuses 1.18 removed read as the status at their place in 1.21.1's list: HEIGHTMAPS was the last before FULL (SPAWN), LIQUID_CARVERS followed CARVERS
+net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-
+net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-

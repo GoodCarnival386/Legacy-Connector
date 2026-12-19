@@ -57,6 +57,13 @@ public final class NamedTag1171<T> implements Tag1171.Named<T> {
         return r.getTag(key).map(set -> set.stream().map(Holder::value).toList()).orElse(List.of());
     }
 
+    /** No data pack defined the tag: the registry has no bound tag of that name (the defaults Forge 36 would add are not kept, see ForgeTagHandler1165). */
+    @Override
+    public boolean isDefaulted() {
+        Registry<T> r = registry();
+        return r == null || r.getTag(key).isEmpty();
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof NamedTag1171<?> t && t.key.equals(key);

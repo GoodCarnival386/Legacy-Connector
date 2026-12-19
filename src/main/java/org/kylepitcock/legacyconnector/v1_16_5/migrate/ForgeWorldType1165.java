@@ -35,6 +35,21 @@ public class ForgeWorldType1165 {
         return factory == null ? null : factory.createChunkGenerator(biomes, settings, seed);
     }
 
+    /**
+     * Forge 36's {@code createSettings(registries, seed, generateStructures, generateLoot, generatorSettings)}: world settings with 1.16's default
+     * nether and end and this type's generator as the overworld; a world type may override it.
+     */
+    public net.minecraft.world.level.levelgen.WorldGenSettings createSettings(net.minecraft.core.RegistryAccess registries, long seed, boolean generateStructures,
+            boolean generateLoot, String generatorSettings) {
+        Registry<net.minecraft.world.level.dimension.DimensionType> types = registries.registryOrThrow(net.minecraft.core.registries.Registries.DIMENSION_TYPE);
+        Registry<Biome> biomes = registries.registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        Registry<NoiseGeneratorSettings> noise = registries.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+        var dimensions = org.kylepitcock.legacyconnector.v1_16_5.world.Generators1165.withOverworld(types,
+                org.kylepitcock.legacyconnector.v1_16_5.world.DimensionTypes1165.defaultDimensions(types, biomes, noise, seed),
+                createChunkGenerator(biomes, noise, seed, generatorSettings));
+        return org.kylepitcock.legacyconnector.v1_16_5.world.Generators1165.worldGenSettings(seed, generateStructures, generateLoot, dimensions);
+    }
+
     public String getTranslationKey() {
         return "generator.legacyconnector.forge_world_type";
     }
