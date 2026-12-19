@@ -70,6 +70,8 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     /** 1.16: the world surface and the ocean floor heightmaps without a configuration (1.17 made one heightmap decorator with a configuration). */
     public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> HEIGHTMAP_WORLD_SURFACE = new FeatureDecorator1171<>("heightmap_world_surface");
     public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> TOP_SOLID_HEIGHTMAP = new FeatureDecorator1171<>("top_solid_heightmap");
+    /** 1.16's nether fire placement (1.17 dropped it; {@code Features.Decorators.FIRE} is it with a count of 10). */
+    public static final FeatureDecorator1171<DecoratorConfiguration1171> FIRE = new FeatureDecorator1171<>("fire");
 
     private final String name;
     /** A mod decorator's own configuration codec (data packs name it with its configuration: {@code legacyconnector:mod_decorator_1171}). */
@@ -104,10 +106,11 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     }
 
     public ConfiguredDecorator1171 configured(DC config) {
-        return new ConfiguredDecorator1171(modifiers(config));
+        return new ConfiguredDecorator1171(this, config);
     }
 
-    private List<PlacementModifier> modifiers(DC config) {
+    /** The 1.21.1 placement modifiers that place as this decorator with {@code config} does. */
+    List<PlacementModifier> modifiers(DC config) {
         Object c = config;
         if (name == null) return List.of(new Placements1171.ModDecorator(this, config));
         switch (name) {
@@ -119,6 +122,21 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
                 return List.of(CountPlacement.of(count(c)));
             case "count_multilayer":
                 return List.of(CountOnEveryLayerPlacement.of(count(c)));
+            case "fire": {
+                // 1.16: nextInt(nextInt(count) + 1) + 1 positions, each anywhere in the chunk at y 4 to 123
+                IntProvider count = count(c);
+                int most = Math.max(1, count.getMaxValue());
+                return List.of(CountPlacement.of(net.minecraft.util.valueproviders.BiasedToBottomInt.of(1, most)), InSquarePlacement.spread(),
+                        HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.absolute(123)));
+            }
+            case "carving_mask": {
+                // 1.16: each carved block of the step's carving mask, kept with the configuration's probability; 1.17: every carved block
+                if (c instanceof CarvingMaskDecoratorConfiguration1171 mask) {
+                    PlacementModifier carved = net.minecraft.world.level.levelgen.placement.CarvingMaskPlacement.forStep(mask.step);
+                    return mask.probability >= 1.0F ? List.of(carved) : List.of(carved, new Placements1171.ProbabilityFilter(mask.probability));
+                }
+                return unsupported("carving_mask (configuration " + c + ")");
+            }
             case "chance":
                 return List.of(RarityFilter.onAverageOnceEvery(((ChanceDecoratorConfiguration1171) c).chance));
             case "range_biased":
