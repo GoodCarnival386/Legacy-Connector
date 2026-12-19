@@ -719,6 +719,43 @@ public final class RecipeCompat {
         return id != null ? id : UNKNOWN_ID;
     }
 
+    /** {@code ShapedRecipe.width} (opened by Forge): the pattern's width. */
+    public static int shapedWidth(net.minecraft.world.item.crafting.ShapedRecipe recipe) {
+        return recipe.getWidth();
+    }
+
+    /** {@code ShapedRecipe.height} (opened by Forge): the pattern's height. */
+    public static int shapedHeight(net.minecraft.world.item.crafting.ShapedRecipe recipe) {
+        return recipe.getHeight();
+    }
+
+    /** {@code ShapedRecipe.recipeItems} (opened by Forge): the pattern's ingredients, row by row. */
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> shapedItems(net.minecraft.world.item.crafting.ShapedRecipe recipe) {
+        return recipe.getIngredients();
+    }
+
+    /**
+     * 1.19.2/1.20.1 {@code ShapedRecipe.matches(inv, x, y, mirror)} (opened by Forge): whether the pattern, placed with its top left corner at
+     * ({@code x}, {@code y}) and mirrored when asked, matches the grid; every grid slot outside the pattern must be empty. A subclass's own
+     * {@code matches(inv, level)} calls it for each offset.
+     */
+    public static boolean shapedMatchesAt(net.minecraft.world.item.crafting.ShapedRecipe recipe, net.minecraft.world.inventory.CraftingContainer inv, int x, int y,
+            boolean mirror) {
+        int width = recipe.getWidth(), height = recipe.getHeight();
+        net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> items = recipe.getIngredients();
+        for (int i = 0; i < inv.getWidth(); i++) {
+            for (int j = 0; j < inv.getHeight(); j++) {
+                int k = i - x, l = j - y;
+                net.minecraft.world.item.crafting.Ingredient ingredient = net.minecraft.world.item.crafting.Ingredient.EMPTY;
+                if (k >= 0 && l >= 0 && k < width && l < height) {
+                    ingredient = mirror ? items.get(width - k - 1 + l * width) : items.get(k + l * width);
+                }
+                if (!ingredient.test(inv.getItem(i + j * inv.getWidth()))) return false;
+            }
+        }
+        return true;
+    }
+
     /** {@code streamCodec()}: the legacy {@code toNetwork} / {@code fromNetwork} pair over the registry-aware buffer. */
     public static net.minecraft.network.codec.StreamCodec streamCodec(Object serializer) {
         var to = legacy(serializer, "toNetwork", net.minecraft.network.FriendlyByteBuf.class, Recipe.class);

@@ -71,6 +71,9 @@ public final class FailureAttribution1201 extends AbstractFilter {
     public static String attribute(Throwable t, boolean fatal, String context) {
         String mod = ModOwners1201.of(t);
         if (mod == null) return null;
+        // a lookup a native mod made itself (its optional compat looking a member up by name) failed: the legacy mod further down the stack only
+        // happened to be running when that code first ran
+        if (lookupFailedInNativeMod(t)) return null;
         String clientOnly = org.kylepitcock.legacyconnector.core.Quarantine.clientOnlyReason(t);
         if (clientOnly != null && !phase.equals("running")) {
             if (REPORTED.add(mod + "|" + clientOnly)) {
@@ -115,6 +118,40 @@ public final class FailureAttribution1201 extends AbstractFilter {
             if (c instanceof SoftLinkException || c instanceof LinkageError || c instanceof ClassNotFoundException) return true;
         }
         return false;
+    }
+
+    /**
+     * True when the innermost error of {@code t} is a failed lookup (a missing class, member or method handle target) raised by the code of a native
+     * mod: the frame that raised it, past JDK and layer frames, is in a mod module that is neither translated nor Minecraft or NeoForge. A missing
+     * implementation (an abstract method a legacy class lacks) is the receiver's and does not count.
+     */
+    static boolean lookupFailedInNativeMod(Throwable t) {
+        Throwable inner = t;
+        for (int i = 0; i < 16 && inner.getCause() != null && inner.getCause() != inner; i++) inner = inner.getCause();
+        if (!(inner instanceof NoSuchMethodError || inner instanceof NoSuchFieldError || inner instanceof NoClassDefFoundError
+                || inner instanceof ClassNotFoundException || inner instanceof NoSuchMethodException || inner instanceof NoSuchFieldException)) return false;
+        // innermost first; an error raised wholly inside the JDK (no frame of its own past it) is judged by the exception around it
+        java.util.List<Throwable> chain = new java.util.ArrayList<>();
+        for (Throwable c = t; c != null && chain.size() < 16; c = c.getCause() == c ? null : c.getCause()) chain.add(c);
+        for (int i = chain.size() - 1; i >= 0; i--) {
+            StackTraceElement f = raisingFrame(chain.get(i));
+            if (f == null) continue;
+            if (ModOwners1201.of(f) != null) return false;
+            String module = f.getModuleName();
+            return "TRANSFORMER".equals(f.getClassLoaderName()) && module != null && !module.equals("minecraft") && !module.equals("neoforge");
+        }
+        return false;
+    }
+
+    /** The frame that raised {@code t}: its first frame outside the JDK and the layer, or null. */
+    static StackTraceElement raisingFrame(Throwable t) {
+        for (StackTraceElement f : t.getStackTrace()) {
+            String cn = f.getClassName();
+            if (cn.startsWith("java.") || cn.startsWith("jdk.") || cn.startsWith("sun.") || cn.startsWith("org.kylepitcock.legacyconnector.")
+                    || cn.startsWith("legacyconnector.")) continue;
+            return f;
+        }
+        return null;
     }
 
     /** The first frame of {@code mod}'s code on the innermost stack that has one ("pkg.Class.method:line"), or null. */
