@@ -28,6 +28,59 @@ class ZenModernFormsTest {
         return c.losses.keySet().stream().anyMatch(k -> k.contains(part));
     }
 
+    private static boolean removes(ZenChanges c, String json) {
+        Map<String, List<String>> tags = Map.of("c:ingots/iron", List.of("minecraft:iron_ingot", "minecraft:gold_ingot"));
+        return org.kylepitcock.legacyconnector.core.scripts.ScriptRecipeJson.removes(c.removals,
+                net.minecraft.resources.ResourceLocation.parse("somemod:recipe"), com.google.gson.JsonParser.parseString(json),
+                tag -> tags.getOrDefault(tag.toString(), List.of()));
+    }
+
+    /**
+     * CraftTweaker's removeShaped / removeShapeless: only recipes of that shape, and with ingredients only those whose ingredients match (shaped:
+     * same width and height, cell by cell against the first item of the recipe's ingredient; shapeless: as many unless wildcard, each script
+     * ingredient answered by some recipe ingredient). remove(output, true) is the exact data flag, not a filter.
+     */
+    @Test
+    void recipeRemovalByIngredientFilter() {
+        FakeHost host = new FakeHost();
+        ZenChanges c = ZenHarness.run(host, "1.12.2", String.join("\n",
+                "recipes.removeShaped(<minecraft:iron_pickaxe>, [[<minecraft:iron_ingot>, <minecraft:iron_ingot>, <minecraft:iron_ingot>],",
+                "    [null, <minecraft:stick>, null], [null, <minecraft:stick>, null]]);",
+                "recipes.removeShaped(<minecraft:chest>);",
+                "recipes.removeShapeless(<minecraft:flint_and_steel>, [<minecraft:flint>, <minecraft:iron_ingot>]);",
+                "recipes.removeShapeless(<minecraft:book>, [<minecraft:paper>], true);"));
+        assertEquals(List.of(), c.errors);
+        assertFalse(anyLoss(c, "ingredient filter"), c.losses.toString());
+        String pick = "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"###\",\" | \",\" | \"],\"key\":{\"#\":%s,"
+                + "\"|\":{\"item\":\"minecraft:stick\"}},\"result\":{\"id\":\"minecraft:iron_pickaxe\"}}";
+        assertTrue(removes(c, pick.formatted("{\"item\":\"minecraft:iron_ingot\"}")));
+        // a tag ingredient is judged by its first item
+        assertTrue(removes(c, pick.formatted("{\"tag\":\"c:ingots/iron\"}")));
+        assertFalse(removes(c, pick.formatted("{\"item\":\"minecraft:diamond\"}")));
+        // another size, and a recipe of the other shape, stay
+        assertFalse(removes(c, "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"##\",\" |\"],\"key\":{\"#\":{\"item\":\"minecraft:iron_ingot\"},"
+                + "\"|\":{\"item\":\"minecraft:stick\"}},\"result\":{\"id\":\"minecraft:iron_pickaxe\"}}"));
+        assertFalse(removes(c, "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[{\"item\":\"minecraft:iron_ingot\"}],"
+                + "\"result\":{\"id\":\"minecraft:iron_pickaxe\"}}"));
+        // without a filter: every shaped recipe of the output, no shapeless one
+        assertTrue(removes(c, "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"#\"],\"key\":{\"#\":{\"item\":\"minecraft:oak_planks\"}},"
+                + "\"result\":{\"id\":\"minecraft:chest\"}}"));
+        assertFalse(removes(c, "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[{\"item\":\"minecraft:oak_planks\"}],"
+                + "\"result\":{\"id\":\"minecraft:chest\"}}"));
+        String flint = "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[%s],\"result\":{\"id\":\"minecraft:flint_and_steel\"}}";
+        assertTrue(removes(c, flint.formatted("{\"item\":\"minecraft:iron_ingot\"},{\"item\":\"minecraft:flint\"}")));
+        // without wildcard the counts must be equal
+        assertFalse(removes(c, flint.formatted("{\"item\":\"minecraft:iron_ingot\"},{\"item\":\"minecraft:flint\"},{\"item\":\"minecraft:stick\"}")));
+        String book = "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[%s],\"result\":{\"id\":\"minecraft:book\"}}";
+        // wildcard: more recipe ingredients are fine, but each script ingredient must be there
+        assertTrue(removes(c, book.formatted("{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:leather\"}")));
+        assertFalse(removes(c, book.formatted("{\"item\":\"minecraft:leather\"}")));
+
+        ZenChanges exact = ZenHarness.run(new FakeHost(), "1.12.2", "recipes.remove(<minecraft:stick>, true);");
+        assertTrue(anyLoss(exact, "exact data match"), exact.losses.toString());
+        assertTrue(exact.removals.outputsCrafting().contains("minecraft:stick"));
+    }
+
     @Test
     void dataTagsBecomeComponents() {
         FakeHost host = new FakeHost();
