@@ -19,6 +19,7 @@ net/minecraft/client/gui/Gui	handleChat	(Lorg/kylepitcock/legacyconnector/v1_18_
 net/minecraft/client/gui/components/ChatComponent	enqueueMessage	(Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	enqueueMessage	-
 net/minecraft/client/gui/components/ChatComponent	scrollChat	(D)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	scrollChat	-
 net/minecraft/client/GuiMessage	getMessage	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	getMessage	(Ljava/lang/Object;)Ljava/lang/Object;
+net/minecraft/client/gui/components/ChatComponent	$get$trimmedMessages	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182	trimmedMessages	-
 
 # registry entries: IForgeRegistryEntry is Object (forge-classes.tsv), so its methods are rows on Object and reach every receiver (Block, Item,
 # RecipeSerializer, a mod's ForgeRegistryEntry subclass) unless the mod's class declares the method itself

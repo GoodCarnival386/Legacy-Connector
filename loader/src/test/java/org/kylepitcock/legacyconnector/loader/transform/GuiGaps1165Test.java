@@ -191,4 +191,19 @@ class GuiGaps1165Test implements Opcodes {
         assertEquals(8, reads);
         assertNotNull(find(bg, MIG1192 + "GuiCalls1192", "listBackgroundHook"));
     }
+
+    @Test
+    void aReadOfTheChatsTrimmedLinesGetsTheView() {
+        String chat = "net/minecraft/client/gui/components/ChatComponent";
+        ClassNode n = cls("test/ChatReader", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC, "read", "()V", null, null);
+        m.maxLocals = 4;
+        m.maxStack = 4;
+        m.instructions.add(new FieldInsnNode(GETFIELD, chat, "trimmedMessages", "Ljava/util/List;"));
+        m.instructions.add(new InsnNode(RETURN));
+        n.methods.add(m);
+        apply(n);
+
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182", "trimmedMessages", "(L" + chat + ";)Ljava/util/List;"));
+    }
 }
