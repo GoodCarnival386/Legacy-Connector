@@ -258,6 +258,57 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void pushEntitiesUpThroughAModsBlockTakesALevelAccessor() {
+        // ATM7 audit: 1.18.2 Block.pushEntitiesUp took a Level, 1.19 a LevelAccessor; mods call it through their own block class
+        String old = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;";
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKESTATIC, "x/ModBlock", "pushEntitiesUp", old, false);
+        ClassNode node = classWith(call);
+        ClassNode block = new ClassNode();
+        block.name = "x/ModBlock";
+        block.superName = "net/minecraft/world/level/block/Block";
+        block.version = Opcodes.V17;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        h.add(block);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        assertEquals("pushEntitiesUp", call.name);
+        assertEquals(old.replace("Lnet/minecraft/world/level/Level;", "Lnet/minecraft/world/level/LevelAccessor;"), call.desc);
+    }
+
+    @Test
+    void theMobSpawnPacketIsTheEntitySpawnPacket() {
+        // ATM7 audit: 1.19 merged ClientboundAddMobPacket into ClientboundAddEntityPacket; mods build one from a buffer, write it, override
+        // recreateFromPacket with it. The class is renamed in stage B, the buffer forms (private in 1.21.1) go through the packet's codec
+        String packet = "net/minecraft/network/protocol/game/ClientboundAddEntityPacket";
+        assertEquals(packet, Mc1201Tables.forSource("1.18.2").classes.get("net/minecraft/network/protocol/game/ClientboundAddMobPacket"));
+        org.objectweb.asm.tree.TypeInsnNode created = new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, packet);
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "(Lnet/minecraft/network/FriendlyByteBuf;)V", null, null);
+        m.instructions.add(created);
+        m.instructions.add(new InsnNode(Opcodes.DUP));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, packet, "<init>", "(Lnet/minecraft/network/FriendlyByteBuf;)V", false));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, packet, "write", "(Lnet/minecraft/network/FriendlyByteBuf;)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        ClassNode node = new ClassNode();
+        node.name = "x/Y";
+        node.superName = "java/lang/Object";
+        node.version = Opcodes.V17;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        String helper = "org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201";
+        java.util.List<String> calls = new java.util.ArrayList<>();
+        for (var insn : m.instructions) {
+            if (insn instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+            assertFalse(insn.getOpcode() == Opcodes.NEW, "the helper creates the packet");
+        }
+        assertEquals(List.of(helper + ".addEntityPacket(Lnet/minecraft/network/FriendlyByteBuf;)L" + packet + ";",
+                helper + ".write(L" + packet + ";Lnet/minecraft/network/FriendlyByteBuf;)V"), calls);
+    }
+
+    @Test
     void commandArgumentFactoriesTakeTheRegistrationsBuildContext() {
         // ATM7 run 69: Curios's command called ItemArgument.item(), which 1.19 gave a CommandBuildContext
         String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182";
