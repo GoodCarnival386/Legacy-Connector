@@ -163,7 +163,10 @@ public final class BlockEntity1165 {
     /** The ticker the block gives, or {@link #TICKER} for a legacy ticking block entity when the block gives none. */
     @SuppressWarnings("unchecked")
     public static <T extends BlockEntity> BlockEntityTicker<T> tickerFor(BlockEntityTicker<T> fromBlock, BlockEntity be) {
-        if (fromBlock != null || !(be instanceof TickableBlockEntity1165)) return fromBlock;
+        if (!(be instanceof TickableBlockEntity1165)) return fromBlock;
+        // a 1.16 furnace or hive subclass that overrides tick() (and calls super.tick()) is ticked through it, as 1.16 did, not by the game's ticker
+        if (fromBlock != null && !(be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity)
+                && !(be instanceof net.minecraft.world.level.block.entity.BeehiveBlockEntity)) return fromBlock;
         return (BlockEntityTicker<T>) TICKER;
     }
 

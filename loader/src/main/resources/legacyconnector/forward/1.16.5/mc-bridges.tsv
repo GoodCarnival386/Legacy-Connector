@@ -91,3 +91,10 @@ net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/wo
 net/minecraft/client/gui/components/AbstractSelectionList	renderList	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIF)V	renderListItems	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.rowLeft@this,org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.listTop@this,1,2,3	-	-
 # Input.tick(sneaking) of a 1.16.5 movement input: 1.19 added the sneak speed, so the game calls tick(sneaking, speed), which now runs the mod's override
 net/minecraft/client/player/Input	tick	(Z)V	tick	(ZF)V	-	-	-
+# r10-block-item (1.16.5 round 10): a furnace or hive subclass overriding tick() is a legacy ticking block entity (BlockEntity1165.tickerFor ticks it through
+# its override, which calls super.tick()); a furnace overriding getTotalCookTime() answers the game's cook time (FurnaceCookTime1165Mixin);
+# a chest overriding signalOpenCount() hears 1.17's signalOpenCount(level, pos, state, before, after)
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	tick	()V	tick	()V	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165	-
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V	tick	()V	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165	-
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I	getTotalCookTime	()I	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165$OwnCookTime	-
+net/minecraft/world/level/block/entity/ChestBlockEntity	signalOpenCount	()V	signalOpenCount	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)V	-	-	-
