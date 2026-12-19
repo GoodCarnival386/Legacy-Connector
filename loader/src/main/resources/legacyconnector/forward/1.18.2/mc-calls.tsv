@@ -110,10 +110,10 @@ net/minecraft/world/entity/npc/VillagerProfession	<init>	(Ljava/lang/String;Lnet
 # a mod subclass's super(...) call (the record is no longer final, see the access transformer): the canonical constructor, the job site as its predicate
 net/minecraft/world/entity/npc/VillagerProfession	<init>	(Ljava/lang/String;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.jobSite@1,org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.jobSite@1,2,3,4	(Ljava/lang/String;Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V
 # a point type subclass's super(...) call (the record is no longer final, see the access transformer): the canonical constructor; the name is the
-# registry entry's. The predicate such a call passes is not kept (it cannot reach the record from here); a subclass's own getPredicate override is
-# asked (mc-bridges.tsv), and a type made with the constructor keeps its predicate (Villagers1182.newPoiType)
+# registry entry's. The predicate the five-argument call passes is kept against the new object after the call (post hook), as a type made with the
+# constructor keeps its own (Villagers1182.newPoiType); a subclass's own getPredicate override is asked first (mc-bridges.tsv)
 net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;II)V@special	=args	1,2,3	(Ljava/util/Set;II)V
-net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;ILjava/util/function/Predicate;I)V@special	=args	1,2,4	(Ljava/util/Set;II)V
+net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;ILjava/util/function/Predicate;I)V@special	=args	1,2,4;org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.keepPredicate@3	(Ljava/util/Set;II)V
 # 1.16-1.18's profession.getJobPoiType(): the first type its job site predicate holds; as a super call inside an override, the record's own predicate's
 net/minecraft/world/entity/npc/VillagerProfession	getJobPoiType	()Lnet/minecraft/world/entity/ai/village/poi/PoiType;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182	jobPoiType	-
 net/minecraft/world/entity/npc/VillagerProfession	getJobPoiType	()Lnet/minecraft/world/entity/ai/village/poi/PoiType;@special	org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182	jobPoiTypeDefault	-
