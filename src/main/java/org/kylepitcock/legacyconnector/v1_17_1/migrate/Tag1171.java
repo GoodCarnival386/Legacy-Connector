@@ -55,5 +55,10 @@ public interface Tag1171<T> {
     /** 1.17's {@code Tag.Named} (and Forge 37's {@code Tags.IOptionalNamedTag}): a tag with its name. */
     interface Named<T> extends Tag1171<T> {
         ResourceLocation getName();
+
+        /** Forge 36's {@code Tags.IOptionalNamedTag.isDefaulted()}: no data pack defined the tag, so it holds only its defaults. */
+        default boolean isDefaulted() {
+            return false;
+        }
     }
 }
