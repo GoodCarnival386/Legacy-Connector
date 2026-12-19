@@ -228,8 +228,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   (`SplitPackageResolver.relocatedEntry`, package `legacyconnector_entry/...`); a register asked for by entry class before another mod makes that
   registry in the NewRegistry event moves to it (`Registries1182.named`); the runtime knows a renamed mod id under both forms; 1.16's
   `RenderType$Type` is `RenderType` (1.21.1's `CompositeRenderType` is package-private) and 1.16's `lines()` is a position-colour line type
-  (`RenderTypes1165.lines`: 1.17 added a normal 1.16 mods never write). Not drawn yet: multipart blocks in chunks (CodeChicken Lib's
-  `CCBlockRendererDispatcher` overrides 1.16's `renderModel(..., Random, IModelData)`, which 1.21.1's section compiler never calls).
+  (`RenderTypes1165.lines`: 1.17 added a normal 1.16 mods never write). A dispatcher subclass a mod puts into `Minecraft` (CodeChicken Lib's,
+  for multipart blocks) answers the 1.21.1 draw calls: its `renderModel(..., Random, IModelData)`, `renderBlockDamage`, `renderFluid` and
+  `renderBlock` overrides are called from `renderBatched`, `renderBreakingTexture`, `renderLiquid` and `renderSingleBlock`. Sodium meshes
+  sections without the dispatcher, so these blocks are drawn in chunks without Sodium only. Not checked in a client.
 - Not adapted yet (offline survey of 2026-12-17): `ClientLevel.setScoreboard`, `MapRenderer.getData`/
   `getMapInstanceIfExists`, `ModelBakery.UNREFERENCED_TEXTURES`/`STATIC_DEFINITIONS`, `Minecraft.getClientPackSource`, `ConnectScreen(screen, mc, data)`,
   `ModelBakery.getBakedModel`, `ObjectSelectionList.renderListItems`, `TextureAtlasHolder.prepare`, `GlStateManager.TexGen`, `MemoryTracker` in jars of

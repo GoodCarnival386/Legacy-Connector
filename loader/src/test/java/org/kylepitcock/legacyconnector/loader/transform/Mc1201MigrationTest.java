@@ -3638,6 +3638,40 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(other, "org/kylepitcock/legacyconnector/v1_20_1/migrate/GapCompat", "blockExpDrop"));
     }
 
+    /**
+     * Loss row 33: a Forge 36 dispatcher subclass (put into Minecraft by the mod) answers 1.21.1's section compiler: its {@code renderModel(..., Random,
+     * modelData)} override is called from {@code renderBatched(..., RandomSource, modelData, layer)}, and its call of another dispatcher's
+     * {@code renderBlockDamage} goes to the layer.
+     */
+    @Test
+    void a1165DispatcherSubclassOverridesAnswerTheSectionCompiler() {
+        String disp = "net/minecraft/client/renderer/block/BlockRenderDispatcher";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        ClassNode node = cls("mod/Dispatcher", disp);
+        MethodNode m = method(node, ACC_PUBLIC, "renderModel", "(" + head + "ZLjava/util/Random;" + md + ")Z");
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new InsnNode(IRETURN));
+        m.maxStack = 1;
+        m.maxLocals = 9;
+        MethodNode damage = method(node, ACC_PUBLIC, "damage", "(L" + disp + ";)V");
+        damage.instructions.add(new VarInsnNode(ALOAD, 1));
+        for (int i = 0; i < 6; i++) damage.instructions.add(new InsnNode(ACONST_NULL));
+        damage.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, disp, "renderBlockDamage", "(" + head + md + ")V", false));
+        damage.instructions.add(new InsnNode(RETURN));
+        damage.maxStack = 7;
+        damage.maxLocals = 2;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+        MethodNode bridge = findDeclared(node, "renderBatched", "(" + head + "ZLnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)V");
+        assertNotNull(bridge, "renderBatched answers the 1.16 override");
+        assertNotNull(find(bridge, "mod/Dispatcher", "renderModel"));
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182", "random"));
+        assertNotNull(find(damage, "org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165", "renderBlockDamage"));
+    }
+
     /** A 1.16 point type made with its predicate keeps it; a subclass's getPredicate override is marked, its super call reads the made one. */
     @Test
     void a1165PoiTypePredicates() {

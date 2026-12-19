@@ -96,6 +96,15 @@ public final class BlockRender1165 {
         return true;
     }
 
+    /**
+     * Forge 36 {@code renderBlockDamage(state, pos, level, pose, consumer, modelData)}: the breaking overlay with model data (NeoForge's
+     * {@code renderBreakingTexture} overload).
+     */
+    public static void renderBlockDamage(BlockRenderDispatcher dispatcher, BlockState state, BlockPos pos, BlockAndTintGetter level, PoseStack pose,
+            VertexConsumer consumer, ModelData data) {
+        dispatcher.renderBreakingTexture(state, pos, level, pose, consumer, data(data));
+    }
+
     /** 1.16 {@code renderLiquid(pos, level, consumer, fluidState)}: 1.19 added the block state, read from the level here. */
     public static boolean renderLiquid(BlockRenderDispatcher dispatcher, BlockPos pos, BlockAndTintGetter level, VertexConsumer consumer, FluidState fluid) {
         dispatcher.renderLiquid(pos, level, consumer, level.getBlockState(pos), fluid);
