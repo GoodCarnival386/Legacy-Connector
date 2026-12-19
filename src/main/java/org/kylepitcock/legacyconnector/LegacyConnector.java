@@ -85,10 +85,15 @@ public final class LegacyConnector {
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.DensityFunction>> DENSITY_FUNCTION_TYPES =
             DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, MOD_ID);
 
+    // 1.16's BlockStateProviderType.FOREST_FLOWER_PROVIDER, a unit of vanilla's flower forest provider (ForestFlowerProvider1165)
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType<?>> BLOCK_STATE_PROVIDER_TYPES =
+            DeferredRegister.create(Registries.BLOCK_STATE_PROVIDER_TYPE, MOD_ID);
+
     static {
         DENSITY_FUNCTION_TYPES.register("terrain_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.Terrain1165.CODEC);
         /** {@code legacyconnector:random_density_1165}: 1.16's random density offset of noise settings the loader approximated (RandomDensity1165). */
         DENSITY_FUNCTION_TYPES.register("random_density_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.RandomDensity1165.CODEC);
+        BLOCK_STATE_PROVIDER_TYPES.register("forest_flower_provider_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.ForestFlowerProvider1165.TYPE);
         MATERIAL_RULES.register("surface_builder_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
         // Mod dimensions (see org.kylepitcock.legacyconnector.v1_7_10.dimension): ids "legacyconnector:legacy".
         CHUNK_GENERATORS.register("legacy", () -> org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.CODEC);
@@ -222,6 +227,7 @@ public final class LegacyConnector {
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
         DENSITY_FUNCTION_TYPES.register(modBus);
+        BLOCK_STATE_PROVIDER_TYPES.register(modBus);
         MATERIAL_RULES.register(modBus);
         STRUCTURE_TYPES.register(modBus);
         STRUCTURE_PIECES.register(modBus);

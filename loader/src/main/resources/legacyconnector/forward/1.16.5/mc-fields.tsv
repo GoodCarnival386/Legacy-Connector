@@ -176,3 +176,5 @@ net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft
 # 1.16 chunk statuses 1.18 removed read as the status at their place in 1.21.1's list: HEIGHTMAPS was the last before FULL (SPAWN), LIQUID_CARVERS followed CARVERS
 net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-
 net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-
+# r21: 1.16 BlockStateProviderType.FOREST_FLOWER_PROVIDER: a unit type of vanilla's flower forest provider (ForestFlowerProvider1165)
+net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType	FOREST_FLOWER_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/ForestFlowerProvider1165.forestFlowerProvider
