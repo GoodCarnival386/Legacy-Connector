@@ -50,7 +50,8 @@ ran=0
 # `setup` when a pick is ambiguous (see its docstring).
 resolve_suites() {
   local search=() d
-  for d in $SEARCH; do search+=("$JAR_ROOT/$d"); done
+  # absolute entries (C:/..., /h/...) as they are, the rest under JAR_ROOT (as client.py reads SEARCH_EXTRA)
+  for d in $SEARCH; do case "$d" in /*|[A-Za-z]:/*) search+=("$d") ;; *) search+=("$JAR_ROOT/$d") ;; esac; done
   "$PY" tools/dev/verify/picker.py resolve --search "${search[@]}" --big "$JAR_ROOT/1.12.2 test mods" --atm9 "$ATM9_MODS" --lib "$ATM10_MODS" -- "$@"
 }
 
