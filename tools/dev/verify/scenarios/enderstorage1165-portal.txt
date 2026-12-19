@@ -1,0 +1,22 @@
+# 1.16.5 texture coordinate generation and texture matrix (GlFixed1165, RenderTypes1165): EnderStorage's ender tank draws its end-portal surface with
+# its own RenderType subclass (POSITION_COLOR, no texture coordinates) whose setup sets object/eye linear TexGen planes and an animated texture
+# matrix, as 1.12's end portal did. Drawn by the fixed-function program with the generated coordinates: the tank's base shows the tinted portal
+# layers; before the fix the surface was flat grey-black (no coordinates, the state never bound to its format). Look at the shot.
+# Run quiet and off the system drive:
+#   NOPERF=1 SEARCH_EXTRA=<folder with the 1.16.5 jars> VERIFY_CLIENT_DIR=<scratch> tools/dev/verify-client.sh enderstorage1165-portal
+mods: 1.16.5 CodeChickenLib-1.16.5
+mods: 1.16.5 EnderStorage-1.16.5
+cmd /fill -6 148 -6 6 148 6 minecraft:stone
+cmd /gamerule doMobSpawning false
+cmd /time set 6000
+cmd /setblock 0 149 2 enderstorage:ender_tank
+cmd /setblock 1 149 2 enderstorage:ender_chest
+cmd /tp @s 0.5 150.2 0.5 0 35
+wait 40
+expect ^alive$ :: mc.level != null && mc.player != null ? 'alive' : 'gone'
+# the mod's own render type (its constructor names no draw mode the layer sees) is bound to its format at the draw and textured by TexGen
+expect ^bound textured$ :: var C=Java.type('java.lang.Class');var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader();function f(o,c,n){var x=c.getDeclaredField(n);x.setAccessible(true);return x.get(o);} var S=f(null,C.forName('org.kylepitcock.legacyconnector.v1_16_5.migrate.RenderTypes1165',false,L),'SHADERS');var h=S.get(f(null,C.forName('codechicken.enderstorage.client.render.RenderCustomEndPortal',false,L),'RENDER_STATES').get(0));h==null?'no holder':(f(h,h.getClass(),'format')!=null?'bound':'unbound')+' '+(f(h,h.getClass(),'textured')?'textured':'plain')
+shot enderstorage1165-portal
+logabsent Could not make the fixed-function shader
+logabsent NullPointerException
+logabsent GL_INVALID
