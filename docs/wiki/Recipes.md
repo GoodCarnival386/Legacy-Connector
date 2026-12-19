@@ -45,3 +45,38 @@ the generated pack that asks for one of them by item takes the tag, so any of th
   `BlockLeaves`, `BlockLog`, `BlockBush`, `ItemFood`, `ItemSeeds`/`IPlantable`); modern items from their modern classes. Code:
   `core/recipe/SameThings`. The groups are logged at start-up ("Same thing from different mods, ...").
 - Switch: `oreDictionary.sameThings` (off by default; not tested in a game client) in [Configuration](Configuration.md).
+
+## Legacy ZenScript through KubeJS
+
+With KubeJS installed (KubeJS 2101 for NeoForge 1.21.1, with Rhino and Architectury) the MineTweaker 3 and CraftTweaker 4 scripts of
+`legacy-scripts/1.7.10/` and `legacy-scripts/1.12.2/` run as programs instead of being read as recipe data
+([Bridges](Bridges.md), "Legacy pack scripts as data"). Loops, functions, `zenClass` classes, `static`/`global` values, string and
+number operations and `mods.*` add-on handlers then work as they did in the original mod. KubeJS stays optional: without it, or with
+`scripts.kubejs=false` ([Configuration](Configuration.md)), the data path reads the files as before, and the files are never applied twice.
+
+How it runs:
+
+- On every server script load (start-up and `/reload`) each `.zs` file is translated to JavaScript (`compat/kubejs/zen/ZenTranslator`)
+  into `.legacyconnector/kubejs/<version>/<path>.js` and loaded as a KubeJS server script (`compat/kubejs/LegacyZenPlugin`). A file's
+  translation problems are logged once per change of the file (`LegacyConnector/ZenScript`, with file and line); a statement the
+  translation cannot express is logged when it runs and does nothing.
+- The files run in CraftTweaker's order: higher `#priority` first, then 1.7.10 before 1.12.2, then by path. `#modloaded a b` skips a
+  file unless every mod is loaded (legacy mod ids count). `#loader`: only CraftTweaker's recipe-time loader exists here, so files for
+  other loaders (`contenttweaker`, `preinit`, ...) are skipped and listed in the log; `#norun` files are skipped.
+- What the scripts ask for is applied through KubeJS's own events, so it combines with the pack's KubeJS scripts: recipes through the
+  recipe event (ids `legacyconnector:scripts/<version>/<file>/<name>`), removals by output, input (furnace), recipe id or mod, ore
+  dictionary edits through the item tag event (an ore name is its item tag, as on the data path), and `furnace.setFuel` through the
+  furnace fuel data map. Item names resolve as on the data path (the script's version names first, then modern ids).
+- Values keep their legacy behaviour: items with `*`, `|`, `withTag`, `anyDamage`, `marked`, `displayName`, `definition`, `ores` and
+  the other `IItemStack` members, ore entries, liquids, `IData` maps. Integer arithmetic stays integral (`7 / 2` is 3), a float
+  literal or `as float` value stays floating (`7.0 / 2` is 3.5).
+- `mods.*` handlers are the add-ons' own classes: those registered with `MineTweakerAPI.registerClass`/`CraftTweakerAPI.registerClass`
+  or annotated `@ZenClass` in the legacy annotation tables. Arguments are converted to the legacy API's types (`IItemStack`,
+  `IIngredient`, `IOreDictEntry`, `ILiquidStack`, arrays, int/float by parameter). 1.7.10 actions that can be undone are undone before
+  the next run (`/reload`), as MineTweaker did; CraftTweaker 4 actions have no undo, so 1.12.2 handler calls run on the first load only.
+- Parts a modern recipe cannot hold (recipe functions, conditions and transformers, NBT on an ingredient, tooltips) are counted and
+  logged once per run ("parts a modern recipe cannot hold"), with members nothing answered.
+
+When the original CraftTweaker 4 compiler runs the 1.12.2 folder (see "CraftTweaker 4 scripts and LootTweaker" above), that folder is
+left to it; the 1.7.10 folder still runs through KubeJS. With CraftTweaker 21 installed and no original compiler, `CraftTweakerAPI.apply`
+keeps delegating to CraftTweaker 21 as before.

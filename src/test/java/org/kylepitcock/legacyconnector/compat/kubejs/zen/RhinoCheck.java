@@ -4,7 +4,7 @@ import dev.latvian.mods.rhino.Context;
 import dev.latvian.mods.rhino.ContextFactory;
 
 /**
- * Parses JavaScript with the Rhino fork KubeJS 7 uses (rhino-neoforge 2006.2.4), standalone: {@link Context#compileString}
+ * Parses JavaScript with the Rhino fork KubeJS 7 uses (dev.latvian.mods:rhino 2101.2.8, the line KubeJS 2101.7 depends on), standalone: {@link Context#compileString}
  * parses and compiles without running anything, so a syntax Rhino rejects fails here exactly as it would in game.
  */
 final class RhinoCheck {

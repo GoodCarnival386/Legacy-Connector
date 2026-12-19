@@ -14,7 +14,8 @@ import java.util.Set;
  */
 final class ZenLexer {
 
-    enum Kind { IDENT, KEYWORD, NUMBER, STRING, OP, EOF, ERROR }
+    /** NUMBER: an integer literal; FLOAT: a literal with a decimal point, an exponent or an f/d suffix. */
+    enum Kind { IDENT, KEYWORD, NUMBER, FLOAT, STRING, OP, EOF, ERROR }
 
     record Token(Kind kind, String text, int start, int end, int line) {
         boolean is(String s) {
@@ -224,12 +225,14 @@ final class ZenLexer {
                 exp = src.substring(s, pos);
             }
         }
+        boolean isFloat = !frac.isEmpty() || !exp.isEmpty();
         if (pos < src.length() && "fFdDlL".indexOf(src.charAt(pos)) >= 0) {
+            isFloat |= "fFdD".indexOf(src.charAt(pos)) >= 0;
             pos++;
         }
         // ZenScript reads 007 as 7; JavaScript would read it as octal (or reject it).
         String normalized = intPart.replaceFirst("^0+(?=\\d)", "");
-        return new Token(Kind.NUMBER, normalized + frac + exp, start, pos, line);
+        return new Token(isFloat ? Kind.FLOAT : Kind.NUMBER, normalized + frac + exp, start, pos, line);
     }
 
     private Token string(int start, int line, char quote) {

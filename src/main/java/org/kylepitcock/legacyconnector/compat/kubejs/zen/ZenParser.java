@@ -615,9 +615,9 @@ final class ZenParser {
     private Expr primary() {
         Token t = peek();
         switch (t.kind()) {
-            case NUMBER -> {
+            case NUMBER, FLOAT -> {
                 consume();
-                return new Num(t.line(), t.text());
+                return new Num(t.line(), t.text(), t.kind() == Kind.FLOAT);
             }
             case STRING -> {
                 consume();

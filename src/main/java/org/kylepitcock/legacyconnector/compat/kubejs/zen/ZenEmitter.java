@@ -639,7 +639,7 @@ final class ZenEmitter {
 
     private String expr(Expr e, Scope sc, int ind) {
         return switch (e) {
-            case Num n -> n.js();
+            case Num n -> number(n);
             case Str s -> str(s.value());
             case Bool b -> b.value() ? "true" : "false";
             case Null n -> "null";
@@ -653,7 +653,8 @@ final class ZenEmitter {
                     ? "(" + cond(b.left(), sc, ind) + " " + b.op() + " " + cond(b.right(), sc, ind) + ")"
                     : "Z.op(" + str(b.op()) + ", " + expr(b.left(), sc, ind) + ", " + expr(b.right(), sc, ind) + ")";
             case Unary u -> u.op().equals("!") ? "!" + cond(u.operand(), sc, ind)
-                    : u.operand() instanceof Num n ? "-" + n.js() : "Z.op1(" + str(u.op()) + ", " + expr(u.operand(), sc, ind) + ")";
+                    : u.operand() instanceof Num n && !isMarkedFloat(n) ? "-" + n.js()
+                    : u.operand() instanceof Num n ? "Z.float(-" + n.js() + ")" : "Z.op1(" + str(u.op()) + ", " + expr(u.operand(), sc, ind) + ")";
             case Ternary t -> "(" + cond(t.cond(), sc, ind) + " ? " + expr(t.then(), sc, ind) + " : " + expr(t.otherwise(), sc, ind) + ")";
             case Cast c -> "Z.cast(" + expr(c.value(), sc, ind) + ", " + str(c.type()) + ")";
             case InstanceOf i -> "Z.op(\"instanceof\", " + expr(i.value(), sc, ind) + ", " + str(i.type()) + ")";
@@ -705,6 +706,27 @@ final class ZenEmitter {
             }
         }
         return sym.js();
+    }
+
+    /**
+     * A number literal. JavaScript has one number type, so a float literal with a whole value ({@code 2.0}, {@code 5f}) is
+     * marked {@code Z.float(2.0)}: the runtime keeps it a float (a {@link Float}, which Rhino passes back to Java as is) and
+     * divides it as a float, while plain whole numbers divide as integers, as in ZenScript.
+     */
+    private static String number(Num n) {
+        return isMarkedFloat(n) ? "Z.float(" + n.js() + ")" : n.js();
+    }
+
+    private static boolean isMarkedFloat(Num n) {
+        if (!n.isFloat()) {
+            return false;
+        }
+        try {
+            double v = Double.parseDouble(n.js());
+            return v == Math.rint(v) && !Double.isInfinite(v);
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /** A condition: native boolean operators stay as they are, anything else goes through {@code Z.truthy}. */

@@ -407,6 +407,14 @@ public final class LegacyConfig {
         return bool("permissions.native.enabled", true);
     }
 
+    /**
+     * {@code scripts.kubejs} (on): with KubeJS installed, legacy ZenScript files ({@code legacy-scripts/1.7.10}, {@code 1.12.2}) are translated
+     * to KubeJS server scripts and run by KubeJS (compat/kubejs), instead of being read as recipe data by core/scripts/LegacyScripts.
+     */
+    public static boolean kubeJsScripts() {
+        return bool("scripts.kubejs", true);
+    }
+
     /** {@code tags.common.enabled} (on): common and vanilla category tags for legacy bosses, mobs, foods, tools, buckets and fluids. */
     public static boolean commonTags() {
         return bool("tags.common.enabled", true);

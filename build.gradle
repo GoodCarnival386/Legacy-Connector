@@ -327,7 +327,11 @@ dependencies {
     sableCompile("maven.modrinth:T9PomCSv:fg9dTRz9") { transitive = false }
     compileOnly("maven.modrinth:T9PomCSv:fg9dTRz9") { transitive = false }
     compileOnly files(layout.buildDirectory.file('compat-libs/sable-companion-common.jar')).builtBy('extractSableCompanion')
-    compileOnly "dev.latvian.mods:rhino-neoforge:2006.2.4-build.17" // optional KubeJS 7 Rhino Context API; not bundled at runtime
+    // Optional KubeJS 7 (2101.7.x for NeoForge 1.21.1) and the Rhino it depends on (dev.latvian.mods:rhino 2101.2.x; rhino-neoforge 2006.x is an
+    // older line with a different API). Compile-only, never bundled: the Context-injection method signature and compat/kubejs (loaded only by
+    // KubeJS through kubejs.plugins.txt).
+    compileOnly "dev.latvian.mods:rhino:2101.2.8-build.91"
+    compileOnly("dev.latvian.mods:kubejs-neoforge:2101.7.2-build.381") { transitive = false }
 
     // TerraBlender (LGPL-3.0): the only biome placement path for legacy mod biomes (a region of its overworld layout, which Terralith, Tectonic,
     // Biomes O' Plenty... also use). A required dependency players install next to Legacy Connector; never bundled.
@@ -387,7 +391,7 @@ dependencies {
     testImplementation 'com.google.code.gson:gson:2.10.1' // book json conversion tests (Gson is not on the test class path otherwise)
     testImplementation project(':loader') // SwitchRegistryTest: the loader's LoaderFlags go into the same documentation page as the runtime's Flags
     testImplementation "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}" // Jei1122ApiTest: the bridge's classes link against the modern JEI API
-    testImplementation "dev.latvian.mods:rhino-neoforge:2006.2.4-build.17" // compat.kubejs.zen tests: parse and run translated ZenScript in KubeJS's Rhino
+    testImplementation "dev.latvian.mods:rhino:2101.2.8-build.91" // compat.kubejs tests: parse and run translated ZenScript in KubeJS 7's Rhino
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Match the launcher's parser; Nashorn otherwise pulls ASM 7 into standalone tests (cannot read Java 21 fixtures).
     testRuntimeOnly "org.ow2.asm:asm:${asm_version}"

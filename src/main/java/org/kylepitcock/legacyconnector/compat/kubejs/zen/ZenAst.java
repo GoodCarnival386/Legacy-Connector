@@ -18,8 +18,11 @@ final class ZenAst {
         int line();
     }
 
-    /** A number literal; {@code js} is the JavaScript text (suffixes stripped). */
-    record Num(int line, String js) implements Expr {
+    /**
+     * A number literal; {@code js} is the JavaScript text (suffixes stripped), {@code isFloat} a float/double literal
+     * ({@code 2.0}, {@code 1e3}, {@code 5f}, {@code 2d}).
+     */
+    record Num(int line, String js, boolean isFloat) implements Expr {
     }
 
     record Str(int line, String value) implements Expr {

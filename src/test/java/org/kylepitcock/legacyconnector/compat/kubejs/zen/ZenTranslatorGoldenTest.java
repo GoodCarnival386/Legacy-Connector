@@ -206,13 +206,13 @@ class ZenTranslatorGoldenTest {
     @Test
     void literals() {
         assertEquals(lines(
-                "let a = [0x1F, 1.5, 5, 2, 7, 1.5e3, 0];",
+                "let a = [0x1F, 1.5, 5, Z.float(2), 7, Z.float(1.5e3), 0, Z.float(2.0), Z.float(-3.0)];",
                 "let b = [\"it's\", \"say \\\"hi\\\"\", \"tab\\tnew\\nline\", \"\\u00e9\", \"back\\\\slash\"];",
                 "let c = [true, false, null, []];",
                 "let d = Z.map([[\"a\", 1], [\"b c\", 2], [Z.bracket(\"minecraft:stone\"), 3], [\"for\", Z.map([])]]);",
                 "let e = [[1, 2], [3]];"),
                 body(lines(
-                        "val a = [0x1F, 1.5f, 5L, 2d, 007, 1.5e3, 0];",
+                        "val a = [0x1F, 1.5f, 5L, 2d, 007, 1.5e3, 0, 2.0, -3.0];",
                         "val b = ['it\\'s', \"say \\\"hi\\\"\", \"tab\\tnew\\nline\", \"\\u00e9\", \"back\\\\slash\"];",
                         "val c = [true, false, null, []];",
                         "val d = {a: 1, \"b c\": 2, <minecraft:stone>: 3, for: {}};",
