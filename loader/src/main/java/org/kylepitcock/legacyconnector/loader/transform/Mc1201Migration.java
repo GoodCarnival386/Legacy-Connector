@@ -109,6 +109,7 @@ public final class Mc1201Migration {
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
         swapBiomeSourceSuper(node);
+        swapDamageSourceSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         String recordHost = node.superName;
@@ -564,6 +565,30 @@ public final class Mc1201Migration {
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
                         && (call.desc.equals("(Ljava/util/stream/Stream;)V") || call.desc.equals("(Ljava/util/List;)V"))) {
+                    call.owner = standIn;
+                    swapped = true;
+                }
+            }
+        }
+        if (swapped) node.superName = standIn;
+    }
+
+    /**
+     * A class extending {@code DamageSource} and calling its 1.19.2 constructor {@code (String msgId)} (Twilight-style "excluded entity" sources made in a
+     * static field while the mod loads): it extends the stand-in {@code LegacyDamageSource1192}, which has that constructor, instead. Its type is then
+     * looked up per use like every other legacy source (the generated {@code damage_type} of its id once a world exists): with {@code super(holder)}
+     * the type was fixed when the class initialised, before any world, as an unregistered type that a damage packet cannot send.
+     */
+    private static void swapDamageSourceSuper(ClassNode node) {
+        final String source = "net/minecraft/world/damagesource/DamageSource";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192";
+        if (!source.equals(node.superName)) return;
+        boolean swapped = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
+                        && call.desc.equals("(Ljava/lang/String;)V")) {
                     call.owner = standIn;
                     swapped = true;
                 }

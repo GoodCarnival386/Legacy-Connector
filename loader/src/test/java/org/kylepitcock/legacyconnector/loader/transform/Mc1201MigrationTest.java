@@ -758,6 +758,26 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void damageSourceSubclassWithTheMessageIdConstructorExtendsTheStandIn() {
+        // a 1.19.2 source subclass made in a static field while the mod loads: the stand-in looks its type up per use, so a damage packet sends a
+        // registered type instead of the unregistered one fixed before any world existed
+        String source = "net/minecraft/world/damagesource/DamageSource";
+        String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192";
+        String desc = "(Ljava/lang/String;)V";
+        ClassNode c = cls("test/ExcludedSource", source);
+        MethodNode init = method(c, ACC_PUBLIC, "<init>", desc);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "<init>", desc, false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = 2;
+        init.maxStack = 2;
+        apply(c);
+        assertEquals(standIn, c.superName);
+        assertNotNull(find(init, standIn, "<init>"));
+    }
+
+    @Test
     void biomeSourceSubclassWithTheStreamConstructorExtendsTheStandIn() {
         String source = "net/minecraft/world/level/biome/BiomeSource";
         String standIn = MIGRATE + "LegacyBiomeSource";
