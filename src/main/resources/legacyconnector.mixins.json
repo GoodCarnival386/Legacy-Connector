@@ -201,6 +201,7 @@
     "PlayerDistancePredicateB173Mixin",
     "FoodDataHealRateMixin",
     "PlayerAttackHookMixin",
+    "MobAttackHookMixin",
     "SignalGetterHookMixin",
     "TrackedEntityRangeHookMixin",
     "PressurePlateEntitiesHookMixin",
