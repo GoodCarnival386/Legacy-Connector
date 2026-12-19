@@ -101,6 +101,15 @@ public final class TargetRemap {
             return flags.contains("adapt");
         }
 
+        /**
+         * {@code onlyIf=Class.method@N}: the handler runs only when the static {@code (new argument N)Z} test answers true. For a new target that also runs
+         * where the old one never ran (1.21.1 {@code ArrowItem.isInfinite} takes any LivingEntity; 1.20.1 asked it for players only): elsewhere the target
+         * keeps vanilla's result, as before.
+         */
+        public String onlyIf() {
+            return flag("onlyIf=");
+        }
+
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
         public boolean narrowed() {
             return flags.contains("narrowed");
@@ -480,6 +489,20 @@ public final class TargetRemap {
             slot += newArgs[i].getSize();
         }
         slots[newArgs.length] = slot;
+        String onlyIf = e.onlyIf();
+        org.objectweb.asm.tree.LabelNode run = null;
+        if (onlyIf != null) {
+            int at = onlyIf.indexOf('@');
+            if (at < 0) return false;
+            int i = Integer.parseInt(onlyIf.substring(at + 1));
+            if (i < 0 || i >= newArgs.length) return false;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            il.add(helper(onlyIf.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+            run = new org.objectweb.asm.tree.LabelNode();
+            il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));
+            il.add(new InsnNode(Opcodes.RETURN));
+            il.add(run);
+        }
         // the new target returns void (CallbackInfo), the old one returned a value (CallbackInfoReturnable): the handler gets a returnable made from the info
         int cirSlot = slot + 1;
         if (convert) {
