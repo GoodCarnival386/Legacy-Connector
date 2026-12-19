@@ -21,15 +21,18 @@ import org.objectweb.asm.tree.VarInsnNode;
  * W  oldOwner  name  oldDesc  newOwner  newName  newDesc  operands  operation
  * </pre>
  * Both calls are instance calls: the operands are the receiver, then the arguments. {@code operands}: one token per old operand, an index into the new
- * operands or {@code Helper.method@N} (a static helper of the migrate package taking new operand N). {@code operation}: {@code Helper.method@N...}, a
- * static helper taking the wrapper's {@code Operation} and the new operands N (comma free, joined by '+') and answering an {@code Operation} of the old
- * operands.
+ * operands or {@code Helper.method@N} (a static helper of the migrate package taking new operand N; {@code Helper.method@}: taking none, a value the
+ * new call no longer takes, such as a fresh pose stack). {@code operation}: {@code Helper.method@N...}, a static helper taking the wrapper's
+ * {@code Operation} and the new operands N (comma free, joined by '+') and answering an {@code Operation} of the old operands. A MixinExtras
+ * {@code @WrapWithCondition} of a call returning nothing needs no operation: its wrapper answers what the handler answers (whether the call is made).
  */
 public final class CallShape1201 {
     private static final String HELPER_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
     static final String WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
     static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
     static final String OPERATION = "com/llamalad7/mixinextras/injector/wrapoperation/Operation";
+    static final java.util.Set<String> WRAP_WITH_CONDITION = java.util.Set.of("Lcom/llamalad7/mixinextras/injector/WrapWithCondition;",
+            "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;");
 
     private CallShape1201() {}
 
@@ -47,7 +50,8 @@ public final class CallShape1201 {
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row) {
         boolean wrapOp = WRAP_OPERATION.equals(annotation.desc);
-        if (!wrapOp && !REDIRECT.equals(annotation.desc)) return false;
+        boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
+        if (!wrapOp && !condition && !REDIRECT.equals(annotation.desc)) return false;
         List<Type> oldOps = new ArrayList<>();
         oldOps.add(Type.getObjectType(oldOwner));
         oldOps.addAll(List.of(Type.getArgumentTypes(oldDesc)));
@@ -60,7 +64,9 @@ public final class CallShape1201 {
         for (int i = 0; i < oldOps.size(); i++) if (!ha[i].equals(oldOps.get(i))) return false;
         if (wrapOp && !ha[oldOps.size()].getInternalName().equals(OPERATION)) return false;
         if (wrapOp && row.operation() == null) return false;
-        if (!Type.getReturnType(handler.desc).equals(Type.getReturnType(oldDesc)) || !Type.getReturnType(oldDesc).equals(Type.getReturnType(row.newDesc()))) return false;
+        if (!Type.getReturnType(oldDesc).equals(Type.getReturnType(row.newDesc()))) return false;
+        if (condition ? !Type.getReturnType(handler.desc).equals(Type.BOOLEAN_TYPE) || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
+                : !Type.getReturnType(handler.desc).equals(Type.getReturnType(oldDesc))) return false;
 
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         List<Type> wrapperArgs = new ArrayList<>(newOps);
@@ -84,6 +90,10 @@ public final class CallShape1201 {
                 Type t = newOps.get(i);
                 if (!t.equals(oldOps.get(p))) return false;
                 w.instructions.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slots[i]));
+                continue;
+            }
+            if (at == tok.length() - 1) {
+                w.instructions.add(helper(tok.substring(0, at), "()" + oldOps.get(p).getDescriptor()));
                 continue;
             }
             int i = Integer.parseInt(tok.substring(at + 1));
