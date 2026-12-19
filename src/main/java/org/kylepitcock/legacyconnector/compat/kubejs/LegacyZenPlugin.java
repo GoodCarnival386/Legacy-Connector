@@ -30,6 +30,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.kylepitcock.legacyconnector.core.scripts.LegacyScripts;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptFunctions;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptItemProperties;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptStacks;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips;
@@ -47,7 +48,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class LegacyZenPlugin implements KubeJSPlugin {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/ZenScript");
-    private static final String NS = "legacyconnector";
+    static final String NS = "legacyconnector";
 
     /** The runtime of the current server script load. */
     private static volatile LegacyZen current;
@@ -95,6 +96,25 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         }
     }
 
+    /** The startup scripts' quiet run (both sides), or null without legacy scripts. */
+    private static volatile java.util.function.Supplier<ZenChanges> startupRun;
+
+    /**
+     * {@code game.setLocalization}: entries of KubeJS's generated client language files, which sit above the mods' own resources. CraftTweaker
+     * wrote the loaded language table; a language change reloads the resources, so an entry for "the language in use" follows it.
+     */
+    @Override
+    public void generateLang(dev.latvian.mods.kubejs.client.LangKubeEvent event) {
+        var run = startupRun;
+        if (run == null) return;
+        try {
+            var entries = run.get().languages;
+            if (!entries.isEmpty()) ZenLangClient.add(event, entries);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("Legacy ZenScript language entries could not be generated", e);
+        }
+    }
+
     @Override
     public void registerBindings(BindingRegistry bindings) {
         if (bindings.type() == ScriptType.SERVER && current != null) bindings.add("LegacyZen", current);
@@ -106,7 +126,18 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         if (manager.scriptType == ScriptType.STARTUP) {
             LegacyZen zen = startup;
             if (zen == null || zen.registered() == 0) return;
-            ScriptItemProperties.source(() -> properties(zen, zen.runQuiet(manager.contextFactory.enter())));
+            // one quiet run per game, asked by whichever comes first: the default components (ScriptItemProperties, registries frozen) or
+            // the client's generated language entries (the first resource reload, after the registries froze in ClientModLoader.begin)
+            java.util.function.Supplier<ZenChanges> run = com.google.common.base.Suppliers.memoize(() -> {
+                ZenChanges quiet = zen.runQuiet(manager.contextFactory.enter());
+                applyLegacyProperties(quiet);
+                // a client's own run of the scripts: its functions draw the script tooltips and test script ingredients on this side
+                if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
+                    ScriptFunctions.client(quiet.functions.isEmpty() ? null : new ZenFunctions(zen, quiet.functions, manager.contextFactory::enter));
+                return quiet;
+            });
+            startupRun = run;
+            ScriptItemProperties.source(() -> properties(zen, run.get()));
             return;
         }
         if (manager.scriptType != ScriptType.SERVER || current == null) return;
@@ -131,6 +162,9 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         }
         ScriptTooltips.set(result.tooltipEntries());
         ScriptEntityDrops.set(result.dropChanges());
+        applyLegacyProperties(result);
+        ScriptFunctions.server(result.functions.isEmpty() ? null : new ZenFunctions(zen, result.functions, manager.contextFactory::enter));
+        if (!result.functions.isEmpty()) LOG.info("Legacy ZenScript: {} script function(s) kept for crafting, tooltips and drops", result.functions.size());
         ServerEvents.RECIPES.listenJava(ScriptType.SERVER, null, event -> {
             applyRecipes((RecipesKubeEvent) event, changes);
             return EventResult.PASS;
@@ -151,10 +185,11 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         int removed = 0;
         if (!removals.isEmpty()) {
             java.util.function.Function<ResourceLocation, List<String>> tagItems = itemTags(event);
+            ScriptRecipeJson.SameResult same = sameResult(event);
             for (KubeRecipe recipe : event.originalRecipes.values()) {
                 if (recipe.removed || recipe.id == null) continue;
                 var json = recipe.json != null ? recipe.json : recipe.originalJson;
-                if (ScriptRecipeJson.removes(removals, recipe.id, json, tagItems)) {
+                if (ScriptRecipeJson.removes(removals, recipe.id, json, tagItems, same)) {
                     recipe.remove();
                     removed++;
                 }
@@ -172,6 +207,26 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
             }
         }
         if (added + removed > 0) LOG.info("Legacy ZenScript recipes: {} added, {} removed", added, removed);
+    }
+
+    /**
+     * Exact removals compare stacks, not JSON: both results decoded with this reload's registries, the same item and the same components
+     * (the count aside); a result that does not decode is compared as JSON.
+     */
+    private static ScriptRecipeJson.SameResult sameResult(RecipesKubeEvent event) {
+        com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops;
+        try {
+            ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, event.registries.access());
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("No KubeJS registries for legacy exact recipe removals: {}", e.toString());
+            return ScriptRecipeJson.SAME_COMPONENTS;
+        }
+        return (script, recipe) -> {
+            var a = net.minecraft.world.item.ItemStack.CODEC.parse(ops, script).result();
+            var b = net.minecraft.world.item.ItemStack.CODEC.parse(ops, recipe).result();
+            if (a.isEmpty() || b.isEmpty()) return ScriptRecipeJson.SAME_COMPONENTS.test(script, recipe);
+            return net.minecraft.world.item.ItemStack.isSameItemSameComponents(a.get(), b.get());
+        };
     }
 
     /** This reload's item tags (KubeJS keeps them for its recipe event), in each tag's order, for the removal filters' first items. */
@@ -204,6 +259,20 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
     }
 
     /** The item properties of a startup pass, with modern ids. */
+    /** Block and fluid properties of legacy-hosted blocks and fluids, set on the legacy objects (each run sets them again). */
+    static void applyLegacyProperties(ZenChanges c) {
+        int set = 0;
+        for (ZenChanges.LegacyProperty p : c.legacyProperties) {
+            Object v = Z.norm(p.value());
+            if (!(v instanceof Number n)) continue;
+            boolean done = p.kind().equals("block")
+                    ? org.kylepitcock.legacyconnector.core.scripts.ScriptLegacyProperties.setHardness(p.version(), p.name(), n.floatValue())
+                    : org.kylepitcock.legacyconnector.core.scripts.ScriptLegacyProperties.setFluid(p.version(), p.name(), p.property(), Math.round(n.floatValue()));
+            if (done) set++;
+        }
+        if (set > 0) LOG.info("Legacy ZenScript: {} block and fluid propert(ies) set on legacy-hosted blocks and fluids", set);
+    }
+
     static List<ScriptItemProperties.Property> properties(LegacyZen zen, ZenChanges c) {
         List<ScriptItemProperties.Property> out = new ArrayList<>();
         for (ZenChanges.Property p : c.properties) {
@@ -233,6 +302,12 @@ public final class LegacyZenPlugin implements KubeJSPlugin {
         if (c.fuels.isEmpty()) return;
         generator.dataMap(NeoForgeDataMaps.FURNACE_FUELS, file -> {
             for (Map.Entry<String, Integer> e : c.fuels.entrySet()) {
+                if (e.getKey().startsWith("#")) {
+                    var tag = net.minecraft.tags.TagKey.create(Registries.ITEM, ResourceLocation.parse(e.getKey().substring(1)));
+                    if (e.getValue() <= 0) file.removeTag(tag);
+                    else file.addTag(tag, new FurnaceFuel(e.getValue()));
+                    continue;
+                }
                 var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(e.getKey()));
                 if (item == Items.AIR) continue;
                 if (e.getValue() <= 0) file.remove(item);

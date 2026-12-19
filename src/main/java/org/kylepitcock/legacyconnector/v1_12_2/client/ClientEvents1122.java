@@ -497,23 +497,29 @@ public final class ClientEvents1122 {
         }
         var cam = atCamera(e.getPoseStack(), at);
         var before = new org.joml.Matrix4f(cam.last().pose());
+        org.joml.Matrix4f left;
+        org.joml.Matrix3f leftNormal;
         RenderContext.beginWorld(cam, e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try {
             if (post(new RenderLivingEvent.Pre<>(living, renderer, partial, at[0], at[1], at[2]), "living render")) {
                 e.setCanceled(true);
                 return;
             }
+            // what the Pre handlers left, read before the name-tag event (its handlers push their own label transforms, which 1.12 applied to
+            // the label only) and before RenderContext.end(), which pops every matrix a handler left pushed
+            left = new org.joml.Matrix4f(cam.last().pose());
+            leftNormal = new org.joml.Matrix3f(cam.last().normal());
             if (wants(RenderLivingEvent.Specials.Pre.class)) post(new RenderLivingEvent.Specials.Pre<>(living, renderer, at[0], at[1], at[2]), "living specials");
         } finally {
             RenderContext.end();
         }
         // Forward any matrix transform a RenderLivingEvent.Pre handler left on the stack (e.g. GlStateManager.pushMatrix + scale/translate
         // for entity resizing) onto the modern PoseStack, and pop it in onLivingPost.
-        boolean pushed = !cam.last().pose().equals(before, 1e-5f);
+        boolean pushed = !left.equals(before, 1e-5f);
         if (pushed) {
             e.getPoseStack().pushPose();
-            e.getPoseStack().last().pose().set(cam.last().pose()).translate((float) at[0], (float) at[1], (float) at[2]);
-            e.getPoseStack().last().normal().set(cam.last().normal());
+            e.getPoseStack().last().pose().set(left).translate((float) at[0], (float) at[1], (float) at[2]);
+            e.getPoseStack().last().normal().set(leftNormal);
         }
         LIVING_POSE_PUSHED.push(pushed);
         if (biped != null && humanoid != null) {

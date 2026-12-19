@@ -29,6 +29,8 @@ public class TileEntityRendererDispatcher {
     public double entityZ;
 
     private TileEntityRendererDispatcher() {
+        // vanilla's own renderers of its tile entities, which mods' blocks also make
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityMobSpawner.class, new TileEntityMobSpawnerRenderer());
     }
 
     public synchronized void mcc$register(Class<? extends TileEntity> cls, TileEntitySpecialRenderer<? extends TileEntity> renderer) {

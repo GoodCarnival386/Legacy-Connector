@@ -38,13 +38,8 @@ public final class Biomes1165 {
 
     /** The registered holder of {@code biome} (a direct holder when it is not registered, or no server runs). */
     public static Holder<Biome> holder(Biome biome) {
-        MinecraftServer server = server();
-        if (server != null && biome != null) {
-            Registry<Biome> registry = server.registryAccess().registryOrThrow(Registries.BIOME);
-            Optional<ResourceKey<Biome>> key = registry.getResourceKey(biome);
-            if (key.isPresent()) return registry.getHolderOrThrow(key.get());
-        }
-        return Holder.direct(biome);
+        // a biome the mod built in code is found by the id it registered it under (BiomeSources1192.serverHolder)
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.serverHolder(biome);
     }
 
     /** The id of {@code biome}, or null. */

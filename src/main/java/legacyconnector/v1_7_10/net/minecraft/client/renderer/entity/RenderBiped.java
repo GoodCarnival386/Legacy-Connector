@@ -162,14 +162,15 @@ public class RenderBiped extends RenderLiving {
      * the held item by the modern item renderer.
      */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, float partialTicks) {
-        mcc$renderHeadItem(entity);
-        mcc$renderHeldItem(entity);
+        mcc$renderHeadItem(modelBipedMain, entity);
+        if (modelBipedMain != null) mcc$renderHeldItem(entity, modelBipedMain.bipedRightArm);
     }
 
-    private void mcc$renderHeadItem(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+    /** The head item of a biped drawn with {@code model} (also the player renderer's, {@link RenderPlayer#renderEquippedItems}). */
+    static void mcc$renderHeadItem(ModelBiped modelBipedMain, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack head = entity.getEquipmentInSlot(4);
         var pose = RenderContext.pose();
-        if (head == null || pose == null || entity.isInvisible() || head.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) return;
+        if (modelBipedMain == null || head == null || pose == null || entity.isInvisible() || head.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) return;
         RenderContext.push();
         try {
             modelBipedMain.bipedHead.postRender(0.0625F);
@@ -199,17 +200,21 @@ public class RenderBiped extends RenderLiving {
         }
     }
 
-    /** The held item is drawn by the modern item renderer in the right hand, as the modern ItemInHandLayer does. */
-    private void mcc$renderHeldItem(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+    /**
+     * The held item is drawn by the modern item renderer in the right hand ({@code rightArm}, already posed), as the modern
+     * ItemInHandLayer does. Shared with {@link RenderPlayer}.
+     */
+    static void mcc$renderHeldItem(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity,
+            legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer rightArm) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack held = entity.getHeldItem();
         var pose = RenderContext.pose();
-        if (held == null || pose == null || entity.isInvisible()) return;
+        if (rightArm == null || held == null || pose == null || entity.isInvisible()) return;
         var modern = held.mcc$modern();
         if (modern == null || modern.isEmpty()) return;
         var mc = net.minecraft.client.Minecraft.getInstance();
         RenderContext.push();
         try {
-            modelBipedMain.bipedRightArm.postRender(0.0625F);
+            rightArm.postRender(0.0625F);
             RenderContext.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
             RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
             RenderContext.translate(1.0F / 16.0F, 0.125F, -0.625F);

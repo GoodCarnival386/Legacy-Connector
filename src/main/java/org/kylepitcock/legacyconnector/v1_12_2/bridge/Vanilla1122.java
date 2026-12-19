@@ -931,6 +931,67 @@ public final class Vanilla1122 {
             return state.getPropertyKeys().contains(META) ? state.getValue(META) : 0;
         }
 
+        /**
+         * The 1.12 class of this block (BlockTorch for minecraft:torch, named after the registry path), made once to read its properties: a
+         * mod writing {@code TORCH.getDefaultState().withProperty(BlockTorch.FACING, EAST)} meant that class's metadata for the value. This stand-in
+         * has only {@link #META}, so the property was dropped and every such torch faced the default way. Null when the shim has no such class
+         * or the class does not carry the property.
+         */
+        private volatile Object prototype;
+
+        private Block prototype() {
+            Object p = prototype;
+            if (p == null) {
+                p = Boolean.FALSE;
+                var id = getRegistryName();
+                if (id != null && "minecraft".equals(id.getNamespace())) {
+                    StringBuilder name = new StringBuilder("legacyconnector.v1_12_2.net.minecraft.block.Block");
+                    for (String part : id.getPath().split("_")) {
+                        if (!part.isEmpty()) name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+                    }
+                    try {
+                        Class<?> c = Class.forName(name.toString(), true, VanillaBlock.class.getClassLoader());
+                        if (Block.class.isAssignableFrom(c) && !java.lang.reflect.Modifier.isAbstract(c.getModifiers())) {
+                            var ctor = c.getDeclaredConstructor();
+                            ctor.setAccessible(true);
+                            p = ctor.newInstance();
+                        }
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                        // no shim class of that name, or one that cannot be made without arguments: the property stays unknown
+                    }
+                }
+                prototype = p;
+            }
+            return p instanceof Block b ? b : null;
+        }
+
+        /** {@code state.withProperty(property, value)} for a property of the block's 1.12 class, through that class's metadata; null if unknown. */
+        public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState mcc$withClassProperty(
+                legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+                legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<?> property, Comparable<?> value) {
+            Block proto = prototype();
+            if (proto == null || !proto.getBlockState().getProperties().contains(property)) return null;
+            try {
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                var protoState = proto.getStateFromMeta(getMetaFromState(state)).withProperty((legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty) property, (Comparable) value);
+                return getStateFromMeta(proto.getMetaFromState(protoState));
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+
+        /** {@code state.getValue(property)} for a property of the block's 1.12 class; null if unknown. */
+        public Comparable<?> mcc$classValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+                legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<?> property) {
+            Block proto = prototype();
+            if (proto == null || !proto.getBlockState().getProperties().contains(property)) return null;
+            try {
+                return proto.getStateFromMeta(getMetaFromState(state)).getValue(property);
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+
         // Preserve the published wrapper and metadata state while answering the old vanilla ore API.
         private boolean legacyOre() {
             var id = getRegistryName();

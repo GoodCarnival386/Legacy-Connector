@@ -12,6 +12,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.kylepitcock.legacyconnector.core.network.LegacyNetwork;
+import org.kylepitcock.legacyconnector.core.scripts.ScriptFunctions;
 import org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips;
 import org.kylepitcock.legacyconnector.core.scripts.TooltipRules;
 import org.slf4j.LoggerFactory;
@@ -28,7 +29,8 @@ public final class ScriptTooltipsClient {
             byte[] data = payload.data();
             context.enqueueWork(() -> receive(data, context.player().registryAccess()));
         });
-        NeoForge.EVENT_BUS.addListener(ScriptTooltipsClient::onTooltip);
+        // low, as CraftTweaker: the lines other mods add are there to clear, remove and follow
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, ScriptTooltipsClient::onTooltip);
     }
 
     private static void receive(byte[] data, RegistryAccess access) {
@@ -55,6 +57,17 @@ public final class ScriptTooltipsClient {
     private static void onTooltip(ItemTooltipEvent event) {
         List<TooltipRules.Rule<ItemStack>> r = rules;
         if (r.isEmpty() || event.getItemStack().isEmpty()) return;
-        TooltipRules.apply(r, event.getItemStack(), event.getToolTip(), Screen.hasShiftDown());
+        TooltipRules.apply(r, event.getItemStack(), event.getToolTip(), Screen.hasShiftDown(), ScriptTooltipsClient::line);
+    }
+
+    /** A tooltip function's line, from this client's own run of the scripts (none when it did not run them). */
+    private static String line(String key, ItemStack stack) {
+        ScriptFunctions.Runner runner = ScriptFunctions.clientRunner();
+        if (runner == null) return null;
+        try {
+            return runner.tooltip(key, stack.copy());
+        } catch (ScriptFunctions.Unknown e) {
+            return null;
+        }
     }
 }

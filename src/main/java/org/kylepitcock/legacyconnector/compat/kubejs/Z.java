@@ -45,6 +45,9 @@ public final class Z {
     private final Scriptable scope;
     private final Set<String> warned = new HashSet<>();
     private int recipes;
+    private int functions;
+    /** Set for a call of a handed-over function: what that call asks for goes here, not into the finished run's changes. */
+    private ZenChanges detached;
 
     Z(LegacyZen zen, String version, String path, boolean ignoreBracketErrors, Context cx, Scriptable scope) {
         this.zen = zen;
@@ -62,7 +65,26 @@ public final class Z {
     }
 
     ZenChanges changes() {
-        return zen.changes();
+        return detached != null ? detached : zen.changes();
+    }
+
+    /** A runtime for calling a function {@code h} of this run later, with a context of the calling thread. */
+    static Z detached(LegacyZen zen, ZenChanges.Handed h, Context cx) {
+        Z z = new Z(zen, h.version(), h.path(), h.ignoreBracketErrors(), cx, h.scope());
+        z.detached = new ZenChanges();
+        return z;
+    }
+
+    /**
+     * Keeps a script function to be called from a native hook and returns its key ({@code <version>/<path>#<n>}: the n-th function this
+     * file handed over, the same in the server's run and a client's run of the same files); null when {@code f} is no script function.
+     */
+    String function(String kind, Object f) {
+        Object fn = norm(f);
+        if (!(fn instanceof Function function)) return null;
+        String key = version + "/" + path + "#" + (++functions);
+        changes().functions.put(key, new ZenChanges.Handed(kind, function, version, path, ignoreBracketErrors, scope));
+        return key;
     }
 
     String version() {
@@ -151,6 +173,17 @@ public final class Z {
         if (t instanceof ZItem item && ITEM_PROPERTIES.contains(name)) {
             // the item's default components (ZenProperties applies them at startup, when NeoForge builds the defaults)
             changes().properties.add(new ZenChanges.Property(version, item.name, item.meta, name, v));
+            return v;
+        }
+        if (t instanceof ZItem item && name.equals("hardness")) {
+            // CraftTweaker set it on the live block; a block the layer hosts reads its legacy hardness again (ScriptLegacyProperties)
+            if (host().legacyBlock(version, item.name)) changes().legacyProperties.add(new ZenChanges.LegacyProperty("block", version, item.name, name, v));
+            else changes().loss(typeOf(t) + ".hardness assignment on a vanilla or native block (built with its hardness; only legacy-hosted blocks read it again)");
+            return v;
+        }
+        if (t instanceof ZLiquid liquid && org.kylepitcock.legacyconnector.core.scripts.ScriptLegacyProperties.FLUID.contains(name)) {
+            if (host().legacyFluid(version, liquid.name())) changes().legacyProperties.add(new ZenChanges.LegacyProperty("fluid", version, liquid.name(), name, v));
+            else changes().loss(typeOf(t) + "." + name + " assignment on a vanilla or native fluid (its fluid type is built with it; only legacy-hosted fluids read it again)");
             return v;
         }
         if ((t instanceof ZItem || t instanceof ZLiquid) && PROPERTY_CHANGES.contains(name)) {
@@ -845,7 +878,7 @@ public final class Z {
             case "IIngredient" -> v instanceof ZItem || v instanceof ZOre || v instanceof ZOr || v instanceof ZLiquid;
             case "IData" -> v instanceof ZData || v instanceof Map<?, ?> || v instanceof String || isNumber(v);
             case "WeightedItemStack" -> v instanceof ZItem.Weighted;
-            default -> v instanceof ZenObject zo && simpleType(zo.typeName()).equals(t) || instanceOfScriptClass(v, t);
+            default -> v instanceof ZenObject zo && (simpleType(zo.typeName()).equals(t) || zo.zinstance(t)) || instanceOfScriptClass(v, t);
         };
     }
 

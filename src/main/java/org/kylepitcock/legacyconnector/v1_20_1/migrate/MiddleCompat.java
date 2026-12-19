@@ -155,6 +155,16 @@ public final class MiddleCompat {
         return item.isCorrectToolForDrops(new ItemStack(item), state);
     }
 
+    /**
+     * {@code super.isCorrectToolForDrops(state)} in a mod item (typically inside its own {@code isCorrectToolForDrops(stack, state)} override): Minecraft's
+     * implementation without virtual dispatch, which would come back to the override and recurse. 1.21.1 decides by the item's tool component (1.20.1's
+     * {@code Item}: false; its tiered tools' rule is that component now).
+     */
+    public static boolean superIsCorrectToolForDrops(Item item, BlockState state) {
+        net.minecraft.world.item.component.Tool tool = item.components().get(net.minecraft.core.component.DataComponents.TOOL);
+        return tool != null && tool.isCorrectForDrops(state);
+    }
+
     /** {@code Item.canEquip(ItemStack, EquipmentSlot, Entity)}. */
     public static boolean canEquip(Item item, ItemStack stack, EquipmentSlot slot, Entity entity) {
         return entity instanceof LivingEntity living ? item.canEquip(stack, slot, living) : false;

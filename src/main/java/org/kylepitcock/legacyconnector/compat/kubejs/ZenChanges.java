@@ -25,8 +25,16 @@ public final class ZenChanges {
     /** Item tag id to entries added ({@code mod:item} or {@code #tag}). */
     public final Map<String, Set<String>> tagAdds = new LinkedHashMap<>();
     public final Map<String, Set<String>> tagRemoves = new LinkedHashMap<>();
-    /** Modern item id to burn time in ticks; 0 removes the item's fuel value. */
+    /** Modern item id ({@code #tag} for an ore entry's tag) to burn time in ticks; 0 removes the fuel value. */
     public final Map<String, Integer> fuels = new LinkedHashMap<>();
+
+    /**
+     * A language entry ({@code game.setLocalization}): {@code lang} null for the language in use (CraftTweaker wrote the loaded language
+     * table), else only that language ({@code en_us}).
+     */
+    public record Lang(String lang, String key, String value) {}
+
+    public final List<Lang> languages = new ArrayList<>();
 
     /**
      * A tooltip change ({@code addTooltip}, {@code addShiftTooltip}, {@code removeTooltip}, {@code clearTooltip}): the stacks it applies
@@ -41,7 +49,23 @@ public final class ZenChanges {
     public record Loot(List<String> tables, boolean clear, List<String> remove, String addItem, int min, int max, float chance) {}
 
     public final List<Tooltip> tooltips = new ArrayList<>();
+    /**
+     * A script function a file handed over ({@code kind}: recipe, action, transform, transformNew, condition, tooltip, drop), kept to be
+     * called from its native hook (compat/kubejs/ZenFunctions); {@code scope} is the file's scope.
+     */
+    public record Handed(String kind, dev.latvian.mods.rhino.Function function, String version, String path, boolean ignoreBracketErrors,
+                         dev.latvian.mods.rhino.Scriptable scope) {}
+
+    /** The functions the run handed over, by their {@code core/scripts/ScriptFunctions} key. */
+    public final Map<String, Handed> functions = new LinkedHashMap<>();
     public final List<Property> properties = new ArrayList<>();
+    /**
+     * A block or fluid property set on a block or fluid the layer hosts ({@code kind}: block, fluid; {@code name}: the item or liquid name),
+     * set on the legacy object by core/scripts/ScriptLegacyProperties.
+     */
+    public record LegacyProperty(String kind, String version, String name, String property, Object value) {}
+
+    public final List<LegacyProperty> legacyProperties = new ArrayList<>();
     /** Legacy loot changes as the scripts named them (items still script names, resolved when the modifier is written). */
     public final List<Loot> loot = new ArrayList<>();
 
@@ -139,11 +163,12 @@ public final class ZenChanges {
     public String summary() {
         ScriptRecipeJson.Removals r = removals;
         int removed = r.outputsCrafting().size() + r.outputsSmelting().size() + r.inputsSmelting().size() + r.ids().size()
-                + r.modsCrafting().size() + r.filtered().size() + (r.allCrafting() ? 1 : 0);
+                + r.modsCrafting().size() + r.filtered().size() + r.exact().size() + (r.allCrafting() ? 1 : 0);
         int tags = tagAdds.values().stream().mapToInt(Set::size).sum() + tagRemoves.values().stream().mapToInt(Set::size).sum();
         return ran.size() + " file(s) run, " + skipped.size() + " skipped, " + recipes.size() + " recipe(s) added, " + removed
-                + " removal(s), " + tags + " tag change(s), " + fuels.size() + " fuel(s), " + tooltips.size() + " tooltip change(s), "
-                + properties.size() + " item propert(ies), " + loot.size() + " loot change(s), " + drops.size() + " entity drop change(s), " + unresolved.size() + " unresolved member(s), "
+                + " removal(s), " + tags + " tag change(s), " + fuels.size() + " fuel(s), " + tooltips.size() + " tooltip change(s), " + languages.size() + " language entr(ies), "
+                + properties.size() + " item propert(ies), " + loot.size() + " loot change(s), " + drops.size() + " entity drop change(s), " + functions.size()
+                + " script function(s), " + unresolved.size() + " unresolved member(s), "
                 + unsupported.size() + " unsupported statement(s), " + errors.size() + " error(s)";
     }
 }

@@ -181,14 +181,15 @@ public final class DimensionRegistrationsB173 {
         // Beta's two biome colours (yarn's grassColor/foliageColor: the map colour and an unused one) never tinted grass or leaves, which took
         // the temperature/rainfall colour map, as the native biome does from the values above; written as tints they paint leaves white
         json.add("effects",effects);
-        var spawners=new JsonObject();spawners.add("monster",spawns(biome.spawnableMonsters,net.minecraft.world.entity.MobCategory.MONSTER));
-        spawners.add("creature",spawns(biome.spawnablePassive,net.minecraft.world.entity.MobCategory.CREATURE));spawners.add("water_creature",spawns(biome.spawnableWaterCreatures,net.minecraft.world.entity.MobCategory.WATER_CREATURE));
+        var spawners=new JsonObject();spawners.add("monster",spawns(biome.spawnableMonsters));
+        spawners.add("creature",spawns(biome.spawnablePassive));spawners.add("water_creature",spawns(biome.spawnableWaterCreatures));
         json.add("spawners",spawners);json.add("spawn_costs",new JsonObject());json.add("carvers",new JsonObject());json.add("features",new JsonArray());return json;
     }
-    private static JsonArray spawns(List<EntitySpawnGroup> originals,net.minecraft.world.entity.MobCategory category){
+    private static JsonArray spawns(List<EntitySpawnGroup> originals){
         var array=new JsonArray();for(var spawn:originals){
             EntityType<?> type=SpawnRulesB173.resolvedType(spawn.clazz);
-            if(type==null||type.getCategory()!=category||spawn.amount<=0)continue;
+            // the list the original put it in (a monster class in the passive list stays there, as in Beta); SpawnerData turns MISC into a pig
+            if(type==null||type.getCategory()==net.minecraft.world.entity.MobCategory.MISC||spawn.amount<=0)continue;
             var entry=new JsonObject();entry.addProperty("type",BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());entry.addProperty("weight",spawn.amount);entry.addProperty("minCount",1);entry.addProperty("maxCount",4);array.add(entry);
         }return array;
     }

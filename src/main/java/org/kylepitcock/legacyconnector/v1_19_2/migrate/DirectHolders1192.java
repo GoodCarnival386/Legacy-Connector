@@ -84,7 +84,10 @@ public final class DirectHolders1192 {
             return registered.get();
         }
         var encoded = WorldgenData1192.encode(codec, value);
-        if (encoded.error().isPresent()) {
+        // "Unregistered holder" only: a feature type or placement type its mod (or the layer) registers at a later registry event (BOP builds its
+        // biomes before its features' event; 181 of the layer's own 1.17 random patches and 125 of BOP's features were lost this way). It gets its
+        // id now; whether it can be written is decided when the data pack is written (WorldgenData1192.files leaves it out of the biome then)
+        if (encoded.error().isPresent() && !onlyUnregistered(encoded.error().get().message())) {
             dropped(owner, what, what + " " + value + " cannot be written as data (" + encoded.error().get().message() + ")");
             NAMED.put(value, null);
             return null;
@@ -95,6 +98,17 @@ public final class DirectHolders1192 {
                 value);
         NAMED.put(value, ref);
         return ref;
+    }
+
+    /** Every reason of a failed encoding is an unregistered holder (of a registry that may still get it), or the plain-JSON attempt's. */
+    static boolean onlyUnregistered(String message) {
+        if (message == null || message.isEmpty()) return false;
+        for (String part : message.split(" \\| |; ")) {
+            String p = part.trim();
+            // the plain-JSON attempt of the chain cannot write any reference ("Can't access registry"): no sign of anything else
+            if (!p.isEmpty() && !p.startsWith("Unregistered holder in ") && !p.startsWith("Can't access registry")) return false;
+        }
+        return true;
     }
 
     private static void dropped(String owner, String what, String reason) {

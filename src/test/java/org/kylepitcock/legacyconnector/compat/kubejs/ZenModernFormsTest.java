@@ -76,9 +76,24 @@ class ZenModernFormsTest {
         assertTrue(removes(c, book.formatted("{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:leather\"}")));
         assertFalse(removes(c, book.formatted("{\"item\":\"minecraft:leather\"}")));
 
-        ZenChanges exact = ZenHarness.run(new FakeHost(), "1.12.2", "recipes.remove(<minecraft:stick>, true);");
-        assertTrue(anyLoss(exact, "exact data match"), exact.losses.toString());
-        assertTrue(exact.removals.outputsCrafting().contains("minecraft:stick"));
+        // remove(x, true): only results with exactly x's data (CraftTweaker's matchesExact), the count aside
+        ZenChanges exact = ZenHarness.run(new FakeHost(), "1.12.2", String.join("\n",
+                "recipes.remove(<minecraft:stick>, true);",
+                "recipes.remove(<minecraft:paper>.withTag({Type: \"a\"}), true);"));
+        assertFalse(anyLoss(exact, "exact data match"), exact.losses.toString());
+        assertTrue(exact.removals.outputsCrafting().isEmpty(), exact.removals.toString());
+        String stick = "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[{\"item\":\"minecraft:dirt\"}],\"result\":%s}";
+        assertTrue(removes(exact, stick.formatted("{\"id\":\"minecraft:stick\",\"count\":4}")));
+        assertFalse(removes(exact, stick.formatted("{\"id\":\"minecraft:stick\",\"components\":{\"minecraft:custom_data\":{\"x\":1}}}")));
+        String paper = exact.removals.exact().get(1).result().toString();
+        assertTrue(paper.contains("\"Type\":\"a\""), paper);
+        assertTrue(removes(exact, stick.formatted(paper)));
+        assertFalse(removes(exact, stick.formatted("{\"id\":\"minecraft:paper\"}")));
+        assertFalse(removes(exact, stick.formatted(paper.replace("\"a\"", "\"b\""))));
+
+        // the result of a call nothing answered is named in the error
+        ZenChanges unknown = ZenHarness.run(new FakeHost(), "1.12.2", "recipes.addShapeless(\"x\", Nowhere(\"a\"), [<minecraft:dirt>]);");
+        assertTrue(unknown.errors.stream().anyMatch(e -> e.contains("Nowhere") && e.contains("is not available")), unknown.errors.toString());
     }
 
     @Test
@@ -124,7 +139,8 @@ class ZenModernFormsTest {
         for (var r : rules) {
             JsonObject o = r.getAsJsonObject();
             kinds.put(o.get("ingredient").toString(), o.get("kind").getAsString()
-                    + (o.has("damage") ? ":" + o.get("damage").getAsInt() : "") + (o.has("item") ? ":" + o.getAsJsonObject("item").get("id").getAsString() : ""));
+                    + (o.has("damage") ? ":" + o.get("damage").getAsInt() : "") + (o.has("item") ? ":" + o.getAsJsonObject("item").get("id").getAsString() : "")
+                    + (o.has("function") ? ":" + o.get("function").getAsString() : ""));
         }
         String all = kinds.toString();
         assertTrue(all.contains("minecraft:shears\"}=keep"), all);
@@ -134,10 +150,13 @@ class ZenModernFormsTest {
         assertTrue(all.contains("minecraft:stone_sword\"}=replace:minecraft:stick"), all);
         // a condition and a transformer on one ingredient: the rule's ingredient carries the condition too
         assertTrue(all.contains("\"min_damage\":1") && all.contains("wooden_sword") && all.contains("=keep"), all);
-        assertEquals(6, rules.size(), all);
+        // transformNew: the script function's key, kept for the remainder
+        assertTrue(all.contains("minecraft:bowl\"}=function:1.12.2/test.zs#1"), all);
+        assertEquals("transformNew", c.functions.get("1.12.2/test.zs#1").kind());
+        assertEquals(7, rules.size(), all);
         // onlyDamageAtLeast without a transformer: a script ingredient in the key, no rule
         assertTrue(j.getAsJsonObject("key").toString().contains("\"min_damage\":5"), j.toString());
-        assertTrue(anyLoss(c, ".transformNew()"), c.losses.toString());
+        assertFalse(anyLoss(c, ".transformNew()"), c.losses.toString());
         assertFalse(anyLoss(c, ".reuse()") || anyLoss(c, ".giveBack()") || anyLoss(c, ".onlyDamageAtLeast()"), c.losses.toString());
     }
 
@@ -179,12 +198,49 @@ class ZenModernFormsTest {
                 c.properties.stream().map(ZenChanges.Property::property).toList());
         assertEquals(500, ((Number) Z.norm(c.properties.get(1).value())).intValue());
         assertEquals("Tome", c.properties.get(3).value());
-        assertTrue(anyLoss(c, "hardness assignment"), c.losses.toString());
+        // the game's own stone keeps its hardness: a loss with its reason
+        assertTrue(anyLoss(c, "hardness assignment on a vanilla or native block"), c.losses.toString());
         assertFalse(anyLoss(c, "maxStackSize") || anyLoss(c, "displayName"), c.losses.toString());
         int logged = host.log.size();
         ZenChanges quiet = loaded.zen().runQuiet(loaded.cx());
         assertEquals(4, quiet.properties.size());
         assertEquals(logged, host.log.size(), "the startup pass logs nothing: " + host.log);
+    }
+
+    @Test
+    void liquidTooltipsOreFuelsAndLanguageEntriesAreKept() {
+        ZenChanges c = ZenHarness.run(new FakeHost(), "1.12.2", String.join("\n",
+                "<liquid:water>.addTooltip(\"wet\");",
+                "furnace.setFuel(<ore:plankWood>, 300);",
+                "game.setLocalization(\"item.apple.name\", \"Red Apple\");",
+                "game.setLocalization(\"de_DE\", \"tile.x.name\", \"X\");"));
+        assertEquals(List.of(), c.errors);
+        assertEquals(List.of(), c.losses.keySet().stream().toList(), c.losses.toString());
+        // the liquid's tooltip is on every container holding it: the liquid ingredient form
+        assertEquals(1, c.tooltips.size());
+        assertTrue(c.tooltips.get(0).ingredient().toString().contains("\"fluid\":\"minecraft:water\""), c.tooltips.get(0).ingredient().toString());
+        assertEquals("wet", c.tooltips.get(0).text());
+        // the ore entry has no items here: its tag carries the fuel
+        assertEquals(300, c.fuels.get("#" + new FakeHost().oreTag("plankWood")), c.fuels.toString());
+        assertEquals(List.of(new ZenChanges.Lang(null, "item.apple.name", "Red Apple"), new ZenChanges.Lang("de_de", "tile.x.name", "X")), c.languages);
+    }
+
+    @Test
+    void blockAndFluidPropertiesOfLegacyHostedOnesAreKept() {
+        ZenChanges c = ZenHarness.run(new FakeHost(), "1.12.2", String.join("\n",
+                "<somemod:machine>.hardness = 8;",
+                "<liquid:pyrotheum>.definition.temperature = 4000;",
+                "<liquid:oil>.density = 900;",
+                "<liquid:lava>.definition.temperature = 2000;",
+                "<minecraft:obsidian>.hardness = 1;"));
+        assertEquals(List.of(), c.errors);
+        assertEquals(List.of("block:somemod:machine:hardness", "fluid:pyrotheum:temperature", "fluid:oil:density"),
+                c.legacyProperties.stream().map(p -> p.kind() + ":" + p.name() + ":" + p.property()).toList());
+        assertEquals(4000, ((Number) Z.norm(c.legacyProperties.get(1).value())).intValue());
+        // the game's own lava and obsidian keep what they were built with
+        assertTrue(anyLoss(c, "ILiquidStack.temperature assignment on a vanilla or native fluid"), c.losses.toString());
+        assertTrue(anyLoss(c, "hardness assignment on a vanilla or native block"), c.losses.toString());
+        assertEquals(2, c.losses.size(), c.losses.toString());
     }
 
     @Test
@@ -198,7 +254,7 @@ class ZenModernFormsTest {
                 "<minecraft:apple>.addAdvancedTooltip(function(item) { return \"x\"; });",
                 "<liquid:water>.addTooltip(\"wet\");"));
         assertEquals(List.of(), c.errors);
-        assertEquals(4, c.tooltips.size(), c.tooltips.toString());
+        assertEquals(6, c.tooltips.size(), c.tooltips.toString());
         ZenChanges.Tooltip t0 = c.tooltips.get(0);
         assertEquals("addTooltip", t0.kind());
         assertEquals("§aGreen line", t0.text());
@@ -208,8 +264,13 @@ class ZenModernFormsTest {
         assertTrue(t1.ingredient().toString().contains("neoforge:components"), t1.ingredient().toString());
         assertEquals("leaveName", c.tooltips.get(2).info());
         assertEquals("^Mined", c.tooltips.get(3).text());
-        assertTrue(anyLoss(c, "addAdvancedTooltip"), c.losses.toString());
-        assertTrue(anyLoss(c, "ILiquidStack.addTooltip"), c.losses.toString());
+        // a function's line: its key, answered by the client's own run of the scripts
+        assertEquals("addAdvancedTooltip", c.tooltips.get(4).kind());
+        assertEquals("1.12.2/test.zs#1", c.tooltips.get(4).text());
+        assertFalse(anyLoss(c, "addAdvancedTooltip"), c.losses.toString());
+        // the liquid's line: on every container holding it
+        assertEquals("{\"type\":\"legacyconnector:script\",\"fluid\":\"minecraft:water\",\"amount\":1}", c.tooltips.get(5).ingredient().toString());
+        assertFalse(anyLoss(c, "ILiquidStack.addTooltip"), c.losses.toString());
         var entries = c.tooltipEntries();
         var decoded = org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips.decode(
                 org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips.encode(entries));
@@ -250,11 +311,13 @@ class ZenModernFormsTest {
         JsonObject first = modifiers.get("scripts/0");
         assertEquals("legacyconnector:script_loot", first.get("type").getAsString());
         assertTrue(first.has("conditions") && first.getAsJsonArray("remove").size() == 1, first.toString());
-        assertEquals(List.of("emberroot:deers:clear", "emberroot:deers:add", "minecraft:zombie:remove", "minecraft:zombie:addPlayer"),
+        assertEquals(List.of("emberroot:deers:clear", "emberroot:deers:add", "minecraft:zombie:remove", "minecraft:zombie:addPlayer",
+                        "minecraft:pig:function"),
                 c.drops.stream().map(d -> d.entity() + ":" + d.kind()).toList());
         assertEquals(0.5f, c.drops.get(1).chance(), 1e-6f);
         assertEquals(2, c.drops.get(1).max());
-        assertTrue(anyLoss(c, "addDropFunction"), c.losses.toString());
+        assertFalse(anyLoss(c, "addDropFunction"), c.losses.toString());
+        assertEquals("drop", c.functions.get(c.drops.get(4).item()).kind());
         assertEquals("minecraft:leather", c.dropChanges().get(1).item());
         assertFalse(c.unresolved.keySet().stream().anyMatch(k -> k.contains("bracket") || k.contains("vanilla")), c.unresolved.toString());
     }

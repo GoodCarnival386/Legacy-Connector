@@ -49,7 +49,10 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         dispatcher.mcc$setCamera(cam.x, cam.y, cam.z);
         if (be.getLevel() != null && te.worldObj == null) te.worldObj = World.mcc$wrap(be.getLevel());
-        if (be.getLevel() != null) dispatcher.worldObj = World.mcc$wrap(be.getLevel());
+        // a new world (joined, changed dimension): the renderers hear of it as in 1.7.10, where they make their block renderer for it
+        if (be.getLevel() != null && (dispatcher.worldObj == null || dispatcher.worldObj.mcc$level() != be.getLevel())) {
+            dispatcher.func_147543_a(World.mcc$wrap(be.getLevel()));
+        }
         refreshEnvironment(dispatcher, Minecraft.getInstance());
         double x = be.getBlockPos().getX() - cam.x, y = be.getBlockPos().getY() - cam.y, z = be.getBlockPos().getZ() - cam.z;
         if (Math.abs(x) > FAR || Math.abs(y) > FAR || Math.abs(z) > FAR || org.kylepitcock.legacyconnector.core.VirtualLevels.isVirtual(be.getLevel())) {

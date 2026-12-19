@@ -97,7 +97,11 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return defaultKey(stack);
     }
 
-    /** The unoverridden key of a stack (the item's key; an ItemBlock's is its block's). */
+    /**
+     * The unoverridden key of a stack (the item's key; an ItemBlock's is its block's). Vanilla item classes of the shim (ItemCloth, ItemSlab...) name
+     * their subtypes here, never by overriding getUnlocalizedName(ItemStack): a mod subclass's own getTranslationKey must still win (it did in 1.12),
+     * and its super call must reach this name.
+     */
     protected String defaultKey(ItemStack stack) {
         String vanilla = stack == null ? null : mcc$vanillaKey(stack.getMetadata());
         if (vanilla != null) return vanilla;

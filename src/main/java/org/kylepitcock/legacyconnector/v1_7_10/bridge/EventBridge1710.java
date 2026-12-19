@@ -853,7 +853,7 @@ public final class EventBridge1710 {
      */
     public static void renderTickStart(float partial) {
         frameShiftY = 0;
-        if (!wants(fml(), TickEvent.RenderTickEvent.class)) return;
+        if (!wants(fml(), TickEvent.RenderTickEvent.class) || org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) return; // not in a world change's frames (LegacyRenderTicks)
         try {
             fml().post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, partial));
         } catch (RuntimeException | LinkageError e) {
@@ -865,7 +865,7 @@ public final class EventBridge1710 {
      * Fallback for FML's RenderTickEvent.Phase.END when no HUD pass ran (e.g., while a screen is open).
      */
     public static void renderTickEndNoGui(float partial) {
-        if (!wants(fml(), TickEvent.RenderTickEvent.class)) return;
+        if (!wants(fml(), TickEvent.RenderTickEvent.class) || org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) return; // not in a world change's frames (LegacyRenderTicks)
         try {
             fml().post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, partial));
         } catch (RuntimeException | LinkageError e) {
@@ -878,7 +878,7 @@ public final class EventBridge1710 {
      * legacy drawing that mods do from it (oxygen and radiation meters, custom HUDs) has somewhere to draw.
      */
     public static void renderTick(TickEvent.Phase phase, float partial, net.minecraft.client.gui.GuiGraphics graphics) {
-        if (!wants(fml(), TickEvent.RenderTickEvent.class)) return;
+        if (!wants(fml(), TickEvent.RenderTickEvent.class) || org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) return; // not in a world change's frames (LegacyRenderTicks)
         org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginGui(graphics);
         net.minecraft.world.entity.Entity local = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.localPlayer(); // via a client class: the verifier would load LocalPlayer on a server
         double before = 0;

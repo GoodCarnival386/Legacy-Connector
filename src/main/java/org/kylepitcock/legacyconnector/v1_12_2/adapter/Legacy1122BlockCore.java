@@ -59,6 +59,13 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122;
  * </ul>
  */
 public final class Legacy1122BlockCore {
+    /**
+     * Legacy blocks whose hardness a legacy script set after they were built (core/scripts/ScriptLegacyProperties): their dig speed asks the
+     * legacy hardness, as for a block with its own, since the modern state keeps the destroy time it was built with.
+     */
+    public static final java.util.Set<Object> SCRIPT_HARDNESS =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
     public static final IntegerProperty META = IntegerProperty.create("meta", 0, 15);
 
     /** The modern block this is the logic of (a {@link Legacy1122PlainBlock} or {@link Legacy1122RailBlock}). */
@@ -1238,7 +1245,7 @@ public final class Legacy1122BlockCore {
                 guard[0] = false;
             }
         }
-        if (positionHardness && getter instanceof Level level) {
+        if ((positionHardness || !SCRIPT_HARDNESS.isEmpty() && SCRIPT_HARDNESS.contains(legacy)) && getter instanceof Level level) {
             // 1.12's ForgeHooks.blockStrength: the block's own hardness at the position (a tree trunk's grows with its radius); the modern
             // state only knows one fixed destroy time
             try {

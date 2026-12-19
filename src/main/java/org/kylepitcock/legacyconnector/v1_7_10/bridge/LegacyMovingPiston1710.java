@@ -17,11 +17,15 @@ import org.kylepitcock.legacyconnector.core.degraded.LegacyCall;
  * place when it is done. The modern moving piston only knows the vanilla fields, so converting the mod's tile entity into one lost the
  * carried block (pushed blocks vanished). This one keeps the mod's tile entity: it ticks with the mod's {@code updateEntity} (not the
  * modern move), the mod's tile entity renderer draws it, and legacy code reading the tile entity there gets the mod's object back.
+ *
+ * <p>Some mods put a tile entity of their own that is no {@code TileEntityPiston} at all at the vanilla moving block (a plain tile entity
+ * with its own move, rod and head). The moving block hosted any tile entity set there in 1.7.10 and earlier, so such a one is kept the same
+ * way; the modern fields then only say "nothing carried".
  */
 public final class LegacyMovingPiston1710 extends PistonMovingBlockEntity {
-    private final TileEntityPiston legacy;
+    private final legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity legacy;
 
-    public LegacyMovingPiston1710(BlockPos pos, BlockState state, TileEntityPiston legacy) {
+    public LegacyMovingPiston1710(BlockPos pos, BlockState state, legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity legacy) {
         super(pos, state, moved(legacy), direction(legacy), extending(legacy), head(legacy));
         this.legacy = legacy;
     }
@@ -31,7 +35,7 @@ public final class LegacyMovingPiston1710 extends PistonMovingBlockEntity {
         return piston != null && piston.getClass() != TileEntityPiston.class;
     }
 
-    public TileEntityPiston legacy() {
+    public legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity legacy() {
         return legacy;
     }
 
@@ -45,13 +49,14 @@ public final class LegacyMovingPiston1710 extends PistonMovingBlockEntity {
         try {
             legacy.updateEntity();
         } catch (RuntimeException | LinkageError failure) {
-            LegacyCall.failed("TileEntityPiston.updateEntity", legacy, failure, null);
+            LegacyCall.failed(legacy instanceof TileEntityPiston ? "TileEntityPiston.updateEntity" : "TileEntity.updateEntity", legacy, failure, null);
         }
     }
 
     // The modern fields only serve collision and a save in the middle of a move: what the vanilla getters of the mod's tile entity say,
     // air when the mod keeps the block in fields of its own.
-    private static BlockState moved(TileEntityPiston legacy) {
+    private static BlockState moved(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
+        if (!(tile instanceof TileEntityPiston legacy)) return Blocks.AIR.defaultBlockState();
         try {
             var block = legacy.getStoredBlockID();
             if (block != null) return BlockBridge.toModern(block, legacy.getBlockMetadata());
@@ -61,7 +66,8 @@ public final class LegacyMovingPiston1710 extends PistonMovingBlockEntity {
         return Blocks.AIR.defaultBlockState();
     }
 
-    private static Direction direction(TileEntityPiston legacy) {
+    private static Direction direction(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
+        if (!(tile instanceof TileEntityPiston legacy)) return Direction.UP;
         try {
             return Direction.from3DDataValue(legacy.getPistonOrientation());
         } catch (RuntimeException | LinkageError e) {
@@ -69,7 +75,8 @@ public final class LegacyMovingPiston1710 extends PistonMovingBlockEntity {
         }
     }
 
-    private static boolean extending(TileEntityPiston legacy) {
+    private static boolean extending(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
+        if (!(tile instanceof TileEntityPiston legacy)) return true;
         try {
             return legacy.isExtending();
         } catch (RuntimeException | LinkageError e) {
@@ -77,7 +84,8 @@ public final class LegacyMovingPiston1710 extends PistonMovingBlockEntity {
         }
     }
 
-    private static boolean head(TileEntityPiston legacy) {
+    private static boolean head(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
+        if (!(tile instanceof TileEntityPiston legacy)) return false;
         try {
             return legacy.shouldPistonHeadBeRendered();
         } catch (RuntimeException | LinkageError e) {

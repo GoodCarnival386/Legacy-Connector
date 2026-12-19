@@ -275,6 +275,14 @@ public final class MixinTargetCompat {
         return shouldCull ? ((net.minecraft.client.particle.Particle) particle).getBoundingBox() : net.minecraft.world.phys.AABB.INFINITE;
     }
 
+    /**
+     * Forge 1.20.1 {@code Particle.shouldCull()} of Minecraft's own particle classes ({@code super.shouldCull()} in a mod particle's override, which
+     * {@link #renderBox} turns into the render box): Forge's default, true (cull by the bounding box). 1.21.1 has no such method.
+     */
+    public static boolean particleShouldCull(net.minecraft.client.particle.Particle particle) {
+        return true;
+    }
+
     private static final java.nio.ByteBuffer NO_INDICES = java.nio.ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
 
     /**

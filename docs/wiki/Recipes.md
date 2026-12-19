@@ -67,9 +67,14 @@ How it runs:
   recipe event (ids `legacyconnector:scripts/<version>/<file>/<name>`), removals by output, input (furnace), recipe id or mod
   (`removeShaped`/`removeShapeless` remove recipes of that shape only and, given ingredients, only those whose ingredients match as
   CraftTweaker 4 compared them: a shaped grid of the same width and height cell by cell, a shapeless list of the same length, or at most the
-  recipe's with the wildcard flag; a recipe ingredient counts as its first item, a tag as the tag's first item), ore
+  recipe's with the wildcard flag; a recipe ingredient counts as its first item, a tag as the tag's first item; `remove(x, true)` removes
+  only recipes whose result is exactly `x`, as CraftTweaker's `matchesExact`: both decoded as stacks, the same item and the same
+  components, the count aside), ore
   dictionary edits through the item tag event (an ore name is its item tag, as on the data path), and `furnace.setFuel` through the
-  furnace fuel data map. Item names resolve as on the data path (the script's version names first, then modern ids).
+  furnace fuel data map (an ore entry with no items yet through its tag's entry). `game.setLocalization(key, text)` and
+  `setLocalization(lang, key, text)` become entries of KubeJS's generated client language files, which sit above the mods' own resources:
+  the first for the language in use (a language change reloads them), the second for that language only, as CraftTweaker wrote the loaded
+  language table; a 1.12/1.7 vanilla key 1.21.1 renamed is written under its modern key too. Item names resolve as on the data path (the script's version names first, then modern ids).
 - Values keep their legacy behaviour: items with `*`, `|`, `withTag`, `anyDamage`, `marked`, `displayName`, `definition`, `ores` and
   the other `IItemStack` members, ore entries, liquids, `IData` maps. Integer arithmetic stays integral (`7 / 2` is 3), a float
   literal or `as float` value stays floating (`7.0 / 2` is 3.5).
@@ -102,12 +107,30 @@ How it runs:
     rolls times its share of an assumed vanilla weight of 100).
   - `<entity:x>` drops (`clearDrops`, `removeDrop`, `addDrop`, `addPlayerOnlyDrop`) apply in the living-drops event, as CraftTweaker did,
     so they hold for legacy mods' entities too (`ScriptEntityDrops`).
+  - Script functions stay script functions. The translated script already runs as JavaScript, so the run keeps each function it is handed
+    under a key (`<version>/<file>#<n>`, the n-th function of that file) and the native hook calls it later through `ScriptFunctions`
+    (runtime: `compat/kubejs/ZenFunctions`, which hands the function the stacks as the script's version saw them and turns its result back
+    into a modern stack). Recipe functions (`IRecipeFunction`) run in the recipe's `assemble` with the marked inputs (`marks`: mark to
+    pattern or ingredient index; a mirrored grid is read mirrored) and recipe actions once per craft in `ItemCraftedEvent`; `transform` and
+    `transformNew` are remainder rules of kind `function`; `only` and `condition` are `conditions` of the `legacyconnector:script`
+    ingredient; drop functions run in the living-drops event after the other drop changes, each result at the entity's position plus half
+    a block. Tooltip functions (`addAdvancedTooltip`, `addShiftTooltip` with functions) are entries of the tooltip table whose text is the
+    key: the client calls them from its own startup run of the same script files (CraftTweaker ran them on the client too), at low priority
+    after the plain lines. A side that did not run the scripts, or a function that fails (logged once), answers as if there were no
+    function: the recipe's own result, the slot's own remainder, a matching ingredient, no line, no drop. The entity, damage source,
+    world and random a function sees follow CraftTweaker's getters (`ZLive`).
   - `<enchantment:x>` has the legacy numeric `id`, `==`, and `makeEnchantment(level).makeTag()` (a legacy `ench` tag, converted on use);
     `for entry in oreDict` walks the ore dictionary; `ILiquidStack.withTag` keeps the tag.
-- What stays a loss is counted and logged once per run ("parts a modern recipe cannot hold"), with members nothing answered: script
-  functions run per craft, tooltip render or death (`transformNew`, `transform`, `only`, `condition`, `addAdvancedTooltip`,
-  `addDropFunction`, recipe functions and actions), `onlyStack`, block and fluid properties (hardness, resistance, light, fluid
-  temperature and density: fixed when the block or fluid type is constructed, and no NeoForge event changes them) and tooltips on liquids.
+- Block hardness (`<item>.hardness = x`) and fluid temperature, density and viscosity (`<liquid:x>.definition.temperature = t`) of blocks
+  and fluids the layer hosts are set on the legacy objects, as CraftTweaker set them on the live block and fluid
+  (`core/scripts/ScriptLegacyProperties`, at the startup pass on both sides and at each server run): legacy mod code reads them as before,
+  the legacy fluid types answer temperature, density and viscosity from the legacy fluid, and a block whose hardness a script set takes its
+  dig speed from the legacy hardness (the modern state keeps the destroy time it was built with).
+- A liquid's tooltip changes (`<liquid:x>.addTooltip(...)`) apply to every container holding at least that much of it, as CraftTweaker
+  matched a liquid against the hovered stack's contained fluid.
+- What stays a loss is counted and logged once per run ("parts a modern recipe cannot hold"), with members nothing answered: `onlyStack`,
+  the hardness of vanilla and native mods' blocks and the temperature, density and viscosity of their fluids (built into the block state and
+  fluid type, and no NeoForge event changes them) and other block and fluid properties (resistance, light, luminosity, gaseous).
 
 When the original CraftTweaker 4 compiler runs the 1.12.2 folder (see "CraftTweaker 4 scripts and LootTweaker" above), that folder is
 left to it; the 1.7.10 folder still runs through KubeJS. With CraftTweaker 21 installed and no original compiler, `CraftTweakerAPI.apply`

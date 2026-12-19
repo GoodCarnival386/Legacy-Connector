@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
  * (whose drops come from their code, not a loot table) as for modern ones. Changes per entity type run in script order.
  */
 public final class ScriptEntityDrops {
-    /** {@code kind}: clear, remove, add, addPlayer. */
+    /** {@code kind}: clear, remove, add, addPlayer, function ({@code item}: the drop function's {@link ScriptFunctions} key). */
     public record Change(String entity, String kind, String item, int min, int max, float chance) {}
 
     private static volatile Map<ResourceLocation, List<Change>> byEntity = Map.of();
@@ -65,6 +65,22 @@ public final class ScriptEntityDrops {
                 default -> {
                 }
             }
+        }
+        // drop functions after the other changes, each result at the entity's position plus half a block (CraftTweaker's mobDrop)
+        ScriptFunctions.Runner runner = ScriptFunctions.runner();
+        if (runner == null) return;
+        for (Change c : changes) {
+            if (!c.kind().equals("function")) continue;
+            ItemStack stack;
+            try {
+                stack = runner.drop(c.item(), entity, event.getSource());
+            } catch (ScriptFunctions.Unknown e) {
+                continue;
+            }
+            if (stack == null || stack.isEmpty()) continue;
+            ItemEntity drop = new ItemEntity(entity.level(), entity.getX() + 0.5, entity.getY() + 0.5, entity.getZ() + 0.5, stack);
+            drop.setDefaultPickUpDelay();
+            event.getDrops().add(drop);
         }
     }
 

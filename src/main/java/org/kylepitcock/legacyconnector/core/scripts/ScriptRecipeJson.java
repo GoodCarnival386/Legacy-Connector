@@ -125,6 +125,7 @@ public final class ScriptRecipeJson {
             rule.add("ingredient", ingredient(items, c));
             rule.addProperty("kind", c.remainder());
             if (c.remainder().equals("damage")) rule.addProperty("damage", Math.max(1, c.damage()));
+            if (c.remainder().equals("function")) rule.addProperty("function", c.transform());
             if (c.remainder().equals("replace")) {
                 if (c.replaceWith() == null || c.replaceWith() instanceof Null) rule.addProperty("kind", "none");
                 else rule.add("item", result(items, c.replaceWith()));
@@ -207,12 +208,17 @@ public final class ScriptRecipeJson {
         }
         if (v instanceof Conditioned c) {
             JsonElement base = ingredient(items, c.base());
-            if (c.minDamage() < 0 && c.maxDamage() < 0) return base;
+            if (c.minDamage() < 0 && c.maxDamage() < 0 && c.conditions().isEmpty()) return base;
             JsonObject j = new JsonObject();
             j.addProperty("type", "legacyconnector:script");
             j.add("base", base);
             if (c.minDamage() >= 0) j.addProperty("min_damage", c.minDamage());
             if (c.maxDamage() >= 0) j.addProperty("max_damage", c.maxDamage());
+            if (!c.conditions().isEmpty()) {
+                JsonArray keys = new JsonArray();
+                c.conditions().forEach(keys::add);
+                j.add("conditions", keys);
+            }
             return j;
         }
         if (v instanceof Ore o) {
@@ -302,21 +308,40 @@ public final class ScriptRecipeJson {
 
     /** What a set of scripts removed from the recipe list (the scripts' own recipes, {@code legacyconnector:scripts/...}, stay). */
     public record Removals(Set<String> outputsCrafting, Set<String> outputsSmelting, Set<String> inputsSmelting, Set<ResourceLocation> ids,
-                           Set<String> modsCrafting, boolean allCrafting, List<Filtered> filtered) {
+                           Set<String> modsCrafting, boolean allCrafting, List<Filtered> filtered, List<Exact> exact) {
         public static Removals empty() {
             return new Removals(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>(),
-                    false, new ArrayList<>());
+                    false, new ArrayList<>(), new ArrayList<>());
         }
 
         public Removals withAllCrafting(boolean all) {
-            return new Removals(outputsCrafting, outputsSmelting, inputsSmelting, ids, modsCrafting, all, filtered);
+            return new Removals(outputsCrafting, outputsSmelting, inputsSmelting, ids, modsCrafting, all, filtered, exact);
         }
 
         public boolean isEmpty() {
             return !allCrafting && outputsCrafting.isEmpty() && outputsSmelting.isEmpty() && inputsSmelting.isEmpty() && ids.isEmpty()
-                    && modsCrafting.isEmpty() && filtered.isEmpty();
+                    && modsCrafting.isEmpty() && filtered.isEmpty() && exact.isEmpty();
         }
     }
+
+    /**
+     * CraftTweaker's {@code recipes.remove(output, true)}: crafting recipes whose result is exactly that stack ({@code matchesExact}: the same
+     * item and the same data, the count aside). {@code result}: the script stack as a recipe result ({@link #result}: id and components).
+     */
+    public record Exact(String output, JsonObject result) {}
+
+    /** Two recipe results as stacks: the same item and the same components (the count aside). */
+    public interface SameResult {
+        boolean test(JsonObject script, JsonObject recipe);
+    }
+
+    /** Without registries: the same item id and equal {@code components} objects (absent: none). */
+    public static final SameResult SAME_COMPONENTS = (a, b) -> {
+        JsonElement ca = a.get("components"), cb = b.get("components");
+        boolean emptyA = ca == null || ca.isJsonObject() && ca.getAsJsonObject().isEmpty();
+        boolean emptyB = cb == null || cb.isJsonObject() && cb.getAsJsonObject().isEmpty();
+        return emptyA ? emptyB : ca.equals(cb);
+    };
 
     /** The crafting shape a {@link Filtered} removal is limited to. */
     public enum Shape { SHAPED, SHAPELESS }
@@ -338,6 +363,12 @@ public final class ScriptRecipeJson {
      * the tag's order (the reload's tags), for the ingredient filters.
      */
     public static boolean removes(Removals r, ResourceLocation id, JsonElement json, Function<ResourceLocation, List<String>> tagItems) {
+        return removes(r, id, json, tagItems, SAME_COMPONENTS);
+    }
+
+    /** As above; {@code same} compares an exact removal's stack with a recipe's result. */
+    public static boolean removes(Removals r, ResourceLocation id, JsonElement json, Function<ResourceLocation, List<String>> tagItems,
+                                  SameResult same) {
         if (id.getNamespace().equals("legacyconnector") && id.getPath().startsWith("scripts/")) return false;
         if (r.ids().contains(id)) return true;
         if (json == null || !json.isJsonObject()) return false;
@@ -349,6 +380,10 @@ public final class ScriptRecipeJson {
                 || r.modsCrafting().contains(id.getNamespace()))) return true;
         if (crafting && output != null) {
             for (Filtered f : r.filtered()) if (filteredRemoves(f, output, o, tagItems)) return true;
+            JsonElement res = o.get("result");
+            for (Exact e : r.exact()) {
+                if (e.output().equals(output) && res != null && res.isJsonObject() && same.test(e.result(), res.getAsJsonObject())) return true;
+            }
         }
         if (type.equals("minecraft:smelting")) {
             if (output != null && r.outputsSmelting().contains(output)) return true;

@@ -31,17 +31,21 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * narrows (CraftTweaker's {@code onlyDamaged}, {@code onlyDamageAtLeast/AtMost/Between}: {@code min_damage}, {@code max_damage}); or
  * {@code fluid} and {@code amount}: any container holding at least that much of the fluid (a liquid used as an ingredient, which
  * CraftTweaker and MineTweaker matched by what the container held: buckets, mod tanks and cells). {@code nbt}: legacy data the stack's
- * custom data must contain (SNBT), as CraftTweaker matched an ingredient's tag.
+ * custom data must contain (SNBT), as CraftTweaker matched an ingredient's tag. {@code conditions}: script conditions ({@code only},
+ * {@code condition}) by their {@code ScriptFunctions} key, each of which the stack must pass; a side that did not run the scripts lets the
+ * stack through (the server, which crafts, ran them).
  */
 public record ScriptIngredient(Optional<Ingredient> base, Optional<ResourceLocation> fluid, int amount, int minDamage, int maxDamage,
-                               Optional<String> nbt) implements ICustomIngredient {
+                               Optional<String> nbt, java.util.List<String> conditions) implements ICustomIngredient {
     public static final MapCodec<ScriptIngredient> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Ingredient.CODEC_NONEMPTY.optionalFieldOf("base").forGetter(ScriptIngredient::base),
             ResourceLocation.CODEC.optionalFieldOf("fluid").forGetter(ScriptIngredient::fluid),
             Codec.INT.optionalFieldOf("amount", 1).forGetter(ScriptIngredient::amount),
             Codec.INT.optionalFieldOf("min_damage", -1).forGetter(ScriptIngredient::minDamage),
             Codec.INT.optionalFieldOf("max_damage", -1).forGetter(ScriptIngredient::maxDamage),
-            Codec.STRING.optionalFieldOf("nbt").forGetter(ScriptIngredient::nbt)).apply(i, ScriptIngredient::new));
+            Codec.STRING.optionalFieldOf("nbt").forGetter(ScriptIngredient::nbt),
+            Codec.STRING.listOf().optionalFieldOf("conditions", java.util.List.of()).forGetter(ScriptIngredient::conditions))
+            .apply(i, ScriptIngredient::new));
     public static final DeferredRegister<IngredientType<?>> REGISTER = DeferredRegister.create(NeoForgeRegistries.Keys.INGREDIENT_TYPES, "legacyconnector");
     public static final DeferredHolder<IngredientType<?>, IngredientType<ScriptIngredient>> TYPE =
             REGISTER.register("script", () -> new IngredientType<>(CODEC));
@@ -63,7 +67,20 @@ public record ScriptIngredient(Optional<Ingredient> base, Optional<ResourceLocat
         }
         int damage = stack.isDamageableItem() ? stack.getDamageValue() : 0;
         if (minDamage >= 0 && damage < minDamage) return false;
-        return maxDamage < 0 || damage <= maxDamage;
+        if (maxDamage >= 0 && damage > maxDamage) return false;
+        if (!conditions.isEmpty()) {
+            ScriptFunctions.Runner runner = ScriptFunctions.runner();
+            if (runner != null) {
+                for (String key : conditions) {
+                    try {
+                        if (!runner.condition(key, stack)) return false;
+                    } catch (ScriptFunctions.Unknown e) {
+                        // not this side's script, or it failed: the condition does not narrow
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     private CompoundTag parsed() {

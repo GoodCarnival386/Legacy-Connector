@@ -101,6 +101,16 @@ final class GameZenHost implements ZenHost {
     }
 
     @Override
+    public boolean legacyBlock(String version, String name) {
+        return org.kylepitcock.legacyconnector.core.scripts.ScriptLegacyProperties.hostedBlock(version, name);
+    }
+
+    @Override
+    public boolean legacyFluid(String version, String liquid) {
+        return org.kylepitcock.legacyconnector.core.scripts.ScriptLegacyProperties.hostedFluid(version, liquid);
+    }
+
+    @Override
     public boolean modLoaded(String id) {
         if (id == null || id.isEmpty()) return false;
         try {

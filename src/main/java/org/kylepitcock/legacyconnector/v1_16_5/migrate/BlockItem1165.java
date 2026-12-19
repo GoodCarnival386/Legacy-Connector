@@ -670,6 +670,18 @@ public final class BlockItem1165 {
      * 1.16's {@code new ItemPredicate(tag, item, count, durability, enchantments, storedEnchantments, potion, nbt)}: the 1.20.1 form of
      * {@link PredicateCompat#newItemPredicate} with the one item as its set; a mod's own unnamed tag is its values.
      */
+    /** 1.16's {@code ItemPredicate.tag} (an {@code ITag}): the predicate's item tag as a 1.16 named tag, or null. */
+    public static Tag1171<Item> itemPredicateTag(ItemPredicate predicate) {
+        TagKey<Item> key = PredicateCompat.itemPredicateTag(predicate);
+        return key == null ? null : org.kylepitcock.legacyconnector.v1_17_1.migrate.NamedTag1171.of(Registries.ITEM, key.location());
+    }
+
+    /** 1.16's {@code ItemPredicate.item}: the one item of a set that is not a tag, or null (1.16 held one item; a set of several has no such form). */
+    public static Item itemPredicateItem(ItemPredicate predicate) {
+        Set<Item> items = PredicateCompat.itemPredicateItems(predicate);
+        return items != null && items.size() == 1 ? items.iterator().next() : null;
+    }
+
     public static ItemPredicate newItemPredicate(Tag1171<Item> tag, Item item, MinMaxBounds.Ints count, MinMaxBounds.Ints durability,
             EnchantmentPredicate[] enchantments, EnchantmentPredicate[] storedEnchantments, Potion potion, NbtPredicate nbt) {
         TagKey<Item> key = tag == null ? null : itemKey(tag);
