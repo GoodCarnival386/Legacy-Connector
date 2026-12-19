@@ -149,7 +149,6 @@
     "ChunkAccessSectionBottomMixin",
     "LevelChunkSectionBottomMixin",
     "CombatTrackerEntryTimeMixin",
-    "MobEffectBaseTickMixin",
     "WorldCarverReplaceableMixin",
     "EntityPortalWaitMixin",
     "PlayerPortalWaitMixin",

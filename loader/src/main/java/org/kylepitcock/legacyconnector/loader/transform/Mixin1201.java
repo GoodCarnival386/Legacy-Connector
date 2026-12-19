@@ -61,6 +61,8 @@ final class Mixin1201 {
         final List<String> dropped = new ArrayList<>();
         /** internal names of mixin classes dropped from their configs */
         final Set<String> droppedClasses = new HashSet<>();
+        /** internal names of mixin classes the layer made beside a mod's own (each original to its copies), added to the original's config section */
+        final Map<String, List<String>> addedClasses = new java.util.HashMap<>();
         /** the target proof and handler re-signing of {@link InjectionRepair} */
         final InjectionRepair.Counts repair = new InjectionRepair.Counts();
         /** stood-in static accessors: "owner.name+desc" of the mixin interface method to the MiscCompat helper that replaces its call sites */
@@ -2925,6 +2927,11 @@ final class Mixin1201 {
      * in {@code dropped} (internal names) removed from its lists. Returns the original text when it is not a mixin config.
      */
     static String config(String json, Set<String> dropped, List<String> notes) {
+        return config(json, dropped, Map.of(), notes);
+    }
+
+    /** {@link #config(String, Set, List)}, with the classes the layer made beside a listed mixin ({@code added}: original to copies) listed after it. */
+    static String config(String json, Set<String> dropped, Map<String, List<String>> added, List<String> notes) {
         try {
             JsonElement parsed = JsonParser.parseString(json);
             if (!parsed.isJsonObject()) return json;
@@ -2946,6 +2953,9 @@ final class Mixin1201 {
                         continue;
                     }
                     out.add(e);
+                    for (String copy : added.getOrDefault(internal, List.of())) {
+                        if (copy.startsWith(pkg)) out.add(copy.substring(pkg.length()).replace('/', '.'));
+                    }
                 }
                 root.add(section, out);
             }

@@ -300,7 +300,7 @@ M	net/minecraft/client/renderer/texture/SpriteContents	<init>	(Lnet/minecraft/re
 # ArrowItem.isInfinite(ammo, bow, Player) -> (ammo, bow, LivingEntity) (1.21: any shooter); handlers run for players only, as 1.20.1 asked only then
 M	net/minecraft/world/item/ArrowItem	isInfinite	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Z	0,1,MixinTargetCompat.playerOf@2		onlyIf=MixinTargetCompat.isPlayer@2
 # 1.20.1 MobEffect.applyEffectTick returned nothing; 1.21.1 answers whether the effect stays (a cancel kept it: voidCancel). The vanilla effects that
-# override it in 1.21.1 run the base first (MobEffectBaseTickMixin), as 1.20.1 ticked them in the base.
+# override it in 1.21.1 get the legacy handlers through a copy of the mixin targeting the overrides (EffectTickOverrides); the base and native mods' handlers stay as they are.
 M	net/minecraft/world/effect/MobEffect	applyEffectTick	(Lnet/minecraft/world/entity/LivingEntity;I)V	(Lnet/minecraft/world/entity/LivingEntity;I)Z	0,1		voidCancel=MixinTargetCompat.keepEffect
 # TagLoader.load(Map) of 1.16 (a TagCollection, 1.17: build(Map)) is 1.21.1's build(Map) returning the tags as a map: a hook gets the same map of
 # entry lists, each a TagBuilder1182 while the hosting is on (legacyTagLists turns another mod's plain list into one); no value converts
