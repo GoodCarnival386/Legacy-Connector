@@ -388,6 +388,7 @@
     "VanillaSwapEffectTick1122Mixin"
   ],
   "client": [
+    "PlayerTabOverlayVisibilityMixin",
     "SelectionListRenderAccess",
     "ButtonRenderBg1165Mixin",
     "SliderRenderBg1165Mixin",
