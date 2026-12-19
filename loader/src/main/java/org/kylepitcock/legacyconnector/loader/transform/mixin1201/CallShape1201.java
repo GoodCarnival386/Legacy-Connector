@@ -27,7 +27,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code @WrapWithCondition} of a call returning nothing needs no operation: its wrapper answers what the handler answers (whether the call is made).
  * An operand index may also widen a new operand to {@code Object} where the old call took one. A {@code @Redirect} of an old call returning nothing
  * whose new call answers its receiver (a fluent {@code accept}) returns the receiver. A 10th column {@code in=name} limits the row to injectors into
- * methods of that name: the old call may still be made elsewhere ({@code Consumer.accept} is still {@code ServerEntity}'s broadcast).
+ * methods of that name: the old call may still be made elsewhere ({@code Consumer.accept} is still {@code ServerEntity}'s broadcast). The 10th column
+ * holds comma separated flags: {@code in=name}, and {@code static}: the new call is a static one, its operands are its arguments alone (1.21.1's
+ * {@code Potion.getName(potion, prefix)} for 1.20.1's {@code potion.getName(prefix)}). A handler may also take arguments of the method it injects into
+ * after the operands and the {@code Operation} (MixinExtras): the wrapper takes and passes them on.
  */
 public final class CallShape1201 {
     private static final String HELPER_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
@@ -40,7 +43,11 @@ public final class CallShape1201 {
     private CallShape1201() {}
 
     /** One {@code W} row. */
-    public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope) {
+    public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic) {
+        public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope) {
+            this(newOwner, newName, newDesc, operands, operation, scope, false);
+        }
+
         /** The {@code @At} target string of the new call. */
         public String target() {
             return "L" + newOwner + ";" + newName + newDesc;
@@ -59,17 +66,20 @@ public final class CallShape1201 {
         oldOps.add(Type.getObjectType(oldOwner));
         oldOps.addAll(List.of(Type.getArgumentTypes(oldDesc)));
         List<Type> newOps = new ArrayList<>();
-        newOps.add(Type.getObjectType(row.newOwner()));
+        if (!row.newStatic()) newOps.add(Type.getObjectType(row.newOwner()));
         newOps.addAll(List.of(Type.getArgumentTypes(row.newDesc())));
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int expected = oldOps.size() + (wrapOp ? 1 : 0);
-        if (ha.length != expected || row.operands().size() != oldOps.size()) return false;
+        if (ha.length < expected || row.operands().size() != oldOps.size()) return false;
+        // arguments of the injected method the handler takes after the operands (MixinExtras): passed on unchanged
+        List<Type> trailing = List.of(ha).subList(expected, ha.length);
+        if (!trailing.isEmpty() && !wrapOp) return false;
         for (int i = 0; i < oldOps.size(); i++) if (!ha[i].equals(oldOps.get(i))) return false;
         if (wrapOp && !ha[oldOps.size()].getInternalName().equals(OPERATION)) return false;
         if (wrapOp && row.operation() == null) return false;
         // a void call 1.21.1 made fluent (it answers its receiver): a redirect's wrapper returns the receiver after the handler ran
         boolean fluent = REDIRECT.equals(annotation.desc) && Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
-                && Type.getReturnType(row.newDesc()).equals(newOps.get(0));
+                && !row.newStatic() && Type.getReturnType(row.newDesc()).equals(newOps.get(0));
         if (!fluent && !Type.getReturnType(oldDesc).equals(Type.getReturnType(row.newDesc()))) return false;
         if (condition ? !Type.getReturnType(handler.desc).equals(Type.BOOLEAN_TYPE) || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
                 : !Type.getReturnType(handler.desc).equals(Type.getReturnType(oldDesc))) return false;
@@ -77,6 +87,7 @@ public final class CallShape1201 {
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         List<Type> wrapperArgs = new ArrayList<>(newOps);
         if (wrapOp) wrapperArgs.add(Type.getObjectType(OPERATION));
+        wrapperArgs.addAll(trailing);
         String desc = Type.getMethodDescriptor(fluent ? newOps.get(0) : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201call";
         for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
@@ -119,6 +130,7 @@ public final class CallShape1201 {
             }
             hd.append(")L").append(OPERATION).append(';');
             w.instructions.add(helper(at < 0 ? tok : tok.substring(0, at), hd.toString()));
+            for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[newOps.size() + 1 + i]));
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
