@@ -709,12 +709,24 @@ public final class ForgeApi1201 {
 
 
     /** The entries of the module or jar a class comes from (the game's own jar is a union file system, which has no default-file-system path). */
+    /** The id of the loaded mod whose jar is the named module, or null. */
+    private static String fileIdOfModule(String module) {
+        for (var info : net.neoforged.fml.ModList.get().getModFiles()) {
+            var jar = info.getFile().getSecureJar();
+            if (jar != null && module.equals(jar.name()) && !info.getMods().isEmpty()) return info.getMods().get(0).getModId();
+        }
+        return null;
+    }
+
     private static java.util.List<String> classNames(Class<?> base) throws Exception {
         java.util.List<String> names = new java.util.ArrayList<>();
         // the mod file of the module (the game's own jar is a union file system: no default-file-system path, no module listing)
         try {
-            var file = net.neoforged.fml.ModList.get().getModFileById("neoforge");
-            if (file != null && base.getName().startsWith("net.neoforged.neoforge.")) {
+            // NeoForge's own events, or this layer's facade events (a union file system too when the layer runs from its mod jar)
+            String owner = base.getName().startsWith("net.neoforged.neoforge.") ? "neoforge"
+                    : base.getModule() != null && base.getModule().isNamed() ? fileIdOfModule(base.getModule().getName()) : null;
+            var file = owner == null ? null : net.neoforged.fml.ModList.get().getModFileById(owner);
+            if (file != null) {
                 java.nio.file.Path root = file.getFile().getSecureJar().getRootPath();
                 try (var walk = java.nio.file.Files.walk(root)) {
                     walk.forEach(p -> {

@@ -99,3 +99,5 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientRenderChunkInfo1201	java/l
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeResult	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootDataId	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyUserMigratedException	com/mojang/authlib/exceptions/InvalidCredentialsException
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTimer	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMemoryTracker	java/lang/Object

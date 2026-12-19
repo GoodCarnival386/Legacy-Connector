@@ -83,6 +83,7 @@ final class Forge1201Client {
     private static void onRegisterLayers(RegisterGuiLayersEvent event) {
         for (String id : Forge1201Runtime.modIds()) {
             ModList.get().getModContainerById(id).ifPresent(c -> {
+                if (c.getEventBus() == null) return; // a data-only mod has no event bus
                 try {
                     c.getEventBus().post(new RegisterGuiOverlaysEvent(event, id));
                 } catch (RuntimeException ex) {
@@ -98,6 +99,7 @@ final class Forge1201Client {
     private static void onRegisterSpriteSourceTypes(net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent event) {
         for (String id : Forge1201Runtime.modIds()) {
             ModList.get().getModContainerById(id).ifPresent(c -> {
+                if (c.getEventBus() == null) return; // a data-only mod has no event bus
                 try {
                     c.getEventBus().post(new legacyconnector.v1_20_1.net.minecraftforge.client.event.RegisterTextureAtlasSpriteLoadersEvent(id));
                 } catch (RuntimeException ex) {

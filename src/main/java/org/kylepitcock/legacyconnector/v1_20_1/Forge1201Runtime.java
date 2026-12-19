@@ -260,6 +260,7 @@ public final class Forge1201Runtime {
         // Forge's registration event goes to the mods that listen to it, on their own mod buses
         for (String id : modIds) {
             ModList.get().getModContainerById(id).ifPresent(c -> {
+                if (c.getEventBus() == null) return; // a data-only mod has no event bus
                 try {
                     c.getEventBus().post(new RegisterCapabilitiesEvent());
                 } catch (RuntimeException ex) {
