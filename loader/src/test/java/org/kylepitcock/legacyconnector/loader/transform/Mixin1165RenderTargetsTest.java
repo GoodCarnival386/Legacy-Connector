@@ -301,6 +301,9 @@ class Mixin1165RenderTargetsTest implements Opcodes {
             assertTrue(st.dropped.isEmpty(), c[0] + ": nothing left out: " + st.dropped);
             assertEquals(1, calls(r, c[3]), c[0] + ": the read goes through the helper");
             assertTrue(n.fields.stream().noneMatch(f -> f.name.equals(c[1])), c[0] + ": the shadow is gone");
+            String summary = st.droppedSummary();
+            assertTrue(summary.startsWith("0 mixin injection(s) dropped; 0 member(s) neutralised; 1 shadow(s) rerouted through helpers\n"), summary);
+            assertTrue(summary.contains("\nrerouted ") && !summary.contains("\nneutralised "), "a rerouted shadow is no neutralised member: " + summary);
         }
     }
 }
