@@ -1333,6 +1333,8 @@ com/mojang/blaze3d/systems/RenderSystem	assertInInitPhase	()V	Round15ClientCompa
 com/mojang/blaze3d/systems/RenderSystem	setInverseViewRotationMatrix	(Lorg/joml/Matrix3f;)V	Round15ClientCompat	setInverseViewRotationMatrix	-
 com/mojang/blaze3d/systems/RenderSystem	getInverseViewRotationMatrix	()Lorg/joml/Matrix3f;	Round15ClientCompat	getInverseViewRotationMatrix	-
 net/minecraft/client/gui/screens/TitleScreen	$get$panorama	()Lnet/minecraft/client/renderer/PanoramaRenderer;	Round15ClientCompat	titlePanorama	-
+# DisconnectedScreen.reason (1.21.1 keeps it in its DisconnectionDetails); a reconnect helper reads it by reflection, through this row too
+net/minecraft/client/gui/screens/DisconnectedScreen	$get$reason	()Lnet/minecraft/network/chat/Component;	Round15ClientCompat	disconnectedReason	-
 net/minecraft/client/renderer/block/model/BlockElementFace	getFaceData	()Lnet/neoforged/neoforge/client/model/ExtraFaceData;	=	faceData
 net/minecraft/client/renderer/LevelRenderer	countRenderedChunks	()I	=	countRenderedSections
 net/minecraft/client/renderer/LevelRenderer	getChunkRenderDispatcher	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;	=	getSectionRenderDispatcher
