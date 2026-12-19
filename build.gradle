@@ -412,6 +412,8 @@ tasks.named('test', Test) {
     jvmArgs '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED'
     // ShimClientTypesTest: ./gradlew test --tests '*ShimClientTypesTest' -Dshim.client.update=true rewrites tools/dev/shim-client-baseline.txt (shrinking only)
     if (System.getProperty('shim.client.update') != null) systemProperty 'shim.client.update', System.getProperty('shim.client.update')
+    // ZenCorpusTest / ZenCorpusRunTest: a folder of user-supplied modpack .zs scripts (default test-mods-zs, gitignored); -Dlegacyconnector.zsCorpus=<dir> moves it
+    if (System.getProperty('legacyconnector.zsCorpus') != null) systemProperty 'legacyconnector.zsCorpus', System.getProperty('legacyconnector.zsCorpus')
     // GlslDriverTest.compilesWithTheDriver: ./gradlew test --tests '*GlslDriverTest' -PglslDir=<folder of name.vert/name.frag pairs> (hidden GL 3.2 core window)
     if (project.hasProperty('glslDir')) systemProperty 'legacyconnector.glslDir', project.file(project.property('glslDir')).absolutePath
 }
