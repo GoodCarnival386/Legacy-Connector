@@ -84,4 +84,71 @@ class CallShape1201Test {
         node.methods.add(h);
         assertFalse(CallShape1201.wrap(node, h, wrap, "net/minecraft/client/gui/Font", OLD, row));
     }
+
+    private static final String ACCEPTOR = "net/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor";
+
+    private static MethodNode consumerRedirect(ClassNode node, String method, AnnotationNode[] holder) {
+        MethodNode h = new MethodNode(Opcodes.ACC_PUBLIC, "onSend", "(Ljava/util/function/Consumer;Ljava/lang/Object;)V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V", "ordinal", 3));
+        AnnotationNode redirect = new AnnotationNode(CallShape1201.REDIRECT);
+        redirect.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(method)), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(redirect));
+        node.methods.add(h);
+        holder[0] = at;
+        return h;
+    }
+
+    @Test
+    void redirectOfTheConsumerInSendPairingDataFollowsTheFluentAcceptor() {
+        // 1.20.1 sendPairingData sent through a Consumer; 1.21.1 through NeoForge's acceptor, whose accept answers the acceptor
+        ClassNode node = new ClassNode();
+        node.name = "mod/ServerEntityMixin";
+        AnnotationNode[] at = new AnnotationNode[1];
+        MethodNode h = consumerRedirect(node, "sendPairingData(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V", at);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return "net/minecraft/server/level/ServerEntity".equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!hasClass(owner)) return null;
+                String d = "(Lnet/minecraft/server/level/ServerPlayer;L" + ACCEPTOR + ";)V";
+                return "sendPairingData".equals(name) ? new Lookup(List.of(d), List.of(d), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return hasClass(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        assertTrue(InjectionRepair.run(node, List.of("net/minecraft/server/level/ServerEntity"), idx, java.util.Map.of(), counts));
+        MethodNode w = node.methods.stream().filter(m -> m.name.endsWith("$mcc1201call")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper of the acceptor's call: " + counts.notes);
+        assertEquals("(L" + ACCEPTOR + ";Lnet/minecraft/network/protocol/Packet;)L" + ACCEPTOR + ";", w.desc);
+        assertEquals("L" + ACCEPTOR + ";accept(Lnet/minecraft/network/protocol/Packet;)L" + ACCEPTOR + ";", at[0].values.get(3));
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("packetSink", "onSend"), calls);
+        assertEquals(Opcodes.ARETURN, w.instructions.getLast().getOpcode(), "answers the receiver");
+    }
+
+    @Test
+    void aScopedRowLeavesTheSameCallInOtherMethodsAlone() {
+        ClassNode node = new ClassNode();
+        node.name = "mod/ServerEntityMixin";
+        AnnotationNode[] at = new AnnotationNode[1];
+        MethodNode h = consumerRedirect(node, "sendChanges()V", at);
+        CallShape1201.Row row = TargetRemap.callShape("java/util/function/Consumer", "accept", "(Ljava/lang/Object;)V");
+        assertNotNull(row);
+        assertEquals("sendPairingData", row.scope());
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return "net/minecraft/server/level/ServerEntity".equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!hasClass(owner)) return null;
+                return "sendChanges".equals(name) ? new Lookup(List.of("()V"), List.of("()V"), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String d) { return hasClass(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        InjectionRepair.run(node, List.of("net/minecraft/server/level/ServerEntity"), idx, java.util.Map.of(), counts);
+        assertEquals(1, node.methods.size(), "no wrapper");
+        assertEquals("Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V", at[0].values.get(3));
+    }
 }

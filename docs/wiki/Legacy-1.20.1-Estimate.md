@@ -1141,6 +1141,9 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
 - **Conditions on a reshaped call.** A `W` row also takes a MixinExtras `@WrapWithCondition` of a call that returns nothing: the wrapper of the new
   call answers what the handler answers. An operand token `Helper@` gives a value the new call no longer takes (`GameRenderer.renderItemInHand`
   dropped the pose stack: the handler gets a fresh one).
+  A 10th column `in=name` limits a `W` row to injectors into that method (1.21.1 `ServerEntity.sendPairingData` sends through NeoForge's
+  `PacketAndPayloadAcceptor`, while `sendChanges` still broadcasts through a `Consumer`); a redirect of a void call whose new call answers its
+  receiver returns the receiver; an operand may widen to `Object`. The row gives the operand count when the call's owner is not a game class.
 - **Targets that became static.** An `M` row whose new target is static (`Screen.getTooltipFromItem(Minecraft, ItemStack)`) makes a handler that
   never reads the mixin instance static before its wrapper is built; one that reads it is dropped.
 - **Merged methods.** `onlyIf=` takes several tests joined by `&`. `EnchantmentHelper.doPostDamageEffects` / `doPostHurtEffects` handlers run in

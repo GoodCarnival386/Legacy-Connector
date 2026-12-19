@@ -1383,6 +1383,7 @@ public final class InjectionRepair {
             }
             default -> -1;
         };
+        if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector))) natural = callShapeNatural(injector, at, name);
         if (natural < 0) return null;
         if (ha.length == natural) return Outcome.repair(selector, List.of());
         // a @Redirect whose handler also captures the target's old parameters (Mixin hands them after the call's values): a wrapper of the new shape
@@ -1656,11 +1657,37 @@ public final class InjectionRepair {
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
         if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return false;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
-        if (row == null || !CallShape1201.wrap(node, handler, injector, m.group(1), m.group(3), row)) return false;
+        if (row == null || row.scope() != null && !inScope(injector, row.scope())) return false;
+        if (!CallShape1201.wrap(node, handler, injector, m.group(1), m.group(3), row)) return false;
         counts.atRepaired++;
         counts.notes.add("Mixin " + id + ": the wrapped call " + m.group(2) + m.group(3) + " is " + row.newName() + row.newDesc() + " of "
                 + row.newOwner().replace('/', '.') + " in 1.21.1: a wrapper of the new call rebuilds the old operands for the handler");
         return true;
+    }
+
+    /** True when every method the injector names is called {@code scope} (a W row limited to that method). */
+    private static boolean inScope(AnnotationNode injector, String scope) {
+        List<Object> methods = stringList(injector, "method");
+        if (methods == null || methods.isEmpty()) return false;
+        for (Object o : methods) {
+            Matcher sm = o instanceof String text ? SELECTOR.matcher(text) : null;
+            if (sm == null || !sm.matches() || !sm.group(2).equals(scope)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * The operands a {@code @Redirect}, {@code @WrapOperation} or {@code @WrapWithCondition} handler gets from a call with a W row (an instance call by
+     * the row: receiver and arguments, and the {@code Operation} of a wrap), when the index cannot tell (the call's owner is not a game class); else -1.
+     */
+    private static int callShapeNatural(String injector, AnnotationNode at, String scopeMethod) {
+        String target = at == null ? null : string(at, "target");
+        Matcher m = target == null ? null : AT_TARGET.matcher(target);
+        if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return -1;
+        CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
+        if (row == null || row.scope() != null && !row.scope().equals(scopeMethod)) return -1;
+        int n = 1 + Type.getArgumentTypes(m.group(3)).length;
+        return WRAP_OPERATION.equals(injector) ? n + 1 : n;
     }
 
     static boolean atProof(AnnotationNode injector, MethodNode handler, String id, HostIndex idx, Counts counts, List<String> hosts) {

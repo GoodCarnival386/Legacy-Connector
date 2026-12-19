@@ -338,7 +338,9 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("W") && f.length >= 8) {
-                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null));
+                    String scope = f.length > 9 && f[9].trim().startsWith("in=") ? f[9].trim().substring(3) : null;
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
+                            scope));
                     continue;
                 }
                 if (f[0].equals("T") && f.length >= 6) {
