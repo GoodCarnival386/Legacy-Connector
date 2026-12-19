@@ -163,6 +163,8 @@ net/minecraft/client/renderer/RenderType	lines	()Lnet/minecraft/client/renderer/
 net/minecraft/client/renderer/RenderType	create	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	create	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType;
 net/minecraft/client/renderer/RenderType	<init>	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLjava/lang/Runnable;Ljava/lang/Runnable;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.modeOf@2+1,3,4,5,6,7	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;IZZLjava/lang/Runnable;Ljava/lang/Runnable;)V
 net/minecraft/client/renderer/RenderType	mode	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	glMode
+# 1.17: clearContainer (a menu returning a crafting grid's items on close) no longer takes the level; the call stays in the mod's menu (protected)
+net/minecraft/world/inventory/AbstractContainerMenu	clearContainer	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/Container;)V	=args	0,2	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/Container;)V
 # 1.17: placeItemBackInInventory no longer takes the level
 net/minecraft/world/entity/player/Inventory	placeItemBackInInventory	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)V	=args	1	(Lnet/minecraft/world/item/ItemStack;)V
 
@@ -2055,6 +2057,8 @@ net/minecraft/world/item/crafting/RepairItemRecipe	matches	(Lnet/minecraft/world
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDigDurabilityEnchantment	shouldIgnoreDurabilityDrop	(Lnet/minecraft/world/item/ItemStack;ILjava/util/Random;)Z	=args	0,1,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.source@2	(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/util/RandomSource;)Z
 # effects: Forge 36's per-instance counter flag, HUD and inventory text visibility, and inventory rendering (a mod effect's own renderInventoryEffect)
 net/minecraft/world/effect/MobEffectInstance	setNoCounter	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setNoCounter
+net/minecraft/world/effect/MobEffectInstance	shouldRender	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	instanceShown	-
+net/minecraft/world/effect/MobEffectInstance	getEffectInstance	()Lnet/minecraft/world/effect/MobEffectInstance;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	effectInstance	-
 net/minecraft/world/effect/MobEffectInstance	shouldRenderHUD	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	instanceShownInHud
 net/minecraft/world/effect/MobEffectInstance	shouldRenderInvText	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	instanceInvText
 net/minecraft/world/effect/MobEffectInstance	renderInventoryEffect	(Lnet/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen;Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/BlockItemClient1165	renderInventoryEffect
@@ -2328,3 +2332,16 @@ net/minecraft/tags/TagLoader	$get$directory	()Ljava/lang/String;	org/kylepitcock
 # 1.16's ItemPredicate.tag (an ITag) and item (one item), read back from the 1.21.1 record (BlockItem1165; the other fields: 1.20.1's rows)
 net/minecraft/advancements/critereon/ItemPredicate	$get$tag	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemPredicateTag	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$item	()Lnet/minecraft/world/item/Item;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemPredicateItem	-
+# #659 group 3 (2026-12-19): inherited members 1.16 mods call through their own subclasses
+# AbstractBlock.RANDOM, each block's own Random field in 1.16 (gone in 1.17: blocks take a RandomSource per call)
+net/minecraft/world/level/block/state/BlockBehaviour	$get$RANDOM	()Ljava/util/Random;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	blockRandom	(Ljava/lang/Object;)Ljava/util/Random;
+# Block.pushEntitiesUp takes a LevelAccessor since 1.17 (a Level is one)
+net/minecraft/world/level/block/Block	pushEntitiesUp	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	=	-	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
+# Mob.populateDefaultEquipmentEnchantments(difficulty): 1.21.1's takes the server level and the mob's random too (the 1.20.1 stage's own row runs before
+# this stage's, so the final form is written here); overrides are bridged (mc-bridges.tsv)
+net/minecraft/world/entity/Mob	populateDefaultEquipmentEnchantments	(Lnet/minecraft/world/DifficultyInstance;)V	=args	org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat.levelAccessor@this:net/minecraft/world/entity/Mob,org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.mobRandom@this:net/minecraft/world/entity/Mob,0	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V
+# LivingEntity.calculateEntityAnimation(entity, flying) animated the given entity; 1.21.1's acts on its receiver
+net/minecraft/world/entity/LivingEntity	calculateEntityAnimation	(Lnet/minecraft/world/entity/LivingEntity;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	entityAnimation	-
+# Forge 36's IForgeBlock.getBlock() and IForgeItemStack.getStack() (the object itself), called through a mod interface extending them
+net/neoforged/neoforge/common/extensions/IBlockExtension	getBlock	()Lnet/minecraft/world/level/block/Block;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	self	(Ljava/lang/Object;)Ljava/lang/Object;
+net/neoforged/neoforge/common/extensions/IItemStackExtension	getStack	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	self	(Ljava/lang/Object;)Ljava/lang/Object;

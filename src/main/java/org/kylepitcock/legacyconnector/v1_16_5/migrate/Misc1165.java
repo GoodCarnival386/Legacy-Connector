@@ -34,6 +34,24 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Small 1.16.5 API whose shape 1.17 changed (forward stage A1, {@code forward/1.16.5/mc-calls.tsv}). */
 public final class Misc1165 {
+    /** Each block's own {@code RANDOM} (1.16's {@code AbstractBlock} field), made on first read. */
+    private static final java.util.Map<Object, java.util.Random> BLOCK_RANDOMS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The mob's random, which 1.19's {@code populateDefaultEquipmentEnchantments(random, difficulty)} takes (1.16 used the mob's own). */
+    public static net.minecraft.util.RandomSource mobRandom(net.minecraft.world.entity.Mob mob) {
+        return mob.getRandom();
+    }
+
+    /** 1.16's {@code self.calculateEntityAnimation(entity, flying)}: the given entity's walk animation (1.21.1 animates the receiver). */
+    public static void entityAnimation(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.entity.LivingEntity entity, boolean flying) {
+        entity.calculateEntityAnimation(flying);
+    }
+
+    /** 1.16's {@code AbstractBlock.RANDOM}: a block's own {@code new Random()} (gone in 1.17, which hands each call a RandomSource). */
+    public static java.util.Random blockRandom(Object block) {
+        return BLOCK_RANDOMS.computeIfAbsent(block, b -> new java.util.Random());
+    }
+
     private Misc1165() {}
 
     /** {@code Mth.sqrt(double)}: 1.17 kept only the float overload (1.16 answered a float for both). */
