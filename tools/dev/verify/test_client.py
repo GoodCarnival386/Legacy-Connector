@@ -29,6 +29,15 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((e.pattern, e.js, e.no), ("^a", "b :: c", 8))
         self.assertEqual(sc.steps[4].text, "one")
 
+    def test_scripts(self):
+        sc = client.parse_scenario("x", "mods: . kubejs-neoforge\nscript: 1.12.2 a.zs\nwait 1")
+        self.assertEqual(sc.mods, [(".", "kubejs-neoforge")])
+        self.assertEqual(sc.scripts, [("1.12.2", "a.zs")])
+        self.assertEqual(client.parse_scenario("x", "wait 1").scripts, [])
+        for bad in ["script: 1.12.2\nwait 1", "script: 1.12.2 ../a.zs\nwait 1"]:
+            with self.assertRaises(client.ScenarioError, msg=bad):
+                client.parse_scenario("x", bad)
+
     def test_default_world(self):
         self.assertEqual(client.parse_scenario("x", "wait 1").world, "minecraft:flat")
 

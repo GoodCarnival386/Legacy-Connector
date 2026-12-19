@@ -39,18 +39,22 @@ import org.objectweb.asm.tree.VarInsnNode;
  *                                   one local type the new method stores exactly once (checked against the 1.21.1 bytecode by MovedMixinTargets1201Test); a
  *                                   @ModifyVariable of another type, or with an ordinal, index or name, could hook another local: that mixin is dropped)
  * </pre>
- * argmap: one token per old parameter, comma separated: an index into the new parameters, {@code Class.method@N} (static helper of the migrate package taking
+ * argmap: one token per old parameter, comma separated: an index into the new parameters, {@code this} (the new target instance, for a static method
+ * that became an instance method of one of its parameters' classes: 1.20 {@code NbtUtils.update(fixer, type, tag, ..)} is {@code type.update(fixer, tag, ..)}), {@code Class.method@N} (static helper of the migrate package taking
  * new parameter N and answering the old parameter) or {@code Class.method@} (static helper with no argument). The callback parameter of the handler follows
  * unchanged. Optional 7th column: the old return type (the new target returns void, or another value type: then the flags {@code retOld} and {@code retNew} adapt it,
  * see {@link Entry#valueAdapted()}; an {@code @Inject} handler gets a {@code CallbackInfoReturnable} of the old type, a MixinExtras {@code @ModifyReturnValue}
  * handler is wrapped in the conversion). Optional 8th column, comma separated flags:
  * {@code instance} (the old target was static, the new one is an instance method: the wrapper is an instance method calling the static handler) and
+ * {@code voidCancel=Class.method} (see {@link Entry#voidCancel()}) and
  * {@code cancel=Class.method@N} (after the handler, a static helper taking the callback and new parameter N; it undoes what the caller of the new target
  * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
  * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
  * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}).
  */
 public final class TargetRemap {
+    /** argmap token: the old parameter is the new target instance (cast to the old parameter's type); needs an instance wrapper. */
+    static final String THIS = "this";
     /** A method target: its new descriptor and the old parameters' sources. */
     public record Entry(String newDesc, List<String> argMap, String oldReturn, List<String> flags) {
         public Entry(String newDesc, List<String> argMap, String oldReturn) {
@@ -60,6 +64,14 @@ public final class TargetRemap {
         /** The old target was static and the new one is not. */
         public boolean instance() {
             return flags.contains("instance");
+        }
+
+        /**
+         * The new body stores the old one's locals, in the same order, at the points a locals-capturing handler may hook (the method moved with its body,
+         * only its parameters changed): such handlers get a wrapper that passes the captured locals on. Without the flag they are not wrapped.
+         */
+        public boolean keepsLocals() {
+            return flags.contains("locals");
         }
 
         /** The {@code cancel=} helper token ({@code Class.method@N}), or null. */
@@ -106,10 +118,20 @@ public final class TargetRemap {
         /**
          * {@code onlyIf=Class.method@N}: the handler runs only when the static {@code (new argument N)Z} test answers true. For a new target that also runs
          * where the old one never ran (1.21.1 {@code ArrowItem.isInfinite} takes any LivingEntity; 1.20.1 asked it for players only): elsewhere the target
-         * keeps vanilla's result, as before.
+         * keeps vanilla's result, as before. Several tests joined by {@code &} must all answer true. {@code Class.method@} (no argument) is a static
+         * {@code ()Z} test: what the old argument carried is known only around some callers (the player using a lead on {@code Mob.canBeLeashed}).
          */
         public String onlyIf() {
             return flag("onlyIf=");
+        }
+
+        /**
+         * {@code voidCancel=Class.method}: the old target returned nothing, the new one answers a value ({@code MobEffect.applyEffectTick} answers whether the
+         * effect stays). The handler gets the new {@code CallbackInfoReturnable} as its {@code CallbackInfo}; after it, the static {@code (CallbackInfoReturnable)V}
+         * helper sets the value a cancel of the old target meant (a cancel alone would answer the type's default). Without the flag such a handler is not moved.
+         */
+        public String voidCancel() {
+            return flag("voidCancel=");
         }
 
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
@@ -300,8 +322,11 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("C") && f.length >= 5) {
-                    String newName = f.length > 5 && !f[5].isBlank() ? f[5].trim() : f[2].trim();
-                    MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName});
+                    // the method column may name one overload (name(desc)); the new name is a name alone; the seventh column holds flags (this=Helper.method)
+                    String method = f[2].trim();
+                    String newName = f.length > 5 && !f[5].isBlank() ? f[5].trim() : method.contains("(") ? method.substring(0, method.indexOf('(')) : method;
+                    String flags = f.length > 6 ? f[6].trim() : "";
+                    MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName, flags});
                     continue;
                 }
                 if (f[0].equals("O") && f.length >= 5) {
@@ -313,7 +338,9 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("W") && f.length >= 8) {
-                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null));
+                    String scope = f.length > 9 && f[9].trim().startsWith("in=") ? f[9].trim().substring(3) : null;
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
+                            scope));
                     continue;
                 }
                 if (f[0].equals("T") && f.length >= 6) {
@@ -368,7 +395,7 @@ public final class TargetRemap {
     }
 
     /**
-     * A C row for a mixin target class: {method name, new owner, the local type the new method stores once ("-": none, so no {@code @ModifyVariable} is
+     * A C row for a mixin target class: {method name (or {@code name(desc)}: one overload), new owner, the local type the new method stores once ("-": none, so no {@code @ModifyVariable} is
      * retargeted), the method's name in the new owner}, or null.
      */
     public static synchronized String[] movedMethod(String owner) {
@@ -377,10 +404,26 @@ public final class TargetRemap {
         return rows == null ? null : rows.get(0);
     }
 
-    /** Every C row of a mixin target class (one per moved method; a class may have several), or null. */
+    /**
+     * Every C row of a mixin target class (one per moved method; a class may have several), or null: {method, new owner, local type, new name, flags}.
+     * Flag {@code this=Class.method}: a static {@code (Object) -> old owner} helper of the layer's migrate package that gives the object the handlers
+     * took the mixin for ({@code (OldOwner) this}) from the new target instance ({@link #receiverHelper}).
+     */
     public static synchronized List<String[]> movedMethods(String owner) {
         load();
         return MOVED.get(owner);
+    }
+
+    /** The {@code this=} helper of a C row as {owner, name} (owner an internal name of the layer's migrate package), or null. */
+    public static String[] receiverHelper(String[] row) {
+        if (row.length < 5) return null;
+        for (String flag : row[4].split(",")) {
+            if (!flag.startsWith("this=")) continue;
+            String ref = flag.substring(5);
+            int dot = ref.lastIndexOf('.');
+            return dot < 0 ? null : new String[] {HELPER_PACKAGE + ref.substring(0, dot), ref.substring(dot + 1)};
+        }
+        return null;
     }
 
     /** The remap of a method target, or null. */
@@ -524,6 +567,7 @@ public final class TargetRemap {
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         String tok = e.argMap().get(p).trim();
         int at = tok.indexOf('@');
+        if (tok.equals(THIS)) return null;
         if (at < 0) {
             int i = Integer.parseInt(tok);
             if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return null;
@@ -612,25 +656,33 @@ public final class TargetRemap {
 
     /**
      * Gives {@code annotation} a wrapper handler with the 1.21.1 parameters: the wrapper takes the new target parameters and the callback, rebuilds the
-     * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Returns false (nothing changed)
-     * when the handler's shape is not the one the table describes.
+     * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Locals a handler captures
+     * after the callback are passed on as they are when the row says the new body kept them ({@link Entry#keepsLocals}). Returns false (nothing
+     * changed) when the handler's shape is not the one the table describes.
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
         if (cb < 0 && e.capture() >= 0) return wrapCapture(node, handler, annotation, e, e.capture());
         if (cb < 0 && e.valueAdapted()) return wrapValue(node, handler, annotation, e);
-        if (cb < 0 || cb != ha.length - 1 || cb > e.argMap().size()) return false;
+        if (cb < 0 || cb > e.argMap().size()) return false;
+        Type[] locals = java.util.Arrays.copyOfRange(ha, cb + 1, ha.length);
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         // the new target is an instance method where the old one was static: Mixin wants an instance handler, which calls the mod's static one
         boolean wrapperStatic = isStatic && !e.instance();
         boolean convert = e.returnConverted();
         boolean adapt = e.valueAdapted() && !convert;
+        // the old target returned nothing, the new one a value: the handler's CallbackInfo is the new CallbackInfoReturnable
+        boolean toValue = e.oldReturn().isEmpty() && Type.getReturnType(e.newDesc()).getSort() != Type.VOID && ha[cb].getInternalName().equals(CALLBACK_INFO);
+        if (toValue && e.voidCancel() == null) return false;
+        // captured locals ride after the callback, where the converted callback's slot would be
+        if (locals.length > 0 && (!e.keepsLocals() || convert || adapt || toValue)) return false;
         // the old boolean result moved into the new target: a handler at its end runs where the new target acts on it
         boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
-        wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : ha[cb]);
+        wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : toValue ? Type.getObjectType(CALLBACK_INFO_RETURNABLE) : ha[cb]);
+        wrapperArgs.addAll(List.of(locals));
         String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201";
         for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
@@ -645,16 +697,22 @@ public final class TargetRemap {
         String onlyIf = e.onlyIf();
         org.objectweb.asm.tree.LabelNode run = null;
         if (onlyIf != null) {
-            int at = onlyIf.indexOf('@');
-            if (at < 0) return false;
-            int i = Integer.parseInt(onlyIf.substring(at + 1));
-            if (i < 0 || i >= newArgs.length) return false;
-            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-            il.add(helper(onlyIf.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
-            run = new org.objectweb.asm.tree.LabelNode();
-            il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));
-            il.add(new InsnNode(Opcodes.RETURN));
-            il.add(run);
+            for (String test : onlyIf.split("&")) {
+                int at = test.indexOf('@');
+                if (at < 0) return false;
+                if (at == test.length() - 1) {
+                    il.add(helper(test.substring(0, at), "()Z"));
+                } else {
+                    int i = Integer.parseInt(test.substring(at + 1));
+                    if (i < 0 || i >= newArgs.length) return false;
+                    il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                    il.add(helper(test.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+                }
+                run = new org.objectweb.asm.tree.LabelNode();
+                il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));
+                il.add(new InsnNode(Opcodes.RETURN));
+                il.add(run);
+            }
         }
         // the new target returns void (CallbackInfo), the old one returned a value (CallbackInfoReturnable): the handler gets a returnable made from the info
         int cirSlot = slot + 1;
@@ -683,6 +741,13 @@ public final class TargetRemap {
         for (int p = 0; p < cb; p++) {
             String tok = e.argMap().get(p).trim();
             int at = tok.indexOf('@');
+            if (tok.equals(THIS)) {
+                // the old parameter is the new target itself (a static method that became an instance method of its argument's class)
+                if (wrapperStatic || ha[p].getSort() != Type.OBJECT) return false;
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, ha[p].getInternalName()));
+                continue;
+            }
             if (at < 0) {
                 int i = Integer.parseInt(tok);
                 if (!newArgs[i].equals(ha[p]) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && ha[p].getSort() == Type.OBJECT)) return false;
@@ -717,6 +782,11 @@ public final class TargetRemap {
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
         }
         il.add(new VarInsnNode(Opcodes.ALOAD, convert || adapt ? cirSlot : slots[newArgs.length]));
+        int localSlot = slots[newArgs.length] + 1;
+        for (Type local : locals) {
+            il.add(new VarInsnNode(local.getOpcode(Opcodes.ILOAD), localSlot));
+            localSlot += local.getSize();
+        }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
         if (convert) {
@@ -737,6 +807,10 @@ public final class TargetRemap {
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "propagateValue",
                     "(L" + CALLBACK_INFO_RETURNABLE + ";L" + CALLBACK_INFO_RETURNABLE + ";Ljava/lang/Object;)V", false));
         }
+        if (toValue) {
+            il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
+            il.add(helper(e.voidCancel(), "(L" + CALLBACK_INFO_RETURNABLE + ";)V"));
+        }
         String cancel = e.cancelHook();
         if (cancel != null) {
             int at = cancel.indexOf('@');
@@ -752,7 +826,7 @@ public final class TargetRemap {
         il.add(new InsnNode(Opcodes.RETURN));
         MethodNode w = new MethodNode(wrapperStatic ? handler.access : handler.access & ~Opcodes.ACC_STATIC, name, desc, null, null);
         w.instructions = il;
-        w.maxLocals = slot + 2;
+        w.maxLocals = Math.max(slot + 2, localSlot);
         // helper results (a long takes two slots) and the receiver: generous
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;
@@ -859,6 +933,12 @@ public final class TargetRemap {
         for (int p = 0; p < oldArgs.length; p++) {
             String tok = e.argMap().get(p).trim();
             int at = tok.indexOf('@');
+            if (tok.equals(THIS)) {
+                if (isStatic || oldArgs[p].getSort() != Type.OBJECT) return false;
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, oldArgs[p].getInternalName()));
+                continue;
+            }
             if (at < 0) {
                 int i = Integer.parseInt(tok);
                 if (i < 0 || i >= newArgs.length) return false;
@@ -959,6 +1039,7 @@ public final class TargetRemap {
         for (int p = 1; p < ha.length; p++) {
             String tok = e.argMap().get(p - 1).trim();
             int at = tok.indexOf('@');
+            if (tok.equals(THIS)) return false;
             if (at < 0) {
                 int i = Integer.parseInt(tok) + 1;
                 if (i >= wa.length || !wa[i].equals(ha[p])) return false;
@@ -1024,6 +1105,7 @@ public final class TargetRemap {
             Type want = ha[natural + p];
             String tok = e.argMap().get(p).trim();
             int at = tok.indexOf('@');
+            if (tok.equals(THIS)) return false;
             if (at < 0) {
                 int i = Integer.parseInt(tok);
                 if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return false;

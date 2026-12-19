@@ -690,6 +690,14 @@ public final class LegacyRemapper extends Remapper {
         if (!looksLikeClassName(s)) return s;
         boolean dotted = s.indexOf('.') >= 0;
         String internal = dotted ? s.replace('.', '/') : s;
+        // A package the legacy version had, named without a trailing separator ("net.minecraft.client.audio", compared with
+        // getClass().getName()): its classes are the shim's, so it goes where the trailing-separator form below goes, not to the
+        // synthesized API as if it were a class.
+        if (LegacyVersion.isRelocatedRoot(internal + "/")
+                && org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(version).isPackageOnly(internal)) {
+            String pkg = version.linkPrefix() + internal;
+            return dotted ? pkg.replace('/', '.') : pkg;
+        }
         String mapped = mapStringClass(internal);
         if (mapped.equals(internal)) {
             // Prefix checks such as name.startsWith("net.minecraft.") are relocated as well.

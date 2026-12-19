@@ -29,16 +29,20 @@ import org.slf4j.LoggerFactory;
  * Dimension types and dimensions legacy mods make in code, written as data (any version; 1.18 made both data). Each version adds a {@link Source}
  * that fills two empty registries the way its mods register (1.16.5: the mods' mixins of {@code DimensionType.registerBuiltin} and {@code
  * defaultDimensions}, {@code v1_16_5/world/ModDimensions1165}); while the generated data pack is written every source runs once and what it
- * registered becomes {@code data/<ns>/dimension_type/<id>.json} ({@link DimensionType#DIRECT_CODEC}) and {@code data/<ns>/dimension/<id>.json}, the
- * generator encoded with {@link ChunkGenerator#CODEC} and {@link RegistryOps} over the registries the layer keeps for code registration (the
- * generator's own registered codec). A source that throws is logged; the others are still written. Thread: the pack writer's, once per pack.
+ * registered becomes {@code data/<ns>/dimension_type/<id>.json} ({@link DimensionType#DIRECT_CODEC}) and {@code data/<ns>/dimension/<id>.json}.
+ * Legacy generators were made from the world seed, which a data file cannot hold: the dimension's generator is written as a {@link
+ * CodeDimensionGenerator} naming the source and the dimension ({@link ChunkGenerator#CODEC} with {@link RegistryOps}), which runs the source again
+ * for each world's seed ({@link #generator}) and forwards to the generator it makes. A source that throws is logged; the others are still written.
  */
 public final class CodeDimensions {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
 
-    /** One version's dimension registrations. Registers into the two registries; {@code registries} holds biomes, noise settings and the rest. */
+    /**
+     * One version's dimension registrations. Registers into the two registries; {@code registries} holds biomes, noise settings and the rest; {@code seed}
+     * is the world seed to make the generators with (0 while the files are written, the world's when a world asks). Called on any thread, once per call.
+     */
     public interface Source {
-        void collect(MappedRegistry<DimensionType> types, MappedRegistry<LevelStem> stems, RegistryAccess registries);
+        void collect(MappedRegistry<DimensionType> types, MappedRegistry<LevelStem> stems, RegistryAccess registries, long seed);
     }
 
     private record Named(String label, Source source) {
@@ -75,15 +79,48 @@ public final class CodeDimensions {
             return;
         }
         MappedRegistry<DimensionType> types = new MappedRegistry<>(Registries.DIMENSION_TYPE, Lifecycle.stable());
+        MappedRegistry<LevelStem> made = new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable());
+        // the stems as written: each dimension's generator made again per world seed by the source that made it
         MappedRegistry<LevelStem> stems = new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable());
         for (Named n : sources()) {
             try {
-                n.source.collect(types, stems, registries);
+                n.source.collect(types, made, registries, 0L);
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("{} mods' dimension types or dimensions could not be made", n.label, e);
             }
+            for (var e : made.entrySet()) {
+                if (stems.containsKey(e.getKey())) continue;
+                register(stems, e.getKey(), new LevelStem(e.getValue().type(), new CodeDimensionGenerator(n.label, e.getKey().location())));
+            }
         }
         write(out, types, stems, RegistryOps.create(JsonOps.INSTANCE, registries));
+    }
+
+    /**
+     * The generator a source makes for its dimension {@code id} with {@code seed} (a world's), or null (no such source or dimension, or it threw:
+     * logged). {@code registries}: the world's, or null without a server (a source that needs them then makes nothing).
+     */
+    public static ChunkGenerator generator(String label, ResourceLocation id, long seed, RegistryAccess registries) {
+        Source source = null;
+        for (Named n : sources()) if (n.label.equals(label)) source = n.source;
+        if (source == null) {
+            LOG.warn("The dimension {} was made by {} mods, which are not loaded; it uses the vanilla overworld generator", id, label);
+            return null;
+        }
+        MappedRegistry<DimensionType> types = new MappedRegistry<>(Registries.DIMENSION_TYPE, Lifecycle.stable());
+        MappedRegistry<LevelStem> stems = new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable());
+        try {
+            source.collect(types, stems, registries, seed);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("{} mods could not make the dimension {} for seed {}; it uses the vanilla overworld generator", label, id, seed, e);
+            return null;
+        }
+        LevelStem stem = stems.get(id);
+        if (stem == null) {
+            LOG.warn("{} mods no longer make the dimension {}; it uses the vanilla overworld generator", label, id);
+            return null;
+        }
+        return stem.generator();
     }
 
     /** Registers {@code value} under {@code key} unless the key is taken (a source's registries are shared; the first wins). */

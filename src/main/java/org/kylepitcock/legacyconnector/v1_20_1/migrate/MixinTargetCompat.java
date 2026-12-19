@@ -70,7 +70,10 @@ public final class MixinTargetCompat {
         return 0;
     }
 
-    /** The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data): none. */
+    /**
+     * The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data), and Forge 1.20.1's capability data of
+     * {@code new ItemStack(item, count, capNbt)}: none.
+     */
     public static net.minecraft.nbt.CompoundTag nullTag() {
         return null;
     }
@@ -272,6 +275,14 @@ public final class MixinTargetCompat {
         return shouldCull ? ((net.minecraft.client.particle.Particle) particle).getBoundingBox() : net.minecraft.world.phys.AABB.INFINITE;
     }
 
+    /**
+     * Forge 1.20.1 {@code Particle.shouldCull()} of Minecraft's own particle classes ({@code super.shouldCull()} in a mod particle's override, which
+     * {@link #renderBox} turns into the render box): Forge's default, true (cull by the bounding box). 1.21.1 has no such method.
+     */
+    public static boolean particleShouldCull(net.minecraft.client.particle.Particle particle) {
+        return true;
+    }
+
     private static final java.nio.ByteBuffer NO_INDICES = java.nio.ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
 
     /**
@@ -377,6 +388,16 @@ public final class MixinTargetCompat {
         // a forge: name and its c: twin are one tag to the hook, as in 1.16 (the layer folded forge: into c: just before)
         ConventionTags1201.shareForgeTwins(lists);
         return lists;
+    }
+
+    /** 1.19.2/1.20.1 {@code WorldStem.registryAccess()} (the frozen composite access) from 1.21.1's {@code registries()} (its layers). */
+    public static Object frozenOfLayered(Object layered) {
+        return layered instanceof net.minecraft.core.LayeredRegistryAccess<?> l ? l.compositeAccess() : null;
+    }
+
+    /** A frozen access a handler answered cannot become the layers 1.21.1 answers: the method's own value stays (null keeps it). */
+    public static Object layeredOfFrozen(Object frozen, Object original) {
+        return null;
     }
 
     public static void propagateValue(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> old,
@@ -516,6 +537,35 @@ public final class MixinTargetCompat {
                 .orElse(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.EMPTY);
     }
 
+    /**
+     * 1.20.1 {@code Mob.canBeLeashed(Player)} was asked with the player using a lead; 1.21.1 {@code canBeLeashed()} takes none. Its one 1.21.1 caller is
+     * {@code Entity.interact} (through {@code canHaveALeashAttachedToIt}), where {@code EntityLeashingPlayer1201Mixin} holds the player while it asks;
+     * elsewhere there is none, and handlers that need it do not run ({@link #hasLeashingPlayer}, the row's onlyIf= test).
+     */
+    public static net.minecraft.world.entity.player.Player leashingPlayer() {
+        return LEASHING.get();
+    }
+
+    public static boolean hasLeashingPlayer() {
+        return LEASHING.get() != null;
+    }
+
+    /** The player using a lead, while {@code Entity.interact} asks whether the entity can be leashed (set by {@code EntityLeashingPlayer1201Mixin}). */
+    public static final ThreadLocal<net.minecraft.world.entity.player.Player> LEASHING = new ThreadLocal<>();
+
+    /** 1.20.1 {@code setLootTable(ResourceLocation, long)} took the table's location; 1.21.1 {@code setLootTable(ResourceKey)} its key (null kept). */
+    public static net.minecraft.resources.ResourceLocation lootTableLocation(net.minecraft.resources.ResourceKey<?> key) {
+        return key == null ? null : key.location();
+    }
+
+    /**
+     * The seed of 1.20.1's {@code setLootTable(ResourceLocation, long)}: 1.21.1 sets it after {@code setLootTable(ResourceKey)}
+     * ({@code RandomizableContainer.setLootTable(key, seed)}), so this is the block entity's seed as it stands at that point.
+     */
+    public static long lootTableSeedOf(Object blockEntity) {
+        return ((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) blockEntity).getLootTableSeed();
+    }
+
     /** 1.21.1 {@code ArrowItem.isInfinite} takes any shooter; 1.20.1 took a player (onlyIf= test, then the cast). */
     public static boolean isPlayer(net.minecraft.world.entity.LivingEntity entity) {
         return entity instanceof net.minecraft.world.entity.player.Player;
@@ -523,5 +573,72 @@ public final class MixinTargetCompat {
 
     public static net.minecraft.world.entity.player.Player playerOf(net.minecraft.world.entity.LivingEntity entity) {
         return (net.minecraft.world.entity.player.Player) entity;
+    }
+
+    /*
+     * 1.20.1 ran EnchantmentHelper.doPostHurtEffects(victim, attacker) and doPostDamageEffects(attacker, target) after a hit by a living attacker (melee:
+     * Player.attack, Mob.doHurtTarget; arrows: their owner), the first one only for a living victim. 1.21.1 runs both kinds of effect in one
+     * doPostAttackEffectsWithItemSource(level, target, source, item), for any source: the old handlers run where the old calls ran.
+     */
+
+    /** The attacker of a hit (the source's entity), when it is living; else null. */
+    public static net.minecraft.world.entity.LivingEntity livingAttackerOf(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
+    }
+
+    public static boolean hasLivingAttacker(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity;
+    }
+
+    public static net.minecraft.world.entity.Entity attackerOf(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity();
+    }
+
+    public static boolean isLiving(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity;
+    }
+
+    public static net.minecraft.world.entity.LivingEntity livingOf(net.minecraft.world.entity.Entity entity) {
+        return (net.minecraft.world.entity.LivingEntity) entity;
+    }
+
+    /**
+     * A melee hit: the living attacker struck directly. 1.20.1 asked EnchantmentHelper.getKnockbackBonus(attacker) for those only (Player.attack,
+     * Mob.doHurtTarget); 1.21.1's modifyKnockback also runs for arrows, whose Punch 1.20.1 read elsewhere.
+     */
+    public static boolean isMeleeSource(net.minecraft.world.damagesource.DamageSource source) {
+        return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity && source.getDirectEntity() == source.getEntity();
+    }
+
+    /**
+     * {@code retOld} of 1.20.1 getKnockbackBonus (the knockback enchantment level, an int) on 1.21.1 modifyKnockback (the knockback strength, a float:
+     * the attack knockback attribute plus one per enchantment level): the whole part. {@link #knockbackWithLevel} adds what a handler changed to the
+     * float, so the fraction the attribute gave stays.
+     */
+    public static Object knockbackLevel(Object knockback) {
+        return (int) Math.floor(((Number) knockback).floatValue());
+    }
+
+    public static Object knockbackWithLevel(Object level, Object original) {
+        float now = ((Number) original).floatValue();
+        return now + (((Number) level).intValue() - (int) Math.floor(now));
+    }
+
+    /**
+     * 1.19.2's {@code WorldGenSettings} constructor took the level stems; their mixins moved to {@code WorldOptions}, which has none (the stems are the
+     * level stem registry, built separately): the handler gets null there.
+     */
+    public static net.minecraft.core.Registry<?> noDimensions() {
+        return null;
+    }
+
+    /**
+     * {@code voidCancel=} of 1.20.1's {@code MobEffect.applyEffectTick} (void; 1.21.1 answers whether the effect stays): a handler that cancelled skipped the
+     * effect's action for this tick and kept the effect, so the answer is {@code true}. In the copies the loader makes for the effects 1.21.1 ticks in their
+     * own overrides (loader {@code EffectTickOverrides}), the early answer skips that override's action as well.
+     */
+    public static void keepEffect(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.isCancelled()) return;
+        cir.setReturnValue(true);
     }
 }

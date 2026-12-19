@@ -427,4 +427,30 @@ class LegacyItemStackNbt1201Test {
         assertEquals(7, read.getInt("Damage"));
         assertEquals("x", read.getString("owner"));
     }
+
+    @Test
+    void aWriteIntoTheShownDisplayTagRenamesTheStack() {
+        ItemStack stack = new ItemStack(Items.STICK);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Old"));
+        CompoundTag tag = ItemStackNbt.getTag(stack);
+        assertNotNull(tag);
+        tag.getCompound("display").putString("Name", "{\"text\":\"New\"}");
+        assertEquals("New", stack.get(DataComponents.CUSTOM_NAME).getString());
+    }
+
+    @Test
+    void aLoreLineAddedInPlaceReachesTheLoreComponent() {
+        ItemStack stack = new ItemStack(Items.STICK);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Named"));
+        CompoundTag tag = ItemStackNbt.getTag(stack);
+        assertNotNull(tag);
+        net.minecraft.nbt.ListTag lore = tag.getCompound("display").getList("Lore", net.minecraft.nbt.Tag.TAG_STRING);
+        lore.add(net.minecraft.nbt.StringTag.valueOf("{\"text\":\"First\"}"));
+        assertNotNull(stack.get(DataComponents.LORE));
+        assertEquals("First", stack.get(DataComponents.LORE).lines().get(0).getString());
+        lore.add(net.minecraft.nbt.StringTag.valueOf("{\"text\":\"Second\"}"));
+        assertEquals(2, stack.get(DataComponents.LORE).lines().size());
+        lore.remove(0);
+        assertEquals("Second", stack.get(DataComponents.LORE).lines().get(0).getString());
+    }
 }

@@ -398,6 +398,90 @@ public final class RoundCompat {
         return original != null ? original : field;
     }
 
+    /**
+     * {@code item.toString()}: up to 1.20.1 an item's {@code toString} was its registry path ({@code oak_planks}); 1.21.1 answers the whole id
+     * ({@code minecraft:oak_planks}). Mods and scripts built names from it (ATM7's sawmill script cuts {@code _planks} off and puts the namespace in
+     * front: {@code minecraft:minecraft:oak_boat}, which failed the script's whole recipe handler). An item class with its own {@code toString} keeps it;
+     * an item not registered yet answers as on 1.21.1.
+     */
+    public static String itemName(net.minecraft.world.item.Item item) {
+        return OWN_TO_STRING.get(item.getClass()) ? item.toString() : itemPath(item);
+    }
+
+    /**
+     * {@code super.toString()} in an item class that overrides it: {@code Item}'s own 1.20.1 answer, the registry path, without a virtual call (that would
+     * reach the override again). An item not registered yet answers as {@code Item.toString()} does on 1.21.1.
+     */
+    public static String itemPath(net.minecraft.world.item.Item item) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+        return id == null || (id.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getDefaultKey()) && item != net.minecraft.world.item.Items.AIR)
+                ? net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(item).getRegisteredName() : id.getPath();
+    }
+
+    /**
+     * {@code object.toString()} called on a receiver typed {@code Object}: an item answers its 1.20.1 name ({@link #itemName}), anything else its own
+     * {@code toString}. Script engines turn host objects into text this way (Rhino's {@code NativeJavaObject.getDefaultValue}, {@code ScriptRuntime.toString}),
+     * so {@code "" + item} in a 1.18.2-1.20.1 script gives the path again. A null receiver throws as the call did.
+     */
+    public static String objectName(Object object) {
+        return object instanceof net.minecraft.world.item.Item item ? itemName(item) : object.toString();
+    }
+
+    /** {@code String.valueOf(object)}: {@link #objectName}, and "null" for null as before. */
+    public static String stringOf(Object object) {
+        return object == null ? "null" : objectName(object);
+    }
+
+    private static final java.lang.invoke.MethodHandle STRING_OF;
+
+    static {
+        try {
+            STRING_OF = java.lang.invoke.MethodHandles.lookup().findStatic(RoundCompat.class, "stringOf",
+                    java.lang.invoke.MethodType.methodType(String.class, Object.class));
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /**
+     * Bootstrap of a translated {@code "" + item} (the loader points {@code makeConcatWithConstants} sites with object arguments here): Java's own
+     * concatenation, with each argument whose type can hold an item (the item classes, Object, the interfaces Item implements) turned into text by
+     * {@link #stringOf} first, as 1.20.1's {@code Item.toString} answered. Other arguments are untouched.
+     */
+    public static java.lang.invoke.CallSite concat(java.lang.invoke.MethodHandles.Lookup lookup, String name, java.lang.invoke.MethodType type,
+            String recipe, Object... constants) throws java.lang.invoke.StringConcatException {
+        java.lang.invoke.MethodType plain = type;
+        java.lang.invoke.MethodHandle[] filters = new java.lang.invoke.MethodHandle[type.parameterCount()];
+        boolean any = false;
+        for (int i = 0; i < filters.length; i++) {
+            Class<?> p = type.parameterType(i);
+            if (p.isPrimitive() || !(net.minecraft.world.item.Item.class.isAssignableFrom(p) || p.isAssignableFrom(net.minecraft.world.item.Item.class))) continue;
+            filters[i] = STRING_OF.asType(java.lang.invoke.MethodType.methodType(String.class, p));
+            plain = plain.changeParameterType(i, String.class);
+            any = true;
+        }
+        java.lang.invoke.MethodHandle target = java.lang.invoke.StringConcatFactory.makeConcatWithConstants(lookup, name, plain, recipe, constants).getTarget();
+        if (any) target = java.lang.invoke.MethodHandles.filterArguments(target, 0, filters);
+        return new java.lang.invoke.ConstantCallSite(target);
+    }
+
+    /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */
+    public static String itemNameOf(Object item) {
+        return itemName((net.minecraft.world.item.Item) item);
+    }
+
+    /** Whether an item class declares its own {@code toString} (below {@code Item}). */
+    private static final ClassValue<Boolean> OWN_TO_STRING = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        }
+    };
+
     /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
     public static String rarityName(net.minecraft.world.item.Rarity rarity) {
         String legacy = LEGACY_RARITY_NAMES.get(rarity);

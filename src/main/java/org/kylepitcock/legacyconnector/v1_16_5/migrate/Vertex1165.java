@@ -30,7 +30,7 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
  *   <li>{@code VertexBuffer.draw(matrix, glMode)}: 1.16 loaded the matrix as the GL model-view and drew the arrays; 1.17+ draws with a shader and both
  *       matrices: the current model-view times the matrix, the current projection, the current shader (or the one of the buffer's format);</li>
  *   <li>the 1.16 {@code BufferBuilder} members 1.21.1's builder does not have: {@code popNextBuffer()} (the finished vertices and how to draw them),
- *       {@code getVertexFormat()}, {@code sortQuads(x, y, z)}; {@code RenderType.end(builder, x, y, z)};</li>
+ *       {@code sortQuads(x, y, z)} ({@code getVertexFormat()} is a method of {@code CompatBufferBuilder}); {@code RenderType.end(builder, x, y, z)};</li>
  *   <li>{@code new SheetedDecalTextureGenerator(consumer, pose, normal)}: 1.21.1 takes the pose and a texture scale (1, as 1.16 drew).</li>
  * </ul>
  */
@@ -125,11 +125,6 @@ public final class Vertex1165 {
         } finally {
             mesh.close();
         }
-    }
-
-    /** {@code builder.getVertexFormat()}: the format of the last {@code begin}. */
-    public static VertexFormat getVertexFormat(CompatBufferBuilder builder) {
-        return builder.format;
     }
 
     /** {@code builder.sortQuads(x, y, z)}: translucent quads sorted back to front from that point (1.21.1 sorts the finished mesh). */

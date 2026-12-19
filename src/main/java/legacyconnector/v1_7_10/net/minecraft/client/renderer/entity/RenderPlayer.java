@@ -84,7 +84,7 @@ public class RenderPlayer extends RendererLivingEntity {
         double feet = y - player.yOffset;
         if (player.isSneaking() && !(player instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP)) feet -= 0.125;
         if (mcc$inRenderPlayerEvent) {
-            super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) player, x, feet, z, yaw, partialTicks);
+            mcc$drawPosed(player, x, feet, z, yaw, partialTicks);
             return;
         }
         boolean prev = mcc$inRenderPlayerEvent;
@@ -96,12 +96,46 @@ public class RenderPlayer extends RendererLivingEntity {
                     return;
                 }
             }
-            super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) player, x, feet, z, yaw, partialTicks);
+            mcc$drawPosed(player, x, feet, z, yaw, partialTicks);
             if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post.class)) {
                 bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post(player, this, partialTicks, x, y, z));
             }
         } finally {
             mcc$inRenderPlayerEvent = prev;
+        }
+    }
+
+    /**
+     * 1.7.10's {@code RenderPlayer.doRender} between its events: the main and armour models learn what the player holds (the arm is raised for
+     * an item, further when blocking, both for a drawn bow) and whether it sneaks before they are posed, and the flags are cleared afterwards.
+     */
+    private void mcc$drawPosed(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, double x, double feet, double z, float yaw,
+            float partialTicks) {
+        legacyconnector.v1_7_10.net.minecraft.item.ItemStack held = player.inventory == null ? null : player.inventory.getCurrentItem();
+        int heldPose = held != null ? 1 : 0;
+        boolean bow = false;
+        if (held != null && player.getItemInUseCount() > 0) {
+            legacyconnector.v1_7_10.net.minecraft.item.EnumAction action = held.getItemUseAction();
+            if (action == legacyconnector.v1_7_10.net.minecraft.item.EnumAction.block) heldPose = 3;
+            else if (action == legacyconnector.v1_7_10.net.minecraft.item.EnumAction.bow) bow = true;
+        }
+        boolean sneak = player.isSneaking();
+        ModelBiped[] models = {modelArmorChestplate, modelArmor, modelBipedMain};
+        for (ModelBiped m : models) {
+            if (m == null) continue;
+            m.heldItemRight = heldPose;
+            m.aimedBow = bow;
+            m.isSneak = sneak;
+        }
+        try {
+            super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) player, x, feet, z, yaw, partialTicks);
+        } finally {
+            for (ModelBiped m : models) {
+                if (m == null) continue;
+                m.aimedBow = false;
+                m.isSneak = false;
+                m.heldItemRight = 0;
+            }
         }
     }
 
@@ -129,9 +163,56 @@ public class RenderPlayer extends RendererLivingEntity {
         else super.renderLivingAt(entity, x, y, z);
     }
 
-    /** The cape, helmet and held item (the modern renderer's layers draw them; a subclass adds its own here). */
+    /**
+     * The head item, the cape and the held item, as 1.7.10 drew them here (a subclass adds its own and calls this). When a mod draws the player
+     * itself through this renderer (its own player renderer replacing the player draw, a status effect that cancels the player's draw and draws
+     * it again tinted, a GUI preview) the modern layers do not run, so they are drawn here; while the game's renderer has drawn the player
+     * ({@link #mcc$additionsOnly}) its own layers drew them.
+     */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
         super.renderEquippedItems(player, partialTicks);
+        if (mcc$additionsOnly) return;
+        RenderBiped.mcc$renderHeadItem(modelBipedMain, player);
+        mcc$renderCape(player, partialTicks);
+        if (modelBipedMain != null) RenderBiped.mcc$renderHeldItem(player, modelBipedMain.bipedRightArm);
+    }
+
+    /**
+     * 1.7.10's cape: the player's cape texture on the model's cloak, lifted by how far the cloak lags behind the player (its chasing position,
+     * the modern xCloak/yCloak/zCloak), swung by walking (camera bob) and by sneaking. Not drawn for an invisible player or one who hides it.
+     */
+    private void mcc$renderCape(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
+        if (modelBipedMain == null || org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.pose() == null) return;
+        if (!player.hasCape() || player.isInvisible() || player.getHideCape()) return;
+        if (!(player.mcc$entity instanceof net.minecraft.world.entity.player.Player p)) return;
+        bindTexture(player.getLocationCape());
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.push();
+        try {
+            float pt = partialTicks;
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.translate(0.0F, 0.0F, 0.125F);
+            double dx = p.xCloakO + (p.xCloak - p.xCloakO) * pt - (p.xo + (p.getX() - p.xo) * pt);
+            double dy = p.yCloakO + (p.yCloak - p.yCloakO) * pt - (p.yo + (p.getY() - p.yo) * pt);
+            double dz = p.zCloakO + (p.zCloak - p.zCloakO) * pt - (p.zo + (p.getZ() - p.zo) * pt);
+            float yaw = p.yBodyRotO + (p.yBodyRot - p.yBodyRotO) * pt;
+            double sin = net.minecraft.util.Mth.sin(yaw * (float) Math.PI / 180.0F);
+            double cos = -net.minecraft.util.Mth.cos(yaw * (float) Math.PI / 180.0F);
+            float lift = (float) dy * 10.0F;
+            if (lift < -6.0F) lift = -6.0F;
+            if (lift > 32.0F) lift = 32.0F;
+            float swing = (float) (dx * sin + dz * cos) * 100.0F;
+            float side = (float) (dx * cos - dz * sin) * 100.0F;
+            if (swing < 0.0F) swing = 0.0F;
+            float bob = p.oBob + (p.bob - p.oBob) * pt;
+            lift += net.minecraft.util.Mth.sin((p.walkDistO + (p.walkDist - p.walkDistO) * pt) * 6.0F) * 32.0F * bob;
+            if (p.isCrouching()) lift += 25.0F;
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.rotate(6.0F + swing / 2.0F + lift, 1.0F, 0.0F, 0.0F);
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.rotate(side / 2.0F, 0.0F, 0.0F, 1.0F);
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.rotate(-side / 2.0F, 0.0F, 1.0F, 0.0F);
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
+            modelBipedMain.renderCloak(0.0625F);
+        } finally {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.pop();
+        }
     }
 
     @Override

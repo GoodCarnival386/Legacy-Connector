@@ -1,5 +1,6 @@
 # Mixin injection targets whose 1.21.1 signature reordered or dropped parameters (see TargetRemap): a wrapper handler rebuilds the old arguments.
 # M TAB owner TAB name TAB old descriptor TAB new descriptor TAB per old parameter: new parameter index | Helper.method@N | Helper.method@
+#   (7th column the old return type, 8th flags; flag locals: the new body keeps the old locals, so a locals-capturing handler gets a wrapper too; TargetRemap.Entry)
 # A TAB owner TAB name TAB old descriptor TAB new name TAB new descriptor   (an @At(target) call)
 # O TAB owner TAB method name TAB @At target TAB ordinal   (1.21.1 added calls of the target to the method: an @At without an ordinal is pinned to the 1.20.1 call)
 # T TAB owner TAB name TAB descriptor TAB stand-in class TAB static method   (an @At(target) call 1.21.1 no longer makes; the stand-in's copy of the old target makes it as a static call, same arguments)
@@ -88,11 +89,16 @@ E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/min
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z
+# 1.20.1's Entity/Player.getPortalWaitTime() (1.21 asks NetherPortalBlock.getPortalTransitionTime), put back by EntityPortalWaitMixin / PlayerPortalWaitMixin and asked by the portal (PortalWait1201)
+E	net/minecraft/world/entity/Entity	getPortalWaitTime	()I
+E	net/minecraft/world/entity/player/Player	getPortalWaitTime	()I
 # 1.20.1's ClientPacketListener.handleCustomPayload(packet) (1.21.1 handles it in ClientCommonPacketListenerImpl only), put back by ClientPacketListenerPayload1201Mixin
 E	net/minecraft/client/multiplayer/ClientPacketListener	handleCustomPayload	(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V
 # C TAB owner TAB method TAB new owner TAB the one local type the new method stores once (MovedMixinTargets1201Test checks it): a method that moved to another class (1.19: the server resource loading of WorldStem.load is WorldLoader.load)
 C	net/minecraft/server/WorldStem	load	net/minecraft/server/WorldLoader	Lnet/minecraft/server/packs/resources/CloseableResourceManager;
 # an optional sixth column names the method in the new owner; "-" as the local type: the new method stores none a @ModifyVariable may reach.
+# the method column may name one overload, name(desc) (host names): it takes a selector of that descriptor, or one without a descriptor whose handler
+# starts with those parameters, and wins over a row of the name alone; the selector keeps the descriptor (the new owner has several overloads).
 # 1.19.2's BuiltinRegistries.bootstrap ran while the root registry was writable (mods made their own registries at its end, Repurposed Structures'
 # json conditions); 1.21.1's BuiltInRegistries.createContents is that point (bootStrap freezes right after it)
 C	net/minecraft/data/BuiltinRegistries	bootstrap	net/minecraft/core/registries/BuiltInRegistries	-	createContents
@@ -100,10 +106,34 @@ C	net/minecraft/data/BuiltinRegistries	bootstrap	net/minecraft/core/registries/B
 C	net/minecraft/server/PlayerAdvancements	shouldBeVisible	net/minecraft/server/advancements/AdvancementVisibilityEvaluator	-	evaluateVisiblityForUnfinishedNode
 # 1.19.4 moved the damage source factories to the level's DamageSources (instance methods there)
 C	net/minecraft/world/damagesource/DamageSource	playerAttack	net/minecraft/world/damagesource/DamageSources	-
+# 1.19.2 WorldGenSettings(seed, generateStructures, bonusChest, dimensions, legacyCustomOptions) held the world options; since 1.19.3 they are WorldOptions,
+# built for every new and loaded world (a 1.21.1 WorldGenSettings is built only when level.dat is written). Its private constructor takes them all.
+C	net/minecraft/world/level/levelgen/WorldGenSettings	<init>	net/minecraft/world/level/levelgen/WorldOptions	-
+M	net/minecraft/world/level/levelgen/WorldOptions	<init>	(JZZLnet/minecraft/core/Registry;Ljava/util/Optional;)V	(JZZLjava/util/Optional;)V	0,1,2,MixinTargetCompat.noDimensions@,3
 # 1.16's DimensionType.registerBuiltin and defaultDimensions (gone since 1.18: dimension types and level stems are data) are the layer's stand-ins;
 # a mixin of both (1.16 AE2's spatial storage dimension) runs where the layer writes them as data (ModDimensions1165)
 C	net/minecraft/world/level/dimension/DimensionType	registerBuiltin	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
 C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
+# 1.18.2's DimensionType.registerBuiltin(Writable) and defaultDimensions(access, seed[, cached]) (gone since 1.19: data), the layer's stand-ins: a mixin
+# of them (structure_gel's dimension events, AE2's spatial storage dimension, BYG's nether and end biome sources) runs where ModDimensions1182 writes them as data
+C	net/minecraft/world/level/dimension/DimensionType	registerBuiltin(Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
+C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions(Lnet/minecraft/core/RegistryAccess;J)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
+C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions(Lnet/minecraft/core/RegistryAccess;JZ)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
+# localType "=": the method body moved unchanged, so captured locals and points are the old ones, and @At targets owned by the old class (its calls
+# on this) name the new class. A mixin whose other injectors stay is split: the moving injectors go into a copy (Mixin1201.splitMoved).
+# 1.20 moved the riding statistics from Player to ServerPlayer
+C	net/minecraft/world/entity/player/Player	checkRidingStatistics	net/minecraft/server/level/ServerPlayer	=
+# 1.20 moved NbtUtils.update(fixer, type, tag, version, newVersion) onto the type: type.update(fixer, tag, version, newVersion) (M row below)
+C	net/minecraft/nbt/NbtUtils	update(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/util/datafix/DataFixTypes;Lnet/minecraft/nbt/CompoundTag;II)Lnet/minecraft/nbt/CompoundTag;	net/minecraft/util/datafix/DataFixTypes	-
+# 1.20 moved the GUI item drawing of ItemRenderer to GuiGraphics. A seventh column this=Helper.method: handlers that took the mixin for the old class
+# ((ItemRenderer) this) get the helper applied to the new instance; without it a class moves only when the new owner extends the old one.
+# renderGuiItem(stack, x, y, model) drew the model alone: GuiGraphics.renderItem(entity, level, stack, x, y, seed, guiOffset) (M row below)
+C	net/minecraft/client/renderer/entity/ItemRenderer	renderGuiItem(Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/client/resources/model/BakedModel;)V	net/minecraft/client/gui/GuiGraphics	-	renderItem	this=MixinTargetClientCompat.itemRendererOf
+# renderGuiItemDecorations(font, stack, x, y) only calls the overload with a null text, in both versions
+C	net/minecraft/client/renderer/entity/ItemRenderer	renderGuiItemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V	net/minecraft/client/gui/GuiGraphics	=	renderItemDecorations	this=MixinTargetClientCompat.itemRendererOf
+# Forge 1.19.2 Screen.renderTooltipInternal(poseStack, components, x, y) is GuiGraphics.renderTooltipInternal(font, components, x, y, positioner) since 1.20:
+# the same body up to the drawing (pre event, then the width and height loop), so its locals and points are the old ones (M row below)
+C	net/minecraft/client/gui/screens/Screen	renderTooltipInternal	net/minecraft/client/gui/GuiGraphics	=
 # K TAB owner TAB <init> TAB old descriptor TAB method: a constructor 1.21.1 no longer has; the layer's mixin puts back a method with the same descriptor and receiver, called where 1.21.1 makes the object (TargetRemap). 1.18.2 Beardifier(StructureManager, ChunkAccess) is Beardifier.forStructuresInChunk(StructureManager, ChunkPos) since 1.19: LegacyBeardifierConstructedMixin, called from NoiseBasedChunkGenerator.createNoiseChunk (LegacyBeardifierCallMixin)
 K	net/minecraft/world/level/levelgen/Beardifier	<init>	(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)V	lc$constructed
 # --- 2026-12-15 (atm9 runtime errors) ---
@@ -121,6 +151,8 @@ R	net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	getEnch
 M	net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/enchantment/ItemEnchantments;	0	Ljava/util/Map;	retOld=HolderCompat.enchantmentMapOf,retNew=HolderCompat.itemEnchantmentsOf
 # S TAB owner TAB name TAB old descriptor TAB new name TAB new descriptor TAB @At target prefix TAB new @At target: a @ModifyArg (with an explicit index) into a method
 # 1.21.1 replaced by an overload of another name making the same call moves, method and call together (InjectionRepair.scopedRetarget); other overloads keep their own proof.
+# With the method's own name and descriptor, it moves an @Inject's point inside that method (a FIELD target becomes the INVOKE named), and a handler capturing
+# locals may then follow the method's new parameters: the row says the locals at the new point are the old ones.
 # 1.19.2 Font.drawInternal(text, x, y, colour, matrix, shadow[, bidi]) was the GUI text path; 1.21.1 GuiGraphics.drawString calls drawInBatch(..., DisplayMode, ...), which calls drawInternal with the colour as argument 3
 S	net/minecraft/client/gui/Font	drawInternal	(Ljava/lang/String;FFILorg/joml/Matrix4f;ZZ)I	drawInBatch	(Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;IIZ)I	Lnet/minecraft/client/gui/Font;drawInBatch(Ljava/lang/String;	Lnet/minecraft/client/gui/Font;drawInternal(Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;IIZ)I
 S	net/minecraft/client/gui/Font	drawInternal	(Lnet/minecraft/util/FormattedCharSequence;FFILorg/joml/Matrix4f;Z)I	drawInBatch	(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)I	Lnet/minecraft/client/gui/Font;drawInBatch(Lnet/minecraft/util/FormattedCharSequence;	Lnet/minecraft/client/gui/Font;drawInternal(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)I
@@ -153,8 +185,21 @@ R	net/neoforged/neoforge/client/model/data/ModelDataManager	requestModelDataRefr
 A	net/minecraft/client/renderer/RenderType	glintDirect	()Lnet/minecraft/client/renderer/RenderType;	glint	()Lnet/minecraft/client/renderer/RenderType;
 # W TAB oldOwner TAB name TAB oldDesc TAB newOwner TAB newName TAB newDesc TAB operands TAB operation (CallShape1201): a @WrapOperation/@Redirect of a call 1.21.1
 # makes on another receiver; operands: per old operand (receiver first) an index into the new operands or Helper.method@N; operation: Helper.method@N+M
+#   (Helper.method@: a value the new call no longer takes; 10th column in=name: only for injectors into methods of that name; a redirect of a void call
+#   whose new call answers its receiver returns the receiver; @WrapWithCondition of a void call needs no operation)
 # 1.19.2 GUI text: font.drawShadow(poseStack, text, x, y, color) is graphics.drawString(font, text, x, y, color) (ChatComponent.render draws each line so)
 W	net/minecraft/client/gui/Font	drawShadow	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/util/FormattedCharSequence;FFI)I	net/minecraft/client/gui/GuiGraphics	drawString	(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I	1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,2,CallShapes1201.toFloat@3,CallShapes1201.toFloat@4,5	CallShapes1201.drawShadow@0
+# GameRenderer.renderLevel draws the hand with renderItemInHand(camera, partialTick, projection) (1.20.5+), no pose stack; a @WrapWithCondition decides whether it draws
+W	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)V	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lnet/minecraft/client/Camera;FLorg/joml/Matrix4f;)V	0,MixinTargetCompat.freshPoseStack@,1,2
+# ServerEntity.sendPairingData sends each packet through NeoForge's acceptor (accept answers the acceptor), no longer a Consumer (sendChanges still broadcasts through one)
+W	java/util/function/Consumer	accept	(Ljava/lang/Object;)V	net/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor	accept	(Lnet/minecraft/network/protocol/Packet;)Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;	MixinTargetCompat.packetSink@0,1		in=sendPairingData
+# Forge 1.20.1 ended a packet of a channel nobody owns in handleCustomPayload, at the client's "Unknown custom packet identifier" warning and the server's
+# NetworkHooks.onCustomPayload; NeoForge's methods make neither call and stay untouched. The layer's lc$unownedPayload makes the old call
+# (LegacyRawPayload.handle calls it once per such packet) and @Inject at the call moves there
+E	net/minecraft/client/multiplayer/ClientPacketListener	lc$unownedPayload	(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V
+E	net/minecraft/server/network/ServerGamePacketListenerImpl	lc$unownedPayload	(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V
+S	net/minecraft/client/multiplayer/ClientPacketListener	handleCustomPayload	(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V	lc$unownedPayload	(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V	Lorg/slf4j/Logger;warn(	Lorg/slf4j/Logger;warn(Ljava/lang/String;Ljava/lang/Object;)V
+S	net/minecraft/server/network/ServerGamePacketListenerImpl	handleCustomPayload	(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V	lc$unownedPayload	(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V	Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload(	Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload(Llegacyconnector/v1_20_1/net/minecraftforge/network/ICustomPacket;Lnet/minecraft/network/Connection;)Z
 # ServerAdvancementManager.apply: 1.20.1 put the parsed builders into new AdvancementList(); 1.21.1 parses into holders. The layer runs lc$legacyApply
 # after that (builders map as local 4, Advancements1201.legacyListPoint() where the list was made): @Inject at the old call moves there
 E	net/minecraft/server/ServerAdvancementManager	lc$legacyApply	(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V
@@ -178,6 +223,9 @@ E	net/minecraft/client/renderer/blockentity/SkullBlockRenderer	getRenderType	(Ln
 # MapRenderer.MapInstance.draw: Forge 1.20.1 asked each decoration's render(int) before drawing its icon; 1.21.1 asks the NeoForge decoration renderers at
 # the same point (MapDecoration1201Mixin puts render(int) back and a renderer per legacy subclass type calls it)
 S	net/minecraft/client/gui/MapRenderer$MapInstance	draw	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ZI)V	draw	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ZI)V	Lnet/minecraft/world/level/saveddata/maps/MapDecoration;render(I)Z	Lnet/neoforged/neoforge/client/gui/map/MapDecorationRendererManager;render(Lnet/minecraft/world/level/saveddata/maps/MapDecoration;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;Lnet/minecraft/client/resources/MapDecorationTextureManager;ZII)Z
+# 1.19.2 MerchantScreen.render set itemRenderer.blitOffset = 100 before drawing each offer's items; 1.21.1 pushes the pose there (the first pushPose
+# of render), with the same locals (offers, the five ints, the iterator, the offer and its four stacks): an @Inject at the field write moves to that call
+S	net/minecraft/client/gui/screens/inventory/MerchantScreen	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	Lnet/minecraft/client/renderer/entity/ItemRenderer;blitOffset:F	Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V
 # --- 1.16 DataPackRegistries.loadResources (stand-in ServerResources1165, run per server data load) passed the selected data packs to its resource manager
 # here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
 T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/List;Ljava/util/concurrent/CompletableFuture;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	reload
@@ -281,11 +329,48 @@ M	net/minecraft/client/gui/components/PlayerTabOverlay	renderTablistScore	(Lnet/
 M	net/minecraft/client/renderer/block/model/MultiVariant	bake	(Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel;	(Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;)Lnet/minecraft/client/resources/model/BakedModel;	0,1,2,MixinTargetCompat.nullLocation@
 # BlockModel.bakeFace(element, face, sprite, direction, state, location) (1.19.2) -> (element, face, sprite, direction, state) (1.19.3+)
 M	net/minecraft/client/renderer/block/model/BlockModel	bakeFace	(Lnet/minecraft/client/renderer/block/model/BlockElement;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/block/model/BakedQuad;	(Lnet/minecraft/client/renderer/block/model/BlockElement;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;)Lnet/minecraft/client/renderer/block/model/BakedQuad;	0,1,2,3,4,MixinTargetCompat.nullLocation@
+# 1.19.2 TextureAtlasSprite.AnimatedTexture.uploadFrame(frame) -> SpriteContents.AnimatedTexture.uploadFrame(x, y, frame) (1.19.3: the sprite's origin is passed in)
+M	net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	uploadFrame	(I)V	(III)V	2
 # SpriteContents(name, frameSize, image, animation) -> (name, frameSize, image, ResourceMetadata) (1.20.2+: the constructor reads the animation section itself)
 M	net/minecraft/client/renderer/texture/SpriteContents	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/metadata/animation/FrameSize;Lcom/mojang/blaze3d/platform/NativeImage;Lnet/minecraft/client/resources/metadata/animation/AnimationMetadataSection;)V	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/metadata/animation/FrameSize;Lcom/mojang/blaze3d/platform/NativeImage;Lnet/minecraft/server/packs/resources/ResourceMetadata;)V	0,1,2,MixinTargetCompat.animationOf@3
 # ArrowItem.isInfinite(ammo, bow, Player) -> (ammo, bow, LivingEntity) (1.21: any shooter); handlers run for players only, as 1.20.1 asked only then
 M	net/minecraft/world/item/ArrowItem	isInfinite	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Z	0,1,MixinTargetCompat.playerOf@2		onlyIf=MixinTargetCompat.isPlayer@2
+# 1.20.1 MobEffect.applyEffectTick returned nothing; 1.21.1 answers whether the effect stays (a cancel kept it: voidCancel). The vanilla effects that
+# override it in 1.21.1 get the legacy handlers through a copy of the mixin targeting the overrides (EffectTickOverrides); the base and native mods' handlers stay as they are.
+M	net/minecraft/world/effect/MobEffect	applyEffectTick	(Lnet/minecraft/world/entity/LivingEntity;I)V	(Lnet/minecraft/world/entity/LivingEntity;I)Z	0,1		voidCancel=MixinTargetCompat.keepEffect
 # TagLoader.load(Map) of 1.16 (a TagCollection, 1.17: build(Map)) is 1.21.1's build(Map) returning the tags as a map: a hook gets the same map of
 # entry lists, each a TagBuilder1182 while the hosting is on (legacyTagLists turns another mod's plain list into one); no value converts
 M	net/minecraft/tags/TagLoader	build	(Ljava/util/Map;)Lnet/minecraft/tags/TagCollection;	(Ljava/util/Map;)Ljava/util/Map;	MixinTargetCompat.legacyTagLists@0	Lnet/minecraft/tags/TagCollection;	retOld=MixinTargetCompat.noTagCollection,retNew=MixinTargetCompat.noBuiltTags
 M	net/minecraft/tags/TagLoader	build	(Ljava/util/Map;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171;	(Ljava/util/Map;)Ljava/util/Map;	MixinTargetCompat.legacyTagLists@0	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171;	retOld=MixinTargetCompat.noTagCollection,retNew=MixinTargetCompat.noBuiltTags
+# the moved NbtUtils.update (C row above): the type the static method took is the instance now (argmap token this)
+M	net/minecraft/util/datafix/DataFixTypes	update	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/util/datafix/DataFixTypes;Lnet/minecraft/nbt/CompoundTag;II)Lnet/minecraft/nbt/CompoundTag;	(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/nbt/CompoundTag;II)Lnet/minecraft/nbt/CompoundTag;	0,this,1,2,3		instance
+# 1.20 made Screen.getTooltipFromItem(ItemStack) the static getTooltipFromItem(Minecraft, ItemStack): a handler that never reads the mixin instance
+# becomes static (InjectionRepair), one that does is dropped
+M	net/minecraft/client/gui/screens/Screen	getTooltipFromItem	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;	1
+# 1.20.1 ran doPostHurtEffects(victim, attacker) and doPostDamageEffects(attacker, target) after a hit by a living attacker (melee and arrows), the
+# first one for a living victim only; 1.21.1 runs both kinds of effect in doPostAttackEffectsWithItemSource(level, target, source, item) for any source
+R	net/minecraft/world/item/enchantment/EnchantmentHelper	doPostDamageEffects	doPostAttackEffectsWithItemSource
+R	net/minecraft/world/item/enchantment/EnchantmentHelper	doPostHurtEffects	doPostAttackEffectsWithItemSource
+M	net/minecraft/world/item/enchantment/EnchantmentHelper	doPostDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/item/ItemStack;)V	MixinTargetCompat.livingAttackerOf@2,1		onlyIf=MixinTargetCompat.hasLivingAttacker@2
+M	net/minecraft/world/item/enchantment/EnchantmentHelper	doPostHurtEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/item/ItemStack;)V	MixinTargetCompat.livingOf@1,MixinTargetCompat.attackerOf@2		onlyIf=MixinTargetCompat.isLiving@1&MixinTargetCompat.hasLivingAttacker@2
+# 1.20.1 getKnockbackBonus(attacker): the knockback enchantment level of a melee attacker; 1.21.1 modifyKnockback(level, tool, target, source, knockback)
+# answers the whole knockback strength, for arrows too: melee hits only, a handler's change of the level is added to the strength
+R	net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	modifyKnockback
+M	net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	(Lnet/minecraft/world/entity/LivingEntity;)I	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;F)F	MixinTargetCompat.livingAttackerOf@3	I	retOld=MixinTargetCompat.knockbackLevel,retNew=MixinTargetCompat.knockbackWithLevel,onlyIf=MixinTargetCompat.isMeleeSource@3
+# 1.20.2 added players through ClientLevel.addEntity like any entity; 1.20.1 had addPlayer(id, player): its handlers run for players only
+R	net/minecraft/client/multiplayer/ClientLevel	addPlayer	addEntity
+M	net/minecraft/client/multiplayer/ClientLevel	addPlayer	(ILnet/minecraft/client/player/AbstractClientPlayer;)V	(Lnet/minecraft/world/entity/Entity;)V	MixinTargetCompat.entityId@0,MixinTargetClientCompat.clientPlayerOf@0		onlyIf=MixinTargetClientCompat.isClientPlayer@0
+# the moved ItemRenderer.renderGuiItem(stack, x, y, model) (C row above): the model is looked up for the client player and level
+M	net/minecraft/client/gui/GuiGraphics	renderItem	(Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/client/resources/model/BakedModel;)V	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V	2,3,4,MixinTargetClientCompat.guiModelOf@2
+# the moved Screen.renderTooltipInternal (C row above): the pose stack is the graphics object's; flag locals: handlers capturing the pre event keep it
+M	net/minecraft/client/gui/GuiGraphics	renderTooltipInternal	(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;II)V	(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;)V	MixinTargetClientCompat.graphicsPose@this,1,2,3		locals
+# 1.21.1 Mob.canBeLeashed() takes no player; the player using a lead is held around its one caller, Entity.interact (EntityLeashingPlayer1201Mixin).
+M	net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z	()Z	MixinTargetCompat.leashingPlayer@		onlyIf=MixinTargetCompat.hasLeashingPlayer@
+# 1.20.5 split setLootTable(ResourceLocation, long): the block entity takes the key, RandomizableContainer.setLootTable(key, seed) sets the seed after it.
+M	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	setLootTable	(Lnet/minecraft/resources/ResourceLocation;J)V	(Lnet/minecraft/resources/ResourceKey;)V	MixinTargetCompat.lootTableLocation@0,MixinTargetCompat.lootTableSeedOf@this
+# Forge 1.20.1 ItemStack(ItemLike, int, CompoundTag capNbt): ItemStack(ItemLike), (ItemLike, int) and copy() all went through it. 1.21.1's private
+# ItemStack(ItemLike, int, PatchedDataComponentMap) is that point (decoded stacks reach it too); the capability data is gone (none)
+M	net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;)V	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/core/component/PatchedDataComponentMap;)V	0,1,MixinTargetCompat.nullTag@
+# WorldStem.registryAccess() (the frozen composite access) is the record component registries() (its layers) in 1.21.1; handlers read the composite
+R	net/minecraft/server/WorldStem	registryAccess	registries
+M	net/minecraft/server/WorldStem	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;	()Lnet/minecraft/core/LayeredRegistryAccess;		Lnet/minecraft/core/RegistryAccess$Frozen;	retOld=MixinTargetCompat.frozenOfLayered,retNew=MixinTargetCompat.layeredOfFrozen

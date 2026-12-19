@@ -90,7 +90,7 @@ public class JigsawFeature1171 extends StructureFeature1171<JigsawConfiguration1
         /** A generation context for a start filled outside world generation: the generator's level (or the overworld) and the chunk. */
         private static Structure.GenerationContext standalone(RegistryAccess registries, ChunkGenerator generator, StructureTemplateManager templates,
                 ChunkPos chunk) {
-            var level = VanillaStructureFeature1171.levelOf(generator);
+            var level = org.kylepitcock.legacyconnector.v1_18_2.world.structure.Generators1182.levelOf(generator);
             long seed = level != null ? level.getSeed() : 0L;
             LevelHeightAccessor heights = level != null ? level : LevelHeightAccessor.create(generator.getMinY(), generator.getGenDepth());
             return new Structure.GenerationContext(registries, generator, generator.getBiomeSource(), VanillaStructureFeature1171.randomState(generator),

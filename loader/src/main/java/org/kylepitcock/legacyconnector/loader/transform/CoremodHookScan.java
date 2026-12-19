@@ -171,7 +171,10 @@ public final class CoremodHookScan {
                 text.append(PreSeventeenKeys.toSeventeen(mc, h.site())).append('\t').append(h.owner()).append('\t').append(h.name()).append('\t')
                         .append(PreSeventeenKeys.toSeventeen(mc, h.desc())).append('\t').append(h.combineOp());
                 String store = h.store();
-                if (!store.isEmpty() && addedFields.contains(store)) text.append('\t').append(store);
+                if (!store.isEmpty() && !addedFields.contains(store)) store = "";
+                // seventh column: the key the instruction diff gave before the insertion was moved to its real place (the run time's fallback)
+                if (!h.raw().isEmpty()) text.append('\t').append(store).append('\t').append(PreSeventeenKeys.toSeventeen(mc, h.raw()));
+                else if (!store.isEmpty()) text.append('\t').append(store);
                 text.append('\n');
             }
             Files.createDirectories(file.getParent());

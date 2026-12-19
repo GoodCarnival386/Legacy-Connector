@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.Carvers;
 import net.minecraft.data.worldgen.placement.MiscOverworldPlacements;
@@ -38,13 +37,8 @@ public final class Biomes1165 {
 
     /** The registered holder of {@code biome} (a direct holder when it is not registered, or no server runs). */
     public static Holder<Biome> holder(Biome biome) {
-        MinecraftServer server = server();
-        if (server != null && biome != null) {
-            Registry<Biome> registry = server.registryAccess().registryOrThrow(Registries.BIOME);
-            Optional<ResourceKey<Biome>> key = registry.getResourceKey(biome);
-            if (key.isPresent()) return registry.getHolderOrThrow(key.get());
-        }
-        return Holder.direct(biome);
+        // a biome the mod built in code is found by the id it registered it under (BiomeSources1192.serverHolder)
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.serverHolder(biome);
     }
 
     /** The id of {@code biome}, or null. */
@@ -87,11 +81,6 @@ public final class Biomes1165 {
     public static void setLoadingScale(org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182 event, float scale) {
         net.minecraft.resources.ResourceLocation id = event.getName();
         BiomeTerrain1165.setTerrain(id == null ? null : id.toString(), Float.NaN, scale);
-    }
-
-    /** 1.16 {@code biome.isHumid()}: downfall above 0.85. */
-    public static boolean isHumid(Biome biome) {
-        return biome.getModifiedClimateSettings().downfall() > 0.85F;
     }
 
     /** 1.16 {@code source.getNoiseBiome(x, y, z)} (quarter positions): the biome, sampled with the climate of the generator using the source. */

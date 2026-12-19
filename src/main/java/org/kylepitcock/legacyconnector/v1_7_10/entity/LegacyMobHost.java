@@ -851,6 +851,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public void mcc$setSize(float width, float height) {
+        // still in the legacy entity's constructor: its size is its type's (spawn room checks read the type)
+        if (legacy == null) org.kylepitcock.legacyconnector.core.host.LegacyTypeSize.constructed(getType(), width, height);
         if (width == this.width && height == this.height) return;
         this.width = width;
         this.height = height;

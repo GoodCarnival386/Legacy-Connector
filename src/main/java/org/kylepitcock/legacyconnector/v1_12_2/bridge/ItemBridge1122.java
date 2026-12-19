@@ -353,7 +353,9 @@ public final class ItemBridge1122 {
         } finally {
             completingSubtypes = false;
         }
+        org.kylepitcock.legacyconnector.core.NameMappings.aliasRenamedSubtypes();
     }
+
 
     private static void completeSubtypes0() {
         int added = 0;
@@ -418,6 +420,11 @@ public final class ItemBridge1122 {
     }
 
     /** The metadata values the creative inventory lists for this item (at least 0). */
+    private static boolean listsItself(List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list, Item item) {
+        for (var s : list) if (!s.isEmpty() && s.getItem() == item) return true;
+        return false;
+    }
+
     static List<Integer> metas(Item item) {
         List<Integer> out = new ArrayList<>();
         // an item that never called setHasSubtypes but lists stacks of several metadata values in the creative inventory is still one item per
@@ -434,6 +441,14 @@ public final class ItemBridge1122 {
                     // many items list their subtypes only for their own tab (Electroblob's Wizardry spell books: `if (tab == WizardryTabs.SPELLS)`)
                     var own = item.getCreativeTab();
                     if (own != null && own != CreativeTabs.SEARCH) item.getSubItems(own, list);
+                    // an item with no tab of its own that lists its stacks only for a given mod tab (1.12's inventory asked every item for every tab)
+                    if (!listsItself(list, item)) {
+                        for (CreativeTabs tab : CreativeTabs.mcc$get$CREATIVE_TAB_ARRAY()) {
+                            if (tab == null || tab == CreativeTabs.SEARCH || tab == own) continue;
+                            item.getSubItems(tab, list);
+                            if (listsItself(list, item)) break;
+                        }
+                    }
                 } finally {
                     if (depth == 0) SUBTYPE_DISCOVERY_DEPTH.remove(); else SUBTYPE_DISCOVERY_DEPTH.set(depth);
                 }

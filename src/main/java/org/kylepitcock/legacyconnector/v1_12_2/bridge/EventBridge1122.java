@@ -337,7 +337,23 @@ public final class EventBridge1122 {
             if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity)
                     || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent.class)) return;
             var entity = living(e.getEntity());
-            if (entity != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(entity))) e.setCanceled(true);
+            if (entity == null) return;
+            // a hosted entity's host sets prevPos around its own update; a view answers the previous tick's start position during the event
+            boolean view = !entity.mcc$hosted();
+            if (view) entity.mcc$beginEventTick();
+            try {
+                if (post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(entity))) e.setCanceled(true);
+            } finally {
+                if (view) entity.mcc$endEventTick();
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity)
+                    || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent.class)) return;
+            // this tick's start position is the next LivingUpdateEvent's prevPos (only views that exist: no view is made here)
+            if (EntityBridge1122.existing(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living && !living.mcc$hosted()) {
+                living.mcc$endTick();
+            }
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.Clone.class)) return;
@@ -540,7 +556,7 @@ public final class EventBridge1122 {
      */
     public static void renderTickEnd(float partial) {
         frameEndPosted = true;
-        if (wants(TickEvent.RenderTickEvent.class)) post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, partial));
+        if (wants(TickEvent.RenderTickEvent.class) && !org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, partial));
     }
 
     /** The current frame's END has been posted from the GUI pass. */
@@ -581,11 +597,12 @@ public final class EventBridge1122 {
             });
             bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> {
                 frameEndPosted = false;
-                if (wants(TickEvent.RenderTickEvent.class)) post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+                // not in the frames a world change draws (see LegacyRenderTicks): 1.12 posted no render tick while it loaded a world
+                if (wants(TickEvent.RenderTickEvent.class) && !org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
             });
             bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> {
                 // normally posted from the GUI pass (renderTickEnd); a frame that drew neither a screen nor the HUD (F1) still ends here
-                if (!frameEndPosted && wants(TickEvent.RenderTickEvent.class) && net.minecraft.client.Minecraft.getInstance().screen == null) post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+                if (!frameEndPosted && wants(TickEvent.RenderTickEvent.class) && net.minecraft.client.Minecraft.getInstance().screen == null && !org.kylepitcock.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
             });
         }
     }

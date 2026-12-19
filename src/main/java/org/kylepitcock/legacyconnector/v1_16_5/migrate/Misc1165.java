@@ -589,11 +589,6 @@ public final class Misc1165 {
         return item.getDefaultMaxStackSize();
     }
 
-    /** {@code AbstractContainerMenu.consideredTheSameItem(a, b)}: same item and same data. */
-    public static boolean sameItem(ItemStack a, ItemStack b) {
-        return ItemStack.isSameItemSameComponents(a, b);
-    }
-
     /** {@code be.clearCache()}: 1.16 dropped the cached block state; 1.17 keeps it current, nothing to drop. */
     public static void clearCache(Object be) {
     }

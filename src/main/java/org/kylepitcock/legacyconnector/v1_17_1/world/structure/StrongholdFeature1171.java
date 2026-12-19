@@ -45,7 +45,7 @@ public class StrongholdFeature1171 extends VanillaStructureFeature1171 {
 
     /** 1.16's {@code ChunkGenerator.hasStronghold(chunk)}: the chunk is one of the ring positions of the game's strongholds in the generator's level. */
     static boolean hasStronghold(ChunkGenerator generator, ChunkPos chunk) {
-        ServerLevel level = levelOf(generator);
+        ServerLevel level = org.kylepitcock.legacyconnector.v1_18_2.world.structure.Generators1182.levelOf(generator);
         if (level == null) return false;
         Holder<StructureSet> set = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getHolder(BuiltinStructureSets.STRONGHOLDS).orElse(null);
         if (set == null || !(set.value().placement() instanceof ConcentricRingsStructurePlacement rings)) return false;

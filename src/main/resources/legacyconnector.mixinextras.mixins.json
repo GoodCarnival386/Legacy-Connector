@@ -7,6 +7,7 @@
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "AttackArrowCheckHookMixin",
+    "ArrowEmptyPickupSave1201Mixin",
     "BlockPredicateLegacyBlocksMixin",
     "EntityPushthrough1165Mixin",
     "LegacyBlockSpawnRuleMixin",

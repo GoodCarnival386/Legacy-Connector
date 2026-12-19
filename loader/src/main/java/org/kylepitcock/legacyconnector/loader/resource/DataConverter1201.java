@@ -990,8 +990,13 @@ public final class DataConverter1201 {
     /**
      * Forge's {@code forge:multi-layer} model loader drew each of its {@code layers} (render layer name -> model) in that render layer; NeoForge 1.21.1
      * has no such loader. Since Forge 1.19 a model may name its own render type, so the same model is a {@code neoforge:composite} whose children are
-     * the layers, each with {@code render_type} set to the layer's name. A layer that already names its own render type keeps it.
+     * the layers, each with {@code render_type} set to the layer's name. A layer that already names its own render type keeps it. Forge's loader
+     * (1.16 to 1.18) read only the chunk layer names ({@code solid}, {@code cutout}, {@code cutout_mipped}, {@code translucent}, {@code tripwire})
+     * and ignored any other key under {@code layers} (a mod's {@code base} or stray {@code textures}): those are left out, never drawn in a render
+     * type that does not exist.
      */
+    private static final java.util.Set<String> CHUNK_LAYERS = java.util.Set.of("solid", "cutout", "cutout_mipped", "translucent", "tripwire");
+
     static void multiLayerToComposite(JsonObject model, Ctx c) {
         if (!(model.get("loader") instanceof JsonPrimitive p) || !p.isString()) return;
         String loader = p.getAsString();
@@ -1009,6 +1014,10 @@ public final class DataConverter1201 {
                 continue;
             }
             String name = layer.getKey().toLowerCase(java.util.Locale.ROOT);
+            if (!CHUNK_LAYERS.contains(name.startsWith("minecraft:") ? name.substring("minecraft:".length()) : name)) {
+                c.hit("multi_layer_unknown_layer");
+                continue;
+            }
             if (!child.has("render_type")) child.addProperty("render_type", name.contains(":") ? name : "minecraft:" + name);
             children.add(layer.getKey(), child);
         }
