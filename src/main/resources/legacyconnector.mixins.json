@@ -219,6 +219,7 @@
     "TrackedEntityRangeHookMixin",
     "PressurePlateEntitiesHookMixin",
     "LevelSetBlockHookMixin",
+    "LevelLegacyOffThreadRandomMixin",
     "TargetingCandidatesHookMixin",
     "PlayerEntityReachHookMixin",
     "CrossCollisionHookMixin",
