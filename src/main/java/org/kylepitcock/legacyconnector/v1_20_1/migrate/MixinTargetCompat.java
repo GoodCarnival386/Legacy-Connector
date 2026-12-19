@@ -492,6 +492,14 @@ public final class MixinTargetCompat {
     }
 
     /**
+     * 1.19.2's {@code WorldGenSettings} constructor took the level stems; their mixins moved to {@code WorldOptions}, which has none (the stems are the
+     * level stem registry, built separately): the handler gets null there.
+     */
+    public static net.minecraft.core.Registry<?> noDimensions() {
+        return null;
+    }
+
+    /**
      * {@code voidCancel=} of 1.20.1's {@code MobEffect.applyEffectTick} (void; 1.21.1 answers whether the effect stays): a handler that cancelled skipped the
      * effect's action for this tick and kept the effect, so the answer is {@code true}, and the vanilla effect's own action is skipped too
      * ({@link org.kylepitcock.legacyconnector.core.LegacyEffectTicks}).

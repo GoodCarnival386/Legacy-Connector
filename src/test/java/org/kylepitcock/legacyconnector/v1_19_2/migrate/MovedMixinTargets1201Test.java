@@ -43,6 +43,12 @@ class MovedMixinTargets1201Test {
                 new ClassReader(in).accept(node, 0);
             }
             List<MethodNode> methods = node.methods.stream().filter(m -> m.name.equals(name)).toList();
+            // a constructor row: the injector keeps the old descriptor, and the class's M row picks the one constructor (no local to reach: "-")
+            if (name.equals("<init>")) {
+                assertFalse(methods.isEmpty(), owner + " constructors");
+                assertEquals("-", type, owner + ".<init> rows store no local");
+                continue;
+            }
             assertEquals(1, methods.size(), owner + "." + name + " methods");
             MethodNode m = methods.get(0);
             if (type.equals("-")) continue;   // no local a @ModifyVariable may reach: such mixins are left out, not retargeted
