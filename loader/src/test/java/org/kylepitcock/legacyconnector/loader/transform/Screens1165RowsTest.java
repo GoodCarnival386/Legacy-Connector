@@ -138,4 +138,28 @@ class Screens1165RowsTest {
         assertEquals(List.of(CLIENT + "ScreenFields1165.passEvents"), names(pass));
         assertEquals(List.of(CLIENT + "ScreenFields1165.setAccessibilityOptions"), names(put), "a mod writes the options back with its own added");
     }
+
+    @Test
+    void controlsScreenBecameTheKeyBindsScreen() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        String controls = "net/minecraft/client/gui/screens/options/controls/";
+        assertEquals(controls + "KeyBindsScreen", t.classes.get("net/minecraft/client/gui/screens/controls/ControlsScreen"));
+        assertEquals(controls + "KeyBindsList", t.classes.get("net/minecraft/client/gui/screens/controls/ControlList"));
+        assertEquals(controls + "KeyBindsList$Entry", t.classes.get("net/minecraft/client/gui/screens/controls/ControlList$Entry"));
+        ClassNode entry = modClass("mod/KeyEntry", controls + "KeyBindsList$Entry");
+        migrate(entry);
+        ClassNode screen = modClass("mod/Controls", controls + "KeyBindsScreen");
+        MethodNode set = new MethodNode(Opcodes.ACC_PUBLIC, "set", "(L" + controls + "KeyBindsList;)V", null, null);
+        set.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        set.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        set.instructions.add(new FieldInsnNode(Opcodes.PUTFIELD, "mod/Controls", "controlList", "L" + controls + "KeyBindsList;"));
+        set.instructions.add(new InsnNode(Opcodes.RETURN));
+        set.maxStack = 2;
+        set.maxLocals = 2;
+        screen.methods.add(set);
+        migrate(screen);
+        assertEquals(List.of(CLIENT + "Controls1165.setControlList"), names(set), "the mod's own list becomes the screen's");
+        assertTrue(entry.methods.stream().anyMatch(m -> m.name.equals("refreshEntry") && m.desc.equals("()V")),
+                "the entry answers 1.21.1's abstract refreshEntry");
+    }
 }
