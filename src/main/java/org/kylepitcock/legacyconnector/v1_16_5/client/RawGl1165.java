@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_16_5.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.FloatBuffer;
+import org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
 
@@ -30,10 +31,13 @@ public final class RawGl1165 {
         Render1165.loadIdentity();
     }
 
-    /** {@code glLoadMatrixf}: sixteen floats in column order replace the current matrix. */
+    /**
+     * {@code glLoadMatrixf}: sixteen floats in column order replace the current matrix. Read through {@link MatrixBuffers}: LWJGL 2 took heap
+     * buffers, which JOML's raw-address path would read at a wrong address.
+     */
     public static void glLoadMatrixf(FloatBuffer m) {
         Render1165.loadIdentity();
-        Render1165.multMatrix(new Matrix4f().set(m.position(), m));
+        Render1165.multMatrix(MatrixBuffers.read(m));
     }
 
     public static void glLoadMatrixf(float[] m) {
@@ -47,7 +51,7 @@ public final class RawGl1165 {
     }
 
     public static void glMultMatrixf(FloatBuffer m) {
-        Render1165.multMatrix(new Matrix4f().set(m.position(), m));
+        Render1165.multMatrix(MatrixBuffers.read(m));
     }
 
     public static void glMultMatrixf(float[] m) {
@@ -59,9 +63,7 @@ public final class RawGl1165 {
     }
 
     private static Matrix4f matrix(java.nio.DoubleBuffer m) {
-        float[] f = new float[16];
-        for (int i = 0; i < 16; i++) f[i] = (float) m.get(m.position() + i);
-        return new Matrix4f().set(f);
+        return MatrixBuffers.read(m);
     }
 
     public static void glTranslatef(float x, float y, float z) {

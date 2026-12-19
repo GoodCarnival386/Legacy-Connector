@@ -302,9 +302,10 @@ public final class GlState1165 {
         GlStateManager._glBindBuffer(target, buffer.get());
     }
 
-    /** {@code GlStateManager._multMatrix(buffer)}: sixteen floats in column order, multiplied onto the current matrix as {@code multMatrix} does. */
+    /** {@code GlStateManager._multMatrix(buffer)}: sixteen floats in column order, multiplied onto the current matrix as {@code multMatrix} does
+     * (any buffer: a heap one too, at its position). */
     public static void multMatrix(java.nio.FloatBuffer matrix) {
-        org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.multMatrix(new org.joml.Matrix4f().set(matrix));
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.multMatrix(org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers.read(matrix));
     }
 
     /** {@code setupEndPortalTexGen()}, {@code mulTextureByProjModelView()}: fixed-function texture coordinate generation, gone with 1.17's shaders. */

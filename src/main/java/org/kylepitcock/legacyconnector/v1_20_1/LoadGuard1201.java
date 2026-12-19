@@ -210,6 +210,8 @@ public final class LoadGuard1201 {
         return event -> {
             // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
             if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
+            if (event instanceof net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent spawn
+                    && !specialSpawnPosted(Forge1201Runtime.sourceVersion(modId), spawn.getSpawnType())) return;
             try {
                 if (event instanceof net.neoforged.neoforge.event.LootTableLoadEvent loot) {
                     // which mod's handler leaves a null pool entry (dropped later by LootNullEntries1201, the loss goes to this mod)
@@ -251,6 +253,19 @@ public final class LoadGuard1201 {
         if (CONTAINED.add(modId + " " + eventName)) {
             LOG.warn("Legacy mod {} threw in its {} listener; the failure is contained (logged once), the other listeners and the server go on", modId, eventName, t);
         }
+    }
+
+    /**
+     * Whether a mod made for {@code source} saw the finalize event of a mob spawned this way. Up to 1.19.2 the event was Forge's
+     * {@code LivingSpawnEvent.SpecialSpawn} (the layer renames it to NeoForge's {@code FinalizeSpawnEvent}), which Forge posted from spawners and
+     * natural spawning, never for the mobs a structure template places while chunks generate: Forge 1.19.3 began posting the finalize event there.
+     * A 1.18.2 handler reading the mob's own level there (Sophisticated Backpacks asks it for the local difficulty) loads a chunk synchronously from a
+     * world generation thread, which waits for the very chunk being generated: the world never finished loading.
+     */
+    static boolean specialSpawnPosted(String source, net.minecraft.world.entity.MobSpawnType type) {
+        if (type != net.minecraft.world.entity.MobSpawnType.STRUCTURE) return true;
+        return !(source.startsWith("1.16") || source.startsWith("1.17") || source.startsWith("1.18")
+                || source.equals("1.19") || source.equals("1.19.1") || source.equals("1.19.2"));
     }
 
     private static boolean legacyEquipmentSlot(EquipmentSlot slot) {

@@ -238,7 +238,7 @@ public final class RoundCompat {
         Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe> out = new LinkedHashMap<>();
         for (Object o : manager.getAllRecipesFor(type)) {
             net.minecraft.world.item.crafting.RecipeHolder h = (net.minecraft.world.item.crafting.RecipeHolder) o;
-            out.put(h.id(), h.value());
+            out.put(h.id(), RecipeCompat.unwrap(h));
         }
         return out;
     }
@@ -247,7 +247,7 @@ public final class RoundCompat {
     public static java.util.Optional cachedGetRecipeFor(net.minecraft.world.item.crafting.RecipeManager.CachedCheck check, net.minecraft.world.Container container,
             net.minecraft.world.level.Level level) {
         return ((java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder>) check.getRecipeFor(BridgeHelpers.input(checkType(check), container), level))
-                .map(net.minecraft.world.item.crafting.RecipeHolder::value);
+                .map(RecipeCompat::unwrap);
     }
 
     private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Field>> CHECK_TYPE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -493,11 +493,21 @@ public final class RoundCompat {
         net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
         if (color == null && text != null && text.startsWith("#")) {
             try {
-                color = net.minecraft.network.chat.TextColor.fromRgb(Integer.parseInt(text.substring(1), 16));
+                color = fromRgb(Integer.parseInt(text.substring(1), 16));
             } catch (NumberFormatException e) {
                 return null;
             }
         }
+        return color;
+    }
+
+    /**
+     * {@code TextColor.fromRgb(int)}: up to 1.20.1 the colour kept the whole int (an {@code #AARRGGBB} parsed by a mod kept its alpha, read back
+     * with {@code getValue()}); 1.21.1 keeps 24 bits. A value with a high byte gets it back; the colour is a new object, as before.
+     */
+    public static net.minecraft.network.chat.TextColor fromRgb(int value) {
+        net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.fromRgb(value);
+        if ((value & 0xFF000000) != 0) ((org.kylepitcock.legacyconnector.mixin.TextColorValueAccess) (Object) color).legacyconnector$setValue(value);
         return color;
     }
 

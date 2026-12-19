@@ -518,6 +518,8 @@ net/neoforged/neoforge/event/entity/EntityEvent$Size	setNewEyeHeight	(F)V	EventC
 net/neoforged/neoforge/event/entity/EntityEvent$Size	setNewSize	(Lnet/minecraft/world/entity/EntityDimensions;Z)V	EventCompat	setNewSize	-
 net/neoforged/fml/common/EventBusSubscriber$Bus	bus	()Ljava/util/function/Supplier;	BusCompat	bus	-
 net/minecraft/world/item/crafting/RecipeManager	byType	(Lnet/minecraft/world/item/crafting/RecipeType;)Ljava/util/Map;	RoundCompat	byType	-
+# Forge's RecipeManager.context (the reload's condition context, read by accessor mixins): NeoForge keeps it in ContextAwareReloadListener
+net/minecraft/world/item/crafting/RecipeManager	$get$context	()Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;	RecipeCompat	recipeManagerContext	-
 net/minecraft/world/item/crafting/RecipeManager$CachedCheck	getRecipeFor	(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	RoundCompat	cachedGetRecipeFor	-
 net/minecraft/world/item/crafting/RecipeManager	getRemainingItemsFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Lnet/minecraft/core/NonNullList;	RoundCompat	getRemainingItemsFor	-
 net/minecraft/world/inventory/RecipeCraftingHolder	setRecipeUsed	(Lnet/minecraft/world/item/crafting/Recipe;)V	RoundCompat	setRecipeUsed	-
@@ -579,6 +581,8 @@ net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType	<init>	(Lc
 net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RoundCompat.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/item/SmithingTemplateItem	<init>	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Ljava/util/List;Ljava/util/List;)V	=args	0,1,2,3,4,5,6,RoundCompat.noFlagsOf@0	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Ljava/util/List;Ljava/util/List;[Lnet/minecraft/world/flag/FeatureFlag;)V
 net/minecraft/network/chat/TextColor	parseColor	(Ljava/lang/String;)Lnet/minecraft/network/chat/TextColor;	RoundCompat	parseColor	-
+# 1.21.1 keeps 24 bits of a TextColor; up to 1.20.1 it kept the whole int (mods read an #AARRGGBB alpha back with getValue)
+net/minecraft/network/chat/TextColor	fromRgb	(I)Lnet/minecraft/network/chat/TextColor;	RoundCompat	fromRgb	-
 net/minecraft/world/entity/EntityType	updateCustomEntityTag	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/nbt/CompoundTag;)V	RoundCompat	updateCustomEntityTag	-
 net/minecraft/world/entity/ai/goal/GoalSelector	getRunningGoals	()Ljava/util/stream/Stream;	RoundCompat	getRunningGoals	-
 net/minecraft/world/item/EnchantedBookItem	addEnchantment	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/EnchantmentInstance;)V	RoundCompat	addBookEnchantment	-
@@ -1956,6 +1960,8 @@ net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	<init>	(Lne
 net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
 net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	mapItemDataPacket
 net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	addEntityPacket
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	RemovedCalls1201	write
 net/minecraft/network/protocol/game/ClientboundRespawnPacket	<init>	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;JLnet/minecraft/world/level/GameType;Lnet/minecraft/world/level/GameType;ZZBLjava/util/Optional;I)V	RemovedCalls1201	respawnPacket
 net/minecraft/world/level/storage/loot/functions/SetLoreFunction	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;ZLjava/util/List;Lnet/minecraft/world/level/storage/loot/LootContext$EntityTarget;)V	=args	RemovedCalls1201.conditionList@0,2,RemovedCalls1201.loreOperation@1,RemovedCalls1201.entityTarget@3	(Ljava/util/List;Ljava/util/List;Lnet/minecraft/world/level/storage/loot/functions/ListOperation;Ljava/util/Optional;)V
 com/mojang/blaze3d/vertex/VertexConsumer	putBulkData	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;[FFFF[IIZ)V	=args	0,1,2,3,4,5,1.0F,6,7,8	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;[FFFFF[IIZ)V
@@ -2135,3 +2141,5 @@ net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Ln
 net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-
 net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/compat/kubejs/HostedKubeJSFiles	findResource	-
+# a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
+java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-

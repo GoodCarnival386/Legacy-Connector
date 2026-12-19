@@ -63,7 +63,8 @@ public final class Audit1201 {
         TranslationAudit.Result r = new TranslationAudit.Result();
         Mc1201Tables t = Mc1201Tables.forSource(source);
         if (translated != null) scanTranslated(translated, live, r);
-        if (original != null) scanOriginal(original, t, SrgMojangTable.loadChain(source), ForwardStage.A1_1165.source().equals(source) ? Mcp1165Names.get() : null, r);
+        if (original != null) scanOriginal(original, t, SrgMojangTable.loadChain(source), ForwardStage.A1_1165.source().equals(source) ? Mcp1165Names.get() : null,
+                translated != null ? declaredMethods(translated) : Map.of(), r);
         if (allow != null) allow.apply(r);
         return r;
     }
@@ -72,7 +73,7 @@ public final class Audit1201 {
     static TranslationAudit.Result runOriginal1165(Path original, Mcp1165Names mcp) throws IOException {
         TranslationAudit.Result r = new TranslationAudit.Result();
         String source = ForwardStage.A1_1165.source();
-        scanOriginal(original, Mc1201Tables.forSource(source), SrgMojangTable.loadChain(source), mcp, r);
+        scanOriginal(original, Mc1201Tables.forSource(source), SrgMojangTable.loadChain(source), mcp, Map.of(), r);
         return r;
     }
 
@@ -91,7 +92,33 @@ public final class Audit1201 {
         return b.toString();
     }
 
-    private static void scanOriginal(Path jar, Mc1201Tables t, Map<String, String> srg, Mcp1165Names mcp, TranslationAudit.Result r) throws IOException {
+    /** The methods (name + descriptor) each class of the translated jar declares. */
+    private static Map<String, Set<String>> declaredMethods(Path jar) throws IOException {
+        Map<String, Set<String>> out = new HashMap<>();
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            for (var en = zip.entries(); en.hasMoreElements();) {
+                ZipEntry e = en.nextElement();
+                if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+                try (InputStream in = zip.getInputStream(e)) {
+                    ClassNode n = new ClassNode();
+                    new ClassReader(in.readAllBytes()).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                    Set<String> methods = new java.util.HashSet<>();
+                    for (MethodNode m : n.methods) methods.add(m.name + m.desc);
+                    out.put(n.name, methods);
+                } catch (RuntimeException ignored) {
+                    // unreadable class
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * {@code translated}: the methods of the translated jar's classes. An override the tables do not carry over can still be there: the translator
+     * writes the 1.21.1 form beside the old one (a 1.18.2 animateTick with java.util.Random gets the RandomSource one), and that is not a loss.
+     */
+    private static void scanOriginal(Path jar, Mc1201Tables t, Map<String, String> srg, Mcp1165Names mcp, Map<String, Set<String>> translated,
+            TranslationAudit.Result r) throws IOException {
         Map<String, ClassNode> own = new HashMap<>();
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (var en = zip.entries(); en.hasMoreElements();) {
@@ -111,7 +138,6 @@ public final class Audit1201 {
             }
         }
         Mc1201Hierarchy h = new Mc1201Hierarchy();
-        Map<String, Set<String>> ancestorCache = new HashMap<>();
         for (ClassNode c : own.values()) {
             r.classes++;
             if ((c.access & Opcodes.ACC_INTERFACE) != 0 && c.methods.isEmpty()) continue;
@@ -121,7 +147,7 @@ public final class Audit1201 {
                 if (!SRG_METHOD.matcher(m.name).matches()) continue;
                 String moj = srg.get(m.name);
                 if (moj == null) continue;
-                checkOverride(c, m, moj, own, h, t, ancestorCache, r);
+                checkOverride(c, m, moj, own, h, t, translated.getOrDefault(c.name, Set.of()), r);
             }
             for (MethodNode m : c.methods) {
                 if (m.instructions == null) continue;
@@ -283,7 +309,7 @@ public final class Audit1201 {
     }
 
     private static void checkOverride(ClassNode c, MethodNode m, String moj, Map<String, ClassNode> own, Mc1201Hierarchy h, Mc1201Tables t,
-            Map<String, Set<String>> cache, TranslationAudit.Result r) {
+            Set<String> translatedMethods, TranslationAudit.Result r) {
         Chain ch = chain(c.name, own, h, t.classes);
         if (ch.mc().isEmpty()) return;
         String newDesc = renameDesc(m.desc, t.classes);
@@ -295,6 +321,8 @@ public final class Audit1201 {
                 if (mem == null) continue;
                 String name = t.renamedMember(a, moj, m.desc);
                 if (mem.methods().contains(name + newDesc)) return;
+                // the translated class overrides the 1.21.1 method of that name (the translator wrote it beside the old one)
+                for (String d : mem.methods()) if (d.startsWith(name + "(") && translatedMethods.contains(d)) return;
                 for (String d : mem.methods()) if (d.startsWith(name + "(") && sameNameOtherDesc == null) sameNameOtherDesc = ancestor + "." + d;
             }
             for (String[] row : t.overrides) if (row[0].equals(a) && row[1].equals(moj) && (row[2].equals(m.desc) || row[2].equals(newDesc))) return;
