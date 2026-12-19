@@ -133,4 +133,21 @@ class ChunkGenerator1182BridgeTest implements Opcodes {
         assertTrue(calls(init, settings, "xzScale", "()D"));
         assertTrue(calls(init, "org/kylepitcock/legacyconnector/v1_18_2/world/NoiseChunks1182", "smear", "(I)D"));
     }
+
+    /** A 1.18.2 piece that chose its noise effect implements the layer's PieceBeardifierModifier through which the beardifier asks it. */
+    @Test
+    void aPieceThatChoseItsNoiseEffectReportsItToTheBeardifier() {
+        String effect = "org/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182";
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "test/TowerPiece";
+        n.superName = "net/minecraft/world/level/levelgen/structure/StructurePiece";
+        MethodNode m = returning("getNoiseEffect", "()L" + effect + ";");
+        m.access = ACC_PROTECTED;
+        n.methods.add(m);
+        Mc1201Migration.apply(n, new Mc1201Hierarchy().add(n), Mc1201Tables.forSource("1.18.2"));
+        assertTrue(n.interfaces.contains("org/kylepitcock/legacyconnector/v1_18_2/world/structure/LegacyNoiseEffectPiece1182"));
+        assertEquals(ACC_PUBLIC, m.access & (ACC_PUBLIC | ACC_PROTECTED));
+    }
 }

@@ -159,3 +159,5 @@ net/minecraft/world/level/levelgen/NoiseSlider	org/kylepitcock/legacyconnector/v
 net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyconnector/v1_18_2/world/NoiseSamplingSettings1182	hand
 net/minecraft/world/level/biome/TerrainShaper	org/kylepitcock/legacyconnector/v1_18_2/world/TerrainShaper1182	hand
 net/minecraft/world/level/levelgen/NoiseRouterWithOnlyNoises	net/minecraft/world/level/levelgen/NoiseRouter	hand
+# 1.18.2's per-piece noise effect (NoiseEffect1182; pieces choose it through NeoForge's PieceBeardifierModifier)
+net/minecraft/world/level/levelgen/feature/NoiseEffect	org/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182	hand
