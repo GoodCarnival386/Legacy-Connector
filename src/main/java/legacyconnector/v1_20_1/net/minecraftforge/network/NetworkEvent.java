@@ -28,7 +28,7 @@ public class NetworkEvent extends Event {
         return () -> context;
     }
 
-    /** Forge 36's login transaction index of a login payload: 1.21.1 has no login payloads, so every event is a play event (-1). */
+    /** Forge's login transaction index of a login payload ({@link LoginPayloadEvent}); -1 for a play payload. */
     public int getLoginIndex() {
         return -1;
     }
@@ -72,22 +72,104 @@ public class NetworkEvent extends Event {
         }
     }
 
+    /**
+     * Forge's call for login payloads, posted on every event channel's bus while a client connects. 1.21.1 has no login payloads; the configuration phase
+     * took their role, so {@link LoginExchange}'s configuration task posts this event and sends what the listeners add there, each to the channel it names
+     * with its index (Forge's login wrapper).
+     */
     public static class GatherLoginPayloadsEvent extends NetworkEvent {
+        /** One payload a listener added: Forge's {@code NetworkRegistry.LoginPayload}. */
+        public record Gathered(net.minecraft.network.FriendlyByteBuf data, net.minecraft.resources.ResourceLocation channel, String context, boolean needsResponse) {}
+
+        private final java.util.List<Gathered> collected;
+        private final boolean isLocal;
+
         public GatherLoginPayloadsEvent(Context context) {
-            super(context);
+            this(new java.util.ArrayList<>(), false);
         }
 
-        /**
-         * Forge 36's {@code add(payload, channel, context)}: a login payload to send to the connecting client. 1.21.1 has no login payloads (the
-         * configuration phase took their role) and the event is never posted, so nothing is sent.
-         */
+        public GatherLoginPayloadsEvent(java.util.List<Gathered> collected, boolean isLocal) {
+            super(null);
+            this.collected = collected;
+            this.isLocal = isLocal;
+        }
+
+        /** {@code add(payload, channel, context)}: a login payload to send to the connecting client on {@code channel}. */
         public void add(net.minecraft.network.FriendlyByteBuf payload, net.minecraft.resources.ResourceLocation channel, String context) {
+            add(payload, channel, context, true);
+        }
+
+        /** Forge 1.20.1's form: with {@code needsResponse} the server waits for the client's acknowledgement of this payload before play starts. */
+        public void add(net.minecraft.network.FriendlyByteBuf payload, net.minecraft.resources.ResourceLocation channel, String context, boolean needsResponse) {
+            collected.add(new Gathered(payload, channel, context, needsResponse));
+        }
+
+        /** Whether the client is the integrated one of this game (a memory connection). */
+        public boolean isLocal() {
+            return isLocal;
+        }
+
+        public java.util.List<Gathered> mcc$collected() {
+            return collected;
         }
     }
 
+    /**
+     * A login payload received on a channel: on the client what a {@link GatherLoginPayloadsEvent} listener of the server sent, on the server the client's
+     * answer to it, both with the index the payload travelled with.
+     */
     public static class LoginPayloadEvent extends NetworkEvent {
+        private final int loginIndex;
+
         public LoginPayloadEvent(Context context) {
-            super(context);
+            this(null, context, -1);
+        }
+
+        public LoginPayloadEvent(net.minecraft.network.FriendlyByteBuf payload, Context context, int loginIndex) {
+            super(payload, context);
+            this.loginIndex = loginIndex;
+        }
+
+        /** The payload's index among the login payloads of this connection (Forge's login transaction id); an answer carries its payload's index. */
+        @Override
+        public int getLoginIndex() {
+            return loginIndex;
+        }
+    }
+
+    /**
+     * Forge's way to answer a login payload: {@code context.getPacketDispatcher().sendPacket(channel, buffer)} sends raw bytes back on a channel, under the
+     * payload's index (an acknowledgement on {@code fml:handshake} ends the server's wait for it). Outside the login exchange the bytes go out on the
+     * named channel of this layer as a reply on the same connection.
+     */
+    public static class PacketDispatcher {
+        /** Forge's own login handshake channel. */
+        private static final net.minecraft.resources.ResourceLocation FML_HANDSHAKE = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("fml", "handshake");
+        private static final java.util.Set<net.minecraft.resources.ResourceLocation> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+        private final java.util.function.BiConsumer<net.minecraft.resources.ResourceLocation, net.minecraft.network.FriendlyByteBuf> sink;
+
+        public PacketDispatcher(java.util.function.BiConsumer<net.minecraft.resources.ResourceLocation, net.minecraft.network.FriendlyByteBuf> sink) {
+            this.sink = sink;
+        }
+
+        public void sendPacket(net.minecraft.resources.ResourceLocation channel, net.minecraft.network.FriendlyByteBuf buffer) {
+            sink.accept(channel, buffer);
+        }
+
+        /** The dispatcher of a received payload: replies through NeoForge's context, wrapped with the login index of a login payload. */
+        static PacketDispatcher replyingTo(IPayloadContext context, int loginIndex) {
+            if (loginIndex >= 0) return new PacketDispatcher((channel, buffer) -> LoginExchange.reply(context, loginIndex, channel, buffer));
+            return new PacketDispatcher((channel, buffer) -> {
+                // Forge's handshake channel only carried login answers: in play there is nothing to acknowledge
+                if (FML_HANDSHAKE.equals(channel)) return;
+                net.minecraft.network.protocol.common.custom.CustomPacketPayload payload = RawChannels.fromWire(channel, buffer);
+                if (payload == null) {
+                    if (WARNED.add(channel)) org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("A reply on channel {} was dropped: no channel of that name exists", channel);
+                    return;
+                }
+                context.reply(payload);
+            });
         }
     }
 
@@ -95,10 +177,17 @@ public class NetworkEvent extends Event {
     public static class Context {
         private final IPayloadContext delegate;
         private final NetworkDirection direction;
+        /** The login index of the payload this context handles ({@link LoginExchange}), or -1. */
+        private final int loginIndex;
         private boolean handled;
 
         public Context(IPayloadContext delegate) {
+            this(delegate, -1);
+        }
+
+        public Context(IPayloadContext delegate, int loginIndex) {
             this.delegate = delegate;
+            this.loginIndex = loginIndex;
             // the configuration phase carries what Forge sent while logging in (login messages of a SimpleChannel)
             boolean login = delegate.protocol() == net.minecraft.network.ConnectionProtocol.CONFIGURATION;
             this.direction = delegate.flow().isServerbound() ? (login ? NetworkDirection.LOGIN_TO_SERVER : NetworkDirection.PLAY_TO_SERVER)
@@ -143,6 +232,15 @@ public class NetworkEvent extends Event {
 
         public net.minecraft.network.Connection getNetworkManager() {
             return delegate.connection();
+        }
+
+        public PacketDispatcher getPacketDispatcher() {
+            return PacketDispatcher.replyingTo(delegate, loginIndex);
+        }
+
+        /** The login index of the payload being handled, or -1 (not part of Forge's API). */
+        public int mcc$loginIndex() {
+            return loginIndex;
         }
 
         /** The NeoForge context (not part of Forge's API). */

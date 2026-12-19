@@ -117,6 +117,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         ResourceLocation id = r == null || value == null ? null : r.getKey(mcc$raw(value));
         // a wrapper of a data-driven (vanilla or native) enchantment is not an entry of the legacy registry: its own id answers
         if (id == null && value instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment e) return e.wrappedId();
+        // a data-driven world generation registry before any world: a mod's entry registered in code so far (the reverse of getValue)
+        if (id == null && r == null && value != null) id = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
         return id;
     }
 
@@ -127,7 +129,11 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     public Optional<ResourceKey<V>> getResourceKey(V value) {
         Registry<V> r = mcc$registryOrNull();
-        return r == null || value == null ? Optional.empty() : r.getResourceKey(mcc$raw(value));
+        if (value == null) return Optional.empty();
+        if (r != null) return r.getResourceKey(mcc$raw(value));
+        // a data-driven world generation registry before any world: a mod's entry registered in code so far (Forge 40 answered from its registry)
+        ResourceLocation id = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
+        return id == null ? Optional.empty() : Optional.of(ResourceKey.create(getRegistryKey(), id));
     }
 
     public Set<ResourceLocation> getKeys() {
@@ -307,14 +313,50 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         return ResourceLocation.fromNamespaceAndPath(ns == null || ns.isEmpty() ? "minecraft" : ns, name);
     }
 
+    /** Registries a mod opened with {@link #unfreeze} (Forge's lock off until its {@link #freeze}). */
+    private static final java.util.Set<ResourceKey<?>> UNLOCKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Of those, the ones whose 1.21.1 registry was frozen and {@link #unfreeze} opened: {@link #freeze} closes them again. */
+    private static final java.util.Set<ResourceKey<?>> REOPENED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Forge 1.20.1's {@code isLocked()}: Forge opened its registries at the UNFREEZE_DATA loading state (before the register events) and locked them at
+     * FREEZE_DATA (after load complete); a mod's {@link #unfreeze} opened one until its {@link #freeze}. NeoForge's registries are open only during their
+     * register event, so in between the answer follows Forge's states (the layer queues direct registrations made then).
+     */
     public boolean isLocked() {
-        return true;
+        if (UNLOCKED.contains(mcc$key())) return false;
+        legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader loader = legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.get();
+        if (loader.hasCompletedState("LOAD_REGISTRIES") && !loader.hasCompletedState("FREEZE_DATA")) return false;
+        try {
+            return !(mcc$registry() instanceof net.minecraft.core.MappedRegistry<V> m) || m.frozen;
+        } catch (IllegalStateException noWorld) {
+            return true;
+        }
     }
 
+    /** Forge 1.20.1's {@code unfreeze()}: a mod registering after loading opens the registry (the 1.21.1 registry too, so the entries go in). */
     public void unfreeze() {
+        UNLOCKED.add(mcc$key());
+        try {
+            if (mcc$registry() instanceof net.minecraft.core.MappedRegistry<V> m && m.frozen) {
+                m.unfreeze();
+                REOPENED.add(mcc$key());
+            }
+        } catch (IllegalStateException noWorld) {
+            // a registry 1.21.1 reads from data: nothing to open
+        }
     }
 
+    /** Forge 1.20.1's {@code freeze()}: locks the registry again; a 1.21.1 registry {@link #unfreeze} opened is frozen again (its ids are rebuilt). */
     public void freeze() {
+        UNLOCKED.remove(mcc$key());
+        if (!REOPENED.remove(mcc$key())) return;
+        try {
+            if (mcc$registry() instanceof net.minecraft.core.MappedRegistry<V> m) m.freeze();
+        } catch (IllegalStateException e) {
+            // an entry made while open but never registered (1.20.1's Forge lock did not check): the registry stays frozen, the check is logged
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Registry {} closed again after a late registration: {}", mcc$key().location(), e.getMessage());
+        }
     }
 
     @Override

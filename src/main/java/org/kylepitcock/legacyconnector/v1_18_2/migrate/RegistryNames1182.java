@@ -102,6 +102,10 @@ public final class RegistryNames1182 {
         if (entry == null) throw new NullPointerException("getRegistryName() on null");
         ResourceLocation set = NAMES.get(entry);
         if (set != null) return set;
+        // a vanilla or native enchantment as the legacy registry hands it out (1.21.1 enchantments are data, not in a built-in registry)
+        if (entry instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment enchantment && enchantment.wrappedId() != null) {
+            return enchantment.wrappedId();
+        }
         if (entry instanceof legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryEntry<?> own) return own.getRegistryName();
         if (entry instanceof legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry<?> registry) return registry.getRegistryName();
         Optional<Method> method = OWN.get(entry.getClass());
@@ -169,6 +173,11 @@ public final class RegistryNames1182 {
      */
     public static Class<?> getRegistryType(Object entry) {
         return registryTypeOf(entry.getClass());
+    }
+
+    /** Whether a class extended Forge's {@code ForgeRegistryEntry}: the loader recorded its registry type, or its generic superclass names one. */
+    public static boolean registryTypeOfRecorded(Class<?> type) {
+        return recordedType(type) != null || entryTypeArgument(type) != null;
     }
 
     /** {@link #registryTypeOf} for the {@code ForgeRegistryEntry} facade. */

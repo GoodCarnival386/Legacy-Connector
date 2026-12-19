@@ -184,6 +184,9 @@ public final class LegacyConnector {
             // the config switch, not the mod set: a synced registry entry must be the same on a client and a server whose mod sets differ (client-only mods)
             if (!"false".equalsIgnoreCase(org.kylepitcock.legacyconnector.core.LegacyConfig.currentValue("experimental.forge1201", "true").trim())) {
                 org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacySmithingSerializer1192.register(modBus);
+                // 1.16/1.17 ParticleTypes.BARRIER (1.18 draws barriers as a block marker): a synced particle type, so keyed by the switch too
+                org.kylepitcock.legacyconnector.v1_17_1.world.BarrierParticle1171.register(modBus);
+                if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_17_1.client.BarrierParticle1171Client.register(modBus);
             }
         }
         org.kylepitcock.legacyconnector.core.SilentFailureChecks.register();

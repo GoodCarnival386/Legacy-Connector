@@ -920,7 +920,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 // gates: their damage-based icons are empty): LegacyItemRenderer draws it (item/generated transforms).
                 model.addProperty("parent", "minecraft:builtin/entity");
                 // a block drawn by its rendering handler is a cube in hands and as a drop (Thaumcraft's double slabs were 3 times too large)
-                model.add("display", (item instanceof ItemBlock ib0 && isbrhIn3d(ib0.mcc$block()) ? BLOCK_DISPLAY : GENERATED_DISPLAY).deepCopy());
+                model.add("display", builtinDisplay(item instanceof ItemBlock ib0 && isbrhIn3d(ib0.mcc$block()),
+                        legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$hasRenderer(item), full3d(item)));
                 // flat sprites are lit from the front in slots, as item/generated is (side lighting left them dim)
                 // (an item renderer that draws a 3D block in slots keeps the side lighting; the icon it falls back to is flat)
                 if (!inventoryBlockRenderer(item, meta)) model.addProperty("gui_light", "front");
@@ -1026,6 +1027,38 @@ public final class Assets1710 implements GeneratedPack.Contributor {
              "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]},
              "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [0.4, 0.4, 0.4]},
              "fixed": {"rotation": [0, 180, 0], "scale": [0.5, 0.5, 0.5]},
+             "gui": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}}
+            """).getAsJsonObject();
+
+    /**
+     * The display transforms of a builtin/entity item model: a cube for a block drawn by its rendering handler; item/handheld's for a tool
+     * (isFull3D) without an item renderer, whose icon LegacyItemRenderer draws as a flat sprite (1.7.10's RenderPlayer held such items like a
+     * tool, upright: Redstone Arsenal's flux tools, whose icon follows the stack's charge, were held flat like a stick); item/generated's otherwise.
+     * An item renderer poses held items itself (ThirdPersonPose/FirstPersonPose).
+     */
+    static JsonObject builtinDisplay(boolean isbrhCube, boolean itemRenderer, boolean full3d) {
+        if (isbrhCube) return BLOCK_DISPLAY.deepCopy();
+        if (full3d && !itemRenderer) return HANDHELD_DISPLAY.deepCopy();
+        return GENERATED_DISPLAY.deepCopy();
+    }
+
+    private static boolean full3d(Item item) {
+        try {
+            return item.isFull3D();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** item/handheld's display transforms over item/generated's. */
+    private static final JsonObject HANDHELD_DISPLAY = com.google.gson.JsonParser.parseString("""
+            {"ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
+             "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
+             "thirdperson_righthand": {"rotation": [0, -90, 55], "translation": [0, 4.0, 0.5], "scale": [0.85, 0.85, 0.85]},
+             "thirdperson_lefthand": {"rotation": [0, 90, -55], "translation": [0, 4.0, 0.5], "scale": [0.85, 0.85, 0.85]},
+             "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
+             "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
+             "fixed": {"rotation": [0, 180, 0], "scale": [1, 1, 1]},
              "gui": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}}
             """).getAsJsonObject();
 

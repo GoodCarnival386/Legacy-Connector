@@ -170,7 +170,7 @@ How they behave:
 | `legacyconnector.mc172` | string | `unset` | loader | true or false: 1.7.2 hosting on or off, wins over the config key. |
 | `legacyconnector.modernStructures` | toggle | `true` | runtime | false: legacy structure generators keep their 1.7.10 placement instead of becoming modern structure types. |
 | `legacyconnector.nativeCrossCalls` | toggle | `true` | both | false: native 1.21.1 mods' calls into classes of hosted 1.12.2 and 1.7.10 jars are left as they are (they fail where the two releases' game types differ); true converts the game objects at those calls. |
-| `legacyconnector.render.fixedFunction` | toggle | `true` | runtime | false: legacy geometry keeps the modern render types' own alpha cutoff and fog (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters). |
+| `legacyconnector.render.fixedFunction` | toggle | `true` | runtime | false: legacy geometry keeps the core shaders' own alpha cutoff, fog and lighting (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters, or a 1.16 render type's alpha, fog, lighting and lightmap shards). |
 | `legacyconnector.sideBySideLibraries` | string | `unset` | loader | true or false: side-by-side library versions on or off, wins over the config key. |
 | `legacyconnector.standins` | toggle | `true` | loader | Toggle: the stand-in mods embedded in the distributable jar (false turns them all off). |
 | `legacyconnector.structureVillageDistance` | int | `0` | runtime | Chunks (0 to 16) kept between a legacy structure start and a village placement chunk; 0 = off. |

@@ -283,12 +283,6 @@ public final class LinkGaps1165 {
         return net.minecraft.world.entity.raid.Raid.getLeaderBannerInstance(patterns);
     }
 
-    /** {@code profession.getJobPoiType()} (1.19: a predicate over point-of-interest types): the first type the profession works at, null for none. */
-    public static net.minecraft.world.entity.ai.village.poi.PoiType jobPoiType(net.minecraft.world.entity.npc.VillagerProfession profession) {
-        return net.minecraft.core.registries.BuiltInRegistries.POINT_OF_INTEREST_TYPE.holders().filter(h -> profession.heldJobSite().test(h))
-                .findFirst().map(Holder::value).orElse(null);
-    }
-
     /** {@code button.sensitive} (1.20: the button's block set type says whether arrows press it; Forge 36's wooden buttons were the sensitive ones). */
     public static boolean buttonSensitive(net.minecraft.world.level.block.ButtonBlock button) {
         return button.type.canButtonBeActivatedByArrows();

@@ -43,6 +43,28 @@ public final class MixinTargetCompat {
         return (argb >>> 24) / 255.0F;
     }
 
+    /** The packed colour with a channel a mixin replaced ({@code rewrap} rows); unchanged while the channel's float is the one it was read as. */
+    public static int withRed(int argb, float red) {
+        return red == colorRed(argb) ? argb : argb & 0xFF00FFFF | channel(red) << 16;
+    }
+
+    public static int withGreen(int argb, float green) {
+        return green == colorGreen(argb) ? argb : argb & 0xFFFF00FF | channel(green) << 8;
+    }
+
+    public static int withBlue(int argb, float blue) {
+        return blue == colorBlue(argb) ? argb : argb & 0xFFFFFF00 | channel(blue);
+    }
+
+    public static int withAlpha(int argb, float alpha) {
+        return alpha == colorAlpha(argb) ? argb : argb & 0x00FFFFFF | channel(alpha) << 24;
+    }
+
+    /** A float channel as the packed colour holds it (1.21.1's {@code FastColor.as8BitChannel}). */
+    private static int channel(float value) {
+        return net.minecraft.util.Mth.clamp(net.minecraft.util.FastColor.as8BitChannel(value), 0, 255);
+    }
+
     /** An {@code int} parameter 1.21.1 dropped (a tick count such as {@code ChatComponent.addMessage}'s): zero. */
     public static int zeroInt() {
         return 0;
@@ -69,6 +91,84 @@ public final class MixinTargetCompat {
     /** A {@code boolean} parameter 1.21.1 dropped: false. */
     public static boolean noFlag() {
         return false;
+    }
+
+    /**
+     * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
+     * six-argument 1.21.1 method always spawns the experience).
+     */
+    public static boolean trueFlag() {
+        return true;
+    }
+
+    /**
+     * The hand of 1.20.1's {@code BlockBehaviour.use(..., InteractionHand, ...)}: 1.21.1 calls {@code useWithoutItem} only for the main hand (after
+     * {@code useItemOn} passed to the default interaction, {@code ServerPlayerGameMode.useItemOn}, {@code MultiPlayerGameMode.performUseItemOn}).
+     */
+    public static net.minecraft.world.InteractionHand mainHand() {
+        return net.minecraft.world.InteractionHand.MAIN_HAND;
+    }
+
+    /** An icon stream 1.20.1's {@code Window.setIcon(InputStream, InputStream)} got; 1.21.1 reads the icons from a pack itself: none. */
+    public static java.io.InputStream noStream() {
+        return null;
+    }
+
+    /** A 1.21.1 {@code useItemOn} result as 1.20.1's {@code use} answered it ({@code ItemInteractionResult.result()}). */
+    public static Object oldInteractionResult(Object result) {
+        return result instanceof net.minecraft.world.ItemInteractionResult r ? r.result() : result;
+    }
+
+    /**
+     * The {@code ItemInteractionResult} of a 1.20.1 {@code use} result a handler set; an unchanged result keeps 1.21.1's own (PASS_TO_DEFAULT stays). A PASS
+     * the handler set means the block did nothing with the click: the default block interaction is skipped too, the item is used next, as 1.20.1 did after a PASS.
+     */
+    public static Object itemInteractionResult(Object result, Object original) {
+        if (original instanceof net.minecraft.world.ItemInteractionResult o && o.result() == result) return original;
+        if (!(result instanceof net.minecraft.world.InteractionResult r)) return original;
+        return switch (r) {
+            case SUCCESS, SUCCESS_NO_ITEM_USED -> net.minecraft.world.ItemInteractionResult.SUCCESS;
+            case CONSUME -> net.minecraft.world.ItemInteractionResult.CONSUME;
+            case CONSUME_PARTIAL -> net.minecraft.world.ItemInteractionResult.CONSUME_PARTIAL;
+            case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
+        };
+    }
+
+    /** Forge's {@code changeDimension(ServerLevel, ITeleporter)}: 1.21.1's {@code DimensionTransition} holds what the teleporter decided; no teleporter object. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter noTeleporter() {
+        return null;
+    }
+
+    /** Forge's trade loading got the server start event; NeoForge's {@code postVillagerEvents} gets the registries: no event object exists there. */
+    public static net.neoforged.neoforge.event.server.ServerAboutToStartEvent noServerAboutToStart() {
+        return null;
+    }
+
+    /** 1.20.1 {@code IOWorker}'s name argument: the storage type of 1.21.1's {@code RegionStorageInfo} ({@code chunk}, {@code poi}, {@code entities}). */
+    public static String storageName(net.minecraft.world.level.chunk.storage.RegionStorageInfo info) {
+        return info == null ? null : info.type();
+    }
+
+    /** The colour of a 1.21.1 {@code TextColor.parseColor} result, as 1.20.1 answered it: the colour, or null when the text was not one. */
+    public static Object colorOfResult(Object result) {
+        return result instanceof com.mojang.serialization.DataResult<?> r ? r.result().orElse(null) : null;
+    }
+
+    /** The {@code DataResult} of a colour a 1.20.1 {@code parseColor} handler answered: the colour as a success, null as an error; unchanged keeps 1.21.1's own. */
+    public static Object colorResult(Object color, Object original) {
+        if (original instanceof com.mojang.serialization.DataResult<?> o && o.result().orElse(null) == color) return original;
+        if (color instanceof net.minecraft.network.chat.TextColor c) return com.mojang.serialization.DataResult.success(c, com.mojang.serialization.Lifecycle.stable());
+        return original instanceof com.mojang.serialization.DataResult<?> o && o.isError() ? original
+                : com.mojang.serialization.DataResult.error(() -> "Invalid color");
+    }
+
+    /**
+     * 1.20.1's {@code RenderType.end(BufferBuilder, int, int, int)} drew the builder's contents; 1.21.1's {@code draw(MeshData)} gets the finished mesh,
+     * and no builder exists at that point: none.
+     */
+    public static com.mojang.blaze3d.vertex.BufferBuilder noBuffer() {
+        return null;
     }
 
     /** 1.20.1's {@code onDisconnect(Component reason)}: the reason of 1.21.1's {@code DisconnectionDetails}. */
@@ -370,5 +470,24 @@ public final class MixinTargetCompat {
             if (same) same = h == before.get(i);
         }
         return same ? original : out;
+    }
+    /** A parameter 1.21.1 dropped that the mod's code does not need to be real: no location (1.19.2 {@code BlockModel.bakeFace}, {@code MultiVariant.bake}). */
+    public static net.minecraft.resources.ResourceLocation nullLocation() {
+        return null;
+    }
+
+    /** 1.21.1 {@code SpriteContents} takes the sprite's whole metadata; the animation section 1.20.1 passed is read from it as the constructor does. */
+    public static net.minecraft.client.resources.metadata.animation.AnimationMetadataSection animationOf(net.minecraft.server.packs.resources.ResourceMetadata metadata) {
+        return metadata.getSection(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.SERIALIZER)
+                .orElse(net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.EMPTY);
+    }
+
+    /** 1.21.1 {@code ArrowItem.isInfinite} takes any shooter; 1.20.1 took a player (onlyIf= test, then the cast). */
+    public static boolean isPlayer(net.minecraft.world.entity.LivingEntity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player;
+    }
+
+    public static net.minecraft.world.entity.player.Player playerOf(net.minecraft.world.entity.LivingEntity entity) {
+        return (net.minecraft.world.entity.player.Player) entity;
     }
 }

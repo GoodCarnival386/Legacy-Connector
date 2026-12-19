@@ -13,7 +13,7 @@ import org.objectweb.asm.tree.ClassNode;
  * its namespace: registry names, assets and data stay where they were. Every place FML compares ids follows: the {@code [[mods]]} id, dependency
  * tables of every jar (a dependent names the id too), {@code @Mod} and {@code @EventBusSubscriber(modid)}.
  */
-final class ModIdChars1201 {
+public final class ModIdChars1201 {
     private static final Pattern VALID = Pattern.compile("^[a-z][a-z0-9_]{1,63}$");
     private static final Pattern MOD_ID_LINE = Pattern.compile("^(\\s*modId\\s*=\\s*)([\"'])([^\"']*)\\2(.*)$");
     private static final Pattern HEADER = Pattern.compile("^(\\s*\\[\\[?(?:dependencies|modproperties)\\.)([^\\]]+)(\\]\\]?.*)$");
@@ -23,7 +23,7 @@ final class ModIdChars1201 {
     private ModIdChars1201() {}
 
     /** The id FML 4 accepts for {@code id}: unchanged when valid; else lower case with {@code -} and {@code .} as {@code _}. */
-    static String fmlId(String id) {
+    public static String fmlId(String id) {
         if (id == null || VALID.matcher(id).matches()) return id;
         String fixed = id.toLowerCase(java.util.Locale.ROOT).replace('-', '_').replace('.', '_');
         return VALID.matcher(fixed).matches() ? fixed : id;

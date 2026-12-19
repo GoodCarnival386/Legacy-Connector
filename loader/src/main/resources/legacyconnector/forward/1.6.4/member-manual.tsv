@@ -158,7 +158,6 @@ G	net/minecraft/client/Minecraft	statFileWriter	Lnet/minecraft/stats/StatFileWri
 R	net/minecraft/stats/StatBase	getName	()Ljava/lang/String;	static	legacyconnector/v1_6_4/forward/Forward164	statName	(Lnet/minecraft/stats/StatBase;)Ljava/lang/String;
 # Obfuscated getters/helpers the 1.7.10 shim has under another name (stub pass 2026-11-07)
 M	net/minecraft/block/BlockCocoa	func_72219_c	(I)I	func_149987_c
-M	net/minecraft/block/BlockColored	getBlockFromDye	(I)I	func_150032_b
 M	net/minecraft/village/MerchantRecipe	func_82784_g	()Z	isRecipeDisabled
 M	net/minecraft/item/ItemSword	func_82803_g	()F	func_150931_i
 M	net/minecraft/entity/EntityCreature	func_110174_bM	()F	getMaximumHomeDistance
@@ -198,7 +197,6 @@ R	net/minecraft/util/CombatTracker	func_94546_b	()Lnet/minecraft/util/ChatMessag
 M	net/minecraft/item/ItemDye	func_96603_a	(Lnet/minecraft/world/World;IIII)V	func_150918_a
 R	net/minecraft/client/renderer/texture/TextureAtlasSprite	getFrameTextureData	(I)[I	static	legacyconnector/v1_6_4/forward/Forward164	getFrameTextureData	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;I)[I
 M	net/minecraft/item/ItemStack	func_111282_a	(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/entity/EntityLivingBase;)Z	interactWithEntity
-G	net/minecraft/stats/StatBase	statGuid	Ljava/lang/String;	field	statId	Ljava/lang/String;
 # 1.6.4 gap round (2026-11-17): obfuscated names and fields the 1.7.10 shim carries under their MCP names
 M	net/minecraft/entity/passive/EntityTameable	func_70907_r	()Lnet/minecraft/entity/ai/EntityAISit;	getAISit
 M	net/minecraft/entity/passive/EntitySheep	func_70894_j	(F)F	getHeadRotationPointY

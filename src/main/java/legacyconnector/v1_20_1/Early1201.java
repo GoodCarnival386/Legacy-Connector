@@ -187,8 +187,21 @@ public final class Early1201 {
         try {
             return Class.forName(owner.getName() + "_LcModEntry", false, owner.getClassLoader());
         } catch (ClassNotFoundException | LinkageError e) {
-            return null;
+            try {
+                return Class.forName(relocatedModEntry(owner), false, owner.getClassLoader());
+            } catch (ClassNotFoundException | LinkageError e2) {
+                return null;
+            }
         }
+    }
+
+    /**
+     * Where the loader's SplitPackageResolver puts a mod entry whose package went to another jar (two mods sharing one package): a package named after
+     * the main class ({@code SplitPackageResolver.relocatedEntry}; keep the two in step).
+     */
+    public static String relocatedModEntry(Class<?> owner) {
+        String main = owner.getName();
+        return "legacyconnector_entry." + main.replace('.', '_') + "." + main.substring(main.lastIndexOf('.') + 1) + "_LcModEntry";
     }
 
     /**

@@ -472,6 +472,17 @@ public final class Stacks1122 {
         return -1;
     }
 
+    /** The registries saved stacks are written with: the running server's, else the client level's, else the built-in ones. */
+    public static net.minecraft.core.HolderLookup.Provider registries() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.registryAccess();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            var client = StacksClient1122.registries();
+            if (client != null) return client;
+        }
+        return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+    }
+
     private static final String COMPONENTS = "mcc$components";
 
     /** A stand-in's stack keeps the modern stack's component changes (enchantments, contents, names...) in its tag, so they come back unchanged. */
@@ -479,9 +490,7 @@ public final class Stacks1122 {
         var patch = stack.getComponentsPatch();
         if (patch.isEmpty()) return;
         try {
-            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-            if (server == null) return;
-            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, server.registryAccess());
+            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries());
             var encoded = net.minecraft.core.component.DataComponentPatch.CODEC.encodeStart(ops, patch).result();
             if (encoded.isEmpty()) return;
             NBTTagCompound tag = out.hasTagCompound() ? out.getTagCompound() : new NBTTagCompound();
@@ -498,9 +507,7 @@ public final class Stacks1122 {
         if (saved == null) return;
         data.remove(COMPONENTS);
         try {
-            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-            if (server == null) return;
-            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, server.registryAccess());
+            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries());
             net.minecraft.core.component.DataComponentPatch.CODEC.parse(ops, saved).result().ifPresent(out::applyComponents);
         } catch (RuntimeException | LinkageError e) {
             // the item and count stay

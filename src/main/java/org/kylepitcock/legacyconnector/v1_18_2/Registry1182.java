@@ -108,8 +108,12 @@ public final class Registry1182 {
      * A registry a legacy mod made with {@code RegistryBuilder.setType(type)} (Forge 36-40): its {@code RegistryEvent.Register<type>} is posted during
      * NeoForge's {@code RegisterEvent} of it like a built-in one's, so the mod's own handler fills it. A key already typed keeps its type.
      */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void modRegistry(ResourceKey<?> key, Class<?> type) {
         if (key != null && type != null && TYPES.putIfAbsent(key, type) == null) MOD_REGISTRIES.add(key);
+        // holders asked for by this class before the registry existed take its key (another mod's register asked for while it constructs,
+        // e.g. parts created for a registry made in the NewRegistry event, hold a provisional key until now)
+        if (key != null && type != null) org.kylepitcock.legacyconnector.v1_18_2.migrate.Registries1182.named(type, (ResourceKey) key);
     }
 
     /** The registries legacy mods made ({@link #modRegistry}): their entry count is logged after their event. */
@@ -375,11 +379,15 @@ public final class Registry1182 {
 
     /**
      * A 1.18.2-or-older mod's {@code instanceof IForgeRegistryEntry} (Forge 41 removed the interface): whether {@code value} is an entry of a registry.
-     * Blocks and items always are (Forge 40's classes implemented it); any other value is one when a built-in registry holds it.
+     * Blocks and items always are (Forge 40's classes implemented it). So is any instance of a class of a registry 1.18.2 had a Forge registry for, or of
+     * a class that extended {@code ForgeRegistryEntry}, registered yet or not: Forge 40's {@code ForgeRegistryEntry} was their superclass, so a library
+     * that filters its pending entries with the check before it registers them (an entity type or block entity type built and held until the event)
+     * still registers them. Any other value is one when a built-in registry holds it.
      */
     public static boolean isRegistryEntry(Object value) {
         if (value == null) return false;
         if (value instanceof net.minecraft.world.level.block.Block || value instanceof net.minecraft.world.item.Item) return true;
+        if (isEntryClass(value.getClass())) return true;
         if (value instanceof CharSequence || value instanceof Number || value instanceof net.minecraft.world.item.ItemStack
                 || value instanceof net.minecraft.world.item.crafting.Ingredient || value.getClass().isArray()) return false;
         for (net.minecraft.core.Registry<?> registry : net.minecraft.core.registries.BuiltInRegistries.REGISTRY) {
@@ -387,6 +395,25 @@ public final class Registry1182 {
         }
         return false;
     }
+
+    /**
+     * Whether instances of a class were Forge 40 registry entries by class alone: a subtype of a 1.18.2 Forge registry's entry type (Forge 40's
+     * {@code RecipeSerializer} interface extended {@code IForgeRegistryEntry} too; never Object), or a class the loader recorded as extending
+     * {@code ForgeRegistryEntry}.
+     */
+    public static boolean isEntryClass(Class<?> type) {
+        return ENTRY_CLASS.get(type);
+    }
+
+    private static final ClassValue<Boolean> ENTRY_CLASS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> entry : TYPES.values()) {
+                if (entry != Object.class && entry.isAssignableFrom(type)) return true;
+            }
+            return org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.registryTypeOfRecorded(type);
+        }
+    };
 
     @SuppressWarnings("unchecked")
     private static <T> boolean contains(net.minecraft.core.Registry<T> registry, Object value) {

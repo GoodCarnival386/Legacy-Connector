@@ -19,7 +19,9 @@ import org.objectweb.asm.tree.MethodNode;
  * exactly this to Minecraft classes, and the shim lives in another module, so a protected member called from a mod
  * would otherwise fail with IllegalAccessError. Private members (runtime internals) are untouched.
  *
- * <p>usage: {@code ShimAccessWidener <classes dir>...}</p>
+ * <p>usage: {@code ShimAccessWidener [--only <list file>] <classes dir>...}; with {@code --only}, just the classes the file lists (paths relative
+ * to the classes dir, one per line) are widened, for a build that copied only the classes javac rewrote. The result is the same as a full run's:
+ * each class is widened from its own bytes, and a superclass read for its constructors gives the same answer widened or not.</p>
  */
 public final class ShimAccessWidener {
     private ShimAccessWidener() {}
@@ -28,12 +30,23 @@ public final class ShimAccessWidener {
         int changed = 0;
         int events = 0;
         int instanceBridges = 0;
+        java.util.Set<String> only = null;
+        if (args.length >= 2 && args[0].equals("--only")) {
+            only = new java.util.HashSet<>();
+            for (String line : Files.readAllLines(Path.of(args[1]))) if (!line.isBlank()) only.add(line.strip().replace('\\', '/'));
+            args = java.util.Arrays.copyOfRange(args, 2, args.length);
+        }
         for (String dir : args) {
             Path root = Path.of(dir).resolve("legacyconnector");
             if (!Files.isDirectory(root)) continue;
             List<Path> files;
             try (Stream<Path> walk = Files.walk(root)) {
                 files = walk.filter(p -> p.toString().endsWith(".class")).toList();
+            }
+            if (only != null) {
+                java.util.Set<String> wanted = only;
+                Path base = Path.of(dir);
+                files = files.stream().filter(p -> wanted.contains(base.relativize(p).toString().replace('\\', '/'))).toList();
             }
             java.util.Map<String, java.util.List<org.kylepitcock.legacyconnector.loader.synth.LegacyFields.Field>> legacyFields =
                     org.kylepitcock.legacyconnector.loader.synth.LegacyFields.byOwner("1.7.10");

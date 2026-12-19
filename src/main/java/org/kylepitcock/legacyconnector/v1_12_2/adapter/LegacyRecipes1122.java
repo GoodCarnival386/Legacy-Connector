@@ -286,6 +286,7 @@ public final class LegacyRecipes1122 {
     /** Special, so recipe books and viewers leave it to the mod's own JEI wrappers (1.12 JEI did not show unknown recipe classes either). */
     private static final class Custom extends net.minecraft.world.item.crafting.CustomRecipe {
         private final String name;
+        private volatile NonNullList<Ingredient> ingredients;
 
         Custom(String name) {
             super(CraftingBookCategory.MISC);
@@ -321,6 +322,47 @@ public final class LegacyRecipes1122 {
             } catch (RuntimeException | LinkageError e) {
                 failed(name, e);
                 return super.getRemainingItems(input);
+            }
+        }
+
+        /**
+         * The recipe's own ingredients ({@code IRecipe.getIngredients}), as the stacks each one shows, for what reads a recipe's ingredients
+         * (recipe scripts' input filters, recipe viewers); matching stays the legacy recipe's.
+         */
+        @Override
+        public NonNullList<Ingredient> getIngredients() {
+            NonNullList<Ingredient> list = ingredients;
+            if (list != null) return list;
+            list = NonNullList.create();
+            IRecipe r = legacy(name);
+            try {
+                if (r != null) for (var in : r.getIngredients()) {
+                    if (in == null) continue;
+                    List<ItemStack> shown = new ArrayList<>();
+                    for (var stack : in.getMatchingStacks()) {
+                        ItemStack modern = Stacks1122.toModern(stack);
+                        if (!modern.isEmpty()) shown.add(modern.copy());
+                    }
+                    if (!shown.isEmpty()) list.add(ShownStacks.of(shown));
+                }
+            } catch (RuntimeException | LinkageError e) {
+                failed(name, e);
+            }
+            ingredients = list;
+            return list;
+        }
+
+        /** The legacy recipe's output ({@code IRecipe.getRecipeOutput}), for output filters and recipe viewers. */
+        @Override
+        public ItemStack getResultItem(HolderLookup.Provider registries) {
+            IRecipe r = legacy(name);
+            if (r == null) return ItemStack.EMPTY;
+            try {
+                var out = r.getRecipeOutput();
+                return out == null ? ItemStack.EMPTY : Stacks1122.toModern(out).copy();
+            } catch (RuntimeException | LinkageError e) {
+                failed(name, e);
+                return ItemStack.EMPTY;
             }
         }
 
