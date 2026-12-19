@@ -22,7 +22,9 @@ public final class HostedKubeJSFiles {
 
     /** {@code modFile.findResource(path...)} called by translated code. */
     public static Path findResource(IModFile file, String... path) {
-        return findResource(file, id -> org.kylepitcock.legacyconnector.core.LegacyMods.find(id) != null, path);
+        // a translated mod: one of the in-place pipeline (1.18.2-1.20.1, the hosted KubeJS itself) or of a shim family
+        return findResource(file, id -> org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(id)
+                || org.kylepitcock.legacyconnector.core.LegacyMods.find(id) != null, path);
     }
 
     static Path findResource(IModFile file, Predicate<String> legacyId, String... path) {
