@@ -19,7 +19,7 @@ public class RegisterTextureAtlasSpriteLoadersEvent extends Event implements IMo
     }
 
     public void register(String name, ITextureAtlasSpriteLoader loader) {
-        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(namespace != null ? namespace : ModLoadingContext.get().getActiveNamespace(), name);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(namespace != null ? namespace : legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
         if (!TextureAtlasSpriteLoaderManager.mcc$register(key, loader)) {
             throw new IllegalStateException("Duplicate texture atlas sprite loader registration " + key);
         }

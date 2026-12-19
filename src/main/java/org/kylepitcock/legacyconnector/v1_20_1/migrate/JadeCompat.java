@@ -269,7 +269,7 @@ public final class JadeCompat {
     public static snownee.jade.addon.harvest.SimpleToolHandler newSimpleToolHandler(String name,
             net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> blocks, net.minecraft.world.item.Item... tools) {
         net.minecraft.resources.ResourceLocation uid = name.indexOf(':') >= 0 ? net.minecraft.resources.ResourceLocation.parse(name)
-                : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace(), name);
+                : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(legacyconnector.v1_20_1.ForgeApiTail1201.activeNamespace(net.neoforged.fml.ModLoadingContext.get()), name);
         if (tools.length == 0) {
             // a tool kind none of whose items exist in this game: Jade 15 refuses an empty handler, and the throw in a plugin's static initializer
             // took the whole plugin down; a handler that names no tool keeps the plugin's other providers
