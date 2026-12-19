@@ -103,6 +103,41 @@ class Worldgen1192Test {
         assertTrue(biome.get("carvers").toString().contains("minecraft:cave"), biome.get("carvers").toString());
     }
 
+    /**
+     * A carver a mod registered under its own id and also added to a biome as the object (1.16 BOP's origin cave carver in its origin valley): the
+     * biome names it by that id. Before, it got a second, generated id; the registry refused the duplicate value, the holder came from a registry of
+     * its own, and the whole biome was left out ("not valid in current registry set"), which failed BOP's world generation.
+     */
+    @Test
+    void aRegisteredCarverAddedAsTheObjectIsNamedByItsId() {
+        var carverConfig = new net.minecraft.world.level.levelgen.carver.CaveCarverConfiguration(0.2F,
+                net.minecraft.world.level.levelgen.heightproviders.UniformHeight.of(net.minecraft.world.level.levelgen.VerticalAnchor.absolute(0),
+                        net.minecraft.world.level.levelgen.VerticalAnchor.absolute(120)),
+                net.minecraft.util.valueproviders.ConstantFloat.of(1.0F), net.minecraft.world.level.levelgen.VerticalAnchor.absolute(10),
+                net.minecraft.world.level.levelgen.carver.CarverDebugSettings.DEFAULT,
+                BuiltinRegistries1192.tag(net.minecraft.core.registries.Registries.BLOCK, net.minecraft.tags.BlockTags.OVERWORLD_CARVER_REPLACEABLES),
+                net.minecraft.util.valueproviders.ConstantFloat.of(1.0F), net.minecraft.util.valueproviders.ConstantFloat.of(1.0F),
+                net.minecraft.util.valueproviders.ConstantFloat.of(-0.7F));
+        var carver = new net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver<>(net.minecraft.world.level.levelgen.carver.WorldCarver.CAVE,
+                carverConfig);
+        @SuppressWarnings("unchecked")
+        var carvers = (net.minecraft.core.Registry<net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver<?>>) BuiltinRegistries1192.registry("CONFIGURED_CARVER");
+        BuiltinRegistries1192.register(carvers, "w1192test:origin_cave", carver);
+        BiomeGenerationSettings.PlainBuilder generation = new BiomeGenerationSettings.PlainBuilder();
+        generation.addCarver(GenerationStep.Carving.AIR, Holder.direct(carver));
+        Biome biome = new Biome.BiomeBuilder().hasPrecipitation(true).temperature(0.5F).downfall(0.5F)
+                .specialEffects(new BiomeSpecialEffects.Builder().fogColor(1).waterColor(2).waterFogColor(3).skyColor(4).build())
+                .mobSpawnSettings(MobSpawnSettings.EMPTY).generationSettings(DirectHolders1192.named(generation.build())).build();
+        @SuppressWarnings("unchecked")
+        net.minecraft.core.Registry<Biome> biomes = (net.minecraft.core.Registry<Biome>) BuiltinRegistries1192.registry("BIOME");
+        BuiltinRegistries1192.register(biomes, "w1192test:origin_valley", biome);
+        Map<String, Supplier<byte[]>> out = new TreeMap<>();
+        WorldgenData1192.files(out);
+        JsonObject written = file(out, "data/w1192test/worldgen/biome/origin_valley.json");
+        assertEquals("w1192test:origin_cave", written.getAsJsonObject("carvers").get("air").getAsString(), written.get("carvers").toString());
+        assertTrue(out.containsKey("data/w1192test/worldgen/configured_carver/origin_cave.json"));
+    }
+
     @Test
     void precipitationMapsToHasPrecipitation() {
         Biome.BiomeBuilder b = new Biome.BiomeBuilder();
