@@ -1,0 +1,109 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/** 1.16.5 screens, the client's connection and the player's input (forge-client lane, screens part): the rows reach their helpers. */
+class Screens1165RowsTest {
+    private static final String CLIENT = "org/kylepitcock/legacyconnector/v1_16_5/client/";
+    private static final String SCREENS = CLIENT + "Screens1165";
+
+    static ClassNode modClass(String name, String superName) {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = name;
+        node.superName = superName;
+        return node;
+    }
+
+    static List<MethodInsnNode> calls(MethodNode m) {
+        return Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).map(i -> (MethodInsnNode) i).toList();
+    }
+
+    static void migrate(ClassNode node) {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
+    }
+
+    /** A static method that loads its parameters and makes one call (a constructor: NEW/DUP first). */
+    static MethodNode call(int opcode, String owner, String name, String desc, String receiver) {
+        boolean init = name.equals("<init>");
+        String params = (receiver == null ? "" : "L" + receiver + ";") + desc.substring(1, desc.indexOf(')'));
+        Type ret = init ? Type.getObjectType(owner) : Type.getReturnType(desc);
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "run", "(" + params + ")" + ret.getDescriptor(), null, null);
+        if (init) {
+            m.instructions.add(new TypeInsnNode(Opcodes.NEW, owner));
+            m.instructions.add(new InsnNode(Opcodes.DUP));
+        }
+        int slot = 0;
+        if (receiver != null) m.instructions.add(new VarInsnNode(Opcodes.ALOAD, slot++));
+        for (Type t : Type.getArgumentTypes(desc)) {
+            m.instructions.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, false));
+        m.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        m.maxStack = slot + 2;
+        m.maxLocals = slot;
+        return m;
+    }
+
+    static MethodInsnNode only(MethodNode m, String name) {
+        return calls(m).stream().filter(c -> c.name.equals(name)).findFirst().orElseThrow(() -> new AssertionError("no call " + name + " in " + names(m)));
+    }
+
+    static List<String> names(MethodNode m) {
+        return calls(m).stream().map(c -> c.owner + "." + c.name).toList();
+    }
+
+    @Test
+    void screenConstructorsGetTheArgumentsLaterVersionsAdded() {
+        ClassNode node = modClass("mod/Screens", "java/lang/Object");
+        MethodNode progress = call(Opcodes.INVOKESPECIAL, "net/minecraft/client/gui/screens/ProgressScreen", "<init>", "()V", null);
+        String packDesc = "(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/server/packs/repository/PackRepository;Ljava/util/function/Consumer;"
+                + "Ljava/io/File;Lnet/minecraft/network/chat/Component;)V";
+        MethodNode packs = call(Opcodes.INVOKESPECIAL, "net/minecraft/client/gui/screens/packs/PackSelectionScreen", "<init>", packDesc, null);
+        MethodNode creative = call(Opcodes.INVOKESPECIAL, "net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen", "<init>",
+                "(Lnet/minecraft/world/entity/player/Player;)V", null);
+        MethodNode sign = call(Opcodes.INVOKESPECIAL, "net/minecraft/client/gui/screens/inventory/SignEditScreen", "<init>",
+                "(Lnet/minecraft/world/level/block/entity/SignBlockEntity;)V", null);
+        node.methods.addAll(List.of(progress, packs, creative, sign));
+        migrate(node);
+        assertEquals("(Z)V", only(progress, "<init>").desc);
+        assertTrue(names(progress).contains(SCREENS + ".clearAfterStop"), names(progress).toString());
+        assertEquals("(Lnet/minecraft/server/packs/repository/PackRepository;Ljava/util/function/Consumer;Ljava/nio/file/Path;"
+                + "Lnet/minecraft/network/chat/Component;)V", only(packs, "<init>").desc);
+        assertTrue(names(packs).containsAll(List.of(SCREENS + ".packOutput", SCREENS + ".packPath")), names(packs).toString());
+        assertEquals("(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/flag/FeatureFlagSet;Z)V", only(creative, "<init>").desc);
+        assertEquals("(Lnet/minecraft/world/level/block/entity/SignBlockEntity;ZZ)V", only(sign, "<init>").desc);
+    }
+
+    @Test
+    void screensTheGameOpensItselfGoThroughHelpers() {
+        ClassNode node = modClass("mod/Opener", "java/lang/Object");
+        MethodNode connect = call(Opcodes.INVOKESPECIAL, "net/minecraft/client/gui/screens/ConnectScreen", "<init>",
+                "(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Ljava/lang/String;I)V", null);
+        MethodNode create = call(Opcodes.INVOKESTATIC, "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen", "create",
+                "(Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;", null);
+        node.methods.addAll(List.of(connect, create));
+        migrate(node);
+        assertEquals(List.of(SCREENS + ".connectScreen"), names(connect));
+        assertEquals(Opcodes.INVOKESTATIC, calls(connect).get(0).getOpcode());
+        assertEquals(List.of(SCREENS + ".createWorldScreen"), names(create), "1.16's create, createFresh after the 1.18 rename");
+    }
+}
