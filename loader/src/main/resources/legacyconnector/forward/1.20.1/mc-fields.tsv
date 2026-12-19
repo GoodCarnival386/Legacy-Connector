@@ -513,3 +513,10 @@ net/minecraft/client/renderer/RenderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/mi
 # --- END ATM8 client gaps
 # Forge's static brewing recipe list (a static @Accessor reads it); NeoForge keeps a registry per server: the layer's list of legacy brewing recipes
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	recipes	Ljava/util/List;	-	none	LegacyBrewing.recipes
+# Forge tool tags with no NeoForge name (forge-members.tsv renames bows, crossbows, fishing rods, shields): vanilla's tags for the five vanilla tool kinds, c:tools/spear for tridents
+net/neoforged/neoforge/common/Tags$Items	TOOLS_SWORDS	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.SWORDS	-	-
+net/neoforged/neoforge/common/Tags$Items	TOOLS_AXES	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.AXES	-	-
+net/neoforged/neoforge/common/Tags$Items	TOOLS_PICKAXES	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.PICKAXES	-	-
+net/neoforged/neoforge/common/Tags$Items	TOOLS_SHOVELS	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.SHOVELS	-	-
+net/neoforged/neoforge/common/Tags$Items	TOOLS_HOES	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.HOES	-	-
+net/neoforged/neoforge/common/Tags$Items	TOOLS_TRIDENTS	Lnet/minecraft/tags/TagKey;	net/neoforged/neoforge/common/Tags$Items.TOOLS_SPEAR	-	-

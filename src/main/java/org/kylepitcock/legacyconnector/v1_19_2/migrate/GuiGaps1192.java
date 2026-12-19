@@ -40,4 +40,43 @@ public final class GuiGaps1192 {
     public static void openTextEdit(LocalPlayer player, SignBlockEntity sign) {
         player.openTextEdit(sign, true);
     }
+
+    // ---- group 4 ---------------------------------------------------------------------------------------------------------------------------
+
+    /** Forge 43 {@code InventoryScreen.renderEntityInInventoryRaw(x, y, scale, angleX, angleY, entity)}: the angles already worked out from the mouse. */
+    public static void renderEntityInInventoryRaw(int x, int y, int scale, float angleX, float angleY, net.minecraft.world.entity.LivingEntity entity) {
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleClientCompat.renderEntityInInventoryFollowsAngle(Gui1192.graphics(), x, y, scale, angleX, angleY,
+                entity);
+    }
+
+    /**
+     * 1.19.2 {@code LevelRenderer.addChainedFilledBoxVertices(builder, ...)}: the vertices in the coordinates given (1.21.1 transforms them by a pose
+     * first; an identity pose keeps them as they were).
+     */
+    public static void addChainedFilledBoxVertices(org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder builder, double minX, double minY, double minZ, double maxX,
+            double maxY, double maxZ, float red, float green, float blue, float alpha) {
+        net.minecraft.client.renderer.LevelRenderer.addChainedFilledBoxVertices(new PoseStack(), builder, minX, minY, minZ, maxX, maxY, maxZ, red, green,
+                blue, alpha);
+    }
+
+    /** 1.19.2 {@code setInitialFocus(listener)} and {@code magicalSpecialHackyFocus(listener)} on a container: both set the focus. */
+    public static void setFocused(net.minecraft.client.gui.components.AbstractSelectionList<?> container,
+            net.minecraft.client.gui.components.events.GuiEventListener listener) {
+        container.setFocused(listener);
+    }
+
+    /** {@code LocalPlayer.chatSigned(message, preview)}: sends the chat message (1.21.1 signs it on the way out; previews are gone). */
+    public static void chatSigned(LocalPlayer player, String message, net.minecraft.network.chat.Component preview) {
+        player.connection.sendChat(message);
+    }
+
+    /** {@code SimpleSoundInstance.forRecord(sound, x, y, z)}: a jukebox song at that place. */
+    public static net.minecraft.client.resources.sounds.SimpleSoundInstance forRecord(net.minecraft.sounds.SoundEvent sound, double x, double y, double z) {
+        return net.minecraft.client.resources.sounds.SimpleSoundInstance.forJukeboxSong(sound, new net.minecraft.world.phys.Vec3(x, y, z));
+    }
+
+    /** The placement 1.19.2 tooltips had (a parameter 1.20 added to the pre-render event); takes the event's stack only to fit an {@code =args} token. */
+    public static net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner defaultPositioner(net.minecraft.world.item.ItemStack stack) {
+        return DefaultTooltipPositioner.INSTANCE;
+    }
 }
