@@ -304,6 +304,47 @@ class Mixin1201TargetRemapTest implements Opcodes {
                 String.valueOf(((List<?>) w.values.get(w.values.indexOf("method") + 1)).get(0)));
     }
 
+    /** A @WrapOperation of a call 1.21.1 only renamed (A row, same descriptor, still static) follows it: isSameItemSameTags -> isSameItemSameComponents. */
+    @Test
+    void wrapOperationFollowsARenamedStaticCall_inventoryIsSameItemSameTags() {
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        ClassNode n = mixin("m/InventoryMixin", "net/minecraft/world/entity/player/Inventory");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "ignoreNbt", "(" + stack + stack + "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)Z", null, null);
+        h.instructions.add(new InsnNode(ICONST_0));
+        h.instructions.add(new InsnNode(IRETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/item/ItemStack;isSameItemSameTags(" + stack + stack + ")Z"));
+        AnnotationNode w = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+        w.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("findSlotMatchingItem")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(w));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.atDropped);
+        assertEquals("Lnet/minecraft/world/item/ItemStack;isSameItemSameComponents(" + stack + stack + ")Z", at.values.get(at.values.indexOf("target") + 1));
+    }
+
+    /** A @ModifyArg into a method 1.21.1 removed whose row (name=) names the method that makes the call now: loadStructure -> placeStructure. */
+    @Test
+    void modifyArgFollowsANamedRow_structureBlockEntityLoadStructure() {
+        String level = "Lnet/minecraft/server/level/ServerLevel;", template = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;";
+        String settings = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;";
+        ClassNode n = mixin("m/StructureBlockEntityMixin", "net/minecraft/world/level/block/entity/StructureBlockEntity");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "modifySettings", "(" + settings + ")" + settings, null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(ARETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;placeInWorld("
+                + "Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;" + settings + "Lnet/minecraft/util/RandomSource;I)Z"));
+        AnnotationNode w = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyArg;");
+        w.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("loadStructure(" + level + "Z" + template + ")Z")),
+                "at", new ArrayList<Object>(List.of(at)), "index", 3));
+        h.visibleAnnotations = new ArrayList<>(List.of(w));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("placeStructure(" + level + template + ")V", String.valueOf(((List<?>) w.values.get(w.values.indexOf("method") + 1)).get(0)));
+    }
+
     @Test
     void lookupWithTheLastRecipeIdFollowsTheHolderOverload_recipeManagerGetRecipeFor() {
         // 1.20.1 getRecipeFor(type, container, level, lastRecipeId) -> Optional<Pair<id, recipe>>, HEAD cancellable (a mod choosing the recipe)
@@ -622,6 +663,18 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null && String.valueOf(selector(m)).equals("disconnect(" + screen + "Z)V")),
                 "an injection into disconnect(Screen, boolean)");
+    }
+
+    /** StructureBlockEntity.loadStructure(level, unlimited, template) is the private placeStructure(level, template), not the public one-argument one. */
+    @Test
+    void loadStructureIsTheTwoArgumentPlaceStructure_structureBlockEntity() {
+        String level = "Lnet/minecraft/server/level/ServerLevel;", template = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;";
+        ClassNode n = mixin("m/StructureBlockEntityMixin", "net/minecraft/world/level/block/entity/StructureBlockEntity");
+        handler(n, "onLoad", "(" + level + "Z" + template + CIR + ")V", "loadStructure(" + level + "Z" + template + ")Z");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null
+                && String.valueOf(selector(m)).equals("placeStructure(" + level + template + ")V")), "an injection into placeStructure(ServerLevel, StructureTemplate)");
     }
 
     /** setViewDistance is setServerViewDistance in 1.21.1, same parameter. */
