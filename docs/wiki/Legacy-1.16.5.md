@@ -356,6 +356,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `/locate` and maps use vanilla's search), `hasStronghold` (1.21.1 places strongholds by structure placement), `withSeed` (1.21.1 never re-seeds a
   generator), and the noise column internals a `NoiseChunkGenerator` subclass overrides (`fillNoiseColumn`, Quark's realistic generator: 1.21.1's noise is
   a density function router). Unit tests only; not yet run on a server or in a client.
+- Caves of a generator without its own carving step. 1.16's base generator carved: for each chunk within 8, the carvers the biome at its corner
+  lists, seeded per carver, carve where they start. 1.21.1's carving step is abstract and needs a noise generator's context, so a generator that
+  extends `ChunkGenerator` itself (RFTools Dimensions, DivineRPG's Arcana and Vethea, AoA3's Deeplands and Lunalus, Pixelmon's Ultra Space and
+  Drowned World, the Bumblezone, KubeJS's flat generator) carved nothing. `GeneratorBridge1165.defaultCarvers` now runs 1.16's loop with a
+  stand-in noise generator over the generator's own height and sea level: no aquifer (a carved cell is air, lava below the carver's lava level,
+  as 1.16 carved) and 1.16's surface repair (dirt a cave opens below the surface takes the biome's 1.16 top material). Biomes that list no
+  carver (the mod biomes of all but RFTools in the test sets) still carve nothing, as in 1.16. Checked in a hidden client (scenario
+  `rftoolsdim1165-carvers`): RFTools Dimensions' normal terrain over a desert has caves and canyons below y 40 (6357 air blocks of 123000).
 - A generator that extends `ChunkGenerator` itself inherited three answers from 1.16's base class, which 1.18 made abstract: `spawnOriginalMobs`
   (nothing), `getGenDepth` (256) and `getSeaLevel` (63). They are `mc-defaults.tsv` rows now. Before, such a dimension hung its server on the first
   chunk that reached the spawn step (an `AbstractMethodError` on a chunk worker; the chunk never finished, so the player's teleport waited forever).
