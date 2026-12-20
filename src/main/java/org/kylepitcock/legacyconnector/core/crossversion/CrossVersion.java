@@ -466,6 +466,15 @@ public final class CrossVersion {
      *
      * @throws ClassCastException when there is no conversion
      */
+    /** {@link #convert}, but a value it cannot convert throws instead of arriving as null (a constructor reached across a reshaped parameter). */
+    public static Object convertExact(Object value, Class<?> target) {
+        Object out = convert(value, target);
+        if (out == null && value != null) {
+            throw new ClassCastException("Legacy Connector: " + value.getClass().getName() + " has no " + target.getName() + " in the other version");
+        }
+        return out;
+    }
+
     public static Object convert(Object value, Class<?> target) {
         if (value == null) return empty(target);
         if (target.isInstance(value)) return value;

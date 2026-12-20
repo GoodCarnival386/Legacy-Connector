@@ -27,14 +27,23 @@ class ClientModsB173Test {
     @Test void theObfuscatedInstanceFieldAnswersTheScopedInstance() throws Exception {
         var field = org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(Minecraft.class, "a");
         field.setAccessible(true);
-        assertSame(Minecraft.mcc$instance(), field.get(null));
+        var get = (java.util.function.Supplier<Object>) () -> {
+            try { return org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.get(field, null); } catch (IllegalAccessException e) { throw new AssertionError(e); }
+        };
+        Object base = get.get();
+        assertSame(Minecraft.mcc$instance(), base);
         var scoped = new Scoped();
-        Object[] seen = new Object[1];
+        Object[] seen = new Object[2];
         Minecraft.mcc$scope(scoped, () -> {
-            try { seen[0] = field.get(null); } catch (IllegalAccessException e) { throw new AssertionError(e); }
+            seen[0] = get.get();
+            // another thread (the client's screens while a hook runs on the server thread) still reads the base instance
+            var other = new Thread(() -> seen[1] = get.get());
+            other.start();
+            try { other.join(); } catch (InterruptedException e) { throw new AssertionError(e); }
         });
         assertSame(scoped, seen[0]);
-        assertSame(Minecraft.mcc$instance(), field.get(null), "the base instance again once the hook returned");
+        assertSame(base, seen[1], "a scope is per thread");
+        assertSame(base, get.get(), "the base instance again once the hook returned");
         // the readable name resolves too, and a name Beta's Minecraft never had still fails
         assertNotNull(org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(Minecraft.class, "INSTANCE"));
         assertThrows(NoSuchFieldException.class, () -> org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(Minecraft.class, "zzz"));
@@ -77,5 +86,43 @@ class ClientModsB173Test {
         long expected = (long) (3 * 3 * 4987142) + (long) (3 * 5947611) + (long) (-2 * -2) * 4392871L + (long) (-2 * 389711) ^ 987234911L;
         assertEquals(new Random(expected).nextInt(10), chunk.getSlimeRandom(987234911L).nextInt(10));
         assertEquals(new Random(expected).nextLong(), chunk.getSlimeRandom(987234911L).nextLong());
+    }
+
+    /**
+     * The shared instance ({@code ModLoader.getMinecraftInstance()}) keeps one {@code theWorld} per side: a world the server thread sets for a
+     * callback is not what a client screen reads, directly or by reflection on Beta's name {@code f}. A scope answers for its own instance.
+     */
+    @Test void aServerThreadWorldIsNotSeenOnTheClientThread() throws Exception {
+        Thread client = Thread.currentThread();
+        var shared = Minecraft.mcc$instance();
+        var clientWorld = new legacyconnector.vb1_7_3.net.minecraft.world.World() {};
+        var serverWorld = new legacyconnector.vb1_7_3.net.minecraft.world.World() {};
+        var scopedWorld = new legacyconnector.vb1_7_3.net.minecraft.world.World() {};
+        var field = org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(Minecraft.class, "f");
+        field.setAccessible(true);
+        Minecraft.mcc$clientThreadCheck(() -> Thread.currentThread() == client);
+        try {
+            Minecraft.mcc$set$world(shared, clientWorld);
+            Object[] seen = new Object[3];
+            var server = new Thread(() -> {
+                Minecraft.mcc$set$world(shared, serverWorld);
+                seen[0] = Minecraft.mcc$get$world(shared);
+                try { seen[1] = org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.get(field, shared); } catch (IllegalAccessException e) { throw new AssertionError(e); }
+                var scoped = new Scoped();
+                Minecraft.mcc$set$world(scoped, scopedWorld);
+                Minecraft.mcc$scope(scoped, () -> seen[2] = Minecraft.mcc$get$world(shared));
+            });
+            server.start();
+            server.join();
+            assertSame(serverWorld, seen[0], "the server thread reads what it set");
+            assertSame(serverWorld, seen[1], "by reflection too");
+            assertSame(scopedWorld, seen[2], "inside a scope the shared instance answers for the scoped one");
+            assertSame(clientWorld, Minecraft.mcc$get$world(shared), "the client thread never sees the server thread's world");
+            assertSame(clientWorld, org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.get(field, shared));
+            assertFalse(shared.isWorldRemote());
+        } finally {
+            Minecraft.mcc$set$world(shared, null);
+            Minecraft.mcc$clientThreadCheck(null);
+        }
     }
 }

@@ -3635,3 +3635,6 @@ net/neoforged/fml/VersionChecker$CheckResult	$get$status	()Lnet/neoforged/fml/Ve
 net/neoforged/fml/VersionChecker$CheckResult	$get$target	()Lorg/apache/maven/artifact/versioning/ComparableVersion;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkTarget	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Lorg/apache/maven/artifact/versioning/ComparableVersion;
 net/neoforged/fml/VersionChecker$CheckResult	$get$changes	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkChanges	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Ljava/util/Map;
 net/neoforged/fml/VersionChecker$CheckResult	$get$url	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkUrl	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Ljava/lang/String;
+
+# heightmaps (1.17): an empty column read 0, the floor of 1.16's worlds; it reads the minimum height now (Heightmaps1165)
+net/minecraft/world/level/levelgen/Heightmap	getFirstAvailable	(II)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Heightmaps1165	getFirstAvailable	-

@@ -185,4 +185,45 @@ class LegacyLootDataReloadTest {
         LootTable back = LootTable.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, parsed.get(built)).getOrThrow();
         assertEquals(1, back.pools.size());
     }
+
+    /**
+     * A hook that throws part way (one the loader could not guard: a @Redirect of the parse loop) no longer takes the tables after it with it: the tables not
+     * passed on yet are parsed as the hooks before it left them, and none twice.
+     */
+    @Test
+    void aHookThatThrowsPartWayLeavesTheOtherTablesLoaded() {
+        ResourceLocation a = ResourceLocation.parse("test:chests/a");
+        ResourceLocation b = ResourceLocation.parse("test:chests/b");
+        ResourceLocation c = ResourceLocation.parse("test:chests/c");
+        LegacyLootData step = new LegacyLootData() {
+            @Override
+            protected void apply(Map<ResourceLocation, com.google.gson.JsonElement> json, ResourceManager resources,
+                    net.minecraft.util.profiling.ProfilerFiller profiler) {
+                // the hook passes one table on, then fails
+                for (var e : json.entrySet()) {
+                    if (e.getKey().equals(b)) throw new IllegalStateException("a legacy hook failed");
+                    tableParser().accept(e.getKey(), e.getValue());
+                }
+            }
+        };
+        Map<ResourceLocation, com.google.gson.JsonElement> json = new java.util.LinkedHashMap<>();
+        for (ResourceLocation id : java.util.List.of(a, b, c)) json.put(id, com.google.gson.JsonParser.parseString("{\"pools\":[]}"));
+        Map<ResourceLocation, Integer> times = new HashMap<>();
+        LegacyLootData.run(step, json, (id, j) -> times.merge(id, 1, Integer::sum), resources(Map.of()), com.mojang.serialization.JsonOps.INSTANCE);
+        assertEquals(Map.of(a, 1, b, 1, c, 1), times);
+    }
+
+    /** The loader's guard of a hook's @Inject handler: the JSON is put back as it was before the handler when it throws, deep (a pool added in place too). */
+    @Test
+    void aGuardedHookThatThrowsLeavesTheJsonAsItWas() {
+        ResourceLocation id = ResourceLocation.parse("minecraft:chests/abandoned_mineshaft");
+        Map<ResourceLocation, com.google.gson.JsonElement> json = new HashMap<>();
+        json.put(id, com.google.gson.JsonParser.parseString("{\"pools\":[{\"rolls\":1}]}"));
+        Object snapshot = LootHookGuard1201.snapshot(json);
+        json.get(id).getAsJsonObject().getAsJsonArray("pools").add(com.google.gson.JsonParser.parseString("{\"rolls\":0}"));
+        json.put(ResourceLocation.parse("test:half"), com.google.gson.JsonParser.parseString("{}"));
+        LootHookGuard1201.failed(new IllegalStateException("hook"), "test.Hook.appendTables", json, snapshot);
+        assertEquals(Set.of(id), json.keySet());
+        assertEquals(1, json.get(id).getAsJsonObject().getAsJsonArray("pools").size());
+    }
 }

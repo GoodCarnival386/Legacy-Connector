@@ -1627,6 +1627,14 @@ public final class CoremodSites {
         public int failureCount() {
             return failures;
         }
+
+        private int cancelAsked;
+        private int cancelAnswered;
+
+        /** How many times {@link #cancels} was asked here, and how many of those a hook answered "cancel" (diagnostics; scenarios read it). */
+        public int[] cancelCounts() {
+            return new int[] {cancelAsked, cancelAnswered};
+        }
         private Class<?> result;
         private boolean plain;
         private String constant;
@@ -1686,6 +1694,8 @@ public final class CoremodSites {
                 // a coremod that jumps over its return on true (ifne) returns on false
                 if (RETURNS_ON_FALSE.equals(b.op) ? Boolean.FALSE.equals(call(b, values)) : Boolean.TRUE.equals(call(b, values))) cancel = true;
             }
+            cancelAsked++;
+            if (cancel) cancelAnswered++;
             return cancel;
         }
 

@@ -34,7 +34,7 @@ def load_index():
     hier = {}
     for line in gzip.open(FWD / "mc-hierarchy.tsv.gz", "rt", encoding="utf-8"):
         p = line.rstrip("\n").split("\t")
-        hier[p[0]] = [y for x in p[1:] for y in x.split(",") if y]
+        hier[p[0]] = [y for x in p[1:3] for y in x.split(",") if y]
     return idx, hier
 
 

@@ -103,7 +103,7 @@ final class ModTicksClientB173 {
     }
     private static List<Consumer<GuiGraphics>> capture(net.minecraft.world.entity.player.Player nativePlayer,Options options){
         var commands=new ArrayList<Consumer<GuiGraphics>>();var original=new TickMinecraft();
-        original.world=legacyconnector.vb1_7_3.net.minecraft.world.World.mcc$wrap(nativePlayer.level());
+        legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$set$world(original,legacyconnector.vb1_7_3.net.minecraft.world.World.mcc$wrap(nativePlayer.level()));
         original.displayWidth=options.width;original.displayHeight=options.height;original.paused=options.paused;
         original.options.hideHud=options.hide;original.options.thirdPerson=options.thirdPerson;original.options.guiScale=options.scale;
         original.currentScreen=options.screen?new legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.Screen():null;

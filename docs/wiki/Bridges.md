@@ -1227,6 +1227,15 @@ An add-on made for 1.12.2 can run on the 1.7.10 build of its mod (and the other 
   (`assets/botania/blockstates/sunbless.json`), the block atlas uses the texture it names (`botania:blocks/flower_gen_sunbless`,
   `LegacySprites.otherVersionSprite`). 1.7.10 jars ship no blockstates, so this only answers across versions.
 - **Type checks and casts** see through the views; an object of the other version handed to this version's game types is converted on its way in.
+- **Super constructors** of the other version's class whose shape the older class lacks: with a fill's `superInit`, its no-argument constructor
+  runs, then the fill. Without one, the only constructor of as many parameters is used if each parameter that differs is a game type of both
+  versions, converted at run time. 1.12.2's `RelicLexiconEntry(name, category, advancement id)`, which ExtraBotany's dream entries extend, is
+  1.7.10's `RLexiconEntry(name, category, achievement)`. The kind `achievement` (`CrossVersion1710`, `Achievements1710.ofAdvancement`)
+  makes an advancement id an unregistered achievement that counts as unlocked when the player has that advancement, so the entry shows when
+  1.12.2 showed it. Its icon is the advancement's.
+- **Dispenser behaviours**: 1.7.10's `dispenseBehaviorRegistry` answers the modern dispenser's behaviour for an item no 1.7.10 code
+  registered (vanilla's bucket, a 1.12.2 add-on's item), as 1.7.10 answered its own, so 1.7.10 code that wraps the existing behaviour wraps
+  the real one (`DispenserBridge.modernOf`).
 - **Reflection** (`Class.forName("...")` with a constant name): constructors and methods are also found under the caller's parameter types. A lookup
   the check cannot prove keeps the mod absent for that version.
 

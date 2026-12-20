@@ -7,6 +7,16 @@ public final class MouseButtons {
 
     public static boolean valid(int button) { return button >= 0 && button <= LAST_BUTTON; }
 
+    /** Buttons the remote-control test harness holds down ("forcebutton 2 on"), one bit per button; 0 in normal play. */
+    private static volatile int forced;
+
+    public static synchronized void force(int button, boolean down) {
+        if (valid(button)) forced = down ? forced | 1 << button : forced & ~(1 << button);
+    }
+
+    /** Whether the test harness holds this button; legacy {@code Mouse.isButtonDown} answers true for it. */
+    public static boolean forced(int button) { return valid(button) && (forced & 1 << button) != 0; }
+
     /**
      * The display name of mouse button {@code button} (0 = left) as the controls screen shows it: the modern key's own name ("Left Button",
      * "Button 4", "Button 5", in the player's language). LWJGL 2 games formatted {@code key.mouseButton}, which 1.21 has no translation for, so
