@@ -251,8 +251,8 @@ public class Loader {
      * a hosted 1.7.10 mod): Forge answered the mod that ran the code, so the 1.7.10 view of it is answered (its id, name and version).
      */
     private static ModContainer mcc$otherVersionActive() {
-        var running = org.kylepitcock.legacyconnector.core.LegacyLifecycle.running();
-        if (running == null || "1.7.10".equals(org.kylepitcock.legacyconnector.core.LegacyMods.family(running.version))) return null;
+        var running = org.kylepitcock.legacyconnector.core.LegacyLifecycle.activeOutside("1.7.10");
+        if (running == null) return null;
         return MCC_OTHER_VERSION.computeIfAbsent(running, r -> {
             ModMetadata md = new ModMetadata();
             md.modId = r.legacyId;

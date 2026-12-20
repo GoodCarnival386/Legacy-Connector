@@ -14,7 +14,17 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.TileEntityBridge1122;
 
 public class GameRegistry {
     public static void registerTileEntity(Class<? extends TileEntity> tileEntityClass, String id) {
+        if (mcc$foreign(tileEntityClass, id)) return;
         TileEntityBridge1122.registerClass(tileEntityClass, id);
+    }
+
+    /** An add-on's tile entity class that extends another version's tile entity (its hybrid block's): registered with that version. */
+    private static boolean mcc$foreign(Class<?> tileEntityClass, String id) {
+        if (tileEntityClass == null || TileEntity.class.isAssignableFrom(tileEntityClass)) return false;
+        var host = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.hybridHostOfClass(tileEntityClass);
+        if (host == null) return false;
+        host.registerTileClass(tileEntityClass, id);
+        return true;
     }
 
     /**
@@ -26,6 +36,7 @@ public class GameRegistry {
     }
 
     public static void registerTileEntity(Class<? extends TileEntity> tileEntityClass, ResourceLocation key) {
+        if (mcc$foreign(tileEntityClass, key.toString())) return;
         TileEntityBridge1122.registerClass(tileEntityClass, key.toString());
         TileEntityBridge1122.registerClass(tileEntityClass, key.getPath());
     }
