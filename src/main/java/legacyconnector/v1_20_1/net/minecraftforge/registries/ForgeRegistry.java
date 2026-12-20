@@ -26,11 +26,13 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public int getID(ResourceLocation key) {
-        return mcc$registry().getId(mcc$registry().get(key));
+        V v = mcc$get(mcc$registry(), key);
+        return v == null ? -1 : mcc$registry().getId(v);
     }
 
     public V getValue(int id) {
-        return mcc$legacy(mcc$registry().byId(id));
+        V v = mcc$byId(mcc$registry(), id);
+        return v == null ? null : mcc$legacy(v);
     }
 
     /** Forge 36's tag folder of this registry ({@code RegistryBuilder.tagFolder}), or null when it was given none. */
@@ -39,7 +41,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public ResourceLocation getKey(int id) {
-        V v = mcc$registry().byId(id);
+        V v = mcc$byId(mcc$registry(), id);
         return v == null ? null : mcc$registry().getKey(v);
     }
 
@@ -102,7 +104,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
             Object early = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.getBeforeWorld(mcc$key(), k);
             if (early != null) return (V) early;
         }
-        V v = r == null ? null : r.get(k);
+        V v = r == null ? null : mcc$get(r, k);
         if (v != null && mcc$view() != null) return mcc$legacy(v);
         if (v == null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
             // a vanilla or native enchantment: data-driven in 1.21.1, read from the registries of the running reload (recipes parse before any server exists);
@@ -131,8 +133,27 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     /** Forge 36-47's {@code getRaw(id)}: the entry of a numeric id, null when there is none. */
     public V getRaw(int id) {
         Registry<V> r = mcc$registryOrNull();
-        V v = r == null ? null : r.byId(id);
+        V v = r == null ? null : mcc$byId(r, id);
         return v == null ? null : mcc$legacy(v);
+    }
+
+    /**
+     * {@code registry.get(id)} as Forge's registry answered it: the entry, else the registry's default entry, else null. A 1.21.1 defaulted registry
+     * whose default id has no entry threw on every absent name ("this.defaultValue is null"): mods declared a default id they never registered as a
+     * "none" marker (Forbidden Arcanus' modifiers, read for every item name; the integrated server stopped at start).
+     */
+    static <V> V mcc$get(Registry<V> r, ResourceLocation k) {
+        if (!(r instanceof net.minecraft.core.DefaultedRegistry<V> d)) return r.get(k);
+        Optional<V> v = k == null ? Optional.empty() : r.getOptional(k);
+        return v.isPresent() ? v.get() : r.getOptional(d.getDefaultKey()).orElse(null);
+    }
+
+    /** {@code registry.byId(id)} as {@link #mcc$get}: the entry, else the default entry, else null. */
+    static <V> V mcc$byId(Registry<V> r, int id) {
+        if (!(r instanceof net.minecraft.core.DefaultedRegistry<V> d)) return r.byId(id);
+        Optional<? extends net.minecraft.core.Holder<V>> h = r.getHolder(id);
+        if (h.isPresent() && h.get().isBound()) return h.get().value();
+        return r.getOptional(d.getDefaultKey()).orElse(null);
     }
 
     public ResourceLocation getKey(V value) {

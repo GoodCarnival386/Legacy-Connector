@@ -319,4 +319,18 @@ public final class ClientGaps1192 {
     }
 
     // --- END ATM8 client gaps
+
+    /**
+     * {@code TextureAtlas.getSprite(name)} up to 1.19.2: an atlas that was not stitched yet answered null (its sprite map was empty), mods looked sprites up
+     * in {@code TextureStitchEvent.Pre} and kept them until {@code Post} refreshed them (Blood Magic's rune and altar sprites). 1.19.3 throws "Tried to
+     * lookup sprite, but atlas is not initialized" there; this answers null in that case and the sprite (or the missing sprite) otherwise.
+     */
+    public static net.minecraft.client.renderer.texture.TextureAtlasSprite getSprite(net.minecraft.client.renderer.texture.TextureAtlas atlas,
+            net.minecraft.resources.ResourceLocation name) {
+        try {
+            return atlas.getSprite(name);
+        } catch (IllegalStateException notStitched) {
+            return null;
+        }
+    }
 }

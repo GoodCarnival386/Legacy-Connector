@@ -4,6 +4,8 @@ net/minecraft/client/renderer/texture/TextureAtlas$Preparations	net/minecraft/cl
 # 1.19.3's TextureAtlasHolder stitches what an atlas definition file names and its reload is final: a 1.16-1.19.2 subclass (its own sprite list
 # under a texture folder, often its own prepare) extends the 1.19.2 holder rebuilt on the 1.21.1 sprite loader
 net/minecraft/client/resources/TextureAtlasHolder	org/kylepitcock/legacyconnector/v1_19_2/migrate/TextureAtlasHolder1192	hand
+# 1.19.3 replaced EntityLoot with EntityLootSubProvider (flags and registries in its constructor): run-time subclasses (for isNonLiving) extend the 1.19.2 class
+net/minecraft/data/loot/EntityLoot	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityLoot1192	hand
 net/minecraft/server/packs/resources/Resource$IoSupplier	net/minecraft/server/packs/resources/IoSupplier	hand
 net/minecraft/world/level/storage/loot/LootContext$DynamicDrop	net/minecraft/world/level/storage/loot/LootParams$DynamicDrop	hand
 net/minecraft/data/BuiltinRegistries$RegistryBootstrap	net/minecraft/core/RegistrySetBuilder$RegistryBootstrap	hand
@@ -122,3 +124,6 @@ net/minecraft/world/level/lighting/LayerLightEngine	net/minecraft/world/level/li
 net/minecraft/client/particle/DripParticle$WaterFallProvider	org/kylepitcock/legacyconnector/v1_19_2/migrate/WaterFallProvider1192	hand
 # 1.19.2 FolderPackResources(File) (1.19.3: PathPackResources with a location): the 1.16.5 stand-in, which is 1.19.2's API
 net/minecraft/server/packs/FolderPackResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	hand
+# 1.19.2's PngInfo (1.20 made it a record in net/minecraft/util; mods read its width/height fields, the atlas loading had one per texture): the 1.16
+# stand-in, which has 1.19.2's constructor too
+com/mojang/blaze3d/platform/PngInfo	org/kylepitcock/legacyconnector/v1_16_5/migrate/PngInfo1165	hand

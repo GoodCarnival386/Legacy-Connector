@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.FormattedCharSequence;
@@ -94,7 +93,7 @@ public final class Renderers1165 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void register(EntityRenderDispatcher dispatcher, EntityType type, EntityRenderer renderer) {
-        EntityRenderers.register(type, context -> renderer);
+        legacyconnector.v1_20_1.ForgeApiTailClient1201.registerEntityProvider(type, context -> renderer);
         if (dispatcher == null || RENDERERS == null) return;
         try {
             Map<EntityType<?>, EntityRenderer<?>> now = (Map<EntityType<?>, EntityRenderer<?>>) RENDERERS.get(dispatcher);

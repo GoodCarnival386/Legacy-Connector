@@ -62,6 +62,19 @@ public final class ItemStackNbt {
     // ------------------------------------------------------------------ reading
 
     /** The 1.20.1 {@code getTag}: null when the stack carries no data a 1.20.1 stack would have had a tag for. */
+    /**
+     * {@code NbtUtils.compareNbt(a, b, partial)} for legacy code: {@link #getTag} hands out a live view (a {@code CompoundTag} subclass), and 1.21.1's
+     * compare first requires both tags to be of the very same class, so a stack's tag never matched a plain one (a partial NBT ingredient matched no
+     * potion). The live view is compared as its plain copy.
+     */
+    public static boolean compareNbt(net.minecraft.nbt.Tag a, net.minecraft.nbt.Tag b, boolean partial) {
+        return net.minecraft.nbt.NbtUtils.compareNbt(plain(a), plain(b), partial);
+    }
+
+    private static net.minecraft.nbt.Tag plain(net.minecraft.nbt.Tag t) {
+        return t instanceof LiveItemTag live ? live.copy() : t;
+    }
+
     public static CompoundTag getTag(ItemStack stack) {
         if (stack.isEmpty()) return null;
         CompoundTag extra = converted(stack);

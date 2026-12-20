@@ -2113,6 +2113,9 @@ public final class ForgeApi1201 {
         java.nio.file.Path root = java.util.Objects.requireNonNull(
                 modFile.getSecureJar(), "modFile.secureJar").getRootPath();
 
+        // NeoForge opening a hosted mod's own pack through this method (LegacyModPacks1201): the pack keeps the location the game asked for
+        net.minecraft.server.packs.PackLocationInfo opening = org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModPacks1201.opening();
+        if (opening != null) return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(opening, true, root).withModFile(modFile);
         return new legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources(packId, true, root).withModFile(modFile);
     }
 

@@ -35,6 +35,9 @@ public final class Round9ClientCompat {
 
     /** {@code ChunkBufferBuilderPack.builder(RenderType)}: the section pack hands out byte buffers now; the builder writes into the layer's own buffer. */
     public static CompatBufferBuilder packBuilder(SectionBufferBuilderPack pack, RenderType type) {
+        // inside the layer's copy of the 1.20.1 section compile: the builder that compile fills (SectionCompileScope1201)
+        CompatBufferBuilder inCompile = SectionCompileScope1201.builderOf(pack, type);
+        if (inCompile != null) return inCompile;
         return CompatBufferBuilder.over(pack.buffer(type));
     }
 

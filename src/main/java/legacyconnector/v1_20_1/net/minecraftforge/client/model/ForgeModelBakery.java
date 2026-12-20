@@ -47,6 +47,20 @@ public final class ForgeModelBakery {
         return new ForgeModelBakery(null);
     }
 
+    /** A value 1.18.2 code passes on as a {@code ModelBakery} (an upcast then): the game's bakery behind the stand-in, a bakery as it is. */
+    public static ModelBakery toBakery(Object value) {
+        if (value == null || value instanceof ModelBakery) return (ModelBakery) value;
+        if (value instanceof ForgeModelBakery f) return f.bakery();
+        throw new ClassCastException(value.getClass().getName() + " cannot be cast to " + ModelBakery.class.getName());
+    }
+
+    /** 1.18.2's downcast {@code (ForgeModelBakery) bakery}: the stand-in as it is, or one wrapping the game's bakery. */
+    public static ForgeModelBakery fromBakery(Object value) {
+        if (value == null || value instanceof ForgeModelBakery) return (ForgeModelBakery) value;
+        if (value instanceof ModelBakery b) return of(b);
+        throw new ClassCastException(value.getClass().getName() + " cannot be cast to " + ForgeModelBakery.class.getName());
+    }
+
     /** The game's model bakery behind this instance (null before the first model load). */
     public ModelBakery bakery() {
         if (bakery != null) return bakery;

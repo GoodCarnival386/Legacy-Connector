@@ -89,6 +89,39 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(findDeclared(server, "location", desc), "its subclass inherits it");
     }
 
+    /**
+     * Forbidden Arcanus: {@code ItemPredicate.register(id, ModifierItemPredicate::fromJson)}, its own static method in a class extending ItemPredicate. The
+     * handle stays the mod's; redirected to the vanilla {@code fromJson} helper, the registered factory called the helper, which called the factory again
+     * (StackOverflowError when an advancement was read).
+     */
+    @Test
+    void aHandleToAModsOwnStaticMethodWithAMinecraftNameStaysTheMods() {
+        String pred = "net/minecraft/advancements/critereon/ItemPredicate";
+        String desc = "(Lcom/google/gson/JsonElement;)L" + pred + ";";
+        ClassNode own = cls("test/ModifierItemPredicate", pred);
+        MethodNode fromJson = method(own, ACC_PUBLIC | ACC_STATIC, "fromJson", desc);
+        fromJson.instructions.add(new InsnNode(ACONST_NULL));
+        fromJson.instructions.add(new InsnNode(ARETURN));
+        ClassNode setup = cls("test/CommonSetup", "java/lang/Object");
+        MethodNode m = method(setup, ACC_PUBLIC | ACC_STATIC, "init", "()V");
+        org.objectweb.asm.Handle bsm = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        var indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/Function;", bsm,
+                org.objectweb.asm.Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), new org.objectweb.asm.Handle(H_INVOKESTATIC, own.name, "fromJson", desc, false),
+                org.objectweb.asm.Type.getType(desc));
+        // ItemPredicate.register(null, ModifierItemPredicate::fromJson), as the mod's setup does
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(indy);
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, pred, "register", "(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Function;)V", false));
+        m.instructions.add(new InsnNode(RETURN));
+
+        apply(setup, own);
+
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(own.name, impl.getOwner(), "the mod's own fromJson, not the vanilla helper");
+        assertEquals("fromJson", impl.getName());
+    }
+
     private static Mc1201Migration.Counts apply(ClassNode... nodes) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         for (ClassNode n : nodes) h.add(n);
@@ -611,6 +644,50 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESTATIC, call.getOpcode());
         assertEquals("(L" + ME + ";II)L" + MEI + ";", call.desc);
         for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
+    }
+
+    /** 1.19.2's seven-argument {@code new LootContext(...)} (a recipe viewer rolling mob loot) becomes the stage C factory over {@code LootParams}. */
+    @Test
+    void lootContextConstructorBecomesTheStagedFactory() {
+        String ctx = "net/minecraft/world/level/storage/loot/LootContext";
+        String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        ClassNode c = cls("test/LootRoller", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "roll", "()L" + ctx + ";");
+        m.instructions.add(new TypeInsnNode(NEW, ctx));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_0));
+        for (int i = 0; i < 5; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, ctx, "<init>", desc, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Migration.apply(c, hierarchy(c), Mc1201Tables.forSource("1.19.2"));
+        MethodInsnNode call = find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "newContext");
+        assertNotNull(call, "the constructor goes to the factory");
+        assertEquals(desc.replace(")V", ")L" + ctx + ";"), call.desc);
+        for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof TypeInsnNode, "NEW and DUP are gone");
+    }
+
+    /** A subclass of {@code LootContext} calling the 1.19.2 constructor as its super call extends the stand-in, and the super call stays a super call. */
+    @Test
+    void lootContextSubclassExtendsTheStandIn() {
+        String ctx = "net/minecraft/world/level/storage/loot/LootContext";
+        String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContext1192";
+        String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        ClassNode c = cls("test/RandomContext", ctx);
+        MethodNode m = method(c, ACC_PUBLIC, "<init>", "()V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_0));
+        for (int i = 0; i < 5; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, ctx, "<init>", desc, false));
+        m.instructions.add(new InsnNode(RETURN));
+        Mc1201Migration.apply(c, hierarchy(c), Mc1201Tables.forSource("1.19.2"));
+        assertEquals(standIn, c.superName);
+        MethodInsnNode sup = specialCall(m, standIn);
+        assertNotNull(sup, "the super call goes to the stand-in's constructor");
+        assertEquals("<init>", sup.name);
+        assertEquals(desc, sup.desc);
+        assertNull(find(m, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192", "newContext"), "no factory call in a constructor");
     }
 
     /** LibX: {@code getClass().getAnnotation(Mod.class)} on a translated mod class goes to the helper that also asks the generated entry class. */

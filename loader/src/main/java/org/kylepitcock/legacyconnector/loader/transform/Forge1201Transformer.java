@@ -1414,6 +1414,13 @@ public final class Forge1201Transformer {
             mc.add(changed);
             // lambda bridges and markers that one erased or renamed type made identical (IForgeRegistryEntry -> Object): the JVM refuses duplicates
             viaCalls += LambdaBridges1201.apply(node);
+            // a mixin handler's return value of a class the layer retyped (model location, bakery, model data): the layer's class in the handler, the game's for the game
+            viaCalls += CallbackReturns1201.apply(node);
+            // a static final @ObjectHolder field of a record: Unsafe cannot write it, so it loses final
+            viaCalls += RecordObjectHolders1201.apply(node);
+            // up to 1.18.2: a stand-in value (ForgeModelBakery, a mod's own model data) passed on where the game's class is expected (an upcast then)
+            if (olderSource()) viaCalls += StandInCoercions1201.apply(node,
+                    StandInCoercions1201.coercions(hierarchy, ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)));
             // a class put onto the implementation of a class that became an interface (WritableRegistry -> MappedRegistry) gives up its own overrides
             if (olderSource()) viaCalls += StageInterfaces.retireOverrides(node, hierarchy);
             if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.relaxCasts(node);

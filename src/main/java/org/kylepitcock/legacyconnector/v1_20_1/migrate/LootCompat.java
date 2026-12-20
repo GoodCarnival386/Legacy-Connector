@@ -97,41 +97,8 @@ public final class LootCompat {
     @SuppressWarnings("unchecked")
     public static net.minecraft.world.level.storage.loot.predicates.LootItemConditionType registerCondition(String name, LegacyLootSerializer serializer) {
         var type = new net.minecraft.world.level.storage.loot.predicates.LootItemConditionType(codec(serializer));
-        return register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, net.minecraft.resources.ResourceLocation.parse(name), type);
-    }
-
-    /** Types made while the vanilla registries were frozen, registered in their registry's {@code RegisterEvent} ({@link #flushLate}). */
-    private static final java.util.List<Object[]> LATE = new java.util.ArrayList<>();
-
-    /**
-     * {@code Registry.register} as the mod did it. Forge 36 to 40 left the vanilla registries open while mods were built, and mods registered their
-     * loot condition and function types from static initializers then (a mod class's {@code <clinit>} at construction); NeoForge freezes them until
-     * their {@code RegisterEvent}. A type made while its registry is frozen is kept and registered in that event, under the same name; the mod holds
-     * the very object, which is all its loot entries refer to.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static synchronized <T> T register(net.minecraft.core.Registry<T> registry, net.minecraft.resources.ResourceLocation id, T value) {
-        try {
-            return net.minecraft.core.Registry.register(registry, id, value);
-        } catch (IllegalStateException e) {
-            if (e.getMessage() == null || !e.getMessage().contains("frozen")) throw e;
-            LATE.add(new Object[] {registry.key(), id, value});
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Loot").debug("{} {} made while the registry was frozen: registered in its RegisterEvent",
-                    registry.key().location(), id);
-            return value;
-        }
-    }
-
-    /** Registers the types {@link #register} kept, in their registry's event (the layer's mod bus listener, {@code Forge1201Runtime}). */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static synchronized void flushLate(net.neoforged.neoforge.registries.RegisterEvent event) {
-        if (LATE.isEmpty()) return;
-        for (var it = LATE.iterator(); it.hasNext(); ) {
-            Object[] late = it.next();
-            if (!event.getRegistryKey().equals(late[0])) continue;
-            event.register((net.minecraft.resources.ResourceKey) late[0], (net.minecraft.resources.ResourceLocation) late[1], () -> late[2]);
-            it.remove();
-        }
+        // Registry.register as the mod's own call would go (MiscCompat.registerLate): mods register in common setup, after the registries froze
+        return MiscCompat.registerLate(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, net.minecraft.resources.ResourceLocation.parse(name), type);
     }
 
     /**
@@ -142,7 +109,8 @@ public final class LootCompat {
     @SuppressWarnings("unchecked")
     public static net.minecraft.world.level.storage.loot.functions.LootItemFunctionType registerFunction(String name, LegacyLootSerializer serializer) {
         var type = new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(codec(serializer));
-        return register(net.minecraft.core.registries.BuiltInRegistries.LOOT_FUNCTION_TYPE, net.minecraft.resources.ResourceLocation.parse(name), type);
+        // Registry.register as the mod's own call would go (MiscCompat.registerLate): mods register in common setup, after the registries froze
+        return MiscCompat.registerLate(net.minecraft.core.registries.BuiltInRegistries.LOOT_FUNCTION_TYPE, net.minecraft.resources.ResourceLocation.parse(name), type);
     }
 
     /** {@code new LootItemFunctionType(serializer)} and {@code new LootItemConditionType(serializer)}. */

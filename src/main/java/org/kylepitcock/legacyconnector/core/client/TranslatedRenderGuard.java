@@ -13,12 +13,16 @@ import org.slf4j.LoggerFactory;
  * exception there into a crash ("Rendering Block Entity"). A renderer of a 1.19.2 mod whose model cache needs a vertex buffer extension the layer's
  * stand-in buffer does not have took the whole client down (pack client run 39). The pose entries the failed renderer pushed are popped, so the frame
  * stays balanced. Renderers of vanilla and of modern mods fail as before.
+ *
+ * <p>A translated renderer that returns with pose entries still pushed (a push whose pop the translation lost) is balanced the same way and named
+ * once: left in place, the frame ended with "Pose stack not empty" (ATM 7 client run). Entity renderers of translated mods go through it too.</p>
  */
 public final class TranslatedRenderGuard {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Render");
     private static final Set<Class<?>> FAILED = ConcurrentHashMap.newKeySet();
     private static final Set<Class<?>> CHECKED = ConcurrentHashMap.newKeySet();
     private static final Set<Class<?>> TRANSLATED = ConcurrentHashMap.newKeySet();
+    private static final Set<Class<?>> LEAKED = ConcurrentHashMap.newKeySet();
 
     private TranslatedRenderGuard() {}
 
@@ -37,10 +41,19 @@ public final class TranslatedRenderGuard {
         PoseStack.Pose top = pose.last();
         try {
             draw.run();
+            if (pose.last() != top) {
+                int popped = 0;
+                while (pose.last() != top && !pose.clear()) {
+                    pose.popPose();
+                    popped++;
+                }
+                if (LEAKED.add(type)) LOG.warn("Legacy Connector: the renderer {} returned with {} pose entr{} still pushed; popped (logged once)",
+                        type.getName(), popped, popped == 1 ? "y" : "ies");
+            }
         } catch (RuntimeException | LinkageError e) {
             while (pose.last() != top && !pose.clear()) pose.popPose();
             if (FAILED.add(type)) {
-                LOG.error("Legacy Connector: the block entity renderer {} failed and is left out from now on (its blocks draw without it)", type.getName(), e);
+                LOG.error("Legacy Connector: the renderer {} failed and is left out from now on (its blocks draw without it)", type.getName(), e);
             }
         }
     }
@@ -48,6 +61,29 @@ public final class TranslatedRenderGuard {
     private static boolean translated(Class<?> type) {
         if (CHECKED.add(type) && LegacyCallers.fromTranslatedJar(type)) TRANSLATED.add(type);
         return TRANSLATED.contains(type);
+    }
+
+    private static final Set<Object> LEAKED_BY = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Pops what was pushed above {@code top} since it was read; {@code source} (an entity type, a renderer class...) is named once. Returns how many
+     * entries were popped.
+     */
+    public static int balance(PoseStack pose, PoseStack.Pose top, Object source) {
+        int popped = 0;
+        while (pose.last() != top && !pose.clear()) {
+            pose.popPose();
+            popped++;
+        }
+        if (popped > 0 && LEAKED_BY.add(source))
+            LOG.warn("Legacy Connector: drawing {} left {} pose entr{} pushed (a mod's layer or render listener); popped (logged once)", source, popped,
+                    popped == 1 ? "y" : "ies");
+        return popped;
+    }
+
+    /** Whether the renderer was found leaving pose entries pushed (tests). */
+    static boolean leaked(Class<?> type) {
+        return LEAKED.contains(type);
     }
 
     /** Whether the renderer is left out (tests). */

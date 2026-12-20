@@ -278,6 +278,7 @@ public final class DataConverter1201 {
             case "bucket" -> "fluid_container";
             case "item-layers" -> "item_layers";
             case "separate-transforms" -> "separate_transforms";
+            case "separate-perspective" -> "separate_transforms"; // Forge 1.16 to 1.18's name (same "base" and "perspectives")
             case "can_tool_perform_action" -> "can_item_perform_ability";
             default -> rest;
         };

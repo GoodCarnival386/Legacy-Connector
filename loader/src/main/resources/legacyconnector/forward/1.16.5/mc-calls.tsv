@@ -161,7 +161,7 @@ net/minecraft/client/renderer/RenderType	create	(Ljava/lang/String;Lcom/mojang/b
 # mc1165-tooling: 1.16's lines() had no normal (1.17 added one, which 1.16 mods never write): a position-colour line type (RenderTypes1165.lines)
 net/minecraft/client/renderer/RenderType	lines	()Lnet/minecraft/client/renderer/RenderType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	lines
 net/minecraft/client/renderer/RenderType	create	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	create	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType;
-net/minecraft/client/renderer/RenderType	<init>	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLjava/lang/Runnable;Ljava/lang/Runnable;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.modeOf@2+1,3,4,5,6,7	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;IZZLjava/lang/Runnable;Ljava/lang/Runnable;)V
+net/minecraft/client/renderer/RenderType	<init>	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLjava/lang/Runnable;Ljava/lang/Runnable;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.modeOf@2+1,3,4,5,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.legacySetup@6+1,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.legacyClear@7+1	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;IZZLjava/lang/Runnable;Ljava/lang/Runnable;)V
 net/minecraft/client/renderer/RenderType	mode	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	glMode
 # 1.17: clearContainer (a menu returning a crafting grid's items on close) no longer takes the level; the call stays in the mod's menu (protected)
 net/minecraft/world/inventory/AbstractContainerMenu	clearContainer	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/Container;)V	=args	0,2	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/Container;)V
@@ -1039,6 +1039,7 @@ net/minecraft/world/item/BannerPatternItem	getBannerPattern	()Lnet/minecraft/wor
 # cow, minecart, leash knot, enderman, slime, skeleton, horse), LanguageInfo's locale,
 # model boxes, sound instances without a random source, chat messages by id, Forge 36's main menu hook
 net/minecraft/client/model/geom/ModelPart	$get$children	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	children
+net/minecraft/client/renderer/entity/BoatRenderer	$get$model	()Lnet/minecraft/client/model/BoatModel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BoatModels1165	model
 net/minecraft/client/multiplayer/ClientLevel	<init>	(Lnet/minecraft/client/multiplayer/ClientPacketListener;Lnet/minecraft/client/multiplayer/ClientLevel$ClientLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/dimension/DimensionType;ILjava/util/function/Supplier;Lnet/minecraft/client/renderer/LevelRenderer;ZJ)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165.dimensionHolder@0+3,4,4,5,6,7,8	(Lnet/minecraft/client/multiplayer/ClientPacketListener;Lnet/minecraft/client/multiplayer/ClientLevel$ClientLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;IILjava/util/function/Supplier;Lnet/minecraft/client/renderer/LevelRenderer;ZJ)V
 net/minecraft/client/multiplayer/ClientLevel	onChunkLoaded	(II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	onChunkLoaded	-
 # client connection (session mc1165-fc-screens, 2026-12-18; helpers v1_16_5/client/ClientNet1165): packet listeners a mod builds itself (1.20.2: from
@@ -1266,6 +1267,8 @@ net/minecraft/resources/RegistryOps	<init>	(Lcom/mojang/serialization/DynamicOps
 org/lwjgl/opengl/GL20	glCreateShader	(I)I	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glCreateShader	-
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glShaderSource	-
+org/lwjgl/opengl/GL20	nglShaderSource	(IIJJ)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	nglShaderSource	-
+org/lwjgl/opengl/GL20C	nglShaderSource	(IIJJ)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	nglShaderSource	-
 org/lwjgl/opengl/GL20	glCompileShader	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glCompileShader	-
 org/lwjgl/opengl/GL20	glDeleteShader	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glDeleteShader	-
 org/lwjgl/opengl/GL20	glCreateProgram	()I	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glCreateProgram	-
@@ -1665,6 +1668,8 @@ com/mojang/blaze3d/platform/GlStateManager	_glClientActiveTexture	(I)V	org/kylep
 com/mojang/blaze3d/platform/GlStateManager	_vertexPointer	(IIIJ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	vertexPointer	-
 com/mojang/blaze3d/platform/GlStateManager	_colorPointer	(IIIJ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	colorPointer	-
 com/mojang/blaze3d/platform/GlStateManager	_light	(IILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	light	-
+# the lightmap switched off (2026-12-19): GL 1.x drew full bright, 1.21.1 binds texture 0, which the core shaders sample as black
+net/minecraft/client/renderer/LightTexture	turnOffLightLayer	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	turnOffLightLayer	-
 # the game's two lights as 1.16 code recolours or moves them (2026-12-19): GameLights, drawn by the fixed-function programs and 1.16 GLSL
 com/mojang/blaze3d/platform/GlStateManager	_lightModel	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	lightModel	-
 org/lwjgl/opengl/GL11	glLightfv	(II[F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	light	-
@@ -1745,6 +1750,59 @@ com/mojang/blaze3d/platform/GlStateManager	_lineWidth	(F)V	org/kylepitcock/legac
 # setupBufferState/clearBufferState are kept, and raw draws with the vertex array on draw them through a fixed-function program (ClientArrays1165)
 com/mojang/blaze3d/vertex/VertexFormatElement	setupBufferState	(JI)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	setupBufferState	-
 com/mojang/blaze3d/vertex/VertexFormatElement	clearBufferState	()V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	clearBufferState	-
+# the arrays are state of the bound vertex array object (2026-12-19): a mod's object keeps the pointers it was set up with (ClientArrays1165)
+org/lwjgl/opengl/GL30	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL30	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL30	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL30	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL30C	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL30C	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL30C	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL30C	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL31	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL31	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL31	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL31	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL32	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL32	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL32	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL32	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL33	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL33	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL33	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL33	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL40	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL40	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL40	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL40	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL41	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL41	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL41	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL41	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL42	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL42	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL42	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL42	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL43	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL43	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL43	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL43	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL44	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL44	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL44	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL44	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL45	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL45	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL45	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL45	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL46	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/GL46	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL46	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/GL46	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/ARBVertexArrayObject	glBindVertexArray	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glBindVertexArray	-
+org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	(Ljava/nio/IntBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
+org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
 # raw GL 1.x matrix stacks, current colour and active unit (2026-12-19): the model-view, projection and texture matrices the layer keeps for
 # 1.16's RenderSystem calls, the shader colour, GlStateManager's active unit (RawGl1165)
 org/lwjgl/opengl/GL11	glMatrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glMatrixMode	-
@@ -2159,6 +2217,79 @@ org/lwjgl/opengl/GL46	glColor3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/c
 org/lwjgl/opengl/GL46	glColor4ub	(BBBB)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glColor4ub	-
 org/lwjgl/opengl/GL46	glColor4d	(DDDD)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glColor4d	-
 org/lwjgl/opengl/GL46	glActiveTexture	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glActiveTexture	-
+# matrix queries (2026-12-19): glGet* of GL_MODELVIEW_MATRIX / GL_PROJECTION_MATRIX / GL_TEXTURE_MATRIX answer the matrices the layer keeps (RawGl1165)
+org/lwjgl/opengl/GL11	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL11	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL11	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL11	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL12	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL12	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL12	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL12	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL13	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL13	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL13	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL13	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL14	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL14	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL14	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL14	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL15	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL15	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL15	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL15	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL20	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL20	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL20	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL20	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL21	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL21	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL21	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL21	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL30	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL30	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL30	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL30	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL31	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL31	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL31	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL31	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL32	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL32	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL32	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL32	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL33	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL33	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL33	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL33	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL40	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL40	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL40	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL40	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL41	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL41	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL41	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL41	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL42	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL42	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL42	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL42	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL43	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL43	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL43	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL43	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL44	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL44	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL44	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL44	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL45	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL45	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL45	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL45	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL46	glGetFloatv	(ILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL46	glGetFloatv	(I[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetFloatv	-
+org/lwjgl/opengl/GL46	glGetDoublev	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
+org/lwjgl/opengl/GL46	glGetDoublev	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetDoublev	-
 org/lwjgl/opengl/GL11	glEnableClientState	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glEnableClientState	-
 org/lwjgl/opengl/GL11	glDisableClientState	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDisableClientState	-
 org/lwjgl/opengl/GL11	glVertexPointer	(IIIJ)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glVertexPointer	-
