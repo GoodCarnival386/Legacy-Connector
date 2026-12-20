@@ -621,6 +621,7 @@ final class Mixin1201 {
         }
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
+        widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
@@ -628,6 +629,34 @@ final class Mixin1201 {
     }
 
     private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
+
+    /**
+     * A private method of a mixin that replaces a private method of its 1.21.1 target ({@code @Overwrite}, or a copy without annotation, which Mixin also
+     * merges as an overwrite): Mixin refuses an overwrite narrower than its target ("cannot reduce visibility"), and an access transformer of any jar in the
+     * game may widen the target at run time, which the translation cannot see. The overwrite is made public: never narrower than the target, and the
+     * method that replaces the target carries its own access either way. Returns the number widened.
+     */
+    static int widenPrivateOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx) {
+        if (targets.size() != 1 || !idx.hasClass(targets.get(0)) || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
+        int widened = 0;
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_PRIVATE) == 0 || (m.access & (org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC)) != 0
+                    || m.name.startsWith("<") || m.name.indexOf('$') >= 0) continue;
+            boolean other = false;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (!a.desc.equals(OVERWRITE) && (a.desc.startsWith("Lorg/spongepowered/") || a.desc.startsWith("Lcom/llamalad7/"))) other = true;
+                }
+            }
+            if (other) continue;
+            org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
+            if (lk == null || lk.gone() || !lk.declared().contains(m.desc)) continue;
+            m.access = (m.access & ~org.objectweb.asm.Opcodes.ACC_PRIVATE) | org.objectweb.asm.Opcodes.ACC_PUBLIC;
+            widened++;
+        }
+        return widened;
+    }
 
     /**
      * {@code @Overwrite} methods whose target is proven absent from the 1.21.1 class (no method of that name, or none with that descriptor): Mixin refuses the
@@ -2620,6 +2649,9 @@ final class Mixin1201 {
     /**
      * An abstract {@code @Shadow} method the 1.21.1 target no longer declares itself but inherits from a Minecraft superclass (AbstractMinecart.getHurtTime moved
      * to VehicleEntity): Mixin does not find it in the target class and refuses the whole mixin. The shadow is removed and the mixin's calls go to the declaring class.
+     * The same for a bridge javac made for a covariant {@code @Shadow} (it copies the annotation): 1.19.2 {@code ServerLevel getLevel()} came with a bridge
+     * {@code Level getLevel()} that ServerPlayer itself declared then; in 1.21.1 ServerPlayer declares only {@code serverLevel()} and inherits
+     * {@code Entity.level()}, which already answers with the server level.
      */
     static int retargetInheritedShadowMethods(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if (targets.size() != 1) return 0;
@@ -2628,7 +2660,7 @@ final class Mixin1201 {
         McMembers1201.Members own = McMembers1201.get(target);
         java.util.Map<String, String> owners = new java.util.HashMap<>(); // name+desc -> declaring superclass
         for (MethodNode m : node.methods) {
-            if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0) continue;
+            if (!abstractOrBridge(m)) continue;
             if (!hasShadow(m.invisibleAnnotations) && !hasShadow(m.visibleAnnotations)) continue;
             if (shadowHasPrefix(m.invisibleAnnotations) || shadowHasPrefix(m.visibleAnnotations)) continue;
             String key = m.name + m.desc;
@@ -2648,9 +2680,14 @@ final class Mixin1201 {
                 if (declaring != null) mi.owner = declaring;
             }
         }
-        node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 && owners.containsKey(m.name + m.desc)
+        node.methods.removeIf(m -> abstractOrBridge(m) && owners.containsKey(m.name + m.desc)
                 && (hasShadow(m.invisibleAnnotations) || hasShadow(m.visibleAnnotations)));
         return owners.size();
+    }
+
+    private static boolean abstractOrBridge(MethodNode m) {
+        int bridge = org.objectweb.asm.Opcodes.ACC_BRIDGE | org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
+        return (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 || (m.access & bridge) == bridge;
     }
 
     private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen) {
@@ -2981,6 +3018,12 @@ final class Mixin1201 {
             if (!hasAnnotation(m.visibleAnnotations, m.invisibleAnnotations, SHADOW_DESC) || m.name.indexOf('$') >= 0 || m.name.startsWith("<")) continue;
             for (String target : targets) {
                 String r = t.renamedMember(target, m.name, m.desc);
+                // a call row that renames the method in place, keeping its descriptor (1.19.2 ServerPlayer.getLevel, named level() by the 1.20.1 names, is
+                // serverLevel()): the shadow is that method under its new name, as each call of it is
+                if (r.equals(m.name) && (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) {
+                    Mc1201Tables.Call c = t.calls.get(target + "." + m.name + m.desc);
+                    if (c != null && c.helper().equals("=") && c.helperDesc() == null && !c.helperName().equals("-")) r = c.helperName();
+                }
                 if (!r.equals(m.name)) {
                     methods.put(m.name + m.desc, r);
                     m.name = r;
