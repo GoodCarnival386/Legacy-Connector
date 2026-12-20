@@ -2300,3 +2300,16 @@ net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z
 # BucketItem.canBlockContainFluid(level, pos, state) (Forge 1.20.1, protected): 1.21.1's takes the player first (null: Forge's had none). A bucket of
 # its own that asks it in its use (Supplementaries' lumisene bucket) got the soft-linked default and never filled a block that holds the fluid.
 net/minecraft/world/item/BucketItem	canBlockContainFluid	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	=args	Round8Compat.noPlayer@0,0,1,2	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z
+# B2 G3-1..8: 1.20.1 members 1.21.1 removed or reshaped, called by mods (no row: soft-linked to a no-op, a default or a throw)
+# WolfModel/ColorableAgeableListModel.setColor(r, g, b): one packed colour now (a wolf-like renderer darkens its model while wet)
+net/minecraft/client/model/WolfModel	setColor	(FFF)V	ClientCompat	wolfModelColor	(Lnet/minecraft/client/model/WolfModel;FFF)V
+net/minecraft/client/model/ColorableAgeableListModel	setColor	(FFF)V	ClientCompat	modelColor	(Lnet/minecraft/client/model/ColorableAgeableListModel;FFF)V
+# DownloadedPackSource.getDownloadHeaders() (static): the resource pack download headers (a map mod reads the game version from them)
+net/minecraft/client/resources/DownloadedPackSource	getDownloadHeaders	()Ljava/util/Map;	ClientCompat	downloadHeaders	()Ljava/util/Map;
+# ResourceLocationArgument.getItemModifier(context, name): item modifiers are the reloadable ITEM_MODIFIER registry now (a command's "modifier" id)
+net/minecraft/commands/arguments/ResourceLocationArgument	getItemModifier	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	CallGaps1201	getItemModifier	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;
+# Painting.loadVariant(tag): painting variants are a data-driven registry; read through Painting.VARIANT_MAP_CODEC (a painting item's tooltip)
+net/minecraft/world/entity/decoration/Painting	loadVariant	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;	CallGaps1201	loadVariant	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;
+# Advancement.getChildren() / addChild(child): the links live in the AdvancementTree's nodes now (a scripting mod's advancement wrapper)
+net/minecraft/advancements/AdvancementHolder	getChildren	()Ljava/lang/Iterable;	CallGaps1201	getChildren	(Lnet/minecraft/advancements/AdvancementHolder;)Ljava/lang/Iterable;
+net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancements/AdvancementHolder;)V	CallGaps1201	addChild	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/AdvancementHolder;)V
