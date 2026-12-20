@@ -223,6 +223,10 @@ class Client:
 
 
 def kill_client(game_dir):
+    if os.name != "nt":  # Linux/macOS runners: the same match through /proc or ps
+        subprocess.run([sys.executable, os.path.join(HERE, "kill_java.py"), "client", ROOT, os.path.abspath(game_dir)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
     ps = os.path.join(HERE, "kill-client.ps1")
     subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, "-Root", ROOT, "-GameDir", os.path.abspath(game_dir)],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
