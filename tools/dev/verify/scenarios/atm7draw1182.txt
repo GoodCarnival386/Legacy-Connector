@@ -59,6 +59,10 @@ js (function(){ var sc=mc.screen; var s='loomscreen ' + (sc == null ? 'none' : s
 shot loom-flag
 # the mod's own preview of the flag: a probe of what its renderBg handler reads (the input stack and the old pattern list)
 js (function(){ var sc=mc.screen; var C=Java.type('net.minecraft.client.gui.screens.inventory.LoomScreen').class; function f(n){ var x=C.getDeclaredField(n); x.setAccessible(true); return x.get(sc); } var ms=[]; var all=C.getDeclaredMethods(); for (var i=0;i<all.length;i++) { var n=String(all[i].getName()); if (n.indexOf('$')>=0) ms.push(n + String(java.util.Arrays.toString(all[i].getParameterTypes())).replace(/class /g,'')); } var s='loomfields banner=' + f('bannerStack') + ' max=' + f('hasMaxPatterns') + ' layers=' + f('resultBannerPatterns') + ' merged=' + ms.join(';'); log.info('PROBE ' + s); return s; })()
+# the same screen with the mod's handler skipped (its input stack set to a banner on the client): vanilla's preview alone, through the redirect
+js (function(){ var C=Java.type('net.minecraft.client.gui.screens.inventory.LoomScreen').class; var x=C.getDeclaredField('bannerStack'); x.setAccessible(true); x.set(mc.screen, new (Java.type('net.minecraft.world.item.ItemStack'))(Java.type('net.minecraft.world.item.Items').WHITE_BANNER)); return 'handler skipped'; })()
+wait 5
+shot loom-flag-vanilla-only
 # control: a white banner in the same loom (vanilla's own preview, no flag)
 js (function(){ var R=Java.type('java.lang.Runnable'); server.executeBlocking(new R(function(){ var p=server.getPlayerList().getPlayers().get(0); var menu=p.containerMenu; var IS=Java.type('net.minecraft.world.item.ItemStack'); var I=Java.type('net.minecraft.world.item.Items'); menu.getSlot(0).set(new IS(I.WHITE_BANNER)); menu.getSlot(1).set(new IS(I.RED_DYE)); menu.clickMenuButton(p, 1); menu.broadcastChanges(); })); return 'banner set'; })()
 wait 20
