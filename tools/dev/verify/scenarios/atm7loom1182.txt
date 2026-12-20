@@ -1,0 +1,20 @@
+# ATM7 (1.18.2): Supplementaries' flag preview in the loom without other legacy mods (atm7draw1182 runs it beside DarkModeEverywhere, whose draw hook
+# recolours by shader): the flag drawn over the preview box with its pattern layer. Jars as in atm7draw1182.
+mods: 1.18.2 supplementaries-1.18.2-1.5.18
+mods: 1.18.2 selene-1.18.2-1.17.14
+world: minecraft:normal
+wait 100
+cmd /gamemode creative @s
+cmd /time set noon
+cmd /fill -6 199 -6 8 199 10 minecraft:smooth_stone
+cmd /tp @s 0.5 200 0.5 0 15
+wait 40
+cmd /setblock 0 200 -2 minecraft:loom
+useat 0 200 -2
+wait 20
+expect ^loom ok :: (function(){ var out=[]; var R=Java.type('java.lang.Runnable'); server.executeBlocking(new R(function(){ try { var p=server.getPlayerList().getPlayers().get(0); var menu=p.containerMenu; var IS=Java.type('net.minecraft.world.item.ItemStack'); var BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var RL=Java.type('net.minecraft.resources.ResourceLocation'); var I=Java.type('net.minecraft.world.item.Items'); var flag=BR.ITEM.get(RL.parse('supplementaries:flag_white')); menu.getSlot(0).set(new IS(flag)); menu.getSlot(1).set(new IS(I.RED_DYE)); var ok=menu.clickMenuButton(p, 1); menu.broadcastChanges(); out.push('loom ok menu=' + menu.getClass().getSimpleName() + ' flag=' + flag + ' select=' + ok + ' result=' + menu.getResultSlot().getItem() + ' patterns=' + menu.getResultSlot().getItem().get(Java.type('net.minecraft.core.component.DataComponents').BANNER_PATTERNS)); } catch (e) { out.push('loom failed: ' + e); } })); var s=out.join(' '); log.info('PROBE ' + s); return s; })()
+wait 20
+js (function(){ var sc=mc.screen; var s='loomscreen ' + (sc == null ? 'none' : sc.getClass().getName()); try { var f=Java.type('net.minecraft.client.gui.screens.inventory.LoomScreen').class.getDeclaredField('resultBannerPatterns'); f.setAccessible(true); s += ' layers=' + f.get(sc) + ' legacy=' + Java.type('org.kylepitcock.legacyconnector.v1_18_2.client.LoomShadows1182').resultBannerPatterns(sc); } catch (e) { s += ' ' + e; } log.info('PROBE ' + s); return s; })()
+shot loom-flag
+close
+expect ^alive$ :: mc.player.isAlive() ? 'alive' : 'dead'
