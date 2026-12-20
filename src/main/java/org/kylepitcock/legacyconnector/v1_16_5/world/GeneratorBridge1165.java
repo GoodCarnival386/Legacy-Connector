@@ -52,7 +52,9 @@ import org.slf4j.LoggerFactory;
  * </ul>
  * {@code getSeaLevel}, {@code getGenDepth}, {@code spawnOriginalMobs} and {@code createReferences} kept their shapes. 1.21.1 added two abstract
  * methods a 1.16 generator never wrote (forward/1.16.5/mc-defaults.tsv): {@code getMinY} answers 0 (1.16 worlds start at y 0),
- * {@code addDebugScreenInfo} adds nothing (1.16's F3 screen showed nothing from the generator). {@code codec()} answered a {@code Codec} until
+ * {@code addDebugScreenInfo} adds nothing (1.16's F3 screen showed nothing from the generator). 1.16's base generator also answered
+ * {@code spawnOriginalMobs} (nothing), {@code getGenDepth} (256) and {@code getSeaLevel} (63), which 1.18 made abstract: the same table gives a
+ * generator that inherited them 1.16's answers. {@code codec()} answered a {@code Codec} until
  * 1.20.5 (stage D's row). Calls of these 1.16 methods that reach Minecraft's own implementation ({@code super.fillFromNoise(...)}) are rows in
  * forward/1.16.5/mc-calls.tsv ({@link Generators1165}). A mod step that throws is logged once per class and leaves the chunk as it is: a generator
  * must never throw.
@@ -378,6 +380,20 @@ public final class GeneratorBridge1165 {
     /** {@code getMinY()} of a 1.16 generator: 1.16 worlds started at y 0. */
     public static int getMinY(Object generator) {
         return 0;
+    }
+
+    /** {@code spawnOriginalMobs(region)} of a 1.16 generator that never wrote one: 1.16's base generator spawned nothing. */
+    public static void spawnOriginalMobs(Object generator, WorldGenRegion region) {
+    }
+
+    /** {@code getGenDepth()} of a 1.16 generator that never wrote one: 1.16's base generator answered 256. */
+    public static int getGenDepth(Object generator) {
+        return 256;
+    }
+
+    /** {@code getSeaLevel()} of a 1.16 generator that never wrote one: 1.16's base generator answered 63. */
+    public static int getSeaLevel(Object generator) {
+        return 63;
     }
 
     /** {@code addDebugScreenInfo(lines, randomState, pos)} of a 1.16 generator: nothing (1.16 showed nothing from the generator). */

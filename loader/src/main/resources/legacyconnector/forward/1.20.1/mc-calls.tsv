@@ -2274,3 +2274,8 @@ net/minecraft/client/gui/components/DebugScreenOverlay	drawChart	(Lcom/mojang/bl
 com/mojang/blaze3d/systems/RenderSystem	setShaderTexture	(ILnet/minecraft/resources/ResourceLocation;)V	LegacyShaderTexture1201	setShaderTexture
 # a mixin's shadow of the book screen's access (1.21.1: the record, which the layer makes a LegacyBookAccess)
 net/minecraft/client/gui/screens/inventory/BookViewScreen	$get$bookAccess	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess;	Round11ClientCompat	bookOf	(Lnet/minecraft/client/gui/screens/inventory/BookViewScreen;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess;
+# 1.20.1 members a 1.19.2 survey found (both versions call them this way): recipe placement and the recipe book take the recipe's holder
+# since 1.20.2 (Supplementaries), GameEvent.is(tag) (Quark)
+net/minecraft/world/inventory/RecipeBookMenu	handlePlacement	(ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	handlePlacement	(Lnet/minecraft/world/inventory/RecipeBookMenu;ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V
+net/minecraft/stats/RecipeBook	add	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	recipeBookAdd	(Lnet/minecraft/stats/RecipeBook;Lnet/minecraft/world/item/crafting/Recipe;)V
+net/minecraft/world/level/gameevent/GameEvent	is	(Lnet/minecraft/tags/TagKey;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	gameEventIs	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/tags/TagKey;)Z
