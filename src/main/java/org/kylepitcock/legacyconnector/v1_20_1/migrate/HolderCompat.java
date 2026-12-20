@@ -453,6 +453,11 @@ public final class HolderCompat {
                             default -> "lazy enchantment registry";
                         };
                     }
+                    // the registry's name codec, often kept in a static field built while mods load: one that finds vanilla and native enchantments
+                    // too (data-driven in 1.21.1, never in the legacy registry), then and once a world exists, as ForgeRegistries.ENCHANTMENTS does
+                    if (name.equals("byNameCodec") && method.getParameterCount() == 0) {
+                        return legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getCodec();
+                    }
                     // a wrapper knows its own id: answered without the registry, which does not exist before the first datapack load (Quark's
                     // AncientTomesModule lists the enchantments' ids in its static initializer, during mod construction)
                     if (args != null && args.length == 1 && args[0] instanceof LegacyEnchantment e) {

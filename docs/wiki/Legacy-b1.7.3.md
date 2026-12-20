@@ -1576,6 +1576,12 @@ chain reaches the shim's `Screen`, `EntityModel` or `EntityRenderer` is no longe
 player, particles) still are. Suite `b173-mocreatures` (the inner `MoCreatures.zip` of the 2.12.2 archive as a flat file) keeps it
 covered. Server self test only, not run in a game client.
 
+Client scenario `b173-millenaire-village` (hidden window; jars and data as flat files in `suite-jars-older/b1.7.3`, passed through
+`SEARCH_EXTRA`): Millénaire alone on a normal world. It finds a villager the village spawned, counts the village's built blocks around
+it, checks that the client draws the villager through the hosted-animal renderer, and takes shots (the villager with the mod's own name
+tag and activity, "Resting"; the village from above and from inside). PASS on 2026-12-20. The village behaviour (work, trade, building
+over time) is not checked yet.
+
 | Set | Before | After |
 |---|---|---|
 | Somnia | 4 helper classes (`mod_Somnia_GuiBed`, ...) constructed as mods, `NoSuchMethodException`, 4 failed mods | 1 mod constructs, 0 failed |
