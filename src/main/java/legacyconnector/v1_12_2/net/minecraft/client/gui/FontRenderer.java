@@ -124,6 +124,10 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         int argb = (color & 0xFC000000) == 0 ? color | 0xFF000000 : color;
         var gui = RenderContext.gui();
         // a screen that disabled the depth test draws over what it drew before (Botania's tooltip box is at z=300, its text at z=0)
+        // text with colours a mod's own renderer decodes (three private-use characters): decoded here, not drawn as boxes
+        if (gui != null && org.kylepitcock.legacyconnector.core.PrivateUseColors.has(text)) {
+            return RenderContext.mcc$drawString(gui, font(), org.kylepitcock.legacyconnector.core.PrivateUseColors.decode(text).getVisualOrderText(), x, y, argb, dropShadow);
+        }
         if (gui != null) return unicodeFlag ? RenderContext.mcc$drawString(gui, font(), mcc$uniform(text).getVisualOrderText(), x, y, argb, dropShadow)
                 : RenderContext.mcc$drawString(gui, font(), text, x, y, argb, dropShadow);
         var pose = RenderContext.pose();
@@ -440,6 +444,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
             }
             return width;
         }
+        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.has(text)) return font().width(org.kylepitcock.legacyconnector.core.PrivateUseColors.decode(text));
         return unicodeFlag ? font().width(mcc$uniform(text)) : font().width(text);
     }
 
