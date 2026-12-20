@@ -413,7 +413,8 @@ public final class CoremodSites {
     public static final Site LIQUID_BOXES = site("liquid collision boxes",
             new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid.class, WORLD, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.class, List.class, ENTITY},
-            "net/minecraft/block/BlockLiquid.func_149743_a(Lnet/minecraft/world/World;IIILnet/minecraft/util/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V#head");
+            "net/minecraft/block/BlockLiquid.func_149743_a(Lnet/minecraft/world/World;IIILnet/minecraft/util/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V#head",
+            "net/minecraft/block/BlockLiquid.func_149743_a(Lnet/minecraft/world/World;IIILnet/minecraft/util/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V#tail");
 
     /** BlockBasePressurePlate.updateTick, last thing. Values: plate, world, x, y, z. */
     public static final Site PLATE_TICK = site("pressure plate tick",
