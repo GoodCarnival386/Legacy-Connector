@@ -374,6 +374,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   (`build/moddev/serverSubTestLaunch.txt`), and every suite starts that command in its game directory (a Gradle start per suite cost about 35 s).
   The ticks left after the self tests unfreeze the world run at full speed (`-PautostopSprint`, switch `legacyconnector.autostopSprint`): the same
   ticks, less waiting. `VERIFY_GRADLE=1` runs Gradle per suite as before, `VERIFY_SPRINT=0` turns the sprint off; 1.2.5 suites always go through Gradle.
+  `VERIFY_JOBS=N` runs up to N suites at once (each takes one of the machine's server slots and its own port; a timed-out parallel suite stops
+  only its own server); a suite that needs a Gradle run (1.2.5) waits for the others and runs alone. Use it only where there is memory for N
+  servers. The village self test (about 40 s) runs only when a legacy mod registered a village creation handler (its summary line then reads all
+  zeros; `-Dlegacyconnector.villageTestAlways=true` runs it anyway), and a development launch remembers the digest of the runtime build
+  folders by their file names, sizes and times (`.legacyconnector-runtime-digest-*` beside them), so an unchanged build is not read again.
 - **Metrics** are parsed from `logs/latest.log` by `tools/dev/verify/verify.py` (`python verify.py parse <log> <crash-dir>`; unit tests:
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached.
