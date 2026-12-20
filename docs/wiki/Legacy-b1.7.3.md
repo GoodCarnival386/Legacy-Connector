@@ -1711,6 +1711,9 @@ The run checks:
   item (with the pointer resting on it, as TMI marks the hovered item while drawing) gives a stack of 64 stone.
 
 Not checked: Inventory Tweaks' GUI buttons, Rei's map on a dedicated server, and TooManyItems on a dedicated server.
-Known limit: the Beta `Minecraft` instance's `world` field is shared by every thread, and hooks on the server thread and code on the client
-thread both write it. A client-side screen that reads `mc.theWorld` directly can see the other thread's world. TooManyItems' calls set their
-own context first.
+**One world per side.** Beta ran every mod on one thread with one world. Here the shared `Minecraft` instance (what
+`ModLoader.getMinecraftInstance()` returns and mods cache) is used by the client's render thread and the server's threads at the same time.
+Its `theWorld` is now a virtual field (`mcc$get$world`/`mcc$set$world`, reflection on Beta's name `f` included) that keeps one world per side.
+What the server thread sets for a block callback never shows through to a client screen, and the reverse. A per-call instance (a hook's, a
+screen's) keeps one world, and inside a scope the shared instance answers for the scoped one, as it already did for the player. The camera
+entity a mod sets (`renderViewEntity`) is kept per side the same way. The player already was: the shared instance keeps it per thread.
