@@ -22,7 +22,7 @@ public final class CoremodClientSites {
     public static void register(IEventBus gameBus) {
         if (CoremodSites.Client.MOVEMENT_INPUT.listed()) gameBus.addListener(CoremodClientSites::onMovementInput);
         if (CoremodSites.Client.FOG_COLOR_HOOK.listed()) gameBus.addListener(CoremodClientSites::onFogColor);
-        if (CoremodSites.Client.CAMERA_END.listed()) gameBus.addListener(CoremodClientSites::onCameraAngles);
+        if (CoremodSites.Client.CAMERA_END.listed() || CoremodSites.Client.CAMERA_START.listed()) gameBus.addListener(CoremodClientSites::onCameraAngles);
         if (CoremodSites.Client.USE_CLICK.listed()) {
             gameBus.addListener((InputEvent.InteractionKeyMappingTriggered e) -> {
                 // 1.7.10's rightClickMouse, first thing: true drops the click
@@ -166,25 +166,70 @@ public final class CoremodClientSites {
     private static final org.joml.Vector3f EULER = new org.joml.Vector3f();
     private static int cameraFailures;
 
-    /** {@link CoremodSites.Client#CAMERA_END}: the rotations the hook draws are taken as roll, yaw and pitch of the camera. */
+    /**
+     * {@link CoremodSites.Client#CAMERA_END}: the rotations the hook draws are taken as roll, yaw and pitch of the camera.
+     * {@link CoremodSites.Client#CAMERA_START}: the rotation the hook draws comes before the camera's own (1.7.10 view = hook turn x pitch x yaw), so it
+     * is composed with the camera's angles exactly and the result split back into roll, pitch and yaw ({@link #turnView}).
+     */
     private static void onCameraAngles(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
-        if (!CoremodSites.Client.CAMERA_END.active() || cameraFailures > 5 || e.getCamera().getEntity() != player || player == null || player.isSpectator()) return;
+        if (cameraFailures > 5 || e.getCamera().getEntity() != player || player == null || player.isSpectator()) return;
+        if (CoremodSites.Client.CAMERA_END.active()) {
+            org.joml.Matrix4f m = drawnTurn(() -> CoremodSites.Client.CAMERA_END.fire((float) e.getPartialTick()), "camera orientation");
+            if (m != null) {
+                m.getEulerAnglesZYX(EULER);
+                e.setRoll(e.getRoll() + (float) Math.toDegrees(EULER.z));
+                e.setYaw(e.getYaw() + (float) Math.toDegrees(EULER.y));
+                e.setPitch(e.getPitch() + (float) Math.toDegrees(EULER.x));
+            }
+        }
+        if (CoremodSites.Client.CAMERA_START.active()) {
+            var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            if (mc == null || mc.entityRenderer == null) return;
+            org.joml.Matrix4f m = drawnTurn(() -> CoremodSites.Client.CAMERA_START.fire(mc.entityRenderer, (float) e.getPartialTick()), "camera orientation (start)");
+            if (m != null) {
+                float[] angles = turnView(new org.joml.Matrix3f(m), e.getRoll(), e.getPitch(), e.getYaw());
+                e.setRoll(angles[0]);
+                e.setPitch(angles[1]);
+                e.setYaw(angles[2]);
+            }
+        }
+    }
+
+    /** The turn a camera hook draws with GL calls, or null when it drew none (or failed). */
+    private static org.joml.Matrix4f drawnTurn(Runnable hook, String what) {
         com.mojang.blaze3d.vertex.PoseStack scratch = new com.mojang.blaze3d.vertex.PoseStack();
         RenderContext.beginWorld(scratch, null, 0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         try {
-            CoremodSites.Client.CAMERA_END.fire((float) e.getPartialTick());
+            hook.run();
             org.joml.Matrix4f m = scratch.last().pose();
-            if (m.m00() == 1.0F && m.m11() == 1.0F && m.m22() == 1.0F && m.m01() == 0.0F && m.m02() == 0.0F && m.m12() == 0.0F) return;
-            m.getEulerAnglesZYX(EULER);
-            e.setRoll(e.getRoll() + (float) Math.toDegrees(EULER.z));
-            e.setYaw(e.getYaw() + (float) Math.toDegrees(EULER.y));
-            e.setPitch(e.getPitch() + (float) Math.toDegrees(EULER.x));
+            if (m.m00() == 1.0F && m.m11() == 1.0F && m.m22() == 1.0F && m.m01() == 0.0F && m.m02() == 0.0F && m.m12() == 0.0F) return null;
+            return m;
         } catch (RuntimeException | LinkageError ex) {
-            if (cameraFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Coremods").warn("A coremod hook failed (camera orientation)", ex);
+            if (cameraFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Coremods").warn("A coremod hook failed (" + what + ")", ex);
+            return null;
         } finally {
             RenderContext.end();
         }
+    }
+
+    /**
+     * A view-space turn {@code turn} put in front of the camera's rotation, as roll, pitch and yaw in degrees. The view of 1.21.1 (and 1.7.10's GL order) is
+     * Rz(roll) Rx(pitch) Ry(yaw + 180); {@code turn x} that is split again into the same three factors. Scale in the hook's matrix is dropped.
+     */
+    static float[] turnView(org.joml.Matrix3f turn, float roll, float pitch, float yaw) {
+        org.joml.Matrix3f rotation = new org.joml.Matrix3f().set(turn.getNormalizedRotation(new org.joml.Quaternionf()));
+        org.joml.Matrix3f view = new org.joml.Matrix3f().rotationZ((float) Math.toRadians(roll)).rotateX((float) Math.toRadians(pitch))
+                .rotateY((float) Math.toRadians(yaw + 180.0F));
+        org.joml.Matrix3f m = rotation.mul(view);
+        // m = Rz(a) Rx(b) Ry(c): row 2 is (-cos b sin c, sin b, cos b cos c), column 1 of rows 0 and 1 is (-sin a cos b, cos a cos b) (JOML's mCR is column C, row R)
+        double b = Math.asin(Math.max(-1.0, Math.min(1.0, m.m12())));
+        double c = Math.atan2(-m.m02(), m.m22());
+        double a = Math.atan2(-m.m10(), m.m11());
+        float newYaw = (float) Math.toDegrees(c) - 180.0F;
+        // keep the yaw next to the camera's (the camera interpolates it; a jump of 360 is no turn)
+        newYaw = yaw + net.minecraft.util.Mth.wrapDegrees(newYaw - yaw);
+        return new float[] {(float) Math.toDegrees(a), (float) Math.toDegrees(b), newYaw};
     }
 
     /** EntityPlayerSP.onLivingUpdate right after the keyboard was read: hooks see (and may change) the player's movement input. */
