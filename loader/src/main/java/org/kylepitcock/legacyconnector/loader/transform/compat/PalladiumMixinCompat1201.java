@@ -186,6 +186,18 @@ public final class PalladiumMixinCompat1201 implements Opcodes {
                     call.desc = "(L" + DISPLAY_SLOT + ";)L" + OBJECTIVE + ";";
                     changed = true;
                 } else if (instruction instanceof MethodInsnNode call
+                        && call.getOpcode() == INVOKESTATIC
+                        && call.owner.equals("org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201")
+                        && call.name.equals("getDisplayObjective")
+                        && call.desc.equals("(L" + SCOREBOARD + ";I)L" + OBJECTIVE + ";")) {
+                    // The generic call migration already turned Scoreboard.getDisplayObjective(I) into a
+                    // static helper taking the int slot; the slot is a DisplaySlot now, so call the real method.
+                    call.setOpcode(INVOKEVIRTUAL);
+                    call.owner = SCOREBOARD;
+                    call.desc = "(L" + DISPLAY_SLOT + ";)L" + OBJECTIVE + ";";
+                    call.itf = false;
+                    changed = true;
+                } else if (instruction instanceof MethodInsnNode call
                         && call.owner.equals(SET_DISPLAY_PACKET)
                         && call.name.equals("<init>")
                         && call.desc.equals("(IL" + OBJECTIVE + ";)V")) {

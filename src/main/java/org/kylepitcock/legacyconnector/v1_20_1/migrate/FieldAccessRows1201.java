@@ -84,7 +84,7 @@ public final class FieldAccessRows1201 {
 
     static Accessor find(Class<?> owner, String name, int fromStage) {
         if (owner == null || name == null) return null;
-        for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
+        for (Class<?> c : withSupers(owner)) {
             String key = c.getName().replace('.', '/') + "." + name;
             Row[] staged = rows().get(key);
             if (staged == null) continue;
@@ -97,6 +97,16 @@ public final class FieldAccessRows1201 {
             return ACCESSORS.computeIfAbsent(key + "#" + stage, k -> java.util.Optional.ofNullable(accessor(key, row))).orElse(null);
         }
         return null;
+    }
+
+    /** The class, its super classes, then the interfaces of all of them (a 1.16 class that became an interface plus an implementation keeps its row on the interface). */
+    private static List<Class<?>> withSupers(Class<?> owner) {
+        List<Class<?>> out = new java.util.ArrayList<>();
+        for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) out.add(c);
+        for (int i = 0; i < out.size(); i++) {
+            for (Class<?> itf : out.get(i).getInterfaces()) if (!out.contains(itf)) out.add(itf);
+        }
+        return out;
     }
 
     /** The stage index of the nearest translated mod on the stack (its source version's stage), or 0 (the first) when there is none. */
