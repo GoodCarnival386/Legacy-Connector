@@ -98,6 +98,10 @@ public final class ContainedGeometry1201 {
         String cls = source.getClass().getName();
         String detail = cls + " threw while " + step + " (" + e + "); that model is the missing model, the reload goes on";
         LegacyProblems.record(LegacyProblems.Kind.MISSING_MODEL, mod, cls + " " + step + " " + e.getClass().getName(), detail);
-        LOG.warn("Mod '{}': {}", mod, detail);
+        // the first failure of each model class and exception carries its stack (the cause is in the mod's code or in what the layer gave it)
+        if (STACKS_LOGGED.add(cls + ":" + step + ":" + e.getClass().getName())) LOG.warn("Mod '{}': {}", mod, detail, e);
+        else LOG.warn("Mod '{}': {}", mod, detail);
     }
+
+    private static final java.util.Set<String> STACKS_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 }
