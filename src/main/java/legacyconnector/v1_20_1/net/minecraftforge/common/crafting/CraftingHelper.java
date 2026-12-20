@@ -217,7 +217,10 @@ public final class CraftingHelper {
 
     private static final Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> SERIALIZER_GETTERS = new ConcurrentHashMap<>();
 
-    /** The 1.20.1 {@code getSerializer()} of an ingredient class (declared on {@code Ingredient} in 1.20.1, so subclasses that extend it directly have it). */
+    /**
+     * The 1.20.1 {@code getSerializer()} of an ingredient class (declared on {@code Ingredient} in 1.20.1, so subclasses that extend it directly have it). A
+     * class that does not declare one gets {@code Ingredient}'s own, put back with what mods' injections into it answer (a library's ingredient classes).
+     */
     static IIngredientSerializer<?> serializerOf(net.minecraft.world.item.crafting.Ingredient ingredient) {
         if (ingredient instanceof AbstractIngredient a) return a.getSerializer();
         if (ingredient.getClass() == net.minecraft.world.item.crafting.Ingredient.class) return null;
@@ -229,7 +232,9 @@ public final class CraftingHelper {
                 return java.util.Optional.empty();
             }
         }).orElse(null);
-        if (m == null) return null;
+        if (m == null) {
+            return org.kylepitcock.legacyconnector.v1_20_1.LegacyQueries1201.ingredientSerializer(ingredient) instanceof IIngredientSerializer<?> s ? s : null;
+        }
         try {
             return (IIngredientSerializer<?>) m.invoke(ingredient);
         } catch (ReflectiveOperationException | RuntimeException e) {
