@@ -20,7 +20,8 @@ import org.slf4j.LoggerFactory;
  * into them act again: {@code getFireAspect} after a living attacker's melee hit lands (1.20.1's {@code Player.attack} / {@code Mob.doHurtTarget}: the target
  * burns {@code level * 4} seconds). The method itself answers 0, so without such an injection nothing changes. {@code hasAquaAffinity} is asked by
  * {@code Player.getDigSpeed} underwater ({@code PlayerAquaAffinityLegacy1201Mixin}); {@code ServerPlayer.createEndPlatform} by the End portal
- * ({@code EndPortalBlockEndPlatformLegacy1201Mixin}).
+ * ({@code EndPortalBlockEndPlatformLegacy1201Mixin}); {@code LivingEntity.getMobType} by the heal/harm and effect checks
+ * ({@code LivingEntityMobTypeLegacy1201Mixin}) and {@code MiscCompat.getMobType}.
  */
 public final class LegacyQueries1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector");
@@ -29,6 +30,8 @@ public final class LegacyQueries1201 {
     private static boolean aquaFailed;
     private static Method endPlatform;
     private static boolean endPlatformFailed;
+    private static Method mobType;
+    private static boolean mobTypeFailed;
     private static boolean failed;
 
     private LegacyQueries1201() {
@@ -113,6 +116,41 @@ public final class LegacyQueries1201 {
             endPlatformFailed = true;
         }
         return endPlatform;
+    }
+
+    /** 1.20.1's {@code LivingEntity.getMobType()} as mods' injections answer it; null when the method is absent or fails (the caller uses the tags). */
+    public static org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType mobType(LivingEntity entity) {
+        Method m = mobTypeMethod();
+        if (m == null) return null;
+        try {
+            return (org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType) m.invoke(entity);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (!mobTypeFailed) LOG.warn("1.20.1 LivingEntity.getMobType failed (reported once): {}", e.toString());
+            mobTypeFailed = true;
+            mobType = null;
+            return null;
+        }
+    }
+
+    /**
+     * True when 1.20.1's {@code getMobType()} answers undead for an entity whose class does not answer it itself (a mod entity overriding it is bridged on
+     * its own): a mod's injection made it undead.
+     */
+    public static boolean legacyUndead(LivingEntity entity) {
+        return !(entity instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobTypeSource)
+                && mobType(entity) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType.UNDEAD;
+    }
+
+    private static synchronized Method mobTypeMethod() {
+        if (mobType != null || mobTypeFailed) return mobType;
+        try {
+            Method m = LivingEntity.class.getDeclaredMethod("getMobType");
+            m.setAccessible(true);
+            mobType = m;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            mobTypeFailed = true;
+        }
+        return mobType;
     }
 
     private static synchronized Method method() {
