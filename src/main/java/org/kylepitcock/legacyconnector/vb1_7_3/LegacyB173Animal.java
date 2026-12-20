@@ -116,6 +116,25 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
         if(legacy!=null&&carrier instanceof net.minecraft.server.level.ServerPlayer player&&player.connection!=null)
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(carrier));
     }
+    /**
+     * Beta saved an entity through {@code write}/{@code read} (MCP writeToNBT/readFromNBT), which wrap the custom {@code writeNbt}/{@code readNbt}
+     * payload in the position envelope. An original class that overrides the envelope itself (a team or weapon kept there) is saved and synced
+     * through it; the position it reads back is the modern entity's again right after. Saves without the envelope keys keep the payload path.
+     */
+    private static final ClassValue<Boolean> ENVELOPE=new ClassValue<>(){
+        @Override protected Boolean computeValue(Class<?> type){
+            for(Class<?> c=type;c!=null&&!c.getName().startsWith("legacyconnector.");c=c.getSuperclass())
+                for(var m:c.getDeclaredMethods())if((m.getName().equals("write")||m.getName().equals("read"))&&m.getParameterCount()==1
+                        &&m.getParameterTypes()[0]==legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound.class&&!m.isBridge()
+                        &&!java.lang.reflect.Modifier.isStatic(m.getModifiers()))return true;
+            return false;
+        }
+    };
+    private void writeLegacy(legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound n){if(ENVELOPE.get(legacy.getClass()))legacy.write(n);else legacy.writeNbt(n);}
+    private void readLegacy(legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound n){
+        if(ENVELOPE.get(legacy.getClass())&&n.contains("Pos")&&n.contains("Motion")&&n.contains("Rotation")){legacy.read(n);syncView();}
+        else legacy.readNbt(n);
+    }
     public void syncView(){
         if(legacy==null||syncingView)return;
         syncingView=true;
@@ -508,15 +527,15 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     @Override protected void playHurtSound(DamageSource source){if(legacy!=null&&!level().isClientSide){syncView();callback(()->playLegacySound(legacy.mcc$hurtSound()));}}
     @Override public void die(DamageSource source){super.die(source);if(legacy!=null&&!level().isClientSide){syncView();callback(()->{playLegacySound(legacy.mcc$deathSound());legacy.killedByOtherEntity=source.getEntity()!=null;legacy.onKilledBy(EntityViewsB173.wrap(source.getEntity()));});}}
     @Override public InteractionResult mobInteract(net.minecraft.world.entity.player.Player p,InteractionHand hand){if(hand!=InteractionHand.MAIN_HAND)return InteractionResult.PASS;if(level().isClientSide)return InteractionResult.SUCCESS;boolean[] result={false};var view=(PlayerViewB173)EntityViewsB173.wrap(p);callback(()->{Runnable action=()->{result[0]=legacy.interact(view);view.writeBack();};if(p instanceof net.minecraft.server.level.ServerPlayer serverPlayer)MenusB173.withActor(serverPlayer,action);else action.run();});return result[0]?InteractionResult.CONSUME:InteractionResult.PASS;}
-    @Override public void addAdditionalSaveData(CompoundTag tag){super.addAdditionalSaveData(tag);if(legacy==null)return;callback(()->{var n=new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();legacy.writeNbt(n);tag.put("beta",NbtB173.toModern(n));});tag.putFloat("betaWidth",legacy.width);tag.putFloat("betaHeight",legacy.height);tag.putFloat("betaEyeOffset",legacy.standingEyeHeight);tag.putString("betaTexture",texturePath());}
-    @Override public void readAdditionalSaveData(CompoundTag tag){super.readAdditionalSaveData(tag);if(legacy==null)return;if(tag.contains("betaEyeOffset"))legacy.standingEyeHeight=tag.getFloat("betaEyeOffset");callback(()->{if(tag.contains("betaWidth"))legacy.width=tag.getFloat("betaWidth");if(tag.contains("betaHeight"))legacy.height=tag.getFloat("betaHeight");legacy.readNbt(NbtB173.fromModern(tag.getCompound("beta")));});if(tag.contains("betaTexture")){legacy.mcc$setTexture(tag.getString("betaTexture"));entityData.set(TEXTURE,legacy.mcc$texture());}}
+    @Override public void addAdditionalSaveData(CompoundTag tag){super.addAdditionalSaveData(tag);if(legacy==null)return;callback(()->{var n=new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();writeLegacy(n);tag.put("beta",NbtB173.toModern(n));});tag.putFloat("betaWidth",legacy.width);tag.putFloat("betaHeight",legacy.height);tag.putFloat("betaEyeOffset",legacy.standingEyeHeight);tag.putString("betaTexture",texturePath());}
+    @Override public void readAdditionalSaveData(CompoundTag tag){super.readAdditionalSaveData(tag);if(legacy==null)return;if(tag.contains("betaEyeOffset"))legacy.standingEyeHeight=tag.getFloat("betaEyeOffset");callback(()->{if(tag.contains("betaWidth"))legacy.width=tag.getFloat("betaWidth");if(tag.contains("betaHeight"))legacy.height=tag.getFloat("betaHeight");readLegacy(NbtB173.fromModern(tag.getCompound("beta")));});if(tag.contains("betaTexture")){legacy.mcc$setTexture(tag.getString("betaTexture"));entityData.set(TEXTURE,legacy.mcc$texture());}}
     /**
      * Beta single player drew the very mob the server ticked; the client copy here is made by the constructor alone. It gets the server's saved
      * state once at spawn (the original readNbt), so renderers and screens that read the mob's own fields (a villager's type) find them.
      */
     @Override public void writeSpawnData(net.minecraft.network.RegistryFriendlyByteBuf buffer){
         CompoundTag tag=new CompoundTag();
-        if(legacy!=null)try{callback(()->{var n=new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();legacy.writeNbt(n);tag.put("beta",NbtB173.toModern(n));});}
+        if(legacy!=null)try{callback(()->{var n=new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();writeLegacy(n);tag.put("beta",NbtB173.toModern(n));});}
         catch(RuntimeException|LinkageError e){LOG.debug("Beta mob {} spawn data not written: {}",legacy.getClass().getName(),e.toString());}
         buffer.writeNbt(tag);
     }
@@ -524,7 +543,7 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
         CompoundTag tag=buffer.readNbt();
         if(legacy==null||tag==null||!tag.contains("beta"))return;
         String synced=texturePath();
-        try{legacy.readNbt(NbtB173.fromModern(tag.getCompound("beta")));}
+        try{readLegacy(NbtB173.fromModern(tag.getCompound("beta")));}
         catch(RuntimeException|LinkageError e){LOG.debug("Beta mob {} spawn data not read on the client: {}",legacy.getClass().getName(),e.toString());}
         if(synced!=null&&!"/mob/char.png".equals(synced))legacy.mcc$setTexture(synced);
     }

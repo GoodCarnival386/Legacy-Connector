@@ -26,6 +26,13 @@ class HookActorStateB173Test {
         @Override public boolean OnTickInGUI(Minecraft minecraft,Screen screen){label="gui";return true;}
     }
     static class GlobalTimer {static int ticks;static void tick(){ticks++;}}
+    static class Key {static int presses;}
+    static class ArrayHook extends BaseMod {
+        static Key[] keys={new Key()};
+        static int copies;
+        @Override public String Version(){return "array";}
+        @Override public boolean OnTickInGame(Minecraft minecraft){Key[] copy=keys.clone();copies+=copy.length;return true;}
+    }
     static class PoisonHelper {
         static int poisonTime;
         static long clock;
@@ -197,6 +204,10 @@ class HookActorStateB173Test {
     @BeforeEach void reset(){
         HookActorStateB173.clear();Original.enabled=false;Original.unreachable=false;Original.label=null;Original.counter=17;
         Original.sharedArray=new int[]{0};Original.sharedList.clear();Parent.inherited=false;GlobalTimer.ticks=0;
+    }
+    @Test void anArrayOfAHelperTypeIsNoClassToInspect(){
+        var names=HookActorStateB173.fields(ArrayHook.class).stream().map(java.lang.reflect.Field::getName).collect(java.util.stream.Collectors.toSet());
+        assertEquals(Set.of("copies"),names);
     }
     @Test void discoversOnlyHookReachableScalarWritesAcrossOriginalAncestry(){
         var names=HookActorStateB173.fields(Original.class).stream().map(java.lang.reflect.Field::getName).collect(java.util.stream.Collectors.toSet());
