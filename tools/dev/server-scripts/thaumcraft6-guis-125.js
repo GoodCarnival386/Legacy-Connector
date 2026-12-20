@@ -7,11 +7,11 @@ var BHR = Java.type("net.minecraft.world.phys.BlockHitResult");
 var Vec3 = Java.type("net.minecraft.world.phys.Vec3");
 var Dir = Java.type("net.minecraft.core.Direction");
 function out125(s) { log.info("P125: " + s); }
-if (tick == 600) {
+if (tick == 400) {
   try {
     var sp = realPlayer("tc6tester");
     var level = server.overworld();
-    var names = ["arcane_workbench", "pedestal_arcane", "focal_manipulator", "research_table", "pedestal_stone", "crucible", "infusion_matrix"];
+    var names = ["arcane_workbench", "pedestal_arcane", "focal_manipulator", "research_table", "focus_manipulator", "pedestal_stone", "crucible", "infusion_matrix"];
     var x = 2;
     names.forEach(function (n) {
       try {
