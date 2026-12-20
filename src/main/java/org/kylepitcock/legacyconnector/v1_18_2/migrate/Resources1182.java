@@ -65,7 +65,9 @@ public final class Resources1182 {
     /** {@code resourceManager.listResources(path, fileNameFilter)}: 1.18.2's filter saw the file name, the answer was the locations. */
     public static Collection<ResourceLocation> listResources(ResourceManager manager, String path, Predicate<String> filter) {
         // a directory with a trailing slash (1.18.2 took one; 1.19.3 rejects it)
-        return manager.listResources(org.kylepitcock.legacyconnector.v1_19_2.migrate.Packs1192.directory(path), location -> {
+        // a 1.20.1 data folder name (structures/, loot_tables/): the 1.21.1 folder's files, named as the mod asked
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.PackPaths1201.listResources(manager,
+                org.kylepitcock.legacyconnector.v1_19_2.migrate.Packs1192.directory(path), location -> {
             String p = location.getPath();
             return filter.test(p.substring(p.lastIndexOf('/') + 1));
         }).keySet();

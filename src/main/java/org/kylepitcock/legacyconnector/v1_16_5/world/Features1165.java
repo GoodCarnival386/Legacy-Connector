@@ -163,7 +163,7 @@ public final class Features1165 {
      * 1.16's {@code ConfiguredFeature.DIRECT_CODEC} (stage A1 field row): what 1.16 code decodes its own JSON with. That JSON is in 1.16's form (a
      * {@code minecraft:decorated} chain, 1.16's ore, patch, tree and selector configurations), which the loader's data converter turns into 1.21.1's
      * (the decorators become the layer's decorated feature's placement); 1.16 decoded with plain JSON ops, as block and fluid names were static
-     * then, so plain ops are given the world's registries (block tags, holder sets). Encoding and 1.21.1-form input go through the game's codec.
+     * then, so plain ops are given the world's registries (block tags, holder sets) to decode; encoding with plain ops writes inline, as 1.16 did.
      */
     public static Codec<ConfiguredFeature<?, ?>> directCodec() {
         Codec<ConfiguredFeature<?, ?>> c = directCodec;
@@ -180,6 +180,10 @@ public final class Features1165 {
 
                 @Override
                 public <T> com.mojang.serialization.DataResult<T> encode(ConfiguredFeature<?, ?> input, com.mojang.serialization.DynamicOps<T> ops, T prefix) {
+                    // 1.16 wrote with plain ops inline (a registered feature as its type and configuration, which mods then rewrite by type);
+                    // registry ops only for what plain ops cannot write (holder sets of registry entries)
+                    com.mojang.serialization.DataResult<T> plain = game.encode(input, ops, prefix);
+                    if (plain.result().isPresent() || ops instanceof net.minecraft.resources.RegistryOps<T>) return plain;
                     return game.encode(input, withRegistries(ops), prefix);
                 }
 
