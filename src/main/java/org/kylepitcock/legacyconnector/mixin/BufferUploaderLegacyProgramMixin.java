@@ -42,6 +42,17 @@ public abstract class BufferUploaderLegacyProgramMixin {
         if (RenderSystem.isOnRenderThread()) LegacyDrawHook.beforeDraw(mesh.drawState().format());
     }
 
+    /** A legacy mod's own draw without colours per vertex takes GL's current colour ({@code GlCurrentColour}); restored after the draw. */
+    @Inject(method = "drawWithShader", at = @At("HEAD"), require = 0)
+    private static void legacyconnector$currentColour(MeshData mesh, CallbackInfo ci) {
+        if (RenderSystem.isOnRenderThread()) org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.beforeDraw(mesh.drawState().format());
+    }
+
+    @Inject(method = "drawWithShader", at = @At("RETURN"), require = 0)
+    private static void legacyconnector$currentColourAfter(MeshData mesh, CallbackInfo ci) {
+        if (RenderSystem.isOnRenderThread()) org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.afterDraw();
+    }
+
     @Inject(method = "drawWithShader", at = @At("HEAD"), require = 0)
     private static void legacyconnector$legacyProgram(MeshData mesh, CallbackInfo ci) {
         if (!RenderSystem.isOnRenderThread()) return;

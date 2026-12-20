@@ -256,13 +256,28 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   directions restored). Immediate mode (`glBegin`/`glVertex*`/`glTexCoord2*`/`glNormal3f`/`glEnd`) is collected with GL's current colour, texture
   coordinate and normal per vertex and drawn as client arrays (`Immediate1165`); display lists (`glGenLists`/`glNewList`/`glEndList`/`glCallList`/
   `glDeleteLists`) record the immediate batches and tesselator draws made while compiling and draw them again when called, under the caller's
-  matrices and state (`DisplayLists1165`; state changes made while compiling are not recorded). Raw `glClipPlane` with `glEnable(GL_CLIP_PLANEn)`
+  matrices and state (`DisplayLists1165`). The raw state calls GL put in a list are recorded too and run, in order, when it is called (with
+  `GL_COMPILE` not while compiling): `glColor` outside `glBegin`, the matrix calls (a loaded or multiplied matrix with its values at the call),
+  `glEnable`/`glDisable`, `glShadeModel`, `glLineStipple`, `glTexEnv`, `glPushAttrib`/`glPopAttrib`, `glActiveTexture`; a batch's vertices given
+  before its first `glColor` take the colour current when the list is drawn (`RenderSystem` calls are not recorded: 1.16's `GlStateManager`
+  skipped calls matching its cache). GL's current colour is kept apart from the shader colour (`core/glsl/GlCurrentColour`): a raw `glColor` and
+  the colour a batch ends with colour the mod's own later draws without colours per vertex (batches, tesselator draws, display lists, client
+  arrays with the colour array off, legacy blits), as GL did, and no longer tint the game's draws (Light Overlay's crosses left the held item
+  tinted); setting the shader colour (the game, a legacy `RenderSystem.color4f`) sets both. Seen in a client, scenario `gl1165-raw-callers`: a
+  compiled list's translate and colour apply when it is called and not while compiling, the shader colour is white after Light Overlay's
+  crosses, a raw `glColor` colours a legacy blit (1500 of 1500 pixels each). Raw `glClipPlane` with `glEnable(GL_CLIP_PLANEn)`
   is kept in eye space and clips in the fixed-function programs of 1.16 render types (`GlFixed1165.clip`; a draw a core shader makes, as under an
   Iris shader pack, is not clipped). Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
   GL drew (`core/glsl/LineStipple`, before the upload: GL's fragment counter along the major window axis, reset per segment of `GL_LINES`, running on
   along a strip; seen in a client, scenario `gl1165-raw-callers`: 32-pixel dashes for pattern `0x00FF` at factor 4). Lines drawn by client arrays
-  (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` does not save the stipple. `glShadeModel`
-  is remembered only: the shaders draw smooth. Callers in the
+  (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` does not save the stipple. The shade
+  model is kept as 1.16.5 left it (`ShadeModel1165`): its `ShadeModelState` cleared to `GL_FLAT` (javap), so GL was flat after any render type
+  until code asked for smooth (`RenderSystem.shadeModel`, `GlStateManager._shadeModel`, raw `glShadeModel`; a 1.16 render type's setup sets its
+  own, its clear, each frame's start and the end of the level set flat). A mod's own tesselator draw, immediate-mode batch or display list drawn
+  while it is flat gives each primitive its provoking vertex's colour (`FlatShading`; immediate batches by GL's provoking-vertex table, strips,
+  fans, loops and quad strips as independent primitives). Seen in a client, scenario `gl1165-raw-callers`: a quad with a magenta provoking vertex
+  is all magenta while flat (1500 of 1500 pixels), a gradient after `shadeModel(GL_SMOOTH)`. Raw client-array draws and a mod's own
+  `VertexBuffer` draws stay smooth. Callers in the
   ATM 6 jars (2026-12-20): JEI's ghost-ingredient drag, Building Gadgets' radial menu, Just Enough Resources, Mana and Artifice, Nature's Aura,
   HammerLib, Endertech, mcjtylib's TrueType font, Light Overlay, Psi (immediate mode); Applied Energistics' spatial sky, HammerLib, Light Overlay
   (lists); Mahou Tsukai (clip plane); PneumaticCraft (stipple). Scenarios `gl1165-immediate` (JER's arrow drawn, AE2's sky list compiled and

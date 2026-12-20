@@ -38,7 +38,7 @@ com/mojang/blaze3d/systems/RenderSystem	clearCurrentColor	()V	org/kylepitcock/le
 com/mojang/blaze3d/systems/RenderSystem	clearTexGen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/systems/RenderSystem	shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ShadeModel1165	shadeModel	-
 com/mojang/blaze3d/systems/RenderSystem	alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
@@ -69,7 +69,7 @@ com/mojang/blaze3d/platform/GlStateManager	_clearCurrentColor	()V	org/kylepitcoc
 com/mojang/blaze3d/platform/GlStateManager	_clearTexGen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/platform/GlStateManager	_shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ShadeModel1165	shadeModel	-
 com/mojang/blaze3d/platform/GlStateManager	_alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-

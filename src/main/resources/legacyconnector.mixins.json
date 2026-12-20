@@ -504,6 +504,7 @@
     "ProgramExpFogMixin",
     "BufferUploaderLegacyProgramMixin",
     "RenderSystemGameLightsMixin",
+    "RenderSystemCurrentColourMixin",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
     "GuiGraphicsTooltipTextFirstMixin",

@@ -71,9 +71,15 @@ public final class GlState1165 {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, ViewportEvent.RenderFog.class, GlState1165::fogEventEnd);
         // 1.16.5 set no fog (FogRenderer's density 0, exp2) every frame before rendering (Minecraft.runGameLoop) and at the end of the level
         // (WorldRenderer, before Forge's render-last event); 1.21.1 keeps both calls as setupNoFog, these events follow each of them
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, RenderFrameEvent.Pre.class, e -> noFog());
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, RenderFrameEvent.Pre.class, e -> {
+            noFog();
+            ShadeModel1165.reset(); // the last render type of the frame before left GL flat
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, RenderLevelStageEvent.class, e -> {
-            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) noFog();
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+                noFog();
+                ShadeModel1165.reset(); // the level's last render type left GL flat
+            }
         });
         // a 1.16 mod's GLSL reads these as gl_Fog
         org.kylepitcock.legacyconnector.core.glsl.LegacyGlFog.source(true, () -> {

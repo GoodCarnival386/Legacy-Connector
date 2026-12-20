@@ -139,7 +139,8 @@ public final class Gui1192 {
         b.addVertex(m, x2, y2, z).setUv(u1, v1);
         b.addVertex(m, x2, y1, z).setUv(u1, v0);
         b.addVertex(m, x1, y1, z).setUv(u0, v0);
-        BufferUploader.drawWithShader(b.buildOrThrow());
+        // a legacy blit has no colour per vertex: GL's current colour (a 1.16 mod's raw glColor) coloured it
+        org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.legacyDraw(() -> BufferUploader.drawWithShader(b.buildOrThrow()));
     }
 
     /** {@code innerBlit(PoseStack, x1, x2, y1, y2, z, uWidth, vHeight, u, v, textureWidth, textureHeight)} of 1.19.2. */
