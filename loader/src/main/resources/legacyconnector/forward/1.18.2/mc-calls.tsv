@@ -513,6 +513,10 @@ net/minecraft/world/level/chunk/LevelChunkSection	bottomBlockY	()I	org/kylepitco
 net/minecraft/world/level/biome/TheEndBiomeSource	getHeightValue	(Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;II)F	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoises1165	endHeight	-
 net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	leaveVine
 # ATM 7 lane (2026-12-18): Forge 40 client API whose shape Forge 41 to NeoForge 1.21.1 changed
+# Block.RANDOM, Forge 36 to 40's per-block Random (NeoForge has none: blocks take a RandomSource per call), read through a mod's subclass
+# (Mob Grinding Utils' dreadful dirt, in updateShape)
+net/minecraft/world/level/block/state/BlockBehaviour	$get$RANDOM	()Ljava/util/Random;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	blockRandom	(Ljava/lang/Object;)Ljava/util/Random;
+net/minecraft/world/level/block/Block	$get$RANDOM	()Ljava/util/Random;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	blockRandom	(Ljava/lang/Object;)Ljava/util/Random;
 # ModelBakery.resourceManager (1.21.1's bakery keeps none): the game's resource manager, for reads and accessor mixins of it (Botania); the helper takes
 # Object, so no cast to ModelBakery is made of a receiver that is the layer's ForgeModelBakery
 net/minecraft/client/resources/model/ModelBakery	$get$resourceManager	()Lnet/minecraft/server/packs/resources/ResourceManager;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientHooks1182	resourceManager	(Ljava/lang/Object;)Lnet/minecraft/server/packs/resources/ResourceManager;
