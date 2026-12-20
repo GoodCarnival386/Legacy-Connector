@@ -713,6 +713,11 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             // the two posts and bars RenderBlocks.renderBlockAsItem drew for type 11, and the particles'
             model.addProperty("parent", "minecraft:block/fence_inventory");
             tex.addProperty("texture", faces[2]);
+        } else if (rt == 21) {
+            // Fence gate: the world shape (open or closed, facing) is drawn by VanillaBlockRenderers; this model is the item's, the closed
+            // gate RenderBlocks.renderBlockAsItem drew for type 21 (renderItemIn3d), and the particles'. Was a cube of the planks (#674).
+            model.addProperty("parent", "minecraft:block/template_fence_gate");
+            tex.addProperty("texture", faces[2]);
         } else if (rt == 27) {
             // Dragon egg shape (RenderBlocks.renderBlockDragonEgg): Witchery's infinity egg is a recoloured one.
             model.addProperty("parent", "minecraft:block/dragon_egg");
