@@ -263,3 +263,6 @@ net/minecraft/world/level/block/entity/DispenserBlockEntity	addItem	(Lnet/minecr
 # MobEffect.getAttributeModifierValue(amplifier, modifier) (G-36): the amount of each modifier at a level; 1.21.1 scales its templates itself, and
 # MobEffectLegacyModifierValue1201Mixin asks the override instead (an effect whose amounts do not grow with the level, or grow another way)
 net/minecraft/world/effect/MobEffect	getAttributeModifierValue	(ILnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D	getAttributeModifierValue	(ILnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D	-	mark:LegacyEffectModifierValue	-
+# BoatItem.getBoat(level, hit) (G-114; private in both versions, opened by the mod's access transformer): 1.21.1's is private with the stack and
+# player added; BoatItemLegacyBoat1201Mixin asks the override in use (a mod's own boat entity in place of a vanilla boat)
+net/minecraft/world/item/BoatItem	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	-	mark:LegacyBoatSource	-
