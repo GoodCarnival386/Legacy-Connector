@@ -13,6 +13,7 @@ public final class ShadowFields1182 {
 
     /** 1.18.2 {@code MinecraftServer.registryHolder}. */
     public static RegistryAccess.Frozen registryHolder(MinecraftServer server) {
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.RegistryOps1192.noteServer(server);   // its world data's settings are read next (BYG)
         return server.registryAccess();
     }
 }
