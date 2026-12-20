@@ -390,6 +390,19 @@ public final class Stacks1122 {
         }
     }
 
+    /**
+     * A recipe's item that no 1.12.2 mod registered, named as the 1.12.2 release of another version's mod names it ({@code botania:managlasspane}
+     * for 1.7.10 Botania's {@code manaGlassPane}): that item's stack, or null.
+     */
+    public static ItemStack foreign(String name, int data, int count) {
+        var id = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name);
+        var modern = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignStack("1.12.2", id.getNamespace(), id.getResourcePath(),
+                data == 32767 ? 0 : data);
+        if (modern.isEmpty()) return null;
+        ItemStack out = fromModern(modern.copyWithCount(Math.max(1, count)));
+        return out == null || out.isEmpty() ? null : out;
+    }
+
     public static ItemStack fromModern(net.minecraft.world.item.ItemStack stack) {
         if (stack == null || stack.isEmpty()) return ItemStack.EMPTY;
         Item legacy;

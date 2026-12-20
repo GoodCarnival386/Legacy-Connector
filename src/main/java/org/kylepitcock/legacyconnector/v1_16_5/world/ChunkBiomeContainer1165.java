@@ -129,6 +129,15 @@ public class ChunkBiomeContainer1165 {
     /** Containers by chunk: 1.16's chunk kept one container, so a mod writing a chunk's biomes twice writes the same array. */
     private static final java.util.Map<ChunkAccess, ChunkBiomeContainer1165> BY_CHUNK = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** Containers handed out since their level's last tick end, held until that tick end so a write is flushed even if the mod drops the container. */
+    /** A mod's own container subclass set on a proto chunk ({@link Chunks1165#setBiomes}), held as long as that chunk is. */
+    private static final java.util.Map<ChunkAccess, ChunkBiomeContainer1165> SET_BY_MOD = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code chunk.setBiomes(container)}: a mod's subclass is what {@link #of} answers for the chunk from then on; the layer's own view is not kept. */
+    static void setOn(ChunkAccess chunk, ChunkBiomeContainer1165 container) {
+        if (container.getClass() == ChunkBiomeContainer1165.class) SET_BY_MOD.remove(chunk);
+        else SET_BY_MOD.put(chunk, container);
+    }
+
     private static final java.util.Set<ChunkBiomeContainer1165> RECENT = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile boolean listening;
 
@@ -137,6 +146,9 @@ public class ChunkBiomeContainer1165 {
      * again from the chunk (the chunk's biomes may have changed by other means, a {@code /fillbiome} or generation).
      */
     public static ChunkBiomeContainer1165 of(ChunkAccess chunk) {
+        // 1.16's chunk.getBiomes() answered the container set on it: a mod's own subclass (its biome data with it) comes back as it was set
+        ChunkBiomeContainer1165 set = SET_BY_MOD.get(chunk);
+        if (set != null) return set;
         ChunkBiomeContainer1165 container;
         synchronized (BY_CHUNK) {
             container = BY_CHUNK.get(chunk);

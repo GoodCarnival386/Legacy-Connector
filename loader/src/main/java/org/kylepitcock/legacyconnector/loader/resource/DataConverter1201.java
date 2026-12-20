@@ -265,6 +265,19 @@ public final class DataConverter1201 {
      * {@code forge:ingots/iron} or {@code #forge:ingots/iron} to {@code c:...}; anything else unchanged. Public: the runtime's {@code ConventionTags1201}
      * maps the tag keys a legacy mod builds in code with the same table.
      */
+    /**
+     * A 1.16 configured feature a mod decodes at run time (its own JSON, read with the configured feature codec), in 1.21.1's form, or null when it is
+     * no 1.16 form. The runtime calls it reflectively ({@code Features1165}).
+     */
+    public static String configuredFeature1165(String json) {
+        return Worldgen1165.configuredFeature(json);
+    }
+
+    /** A 1.16/1.17 configured decorator JSON as the JSON array of its 1.21.1 placement modifiers, null when it is not one (runtime codec). */
+    public static String configuredDecorator1165(String json) {
+        return Worldgen1165.configuredDecorator(json);
+    }
+
     public static String mapTag(String s) {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;
@@ -393,6 +406,8 @@ public final class DataConverter1201 {
         String[] parts = np.split("/", 4);
         String dir = parts.length > 2 ? parts[2] : "";
         if (!model && np.startsWith("data/") && root.isJsonObject()) globalConditions(root.getAsJsonObject(), c);
+        // a loot table has no top-level conditions of its own (vanilla's sit on pools and entries); a library's list there guarded the whole table
+        if (!model && dir.equals("loot_table") && root.isJsonObject()) conditionList(root.getAsJsonObject(), "conditions", c);
         if (model) {
             if (root.isJsonObject()) vanillaTextureRenames(root.getAsJsonObject(), c);
             if (root.isJsonObject()) multiLayerToComposite(root.getAsJsonObject(), c);
@@ -989,22 +1004,42 @@ public final class DataConverter1201 {
     private static final Map<String, String> VANILLA_PARENTS = Map.of("block/door_bottom", "block/door_bottom_left", "block/door_bottom_rh",
             "block/door_bottom_right", "block/door_top", "block/door_top_left", "block/door_top_rh", "block/door_top_right");
 
-    /** Vanilla textures a model may name that 1.20.3 to 1.21.1 renamed (1.21.1 has no texture under the old name); keys are paths without namespace. */
-    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass");
+    /**
+     * Vanilla textures a model may name that 1.20.2 to 1.21.1 moved (1.21.1 has no texture under the old name); keys are paths without namespace. The
+     * player skin moved under {@code entity/player/wide/} in 1.20.2.
+     */
+    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass", "entity/steve", "entity/player/wide/steve");
+    /** Forge's textures that NeoForge ships under its own namespace ({@code forge:white}, the plain white sprite, is {@code neoforge:white}). */
+    private static final java.util.Set<String> LOADER_TEXTURES = java.util.Set.of("white", "block/milk_still", "block/milk_flowing", "item/mask/bucket_fluid",
+            "item/mask/bucket_fluid_cover", "item/mask/bucket_fluid_drip", "item/mask/bucket_fluid_cover_drip");
 
-    /** A model's {@code textures} entries naming a renamed vanilla texture ({@code minecraft:block/grass} or the bare {@code block/grass}) get the new name. */
+    /** The 1.21.1 name of a texture reference a 1.20.1-or-older model may use ({@code block/grass}, {@code minecraft:entity/steve}, {@code forge:white}), or null. */
+    public static String renamedTexture(String ref) {
+        if (ref.startsWith("forge:") && LOADER_TEXTURES.contains(ref.substring(6))) return "neoforge:" + ref.substring(6);
+        boolean prefixed = ref.startsWith("minecraft:");
+        String renamed = VANILLA_TEXTURES.get(prefixed ? ref.substring(10) : ref);
+        return renamed == null ? null : prefixed ? "minecraft:" + renamed : renamed;
+    }
+
+    /** A model's {@code textures} entries (also those of its loader's parts and children) naming a moved texture get the new name. */
     private static void vanillaTextureRenames(JsonObject model, Ctx c) {
-        if (!model.has("textures") || !model.get("textures").isJsonObject()) return;
-        JsonObject textures = model.getAsJsonObject("textures");
-        for (String k : new ArrayList<>(textures.keySet())) {
-            JsonElement v = textures.get(k);
-            if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isString()) continue;
-            String s = v.getAsString();
-            boolean prefixed = s.startsWith("minecraft:");
-            String renamed = VANILLA_TEXTURES.get(prefixed ? s.substring(10) : s);
-            if (renamed == null) continue;
-            textures.addProperty(k, prefixed ? "minecraft:" + renamed : renamed);
-            c.hit("vanilla_texture");
+        for (Map.Entry<String, JsonElement> e : model.entrySet()) {
+            JsonElement v = e.getValue();
+            if (v.isJsonObject() && e.getKey().equals("textures")) {
+                JsonObject textures = v.getAsJsonObject();
+                for (String k : new ArrayList<>(textures.keySet())) {
+                    JsonElement t = textures.get(k);
+                    if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isString()) continue;
+                    String renamed = renamedTexture(t.getAsString());
+                    if (renamed == null) continue;
+                    textures.addProperty(k, renamed);
+                    c.hit("vanilla_texture");
+                }
+            } else if (v.isJsonObject()) {
+                vanillaTextureRenames(v.getAsJsonObject(), c);
+            } else if (v.isJsonArray() && !e.getKey().equals("elements")) {
+                for (JsonElement x : v.getAsJsonArray()) if (x.isJsonObject()) vanillaTextureRenames(x.getAsJsonObject(), c);
+            }
         }
     }
 
@@ -1330,11 +1365,16 @@ public final class DataConverter1201 {
      * entries join it (all must pass, as before). Only a list of condition objects (each with a {@code type}) counts.
      */
     static void globalConditions(JsonObject o, Ctx c) {
-        if (!(o.get("global_conditions") instanceof JsonArray list) || list.isEmpty()) return;
+        conditionList(o, "global_conditions", c);
+    }
+
+    /** A top-level list of condition objects under {@code key} joins {@code neoforge:conditions} (all must pass). */
+    private static void conditionList(JsonObject o, String key, Ctx c) {
+        if (!(o.get(key) instanceof JsonArray list) || list.isEmpty()) return;
         for (JsonElement e : list) {
             if (!(e instanceof JsonObject cond) || !(cond.get("type") instanceof JsonPrimitive t) || !t.isString()) return;
         }
-        o.remove("global_conditions");
+        o.remove(key);
         JsonArray conditions = o.get("neoforge:conditions") instanceof JsonArray existing ? existing : new JsonArray();
         conditions.addAll(list);
         o.add("neoforge:conditions", conditions);
@@ -1865,6 +1905,7 @@ public final class DataConverter1201 {
                     location.add("biomes", location.remove("biome"));
                     c.hit("advancement_location_biomes");
                 }
+                if (location.has("biomes")) vanillaBiomes(location, c);
             }
             advancementLocationPredicates(value, c);
         }
@@ -1899,6 +1940,44 @@ public final class DataConverter1201 {
         }
     }
 
+    /**
+     * A location predicate's vanilla biome ids that 1.21.1 does not have: a renamed one gets its new id, a removed one is left out. Up to 1.20.1 the
+     * predicate held a biome key that was never looked up, so a removed biome simply never matched; 1.21.1 resolves the list and fails the whole file
+     * (a fishing loot table naming {@code minecraft:deep_warm_ocean}). Left out of the list, it still never matches; an emptied list matches nothing.
+     */
+    static void vanillaBiomes(JsonObject o, Ctx c) {
+        JsonElement b = o.get("biomes");
+        if (isString(b)) {
+            String id = id(b.getAsString());
+            String now = VanillaBiomes.current(id);
+            if (now == null) {
+                o.add("biomes", new JsonArray());
+                c.hit("removed_vanilla_biome");
+            } else if (!now.equals(id)) {
+                o.addProperty("biomes", now);
+                c.hit("renamed_vanilla_biome");
+            }
+        } else if (b != null && b.isJsonArray()) {
+            JsonArray out = new JsonArray();
+            boolean changed = false;
+            for (JsonElement x : b.getAsJsonArray()) {
+                String id = isString(x) ? id(x.getAsString()) : null;
+                String now = id == null ? null : VanillaBiomes.current(id);
+                if (id != null && now == null) {
+                    changed = true;
+                    c.hit("removed_vanilla_biome");
+                } else if (id != null && !now.equals(id)) {
+                    out.add(now);
+                    changed = true;
+                    c.hit("renamed_vanilla_biome");
+                } else {
+                    out.add(x);
+                }
+            }
+            if (changed) o.add("biomes", out);
+        }
+    }
+
     /** 1.16's {@code feature} names of structures, where 1.21.1 names a structure tag (several structures now) or another id. */
     private static final Map<String, String> FEATURE_STRUCTURES = Map.of(
             "minecraft:village", "#minecraft:village", "minecraft:mineshaft", "#minecraft:mineshaft", "minecraft:ocean_ruin", "#minecraft:ocean_ruin",
@@ -1912,6 +1991,7 @@ public final class DataConverter1201 {
             o.addProperty("biomes", id(o.remove("biome").getAsString()));
             c.hit("legacy_predicate_location");
         }
+        if (o.has("biomes")) vanillaBiomes(o, c);
         for (String old : new String[] {"feature", "structure"}) {
             if (o.has(old) && !o.has("structures") && isString(o.get(old))) {
                 String name = id(o.remove(old).getAsString().toLowerCase(java.util.Locale.ROOT));

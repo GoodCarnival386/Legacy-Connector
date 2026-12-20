@@ -30,6 +30,22 @@ public final class JeiCompat {
         return helper.create(shown.builtInRegistryHolder(), amount, patch);
     }
 
+    /** The custom data of a 1.20.1 fluid stack's tag, or none for no tag. */
+    private static DataComponentPatch fluidPatch(CompoundTag tag) {
+        if (tag == null || tag.isEmpty()) return DataComponentPatch.EMPTY;
+        return DataComponentPatch.builder().set(DataComponents.CUSTOM_DATA, CustomData.of(tag.copy())).build();
+    }
+
+    /** JEI 15's {@code IIngredientAcceptor.addFluidStack(Fluid, long, CompoundTag)}: JEI 19 takes the stack's components in place of the tag. */
+    public static mezz.jei.api.gui.builder.IRecipeSlotBuilder addFluidStack(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, Fluid fluid, long amount, CompoundTag tag) {
+        return slot.addFluidStack(shownFluid(fluid), amount, fluidPatch(tag));
+    }
+
+    /** The same for any ingredient acceptor (an ingredient list, a focus link). */
+    public static Object addFluidStack(mezz.jei.api.gui.builder.IIngredientAcceptor<?> acceptor, Fluid fluid, long amount, CompoundTag tag) {
+        return acceptor.addFluidStack(shownFluid(fluid), amount, fluidPatch(tag));
+    }
+
     /**
      * The fluid JEI 19 can show for {@code fluid}: a flowing fluid as its source. JEI 15 took any non-empty fluid stack; JEI 19 also requires a source
      * fluid ({@code FluidIngredientHelper.isValidIngredient}) and answers no typed ingredient for a flowing one. Mods that list every fluid of a tag

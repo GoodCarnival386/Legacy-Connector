@@ -1280,6 +1280,8 @@ net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/Stri
 net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;[Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	translatable	-
 # 1.19.2 formatted an effect duration as a String (the 1.20.1 Component form has its own stage D row)
 net/minecraft/world/effect/MobEffectUtil	formatDuration	(Lnet/minecraft/world/effect/MobEffectInstance;F)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	formatDuration	-
+net/minecraft/world/effect/MobEffectInstance	setNoCounter	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	setNoCounter	-
+net/minecraft/world/effect/MobEffectInstance	isNoCounter	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	isNoCounter	-
 # math and directions: removed or renamed members
 net/minecraft/util/Mth	fastInvSqrt	(F)F	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	fastInvSqrt	-
 net/minecraft/util/Mth	fastFloor	(D)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	fastFloor	-
@@ -1529,6 +1531,8 @@ net/minecraft/client/multiplayer/PlayerInfo	getLastHealthTime	()J	org/kylepitcoc
 net/minecraft/client/multiplayer/PlayerInfo	setLastHealthTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setLastHealthTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
 net/minecraft/client/multiplayer/PlayerInfo	getHealthBlinkTime	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
 net/minecraft/client/multiplayer/PlayerInfo	setHealthBlinkTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
+net/minecraft/client/multiplayer/PlayerInfo	getRenderVisibilityId	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getRenderVisibilityId	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
+net/minecraft/client/multiplayer/PlayerInfo	setRenderVisibilityId	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setRenderVisibilityId	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
 
 # 1.16-1.19.2 mip levels of one image (1.19.3: of the levels made so far; Sprites1165)
 net/minecraft/client/renderer/texture/MipmapGenerator	generateMipLevels	(Lcom/mojang/blaze3d/platform/NativeImage;I)[Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	generateMipLevels	-
@@ -1559,6 +1563,10 @@ net/minecraft/network/syncher/SynchedEntityData	getAll	()Ljava/util/List;	org/ky
 net/minecraft/network/syncher/SynchedEntityData$DataItem	copy	()Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192	copy	(Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;)Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;
 net/minecraft/network/syncher/SynchedEntityData	packDirty	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192	packDirty	(Lnet/minecraft/network/syncher/SynchedEntityData;)Ljava/util/List;
 net/minecraft/network/syncher/SynchedEntityData	assignValues	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192	assignValues	(Lnet/minecraft/network/syncher/SynchedEntityData;Ljava/util/List;)V
+# FriendlyByteBuf.writeWithCodec(codec, value) / readWithCodec(codec) wrote NBT up to 1.19.2; the host's same-shaped methods are JSON in one string of at most
+# 32767 characters (writeJsonWithCodec), too small for big values (BYG's biome tracker packet): they keep writing NBT (Buffers1192)
+net/minecraft/network/FriendlyByteBuf	writeWithCodec	(Lcom/mojang/serialization/Codec;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Buffers1192	writeWithCodec	-
+net/minecraft/network/FriendlyByteBuf	readWithCodec	(Lcom/mojang/serialization/Codec;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Buffers1192	readWithCodec	-
 net/minecraft/network/syncher/SynchedEntityData	pack	(Ljava/util/List;Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192	pack	(Ljava/util/List;Lnet/minecraft/network/FriendlyByteBuf;)V
 net/minecraft/network/syncher/SynchedEntityData	unpack	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192	unpack	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/util/List;
 net/minecraft/core/RegistryAccess	knownRegistries	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	knownRegistries	()Ljava/lang/Iterable;
@@ -1626,3 +1634,44 @@ net/minecraft/client/gui/screens/Screen	$set$tooltipStack	(Lnet/minecraft/world/
 net/minecraft/client/gui/screens/Screen	$get$tooltipStack	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	tooltipStack	(Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/world/item/ItemStack;
 # up to 1.19.2 a sprite lookup on an atlas not stitched yet answered null (TextureStitchEvent.Pre); 1.19.3 throws
 net/minecraft/client/renderer/texture/TextureAtlas	getSprite	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	getSprite	-
+# DamageSource's 1.19.2 flag fields, for a mixin's @Shadow of them (1.19.4 moved the flags into the type; a legacy source keeps them as fields)
+net/minecraft/world/damagesource/DamageSource	$get$damageHelmet	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	damageHelmet	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$damageHelmet	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	damageHelmet	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$bypassArmor	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassArmor	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$bypassArmor	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassArmor	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$bypassInvul	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassInvul	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$bypassInvul	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassInvul	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$bypassMagic	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassMagic	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$bypassMagic	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassMagic	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$bypassEnchantments	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassEnchantments	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$bypassEnchantments	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassEnchantments	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$exhaustion	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	exhaustion	(Lnet/minecraft/world/damagesource/DamageSource;)F
+net/minecraft/world/damagesource/DamageSource	$set$exhaustion	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	exhaustion	(Lnet/minecraft/world/damagesource/DamageSource;F)V
+net/minecraft/world/damagesource/DamageSource	$get$isFireSource	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFireSource	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isFireSource	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFireSource	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$isProjectile	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isProjectile	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isProjectile	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isProjectile	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$scalesWithDifficulty	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	scalesWithDifficulty	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$scalesWithDifficulty	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	scalesWithDifficulty	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$isMagic	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isMagic	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isMagic	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isMagic	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$isExplosion	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isExplosion	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isExplosion	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isExplosion	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$isFall	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFall	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isFall	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFall	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$noAggro	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	noAggro	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$noAggro	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	noAggro	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+# SmithingMenu.selectedRecipe: an UpgradeRecipe (forwarded as SmithingTransformRecipe) in 1.19.2, a RecipeHolder in 1.21.1 (mixin shadows read the recipe)
+net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;	org/kylepitcock/legacyconnector/v1_19_2/migrate/SmithingMenu1192	selectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;)Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;
+net/minecraft/world/inventory/SmithingMenu	$set$selectedRecipe	(Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/SmithingMenu1192	setSelectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;)V
+# the component's slot array (1.19.3: a list of slot ranges): one per component, ToastInstance1192
+net/minecraft/client/gui/components/toasts/ToastComponent	$get$visible	()[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192	visible	(Ljava/lang/Object;)[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;
+# LivingEntity.flyingSpeed: a public field until 1.19.2, the protected getFlyingSpeed() since 1.19.3 (kept on the entity, which answers it); every
+# jar up to 1.19.2 (Blue Skies' Crogre set it in travel())
+net/minecraft/world/entity/LivingEntity	$get$flyingSpeed	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	flyingSpeed
+net/minecraft/world/entity/LivingEntity	$set$flyingSpeed	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setFlyingSpeed
+# 1.19.2 MultiNoiseBiomeSource.parameters (the climate list; since 1.19.4 an Either of the list or a preset) and Forge's BiomeSource.lazyPossibleBiomes
+# (vanilla 1.21.1 possibleBiomes, a final supplier): region mods read the list and replace the set, also through their mixins' shadows (BiomeSourceFields1192)
+net/minecraft/world/level/biome/MultiNoiseBiomeSource	$get$parameters	()Lnet/minecraft/world/level/biome/Climate$ParameterList;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	parameters	-
+net/minecraft/world/level/biome/BiomeSource	$get$lazyPossibleBiomes	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	lazyPossibleBiomes	-
+net/minecraft/world/level/biome/BiomeSource	$set$lazyPossibleBiomes	(Ljava/util/function/Supplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	setLazyPossibleBiomes	-

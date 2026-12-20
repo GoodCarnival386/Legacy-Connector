@@ -333,16 +333,22 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         STATE_MODELS_BUILDING.clear();
         STATE_MODELS_USED.set(0);
         STATE_WORK_USED.set(0);
+        org.kylepitcock.legacyconnector.core.pack.BlockAssetClaims.clear();
         EXTERNAL_BLOCKSTATES.set(org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack.legacyBlockstates(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get()));
         preload();
         clientProxies();
         vanillaModelAliases(out);
         itemModels(out);
+        foreignParentTextures(out);
         orphanObjVariants(out);
         long itemsMs = (System.nanoTime() - t0) / 1_000_000;
         Stats stats = new Stats();
         java.util.Map<net.minecraft.resources.ResourceLocation, org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack.ConvertedBlockstate> translatedExternal = new java.util.HashMap<>();
         for (Block block : Registries1122.BLOCKS.getValues()) {
+            if (block instanceof org.kylepitcock.legacyconnector.v1_12_2.bridge.HybridBlock1122 && block.mcc$modern != null) {
+                hybrid(block, out, stats);
+                continue;
+            }
             if (!(block.mcc$modern instanceof Legacy1122Block modern)) continue;
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern.block());
             boolean translated = false;
@@ -406,6 +412,156 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (clientPack) {
             org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack.setTranslatedBlockstates(translatedExternal);
             for (var id : translatedExternal.keySet()) out.remove("assets/" + id.getNamespace() + "/" + id.getPath());
+        }
+    }
+
+    /**
+     * A 1.12.2 add-on's block that is another version's block (a hybrid: Incorporeal's red string liar is a 1.7.10 Botania red string): its own
+     * blockstate file, read with the states of its parent's 1.12.2 release (HybridStates1122), becomes the blockstate of its modern block, whose
+     * {@code meta} is the parent's metadata. The hosting version's assets then leave the block alone (BlockAssetClaims); its item model there
+     * names {@code block/<name>_m<meta>}, which become the translated models. A hybrid without a blockstate file of its own (Botania Tweaks'
+     * replacements keep Botania's names and files) keeps its parent's look.
+     */
+    private static void hybrid(Block block, Map<String, Supplier<byte[]>> out, Stats stats) {
+        if (!(block.mcc$modern instanceof net.minecraft.world.level.block.Block modern)) return;
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
+        if (id == null || readOriginal(id) == null) return;
+        boolean translated;
+        try {
+            translated = translate(block, id, out, stats) || out.containsKey("assets/" + id.getNamespace() + "/blockstates/" + id.getPath() + ".json");
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Could not translate the blockstate of {} (a block of another version): {}", id, e.toString());
+            return;
+        }
+        if (!translated) return;
+        org.kylepitcock.legacyconnector.core.pack.BlockAssetClaims.claim(id);
+        JsonObject state;
+        try {
+            state = JsonParser.parseString(new String(out.get("assets/" + id.getNamespace() + "/blockstates/" + id.getPath() + ".json").get(), StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (RuntimeException e) {
+            return;
+        }
+        for (int meta = 0; meta < 16; meta++) {
+            String model = null;
+            if (state.has("variants") && state.getAsJsonObject("variants").has("meta=" + meta)) model = modelOf(state.getAsJsonObject("variants").get("meta=" + meta));
+            if (model == null) continue;
+            JsonObject alias = new JsonObject();
+            alias.addProperty("parent", model);
+            byte[] bytes = alias.toString().getBytes(StandardCharsets.UTF_8);
+            out.put("assets/" + id.getNamespace() + "/models/block/" + id.getPath() + "_m" + meta + ".json", () -> bytes);
+            Chain chain = new Chain();
+            chainOf(model, out, chain, 0);
+            for (String texture : chain.textures) renamedTexture(texture, out);
+        }
+    }
+
+    /**
+     * Textures a 1.12.2 add-on's own models name in the namespace of a hosted mod of ANOTHER version (ExtraBotany's lenses draw
+     * {@code botania:items/lens} over hosted 1.7.10 Botania): each missing one goes through {@link #renamedTexture}. Runs only when mods of
+     * another version are loaded, and reads only the 1.12.2 mods' own model files.
+     */
+    private static void foreignParentTextures(Map<String, Supplier<byte[]>> out) {
+        java.util.Set<String> own = new java.util.HashSet<>(), foreign = new java.util.HashSet<>();
+        for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+            if (r.legacyId == null) continue;
+            String ns = Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT));
+            ("1.12.2".equals(org.kylepitcock.legacyconnector.core.LegacyMods.family(r.version)) ? own : foreign).add(ns);
+        }
+        foreign.removeAll(own);
+        if (foreign.isEmpty()) return;
+        for (String ns : own) {
+            for (String file : org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.paths(ns)) {
+                if (!file.endsWith(".json") || !file.startsWith("assets/" + ns + "/models/")) continue;
+                JsonObject json = readJson(file);
+                if (json == null || !json.has("textures") || !json.get("textures").isJsonObject()) continue;
+                for (var t : json.getAsJsonObject("textures").entrySet()) {
+                    if (!t.getValue().isJsonPrimitive()) continue;
+                    String ref = t.getValue().getAsString();
+                    int colon = ref.indexOf(':');
+                    if (colon > 0 && foreign.contains(ref.substring(0, colon))) renamedTexture(ref, out);
+                }
+            }
+        }
+    }
+
+    /** {@code ns:path} (1.12.2 texture name, under textures/) -> the older release's path, for renames no rule derives (cross-textures.tsv). */
+    private static volatile Map<String, String> textureAliases;
+
+    private static String textureAlias(String ref) {
+        Map<String, String> map = textureAliases;
+        if (map == null) {
+            map = new java.util.HashMap<>();
+            try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/cross-textures.tsv")) {
+                if (in != null) {
+                    for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                        String[] f = line.trim().split("\t");
+                        if (f.length >= 3 && !f[0].startsWith("#")) map.put(f[0] + ":" + f[1], f[2]);
+                    }
+                }
+            } catch (IOException e) {
+                LOG.warn("Could not read cross-textures.tsv: {}", e.toString());
+            }
+            textureAliases = map;
+        }
+        return map.get(ref);
+    }
+
+    /**
+     * A texture a 1.12.2 add-on names in its parent mod's namespace under the name that mod's 1.12.2 release gave it
+     * ({@code botania:blocks/red_string_sender}), where the hosted older release has it under its old camel-case name
+     * ({@code botania:textures/blocks/redStringSender.png}), or under a name listed in cross-textures.tsv ({@code botania:items/lens} is the
+     * glass 1.7.10 Botania called {@code lensInside}): the old file under the new name.
+     */
+    private static void renamedTexture(String ref, Map<String, Supplier<byte[]>> out) {
+        int colon = ref.indexOf(':');
+        if (colon < 0 || textureExists(ref)) return;
+        String ns = ref.substring(0, colon), path = ref.substring(colon + 1);
+        int slash = path.lastIndexOf('/');
+        String name = path.substring(slash + 1);
+        String dir = slash < 0 ? "" : path.substring(0, slash + 1);
+        String alias = textureAlias(ref);
+        String oldName;
+        String oldDir = dir;
+        if (alias != null) {
+            int s = alias.lastIndexOf('/');
+            oldName = alias.substring(s + 1);
+            oldDir = s < 0 ? "" : alias.substring(0, s + 1);
+        } else {
+            if (name.indexOf('_') < 0) return;
+            StringBuilder camel = new StringBuilder();
+            boolean up = false;
+            for (char ch : name.toCharArray()) {
+                if (ch == '_') {
+                    up = true;
+                    continue;
+                }
+                camel.append(up ? Character.toUpperCase(ch) : ch);
+                up = false;
+            }
+            oldName = camel.toString();
+        }
+        // the translated older jar holds its textures lower-cased and under textures/block/ (LegacyResourceConverter); the model may name
+        // either folder
+        String[] dirs = {oldDir, oldDir.replace("blocks/", "block/").replace("items/", "item/"), oldDir.replace("block/", "blocks/").replace("item/", "items/")};
+        String source = null;
+        for (String d : dirs) {
+            for (String n : new String[] {oldName, oldName.toLowerCase(java.util.Locale.ROOT)}) {
+                if (source == null && resourceExists("assets/" + ns + "/textures/" + d + n + ".png")) source = "assets/" + ns + "/textures/" + d + n;
+            }
+        }
+        if (source == null) return;
+        for (String d : new String[] {dir, dirs[1]}) {
+            for (String suffix : new String[] {".png", ".png.mcmeta"}) {
+                String from = source + suffix;
+                if (suffix.endsWith(".mcmeta") && !resourceExists(from)) continue;
+                out.putIfAbsent("assets/" + ns + "/textures/" + d + name + suffix, () -> {
+                    try (var in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open(from, Thread.currentThread().getContextClassLoader())) {
+                        return in == null ? new byte[0] : in.readAllBytes();
+                    } catch (IOException e) {
+                        return new byte[0];
+                    }
+                });
+            }
         }
     }
 
@@ -2413,7 +2569,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      * each. 1.12's mesh definition chose the model itself and the chosen model's overrides still applied (a TF2 knife's backstab pose, a bow's
      * pull stages); the game resolves the overrides of the model it was given only once, so a variant model's own overrides are flattened into
      * the wrapper. Entries match with {@code >=} and the last match wins, so a variant's own entries follow its base entry and come before the
-     * next variant's: the order the model's own list had in 1.12.
+     * next variant's: the order the model's own list had in 1.12. Entries that choose by the mesh property are left out: they are another
+     * item's mesh wrapper (a block group's items share one mesh definition whose variants name each other's item models, Mekanism's basic
+     * blocks and machines), whose choice belongs to that item; flattening them nested every wrapper in every other, millions of entries per item.
      */
     static void addMeshOverride(JsonArray overrides, JsonObject predicate, String target, Map<String, Supplier<byte[]>> out, int depth) {
         JsonObject override = new JsonObject();
@@ -2427,6 +2585,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (!element.isJsonObject()) continue;
             JsonObject nested = element.getAsJsonObject();
             if (!nested.has("model") || !nested.get("model").isJsonPrimitive() || !nested.has("predicate") || !nested.get("predicate").isJsonObject()) continue;
+            if (nested.getAsJsonObject("predicate").has(MESH_PROPERTY.toString())) continue;
             String model = nested.get("model").getAsString();
             int colon = model.indexOf(':');
             String ns = colon < 0 ? "minecraft" : Ids.namespace(model.substring(0, colon));

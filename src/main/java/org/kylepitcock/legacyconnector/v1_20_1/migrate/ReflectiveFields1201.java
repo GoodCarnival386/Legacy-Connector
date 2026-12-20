@@ -21,16 +21,54 @@ public final class ReflectiveFields1201 {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object getPrivateValue(Class cls, Object instance, String name) {
+        instance = receiver(instance);
         Object view = view(cls, instance, name);
         if (view != null) return view;
+        // a Forge field NeoForge has no counterpart for (Item.toolClasses, ItemStack.capNBT): its stand-in's value, as findField then get gives. Asked
+        // first, since NeoForge's helper logs an error for each missing name before it throws (a mod reading one per item logged thousands)
+        if (cls != null && name != null && !hasField(cls, name)) {
+            java.lang.reflect.Field standIn = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(cls, name);
+            if (standIn != null && standIn.getDeclaringClass() == org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.class
+                    && standIn.getName().equals(name))
+                return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(standIn, instance);
+            // a removed game field with an access row (a 1.18.2 carver's replaceableBlocks): its helper, before NeoForge's lookup logs the missing name
+            // as an error the layer then reports as the mod's failure, although the row answers it
+            FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(cls, name);
+            if (accessor != null) return accessor.get(instance);
+        }
         try {
             return net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(cls, instance, name);
         } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
             // a field 1.21.1 no longer has: the helper of its access row, as a direct read gets (FieldAccessRows1201)
             FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(cls, name);
-            if (accessor == null) throw e;
-            return accessor.get(instance);
+            if (accessor != null) return accessor.get(instance);
+            // a Forge field NeoForge has no counterpart for (Item.toolClasses, ItemStack.capNBT): its stand-in's value, as findField then get gives
+            java.lang.reflect.Field standIn = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(cls, name);
+            if (standIn != null && standIn.getDeclaringClass() == org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.class)
+                return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(standIn, instance);
+            throw e;
         }
+    }
+
+    /** Whether {@code cls} or a super class declares a field {@code name}. */
+    static boolean hasField(Class<?> cls, String name) {
+        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) if (f.getName().equals(name)) return true;
+        }
+        return false;
+    }
+
+    private static final String FORGE_MODEL_BAKERY = "legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery";
+
+    /**
+     * The object a reflective access by name reads or writes: Forge 37 to 40's model bakery (the stand-in {@code ModelBakeEvent.getModelLoader()} hands
+     * out, a subclass of {@code ModelBakery} there) stands for the game's bakery behind it (CTM reads {@code ModelBakery.unbakedCache} of it).
+     */
+    public static Object receiver(Object instance) {
+        if (instance != null && instance.getClass().getName().equals(FORGE_MODEL_BAKERY)) {
+            return legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery.toBakery(instance);
+        }
+        return instance;
     }
 
     /** True when the write was taken by a virtual field; false sends it to NeoForge's helper. */

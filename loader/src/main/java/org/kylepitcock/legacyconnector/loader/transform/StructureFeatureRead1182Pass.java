@@ -59,7 +59,8 @@ final class StructureFeatureRead1182Pass {
      * After the call migration: a cast to the stand-in whose value goes straight on into a call that takes a plain {@code Structure} (as argument or
      * receiver, 1.19's {@code StructureManager.getStartForStructure}) only needs a {@code Structure}; the value came from a structure registry or holder
      * (PneumaticCraft walks a structure tag), where vanilla's and native mods' structures are not the stand-in, so the cast threw for them. Between the
-     * cast and the call only plain pushes of the call's later arguments may come; any other use keeps the cast. Returns the casts relaxed.
+     * cast and the call only plain pushes of the call's later arguments may come; any other use keeps the cast. A virtual call on the stand-in itself
+     * (a method of Structure: the stand-in adds none of its own) is made on Structure. Returns the casts relaxed.
      */
     static int relaxCasts(ClassNode node) {
         if (node.name.startsWith("org/kylepitcock/")) return 0;
@@ -80,6 +81,11 @@ final class StructureFeatureRead1182Pass {
                 if (pushed < args.length) {
                     org.objectweb.asm.Type t = args[args.length - 1 - pushed];
                     needed = t.getSort() == org.objectweb.asm.Type.OBJECT ? t.getInternalName() : null;
+                } else if (pushed == args.length && call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals(STAND_IN) && !call.name.startsWith("<")) {
+                    // ((ConfiguredStructureFeature) holder.value()).biomes() (Supplementaries' adventurer maps): every instance method of the stand-in
+                    // overrides one of Structure's, so the call works on any structure
+                    call.owner = STRUCTURE;
+                    needed = STRUCTURE;
                 } else if (pushed == args.length && call.getOpcode() != Opcodes.INVOKESTATIC) {
                     needed = call.owner;   // the receiver
                 } else {

@@ -51,7 +51,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
  * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
  * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}) and
- * {@code name=<newName>} (the new target's name, for this old descriptor only, see {@link Entry#newName}).
+ * {@code name=<newName>} (the new target's name, for this old descriptor only, see {@link Entry#newName}) and
+ * {@code overwriteOnly} (see {@link Entry#overwriteOnly()}).
  */
 public final class TargetRemap {
     /** argmap token: the old parameter is the new target instance (cast to the old parameter's type); needs an instance wrapper. */
@@ -65,6 +66,16 @@ public final class TargetRemap {
         /** The old target was static and the new one is not. */
         public boolean instance() {
             return flags.contains("instance");
+        }
+
+        /**
+         * The row moves only an {@code @Overwrite}: an old parameter is rebuilt by using up a new one (a {@code Stream} the original body would read: 1.21
+         * {@code EnchantmentHelper.selectEnchantment} takes the candidate enchantments, 1.20.1 a treasure flag). An overwrite replaces that body, so the
+         * new parameter is free to read; a wrapper for an injector would leave the original an emptied stream, so injectors into the target are not
+         * wrapped (they drop, as without the row).
+         */
+        public boolean overwriteOnly() {
+            return flags.contains("overwriteOnly");
         }
 
         /**
@@ -381,13 +392,17 @@ public final class TargetRemap {
                     String scope = null;
                     boolean newStatic = false;
                     String ret = null;
+                    String val = null;
+                    String back = null;
                     if (f.length > 9) for (String flag : f[9].split(",")) {
                         if (flag.trim().startsWith("in=")) scope = flag.trim().substring(3);
                         else if (flag.trim().startsWith("ret=")) ret = flag.trim().substring(4);
+                        else if (flag.trim().startsWith("val=")) val = flag.trim().substring(4);
+                        else if (flag.trim().startsWith("back=")) back = flag.trim().substring(5);
                         else if (flag.trim().equals("static")) newStatic = true;
                     }
                     CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
-                            scope, newStatic, ret));
+                            scope, newStatic, ret, val, back));
                     continue;
                 }
                 if (f[0].equals("T") && f.length >= 6) {
@@ -594,6 +609,7 @@ public final class TargetRemap {
      * gets an instance wrapper (Mixin wants one). Null when the argmap entry cannot give the handler's type.
      */
     public static MethodNode headCaptureWrapper(ClassNode node, MethodNode handler, Entry e, int p) {
+        if (e.overwriteOnly()) return null;
         if (p >= e.argMap().size()) return null;
         Type want = Type.getReturnType(handler.desc);
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
@@ -671,6 +687,7 @@ public final class TargetRemap {
      * handler's answer reaches every use of the value, as it did through the old parameter. Null when the row has no such flag or the handler does not fit.
      */
     public static MethodNode rewrapWrapper(ClassNode node, MethodNode handler, Entry e, int p) {
+        if (e.overwriteOnly()) return null;
         String rewrap = e.rewrap(p);
         int n = e.source(p);
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
@@ -708,6 +725,7 @@ public final class TargetRemap {
      * changed) when the handler's shape is not the one the table describes.
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
+        if (e.overwriteOnly()) return false;
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
         if (cb < 0 && e.capture() >= 0) return wrapCapture(node, handler, annotation, e, e.capture());

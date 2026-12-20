@@ -12,7 +12,13 @@ picked (a 1.4.7 Thermal Expansion for a 1.12.2 line). Status per line:
   ok       a jar was picked (a note lists other candidates when the pick was not unique: look at it)
   missing  no jar of that version matches (note lists jars of other versions that matched)
   setup    the pick is ambiguous in a way the picker cannot resolve: a line without a version (lib) matches jars of more than one Minecraft
-           version, or several differently named unlabelled jars compete for a versioned line
+           version, or several differently named unlabelled jars compete for a versioned line, or a pinned jar is absent while another
+           version of it is there
+
+A fragment that ends in .jar, .zip or .litemod pins the exact file name (case-insensitive): only a file of that name is picked, so a
+different build of the same mod in some search folder can never stand in for the one the baseline was recorded with. When the pinned
+file is absent but a file with the same name stem (the name before its first version number) is there, the line is "setup" and the note
+names what was found: jar drift fails loudly instead of reading as a regression or a skip.
 
 usage: picker.py resolve --search <dir> [<dir> ...] [--lib <dir>] [--big <dir>] -- <suite.txt> [<suite.txt> ...]
 prints TSV lines `suite<TAB>status<TAB>ver<TAB>fragment<TAB>path<TAB>note`.
@@ -49,6 +55,11 @@ def short_version(text):
     return hits[0] if len(hits) == 1 else None
 
 
+def mc_line(version):
+    """The Minecraft line of a version: major.minor (1.7.2 and 1.7.10 are one line), b1.7.3 itself."""
+    return version if version.startswith("b") else version.rsplit(".", 1)[0] if version.count(".") > 1 else version
+
+
 def mcmod_version(path):
     """The Minecraft version a jar's own mcmod.info declares (`mcversion`), or None (no such file, a placeholder, unreadable)."""
     if path in _MCMOD:
@@ -82,11 +93,15 @@ def infer(path, atm9=None):
             break
     m = NAME_TOKEN.search(name)
     if m:
-        # a mod's own version can read as a Minecraft version (Baubles-1.12-1.5.2). The jar's mcmod.info decides first, then a version
-        # folder whose major.minor the name also carries (1.12), then a Minecraft major.minor written before the token: the usual
-        # "<mod>-<mc>-<modversion>" order
+        # a mod's own version can read as a Minecraft version (Baubles-1.12-1.5.2, twilightforest-1.20.1 for 1.6.4). A version folder that
+        # agrees with the token settles it. Else the jar's mcmod.info decides when it names another Minecraft line than the token (1.12
+        # against 1.5.2); within one line (1.7.2 against 1.7.10) the name wins, since mcmod.info files are often left from an older
+        # build. Then a version folder whose major.minor the name also carries (1.12), then a Minecraft major.minor written before the
+        # token: the usual "<mod>-<mc>-<modversion>" order
+        if folder == m.group(1):
+            return folder
         declared = mcmod_version(path) if os.path.isfile(path) else None
-        if declared:
+        if declared and mc_line(declared) != mc_line(m.group(1)):
             return declared
         if folder and folder != m.group(1) and re.search(r"(?<![\d.])" + re.escape(folder.rsplit(".", 1)[0]) + r"(?![\d])", name):
             return folder
@@ -119,15 +134,37 @@ def listing(root):
     return sorted(out, key=str.lower)
 
 
+PINNED = (".jar", ".zip", ".litemod")
+# the name stem of a jar: everything before the first version number ("CodeChickenCore-1.7.10-1.0.7.48-universal.jar" -> "codechickencore")
+STEM = re.compile(r"^(.*?)[-_ +]*(?:v|mc|r)?\d", re.I)
+
+
+def stem(name):
+    m = STEM.match(name)
+    return (m.group(1) if m else os.path.splitext(name)[0]).lower().rstrip("-_ +")
+
+
 def pick(ver, frag, roots, lib_root=None):
     """roots: ordered list of (path, files). Returns (status, path, note)."""
+    pinned = frag.lower().endswith(PINNED) and "[" not in frag and "*" not in frag
     rx = matcher(frag)
     cands = []
+    near = []
     for r, files in (roots if ver != "lib" else [(lib_root, listing(lib_root) if lib_root and os.path.isdir(lib_root) else [])]):
         for p in files:
-            if rx.search(os.path.basename(p)):
+            base = os.path.basename(p)
+            if pinned:
+                if base.lower() == frag.lower():
+                    cands.append((p, infer(p)))
+                elif stem(base) and stem(base) == stem(frag) and base.lower().endswith(os.path.splitext(frag)[1].lower()) \
+                        and infer(p) in (None, ver if ver in VERSIONS else infer(p)):
+                    near.append(p)
+            elif rx.search(base):
                 cands.append((p, infer(p)))
     if not cands:
+        if near:
+            return "setup", near[0], "pinned %s is absent; other builds of it are there (put the pinned file in a search folder, or re-pin and re-record): %s" % (
+                frag, "; ".join(os.path.basename(p) for p in near[:4]))
         return "missing", "", ""
     real = ver in VERSIONS
     if not real:

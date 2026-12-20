@@ -108,3 +108,13 @@ org/kylepitcock/legacyconnector/v1_18_2/client/PotionShift1182	net/neoforged/bus
 org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoadingException1182	java/lang/RuntimeException
 org/kylepitcock/legacyconnector/v1_16_5/migrate/FingerprintViolation1165	net/neoforged/bus/api/Event
 org/kylepitcock/legacyconnector/v1_16_5/migrate/SelectiveReloadState1165	java/lang/Enum
+# nested stand-in classes the class tables rename to (their super class as the source declares it; a nested stand-in event is an event)
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder$SortState	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment$Rarity	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyProtectionEnchantment$Type	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyQuadBakingVertexConsumer$Buffered	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyQuadBakingVertexConsumer
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpellParticle$AmbientMobProvider	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpellParticle$MobProvider	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTextAndImageButton$Builder	java/lang/Object

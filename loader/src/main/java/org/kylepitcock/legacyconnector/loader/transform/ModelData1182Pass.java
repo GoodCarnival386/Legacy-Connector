@@ -25,7 +25,7 @@ import org.objectweb.asm.tree.analysis.Frame;
  *   <li>turns every {@code getData}/{@code hasProperty}/{@code setData} call on model data into {@code ModelDataBox1182}, which answers for both kinds;</li>
  *   <li>boxes the value where a {@code ModelData} is handed over without the layer knowing its class: a return, the last argument of a call, a field
  *       write ({@code ModelDataBox1182.box}, a no-op on a real {@code ModelData});</li>
- *   <li>unboxes before a cast to or {@code instanceof} test of a mod's own model data class;</li>
+ *   <li>unboxes before a cast to or {@code instanceof} test of a mod's own model data class, and boxes before a cast to the old interface;</li>
  *   <li>boxes the elements when a collection is copied into a new model data array ({@code list.toArray(new IModelData[0])}), and the value of every
  *       array store into a model data array ({@code new IModelData[] {own, other}}).</li>
  * </ul>
@@ -108,6 +108,11 @@ final class ModelData1182Pass {
                     m.instructions.insertBefore(insn, box());
                     n++;
                 } else if (insn instanceof FieldInsnNode f && (f.getOpcode() == Opcodes.PUTFIELD || f.getOpcode() == Opcodes.PUTSTATIC) && f.desc.equals(MD)) {
+                    m.instructions.insertBefore(insn, box());
+                    n++;
+                } else if (insn instanceof TypeInsnNode t && t.getOpcode() == Opcodes.CHECKCAST && t.desc.equals(MODEL_DATA)) {
+                    // (IModelData) data.getData(SUB): a mod's own data (Framed Blocks' FramedBlockData, a ModelDataMap) held as the old interface, which is
+                    // the final ModelData now: boxed, as where it is handed over (a no-op on a real ModelData)
                     m.instructions.insertBefore(insn, box());
                     n++;
                 } else if (insn instanceof TypeInsnNode t && (t.getOpcode() == Opcodes.CHECKCAST || t.getOpcode() == Opcodes.INSTANCEOF) && ownData(t.desc, h)) {

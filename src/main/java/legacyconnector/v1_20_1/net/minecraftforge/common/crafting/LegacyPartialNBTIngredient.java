@@ -24,6 +24,16 @@ public abstract class LegacyPartialNBTIngredient extends AbstractIngredient {
         this.nbt = nbt;
     }
 
+    /** The items (Forge's {@code items} field, read by mods' accessors through {@code Round6Compat.partialIngredientItems}). */
+    public final Set<Item> legacyconnector$items() {
+        return items;
+    }
+
+    /** The tag a stack must contain (Forge's {@code nbt} field; null: any). */
+    public final CompoundTag legacyconnector$nbt() {
+        return nbt;
+    }
+
     /** The display stack of 1.20.1: the item with a copy of the tag as its NBT. */
     private static ItemStack stackWith(Item item, CompoundTag nbt) {
         ItemStack stack = new ItemStack(item);

@@ -48,6 +48,34 @@ public final class ApiCompatClient {
         return ext == net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.DEFAULT ? null : ext;
     }
 
+    /**
+     * A write of Forge 1.20.1's {@code Item.renderProperties} (the item's client extensions, which Forge's {@code initializeClient} consumer set and a mod's
+     * mixin on {@code Item} may set later, at client setup): NeoForge 1.21.1 keeps an item's client extensions in {@code ClientExtensionsManager}'s map,
+     * which {@code IClientItemExtensions.of(item)} reads, so the value goes there (null takes the item's entry out).
+     */
+    public static void setItemRenderProperties(net.minecraft.world.item.Item item, Object properties) {
+        java.util.Map<net.minecraft.world.item.Item, Object> map = itemExtensions();
+        if (map == null) return;
+        if (properties == null) map.remove(item);
+        else if (properties instanceof net.neoforged.neoforge.client.extensions.common.IClientItemExtensions) map.put(item, properties);
+    }
+
+    private static volatile java.util.Map<net.minecraft.world.item.Item, Object> itemExtensions;
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<net.minecraft.world.item.Item, Object> itemExtensions() {
+        java.util.Map<net.minecraft.world.item.Item, Object> map = itemExtensions;
+        if (map != null) return map;
+        try {
+            java.lang.reflect.Field f = net.neoforged.neoforge.client.extensions.common.ClientExtensionsManager.class.getDeclaredField("ITEM_EXTENSIONS");
+            f.setAccessible(true);
+            return itemExtensions = (java.util.Map<net.minecraft.world.item.Item, Object>) f.get(null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Client").warn("NeoForge's item client extensions map is not reachable: Item.renderProperties writes are dropped", e);
+            return null;
+        }
+    }
+
     /** {@code Block.getRenderPropertiesInternal()}, likewise. */
     public static Object blockRenderProperties(net.minecraft.world.level.block.Block block) {
         var ext = net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions.of(block);

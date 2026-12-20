@@ -188,6 +188,7 @@ org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165	org/kylepitc
 org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCanyonWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165
 org/kylepitcock/legacyconnector/v1_16_5/world/UnderwaterCaveWorldCarver1165	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165
 org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	net/minecraft/world/level/levelgen/carver/CarverConfiguration
+org/kylepitcock/legacyconnector/v1_16_5/world/CarverConfiguration1165	net/minecraft/world/level/levelgen/carver/CarverConfiguration
 # r10-other-mc: 1.16's folder pack source
 org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderRepositorySource1165	java/lang/Object
 # r10-other-mc: 1.16 classes later versions removed or renamed
@@ -217,3 +218,20 @@ org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/BiomeInitLayer	java/lang/
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	java/lang/Enum
+# nested stand-in classes the class tables rename to (their super class as the source declares it; a nested stand-in event is an event)
+org/kylepitcock/legacyconnector/v1_16_5/client/model/BakedItemModel1165$BakedGuiItemModel	net/neoforged/neoforge/client/model/BakedModelWrapper
+org/kylepitcock/legacyconnector/v1_16_5/client/model/ItemMultiLayerBakedModel1165$Builder	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165$ModelGroup	org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165$ModelObject
+org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165$ModelObject	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJModel1165$ModelSettings	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/BossEvent1165$Operation	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Arrow	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Fireball	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Throwable	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165
+org/kylepitcock/legacyconnector/v1_16_5/migrate/WeighedRandom1165$WeighedRandomItem	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/AddEdgeLayer$CoolWarm	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/AddEdgeLayer$HeatIce	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/AddEdgeLayer$IntroduceSpecial	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/Layers$Category	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/world/ChunkDelegate1165	net/minecraft/world/level/chunk/ChunkAccess
+org/kylepitcock/legacyconnector/v1_16_5/world/BoundingBox1165	net/minecraft/world/level/levelgen/structure/BoundingBox

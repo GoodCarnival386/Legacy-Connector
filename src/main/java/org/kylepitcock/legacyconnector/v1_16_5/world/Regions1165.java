@@ -38,11 +38,23 @@ public final class Regions1165 {
         return (ChunkAccess) chunks.get(chunks.size() / 2);
     }
 
-    /** The generation step to the status the centre chunk has. */
+    /**
+     * The generation step the centre chunk is in: the step to the status after the one it has (1.21.1 marks a chunk with a status after that step
+     * ran, so a region a generator makes while it decorates the chunk finds it at {@code carvers}; 1.16's region served the status being generated,
+     * and its features wrote the chunks next to the centre, as the features step does); a full chunk's, the full step.
+     */
     public static ChunkStep step(List<?> chunks) {
         ChunkStatus status = center(chunks).getPersistedStatus();
         if (status == null || status == ChunkStatus.EMPTY) status = ChunkStatus.STRUCTURE_STARTS;
+        else if (status != ChunkStatus.FULL) status = next(status);
         return ChunkPyramid.GENERATION_PYRAMID.getStepTo(status);
+    }
+
+    /** The status after {@code status} (full stays full). */
+    static ChunkStatus next(ChunkStatus status) {
+        List<ChunkStatus> all = ChunkStatus.getStatusList();
+        int i = all.indexOf(status);
+        return i < 0 || i + 1 >= all.size() ? status : all.get(i + 1);
     }
 
     private static GenerationChunkHolder holder(ChunkPos pos, ChunkAccess chunk) {

@@ -57,8 +57,6 @@ net/minecraft/nbt/NbtAccounter	accountBits	(J)V	accountBytes	gen
 net/minecraft/nbt/NbtAccounter$1	accountBits	(J)V	accountBytes	gen
 net/minecraft/nbt/ShortTag	SELF_SIZE_IN_BITS	:I	SELF_SIZE_IN_BYTES	gen
 net/minecraft/nbt/StringTag	SELF_SIZE_IN_BITS	:I	SELF_SIZE_IN_BYTES	gen
-net/minecraft/network/FriendlyByteBuf	readWithCodec	(Lcom/mojang/serialization/Codec;)Ljava/lang/Object;	readJsonWithCodec	gen
-net/minecraft/network/FriendlyByteBuf	writeWithCodec	(Lcom/mojang/serialization/Codec;Ljava/lang/Object;)V	writeJsonWithCodec	gen
 net/minecraft/network/chat/LastSeenMessagesValidator	pendingMessagesCount	()I	trackedMessagesCount	gen
 net/minecraft/network/chat/OutgoingPlayerChatMessage	serverContent	()Lnet/minecraft/network/chat/Component;	content	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen

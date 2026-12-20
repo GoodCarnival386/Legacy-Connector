@@ -80,6 +80,19 @@ public final class Common1192 {
         return new TranslatableContents(key, null, args);
     }
 
+    /**
+     * 1.19.2's {@code MobEffectInstance.setNoCounter(flag)}: the effect list shows "**:**" in place of the time (MobEffectUtil.formatDuration). Kept per
+     * instance in the store the 1.16 layer uses, which the layer's formatDuration hook reads.
+     */
+    public static void setNoCounter(MobEffectInstance effect, boolean noCounter) {
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockItem1165.setNoCounter(effect, noCounter);
+    }
+
+    /** 1.19.2's {@code MobEffectInstance.isNoCounter()}. */
+    public static boolean isNoCounter(MobEffectInstance effect) {
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockItem1165.isNoCounter(effect);
+    }
+
     /** {@code MobEffectUtil.formatDuration(effect, factor)}: 1.19.2 answered the text ("1:30", "**:**"); the game's normal 20 ticks a second. */
     public static String formatDuration(MobEffectInstance effect, float factor) {
         return MobEffectUtil.formatDuration(effect, factor, 20.0F).getString();

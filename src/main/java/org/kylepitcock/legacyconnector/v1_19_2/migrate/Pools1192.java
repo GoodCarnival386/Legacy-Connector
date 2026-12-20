@@ -35,6 +35,7 @@ public final class Pools1192 {
         return PLACEHOLDERS.computeIfAbsent(id, k -> {
             StructureTemplatePool pool = new StructureTemplatePool(fallback(net.minecraft.data.worldgen.Pools.EMPTY.location()), List.<Pair<StructurePoolElement, Integer>>of());
             NAMES.put(pool, k);
+            handedOut(pool, k);
             return pool;
         });
     }
@@ -192,7 +193,65 @@ public final class Pools1192 {
         }
     }
 
+    // ---- elements added in place: a mod's add to the element list of one of the game's pools it read before a world ----------------------------------
+
+    /** The game's pools handed out before a world (copies, or placeholders), with the elements each had then, by identity. */
+    private static final Map<StructureTemplatePool, java.util.Set<StructurePoolElement>> HANDED_OUT = Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    private static final Map<StructureTemplatePool, ResourceLocation> HANDED_OUT_IDS = Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    private static boolean collected;
+
+    /**
+     * One of the game's pools read by id before a world exists ({@code BuiltinRegistries1192.vanillaValue}, or a {@link #placeholder}): 1.16 to 1.19.2
+     * mods added their elements to it in place (its weighted list and its flat list, as 1.16's jigsaw pool was built in code and kept), where 1.21.1's
+     * pool of the world is data loaded later. What the pool holds beyond its elements now is added to the world's pool of that id at server start,
+     * as {@link #registerOrOverride} does for a copy put back.
+     */
+    static void handedOut(StructureTemplatePool pool, ResourceLocation id) {
+        java.util.Set<StructurePoolElement> now = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) now.add(e.getFirst());
+        HANDED_OUT.putIfAbsent(pool, now);
+        HANDED_OUT_IDS.putIfAbsent(pool, id);
+        synchronized (ADDITIONS) {
+            if (!listening) {
+                listening = true;
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Pools1192::apply);
+            }
+        }
+    }
+
+    /** The elements mods added in place to the pools {@link #handedOut} gave, into {@link #ADDITIONS} (once). */
+    @SuppressWarnings("unchecked")
+    private static void collectInPlace() {
+        if (collected) return;
+        collected = true;
+        var ops = BuiltinRegistries1192.dataOps(com.mojang.serialization.JsonOps.INSTANCE);
+        var log = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192");
+        List<StructureTemplatePool> pools;
+        synchronized (HANDED_OUT) {
+            pools = new java.util.ArrayList<>(HANDED_OUT.keySet());
+        }
+        for (StructureTemplatePool pool : pools) {
+            java.util.Set<StructurePoolElement> before = HANDED_OUT.get(pool);
+            ResourceLocation id = HANDED_OUT_IDS.get(pool);
+            int added = 0;
+            for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) {
+                if (before.contains(e.getFirst())) continue;
+                var json = StructurePoolElement.CODEC.encodeStart(ops, e.getFirst()).result();
+                if (json.isEmpty()) {
+                    log.warn("Template pool element {} added to {} cannot be written as data; left out", e.getFirst(), id);
+                    continue;
+                }
+                synchronized (ADDITIONS) {
+                    ADDITIONS.computeIfAbsent(ResourceKey.create(Registries.TEMPLATE_POOL, id), k -> new java.util.ArrayList<>()).add(Pair.of(json.get(), e.getSecond()));
+                }
+                added++;
+            }
+            if (added > 0) log.info("{} element(s) legacy mods added to template pool {} before the world go into the world's pool", added, id);
+        }
+    }
+
     private static void apply(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
+        collectInPlace();
         var access = event.getServer().registryAccess();
         Registry<StructureTemplatePool> pools = access.registryOrThrow(Registries.TEMPLATE_POOL);
         var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);

@@ -858,9 +858,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Set<String> forge1201Mods = new java.util.LinkedHashSet<>();
             Set<String> nestedForge1201Mods = new java.util.LinkedHashSet<>();
             List<String> forge1201Sources = new ArrayList<>(); // id=version of the jars of an older version on the 1.20.1 pipeline
+            List<String> forge1201Services = new ArrayList<>(); // ModLauncher services of service jars (LegacyServices1201)
             Path nestedModScanDir = gameDir.resolve(".legacyconnector").resolve("nested-mod-scan");
             for (LegacyJar jar : loading) {
                 if (jar.version != LegacyVersion.V1_20_1) continue;
+                forge1201Services.addAll(jar.transformationServices);
                 for (LegacyModDecl mod : jar.mods) {
                     // the id its container has (the in-place pipeline keeps the jar's own id: a reserved one is not renamed there)
                     String id = mod.inPlaceId();
@@ -878,6 +880,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             forge1201Mods.addAll(nestedForge1201Mods);
             LoaderFlags.FORGE1201_MODS.set(String.join(",", forge1201Mods));
             LoaderFlags.FORGE1201_SOURCES.set(String.join(",", forge1201Sources));
+            LoaderFlags.FORGE1201_SERVICES.set(String.join(",", forge1201Services));
+            if (!forge1201Services.isEmpty()) LOG.info("Legacy Connector: legacy ModLauncher service(s) run before the game starts: {}", forge1201Services);
             Quarantine.writeLoaded(gameDir, loading, loaderBuildId());
             for (LegacyJar jar : legacy) {
                 Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar, currentSide);
@@ -1014,6 +1018,22 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (!fit.fit().isEmpty()) LOG.info("Legacy Connector: mods of other legacy versions that count as loaded (their API links): {}", fit.fit());
             for (String note : fit.notes()) LOG.info("Legacy Connector: {}", note);
             transformer.crossVersionFit(fit);
+            if (bridgeVersions) {
+                // a required dependency installed only for another legacy version, whose API differs there: say so (missing dependency) instead
+                // of letting the dependent fail on the library's missing classes, which reads as a layer defect
+                Set<String> provided = LegacyDependencies.presentIds(List.of(), bridges, LibraryBridges.seenModernIds(), apis.keySet());
+                List<LegacyJar> runnable = legacy.stream().filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null
+                        && LibraryBridges.obsoleteReason(j) == null).toList();
+                StringBuilder lines = new StringBuilder(LoaderFlags.MISSING_DEPENDENCIES.get(""));
+                for (LegacyDependencies.Problem p : LegacyDependencies.otherVersionOnly(runnable, fit.unfit(), provided, "CLIENT".equals(side()))) {
+                    LegacyJar owner = runnable.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
+                    LOG.error("Legacy Connector: {}", p.message());
+                    pipeline.addIssue(LegacyDependencies.missingDependencyIssue(p, owner));
+                    MISSING_DEPENDENCIES.computeIfAbsent(owner, k -> new ArrayList<>()).add(p.message());
+                    lines.append(p.mod().legacyId).append("\t").append(p.message()).append("\n");
+                }
+                LoaderFlags.MISSING_DEPENDENCIES.set(lines.toString());
+            }
             // native 1.21.1 mods calling a library hosted here as a 1.12.2 or 1.7.10 jar: their classes that name its classes are rewritten when they
             // load (NativeCrossCallsCoreMod), the game objects converted at each call as between legacy versions
             if (!"false".equalsIgnoreCase(LoaderFlags.NATIVE_CROSS_CALLS.get())) {

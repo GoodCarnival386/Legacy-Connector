@@ -84,6 +84,17 @@ public final class LegacyJarInspector {
                 DERIVATIVES.add(path);
                 return null;
             }
+            // A ModLauncher transformation service with no mod metadata (Forge 1.17 to 1.20.1 ran it from mods/): a 1.20.1 game library whose service
+            // the runtime runs before the game reads its options (LegacyServices1201)
+            List<String> services = org.kylepitcock.legacyconnector.loader.transform.LegacyServices1201.services(zip);
+            if (!services.isEmpty()) {
+                LegacyJar jar = new LegacyJar(path);
+                readManifest(zip, jar);
+                jar.version = LegacyVersion.V1_20_1;
+                jar.versionEvidence = "ModLauncher transformation service without mod metadata (Forge 1.17 to 1.20.1 loaded it from mods/): " + String.join(", ", services);
+                jar.transformationServices.addAll(services);
+                return jar;
+            }
             // A Forge 1.20.1 mod speaks mods.toml: it is ours (in-place remap), unlike a NeoForge or later Forge mod.
             // (multi-loader jars also carry fabric.mod.json / quilt.mod.json: those are dropped when the jar is translated)
             // (not when mods.toml is a template left in a 1.7.x jar: mcmod.info, no minecraft dependency, cpw.mods.fml code and no net.minecraftforge.fml code)

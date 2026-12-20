@@ -357,6 +357,7 @@ public final class Platform1710 implements LegacyPlatform {
     public void beforePreInit() {
         // content holders of libraries a native successor replaces, read by add-ons in their preInit
         org.kylepitcock.legacyconnector.compat.Compat1710.beforePreInit();
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.VersionBridges1710.beforePreInit(); // declared bridges' old names (findItem/findBlock)
     }
 
     @Override

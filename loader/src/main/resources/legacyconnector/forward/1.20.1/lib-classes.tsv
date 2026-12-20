@@ -68,6 +68,8 @@ software/bernie/geckolib/util/RenderUtils	software/bernie/geckolib/util/RenderUt
 mezz/jei/api/forge/ForgeTypes	mezz/jei/api/neoforge/NeoForgeTypes
 # Jade 15: the identifier constants interface was renamed
 snownee/jade/api/Identifiers	snownee/jade/api/JadeIds
+# Jade 11's Accessor.ClientHandler is Jade 15's top-level AccessorClientHandler (same methods; gatherComponents(accessor, provider -> tooltip))
+snownee/jade/api/Accessor$ClientHandler	snownee/jade/api/AccessorClientHandler
 # Resourceful Lib 2 (1.20.1) packets: the `networking` package is gone in 3 (`network` with packet types); the old API lives in LegacyRlNetwork over LegacyLibChannel
 com/teamresourceful/resourcefullib/common/networking/base/Packet	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRlNetwork$LegacyRlPacket
 com/teamresourceful/resourcefullib/common/networking/base/PacketHandler	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRlNetwork$LegacyRlPacketHandler
