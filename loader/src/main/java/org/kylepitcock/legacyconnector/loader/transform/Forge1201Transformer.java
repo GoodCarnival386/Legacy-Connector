@@ -1493,6 +1493,7 @@ public final class Forge1201Transformer {
             palladiumAccessoryScreenChanges += palladiumAccessoryScreenChange;
             int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
+            SlimeDimensions1201.apply(node);
             int palladiumPowersScreenChange = compatPasses.run(node, PalladiumPowersScreen1201::apply);
             palladiumPowersScreenChanges += palladiumPowersScreenChange;
             int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
