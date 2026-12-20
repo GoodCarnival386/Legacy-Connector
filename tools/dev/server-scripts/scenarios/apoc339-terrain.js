@@ -42,3 +42,39 @@ if (G.c && tick == 420) {
     log.info("APOC doors " + out.length + "\n" + out.join("\n"));
   } catch (e) { log.info("APOC doors failed " + e); }
 }
+if (tick == 2) {
+  try {
+    var lvl = server.overworld(), gen = lvl.getChunkSource().getGenerator(), src = gen.getBiomeSource(), samp = lvl.getChunkSource().randomState().sampler();
+    var counts = {}, total = 0;
+    for (var x = -4096; x < 4096; x += 32) for (var z = -4096; z < 4096; z += 32) {
+      var h = src.getNoiseBiome(x >> 2, 16, z >> 2, samp);
+      var k = "" + h.unwrapKey().get().location(); counts[k] = (counts[k] || 0) + 1; total++;
+    }
+    var out = []; for (var k in counts) if (k.indexOf("apocalypse") == 0 || k == "minecraft:plains" || k == "minecraft:dark_forest" || k == "minecraft:forest") out.push(k + "=" + (100 * counts[k] / total).toFixed(2) + "%");
+    log.info("APOCB total=" + total + " " + out.join(" "));
+  } catch (e) { log.info("APOCB failed " + e); }
+}
+if (G.c && tick == 440) {
+  try {
+    var lvl = server.overworld(), BP = Java.type("net.minecraft.core.BlockPos"), HM = Java.type("net.minecraft.world.level.levelgen.Heightmap"), R = Java.type("net.minecraft.core.registries.BuiltInRegistries");
+    var rows = [], seen = {};
+    for (var z = G.c.getZ() - 96; z < G.c.getZ() + 96; z += 3) {
+      var row = "";
+      for (var x = G.c.getX() - 96; x < G.c.getX() + 96; x += 3) {
+        if (!lvl.hasChunkAt(new BP(x, 0, z))) { row += " "; continue; }
+        var h = lvl.getHeight(HM.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        var k = "" + R.BLOCK.getKey(lvl.getBlockState(new BP(x, h, z)).getBlock()), ch = "?";
+        if (k.indexOf("road") >= 0 || k.indexOf("asphalt") >= 0) ch = "R";
+        else if (k.indexOf("apocalypse_craft") == 0) ch = "B";
+        else if (k.indexOf("grass") >= 0 || k.indexOf("dirt") >= 0 || k.indexOf("podzol") >= 0) ch = ".";
+        else if (k.indexOf("water") >= 0) ch = "~";
+        else if (k.indexOf("stone") >= 0 || k.indexOf("deepslate") >= 0 || k.indexOf("andesite") >= 0) ch = "s";
+        else if (k.indexOf("leaves") >= 0) ch = "l";
+        else seen[k] = (seen[k] || 0) + 1;
+        row += ch;
+      }
+      rows.push(row);
+    }
+    log.info("APOC map (3 blocks per char, centre " + G.c.toShortString() + ")\n" + rows.join("\n") + "\nother: " + JSON.stringify(seen));
+  } catch (e) { log.info("APOC map failed " + e); }
+}
