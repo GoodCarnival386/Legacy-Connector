@@ -1670,8 +1670,6 @@ net/minecraft/world/inventory/SmithingMenu	$set$selectedRecipe	(Lnet/minecraft/w
 # OreFeatures.NETHERRACK (a local of the data bootstrap since 1.19.3): a mixin's shadow reads the value legacy readers get and its write sets it
 net/minecraft/data/worldgen/features/OreFeatures	$get$NETHERRACK	()Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192	netherrack	()Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;
 net/minecraft/data/worldgen/features/OreFeatures	$set$NETHERRACK	(Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192	setNetherrack	(Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;)V
-# the component's slot array (1.19.3: a list of slot ranges): one per component, ToastInstance1192
-net/minecraft/client/gui/components/toasts/ToastComponent	$get$visible	()[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192	visible	(Ljava/lang/Object;)[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;
 # LivingEntity.flyingSpeed: a public field until 1.19.2, the protected getFlyingSpeed() since 1.19.3 (kept on the entity, which answers it); every
 # jar up to 1.19.2 (Blue Skies' Crogre set it in travel())
 net/minecraft/world/entity/LivingEntity	$get$flyingSpeed	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	flyingSpeed
