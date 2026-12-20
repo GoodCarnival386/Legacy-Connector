@@ -105,10 +105,31 @@ public final class Biomes1165 {
         return Climate.empty();
     }
 
-    /** 1.16 {@code source.withSeed(seed)}: 1.18 sources take no seed (the random state does); the source itself. */
+    /**
+     * 1.16 {@code source.withSeed(seed)}: a mod's biome source that overrides it (its layers seeded for the world) answers with its override; the
+     * game's own sources take no seed since 1.18 (the random state does), so the source itself.
+     */
     public static BiomeSource withSeed(BiomeSource source, long seed) {
-        return source;
+        java.lang.reflect.Method own = source == null ? null : SOURCE_WITH_SEED.get(source.getClass()).orElse(null);
+        if (own == null) return source;
+        try {
+            BiomeSource seeded = (BiomeSource) own.invoke(source, seed);
+            return seeded != null ? seeded : source;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            if (SOURCE_WITH_SEED_FAILED.add(source.getClass()))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.16.5").warn("Legacy Connector: {}.withSeed failed; the biome source keeps the seed it was made with",
+                        source.getClass().getName(), e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e);
+            return source;
+        }
     }
+
+    private static final java.util.Set<Class<?>> SOURCE_WITH_SEED_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> SOURCE_WITH_SEED = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
+            return java.util.Optional.ofNullable(Levels1165.ownWithSeed(type, BiomeSource.class));
+        }
+    };
 
     /** 1.16 {@code settings.getMobs(category)} (a list; a weighted list since 1.18). */
     public static List<MobSpawnSettings.SpawnerData> getMobs(MobSpawnSettings settings, MobCategory category) {

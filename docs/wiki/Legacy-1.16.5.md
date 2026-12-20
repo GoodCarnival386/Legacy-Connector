@@ -172,7 +172,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - A mod's override of `Entity.remove()`/`remove(boolean)` answers 1.21.1's `remove(RemovalReason)` (a bridge; not checked in a game client); a mod's
   `remove(false)` and the game's own removal reasons both reach it, and its super call removes the entity as the game does.
 - Tooltip post events: the lines are the tooltip's text components as drawn (wrapped); image components have no line.
-- `ForgeWorldType`: a mod's world type loads but is not offered on the create-world screen (1.21.1 presets are data; their generator needs a codec).
+- `ForgeWorldType`: a mod's world type is a world preset (`legacyconnector:forge_world_type_1165`, a generator made per seed); its Customize screen
+  (`ForgeWorldTypeScreens.registerFactory`) is not offered yet.
 - A mod's decorator in a placed feature that is written out as data (it never is by the game itself) is written as a modifier that keeps the position.
 - A register asked for by class keeps the provisional registry key in any `ResourceKey` the mod read from it before `makeRegistry(name)` named it
   (holders it handed out and `RegistryObject.of(name, Class, modid)` lookups take the real key; no 1.16 jar of the survey reads such a key).
@@ -365,6 +366,11 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   one made from the 1.16 sampling and slides.
 - Forge's `BiomeLoadingEvent.setDepth`/`setScale` reach the terrain of noise settings the loader approximated from 1.16 (`terrain_1165`); vanilla
   1.21.1 terrain has no per-biome depth.
+- Architectury's biome depth and scale hooks (`setDepth`/`setScale` of its biome modification API) change nothing in the overworld: a 1.21.1 biome
+  has no depth or scale, and the density functions see only x, y and z. Mod dimensions on the approximated 1.16 terrain keep the effect, as above.
+  No mod of the survey uses these hooks.
+- A replaced chunk status (Create's `FULL` worker, `/create util chunk unload`) does not run under C2ME's chunk system rewrite, which schedules the
+  steps itself; without C2ME it runs (see "Chunk statuses" under Server runs). C2ME is used here only in development tests.
 - `StructureTemplate.placeInWorldChunk` places within the bounding box `setChunkPos` gave (the chunk's column), like 1.16; without `setChunkPos` it places
   the whole template.
 - A command argument type a mod registers in common setup (after the registries froze) under an id or class that is not a constant in its code
@@ -586,6 +592,19 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
   changed cells are written into the sections the next time it is asked for and at the end of each level tick (`ChunkBiomeContainer1165`).
 - **Structures of a biome:** `addDefaultOverworldLandStructures` and the badlands variant add 1.16's mineshaft and stronghold to the biome's structure
   tags; `settings.structures()` answers the structures whose biomes hold the biome (a mod's own as configured, the game's as 1.16's constants).
+- **Generators that place structures themselves:** the vanilla structure features carry 1.16's names (`Structure.NAME_STRUCTURE_BIMAP`:
+  `stronghold`, `village`, ...) and default grids (`DimensionStructuresSettings.DEFAULTS`, spacing, separation and salt as in 1.16.5), so a generator
+  with its own `createStructures` and structure settings (TerraForged's world type) places the vanilla structures with them, as in 1.16; before, its
+  settings came out empty and it placed none. A start made from a 1.16 `StructureFeatures` constant is stored under the 1.21.1 structure the constant
+  stands for, and 1.16's `chunk.getAllStarts()` / `getAllReferences()` answer by 1.16 feature. The world's own structures keep 1.21.1's structure sets.
+- **A generator's own locate and strongholds:** a generator whose class declares 1.16's `findNearestMapFeature` answers `/locate`, explorer maps and
+  eyes of ender (one call per 1.16 feature of the structures asked for; its own super call searches as the game does), and one that declares
+  `hasStronghold(chunk)` decides where the game's strongholds start, as 1.16's stronghold feature asked the generator (`Locate1165`,
+  `ChunkGeneratorLegacyLocate1165Mixin`). Client scenario `terraforged1165-world`: TerraForged's locate names a chunk that holds a stronghold.
+- **Seeded copies:** 1.16 asked every dimension's generator for its copy for the world's seed (`DimensionGeneratorSettings.withSeed`) when a world was
+  made. A generator or biome source whose class overrides 1.16's `withSeed` (16 surveyed jars, e.g. Bumblezone, AE2 spatial storage, Twilight Forest)
+  gives the level its copy for the world's seed (`MinecraftServerReseedLevels1165Mixin`); `generator.withSeed(seed)` calls answer the override too.
+  Client scenario `bumblezone1165-seed`.
 - **Badlands pillars and icebergs:** a 1.16 biome whose surface builder is `eroded_badlands` or `frozen_ocean` (from code or a data file) joins the tag
   `legacyconnector:surface_1165/eroded_badlands` or `frozen_ocean`, and 1.21.1's surface system runs its pillar or iceberg extension for those biomes
   as for the vanilla ones (`SurfaceExtensions1165`).

@@ -146,6 +146,23 @@ class MovedInjectorSplitTest implements Opcodes {
     }
 
     @Test
+    void injectorOfSeveralMethodsSplitsOnlyItsMovedSelectors() {
+        // one redirect of isInWater in attack, checkMovementStatistics and tryToStartFallFlying: checkMovementStatistics moved to ServerPlayer
+        ClassNode n = mixin("m/SwimMixin", PLAYER, "java/lang/Object");
+        AnnotationNode a = inject(method(n, ACC_PRIVATE, "onWater", "(" + CI + ")V"), "attack", "HEAD", null);
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<Object>(List.of("attack", "checkMovementStatistics", "tryToStartFallFlying")));
+        }
+        Mixin1201.Stats st = run(n);
+        assertEquals(List.of(PLAYER), targets(n));
+        assertEquals(List.of(List.of("attack", "tryToStartFallFlying")), injectors(n).stream().map(x -> value(x, "method")).toList());
+        assertEquals(1, st.addedNodes.size());
+        ClassNode copy = st.addedNodes.get(0);
+        assertEquals(List.of(SERVER_PLAYER), targets(copy));
+        assertEquals(List.of(List.of("checkMovementStatistics")), injectors(copy).stream().map(x -> value(x, "method")).toList());
+    }
+
+    @Test
     void mixinWhoseInjectorsAllStayIsNotSplit() {
         ClassNode n = mixin("m/OnlyAttackMixin", PLAYER, "java/lang/Object");
         inject(method(n, ACC_PRIVATE, "onAttack", "(Lnet/minecraft/world/entity/Entity;" + CI + ")V"), "attack", "HEAD", null);

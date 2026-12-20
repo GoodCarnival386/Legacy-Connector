@@ -24,6 +24,42 @@ public final class MenuFields1201 {
         }
     }
 
+    private static final VarHandle LEVEL = levelHandle();
+
+    private static VarHandle levelHandle() {
+        try {
+            return MethodHandles.privateLookupIn(SmithingMenu.class, MethodHandles.lookup()).findVarHandle(SmithingMenu.class, "level",
+                    net.minecraft.world.level.Level.class);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * A write of 1.20.1 {@code SmithingMenu.selectedRecipe} (Polymorph puts the player's chosen recipe there before the result is made): the recipe's
+     * holder from the menu's recipe manager, or a holder of its own when the manager does not list it.
+     */
+    @SuppressWarnings("unchecked")
+    public static void setSelectedRecipe(SmithingMenu menu, net.minecraft.world.item.crafting.SmithingRecipe recipe) {
+        if (menu == null || SELECTED_RECIPE == null) return;
+        if (recipe == null) {
+            SELECTED_RECIPE.set(menu, (RecipeHolder<?>) null);
+            return;
+        }
+        RecipeHolder<?> found = null;
+        Object level = LEVEL == null ? null : LEVEL.get(menu);
+        if (level instanceof net.minecraft.world.level.Level l) {
+            for (RecipeHolder<?> holder : l.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.SMITHING)) {
+                if (holder.value() == recipe) {
+                    found = holder;
+                    break;
+                }
+            }
+        }
+        if (found == null) found = new RecipeHolder<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "selected_smithing"), recipe);
+        SELECTED_RECIPE.set(menu, found);
+    }
+
     /** The recipe the smithing menu shows a result of (1.20.1 {@code SmithingMenu.selectedRecipe}), null when none. */
     public static SmithingRecipe selectedRecipe(SmithingMenu menu) {
         if (menu == null || SELECTED_RECIPE == null) return null;

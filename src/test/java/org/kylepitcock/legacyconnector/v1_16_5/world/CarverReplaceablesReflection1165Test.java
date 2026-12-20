@@ -43,7 +43,7 @@ class CarverReplaceablesReflection1165Test {
         var f = Carvers1165.class.getDeclaredField("ADDED");
         f.setAccessible(true);
         Set<Block> s = ((Map<ResourceLocation, Set<Block>>) f.get(null)).get(BlockTags.OVERWORLD_CARVER_REPLACEABLES.location());
-        return s == null ? Set.of() : s;
+        return s == null ? new HashSet<>() : s;
     }
 
     @Test
@@ -60,8 +60,9 @@ class CarverReplaceablesReflection1165Test {
         try {
             writes(read, field);
         } finally {
-            // the game carver's set is shared state: other tests read it as 1.16's
+            // the game carver's set and the tag additions are shared state: other tests read them as 1.16's
             Carvers1165.setReplaceableBlocks(WorldCarver.CAVE, original);
+            added().removeAll(Set.of(Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN));
         }
     }
 
