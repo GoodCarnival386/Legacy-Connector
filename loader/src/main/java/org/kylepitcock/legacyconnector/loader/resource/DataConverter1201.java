@@ -401,6 +401,8 @@ public final class DataConverter1201 {
         String[] parts = np.split("/", 4);
         String dir = parts.length > 2 ? parts[2] : "";
         if (!model && np.startsWith("data/") && root.isJsonObject()) globalConditions(root.getAsJsonObject(), c);
+        // a loot table has no top-level conditions of its own (vanilla's sit on pools and entries); a library's list there guarded the whole table
+        if (!model && dir.equals("loot_table") && root.isJsonObject()) conditionList(root.getAsJsonObject(), "conditions", c);
         if (model) {
             if (root.isJsonObject()) vanillaTextureRenames(root.getAsJsonObject(), c);
             if (root.isJsonObject()) multiLayerToComposite(root.getAsJsonObject(), c);
@@ -1358,11 +1360,16 @@ public final class DataConverter1201 {
      * entries join it (all must pass, as before). Only a list of condition objects (each with a {@code type}) counts.
      */
     static void globalConditions(JsonObject o, Ctx c) {
-        if (!(o.get("global_conditions") instanceof JsonArray list) || list.isEmpty()) return;
+        conditionList(o, "global_conditions", c);
+    }
+
+    /** A top-level list of condition objects under {@code key} joins {@code neoforge:conditions} (all must pass). */
+    private static void conditionList(JsonObject o, String key, Ctx c) {
+        if (!(o.get(key) instanceof JsonArray list) || list.isEmpty()) return;
         for (JsonElement e : list) {
             if (!(e instanceof JsonObject cond) || !(cond.get("type") instanceof JsonPrimitive t) || !t.isString()) return;
         }
-        o.remove("global_conditions");
+        o.remove(key);
         JsonArray conditions = o.get("neoforge:conditions") instanceof JsonArray existing ? existing : new JsonArray();
         conditions.addAll(list);
         o.add("neoforge:conditions", conditions);

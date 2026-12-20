@@ -453,6 +453,17 @@ public final class Registries1122 {
                 LOG.warn("Ignoring an unnamed {} registration: {}", type.getSimpleName(), value);
                 return;
             }
+            // Another version's hybrid block or its plain item block (an add-on's block extending a 1.7.10 mod's): registered through that version,
+            // under this name; the registry keeps the view, so the add-on's lookups find it (Hybrid)
+            if (!byValue.containsKey(value) && (value instanceof HybridBlock1122 hb && hb.register(name)
+                    || value instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock ib && ItemBridge1122.registerHybridItemBlock(ib, name))) {
+                byName.put(name, value);
+                byValue.put(value, name);
+                byId = null;
+                valuesSnapshot = null;
+                mcc$added(value);
+                return;
+            }
             // A lookup may have exposed a native block before the legacy registration event arrived.
             // Keep the original registration callback and its position in the legacy registry.
             if ("minecraft".equals(name.getNamespace())) vanillaFirst();

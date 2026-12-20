@@ -550,6 +550,11 @@ net/minecraft/world/item/Item	toString	()Ljava/lang/String;@special	RoundCompat	
 net/minecraft/world/item/ItemStack	toString	()Ljava/lang/String;@virtual	RoundCompat	stackName	-
 # Forge kept every mod jar in mods/; listing the game's mods folder also shows the legacy jars of the version folders (ModsFolder1201)
 java/io/File	listFiles	()[Ljava/io/File;@virtual	ModsFolder1201	listFiles	-
+# a stack tag is a live view (a CompoundTag subclass); Gson picks adapters by exact class, so it goes to Gson as the plain tag it reads as (GsonTags1201)
+com/google/gson/JsonSerializationContext	serialize	(Ljava/lang/Object;)Lcom/google/gson/JsonElement;@virtual	GsonTags1201	serialize	-
+com/google/gson/JsonSerializationContext	serialize	(Ljava/lang/Object;Ljava/lang/reflect/Type;)Lcom/google/gson/JsonElement;@virtual	GsonTags1201	serialize	-
+com/google/gson/Gson	toJsonTree	(Ljava/lang/Object;)Lcom/google/gson/JsonElement;@virtual	GsonTags1201	toJsonTree	-
+com/google/gson/Gson	toJson	(Ljava/lang/Object;)Ljava/lang/String;@virtual	GsonTags1201	toJson	-
 java/lang/Object	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	-
 java/lang/String	valueOf	(Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	stringOf	-
 # --- round 2 batch 4
@@ -2207,3 +2212,5 @@ net/minecraft/server/packs/FilePackResources	$get$file	()Ljava/io/File;	MixinTar
 net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTargetCompat	filePackFileSet	-
 # 1.21.1 getItemPredicate answers ItemPredicateArgument.Result (a Predicate<ItemStack>); a call or method reference with the 1.20.1 descriptor links to it
 net/minecraft/commands/arguments/item/ItemPredicateArgument	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Ljava/util/function/Predicate;	=	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;
+# SmithingMenu.selectedRecipe: the recipe in 1.20.1, a RecipeHolder in 1.21.1 (mixin shadows read the recipe)
+net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/world/item/crafting/SmithingRecipe;	MenuFields1201	selectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;)Lnet/minecraft/world/item/crafting/SmithingRecipe;
