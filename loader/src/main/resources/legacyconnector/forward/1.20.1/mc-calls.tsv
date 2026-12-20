@@ -2028,6 +2028,9 @@ net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/
 net/minecraft/client/gui/screens/inventory/BookViewScreen	loadPages	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)V	Round11ClientCompat	loadBookPages
 # GameRenderer.getPositionTexColorNormalShader (1.20.1's position_tex_color_normal program, renamed rendertype_clouds and without its blending in 1.20.5)
 net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexColorNormalShaderClient1201	get
+# GameRenderer.getBlockShader / getNewEntityShader (1.17-1.19.4's block and new_entity programs, removed in 1.20)
+net/minecraft/client/renderer/GameRenderer	getBlockShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	block
+net/minecraft/client/renderer/GameRenderer	getNewEntityShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	newEntity
 # 1.20.1's vanilla recipe builders saved to a Consumer<FinishedRecipe> and took a CriterionTriggerInstance; 1.21.1's save to a RecipeOutput and
 # take a Criterion. RecipeBuilders1201 saves to an output that hands the consumer each recipe as a LegacyRecipeResult (mods write those into dynamic
 # data packs at run time). unlockedBy rows are per builder: each answers its own type.
