@@ -54,6 +54,14 @@ class ClientGaps1192TablesTest {
         }
     }
 
+    /** ATM7 pack run 25: CTM (1.18.2) reflects ItemModelMesherForge.locations; the class is 1.21.1's item model shaper for every jar up to 1.20.1. */
+    @Test
+    void itemModelMesherForgeIsTheShaperForEveryInPlaceJar() {
+        for (String source : new String[] {"1.18.2", "1.19.2", "1.20.1"}) {
+            assertEquals("net/minecraft/client/renderer/ItemModelShaper", Mc1201Tables.forSource(source).classes.get("net/neoforged/neoforge/client/ItemModelMesherForge"), source);
+        }
+    }
+
     /** ATM7 client run 18: Blue Skies' Crogre (1.18.2) read LivingEntity.flyingSpeed, a field until 1.19.2; the rows were in the 1.16.5 stage only. */
     @Test
     void flyingSpeedIsTranslatedForEveryJarUpTo1192() {
