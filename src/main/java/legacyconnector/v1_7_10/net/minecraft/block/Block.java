@@ -1451,11 +1451,18 @@ public class Block {
         }
     }
 
-    /** The modern block state at the position when this is a vanilla shell and the position is loaded; else null. */
+    /**
+     * The modern block state at the position when this is a vanilla shell and the position is loaded and holds this block; this block's default state
+     * when it holds another; else null.
+     */
     private net.minecraft.world.level.block.state.BlockState mcc$shellState(IBlockAccess world, int x, int y, int z) {
         if (world == null || !mcc$vanillaShell()) return null;
         try {
-            return world.mcc$modernState(x, y, z);
+            var state = world.mcc$modernState(x, y, z);
+            // 1.7.10's classes answered for themselves wherever they were asked: a mod asking stone's box for an empty cell it is about to fill
+            // (a placement check) got the cube, not the air's nothing. A cell that holds another block answers with this block's own default state.
+            if (state != null && org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(state) != this) state = mcc$plainVanillaState();
+            return state;
         } catch (RuntimeException e) {
             return null;
         }

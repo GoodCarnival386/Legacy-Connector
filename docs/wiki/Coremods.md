@@ -42,6 +42,25 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      places of their own (`FoodDataEatHook1710Mixin`, `PlayerFoodHook1710Mixin`, `CakeEatHookMixin`, `LivingUseLengthHookMixin`). The two 80s of
      `onUpdate` are two places (`HEAL_RATE`, `STARVATION_RATE`, keys with `=`): a coremod that patches both gets each hook once (the heal rate place
      used to take both and chain them). Client scenario `applecore1710-hunger`.
+   - Instance hooks: a coremod that called a method on its own handler object (`Handler.get().method(...)`) has that method as its hook; the hook
+     list's op column names the getter (`instance:<owner>.<name><desc>`, loader `CoremodHookDiscovery.INSTANCE`), and the place calls the getter for
+     the receiver at every call (a handler made late is found). The diff can split such an edit where it kept an instruction of the method between
+     the getter and the call; the search goes on into the method's next edits.
+   - 1.7.10 collision places (`CoremodSitesCollision`), for coremods that let a block's box reach into other blocks' space (MalisisCore's chunk
+     collision): `World.rayTraceBlocks` (start and returns) -> the end of `BlockGetter.clip` on a level, asked once for the game's hit (a miss
+     offered as none); the boxes added after the blocks' own in `getCollidingBoundingBoxes` -> appended to `getBlockCollisions` during an
+     entity's movement; `ItemBlock.onItemUse`'s may-place -> the legacy item block and `BlockItem.place` before `placeBlock`;
+     `Chunk.setBlock`'s may-change -> `LevelChunk.setBlockState` first thing. Not placed: the same coremod's change to
+     `NetHandlerPlayServer.processPlayerDigging` (no hook call: it skips the reach check for its blocks, an `instanceof` of its own interface).
+     Client scenario `malisis1710-collision`. A vanilla block asked for its box at a cell that holds another block (a may-place check asks stone's
+     box at the air it is about to fill) answers with its own default shape, as 1.7.10's classes did, not with the cell's block.
+   - 1.7.10 lightmap places, shared with 1.12.2's (`CoremodLightmap1122`, the `_1710` sites): the sun brightness call of `updateLightmap` (same
+     key, hooks that take 1.7.10's world) and the factors on the finished red, green and blue (keyed by the `fconst_0` before each), both in
+     `LightTexture.updateLightTexture`. Galacticraft's space light; client scenario `gc1710-lightmap`.
+   - Forge's `BlockPane.canPaneConnectTo` replaced whole (CoFH Core) -> `CoremodSitesMobs.PANE_CONNECTS_AT`, at every `attachsTo` call of
+     `IronBarsBlock` (placement, by side; neighbour updates), adding connections only. Client scenario `cofh1710-pane`.
+   - `ChunkProviderServer.populate`'s check before the mods' world generators (Galacticraft keeps other mods' ores out of its worlds) ->
+     `CoremodSitesGen.SKIP_GENERATORS`, asked where the layer runs that pass, in the chunks of mod dimensions.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

@@ -436,6 +436,14 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             }
             // Chunk.populateChunk ran the mods' IWorldGenerators right after the provider's populate, in every dimension
             // (Thaumcraft's Outer Lands maze, ores and structures other mods add to a mod's dimension).
+            // a coremod's check before that pass (ChunkProviderServer.populate) may skip it for the chunk
+            if (!intercepted && worldGenerators && org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.SKIP_GENERATORS.listed()) {
+                var wp = LegacyDimensions.provider(dimension);
+                World world = wp == null ? null : wp.worldObj;
+                IChunkProvider own = world == null ? null : world.getChunkProvider();
+                intercepted = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.generatorsSkipped(chunk.getPos().x, chunk.getPos().z, world,
+                        provider, own != null ? own : provider);
+            }
             if (!intercepted && worldGenerators) WorldGenBridge.decorateModDimension(level, chunk.getPos().x, chunk.getPos().z, provider);
         } finally {
             World.mcc$leaveRegion(previous);
