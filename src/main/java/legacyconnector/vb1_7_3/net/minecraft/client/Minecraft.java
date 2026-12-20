@@ -19,12 +19,14 @@ public class Minecraft {
     private static final ThreadLocal<Minecraft> SCOPED=new ThreadLocal<>();
     /**
      * What a mod reading the private instance field by reflection ({@code Minecraft.class.getDeclaredField("a").get(null)}) gets: the
-     * instance of the hook running now (game hooks run one at a time on the thread that owns them), else the base instance.
+     * instance of the hook running on the reading thread, else the base instance. Reflective reads go to {@link #mcc$get$mcc$reflect$INSTANCE}
+     * ({@code ReflectionCompat.get} prefers an accessor), so a hook scoped on the server thread never shows through to the client's screens.
      */
-    private static volatile Minecraft mcc$reflect$INSTANCE=INSTANCE;
+    private static final Minecraft mcc$reflect$INSTANCE=INSTANCE;
+    public static Minecraft mcc$get$mcc$reflect$INSTANCE(){return mcc$instance();}
     public static void mcc$scope(Minecraft minecraft,Runnable callback){
-        Minecraft previous=SCOPED.get();Minecraft reflected=mcc$reflect$INSTANCE;SCOPED.set(minecraft);mcc$reflect$INSTANCE=minecraft;
-        try{callback.run();}finally{mcc$reflect$INSTANCE=reflected;if(previous==null)SCOPED.remove();else SCOPED.set(previous);}
+        Minecraft previous=SCOPED.get();SCOPED.set(minecraft);
+        try{callback.run();}finally{if(previous==null)SCOPED.remove();else SCOPED.set(previous);}
     }
 
     public World world;

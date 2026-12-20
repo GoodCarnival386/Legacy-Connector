@@ -248,3 +248,26 @@ net/minecraft/world/entity/Entity	setSecondsOnFire	(I)V	igniteForTicks	(I)V	Over
 # DispenserBlock.dispenseFrom(level, pos) and getDispenseMethod(stack) (G-149, G-150: dispensers of a mod's own block entity type)
 net/minecraft/world/level/block/DispenserBlock	dispenseFrom	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	dispenseFrom	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V	0,2	-	-
 net/minecraft/world/level/block/DispenserBlock	getDispenseMethod	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/core/dispenser/DispenseItemBehavior;	getDispenseMethod	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/core/dispenser/DispenseItemBehavior;	1	-	-
+# ChangeOverTimeBlock.applyChangeOverTime (G-151, G-152): 1.20.1's onRandomTick rolled the chance, then called it; 1.21.1's changeOverTime does both
+# with getNextState, so a block's own step (copper doors aging both halves) never ran. Not for a class with changeOverTime (its renamed onRandomTick)
+net/minecraft/world/level/block/ChangeOverTimeBlock	applyChangeOverTime	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	changeOverTime	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	-	self:OverrideBridges1201.changeOverTime:LegacyChangeOverTime	-
+# Item.isEdible() and getFoodProperties() (G-25, G-42, G-62, G-121): Forge 1.20.1's getFoodProperties(stack, entity) answered getFoodProperties(), and
+# eating asked isEdible() first; 1.21.1 reads the food component. Either override makes the class answer the 1.21.1 method through the old ones
+net/minecraft/world/item/Item	isEdible	()Z	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	-	self:OverrideBridges1201.foodProperties:LegacyEdible	-
+net/minecraft/world/item/Item	getFoodProperties	()Lnet/minecraft/world/food/FoodProperties;	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	-	self:OverrideBridges1201.foodProperties:LegacyFoodSource	-
+# SpawnEggItem.getType(CompoundTag) (G-129): 1.20.1 asked it with the stack's tag; an egg made with no default type (one whose type comes from a
+# supplier filled in later) answered from its override, and 1.21.1's getType(stack) read the empty default instead
+net/minecraft/world/item/SpawnEggItem	getType	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/EntityType;	getType	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EntityType;	ItemStackNbt.getTag@0	-	-
+# DispenserBlockEntity.addItem(stack) (G-155): 1.21.1 puts a dispense remainder back through insertItem(stack), answering what is left
+net/minecraft/world/level/block/entity/DispenserBlockEntity	addItem	(Lnet/minecraft/world/item/ItemStack;)I	insertItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	-	self:OverrideBridges1201.insertItem:LegacyDispenserAdd	-
+# MobEffect.getAttributeModifierValue(amplifier, modifier) (G-36): the amount of each modifier at a level; 1.21.1 scales its templates itself, and
+# MobEffectLegacyModifierValue1201Mixin asks the override instead (an effect whose amounts do not grow with the level, or grow another way)
+net/minecraft/world/effect/MobEffect	getAttributeModifierValue	(ILnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D	getAttributeModifierValue	(ILnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D	-	mark:LegacyEffectModifierValue	-
+# BoatItem.getBoat(level, hit) (G-114; private in both versions, opened by the mod's access transformer): 1.21.1's is private with the stack and
+# player added; BoatItemLegacyBoat1201Mixin asks the override in use (a mod's own boat entity in place of a vanilla boat)
+net/minecraft/world/item/BoatItem	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	-	mark:LegacyBoatSource	-
+# EditBox.tick() (G-47): 1.21.1's edit box has no tick; a screen's box.tick() call (ClientCompat.editBoxTick) runs a mod box's own override
+net/minecraft/client/gui/components/EditBox	tick	()V	tick	()V	-	mark:LegacyTickingEditBox	-
+# Entity.doEnchantDamageEffects(attacker, target) (G-105): a melee hit's after-effects; 1.21.1 calls EnchantmentHelper.doPostAttackEffects there, and
+# Mob/SlimeLegacyEnchantDamage1201Mixin ask the override in its place (a slime that teleports what it hits)
+net/minecraft/world/entity/Entity	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	-	mark:LegacyEnchantDamageEffects	-
