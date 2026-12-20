@@ -157,6 +157,11 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                     legacyconnector.v1_7_10.codechicken.nei.ItemList.items)) {
                 registration.addRecipeCatalyst(station, mezz.jei.api.constants.RecipeTypes.CRAFTING);
             }
+            // powered furnaces (RedPower's Blulectric Furnace) smelt everything the furnace list holds
+            for (net.minecraft.world.item.ItemStack smelter : org.kylepitcock.legacyconnector.v1_7_10.bridge.CraftingStations.findSmelters(
+                    legacyconnector.v1_7_10.codechicken.nei.ItemList.items)) {
+                registration.addRecipeCatalyst(smelter, mezz.jei.api.constants.RecipeTypes.SMELTING);
+            }
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not list the legacy crafting stations: {}", e.toString());
         }
