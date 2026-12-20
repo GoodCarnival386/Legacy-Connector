@@ -312,7 +312,11 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
                 // Attack/reset may clear or replace the target and set the shared attack flag.
                 var target=creature.target;
                 if(target!=null&&target.mcc$modern!=null){
-                    if(acquired||!creature.mcc$movementBlocked()){getNavigation().moveTo(target.mcc$modern,Math.max(0,legacy.mcc$movementSpeed()));CombatTargetsB173.navigation(legacy,target);}
+                    if(acquired||!creature.mcc$movementBlocked()){
+                        // Beta's getPathToEntity ends in the target's own block; native moveTo(entity) stops one block short, out of the
+                        // reach of small melee mobs that strike only within their own short distance (under a block).
+                        var route=getNavigation().createPath(target.mcc$modern,0);
+                        getNavigation().moveTo(route,Math.max(0,legacy.mcc$movementSpeed()));CombatTargetsB173.navigation(legacy,target);}
                     getLookControl().setLookAt(target.mcc$modern,30F,30F);
                     if(creature.mcc$movementBlocked()&&!getNavigation().isDone())aimingTarget=target;
                 }else if(!creature.mcc$movementBlocked()&&getNavigation().isDone()&&creature.mcc$wanderRoll()){
