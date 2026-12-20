@@ -218,7 +218,7 @@ class Datagen1201Test implements Opcodes {
         ClassNode wood = cls("m/datagen/types/WoodTypes", "java/lang/Enum");
         wood.access |= ACC_ENUM | ACC_FINAL;
         MethodNode values = method(wood, ACC_PUBLIC | ACC_STATIC, "values", "()[Lm/datagen/types/WoodTypes;", null, null);
-        values.instructions.insert(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "[Lm/datagen/types/WoodTypes;"));
+        values.instructions.insert(new MethodInsnNode(INVOKEVIRTUAL, "[Lm/datagen/types/WoodTypes;", "clone", "()Ljava/lang/Object;", false));
         ClassNode provider = cls("m/datagen/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
         int before = values.instructions.size();
 
