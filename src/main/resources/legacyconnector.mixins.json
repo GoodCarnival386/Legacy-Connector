@@ -546,6 +546,7 @@
     "ClientContainerSlotHookMixin",
     "ClientLivingRenderHookMixin",
     "ClientMinecraftHookMixin",
+    "ClientLegacyServicesMixin",
     "ClientOptionsHookMixin",
     "ClientSoundEngineHookMixin",
     "ClientBlockRenderWaterColorHookMixin",
