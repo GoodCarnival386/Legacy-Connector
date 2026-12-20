@@ -1256,6 +1256,16 @@ public final class EventBridge1710 {
                     e.setCanceled(true);
                     return;
                 }
+                var renderer = legacyRenderPlayer();
+                if (legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$partsReplaced(renderer.modelBipedMain)
+                        && org.kylepitcock.legacyconnector.v1_7_10.client.LegacyPlayerRendererOverride.drawBound(renderer, e.getEntity(), partial,
+                                e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at)) {
+                    // a handler bound its own model parts: 1.7.10 drew the player through them; the modern post event will not come, so it is posted here
+                    e.setCanceled(true);
+                    postInWorld(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post(player, renderer, partial, x, y, z),
+                            e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at);
+                    return;
+                }
                 // Specials.Pre/Post are posted from the specials layer (inside the model's matrix, as 1.7.10's renderSpecials did), see postPlayerSpecials
                 syncHiddenParts(e.getRenderer().getModel(), legacyRenderPlayer().modelBipedMain);
             } finally {
