@@ -20,7 +20,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   <li>turns every {@code getData}/{@code hasProperty}/{@code setData} call on model data into {@code ModelDataBox1182}, which answers for both kinds;</li>
  *   <li>boxes the value where a {@code ModelData} is handed over without the layer knowing its class: a return, the last argument of a call, a field
  *       write ({@code ModelDataBox1182.box}, a no-op on a real {@code ModelData});</li>
- *   <li>unboxes before a cast to or {@code instanceof} test of a mod's own model data class.</li>
+ *   <li>unboxes before a cast to or {@code instanceof} test of a mod's own model data class;</li>
+ *   <li>boxes the elements when a collection is copied into a new model data array ({@code list.toArray(new IModelData[0])}).</li>
  * </ul>
  * The runtime classes are in {@code org.kylepitcock.legacyconnector.v1_18_2.migrate}.
  */
@@ -64,6 +65,16 @@ final class ModelData1182Pass {
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call) {
                     if (call.owner.equals(BOX)) continue;
+                    // collection.toArray(new IModelData[n]): the array is a ModelData[] now, which a mod's own data cannot be stored in
+                    if (call.name.equals("toArray") && call.desc.equals("([Ljava/lang/Object;)[Ljava/lang/Object;") && call.getOpcode() != Opcodes.INVOKESTATIC
+                            && previous(call) instanceof TypeInsnNode t && t.getOpcode() == Opcodes.ANEWARRAY && t.desc.equals(MODEL_DATA)) {
+                        call.setOpcode(Opcodes.INVOKESTATIC);
+                        call.owner = BOX;
+                        call.desc = "(Ljava/util/Collection;[Ljava/lang/Object;)[Ljava/lang/Object;";
+                        call.itf = false;
+                        n++;
+                        continue;
+                    }
                     // an interface call of the old interface's methods (the call kept INVOKEINTERFACE when the owner became the final class): a 1.16.5 jar's
                     // IModelData.hasProperty is ModelData.has, which only an INVOKEVIRTUAL (or the helper below) can reach
                     if (call.owner.equals(MODEL_DATA) && call.getOpcode() == Opcodes.INVOKEINTERFACE) {
@@ -99,6 +110,13 @@ final class ModelData1182Pass {
             }
         }
         return n;
+    }
+
+    /** The instruction before {@code insn}, skipping labels, line numbers and frames. */
+    private static AbstractInsnNode previous(AbstractInsnNode insn) {
+        AbstractInsnNode p = insn.getPrevious();
+        while (p != null && p.getOpcode() < 0) p = p.getPrevious();
+        return p;
     }
 
     /** The helper of a call of the old interface's methods on model data (names after the member renames, or the old ones), or null. */

@@ -44,7 +44,8 @@ class LegacyRecipeJson1201Test {
         assertNotSame(real, view);
         JsonObject gear = view.get(id("thermal:parts/lead_gear")).getAsJsonObject();
         assertEquals("thermal:lead_gear", gear.getAsJsonObject("result").get("item").getAsString(), "a 1.20.1 result names its item under \"item\"");
-        assertFalse(gear.getAsJsonObject("result").has("id"));
+        assertEquals("thermal:lead_gear", gear.getAsJsonObject("result").get("id").getAsString(),
+                "and keeps \"id\" beside it for a legacy mod whose own JSON said \"id\"");
         assertEquals("forge:ingots/lead", gear.getAsJsonObject("key").getAsJsonObject("#").get("tag").getAsString(), "Forge's tag, as the mod wrote it");
         assertEquals("thermal:lead_gear", real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result").get("id").getAsString(),
                 "the real map is untouched while the hook runs");
@@ -96,5 +97,49 @@ class LegacyRecipeJson1201Test {
         assertEquals("minecraft:torch", legacy.getAsJsonObject("result").get("item").getAsString());
         assertTrue(legacy.getAsJsonObject("output").has("id"), "an object with other keys is not an item stack");
         assertSame(o.getAsJsonArray("ingredients"), legacy.getAsJsonArray("ingredients"), "unchanged parts are shared, not copied");
+    }
+
+    @Test
+    void blockAndFluidReferencesKeepTheirIdKey() {
+        // AE2's entropy recipes name blocks and fluids by {"id": ...}; renamed to "item", the hosted KubeJS's parse found no input and dropped them
+        JsonObject o = json("{\"type\":\"ae2:entropy\",\"input\":{\"fluid\":{\"id\":\"minecraft:water\"}},\"mode\":\"cool\","
+                + "\"output\":{\"block\":{\"id\":\"minecraft:ice\"},\"drops\":[{\"id\":\"minecraft:snowball\"}]}}");
+        JsonObject legacy = LegacyRecipeJson1201.toLegacy(o).getAsJsonObject();
+        assertEquals("minecraft:water", legacy.getAsJsonObject("input").getAsJsonObject("fluid").get("id").getAsString());
+        assertEquals("minecraft:ice", legacy.getAsJsonObject("output").getAsJsonObject("block").get("id").getAsString());
+        assertEquals("minecraft:snowball", legacy.getAsJsonObject("output").getAsJsonArray("drops").get(0).getAsJsonObject().get("item").getAsString(),
+                "an item stack elsewhere in the same recipe still shows its 1.20.1 key");
+    }
+
+    @Test
+    void aStackOfALegacyModThatSaidIdIsReadableUnderIdAndAnEditOfIdWins() {
+        // Ad Astra 1.19.2's compressing output {"id": ..., "count": 1}, read by a codec that knows only "id"
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("ad_astra:compressing/desh_plate"), json("{\"type\":\"ad_astra:compressing\",\"input\":{\"tag\":\"c:ingots/desh\"},"
+                + "\"output\":{\"id\":\"ad_astra:desh_plate\",\"count\":1},\"cookTime\":200}"));
+        Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
+        JsonObject output = view.get(id("ad_astra:compressing/desh_plate")).getAsJsonObject().getAsJsonObject("output");
+        assertEquals("ad_astra:desh_plate", output.get("id").getAsString());
+        assertEquals("ad_astra:desh_plate", output.get("item").getAsString());
+
+        output.addProperty("id", "lctest:plate"); // a hook that edits the key its mod uses
+        LegacyRecipeJson1201.exit(view);
+        JsonObject back = real.get(id("ad_astra:compressing/desh_plate")).getAsJsonObject().getAsJsonObject("output");
+        assertEquals("lctest:plate", back.get("id").getAsString());
+        assertFalse(back.has("item"));
+    }
+
+    @Test
+    void aStackTheHookBuiltAnewUnderItemGoesBackUnderId() {
+        // a unifier that replaces the output object with its own {"item": ..., "count": n}
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("ad_astra:compressing/iron_plate"), json("{\"type\":\"ad_astra:compressing\",\"input\":{\"tag\":\"c:ingots/iron\"},"
+                + "\"output\":{\"id\":\"ad_astra:iron_plate\",\"count\":1},\"cookTime\":200}"));
+        Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
+        view.get(id("ad_astra:compressing/iron_plate")).getAsJsonObject().add("output", json("{\"item\":\"lctest:iron_plate\",\"count\":1}"));
+        LegacyRecipeJson1201.exit(view);
+        JsonObject back = real.get(id("ad_astra:compressing/iron_plate")).getAsJsonObject().getAsJsonObject("output");
+        assertEquals("lctest:iron_plate", back.get("id").getAsString());
+        assertFalse(back.has("item"));
     }
 }

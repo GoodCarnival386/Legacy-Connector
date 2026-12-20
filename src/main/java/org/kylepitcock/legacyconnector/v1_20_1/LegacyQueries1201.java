@@ -146,6 +146,35 @@ public final class LegacyQueries1201 {
         return entity instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobTypeSource ? null : mobType(entity);
     }
 
+    private static Method ingredientSerializer;
+    private static boolean ingredientSerializerFailed;
+
+    /**
+     * Forge 1.20.1's {@code Ingredient.getSerializer()} as mods' injections answer it ({@code IngredientSerializerLegacy1201Mixin}; without one the
+     * vanilla serializer); null when the method is absent or fails.
+     */
+    public static Object ingredientSerializer(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        Method m;
+        synchronized (LegacyQueries1201.class) {
+            if (ingredientSerializer == null && !ingredientSerializerFailed) {
+                try {
+                    Method g = net.minecraft.world.item.crafting.Ingredient.class.getDeclaredMethod("getSerializer");
+                    g.setAccessible(true);
+                    ingredientSerializer = g;
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    ingredientSerializerFailed = true;
+                }
+            }
+            m = ingredientSerializer;
+        }
+        if (m == null) return null;
+        try {
+            return m.invoke(ingredient);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
     private static synchronized Method mobTypeMethod() {
         if (mobType != null || mobTypeFailed) return mobType;
         try {

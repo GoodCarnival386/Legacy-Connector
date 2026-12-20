@@ -471,6 +471,12 @@ public final class CoremodSites {
         public static final Site NIGHT_VISION_ACTIVE = site("night vision (light map)", new Class<?>[] {boolean.class},
                 "net/minecraft/client/renderer/EntityRenderer.func_78472_g(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70644_a(Lnet/minecraft/potion/Potion;)Z")
                 .returns(boolean.class);
+        /**
+         * EntityRenderer.getNightVisionBrightness, first thing: whether the night vision effect counts. A hook that answers false gives the amount without the
+         * effect (nothing, then the amount hooks). Value: the player.
+         */
+        public static final Site NIGHT_VISION_GATE = site("night vision (has the effect)", new Class<?>[] {PLAYER},
+                "net/minecraft/client/renderer/EntityRenderer.func_82830_a(Lnet/minecraft/entity/player/EntityPlayer;F)F#after:aload 1").returns(boolean.class);
         /** EntityRenderer.getNightVisionBrightness. Values: amount, player, partial tick. */
         public static final Site NIGHT_VISION_AMOUNT = site("night vision amount", new Class<?>[] {float.class, PLAYER, float.class},
                 "net/minecraft/client/renderer/EntityRenderer.func_82830_a(Lnet/minecraft/entity/player/EntityPlayer;F)F#after:aload 1",
@@ -523,6 +529,12 @@ public final class CoremodSites {
             return NIGHT_VISION_ACTIVE.active() ? Boolean.TRUE.equals(NIGHT_VISION_ACTIVE.modify(0, active)) : active;
         }
 
+        /** {@link #NIGHT_VISION_GATE}: whether the player's night vision effect counts. */
+        public static boolean nightVisionCounts(net.minecraft.world.entity.LivingEntity entity) {
+            if (!NIGHT_VISION_GATE.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return true;
+            return !NIGHT_VISION_GATE.vetoes(view);
+        }
+
         /** {@link #NIGHT_VISION_AMOUNT}. */
         public static float nightVisionAmount(net.minecraft.world.entity.LivingEntity entity, float amount, float partialTick) {
             if (!NIGHT_VISION_AMOUNT.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return amount;
@@ -552,8 +564,47 @@ public final class CoremodSites {
         public static final Site CAMERA_START = site("camera orientation (start)",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class, float.class},
                 ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/opengl/GL11.glRotatef(FFFF)V");
-        /** EntityRenderer.orientCamera, last thing: hooks rotate the view (GL calls). Value: partial tick. */
-        public static final Site CAMERA_END = site("camera orientation (end)", new Class<?>[] {float.class}, ER + "func_78467_g(F)V#tail");
+        /**
+         * EntityRenderer.setupCameraTransform, right after {@code gluPerspective} (the projection matrix): hooks turn the projection with GL calls, outside
+         * every view transform (an upside-down view). Place: the projection matrix of 1.21's {@code renderLevel}, before the hurt and bob transforms are
+         * multiplied in, as 1.7.10 multiplied them in the model view after it. Value: partial tick.
+         */
+        public static final Site PROJECTION_TURN = site("projection turn", new Class<?>[] {float.class},
+                ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/util/glu/Project.gluPerspective(FFFF)V");
+        /**
+         * EntityRenderer.setupCameraTransform, right after {@code setupViewBobbing} (inside its view bobbing check): hooks move the view with GL calls after
+         * the bob. Place: after 1.21's {@code bobView} in {@code renderLevel}, on the same pose stack. Value: partial tick.
+         */
+        public static final Site VIEW_SHIFT = site("view shift after bobbing", new Class<?>[] {float.class},
+                ER + "func_78479_a(FI)V#after:invokespecial net/minecraft/client/renderer/EntityRenderer.func_78475_f(F)V");
+        /**
+         * EntityRenderer.setupViewBobbing: the player's walked distance as the bob reads it (both reads of distanceWalkedModified and the one of
+         * prevDistanceWalkedModified; a size mod scales the stride). Place: the same three reads ({@code walkDist}, {@code walkDistO}) in 1.21's
+         * {@code bobView}. Values: the distance, the player, partial tick.
+         */
+        public static final Site VIEW_BOB_DISTANCE = site("view bob walked distance", new Class<?>[] {float.class, PLAYER, float.class},
+                ER + "func_78475_f(F)V#after:getfield net/minecraft/entity/player/EntityPlayer.field_70140_Q F",
+                ER + "func_78475_f(F)V#after:getfield net/minecraft/entity/player/EntityPlayer.field_70141_P F").returns(float.class);
+        /**
+         * EntityRenderer.setupViewBobbing: the sideways sway factor (0.5) and the height of the bob ({@code Math.abs} of the first translation). Place: the
+         * same constant and the first {@code Math.abs} of 1.21's {@code bobView}. Values: the value, the player, partial tick.
+         */
+        public static final Site VIEW_BOB_AMOUNT = site("view bob amount", new Class<?>[] {float.class, PLAYER, float.class},
+                ER + "func_78475_f(F)V#after:ldc 0.5",
+                "=" + ER + "func_78475_f(F)V#after:invokestatic java/lang/Math.abs(F)F").returns(float.class);
+        /**
+         * EntityRenderer.orientCamera, last thing (or right after its call in setupCameraTransform): hooks rotate the view (GL calls). Values: partial tick,
+         * the renderer.
+         */
+        public static final Site CAMERA_END = site("camera orientation (end)",
+                new Class<?>[] {float.class, legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class}, ER + "func_78467_g(F)V#tail",
+                ER + "func_78479_a(FI)V#after:invokespecial net/minecraft/client/renderer/EntityRenderer.func_78467_g(F)V");
+
+        /** {@link #VIEW_BOB_DISTANCE} and {@link #VIEW_BOB_AMOUNT}. */
+        public static float viewBob(Site site, net.minecraft.world.entity.player.Player player, float value, float partialTick) {
+            if (!site.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return value;
+            return ((Number) site.modify(0, value, view, partialTick)).floatValue();
+        }
         /** PlayerControllerMP.getBlockReachDistance, last thing. Values: distance, the controller (always null here). */
         public static final Site BLOCK_REACH = site("block reach distance",
                 new Class<?>[] {float.class, legacyconnector.v1_7_10.net.minecraft.client.multiplayer.PlayerControllerMP.class},

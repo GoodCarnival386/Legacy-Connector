@@ -47,6 +47,9 @@ R	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	getItemHandler	getItemH
 # ItemStack.isSameItemSameTags(a, b) (same item, equal NBT) is 1.21.1 isSameItemSameComponents(a, b) (same item, equal data components): call sites
 # such as Inventory.findSlotMatchingItem keep the same call, so @At targets move to it
 A	net/minecraft/world/item/ItemStack	isSameItemSameTags	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	isSameItemSameComponents	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+# A call of BlockEntity.load(tag) (a block entity reading saved data: structure placement, /data, falling blocks, BlockEntity.loadStatic) is a call of
+# loadWithComponents(tag, registries) at the same places in 1.21.1 (the R row above is for injections into load itself, whose body is loadAdditional)
+A	net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	loadWithComponents	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
 # StructureBlockEntity.loadStructure(level, unlimited, template) built the place settings and called StructureTemplate.placeInWorld; 1.21.1 private
 # placeStructure(level, template) does that part (the size check moved to its callers, so it is the unlimited case: the flag reads true). Name and
 # descriptor picked exactly: 1.21.1 has a public
@@ -119,6 +122,9 @@ E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/m
 E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
 # 1.20.1 LivingEntity.getMobType() (1.21.1: entity type tags): asked by the heal/harm and effect checks (LivingEntityMobTypeLegacy1201Mixin)
 E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
+# Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
+# classes that do not declare it (IngredientSerializerLegacy1201Mixin)
+E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z

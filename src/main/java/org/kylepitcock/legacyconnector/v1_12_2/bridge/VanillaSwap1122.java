@@ -118,6 +118,18 @@ public final class VanillaSwap1122 {
         return true;
     }
 
+    private static final String SHIM_TILES = "legacyconnector.v1_12_2.net.minecraft.tileentity.";
+
+    /** The class of the tile entity the replacement makes for its default state, or null when it cannot make one without a world. */
+    private static String tileClass(Block replacement) {
+        try {
+            var tile = replacement.createTileEntity(null, replacement.getDefaultState());
+            return tile == null ? null : tile.getClass().getName();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     /** Why the vanilla block cannot hold the replacement's states, or null when every metadata value it uses is a state of the vanilla block. */
     private static String misfit(Block replacement, net.minecraft.world.level.block.Block modern) {
         boolean tiles;
@@ -127,6 +139,13 @@ public final class VanillaSwap1122 {
             tiles = false;
         }
         if (tiles && !(modern instanceof net.minecraft.world.level.block.EntityBlock)) return "it has tile entities and the vanilla block has none";
+        if (tiles) {
+            // the vanilla block entity holds vanilla's data only: it stands in for the shim's own vanilla tile (a mod comparator that makes
+            // TileEntityComparator), never for a tile class of the mod's, whose fields and code would be lost (a coloured comparator's colour)
+            String tile = tileClass(replacement);
+            if (tile == null) return "its tile entity cannot be told before a world exists, and the vanilla block entity holds vanilla data only";
+            if (!tile.startsWith(SHIM_TILES)) return "its tile entity " + tile + " is the mod's own, and the vanilla block entity holds vanilla data only";
+        }
         var name = replacement.getRegistryName();
         int id = VanillaFlattening.blockId(name.getPath());
         for (int meta = 0; meta < 16; meta++) {
