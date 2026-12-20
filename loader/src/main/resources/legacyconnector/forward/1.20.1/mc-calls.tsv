@@ -2258,3 +2258,8 @@ net/minecraft/client/server/IntegratedServer	getFrameTimer	()Lorg/kylepitcock/le
 net/minecraft/client/gui/components/DebugScreenOverlay	drawChart	(Lnet/minecraft/client/gui/GuiGraphics;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;IIZ)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	debugDrawChart	-
 # (the PoseStack form is 1.19.2's, which reaches this stage with its own descriptor)
 net/minecraft/client/gui/components/DebugScreenOverlay	drawChart	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;IIZ)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	debugDrawChart	-
+# 1.20.1 members a 1.19.2 survey found (both versions call them this way): recipe placement and the recipe book take the recipe's holder
+# since 1.20.2 (Supplementaries), GameEvent.is(tag) (Quark)
+net/minecraft/world/inventory/RecipeBookMenu	handlePlacement	(ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	handlePlacement	(Lnet/minecraft/world/inventory/RecipeBookMenu;ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V
+net/minecraft/stats/RecipeBook	add	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	recipeBookAdd	(Lnet/minecraft/stats/RecipeBook;Lnet/minecraft/world/item/crafting/Recipe;)V
+net/minecraft/world/level/gameevent/GameEvent	is	(Lnet/minecraft/tags/TagKey;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	gameEventIs	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/tags/TagKey;)Z
