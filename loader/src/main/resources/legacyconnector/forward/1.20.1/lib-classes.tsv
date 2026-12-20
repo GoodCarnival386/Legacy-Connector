@@ -66,6 +66,8 @@ top/theillusivec4/caelus/api/CaelusApi$TriState	com/illusivesoulworks/caelus/api
 software/bernie/geckolib/util/RenderUtils	software/bernie/geckolib/util/RenderUtil
 # JEI 19 (NeoForge): the Forge types moved to NeoForgeTypes
 mezz/jei/api/forge/ForgeTypes	mezz/jei/api/neoforge/NeoForgeTypes
+# JEI 15's Forge platform fluid helper is JEI 19's NeoForge one (its old getTooltip is put back: JeiFluidHelperTooltipLegacy1201Mixin)
+mezz/jei/forge/platform/FluidHelper	mezz/jei/neoforge/platform/FluidHelper
 # Jade 15: the identifier constants interface was renamed
 snownee/jade/api/Identifiers	snownee/jade/api/JadeIds
 # Jade 11's Accessor.ClientHandler is Jade 15's top-level AccessorClientHandler (same methods; gatherComponents(accessor, provider -> tooltip))
