@@ -147,6 +147,7 @@ public final class Mc1201Migration {
         c.calls += IngredientClassCompare1201.apply(node);
         // values whose 1.20.1 type implemented an interface they reach (Holder as Supplier, Reader/Writer as Function/BiConsumer): adapted
         c.calls += ValueAdapters1201.apply(node);
+        c.calls += RecipeViewerPlugins1201.apply(node);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
         // the 1.21.1 behaviour, so the members that give a legacy subclass that behaviour must not be added there (the background gate of a mixin
         // extending Screen was merged into AbstractContainerScreen: no container screen drew its panel, vanilla's creative inventory included)

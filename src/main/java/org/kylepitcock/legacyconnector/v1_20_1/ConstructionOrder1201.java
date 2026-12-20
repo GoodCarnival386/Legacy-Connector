@@ -40,6 +40,7 @@ public final class ConstructionOrder1201 {
 
     /** Before a translated mod of 1.16 to 1.19 is constructed: wait for the translated mods it requires. */
     public static void awaitDependencies(String modId) {
+        CONSTRUCTING.put(modId, Thread.currentThread());
         try {
             if ("1.20.1".equals(Forge1201Runtime.sourceVersion(modId))) return;
             List<String> deps = requiredTranslatedDependencies(modId);
@@ -47,6 +48,40 @@ public final class ConstructionOrder1201 {
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("Could not order the construction of {}: {}", modId, e.toString());
         }
+    }
+
+    /** The thread running each translated mod's entry constructor (a class that mod builds itself must not wait for it). */
+    private static final Map<String, Thread> CONSTRUCTING = new ConcurrentHashMap<>();
+    private static final Map<String, Boolean> HAS_ENTRY = new ConcurrentHashMap<>();
+
+    /**
+     * A class another mod builds while mods are constructed, which reads in its constructor what its own mod's constructor set up (a recipe viewer
+     * plugin, {@code RecipeViewerPlugins1201} in the loader): waits for the translated mod whose jar holds {@code type} to be constructed, at most
+     * {@link #TIMEOUT_MS}. Returns at once when that mod is done, is not a translated mod, has no entry constructor that would finish, or is being
+     * constructed on this very thread.
+     */
+    public static void awaitOwner(Class<?> type) {
+        try {
+            String mod = LoadGuard1201.translatedModOf(type);
+            if (mod == null || future(mod).isDone() || CONSTRUCTING.get(mod) == Thread.currentThread()) return;
+            if (!HAS_ENTRY.computeIfAbsent(mod, ConstructionOrder1201::hasEntry)) return;
+            future(mod).get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            LOG.warn("{} is built without waiting for its mod's constructor, which did not finish within {} ms", type.getName(), TIMEOUT_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException | RuntimeException | LinkageError e) {
+            LOG.debug("Could not wait for the mod of {}: {}", type.getName(), e.toString());
+        }
+    }
+
+    /** The mod has an {@code @Mod} class, so a generated entry constructor completes its future ({@link #constructed}). */
+    private static boolean hasEntry(String modId) {
+        var file = net.neoforged.fml.ModList.get().getModFileById(modId);
+        if (file == null) return false;
+        var mod = org.objectweb.asm.Type.getType(net.neoforged.fml.common.Mod.class);
+        return file.getFile().getScanResult().getAnnotations().stream()
+                .anyMatch(a -> mod.equals(a.annotationType()) && modId.equals(a.annotationData().get("value")));
     }
 
     /** Waits for each of {@code deps} to be constructed, at most {@code timeoutMs} each; a dependency that never answers is logged and passed over. */
@@ -97,5 +132,7 @@ public final class ConstructionOrder1201 {
     /** Tests: forgets every mod's state. */
     static void reset() {
         DONE.clear();
+        CONSTRUCTING.clear();
+        HAS_ENTRY.clear();
     }
 }
