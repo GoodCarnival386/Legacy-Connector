@@ -68,4 +68,17 @@ class OtherVersionActiveModTest {
         running(mod("1.6.4", "older"));
         assertNull(Loader.instance().activeModContainer());
     }
+
+    @Test
+    void anActive1710ModAlwaysWinsAndNothingIsAttributedAfterTheStep() throws Exception {
+        // a 1.7.10 mod active (its own registration while a 1.12.2 step is also recorded): the 1.7.10 mod is answered, never the 1.12.2 one
+        var own = new org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710(mod("1.7.10", "Botania"));
+        running(mod("1.12.2", "botania_tweaks"));
+        LoadController.mcc$setActive(own);
+        assertSame(own, Loader.instance().activeModContainer());
+        // the step ended (LegacyLifecycle clears it in its finally): a later 1.7.10 registration with no mod active is attributed to none
+        LoadController.mcc$setActive(null);
+        running(null);
+        assertNull(Loader.instance().activeModContainer());
+    }
 }

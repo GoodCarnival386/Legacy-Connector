@@ -256,8 +256,12 @@ public class Loader {
         return MCC_OTHER_VERSION.computeIfAbsent(running, r -> {
             ModMetadata md = new ModMetadata();
             md.modId = r.legacyId;
-            md.name = r.metadata != null && r.metadata.has("name") && r.metadata.get("name").isJsonPrimitive() ? r.metadata.get("name").getAsString() : r.legacyId;
-            if (r.metadata != null && r.metadata.has("version") && r.metadata.get("version").isJsonPrimitive()) md.version = r.metadata.get("version").getAsString();
+            md.name = r.name();
+            try {
+                md.version = r.modVersion();
+            } catch (RuntimeException e) {
+                md.version = ""; // no version known: the answer must never throw into the code that asked (a static initializer)
+            }
             return new DummyModContainer(md);
         });
     }
