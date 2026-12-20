@@ -2123,6 +2123,10 @@ public final class LegacyBlockCore {
         if (!item.getHasSubtypes() || !(item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock)
                 || legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(item) != legacy) return false;
         if (!legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(legacy.getClass())) return false;
+        // 1.4.7's middle click took the metadata of every block whose item has subtypes (RedPower's Basalt, damageDropped = its cobblestone, picked
+        // the cobblestone); getDamageValue came with later versions
+        if ("1.4.7".equals(legacyconnector.v1_6_4.net.minecraft.util.Ids.versionOf(legacy.getClass()))
+                && !overrides(legacy, "idPicked", World.class, int.class, int.class, int.class)) return true;
         return !overrides(legacy, "damageDropped", int.class) && !overrides(legacy, "getDamageValue", World.class, int.class, int.class, int.class)
                 && !overrides(legacy, "idPicked", World.class, int.class, int.class, int.class);
     }
