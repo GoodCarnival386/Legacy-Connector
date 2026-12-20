@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.loader.transform.mixin1201;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -131,6 +132,32 @@ class ScopedRetarget1201Test {
         assertEquals(List.of("lc$legacyMatches" + desc), value(a, "method"));
         assertEquals(getItem, value((AnnotationNode) value(a, "at"), "target"));
         assertEquals(0, value((AnnotationNode) value(a, "at"), "ordinal"));
+    }
+
+    @Test
+    void markersAroundTheAttributeBlockGoBeforeAndAfterTheOneCallThatWritesIt() {
+        // a tooltip mod marks where the attribute lines begin (the 4th shouldShowInTooltip call, MODIFIERS) and end (the 2nd hasTag call); 1.21.1
+        // writes them in AttributeUtil.addAttributeTooltips
+        String attrs = "Lnet/neoforged/neoforge/common/util/AttributeUtil;addAttributeTooltips(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;"
+                + "Lnet/neoforged/neoforge/common/util/AttributeTooltipContext;)V";
+        AnnotationNode before = inject(TOOLTIP, STACK + ".shouldShowInTooltip(ILnet/minecraft/world/item/ItemStack$TooltipPart;)Z");
+        ((AnnotationNode) value(before, "at")).values.addAll(List.of("ordinal", 3));
+        assertTrue(InjectionRepair.scopedInject(before, List.of(STACK), null, "test", new InjectionRepair.Counts()));
+        AnnotationNode at = (AnnotationNode) value(before, "at");
+        assertEquals(attrs, value(at, "target"));
+        assertEquals(null, value(at, "ordinal"));
+        assertEquals(null, value(at, "shift"));
+
+        AnnotationNode after = inject(TOOLTIP, "L" + STACK + ";hasTag()Z");
+        ((AnnotationNode) value(after, "at")).values.addAll(List.of("ordinal", 1));
+        assertTrue(InjectionRepair.scopedInject(after, List.of(STACK), null, "test", new InjectionRepair.Counts()));
+        at = (AnnotationNode) value(after, "at");
+        assertEquals(attrs, value(at, "target"));
+        assertArrayEquals(new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER"}, (String[]) value(at, "shift"));
+
+        // another call of the same method is not that point
+        AnnotationNode other = inject(TOOLTIP, "L" + STACK + ";hasTag()Z");
+        assertFalse(InjectionRepair.scopedInject(other, List.of(STACK), null, "test", new InjectionRepair.Counts()));
     }
 
     @Test

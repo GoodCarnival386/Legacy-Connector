@@ -556,6 +556,15 @@ def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mixin_wrap_types.py'] : ['python3', 'tools/dev/check_mixin_wrap_types.py']
 }
 tasks.named('check') { dependsOn checkMixinWrapTypes }
+// the layer's injectors into game methods that translated legacy mods overwrite (tools/dev/legacy-overwrites.tsv) run above the mod's priority:
+// Mixin refuses an injection into a method merged at the same or a higher priority, which stops the game
+def checkLayerPriority = tasks.register('checkLayerPriority', Exec) {
+    outputs.upToDateWhen { false }
+    dependsOn 'classes'
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_layer_priority.py'] : ['python3', 'tools/dev/check_layer_priority.py']
+}
+tasks.named('check') { dependsOn checkLayerPriority }
 // @CoremodHook mixins are require = 0: a method, @At target or ordinal missing from 1.21.1 is skipped silently at boot. Reads the dev
 // Minecraft binary jar (the sources+binary jar is not produced by headless builds) with the toolchain's javap.
 def mixinTargetJar = tasks.named('createMinecraftArtifacts', net.neoforged.nfrtgradle.CreateMinecraftArtifacts)
