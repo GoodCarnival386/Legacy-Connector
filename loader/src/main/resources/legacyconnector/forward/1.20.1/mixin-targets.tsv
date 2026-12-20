@@ -655,6 +655,9 @@ M	net/minecraft/world/item/crafting/ShapelessRecipe	matches	(Lnet/minecraft/worl
 M	net/minecraft/world/item/crafting/ShapelessRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	RoundCompat.craftingContainer@0,BridgeHelpers.registryAccess@1
 # ItemStack.isSameIgnoreDurability(a, b) (1.19.2) is isSameItem(a, b) since 1.20: an @At on the call (Player.tick comparing the held item)
 A	net/minecraft/world/item/ItemStack	isSameIgnoreDurability	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	isSameItem	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+# 1.18.2-1.20.1 LoomScreen.containerChanged cast the result's item to BannerItem for the preview's base colour (its first ItemStack.getItem);
+# 1.21.1 reads the patterns from the stack there and casts in renderBg instead: a @Redirect of that call moves with it (InjectionRepair.scopedRedirect)
+S	net/minecraft/client/gui/screens/inventory/LoomScreen	containerChanged	()V	renderBg	(Lnet/minecraft/client/gui/GuiGraphics;FII)V	Lnet/minecraft/world/item/ItemStack;getItem(	Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;	0
 # I TAB stand-in interface TAB 1.21.1 class: a mixin of a 1.20.1 class the layer hosts with that stand-in applies to the 1.21.1 class, which the layer's
 # mixin makes implement it. 1.20.1 BookViewScreen.WrittenBookAccess (a class made from the book stack) is the BookAccess record made by fromItem in
 # 1.21.1 (BookAccessLegacy1201Mixin); its constructor's work is put back as lc$fromItem, called where fromItem makes a written book's access
