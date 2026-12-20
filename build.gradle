@@ -587,6 +587,14 @@ def checkNameLists = tasks.register('checkNameLists', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_name_lists.py'] : ['python3', 'tools/dev/check_name_lists.py']
 }
 tasks.named('check') { dependsOn checkNameLists }
+// every table the runtime reads by name is a resource of the runtime jar itself (the shipped runtime cannot see the loader's resources)
+def checkRuntimeResources = tasks.register('checkRuntimeResources', Exec) {
+    outputs.upToDateWhen { false }
+    dependsOn tasks.named('processResources')
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_runtime_resources.py'] : ['python3', 'tools/dev/check_runtime_resources.py']
+}
+tasks.named('check') { dependsOn checkRuntimeResources }
 // LegacyProjectileHost is generated from LegacyEntityHost (tools/dev/gen_projectile_host.py): the copy must be current
 def checkProjectileHost = tasks.register('checkProjectileHost', Exec) {
     outputs.upToDateWhen { false }
@@ -601,6 +609,31 @@ tasks.named('processResources') {
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/resource')) { into 'legacyconnector/resource' }
     // the shipped name mapping lists (core/NameMappings) live with the loader's other data tables (engine-mods.tsv)
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/names')) { into 'legacyconnector/names' }
+    // the tables the runtime reads by name (SrgNames, NotchNames, Vanilla1122, BlockBridge, Frames1192, LegacyGson): the shipped runtime sits in another class
+    // loader than the loader's resources (the first shipped build of the access rows found nothing: issue 659), so it carries its own copies.
+    // tools/dev/check_runtime_resources.py (part of check) fails when the runtime reads a resource that neither source set holds.
+    dependsOn(':loader:extractMappings', ':loader:genSrgMojang1201', ':loader:genSrgMojang1192')
+    from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/legacy')) {
+        include '1.4.7/notch.txt', '1.5.2/notch.txt', '1.6.4/notch.txt', '1.12.2/fields.txt', '1.7.10/hierarchy.txt'
+        into 'legacyconnector/legacy'
+    }
+    from(project(':loader').layout.buildDirectory.dir('generated/mappings/legacyconnector/mappings')) {
+        include '1.4.7/*.csv', '1.5.2/*.csv', '1.6.4/*.csv', '1.7.10/*.csv', '1.12.2/*.csv'
+        into 'legacyconnector/mappings'
+    }
+    from(project(':loader').layout.buildDirectory.dir('generated/srg-mojang/legacyconnector/mappings')) { include '1.20.1/srg-mojang.tsv'; into 'legacyconnector/mappings' }
+    from(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192/legacyconnector/mappings')) { include '1.19.2/srg-mojang.tsv'; into 'legacyconnector/mappings' }
+    // the access rows of reflected game fields (FieldAccessRows1201) read the forward stages' tables at run time; the shipped runtime sits in another
+    // class loader than the loader's resources, so it carries its own copy: mc-fields.tsv whole, of mc-calls.tsv only the $get$/$set$ rows
+    from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
+        include '*/mc-fields.tsv'
+        into 'legacyconnector/access-rows'
+    }
+    from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
+        include '*/mc-calls.tsv'
+        into 'legacyconnector/access-rows'
+        filter { String line -> (line.startsWith('#') || line.split('\t', -1).length > 1 && (line.split('\t', -1)[1].startsWith('$get$') || line.split('\t', -1)[1].startsWith('$set$'))) ? line : null }
+    }
 }
 
 // Compile-only "legacy API" jars that look like the original Forge/Minecraft API to a Java 8 compiler.

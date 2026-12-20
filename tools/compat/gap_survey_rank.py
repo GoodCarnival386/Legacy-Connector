@@ -15,6 +15,7 @@ Prints markdown:
 
 usage: gap_survey_rank.py [--top 40] [--exclude FILE] [--json] [LABEL=]detail.tsv ...
   --exclude FILE  jar names (one per line, '#' comments) left out, e.g. jars no stage can take (Scorge-based)"""
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse
 import collections
 import json

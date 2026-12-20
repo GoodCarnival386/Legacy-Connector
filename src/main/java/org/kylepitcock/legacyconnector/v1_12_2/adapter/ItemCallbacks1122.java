@@ -509,6 +509,21 @@ final class ItemCallbacks1122 {
     }
 
     /**
+     * Whether the item's {@code getItemUseAction} is an {@code EnumAction} constant a mod added (EnumHelper): 1.21.1's {@code UseAnim} has no
+     * such value, so {@link #useAction} answers NONE for it. 1.12's first-person renderer placed the item with no transform at all for an
+     * unknown action (a mod then positions it itself in a RenderSpecificHandEvent handler), unlike 1.21.1 which places every use animation.
+     */
+    boolean customUseAction(net.minecraft.world.item.ItemStack stack) {
+        try {
+            var a = legacy.getItemUseAction(Stacks1122.view(stack));
+            if (a == null) return false;
+            return switch (a.name()) { case "NONE", "EAT", "DRINK", "BLOCK", "BOW" -> false; default -> true; };
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
      * Forge's {@code Item.onBlockStartBreak(stack, pos, player)}: a player is about to break a block with the item; true cancels the break.
      * Area tools break their extra blocks here (CoFH hammers and excavators, Thermal's drill and saw).
      */

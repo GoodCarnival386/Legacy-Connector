@@ -208,18 +208,33 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return parts.get(this, () -> LegacyHosts.parts(legacy));
     }
 
+    /**
+     * The mob host whose legacy {@code onUpdate} runs right now on this thread. Its own motion writes (AI, leaps, its own movement code)
+     * are routine: 1.7.10 sent such a mob's position only (velocity went out for {@code velocityChanged} and the tracker's own delta check),
+     * so they do not force a velocity packet every tick ({@code Entity.mcc$velocityChanged}).
+     */
+    private static net.minecraft.world.entity.Entity ticking;
+
+    public static boolean mcc$inOwnTick(net.minecraft.world.entity.Entity e) {
+        return ticking == e;
+    }
+
     @Override
     public void tick() {
         if (legacy == null) {
             if (!level().isClientSide()) discard();
             return;
         }
+        var outer = ticking;
+        ticking = this;
         try {
             legacy.onUpdate();
             failedTicks = 0;
             updateBossBar();
         } catch (RuntimeException | LinkageError e) {
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
+        } finally {
+            ticking = outer;
         }
         parts.follow();
     }

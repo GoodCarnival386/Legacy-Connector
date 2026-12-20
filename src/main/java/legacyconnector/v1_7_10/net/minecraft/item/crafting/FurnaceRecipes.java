@@ -32,6 +32,20 @@ public class FurnaceRecipes {
 
     @SuppressWarnings("unchecked")
     public void addSmeltingRecipe(ItemStack input, ItemStack output, float xp) {
+        getSmeltingList();
+        // a mod smelting an input a vanilla entry takes (same item, same damage) to another result replaces that entry, as the id-keyed map of 1.4.7
+        // did (RedPower's Stone -> Stone Wafer over the Smooth Stone the host smelts): the vanilla entry counts as removed, so its modern recipes go
+        if (input.getItem() != null) {
+            synchronized (vanilla) {
+                for (Object key : new java.util.ArrayList<>(vanilla)) {
+                    ItemStack k = (ItemStack) key;
+                    if (k.getItem() != input.getItem() || k.getItemDamage() != input.getItemDamage() || !smeltingList.containsKey(key)) continue;
+                    ItemStack was = vanillaResult.get(key);
+                    if (was != null && was.getItem() == output.getItem() && was.getItemDamage() == output.getItemDamage()) continue;
+                    smeltingList.remove(key);
+                }
+            }
+        }
         smeltingList.put(input, output);
         if (input.getItem() != null && input.getItemDamage() != 32767) {
             metaSmeltingList.put(java.util.Arrays.asList(legacyconnector.v1_6_4.net.minecraft.util.Ids.itemId(input.getItem()), input.getItemDamage()), output);

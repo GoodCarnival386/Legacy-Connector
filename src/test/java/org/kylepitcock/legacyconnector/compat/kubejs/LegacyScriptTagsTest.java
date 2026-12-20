@@ -56,4 +56,31 @@ class LegacyScriptTagsTest {
         assertEquals("event.shaped('a', ['A'], {A: '4x #c:pollen'}) // '2x forge:pollen' stays: no #", lines[0]);
         assertEquals("let n = '2x forge:pollen'", lines[1]);
     }
+
+    /** KubeJS 1802 evaluates one source string: it is translated line by line, its line breaks (\r\n too) kept; an untouched script is the same string. */
+    @Test
+    void aWholeSourceIsTranslatedKeepingItsLineBreaks() {
+        String source = "// priority: 1\r\nlet a = \"#forge:pollen\";\r\nlet b = 'x';\n";
+        String out = LegacyScriptTags.translateSource(source, lines -> LegacyScriptTags.translate("x.js", lines, MAP));
+        assertEquals("// priority: 1\r\nlet a = \"#c:pollen\";\r\nlet b = 'x';\n", out);
+        String plain = "let b = 'x';\n";
+        org.junit.jupiter.api.Assertions.assertSame(plain, LegacyScriptTags.translateSource(plain, lines -> LegacyScriptTags.translate("x.js", lines, MAP)));
+    }
+
+    public static final class WithLines {
+        public String[] lines = {"a"};
+    }
+
+    public static final class WithoutLines {
+        public String location = "x";
+    }
+
+    /** 1902/2001 keep the lines on ScriptFileInfo (translated at preload); 1802 has none (translated as it is evaluated). */
+    @Test
+    void onlyAScriptInfoWithLinesIsTranslatedAtPreload() {
+        org.junit.jupiter.api.Assertions.assertTrue(LegacyScriptTags.keepsLines(WithLines.class));
+        org.junit.jupiter.api.Assertions.assertFalse(LegacyScriptTags.keepsLines(WithoutLines.class));
+        assertArrayEquals(new String[] {"a"}, LegacyScriptTags.linesOf(new WithLines()));
+        assertEquals(null, LegacyScriptTags.linesOf(new WithoutLines()));
+    }
 }

@@ -17,6 +17,7 @@ Run after adding, removing or changing a @HostOverride method of a core (LegacyB
   py -3 tools/dev/gen_block_hosts.py            (--check: only report hosts that are out of date)
 """
 
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import os
 import re
 import sys

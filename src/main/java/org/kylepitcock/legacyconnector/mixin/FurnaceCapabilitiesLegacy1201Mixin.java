@@ -30,10 +30,13 @@ public abstract class FurnaceCapabilitiesLegacy1201Mixin extends BaseContainerBl
         return Caps1201.objectGetCapability(this, cap, side);
     }
 
-    private void invalidateCaps() {
+    /** Public as in Forge (mods call it); Forge's began with {@code super.invalidateCaps()}, which invalidated all of the block entity's capabilities. */
+    public void invalidateCaps() {
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.ApiCompat.invalidateCaps(this);
     }
 
-    private void reviveCaps() {
+    /** Public as in Forge; Forge's {@code super.reviveCaps()} did nothing a 1.21.1 block entity needs (capabilities have no lifecycle of their own). */
+    public void reviveCaps() {
     }
 
     @Override

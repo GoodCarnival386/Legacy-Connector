@@ -8,6 +8,7 @@ One line per class: owner TAB name:desc SPACE name:desc...
 
 usage: gen_mc_final_fields.py <merged.jar> [out.txt.gz]
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import gzip, struct, sys, zipfile
 
 PREFIXES = ("net/minecraft/", "net/neoforged/neoforge/", "com/mojang/blaze3d/", "com/mojang/math/")

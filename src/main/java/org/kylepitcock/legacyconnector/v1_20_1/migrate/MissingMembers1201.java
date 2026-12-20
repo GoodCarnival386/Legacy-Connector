@@ -90,6 +90,8 @@ public final class MissingMembers1201 {
      */
     public static LegacyPortalInfo findDimensionEntryPoint(Object receiver, net.minecraft.server.level.ServerLevel destination) {
         net.minecraft.world.entity.Entity entity = (net.minecraft.world.entity.Entity) receiver;
+        // an override's super call while the layer asks it whether the entity may go (LegacyEntryPointSource): the portal decides the arrival
+        if (LegacyEntryPointSource.ASKING.get() == entity) return LegacyEntryPointSource.DEFAULT;
         if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel here)) return null;
         net.minecraft.core.BlockPos pos = Round6Compat.portalEntrancePos(entity);
         if (pos == null || !(here.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.Portal portal)) return null;

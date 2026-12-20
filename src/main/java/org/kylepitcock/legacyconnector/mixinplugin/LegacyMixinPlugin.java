@@ -71,6 +71,12 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 return false;
             }
         }
+        for (String[] r : REQUIRES_FIELD) {
+            if (r[0].equals(simple) && !targetHasField(targetClassName, r[1])) {
+                System.err.println("[LegacyConnector] mixin " + simple + " not applied: " + targetClassName + " has no field " + r[1] + " (another version of the target)");
+                return false;
+            }
+        }
         return true;
     }
 
@@ -81,6 +87,21 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     static final String[][] UNLESS_DECLARED = {
         {"KubeJSItemBuilderLegacyGlowMixin", "glow", "(Z)"},
     };
+
+    /** Mixins whose {@code @Shadow} field must exist on the target (a native build of the target mod lacks it: the mixin would fail to apply with a warning). */
+    static final String[][] REQUIRES_FIELD = {
+        {"KubeJSLegacyScriptTagsMixin", "lines"},
+    };
+
+    static boolean targetHasField(String className, String field) {
+        try {
+            org.objectweb.asm.tree.ClassNode node = org.spongepowered.asm.service.MixinService.getService().getBytecodeProvider().getClassNode(className.replace('.', '/'));
+            for (org.objectweb.asm.tree.FieldNode f : node.fields) if (f.name.equals(field)) return true;
+            return false;
+        } catch (Throwable t) {
+            return true; // unreadable: keep the mixin's own behaviour
+        }
+    }
 
     static boolean targetDeclares(String className, String method, String descPrefix) {
         try {
@@ -365,7 +386,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     IMixinInfo mixin = (IMixinInfo) entry;
                     String config = mixin.getConfig().getName();
                     if (config.startsWith(LEGACY_PREFIX)) AsmMixinMetadata.prepare(mixin);
-                    if (!translatedMixin && (config.startsWith(LEGACY_PREFIX) || fromTranslatedJar(config))) translatedMixin = true;
+                    boolean translated = config.startsWith(LEGACY_PREFIX) || fromTranslatedJar(config);
+                    if (translated) translatedMixin = true;
+                    // a put-back that takes 1.20.1's path only when a legacy mixin hooks it (Sheep.onSheared, ...) asks LegacyHookTargets
+                    if (translated && LegacyHookTargets.watched(name)) LegacyHookTargets.record(name, mixin.getClassNode(0));
                 }
                 if (translatedMixin) {
                     // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)

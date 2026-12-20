@@ -1,0 +1,98 @@
+package org.kylepitcock.legacyconnector.v1_20_1.migrate;
+
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import javax.annotation.Nullable;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementNode;
+import net.minecraft.advancements.AdvancementTree;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.decoration.Painting;
+import net.minecraft.world.entity.decoration.PaintingVariant;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+/** 1.20.1 calls of members 1.21.1 removed or reshaped, answered with the 1.21.1 equivalent (forward/1.20.1/mc-calls.tsv). */
+public final class CallGaps1201 {
+    private CallGaps1201() {}
+
+    private static final DynamicCommandExceptionType UNKNOWN_ITEM_MODIFIER = new DynamicCommandExceptionType(
+            id -> Component.translatableWithFallback("argument.item_modifier.id.unknown", "Unknown item modifier '" + id + "'", id));
+
+    /**
+     * {@code ResourceLocationArgument.getItemModifier(context, name)}: the item modifier named by an id argument. 1.20.1 looked it up in the server's
+     * loot data; 1.21.1 keeps item modifiers in the reloadable registry {@code ITEM_MODIFIER}. Unknown ids fail the command, as they did.
+     */
+    public static LootItemFunction getItemModifier(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
+        ResourceLocation id = ResourceLocationArgument.getId(context, name);
+        return context.getSource().getServer().reloadableRegistries().lookup().lookup(Registries.ITEM_MODIFIER)
+                .flatMap(r -> r.get(ResourceKey.create(Registries.ITEM_MODIFIER, id)))
+                .map(Holder::value)
+                .orElseThrow(() -> UNKNOWN_ITEM_MODIFIER.create(id));
+    }
+
+    /**
+     * {@code Painting.loadVariant(tag)}: the variant a painting's saved data names under {@code variant}. Painting variants are a data-driven registry in
+     * 1.21.1; the tag is read through {@code Painting.VARIANT_MAP_CODEC} with the current registries.
+     */
+    public static Optional<Holder<PaintingVariant>> loadVariant(CompoundTag tag) {
+        if (tag == null) return Optional.empty();
+        var ops = MigrateContext.registries().createSerializationContext(NbtOps.INSTANCE);
+        return Painting.VARIANT_MAP_CODEC.codec().parse(ops, tag).result();
+    }
+
+    /**
+     * {@code Advancement.getChildren()}: the advancements whose parent it is. 1.21.1 keeps the links in the tree of nodes (the server's advancement
+     * manager, else the connected client's).
+     */
+    public static Iterable<AdvancementHolder> getChildren(AdvancementHolder holder) {
+        AdvancementNode node = node(holder);
+        if (node == null) return List.of();
+        List<AdvancementHolder> out = new ArrayList<>();
+        for (AdvancementNode child : node.children()) out.add(child.holder());
+        return out;
+    }
+
+    /** {@code Advancement.addChild(child)}: links the child's node under this one's in the same tree, when both are there. */
+    public static void addChild(AdvancementHolder holder, AdvancementHolder child) {
+        AdvancementTree tree = tree();
+        if (tree == null || child == null) return;
+        AdvancementNode node = tree.get(holder);
+        AdvancementNode childNode = tree.get(child);
+        if (node != null && childNode != null && node != childNode) node.addChild(childNode);
+    }
+
+    @Nullable
+    private static AdvancementNode node(AdvancementHolder holder) {
+        AdvancementTree tree = tree();
+        return tree == null ? null : tree.get(holder);
+    }
+
+    @Nullable
+    private static AdvancementTree tree() {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.getAdvancements().tree();
+        return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? Client.tree() : null;
+    }
+
+    /** Kept apart so the dedicated server never loads the client classes. */
+    private static final class Client {
+        @Nullable
+        static AdvancementTree tree() {
+            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            return connection == null ? null : connection.getAdvancements().getTree();
+        }
+    }
+}

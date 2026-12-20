@@ -11,6 +11,7 @@ The static constants (GUI_ICONS_LOCATION...) read through a subclass get mc-fiel
 usage: python tools/dev/gen_gui_rows_1192.py            rewrites the blocks between the BEGIN/END markers in place (mc-calls.tsv, mc-fields.tsv)
        python tools/dev/gen_gui_rows_1192.py --print    prints it
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

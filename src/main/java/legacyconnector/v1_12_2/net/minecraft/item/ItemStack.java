@@ -90,6 +90,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     /** Binds this stack as a live view of a modern stack (see {@link #mcc$backing}). */
     public void mcc$bind(net.minecraft.world.item.ItemStack backing) {
+        mcc$shareCaps(backing);
         this.mcc$backing = backing;
         this.mcc$seenData = backing.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         this.mcc$seenStored = backing.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(backing));
@@ -634,6 +635,21 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     private java.lang.ref.WeakReference<net.minecraft.world.item.ItemStack> mcc$capKey;
     /** Capability data handed over by {@link #copy()} (Forge: copy = serialise + deserialise the capabilities). */
     private NBTTagCompound mcc$capNbt;
+
+    /** Makes the capabilities this stack already made the ones every legacy view of {@code modern} answers with (Forge: one ItemStack object). */
+    public void mcc$shareCaps(net.minecraft.world.item.ItemStack modern) {
+        if (mcc$capabilitiesMade && mcc$capabilities != null && modern != null && !modern.isEmpty()) {
+            Object[] known = CAPS.get(modern);
+            if (known == null || known[0] != item) CAPS.put(modern, new Object[] {item, mcc$capabilities});
+        }
+    }
+
+    /** The capability providers of a modern stack that is replaced by another one standing for the same legacy stack. */
+    public static void mcc$moveCaps(net.minecraft.world.item.ItemStack from, net.minecraft.world.item.ItemStack to) {
+        if (from == to || from == null || to == null || to.isEmpty()) return;
+        Object[] known = CAPS.get(from);
+        if (known != null) CAPS.put(to, known);
+    }
 
     public void mcc$capKey(net.minecraft.world.item.ItemStack modern) {
         this.mcc$capKey = modern == null || modern.isEmpty() ? null : new java.lang.ref.WeakReference<>(modern);
