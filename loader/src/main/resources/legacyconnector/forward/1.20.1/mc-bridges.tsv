@@ -255,3 +255,6 @@ net/minecraft/world/level/block/ChangeOverTimeBlock	applyChangeOverTime	(Lnet/mi
 # eating asked isEdible() first; 1.21.1 reads the food component. Either override makes the class answer the 1.21.1 method through the old ones
 net/minecraft/world/item/Item	isEdible	()Z	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	-	self:OverrideBridges1201.foodProperties:LegacyEdible	-
 net/minecraft/world/item/Item	getFoodProperties	()Lnet/minecraft/world/food/FoodProperties;	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	-	self:OverrideBridges1201.foodProperties:LegacyFoodSource	-
+# SpawnEggItem.getType(CompoundTag) (G-129): 1.20.1 asked it with the stack's tag; an egg made with no default type (one whose type comes from a
+# supplier filled in later) answered from its override, and 1.21.1's getType(stack) read the empty default instead
+net/minecraft/world/item/SpawnEggItem	getType	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/EntityType;	getType	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EntityType;	ItemStackNbt.getTag@0	-	-
