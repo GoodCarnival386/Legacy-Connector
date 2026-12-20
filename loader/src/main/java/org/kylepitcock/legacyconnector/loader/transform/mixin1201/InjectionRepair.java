@@ -226,7 +226,7 @@ public final class InjectionRepair {
             List<String> hs = hints.getOrDefault(a, List.of());
             List<Outcome> outs = new ArrayList<>();
             for (int i = 0; i < methods.size(); i++) {
-                Outcome o = methods.get(i) instanceof String s ? selectorOutcome(a, handler, s, i < hs.size() ? hs.get(i) : null, hosts, idx) : Outcome.KEEP;
+                Outcome o = methods.get(i) instanceof String s ? selectorOutcome(a, handler, s, i < hs.size() ? hs.get(i) : null, hosts, idx, MOVED_INTO_HOST.containsKey(a)) : Outcome.KEEP;
                 outs.add(o);
                 if (o.kind == Kind.REPAIR && !o.inserts.isEmpty()) {
                     if (handlerInserts == null) handlerInserts = o.inserts;
@@ -621,6 +621,7 @@ public final class InjectionRepair {
             if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc()) && !hostDeclares(owner, s.newName())) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
             if (m.group(3) != null || renamed) setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            if (renamed && unmappedOrSynthetic(s.newName()) && hostDeclares(owner, s.newName())) MOVED_INTO_HOST.put(a, Boolean.TRUE);
             if (s.head()) {
                 // the new method is handed what the old one built at that point: the injection runs at its head, and the locals the handler captured
                 // there come from its parameters (the wrapper of the M row makes them, TargetRemap.wrap)
@@ -1453,14 +1454,14 @@ public final class InjectionRepair {
 
     // ---- method selectors ---------------------------------------------------------------------------------------------------
 
-    private static Outcome selectorOutcome(AnnotationNode a, MethodNode handler, String text, String hint, List<String> hosts, HostIndex idx) {
+    private static Outcome selectorOutcome(AnnotationNode a, MethodNode handler, String text, String hint, List<String> hosts, HostIndex idx, boolean movedIntoHost) {
         Matcher m = SELECTOR.matcher(text);
         if (!m.matches()) return Outcome.KEEP;
         String ownerPart = m.group(1);
         String name = m.group(2);
         String desc = m.group(3);
         if (desc != null && desc.indexOf(')') < 0) return Outcome.KEEP;
-        if (unmappedOrSynthetic(name)) return Outcome.KEEP;
+        if (unmappedOrSynthetic(name) && !movedIntoHost) return Outcome.KEEP;
         List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
         List<Outcome> outs = new ArrayList<>();
         for (String owner : owners) {
@@ -1937,6 +1938,11 @@ public final class InjectionRepair {
     static final String GUI_GRAPHICS = "net/minecraft/client/gui/GuiGraphics";
     /** Injectors whose point an S row moved inside the same method, with the locals checked there (weak: the annotations of one translation). */
     private static final Map<AnnotationNode, Boolean> LOCALS_CHECKED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /**
+     * Injectors an S row moved into a lambda the host declares ({@link #hostDeclares}): the selector names it with the old method's descriptor, and the
+     * proof judges it like any vanilla method (the re-sign of a PoseStack parameter to the lambda's GuiGraphics), where other lambda names stay unjudged.
+     */
+    private static final Map<AnnotationNode, Boolean> MOVED_INTO_HOST = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** The pose stack of a {@code GuiGraphics}, made the current graphics of the 1.19.2 GUI helpers. */
     static final String POSE_OF = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose";
 
