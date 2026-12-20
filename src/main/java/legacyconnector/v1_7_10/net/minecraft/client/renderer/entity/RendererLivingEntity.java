@@ -140,6 +140,9 @@ public abstract class RendererLivingEntity extends Render {
      * 1.7.10's model draw: a visible entity is drawn; an invisible one the viewing player may still see (a teammate who sees friendly
      * invisibles) is drawn see-through (alpha 0.15, blended, no depth writes); for anyone else only the model's pose is set.
      */
+    /** How many see-through draws {@link #renderModel} made (diagnostics; scenarios read it). */
+    public static int mcc$seeThroughDraws;
+
     protected void renderModel(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {
         bindEntityTexture(entity);
         if (!entity.isInvisible()) {
@@ -151,6 +154,7 @@ public abstract class RendererLivingEntity extends Render {
             mainModel.setRotationAngles(swing, swingAmount, age, headYaw, pitch, scale, entity);
             return;
         }
+        mcc$seeThroughDraws++;
         RenderContext.push();
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 0.15F);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
