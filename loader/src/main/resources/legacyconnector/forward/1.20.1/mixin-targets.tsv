@@ -166,6 +166,9 @@ C	net/minecraft/server/WorldStem	load	net/minecraft/server/WorldLoader	Lnet/mine
 C	net/minecraft/data/BuiltinRegistries	bootstrap	net/minecraft/core/registries/BuiltInRegistries	-	createContents
 # 1.20.2 moved advancement visibility out of PlayerAdvancements: the depth loop (i <= 2) of shouldBeVisible is AdvancementVisibilityEvaluator's
 C	net/minecraft/server/PlayerAdvancements	shouldBeVisible	net/minecraft/server/advancements/AdvancementVisibilityEvaluator	-	evaluateVisiblityForUnfinishedNode
+# 1.19.3 moved a structure's placements out of ChunkGenerator: getPlacementsForFeature(structure) is ChunkGeneratorStructureState.getPlacementsForStructure
+# (YUNG's Better Strongholds hides the vanilla stronghold's placements, so locate and ender eyes find its own)
+C	net/minecraft/world/level/chunk/ChunkGenerator	getPlacementsForFeature	net/minecraft/world/level/chunk/ChunkGeneratorStructureState	-	getPlacementsForStructure
 # 1.19.4 moved the damage source factories to the level's DamageSources (instance methods there)
 C	net/minecraft/world/damagesource/DamageSource	playerAttack	net/minecraft/world/damagesource/DamageSources	-
 # 1.19.2 WorldGenSettings(seed, generateStructures, bonusChest, dimensions, legacyCustomOptions) held the world options; since 1.19.3 they are WorldOptions,
@@ -324,6 +327,8 @@ M	net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/s
 A	net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/LayeredRegistryAccess;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;
 M	net/minecraft/server/ReloadableServerResources	updateRegistryTags	(Lnet/minecraft/core/RegistryAccess;)V	()V	MixinTargetCompat.registryAccessOf@this
 R	net/minecraft/server/level/ChunkMap	setViewDistance	setServerViewDistance
+# 1.19.2 LocateCommand.locate(source, structure) is locateStructure (Repurposed Structures widens its search there, YUNG's Better Strongholds overrides it)
+R	net/minecraft/server/commands/LocateCommand	locate	locateStructure
 M	net/minecraft/resources/RegistryDataLoader	loadRegistryContents	(Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/WritableRegistry;Lcom/mojang/serialization/Decoder;Ljava/util/Map;)V	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;Lnet/minecraft/core/WritableRegistry;Lcom/mojang/serialization/Decoder;Ljava/util/Map;)V	1,0,MixinTargetCompat.registryKey@2,2,3,4
 R	net/minecraft/resources/RegistryDataLoader	loadRegistryContents	loadContentsFromManager
 # 1.20.1 Entity.canEnterPose(Pose) (the free-space check of a pose change) is Player.canPlayerFitWithinBlocksAndEntitiesWhen in 1.21.1: the layer puts the

@@ -2212,6 +2212,7 @@ final class Mixin1201 {
         List<MethodNode> goneMethods = new java.util.ArrayList<>();
         Set<MethodNode> handlers = new java.util.LinkedHashSet<>();
         Set<MethodNode> stubbed = new java.util.LinkedHashSet<>();
+        List<String> missing = new java.util.ArrayList<>();   // the shadows named in the notes, so a dropped injector says which member it lacked
         for (FieldNode f : node.fields) {
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
             String was = Type.getType(f.desc).getClassName();
@@ -2243,12 +2244,18 @@ final class Mixin1201 {
                 goneFields.add(f);
                 continue;
             }
-            if (classifyUsers(u, users, handlers, stubbed)) goneFields.add(f);
+            if (classifyUsers(u, users, handlers, stubbed)) {
+                goneFields.add(f);
+                missing.add(f.name + " (" + was + ")");
+            }
         }
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
             Set<MethodNode> u = users.getOrDefault(s.name + s.desc, Set.of());
-            if (classifyUsers(u, users, handlers, stubbed)) goneMethods.add(s);
+            if (classifyUsers(u, users, handlers, stubbed)) {
+                goneMethods.add(s);
+                missing.add(s.name + s.desc);
+            }
         }
         stubbed.removeAll(handlers);
         node.fields.removeAll(goneFields);
@@ -2266,7 +2273,8 @@ final class Mixin1201 {
             stubToDefault(m);
             notes.add("Mixin " + node.name + ": method " + m.name + " answers a default: it used a @Shadow member that " + target + " no longer has");
         }
-        for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has");
+        for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
+                + (missing.isEmpty() ? "" : " (missing: " + String.join(", ", missing) + ")"));
         return goneFields.size() + goneMethods.size();
     }
 
