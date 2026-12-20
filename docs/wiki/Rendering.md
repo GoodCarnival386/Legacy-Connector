@@ -166,6 +166,10 @@ reference (`glAlphaFunc` `GL_GREATER`/`GL_GEQUAL`). `glGetInteger(GL_CURRENT_PRO
   world shader, lights and gas) runs in a screen render context: the hooks' own matrices apply and their plain textured copy back onto the frame
   skips the lightmap, as in 1.12.
 
+**Buffer targets** (1.7.10/1.12.2 `GL15`, `ClientArrays`): buffer ids are kept in memory for the vertex and index arrays only. An id bound to any other
+target (pixel unpack/pack buffers for texture uploads, ...) gets a real GL buffer on its first bind there, and binding 0 there unbinds, so data,
+mapping and uploads through it reach the driver.
+
 **User vertex attributes** (`core/glsl/UserAttributes`): `glEnableVertexAttribArray`, `glVertexAttribPointer` (over the emulated buffer objects, or client memory),
 `glVertexAttribDivisor`, `glVertexAttrib4f`, vertex array objects (emulated while `render.legacyShaders` is on) and instanced draws are recorded. A
 `glDrawArrays`/`glDrawElements`/`glDrawArraysInstanced`/`glDrawElementsInstanced` while a program with user attributes is bound, and one of them has an
