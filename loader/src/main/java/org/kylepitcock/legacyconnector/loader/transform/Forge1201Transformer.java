@@ -1226,6 +1226,13 @@ public final class Forge1201Transformer {
         }
         // event classes of the jar, and of the other jars of the set (a library's events that this jar's listeners cancel: Balm's screen events)
         final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers = peers;
+        // compound ingredient subclasses of the jar and of the other jars of the set (a library's, used by its dependents)
+        java.util.function.Predicate<String> compoundSubs = n -> {
+            if (compoundSubclasses.contains(n)) return true;
+            if (setPeers == null || jarClasses.contains(n)) return false;
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
+            return info != null && CallRewrites1201.COMPOUND.equals(info.superName);
+        };
         java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
@@ -1311,8 +1318,8 @@ public final class Forge1201Transformer {
             stringsMapped += mapSrgStrings(node);
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
-            int viaCalls = CallRewrites1201.apply(node, compoundSubclasses);
-            viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubclasses);
+            int viaCalls = CallRewrites1201.apply(node, compoundSubs);
+            viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;

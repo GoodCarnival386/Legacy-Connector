@@ -100,4 +100,18 @@ class CompoundSubclass1201Test {
         assertEquals(INGREDIENT, find(m, TypeInsnNode.class).desc);
         assertEquals(List.of(INGREDIENT), find(m, FrameNode.class).stack);
     }
+
+    /**
+     * The subclass is a library's (another jar of the set) and only its dependent calls it: the dependent's call must take the library's retyped
+     * factory, not keep the subclass's signature the library no longer has (Mantle's CompoundIngredient.from, called by Tinkers' Construct).
+     */
+    @Test
+    void aDependentOfALibrarysSubclassSeesTheSameFactory() {
+        ClassNode library = subclass();
+        CallRewrites1201.retypeCompoundSubclasses(library, Set.of(SUB));
+        ClassNode dependent = caller();
+        java.util.function.Predicate<String> fromPeers = SUB::equals;
+        CallRewrites1201.retypeCompoundSubclasses(dependent, fromPeers);
+        assertEquals(library.methods.get(1).desc, find(dependent.methods.get(0), MethodInsnNode.class).desc);
+    }
 }

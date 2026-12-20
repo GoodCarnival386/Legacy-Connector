@@ -503,7 +503,10 @@ public final class CallRewrites1201 {
     /** Anonymous subclasses of NeoForge's now final {@code CompoundIngredient} that only open its constructor (a Forge 1.20.1 idiom). */
     static final String COMPOUND = "net/neoforged/neoforge/common/crafting/CompoundIngredient";
 
-    /** {@code compoundSubclasses}: the mod's classes that extend {@link #COMPOUND}; {@code new Sub(list)} becomes the factory call. */
+    /**
+     * {@code compoundSubclasses}: the classes that extend {@link #COMPOUND}, the jar's own and those of the other jars of the set (a library's subclass
+     * used by its dependents: Mantle's CompoundIngredient, called by Tinkers' Construct); {@code new Sub(list)} becomes the factory call.
+     */
     static final String INGREDIENT = "net/minecraft/world/item/crafting/Ingredient";
 
     /**
@@ -515,17 +518,30 @@ public final class CallRewrites1201 {
      * called any more.
      */
     static int retypeCompoundSubclasses(ClassNode node, java.util.Set<String> compoundSubclasses) {
-        if (compoundSubclasses.isEmpty()) return 0;
+        return compoundSubclasses.isEmpty() ? 0 : retypeCompoundSubclasses(node, (java.util.function.Predicate<String>) compoundSubclasses::contains);
+    }
+
+    private static final java.util.regex.Pattern OBJECT_TYPE = java.util.regex.Pattern.compile("L([^;<]+)([;<])");
+
+    static int retypeCompoundSubclasses(ClassNode node, java.util.function.Predicate<String> compoundSubclasses) {
         int[] n = {0};
         java.util.function.UnaryOperator<String> desc = d -> {
-            if (d == null) return null;
-            String out = d;
-            for (String sub : compoundSubclasses) out = out.replace("L" + sub + ";", "L" + INGREDIENT + ";").replace("L" + sub + "<", "L" + INGREDIENT + "<");
-            if (!out.equals(d)) n[0]++;
-            return out;
+            if (d == null || d.indexOf('L') < 0) return d;
+            java.util.regex.Matcher m = OBJECT_TYPE.matcher(d);
+            StringBuilder out = null;
+            int last = 0;
+            while (m.find()) {
+                if (!compoundSubclasses.test(m.group(1))) continue;
+                if (out == null) out = new StringBuilder(d.length());
+                out.append(d, last, m.start()).append('L').append(INGREDIENT).append(m.group(2));
+                last = m.end();
+            }
+            if (out == null) return d;
+            n[0]++;
+            return out.append(d, last, d.length()).toString();
         };
-        java.util.function.UnaryOperator<Object> frameType = t -> t instanceof String s && compoundSubclasses.contains(s) ? INGREDIENT : t;
-        if (compoundSubclasses.contains(node.name) && COMPOUND.equals(node.superName)) {
+        java.util.function.UnaryOperator<Object> frameType = t -> t instanceof String s && compoundSubclasses.test(s) ? INGREDIENT : t;
+        if (COMPOUND.equals(node.superName)) {
             node.superName = "java/lang/Object";
             for (MethodNode m : node.methods) {
                 if (!m.name.equals("<init>") || m.instructions == null) continue;
@@ -562,7 +578,7 @@ public final class CallRewrites1201 {
                 } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode field) {
                     field.desc = desc.apply(field.desc);
                 } else if (in instanceof TypeInsnNode type && type.getOpcode() != Opcodes.NEW) {
-                    if (compoundSubclasses.contains(type.desc)) {
+                    if (compoundSubclasses.test(type.desc)) {
                         // instanceof Sub stays: nothing is a Sub any more, as nothing built through the factory was one
                         if (type.getOpcode() != Opcodes.INSTANCEOF) {
                             type.desc = INGREDIENT;
@@ -629,6 +645,10 @@ public final class CallRewrites1201 {
     }
 
     static int apply(ClassNode node, java.util.Set<String> compoundSubclasses) {
+        return apply(node, (java.util.function.Predicate<String>) compoundSubclasses::contains);
+    }
+
+    static int apply(ClassNode node, java.util.function.Predicate<String> compoundSubclasses) {
         int n = rewritePalladiumPackMetadata(node)
                 + rewriteAmethystClusterConstructors(node)
                 + rewriteStemGrownBlock(node)
@@ -677,7 +697,7 @@ public final class CallRewrites1201 {
                         TypeInsnNode made = news.isEmpty() ? null : news.peek();
                         if (made != null && made.desc.equals(call.owner)) {
                             news.pop();
-                            if (compoundSubclasses.contains(call.owner) && call.desc.equals("(Ljava/util/List;)V") && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
+                            if (compoundSubclasses.test(call.owner) && call.desc.equals("(Ljava/util/List;)V") && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
                                 m.instructions.remove(made.getNext());
                                 m.instructions.remove(made);
                                 m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "compoundIngredient", "(Ljava/util/List;)Lnet/minecraft/world/item/crafting/Ingredient;", false));
