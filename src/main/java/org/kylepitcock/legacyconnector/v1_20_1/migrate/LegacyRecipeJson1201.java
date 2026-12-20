@@ -43,7 +43,7 @@ public final class LegacyRecipeJson1201 {
             super(Math.max(16, real.size() * 4 / 3 + 1));
             this.real = real;
             for (Map.Entry<ResourceLocation, JsonElement> e : real.entrySet()) {
-                JsonElement legacy = toLegacy(e.getValue());
+                JsonElement legacy = toLegacy(e.getValue(), null);
                 put(e.getKey(), legacy);
                 before.put(e.getKey(), fingerprint(legacy));
             }
@@ -57,6 +57,7 @@ public final class LegacyRecipeJson1201 {
             for (Map.Entry<ResourceLocation, JsonElement> e : entrySet()) {
                 Long was = before.get(e.getKey());
                 if (was != null && was == fingerprint(e.getValue())) continue;
+                settle(e.getValue(), real.get(e.getKey()), null);
                 real.put(e.getKey(), toModern(e.getKey(), e.getValue()));
             }
         }
@@ -87,9 +88,43 @@ public final class LegacyRecipeJson1201 {
 
     /** The 1.20.1 shape of a 1.21.1 recipe: a new tree where something changed, the same object where nothing did. */
     static JsonElement toLegacy(JsonElement json) {
+        return toLegacy(json, null);
+    }
+
+    /**
+     * An entry the hook changed, against the entry's 1.21.1 JSON: a stack the real map had under {@code "id"} (which the view showed as {@code "item"},
+     * with {@code "id"} beside it) goes back under {@code "id"} alone, with the value the hook gave it: the {@code "item"} where it differs from the
+     * old one (the hook edited the 1.20.1 key, or built the stack anew with it), the {@code "id"} otherwise. The converter leaves an {@code "item"} it
+     * has no rule for (a mod's own recipe type) as it is, which that mod's reader would not find. Parts the real map did not have stay as written.
+     */
+    static void settle(JsonElement edited, JsonElement original, String role) {
+        if (edited instanceof JsonObject o && original instanceof JsonObject orig) {
+            if ((role == null || !NOT_ITEM_ROLES.contains(role)) && isItemStack(orig) && !orig.has("item") && o.get("item") instanceof JsonPrimitive item
+                    && item.isString()) {
+                String was = orig.get("id").getAsString();
+                JsonElement id = o.get("id");
+                o.add("id", !item.getAsString().equals(was) || !(id instanceof JsonPrimitive) ? item : id);
+                o.remove("item");
+                return;
+            }
+            for (Map.Entry<String, JsonElement> e : o.entrySet()) settle(e.getValue(), orig.get(e.getKey()), e.getKey());
+        } else if (edited instanceof JsonArray a && original instanceof JsonArray origArray) {
+            for (int i = 0; i < a.size() && i < origArray.size(); i++) settle(a.get(i), origArray.get(i), role);
+        }
+    }
+
+    /**
+     * Keys whose value names a block, fluid or entity, not an item: a {@code {"id": ...}} there is the mod's own reference (a recipe type that names
+     * {@code "input": {"fluid": {"id": "minecraft:water"}}}, {@code "output": {"block": {"id": "minecraft:ice"}}}) and keeps its key.
+     */
+    private static final java.util.Set<String> NOT_ITEM_ROLES = java.util.Set.of("block", "blocks", "fluid", "fluids", "entity", "entities",
+            "entity_type", "state", "block_state", "blockstate", "biome", "dimension");
+
+    /** {@code role}: the key the element is the value of (an array's elements share the array's key), or null at the top. */
+    private static JsonElement toLegacy(JsonElement json, String role) {
         if (json instanceof JsonObject o) {
             JsonObject copy = null;
-            boolean stack = isItemStack(o);
+            boolean stack = isItemStack(o) && (role == null || !NOT_ITEM_ROLES.contains(role));
             boolean aliased = stack && o.has("item");
             for (Map.Entry<String, JsonElement> e : o.entrySet()) {
                 if (aliased && e.getKey().equals("id")) {
@@ -106,7 +141,7 @@ public final class LegacyRecipeJson1201 {
                 }
                 String key = stack && e.getKey().equals("id") ? "item" : e.getKey();
                 JsonElement value = e.getKey().equals("tag") && e.getValue() instanceof JsonPrimitive p && p.isString()
-                        ? legacyTag(p) : toLegacy(e.getValue());
+                        ? legacyTag(p) : toLegacy(e.getValue(), e.getKey());
                 if (copy == null && (value != e.getValue() || !key.equals(e.getKey()))) {
                     copy = new JsonObject();
                     for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
@@ -115,13 +150,19 @@ public final class LegacyRecipeJson1201 {
                     }
                 }
                 if (copy != null) copy.add(key, value);
+                if (copy != null && !key.equals(e.getKey())) {
+                    // the 1.20.1 "item" for readers of that shape, and "id" kept beside it: a legacy mod's own JSON may already have said "id"
+                    // (an output {"id": ..., "count": 1} of the mod's own recipe type, read by a codec that knows only "id"), which the converted file cannot tell
+                    // apart from a converted "item"; the hook's edit of either key wins when the view writes back (settle)
+                    copy.add("id", value);
+                }
             }
             return copy != null ? copy : o;
         }
         if (json instanceof JsonArray a) {
             JsonArray copy = null;
             for (int i = 0; i < a.size(); i++) {
-                JsonElement value = toLegacy(a.get(i));
+                JsonElement value = toLegacy(a.get(i), role);
                 if (copy == null && value != a.get(i)) {
                     copy = new JsonArray();
                     for (int j = 0; j < i; j++) copy.add(a.get(j));

@@ -42,6 +42,77 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      places of their own (`FoodDataEatHook1710Mixin`, `PlayerFoodHook1710Mixin`, `CakeEatHookMixin`, `LivingUseLengthHookMixin`). The two 80s of
      `onUpdate` are two places (`HEAL_RATE`, `STARVATION_RATE`, keys with `=`): a coremod that patches both gets each hook once (the heal rate place
      used to take both and chain them). Client scenario `applecore1710-hunger`.
+   - Instance hooks: a coremod that called a method on its own handler object (`Handler.get().method(...)`) has that method as its hook; the hook
+     list's op column names the getter (`instance:<owner>.<name><desc>`, loader `CoremodHookDiscovery.INSTANCE`), and the place calls the getter for
+     the receiver at every call (a handler made late is found). The diff can split such an edit where it kept an instruction of the method between
+     the getter and the call; the search goes on into the method's next edits.
+   - 1.7.10 collision places (`CoremodSitesCollision`), for coremods that let a block's box reach into other blocks' space (MalisisCore's chunk
+     collision): `World.rayTraceBlocks` (start and returns) -> the end of `BlockGetter.clip` on a level, asked once for the game's hit (a miss
+     offered as none); the boxes added after the blocks' own in `getCollidingBoundingBoxes` -> appended to `getBlockCollisions` during an
+     entity's movement; `ItemBlock.onItemUse`'s may-place -> the legacy item block and `BlockItem.place` before `placeBlock`;
+     `Chunk.setBlock`'s may-change -> `LevelChunk.setBlockState` first thing. Not placed: the same coremod's change to
+     `NetHandlerPlayServer.processPlayerDigging` (no hook call: it skips the reach check for its blocks, an `instanceof` of its own interface).
+     Client scenario `malisis1710-collision`. A vanilla block asked for its box at a cell that holds another block (a may-place check asks stone's
+     box at the air it is about to fill) answers with its own default shape, as 1.7.10's classes did, not with the cell's block.
+   - 1.7.10 lightmap places, shared with 1.12.2's (`CoremodLightmap1122`, the `_1710` sites): the sun brightness call of `updateLightmap` (same
+     key, hooks that take 1.7.10's world) and the factors on the finished red, green and blue (keyed by the `fconst_0` before each), both in
+     `LightTexture.updateLightTexture`. Galacticraft's space light; client scenario `gc1710-lightmap`.
+   - Forge's `BlockPane.canPaneConnectTo` replaced whole (CoFH Core) -> `CoremodSitesMobs.PANE_CONNECTS_AT`, at every `attachsTo` call of
+     `IronBarsBlock` (placement, by side; neighbour updates), adding connections only. Client scenario `cofh1710-pane`.
+   - `ChunkProviderServer.populate`'s check before the mods' world generators (Galacticraft keeps other mods' ores out of its worlds) ->
+     `CoremodSitesGen.SKIP_GENERATORS`, asked where the layer runs that pass, in the chunks of mod dimensions.
+   - GL calls drawn into `EntityRenderer.setupCameraTransform` (Ars Magica 2 turns the view over while gravity is flipped) ->
+     `CoremodSites.Client.PROJECTION_TURN` (right after `gluPerspective`) and `VIEW_SHIFT` (right after the view bob): the hooks draw into a scratch
+     pose in the model view mode, and the result is multiplied into `GameRenderer.renderLevel`'s projection matrix and the bobbing pose
+     (`GameRendererViewHookMixin`). The culling frustum follows. Client scenario `am2-1710-view`.
+   - `EntityRenderer.setupViewBobbing`'s walked distance, sway factor and bob height passed through hooks (Fisk's Superheroes scales the bob by the
+     hero's size) -> `CoremodSites.Client.VIEW_BOB_DISTANCE` / `VIEW_BOB_AMOUNT`, on the same reads of 1.21's `bobView`. `getNightVisionBrightness`
+     asking a hook whether the effect counts -> `NIGHT_VISION_GATE`; a hook right after `orientCamera` -> `CAMERA_END` (which now also offers the
+     renderer). Client scenario `fisk1710-viewbob`.
+   - `RenderPlayer.renderFirstPersonArm` hooked the other way round (a head hook answering false leaves the game's arm out, an end hook after it) ->
+     `FIRST_PERSON_ARM_DRAWS` / `FIRST_PERSON_ARM_END`, at the first person arm event (with an end hook the layer draws the game's arm there itself,
+     so the hook comes after it). `RenderPlayer.doRender`'s sneak offset 0.125 -> `SNEAK_RENDER_OFFSET`, scaling the player renderer's crouch offset.
+     `GuiInventory.drawEntityOnScreen`'s scale and x -> `INVENTORY_ENTITY_SCALE` / `INVENTORY_ENTITY_X` (`InventoryScreenEntityHookMixin`); its
+     hook right after the scale has no place yet (it reads the player's `yOffset`, which the legacy player view keeps at 0). Client scenario `fisk1710-arm`.
+   - `Minecraft.runTick`'s reads of the attack and use keys answered by hooks (Fisk's Superheroes swaps the mouse buttons for some heroes) ->
+     `ATTACK_KEY` / `USE_KEY`, on the `keyAttack` / `keyUse` reads of 1.21's `handleKeybinds` (`ClientClickKeysHookMixin`). The creative
+     inventory's mouse wheel turn -> `CoremodSitesClientGui.CREATIVE_SCROLL`, on `mouseScrolled` (offering the screen's legacy view, which holds the
+     buttons mods added). Client scenario `fisk1710-input`.
+   - `BlockButton`'s arrow check (the class searched, then "pressed all the same" when nothing was found) -> `CoremodSitesGen.BUTTON_PRESS_CLASS` /
+     `BUTTON_PRESSED`, deciding 1.21's `ButtonBlock.checkPressed` (`ButtonPressHookMixin`). Client scenario `fisk1710-button`.
+   - `ItemRenderer.renderItemInFirstPerson`'s held stack and swing progress reads answered by hooks (Fisk's Superheroes adds its own punch swing) ->
+     `HAND_ITEM` / `HAND_SWING`, on the main hand stack and the attack animation of 1.21's `renderHandsWithItems` (`ClientHandCoremodHookMixin`).
+     Client scenario `fisk1710-hand`.
+   - `EntityPlayer.getItemIcon`'s bow draw times (18 and 13 ticks) answered by hooks (Fisk's Superheroes scales them by a hero's draw speed) ->
+     `BOW_FULL_DRAW` / `BOW_HALF_DRAW`, on the bow's `pull` item property, wrapped through `ItemProperties.register` (`CoremodClientSites`): the pull
+     is moved into the model bracket 1.7.10 showed for that use time. Client scenario `fisk1710-bow`.
+   - `EffectRenderer.renderParticles`' layer step, the texture bound when a layer's batch starts and `getStatistics`' count, answered by hooks (Fisk's
+     Superheroes adds a fifth particle layer with its own sheet) -> `PARTICLE_NEXT_LAYER` / `PARTICLE_LAYER_TEXTURE` / `PARTICLE_COUNT`, in the shim's
+     `EffectRenderer`: with a step hook, particles of layers past 3 keep their own list, and the unlit pass walks the lists the hooks step to (the
+     lit layer 3 keeps its own pass). Client scenario `fisk1710-particles`.
+   - `RenderGlobal.doSpawnParticle`'s spell particle size (from the particle's name) and the block of a `blockcrack_` / `blockdust_` particle, answered
+     by hooks (Fisk's Superheroes sizes potion swirls by a hero's size and hides its barrier's step particles) -> `POTION_PARTICLE_SCALE` /
+     `BLOCK_PARTICLE`, in `LevelRenderer.addParticleInternal` (`ClientParticleCoremodHookMixin`): the potion particle `POTION_PARTICLE_NAME` chose
+     on the client is scaled by the factor of its name, and a hook's false drops a block or dust pillar particle. Client scenario
+     `fisk1710-spawn-particles`.
+   - `Entity.getShadowSize` (tail) and the sneaking eye drop of `EntityPlayerSP` (`ySize` 0.2), answered by hooks (Fisk's Superheroes scales them
+     by a hero's size) -> `SHADOW_SIZE` (the shim's `Entity.getShadowSize`; for other entities the shadow source moves by the hooks' change,
+     `shadowShift`) and `SNEAK_EYE_DROP` (the crouching eye height `Camera.tick` moves to, its drop scaled by the answer over 0.2). `RenderBiped`'s
+     sneaking drop (0.125) has no place: 1.21 mobs do not crouch (the player's is `SNEAK_RENDER_OFFSET`). Client scenario `fisk1710-size`.
+   - `World.getSkyBlockTypeBrightness` (tail), answered by hooks (Fisk's Superheroes darkens the sky light inside its shadow domes) -> `SKY_LIGHT`,
+     on `BlockAndTintGetter.getBrightness` for the client level and the chunk meshing region, and on Sodium's `LevelSlice.getBrightness` (compat
+     `SodiumSliceSkyLightMixin`). `ChunkCache`'s hooks of the same method name an interface the coremod adds to `ChunkCache` and end in the
+     `World` one. Client scenario `fisk1710-shadow-dome` (with and without Sodium).
+   - The base `Block.shouldSideBeRendered` (tail), answered by hooks (Fisk's Superheroes shows the faces a phasing player looks through) ->
+     `SIDE_RENDERED`, in the shim's `Block.shouldSideBeRendered` and in 1.21's face culling (`Block.shouldRenderFace`, `BlockFaceCoremodHookMixin`;
+     Sodium's `BlockOcclusionCache.shouldDrawSide`, compat `SodiumOcclusionSideMixin`) for blocks whose legacy class keeps the base method. Client
+     scenario `fisk1710-side-rendered`.
+   - `GuiInventory.drawEntityOnScreen`, right after the scale: a hook's model lift (Fisk's Superheroes answers `yOffset - 1.62`; only the local client
+     player had yOffset 1.62 in 1.7.10, and its legacy view keeps it) -> `INVENTORY_ENTITY_LIFT`, added to the post-scale model translation of
+     `renderEntityInInventoryFollowsAngle` (`InventoryScreenEntityHookMixin`). Client scenario `fisk1710-inventory-lift`.
+   - Places that 1.21's chunk meshing threads reach (`SKY_LIGHT`, `SIDE_RENDERED`; 1.7.10 meshed on the client thread) run their hooks one call at
+     a time, and a hook that fails off the client thread makes the place answer its own value there for 10 s (`CoremodSites.Client.meshing`; logged
+     at most once a minute). Client scenario `fisk1710-meshing-guard`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
@@ -186,7 +257,7 @@ coremod found nothing.
    `=n` addresses the nth occurrence of a repeated instruction.
 4. Add the handler to the list of `CoremodMixinCheck1710` or `CoremodMixinCheck1122` so a target that stops matching is reported.
 5. Check offline (`py -3 tools/dev/check_mixin_wrap_types.py`: wrap handler types; `py -3 tools/dev/check_mixin_targets.py`: every
-   `method =`, `@At` target and ordinal exists in the 1.21.1 bytecode, since `require = 0` skips a miss silently; with `--any`, which `./gradlew check` passes, every mixin, feature mixins without `@CoremodHook` too), then on a server (see [Development](Development.md#coremod-probes)): every mixin applies, no "A coremod hook failed", and the effect where a
+   `method =`, `@At` target and ordinal exists in the 1.21.1 bytecode, since `require = 0` skips a miss silently; with `--any`, which `./gradlew check` passes, every mixin, feature mixins without `@CoremodHook` too; the mixins are the classes the `*.mixins.json` configs list, whatever their names and packages, and a `@Pseudo` mixin's targets in other mods are not looked for), then on a server (see [Development](Development.md#coremod-probes)): every mixin applies, no "A coremod hook failed", and the effect where a
    server can drive it. Write the result into the matching state file.
 6. A change of the list format or of a key needs no version bump: cached lists are keyed by the loader build's content hash and are rewritten after any loader change.
 

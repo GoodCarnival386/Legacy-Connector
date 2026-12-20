@@ -122,6 +122,11 @@ public final class SelfCallCollisions {
             String owner = key.substring(0, dot);
             String name = key.substring(dot + 1, paren);
             String desc = key.substring(paren);
+            // a static method overrides and implements nothing: it is the mod's own, renamed alone (no family, nothing outside can declare it for it)
+            if (index.isStatic(owner, name, desc)) {
+                renamed.add(key);
+                continue;
+            }
             Set<String> family = index.family(owner, name, desc);
             // an abstract declaration (an interface the game class fills by name, as in a mod built with Mojang's names: the Mojang rename makes the game
             // method its implementation again) is not a second method of the mod's: kept, as every member of a family with one
@@ -345,6 +350,13 @@ public final class SelfCallCollisions {
             if (n.superName != null) out.add(n.superName);
             out.addAll(n.interfaces);
             return out;
+        }
+
+        boolean isStatic(String cls, String name, String desc) {
+            ClassNode n = nodes.get(cls);
+            if (n == null) return false;
+            for (MethodNode m : n.methods) if (m.name.equals(name) && m.desc.equals(desc)) return (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0;
+            return false;
         }
 
         boolean isAbstract(String cls, String name, String desc) {

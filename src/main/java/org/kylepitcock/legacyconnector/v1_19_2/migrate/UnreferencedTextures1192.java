@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * {@code ModelBakery.UNREFERENCED_TEXTURES} of 1.19.2: textures no model names (chest and sign renderers' materials) that mods added so they would be
  * stitched into their atlas. 1.19.3 replaced it with atlas definitions; the materials collected here are added to the matching atlas the way the layer
- * stitches the 1.18.2/1.19.2 stitch-event sprites ({@code Client1182.stitchPre}, as {@code single} sources of the generated pack).
+ * stitches the 1.18.2/1.19.2 stitch-event sprites ({@code Client1182.lateStitch}, as {@code single} sources of the generated pack).
  */
 public final class UnreferencedTextures1192 {
     private UnreferencedTextures1192() {}

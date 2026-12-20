@@ -2,4 +2,4 @@
 1.12.2 pnprecambrian
 1.12.2 mixinbooter
 1.12.2 llibrary
-1.12.2 Patchouli-1.0
+1.12.2 Patchouli-1.0-23.6

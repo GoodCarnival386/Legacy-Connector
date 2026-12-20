@@ -38,6 +38,14 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  * which turns what it registers into files of the layer's data pack: a library that registers its biomes from its own handler (Cyclops Core's
  * biome configs) made none at all before, and a registrar that builds a mod's noise settings from that mod's blocks finds them registered by the
  * mod's own block handler (Structure Gel and Blue Skies' Everbright). A handler that does not ask for those registries ignores them, as on Forge.
+ * <p>
+ * Forge posted the block event first. A handler that only reads the event's key, to time work it queued at the block event (the loader routes such
+ * reads through {@link #timingKey}: a 1.19.2 block-set library builds its wood types from the registered blocks and registers every mod's queued
+ * wood-type blocks when the fluid event comes, and their items at the item event), ran on Forge once all blocks were there. NeoForge posts fluids,
+ * sound and game events before blocks: the handler found no modded blocks and an empty queue, and the blocks queued after it were never registered
+ * (a decoration mod's hanging signs, one per wood type). Such a handler gets a placeholder key at an event that comes before the block event, and the
+ * event again, with its real key, once every handler had the block event (before the item event, like the held mob effects). Handlers that register
+ * through the event keep NeoForge's place (translated fluid blocks need their fluid at construction).
  */
 public final class RegisterOrder1201 {
     private RegisterOrder1201() {}
@@ -67,6 +75,27 @@ public final class RegisterOrder1201 {
     /** A handler waiting for the world generation events, with the mod that was active when it had the block event (the one it runs as). */
     private record Pending(Consumer<Event> handler, net.neoforged.fml.ModContainer container) {}
     private static boolean itemsSeen, dataReleased;
+    /** The translated listener {@link #ordered} is running on this thread (the one a {@link #timingKey} read belongs to). */
+    private static final ThreadLocal<Consumer<Event>> CURRENT = new ThreadLocal<>();
+    /** The key a timing read gets for an event its handler has again later: equal to no registry's key. */
+    static final ResourceKey<? extends Registry<?>> HELD_KEY = ResourceKey.createRegistryKey(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "held_until_blocks"));
+
+    /**
+     * The key of a register event, for a translated handler that reads nothing else of it (see the class comment): the real key, except at an event
+     * that comes before the block event: then a placeholder, and the handler gets the event again once every handler had the block event.
+     */
+    public static ResourceKey<? extends Registry<?>> timingKey(RegisterEvent event) {
+        ResourceKey<? extends Registry<?>> key = event.getRegistryKey();
+        Consumer<Event> current = CURRENT.get();
+        if (current == null || key.equals(Registries.BLOCK)) return key;
+        synchronized (LOCK) {
+            if (blocksSeen || released) return key;
+            for (Held h : HELD) if (h.listener() == current && h.key().equals(key)) return HELD_KEY;
+            HELD.add(new Held(current, key, activeContainer()));
+        }
+        return HELD_KEY;
+    }
 
     /**
      * Forge 1.19.2/1.20.1 posted the block event before fluids, sound events and attributes (its order is the order the registries got their first
@@ -151,7 +180,14 @@ public final class RegisterOrder1201 {
             // the enchantment registration repeated under the vanilla key reaches only the listeners that registered nothing the first time
             if (org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.skipRepeat(self, re)) return;
             int enchantmentsBefore = org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.sizeIfFirst(re);
-            listener.accept(event);
+            Consumer<Event> outer = CURRENT.get();
+            CURRENT.set(self);
+            try {
+                listener.accept(event);
+            } finally {
+                if (outer == null) CURRENT.remove();
+                else CURRENT.set(outer);
+            }
             org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.afterFirst(self, re, enchantmentsBefore);
             if (dataNow) for (RegisterEvent e : dataEvents()) self.accept(e);
         };
@@ -211,7 +247,9 @@ public final class RegisterOrder1201 {
 
     /** Delivers the held events: registry by registry in Forge's order, each to the listeners in the order they had it. */
     private static void release(List<Held> held, List<ResourceKey<? extends Registry<?>>> order) {
-        held.sort(Comparator.comparingInt(h -> order.indexOf(h.key())));
+        // the listed registries in their order, then the others by name (Forge's order after blocks and items)
+        held.sort(Comparator.<Held>comparingInt(h -> order.contains(h.key()) ? order.indexOf(h.key()) : order.size())
+                .thenComparing(h -> h.key().location().toString()));
         Map<ResourceKey<? extends Registry<?>>, RegisterEvent> events = new HashMap<>();
         for (Held h : held) {
             RegisterEvent e = events.computeIfAbsent(h.key(), RegisterOrder1201::newEvent);

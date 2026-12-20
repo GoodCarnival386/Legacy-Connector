@@ -198,6 +198,19 @@ public final class MixinTargetCompat {
     }
 
     /**
+     * 1.20.1's fishing speed bonus ({@code EnchantmentHelper.getFishingSpeedBonus(stack)}, the Lure level: the hook waits 5 seconds less per level) from
+     * 1.21.1's fishing time reduction in seconds ({@code getFishingTimeReduction}, Lure: 5 per level).
+     */
+    public static int fishingSpeedLevel(float seconds) {
+        return (int) (seconds / 5.0F);
+    }
+
+    /** The seconds after a handler answered {@code level} for {@link #fishingSpeedLevel} of {@code seconds}: each level it added is 5 seconds more. */
+    public static float fishingSpeedSeconds(int level, float seconds) {
+        return seconds + (level - fishingSpeedLevel(seconds)) * 5.0F;
+    }
+
+    /**
      * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
      * six-argument 1.21.1 method always spawns the experience).
      */

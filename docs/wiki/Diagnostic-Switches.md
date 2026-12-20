@@ -230,7 +230,7 @@ How they behave:
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |
 | `triage.tables` | path | `unset` | loader | 1.20.1 mixin triage: directory with the rename tables. |
 
-### Internal (16)
+### Internal (17)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -240,6 +240,7 @@ How they behave:
 | `legacyconnector.coremodTransformEvidence` | path | `unset` | both | Set by the loader: current-run legacy coremod transform evidence. |
 | `legacyconnector.crossVersionMods` | string | empty | both | Set by the loader: family:modId pairs, mods of another legacy version whose API the family's mods link to (they count as loaded for them). |
 | `legacyconnector.forge1201.mods` | string | empty | both | Set by the loader: ids of the 1.20.1 mods translated in place. |
+| `legacyconnector.forge1201.services` | string | empty | both | Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options. |
 | `legacyconnector.forge1201.sources` | string | empty | both | Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2). |
 | `legacyconnector.legacyApiPackages` | string | empty | both | Set by the loader: packages of the legacy APIs found in the jars. |
 | `legacyconnector.legacyApis` | string | empty | loader | Set by the loader: legacy API ids and versions found in the jars. |

@@ -22,7 +22,8 @@ import net.minecraft.core.Direction;
  * here gets them at once, a part 1.21.1 baked (whose cube list is immutable) gets copies the first time a 1.16 call reaches it ({@link #own}). The 1.16
  * builder calls and the {@code cubes}/{@code children} field reads then work on the part's own storage, so every change reaches what it draws. The texture
  * offset, size and mirror flag the next cube uses live beside the part; 1.16's {@code Model.texWidth/texHeight} (gone in 1.17) are kept per model and
- * give a new part its texture size.
+ * give a new part its texture size. A model whose 1.16 constructor set the size ({@code new BipedModel(0, 0, 64, 64)} as a subclass's super call, a
+ * vanilla model's own 64 x 64) has its root baked here ({@link #bake}) at that size, and the size is read back from its parts ({@link #size}).
  */
 public final class Parts1165 {
     private Parts1165() {}
@@ -38,6 +39,8 @@ public final class Parts1165 {
 
     private static final Map<ModelPart, Data> PARTS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Model, int[]> TEXTURE_SIZES = Collections.synchronizedMap(new WeakHashMap<>());
+    /** The texture size every part of a root baked by {@link #bake} has: what the 1.16 constructor that stands behind the root set on its model. */
+    private static final Map<ModelPart, int[]> BAKED_SIZES = Collections.synchronizedMap(new WeakHashMap<>());
     private static final java.util.Set<Direction> ALL_FACES = EnumSet.allOf(Direction.class);
 
     private static ModelPart make(float texWidth, float texHeight, int u, int v) {
@@ -81,8 +84,54 @@ public final class Parts1165 {
 
     /** {@code new ModelRenderer(model, u, v)}. */
     public static ModelPart create(Model model, int u, int v) {
-        int[] size = model == null ? null : TEXTURE_SIZES.get(model);
-        return make(size != null ? size[0] : 64, size != null ? size[1] : 32, u, v);
+        int[] size = size(model);
+        return make(size[0], size[1], u, v);
+    }
+
+    /**
+     * The root of a 1.16 model constructor's replacement, baked from {@code layer} at its texture size, which every part of it remembers. 1.16 set
+     * {@code textureWidth/textureHeight} in those constructors; a subclass's {@code new ModelRenderer(this, u, v)} then cut its boxes for that size.
+     */
+    public static ModelPart bake(net.minecraft.client.model.geom.builders.LayerDefinition layer) {
+        int[] size = {layer.material.xTexSize, layer.material.yTexSize};
+        ModelPart root = layer.bakeRoot();
+        remember(root, size);
+        return root;
+    }
+
+    private static void remember(ModelPart part, int[] size) {
+        BAKED_SIZES.put(part, size);
+        for (ModelPart child : part.children.values()) remember(child, size);
+    }
+
+    /**
+     * 1.16's {@code model.textureWidth/textureHeight}: set by the mod ({@link #setTexWidth}), or else what the model's constructor set, read from a part
+     * of the root {@link #bake} made for it (a field of the model holding one), or else 1.16's default 64 x 32. Read once per model.
+     */
+    static int[] size(Model model) {
+        if (model == null) return new int[] {64, 32};
+        int[] s = TEXTURE_SIZES.get(model);
+        if (s != null) return s;
+        int[] found = bakedSize(model);
+        synchronized (TEXTURE_SIZES) {
+            return TEXTURE_SIZES.computeIfAbsent(model, m -> found != null ? found.clone() : new int[] {64, 32});
+        }
+    }
+
+    private static int[] bakedSize(Model model) {
+        for (Class<?> c = model.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (f.getType() != ModelPart.class || java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !f.trySetAccessible()) continue;
+                try {
+                    Object part = f.get(model);
+                    int[] s = part == null ? null : BAKED_SIZES.get(part);
+                    if (s != null) return s;
+                } catch (IllegalAccessException ignored) {
+                    // not readable: the next field
+                }
+            }
+        }
+        return null;
     }
 
     /** {@code new ModelRenderer(texWidth, texHeight, u, v)}. */
@@ -172,21 +221,19 @@ public final class Parts1165 {
     // ---- Model.texWidth / texHeight (gone in 1.17)
 
     public static int texWidth(Model model) {
-        int[] s = TEXTURE_SIZES.get(model);
-        return s != null ? s[0] : 64;
+        return size(model)[0];
     }
 
     public static int texHeight(Model model) {
-        int[] s = TEXTURE_SIZES.get(model);
-        return s != null ? s[1] : 32;
+        return size(model)[1];
     }
 
     public static void setTexWidth(Model model, int width) {
-        TEXTURE_SIZES.computeIfAbsent(model, m -> new int[] {64, 32})[0] = width;
+        size(model)[0] = width;
     }
 
     public static void setTexHeight(Model model, int height) {
-        TEXTURE_SIZES.computeIfAbsent(model, m -> new int[] {64, 32})[1] = height;
+        size(model)[1] = height;
     }
 
     /** {@code Model.accept(part)}: 1.16 models were part consumers that ignored the parts (vanilla's accept did nothing). */
@@ -224,8 +271,8 @@ public final class Parts1165 {
 
     /** Post hook of {@code super(model, u, v)}. */
     public static void adoptSubclass(Object part, Object model, int u, int v) {
-        int[] size = model instanceof Model m ? TEXTURE_SIZES.get(m) : null;
-        adopt(part, size != null ? size[0] : 64, size != null ? size[1] : 32, u, v);
+        int[] size = size(model instanceof Model m ? m : null);
+        adopt(part, size[0], size[1], u, v);
     }
 
     /** Post hook of {@code super(texWidth, texHeight, u, v)}. */

@@ -301,6 +301,8 @@ net/minecraft/util/valueproviders/UniformInt	codec	(III)Lcom/mojang/serializatio
 net/minecraft/world/entity/ai/targeting/TargetingConditions	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	targeting	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;
 net/minecraft/server/MinecraftServer	registryAccess	()Lnet/minecraft/core/RegistryAccess;	=	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;
 net/minecraft/server/level/ServerLevel	getEntities	()Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	entities	(Lnet/minecraft/server/level/ServerLevel;)Ljava/util/stream/Stream;
+# a null type meant every entity (1.16 tested type == null || the entity's type); 1.21.1's entity type test must not be null
+net/minecraft/server/level/ServerLevel	getEntities	(Lnet/minecraft/world/entity/EntityType;Ljava/util/function/Predicate;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	entitiesOfType	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/EntityType;Ljava/util/function/Predicate;)Ljava/util/List;
 net/minecraft/world/level/chunk/ChunkSource	isEntityTickingChunk	(Lnet/minecraft/world/level/ChunkPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isEntityTickingChunk	(Lnet/minecraft/world/level/chunk/ChunkSource;Lnet/minecraft/world/level/ChunkPos;)Z
 net/minecraft/server/level/ServerChunkCache	isEntityTickingChunk	(Lnet/minecraft/world/level/ChunkPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isEntityTickingChunk	(Lnet/minecraft/world/level/chunk/ChunkSource;Lnet/minecraft/world/level/ChunkPos;)Z
 net/minecraft/world/entity/Entity	$get$maxUpStep	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	maxUpStep	(Lnet/minecraft/world/entity/Entity;)F
@@ -786,6 +788,7 @@ net/minecraft/client/resources/model/BakedModel	getLayerModels	(Lnet/minecraft/w
 # rendering leftovers: vertex formats and buffers a mod draws itself, the 1.16 BufferBuilder members 1.21.1 has not (Vertex1165)
 com/mojang/blaze3d/vertex/VertexFormat	<init>	(Lcom/google/common/collect/ImmutableList;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	newVertexFormat
 com/mojang/blaze3d/vertex/VertexFormat	setupBufferState	(J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	setupBufferState	-
+com/mojang/blaze3d/vertex/VertexBuffer	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	bind	-
 com/mojang/blaze3d/vertex/VertexBuffer	draw	(Lorg/joml/Matrix4f;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	draw	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	popNextBuffer	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	popNextBuffer	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	sortQuads	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	sortQuads	-
@@ -880,6 +883,9 @@ net/minecraft/world/level/chunk/ChunkAccess	getReferencesForFeature	(Lorg/kylepi
 net/minecraft/world/level/biome/BiomeSource	canGenerateStructure	(Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	canGenerateStructure
 net/minecraft/world/level/biome/BiomeGenerationSettings	isValidStart	(Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	isValidStart
 net/minecraft/world/level/biome/BiomeGenerationSettings	structures	()Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	structures
+# 1.16 BiomeGenerationSettings.getCarvers(step) and features(): mutable lists of suppliers of the 1.16 values, where 1.21.1 answers holder sets
+net/minecraft/world/level/biome/BiomeGenerationSettings	getCarvers	(Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/GenerationSettings1165	carverList	-
+net/minecraft/world/level/biome/BiomeGenerationSettings	features	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/GenerationSettings1165	features	-
 net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	placeInWorld	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Ljava/util/Random;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	placeInWorld
 net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	placeInWorldChunk	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Ljava/util/Random;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	placeInWorldChunk
 net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	setChunkPos	(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	setChunkPos
@@ -1080,6 +1086,8 @@ net/minecraft/client/resources/language/LanguageInfo	getJavaLocale	()Ljava/util/
 net/minecraft/client/resources/metadata/animation/AnimationFrame	getTime	()I	org/kylepitcock/legacyconnector/v1_16_5/client/ClientResources1165	frameTime	-
 net/minecraft/client/resources/metadata/animation/AnimationFrame	isTimeUnknown	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/ClientResources1165	frameTimeUnknown	-
 net/minecraft/client/model/SkullModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+# 1.16's no-argument leaf vine decorator: 1.21.1's takes the chance per leaf side 1.16 used (one in four)
+net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.leaveVineProbability@	(F)V
 net/minecraft/client/model/SkullModel	<init>	(IIII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/geom/ModelPart$Cube	<init>	(IIFFFFFFFFFZFF)V	=args	0,1,2,3,4,5,6,7,8,9,10,11,12,13,org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165.allFaces@	(IIFFFFFFFFFZFFLjava/util/Set;)V
 net/minecraft/client/model/geom/ModelPart	createShallowCopy	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	createShallowCopy	-
@@ -1121,6 +1129,8 @@ net/minecraft/world/level/block/entity/SkullBlockEntity	updateGameprofile	(Lcom/
 net/minecraft/world/level/block/DoublePlantBlock	placeAt	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	placeAt	(Lnet/minecraft/world/level/block/DoublePlantBlock;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V
 net/minecraft/server/level/WorldGenRegion	getCenterX	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	centerX	(Lnet/minecraft/server/level/WorldGenRegion;)I
 net/minecraft/server/level/WorldGenRegion	getCenterZ	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	centerZ	(Lnet/minecraft/server/level/WorldGenRegion;)I
+# 1.16's WorldGenRegion(level, chunks) (new, and a subclass's super call): 1.21.1 takes a holder cache, the generation step and the centre chunk (Regions1165)
+net/minecraft/server/level/WorldGenRegion	<init>	(Lnet/minecraft/server/level/ServerLevel;Ljava/util/List;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.cache@1,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.step@1,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.center@1	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/StaticCache2D;Lnet/minecraft/world/level/chunk/status/ChunkStep;Lnet/minecraft/world/level/chunk/ChunkAccess;)V
 net/minecraft/server/MinecraftServer	getSingleplayerName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	singleplayerName	(Lnet/minecraft/server/MinecraftServer;)Ljava/lang/String;
 net/minecraft/world/level/block/CampfireBlock	dowse	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	dowse	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V
 net/minecraft/world/level/block/entity/BlockEntity	getTileData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	tileData	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/nbt/CompoundTag;
@@ -1226,7 +1236,7 @@ net/minecraft/world/entity/LivingEntity	canStandOnFluid	(Lnet/minecraft/world/le
 
 # batch accessors-and-members (2026-12-18, round 4, wide rows): 1.16 members 1.17+ made private, retyped or dropped; a mod's mixin accessor or invoker
 # of one takes the same row (Mixin1201 stand-ins): spawner activation, delay and potentials, furnace canBurn, Mob.lootTable, LevelRenderer.skyFormat,
-# LivingEntity.flyingSpeed (kept on the entity, answers getFlyingSpeed), a write of Item.category
+# a write of Item.category (LivingEntity.flyingSpeed: forward/1.19.2, for 1.16-1.19.2 jars)
 net/minecraft/world/level/BaseSpawner	isNearPlayer	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	isNearPlayer
 net/minecraft/world/level/BaseSpawner	delay	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	delay
 net/minecraft/world/level/BaseSpawner	$get$spawnPotentials	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	spawnPotentials
@@ -1235,8 +1245,6 @@ net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	mobLootTable
 net/minecraft/world/entity/Mob	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setMobLootTable
 net/minecraft/client/renderer/LevelRenderer	$get$skyFormat	()Lcom/mojang/blaze3d/vertex/VertexFormat;	org/kylepitcock/legacyconnector/v1_16_5/client/Sky1165	skyFormat
-net/minecraft/world/entity/LivingEntity	$get$flyingSpeed	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	flyingSpeed
-net/minecraft/world/entity/LivingEntity	$set$flyingSpeed	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setFlyingSpeed
 net/minecraft/world/item/Item	$set$category	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Tabs1192	setItemCategory
 
 # batch entity-members (2026-12-18, round 4, wide rows): Entity.killed (void) is 1.19's boolean killedEntity (the answer of a super call is dropped);
@@ -1504,6 +1512,11 @@ java/lang/reflect/AccessibleObject	setAccessible	(Z)V	org/kylepitcock/legacyconn
 java/lang/reflect/Method	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Method;Z)V
 java/lang/reflect/Field	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Field;Z)V
 java/lang/reflect/Constructor	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Constructor;Z)V
+# Forge 36 loaded every mod through one TransformingClassLoader, so Class.getResource(AsStream) of a library class found any mod's file
+# (Citadel reads /assets/<mod>/models/tabula/*.tbl of the mod that uses it); a module's class finds only its own module's files, so the call
+# falls back to the whole loader (ResourceCompat, as JavaCompatRedirects does for 1.7.10/1.12.2; Forge 37+ jars were already modules)
+java/lang/Class	getResourceAsStream	(Ljava/lang/String;)Ljava/io/InputStream;	org/kylepitcock/legacyconnector/compat/jdk/ResourceCompat	getResourceAsStream	(Ljava/lang/Class;Ljava/lang/String;)Ljava/io/InputStream;
+java/lang/Class	getResource	(Ljava/lang/String;)Ljava/net/URL;	org/kylepitcock/legacyconnector/compat/jdk/ResourceCompat	getResource	(Ljava/lang/Class;Ljava/lang/String;)Ljava/net/URL;
 # 1.16 GUI calls (GuiLists1165): an options row list built with its own size, the recipe book of 1.16 (narrow flag, removed(), PoseStack rendering)
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	initVisuals	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	initVisuals	-
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	removed	()V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	removed	-
@@ -1552,6 +1565,8 @@ net/minecraft/world/level/biome/TheEndBiomeSource	getHeightValue	(Lnet/minecraft
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$surfaceNoise	()Lorg/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165;	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoises1165	generatorNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Lorg/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165;
 # pool.templates = list (1.16 mods copy the list, add to it and put it back; since 1.19 the field is the pool's own final list): its contents
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$templates	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolTemplates	-
+# 1.16 mods added to the pool's weighted list too; 1.21.1's is the codec's immutable one (WorldgenData1165.poolRawTemplates: a mutable copy, kept)
+net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$rawTemplates	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	poolRawTemplates	-
 # 1.16 Decoratable called as the interface (a 1.21.1 configured feature does not implement it; Decoratables1165 answers for both kinds)
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	decorated	(Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	decorated	(Ljava/lang/Object;Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	squared	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	squared	(Ljava/lang/Object;)Ljava/lang/Object;
@@ -1806,6 +1821,41 @@ org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	(Ljava/nio/IntBuffer;
 org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
 # raw GL 1.x matrix stacks, current colour and active unit (2026-12-19): the model-view, projection and texture matrices the layer keeps for
 # 1.16's RenderSystem calls, the shader colour, GlStateManager's active unit (RawGl1165)
+# raw immediate mode and display lists (gone from the core profile: LWJGL aborted the JVM): collected and drawn as client arrays (Immediate1165),
+# recorded and replayed (DisplayLists1165); a tesselator draw while a list compiles is recorded into it
+org/lwjgl/opengl/GL11	glBegin	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glBegin	-
+org/lwjgl/opengl/GL11	glEnd	()V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glEnd	-
+org/lwjgl/opengl/GL11	glVertex2f	(FF)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex2f	-
+org/lwjgl/opengl/GL11	glVertex2d	(DD)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex2d	-
+org/lwjgl/opengl/GL11	glVertex2i	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex2i	-
+org/lwjgl/opengl/GL11	glVertex3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex3f	-
+org/lwjgl/opengl/GL11	glVertex3d	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex3d	-
+org/lwjgl/opengl/GL11	glVertex3i	(III)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex3i	-
+org/lwjgl/opengl/GL11	glTexCoord2f	(FF)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glTexCoord2f	-
+org/lwjgl/opengl/GL11	glTexCoord2d	(DD)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glTexCoord2d	-
+org/lwjgl/opengl/GL11	glNormal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glNormal3f	-
+org/lwjgl/opengl/GL11	glGenLists	(I)I	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glGenLists	-
+org/lwjgl/opengl/GL11	glNewList	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glNewList	-
+org/lwjgl/opengl/GL11	glEndList	()V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glEndList	-
+org/lwjgl/opengl/GL11	glCallList	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glCallList	-
+org/lwjgl/opengl/GL11	glDeleteLists	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glDeleteLists	-
+org/lwjgl/opengl/GL11	glIsList	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glIsList	-
+com/mojang/blaze3d/vertex/Tesselator	end	()V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	tesselatorEnd	-
+# raw user clip planes (gone from the core profile): kept in eye space and drawn by the fixed-function programs of 1.16 render types (GlFixed1165);
+# glEnable/glDisable of other capabilities stay GL's; glShadeModel and glLineStipple are remembered (smooth, solid: what the shaders draw)
+org/lwjgl/opengl/GL11	glClipPlane	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	clipPlane	-
+org/lwjgl/opengl/GL11	glClipPlane	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	clipPlane	-
+org/lwjgl/opengl/GL11	glEnable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glEnable	-
+org/lwjgl/opengl/GL11	glDisable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glDisable	-
+org/lwjgl/opengl/GL11	glIsEnabled	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glIsEnabled	-
+org/lwjgl/opengl/GL11	glShadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glShadeModel	-
+org/lwjgl/opengl/GL11	glLineStipple	(IS)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glLineStipple	-
+# raw attribute stack and texture environment (gone from the core profile): the layer's stack (GlAttributes1165) and the remembered mode (RawGl1165)
+org/lwjgl/opengl/GL11	glPushAttrib	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushAttrib	-
+org/lwjgl/opengl/GL11	glPopAttrib	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopAttrib	-
+org/lwjgl/opengl/GL11	glTexEnvi	(III)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvi	-
+org/lwjgl/opengl/GL11	glTexEnvf	(IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvf	-
+org/lwjgl/opengl/GL11	glGetTexEnvi	(II)I	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetTexEnvi	-
 org/lwjgl/opengl/GL11	glMatrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glMatrixMode	-
 org/lwjgl/opengl/GL11	glPushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushMatrix	-
 org/lwjgl/opengl/GL11	glPopMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopMatrix	-

@@ -148,37 +148,37 @@ public final class ClientCalls1165 {
 
     /** {@code new ElytraModel()}: the root of vanilla's elytra layer. */
     public static ModelPart elytraRoot() {
-        return ElytraModel.createLayer().bakeRoot();
+        return Parts1165.bake(ElytraModel.createLayer());
     }
 
     /** {@code new BoatModel()}: the root of vanilla's boat layer. */
     public static ModelPart boatRoot() {
-        return BoatModel.createBodyModel().bakeRoot();
+        return Parts1165.bake(BoatModel.createBodyModel());
     }
 
     /** {@code new SpiderModel()}. */
     public static ModelPart spiderRoot() {
-        return SpiderModel.createSpiderBodyLayer().bakeRoot();
+        return Parts1165.bake(SpiderModel.createSpiderBodyLayer());
     }
 
     /** {@code new PigModel()} (1.16's {@code PigModel(0.0F)}). */
     public static ModelPart pigRoot() {
-        return PigModel.createBodyLayer(CubeDeformation.NONE).bakeRoot();
+        return Parts1165.bake(PigModel.createBodyLayer(CubeDeformation.NONE));
     }
 
     /** {@code new CowModel()}. */
     public static ModelPart cowRoot() {
-        return CowModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(CowModel.createBodyLayer());
     }
 
     /** {@code new MinecartModel()}. */
     public static ModelPart minecartRoot() {
-        return MinecartModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(MinecartModel.createBodyLayer());
     }
 
     /** {@code new LeashKnotModel()}. */
     public static ModelPart leashKnotRoot() {
-        return LeashKnotModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(LeashKnotModel.createBodyLayer());
     }
 
     /**
@@ -190,7 +190,7 @@ public final class ClientCalls1165 {
         mesh.getRoot().children.forEach((name, part) -> {
             if (!name.equals("head")) inflate(part, inflate);
         });
-        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(mesh, 64, 32));
     }
 
     /**
@@ -200,7 +200,7 @@ public final class ClientCalls1165 {
     public static ModelPart slimeRoot(int texOffsetY) {
         MeshDefinition mesh = (texOffsetY > 0 ? SlimeModel.createInnerBodyLayer() : SlimeModel.createOuterBodyLayer()).mesh;
         texOffs(mesh.getRoot().getChild("cube"), 0, texOffsetY);
-        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(mesh, 64, 32));
     }
 
     /** {@code new SkeletonModel()}: 1.16's {@code SkeletonModel(0.0F, false)}. */
@@ -213,16 +213,16 @@ public final class ClientCalls1165 {
      * limbs for it); otherwise vanilla's skeleton layer with the inflation on every box.
      */
     public static ModelPart skeletonRoot(float inflate, boolean armor) {
-        if (armor) return LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(inflate), 0.0F), 64, 32).bakeRoot();
+        if (armor) return Parts1165.bake(LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(inflate), 0.0F), 64, 32));
         // 1.16's skeleton: a humanoid body with the inflation, its thin arms and legs inflated too
         MeshDefinition mesh = SkeletonModel.createBodyLayer().mesh;
         inflate(mesh.getRoot(), inflate);
-        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(mesh, 64, 32));
     }
 
     /** {@code new HorseModel(inflate)}: vanilla's horse mesh with the inflation (64 x 64). */
     public static ModelPart horseRoot(float inflate) {
-        return LayerDefinition.create(HorseModel.createBodyMesh(new CubeDeformation(inflate)), 64, 64).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(HorseModel.createBodyMesh(new CubeDeformation(inflate)), 64, 64));
     }
 
     /** {@code new SkullModel()}: 1.16's default head (the wither skull's: texture offset 0, 35 on a 64 x 64 texture). */
@@ -234,7 +234,7 @@ public final class ClientCalls1165 {
     public static ModelPart skullRoot(int u, int v, int texWidth, int texHeight) {
         MeshDefinition mesh = new MeshDefinition();
         mesh.getRoot().addOrReplaceChild("head", CubeListBuilder.create().texOffs(u, v).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F), PartPose.ZERO);
-        return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(mesh, texWidth, texHeight));
     }
 
     /** {@code new VillagerModel(inflate)}: 1.16's {@code this(inflate, 64, 64)}. */
@@ -246,7 +246,7 @@ public final class ClientCalls1165 {
     public static ModelPart villagerRoot(float inflate, int texWidth, int texHeight) {
         MeshDefinition mesh = VillagerModel.createBodyModel();
         inflate(mesh.getRoot(), inflate);
-        return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(mesh, texWidth, texHeight));
     }
 
     /**
@@ -257,7 +257,7 @@ public final class ClientCalls1165 {
     public static ModelPart illagerRoot(float inflate, float yOffset, int texWidth, int texHeight) {
         MeshDefinition mesh = net.minecraft.client.model.IllagerModel.createBodyLayer().mesh;
         inflate(mesh.getRoot(), inflate);
-        ModelPart root = LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        ModelPart root = Parts1165.bake(LayerDefinition.create(mesh, texWidth, texHeight));
         if (yOffset != 0.0F) {
             for (ModelPart part : root.children.values()) moveDown(part, yOffset);
             moveDown(root.getChild("head").getChild("nose"), yOffset);
@@ -306,7 +306,7 @@ public final class ClientCalls1165 {
 
     /** {@code ZombieModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call). */
     public static ModelPart zombieRoot(float inflate, float yOffset, int texWidth, int texHeight) {
-        return LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(inflate), yOffset), texWidth, texHeight).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(inflate), yOffset), texWidth, texHeight));
     }
 
     /**
@@ -314,45 +314,50 @@ public final class ClientCalls1165 {
      * texture; the baby-head arguments pass on to 1.21.1's constructor unchanged.
      */
     public static ModelPart quadrupedRoot(int legHeight, float inflate) {
-        return LayerDefinition.create(net.minecraft.client.model.QuadrupedModel.createBodyMesh(legHeight, new CubeDeformation(inflate)), 64, 32).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(net.minecraft.client.model.QuadrupedModel.createBodyMesh(legHeight, new CubeDeformation(inflate)), 64, 32));
     }
 
     /** {@code new SheepModel()}. */
     public static ModelPart sheepRoot() {
-        return net.minecraft.client.model.SheepModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.SheepModel.createBodyLayer());
     }
 
     /** {@code new SheepWoolModel()} (Mojang: {@code SheepFurModel}). */
     public static ModelPart sheepFurRoot() {
-        return net.minecraft.client.model.SheepFurModel.createFurLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.SheepFurModel.createFurLayer());
     }
 
     /** {@code new SilverfishModel()}. */
     public static ModelPart silverfishRoot() {
-        return net.minecraft.client.model.SilverfishModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.SilverfishModel.createBodyLayer());
     }
 
     /** {@code new WitherModel(inflate)} (Mojang: {@code WitherBossModel}; 0.5 is the armor overlay). */
     public static ModelPart witherRoot(float inflate) {
-        return net.minecraft.client.model.WitherBossModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.WitherBossModel.createBodyLayer(new CubeDeformation(inflate)));
     }
 
-    /** {@code new ArmorStandArmorModel(inflate)}. */
+    /** {@code new ArmorStandArmorModel(inflate)}: 1.16's {@code this(inflate, 64, 32)}. */
     public static ModelPart armorStandArmorRoot(float inflate) {
-        return net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+        return armorStandArmorRoot(inflate, 64, 32);
     }
 
-    /** {@code ArmorStandArmorModel(inflate, texWidth, texHeight)} (a subclass's super call): vanilla's armour-stand armour mesh on that texture size. */
+    /**
+     * {@code ArmorStandArmorModel(inflate, texWidth, texHeight)}: 1.16 built a plain biped ({@code BipedModel(inflate, 0, w, h)}) whose setupAnim put the
+     * head at y 1 and the legs at y 11; vanilla's 1.17+ mesh has those pivots and shrinks the legs by 0.1, which 1.16 did not: the legs get it back.
+     */
     public static ModelPart armorStandArmorRoot(float inflate, int texWidth, int texHeight) {
         MeshDefinition mesh = net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
-        return LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
+        inflate(mesh.getRoot().getChild("right_leg"), 0.1F);
+        inflate(mesh.getRoot().getChild("left_leg"), 0.1F);
+        return Parts1165.bake(LayerDefinition.create(mesh, texWidth, texHeight));
     }
 
     /** {@code new ArmorStandModel()} and {@code new ArmorStandModel(inflate)}: vanilla's armour-stand mesh with the inflation on every box (1.16 inflated all). */
     public static ModelPart armorStandRoot(float inflate) {
         MeshDefinition mesh = net.minecraft.client.model.ArmorStandModel.createBodyLayer().mesh;
         inflate(mesh.getRoot(), inflate);
-        return LayerDefinition.create(mesh, 64, 64).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(mesh, 64, 64));
     }
 
     /** {@code new ArmorStandModel()} (1.16's {@code this(0.0F)}). */
@@ -362,48 +367,55 @@ public final class ClientCalls1165 {
 
     /** {@code new ChickenModel()}. */
     public static ModelPart chickenRoot() {
-        return net.minecraft.client.model.ChickenModel.createBodyLayer().bakeRoot();
-    }
-
-    /** {@code new DrownedModel(inflate, armor)}: 1.16's {@code this(inflate, 0, 64, armor ? 32 : 64)}. */
-    public static ModelPart drownedRoot(float inflate, boolean armor) {
-        return drownedRoot(inflate, 0.0F, 64, armor ? 32 : 64);
+        return Parts1165.bake(net.minecraft.client.model.ChickenModel.createBodyLayer());
     }
 
     /**
-     * {@code DrownedModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call): vanilla's drowned mesh with the inflation on that texture
-     * size, every part of the root moved down by {@code yOffset} (1.16 put it on the biped's parts and on the drowned's own left arm and leg).
+     * {@code new DrownedModel(inflate, armor)}: 1.16 called {@code ZombieModel(inflate, 0, 64, armor ? 32 : 64)} only, a plain zombie body (the
+     * drowned's own arm and leg are on its 64 x 64 skin, not on an armour texture).
+     */
+    public static ModelPart drownedRoot(float inflate, boolean armor) {
+        return zombieRoot(inflate, armor);
+    }
+
+    /**
+     * {@code DrownedModel(inflate, yOffset, texWidth, texHeight)}: 1.16's zombie body with its right arm (texture 32, 48, box x -3 to 1, pivot -5,
+     * 2 + yOffset) and right leg (texture 16, 48, pivot -1.9, 12 + yOffset) rebuilt from the skin's lower half. 1.17 moved that arm and leg to the
+     * left side; a 1.16 subclass draws them where 1.16 did.
      */
     public static ModelPart drownedRoot(float inflate, float yOffset, int texWidth, int texHeight) {
-        MeshDefinition mesh = net.minecraft.client.model.DrownedModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
-        ModelPart root = LayerDefinition.create(mesh, texWidth, texHeight).bakeRoot();
-        if (yOffset != 0.0F) for (ModelPart part : root.children.values()) moveDown(part, yOffset);
-        return root;
+        CubeDeformation grow = new CubeDeformation(inflate);
+        MeshDefinition mesh = HumanoidModel.createMesh(grow, yOffset);
+        mesh.getRoot().addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(32, 48).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, grow),
+                PartPose.offset(-5.0F, 2.0F + yOffset, 0.0F));
+        mesh.getRoot().addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(16, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, grow),
+                PartPose.offset(-1.9F, 12.0F + yOffset, 0.0F));
+        return Parts1165.bake(LayerDefinition.create(mesh, texWidth, texHeight));
     }
 
     /** {@code new CatModel(inflate)}: the ocelot mesh with the inflation (64 x 32; 0.01 is the collar). */
     public static ModelPart catRoot(float inflate) {
-        return LayerDefinition.create(net.minecraft.client.model.OcelotModel.createBodyMesh(new CubeDeformation(inflate)), 64, 32).bakeRoot();
+        return Parts1165.bake(LayerDefinition.create(net.minecraft.client.model.OcelotModel.createBodyMesh(new CubeDeformation(inflate)), 64, 32));
     }
 
     /** {@code new MagmaCubeModel()} (Mojang: {@code LavaSlimeModel}). */
     public static ModelPart lavaSlimeRoot() {
-        return net.minecraft.client.model.LavaSlimeModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.LavaSlimeModel.createBodyLayer());
     }
 
     /** {@code new ShieldModel()}. */
     public static ModelPart shieldRoot() {
-        return net.minecraft.client.model.ShieldModel.createLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.ShieldModel.createLayer());
     }
 
     /** {@code new ShulkerModel()}. */
     public static ModelPart shulkerRoot() {
-        return net.minecraft.client.model.ShulkerModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.ShulkerModel.createBodyLayer());
     }
 
     /** {@code new TropicalFishBModel(inflate)} (Mojang: {@code TropicalFishModelB}; 0.008 is the pattern layer). */
     public static ModelPart tropicalFishBRoot(float inflate) {
-        return net.minecraft.client.model.TropicalFishModelB.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.TropicalFishModelB.createBodyLayer(new CubeDeformation(inflate)));
     }
 
     // round 10 (session mc1165-render): the other vanilla models 1.16 mods build or extend
@@ -415,87 +427,87 @@ public final class ClientCalls1165 {
 
     /** {@code new CreeperModel(inflate)} (2.0 is the charge overlay). */
     public static ModelPart creeperRoot(float inflate) {
-        return net.minecraft.client.model.CreeperModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.CreeperModel.createBodyLayer(new CubeDeformation(inflate)));
     }
 
     /** {@code new LlamaModel(inflate)} (0.5 is the decor overlay). */
     public static ModelPart llamaRoot(float inflate) {
-        return net.minecraft.client.model.LlamaModel.createBodyLayer(new CubeDeformation(inflate)).bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.LlamaModel.createBodyLayer(new CubeDeformation(inflate)));
     }
 
     /** {@code new WitchModel(inflate)}: vanilla's witch layer (1.17's takes no inflation; vanilla passed 0). */
     public static ModelPart witchRoot(float inflate) {
-        return net.minecraft.client.model.WitchModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.WitchModel.createBodyLayer());
     }
 
     /** {@code new DragonHeadModel(inflate)}: vanilla's dragon head layer (vanilla passed 0). */
     public static ModelPart dragonHeadRoot(float inflate) {
-        return net.minecraft.client.model.dragon.DragonHeadModel.createHeadLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.dragon.DragonHeadModel.createHeadLayer());
     }
 
     /** {@code new SignTileEntityRenderer.SignModel()} (Mojang: {@code SignRenderer.SignModel}). */
     public static ModelPart signRoot() {
-        return net.minecraft.client.renderer.blockentity.SignRenderer.createSignLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.renderer.blockentity.SignRenderer.createSignLayer());
     }
 
     /** {@code new EvokerFangsModel()}. */
     public static ModelPart evokerFangsRoot() {
-        return net.minecraft.client.model.EvokerFangsModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.EvokerFangsModel.createBodyLayer());
     }
 
     /** {@code new LlamaSpitModel()}. */
     public static ModelPart llamaSpitRoot() {
-        return net.minecraft.client.model.LlamaSpitModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.LlamaSpitModel.createBodyLayer());
     }
 
     /** {@code new ParrotModel()}. */
     public static ModelPart parrotRoot() {
-        return net.minecraft.client.model.ParrotModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.ParrotModel.createBodyLayer());
     }
 
     /** {@code new CodModel()}. */
     public static ModelPart codRoot() {
-        return net.minecraft.client.model.CodModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.CodModel.createBodyLayer());
     }
 
     /** {@code new EndermiteModel()}. */
     public static ModelPart endermiteRoot() {
-        return net.minecraft.client.model.EndermiteModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.EndermiteModel.createBodyLayer());
     }
 
     /** {@code new GhastModel()}. */
     public static ModelPart ghastRoot() {
-        return net.minecraft.client.model.GhastModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.GhastModel.createBodyLayer());
     }
 
     /** {@code new HoglinModel()}. */
     public static ModelPart hoglinRoot() {
-        return net.minecraft.client.model.HoglinModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.HoglinModel.createBodyLayer());
     }
 
     /** {@code new PhantomModel()}. */
     public static ModelPart phantomRoot() {
-        return net.minecraft.client.model.PhantomModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.PhantomModel.createBodyLayer());
     }
 
     /** {@code new PufferfishBigModel()}. */
     public static ModelPart pufferfishBigRoot() {
-        return net.minecraft.client.model.PufferfishBigModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.PufferfishBigModel.createBodyLayer());
     }
 
     /** {@code new PufferfishMediumModel()} (Mojang: {@code PufferfishMidModel}). */
     public static ModelPart pufferfishMidRoot() {
-        return net.minecraft.client.model.PufferfishMidModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.PufferfishMidModel.createBodyLayer());
     }
 
     /** {@code new PufferfishSmallModel()}. */
     public static ModelPart pufferfishSmallRoot() {
-        return net.minecraft.client.model.PufferfishSmallModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.PufferfishSmallModel.createBodyLayer());
     }
 
     /** {@code new SquidModel()}. */
     public static ModelPart squidRoot() {
-        return net.minecraft.client.model.SquidModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.SquidModel.createBodyLayer());
     }
 
     /**

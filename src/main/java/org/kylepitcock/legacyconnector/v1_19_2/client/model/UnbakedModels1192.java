@@ -42,7 +42,7 @@ public final class UnbakedModels1192 {
 
     /** The 1.21.1 {@code bake} of a mod's model: its own 1.19.2 {@code bake}, with this baker as the one its bakery calls reach. */
     public static BakedModel bake(Object self, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state) {
-        return Bakery1192.with(baker, () -> ((Bake) self).bake(null, spriteGetter, state, null));
+        return Bakery1192.with(baker, () -> ((Bake) self).bake(Bakery1192.bakeryOf(baker), spriteGetter, state, null));
     }
 
     /** The 1.21.1 {@code resolveParents} of a mod's model: its own {@code getMaterials}, which asked the getter for the parents. */
@@ -154,6 +154,15 @@ public final class UnbakedModels1192 {
     public static BakedModel bakeVanilla(BlockModel model, ModelBakery bakery, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter,
             ModelState state, ResourceLocation location, boolean guiLight3d) {
         return model.bakeVanilla(Bakery1192.baker(bakery), owner, spriteGetter, state, guiLight3d);
+    }
+
+    /**
+     * Forge 43's {@code UnbakedGeometryHelper.bakeVanilla(blockModel, bakery, owner, sprites, state, location)}: the model's own elements, baked as
+     * vanilla does (gui light as a block), without its custom geometry. Gone in 1.19.3; a mod model that composes element models called it.
+     */
+    public static BakedModel helperBakeVanilla(BlockModel model, ModelBakery bakery, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter,
+            ModelState state, ResourceLocation location) {
+        return bakeVanilla(model, bakery, owner, spriteGetter, state, location, true);
     }
 
     /** {@code blockModel.getOverrides(bakery, owner, sprites)}. */

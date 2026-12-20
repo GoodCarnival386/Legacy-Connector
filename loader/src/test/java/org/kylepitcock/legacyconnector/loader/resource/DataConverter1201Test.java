@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tiny hand-written samples of the Forge 1.20.1 formats (shaped like real corpus files), converted to what NeoForge 1.21.1 reads. */
@@ -98,6 +99,21 @@ class DataConverter1201Test {
                         "assets/m/models/block/x.json"));
     }
 
+    @Test
+    void forgeWhiteAndThePlayerSkinAreRepointedAlsoInsideLoaderParts() {
+        same("{\"textures\":{\"w\":\"neoforge:white\",\"s\":\"minecraft:entity/player/wide/steve\",\"own\":\"m:white\"},"
+                        + "\"children\":{\"a\":{\"textures\":{\"w\":\"neoforge:white\"}}}}",
+                one("assets/m/models/block/x.json",
+                        "{\"textures\":{\"w\":\"forge:white\",\"s\":\"minecraft:entity/steve\",\"own\":\"m:white\"},"
+                                + "\"children\":{\"a\":{\"textures\":{\"w\":\"forge:white\"}}}}",
+                        "assets/m/models/block/x.json"));
+        assertEquals("neoforge:white", DataConverter1201.renamedTexture("forge:white"));
+        assertEquals("neoforge:item/mask/bucket_fluid", DataConverter1201.renamedTexture("forge:item/mask/bucket_fluid"));
+        assertNull(DataConverter1201.renamedTexture("forge:block/unknown"));
+        assertEquals("entity/player/wide/steve", DataConverter1201.renamedTexture("entity/steve"));
+        assertNull(DataConverter1201.renamedTexture("m:block/grass"));
+    }
+
     /** Shaped like a jar model with a solid cork and a translucent glass layer: Forge's multi-layer loader becomes NeoForge's composite. */
     @Test
     void multiLayerModelBecomesCompositeWithRenderTypes() {
@@ -132,6 +148,22 @@ class DataConverter1201Test {
         assertEquals(1, conds.size());
         assertEquals("neoforge:mod_loaded", conds.get(0).getAsJsonObject().get("type").getAsString());
         assertEquals("other", conds.get(0).getAsJsonObject().get("modid").getAsString());
+    }
+
+    /** A fishing table's location check on biomes 1.18 removed or renamed: 1.21.1 would fail the whole table on the removed id. */
+    @Test
+    void removedVanillaBiomesNeverMatchAndRenamedOnesGetTheirNewId() {
+        JsonObject out = one("data/m/loot_tables/gameplay/fishing/deep.json", """
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:cod"}],
+                 "conditions":[{"condition":"minecraft:alternative","terms":[{"condition":"minecraft:location_check","predicate":{"biome":"minecraft:deep_warm_ocean"}}]},
+                               {"condition":"minecraft:location_check","predicate":{"biomes":["minecraft:deep_lukewarm_ocean","minecraft:mountains",
+                                "minecraft:desert_hills","m:own"]}}]}]}
+                """, "data/m/loot_table/gameplay/fishing/deep.json").getAsJsonObject();
+        JsonArray conds = out.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("conditions");
+        JsonObject nested = conds.get(0).getAsJsonObject().getAsJsonArray("terms").get(0).getAsJsonObject();
+        assertEquals(new JsonArray(), nested.getAsJsonObject("predicate").get("biomes"), nested.toString());
+        JsonArray kept = conds.get(1).getAsJsonObject().getAsJsonObject("predicate").getAsJsonArray("biomes");
+        assertEquals("[\"minecraft:deep_lukewarm_ocean\",\"minecraft:windswept_hills\",\"m:own\"]", kept.toString());
     }
 
     @Test
@@ -345,6 +377,25 @@ class DataConverter1201Test {
                   {"condition":"minecraft:location_check","predicate":{"structures":"m:tower"}}]}]}]}""", r);
     }
 
+    /**
+     * A vanilla biome 1.21.1 does not have (a pre-1.18 name) matched nothing on 1.20.1; on 1.21.1 it fails the whole table, so it becomes an empty
+     * biome list. Existing vanilla biomes and mod biomes stay.
+     */
+    @Test
+    void absentVanillaBiomeMatchesNothingInsteadOfFailingTheTable() {
+        JsonElement r = one("data/m/loot_tables/gameplay/fishing/deep.json", """
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[{"condition":"minecraft:any_of","terms":[
+                  {"condition":"minecraft:location_check","predicate":{"biome":"minecraft:deep_warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biome":"minecraft:warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biome":"m:reef"}}]}]}]}]}""",
+                "data/m/loot_table/gameplay/fishing/deep.json");
+        same("""
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[{"condition":"minecraft:any_of","terms":[
+                  {"condition":"minecraft:location_check","predicate":{"biomes":[]}},
+                  {"condition":"minecraft:location_check","predicate":{"biomes":"minecraft:warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biomes":"m:reef"}}]}]}]}]}""", r);
+    }
+
     /** 1.16 entity predicates: "player", "fishing_hook" and "catType" are type_specific sub-predicates; a game mode is a list. */
     @Test
     void sixteenEntityPredicateKeys() {
@@ -551,6 +602,31 @@ class DataConverter1201Test {
         assertEquals(256, o.get("height").getAsInt());
         assertEquals(128, o.get("logical_height").getAsInt());
         assertEquals("#minecraft:infiniburn_overworld", o.get("infiniburn").getAsString());
+    }
+
+    @Test
+    void aDimensionsInlineTypeGetsTheSameFields() {
+        JsonObject o = one("data/m/dimension/d.json", "{\"type\":{\"name\":\"m:d\",\"logical_height\":256,\"infiniburn\":\"minecraft:infiniburn_overworld\"},"
+                + "\"generator\":{\"type\":\"minecraft:debug\"}}", "data/m/dimension/d.json").getAsJsonObject().getAsJsonObject("type");
+        assertEquals(256, o.get("height").getAsInt());
+        assertEquals("#minecraft:infiniburn_overworld", o.get("infiniburn").getAsString());
+        assertEquals(0, o.get("monster_spawn_block_light_limit").getAsInt());
+        assertTrue(o.has("monster_spawn_light_level"));
+    }
+
+    @Test
+    void aDimensionsInlineTypeBecomesATypeFileOfTheDimensionsId() {
+        Map<String, byte[]> m = new java.util.LinkedHashMap<>();
+        m.put("data/m/dimension/d.json", ("{\"type\":{\"name\":\"m:d\",\"logical_height\":256,\"infiniburn\":\"minecraft:infiniburn_overworld\"},"
+                + "\"generator\":{\"type\":\"minecraft:debug\"}}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        Map<String, byte[]> out = DataConverter1201.inlineDimensionTypes(m, stats);
+        JsonObject dim = JsonParser.parseString(new String(out.get("data/m/dimension/d.json"), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("m:d", dim.get("type").getAsString());
+        JsonObject type = JsonParser.parseString(new String(out.get("data/m/dimension_type/d.json"), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        assertFalse(type.has("name"));
+        assertEquals(256, type.get("logical_height").getAsInt());
+        assertEquals(1, stats.counts.get("dimension_type_inline_extracted"));
     }
 
     @Test

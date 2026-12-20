@@ -1085,7 +1085,7 @@ public final class CoremodSitesWorld {
     public static void touch() {}
 
     /** Legacy code runs on the thread that owns the level only (chunk loading and C2ME's workers change chunks too). */
-    private static boolean ownThread(Level level) {
+    static boolean ownThread(Level level) {
         if (level instanceof ServerLevel sl) return sl.getServer().isSameThread();
         return level.isClientSide() && Client.onRenderThread();
     }
@@ -1102,7 +1102,7 @@ public final class CoremodSitesWorld {
      */
     private static final ThreadLocal<java.lang.ref.WeakReference<legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk>> LAST_VIEW = new ThreadLocal<>();
 
-    private static legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk view(LevelChunk chunk) {
+    static legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk view(LevelChunk chunk) {
         var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(chunk.getLevel());
         var ref = LAST_VIEW.get();
         var last = ref == null ? null : ref.get();

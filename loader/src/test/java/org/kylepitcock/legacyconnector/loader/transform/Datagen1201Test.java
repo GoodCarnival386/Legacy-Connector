@@ -877,4 +877,27 @@ class Datagen1201Test implements Opcodes {
 
         assertTrue(stats.emptied.contains("m/sprite/Other.hook()V"));
     }
+
+    @Test
+    void aShellsStaticInitializerNoLongerBuildsAShellWhoseConstructorThrows() {
+        // Immersive Petroleum: the distillation builder (under Immersive Engineering's builder, another jar) keeps a static dummy instance; its serializers
+        // call the builder's static deserializeItemStackWithChance, which first initializes the class
+        String self = "m/ip/TowerBuilder";
+        MethodNode clinit = new MethodNode(ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, self));
+        clinit.instructions.add(new InsnNode(DUP));
+        clinit.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("x"));
+        clinit.instructions.add(new MethodInsnNode(INVOKESPECIAL, self, "<init>", "(Ljava/lang/String;)V", false));
+        clinit.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(PUTSTATIC, self, "dummy", "L" + self + ";"));
+        clinit.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "java/lang/Object"));
+        clinit.instructions.add(new InsnNode(DUP));
+        clinit.instructions.add(new MethodInsnNode(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false));
+        clinit.instructions.add(new InsnNode(POP));
+        clinit.instructions.add(new InsnNode(RETURN));
+
+        assertEquals(1, Datagen1201.nullShellConstructions(clinit, java.util.Set.of(self)));
+        List<Integer> ops = new ArrayList<>();
+        for (var in : clinit.instructions) ops.add(in.getOpcode());
+        assertEquals(List.of(ACONST_NULL, DUP, LDC, POP, POP, PUTSTATIC, NEW, DUP, INVOKESPECIAL, POP, RETURN), ops);
+    }
 }

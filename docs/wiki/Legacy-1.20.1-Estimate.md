@@ -1229,10 +1229,18 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
   1.21.1 builds it for every entity in `EndPortalBlock.getPortalDestination`. The method is back (`ServerPlayerEndPlatformLegacy1201Mixin`, body:
   1.21.1's platform) and a player's platform goes through it (`EndPortalBlockEndPlatformLegacy1201Mixin`), so a mod's injection that builds its own
   platform runs. Other entities get 1.21.1's. Client scenario `betterendisland1201-platform`.
+- **Exit portal.** 1.20.1's `ServerPlayer.getExitPortal(level, exitPos, isNether, border)` (the nether portal a player arrives at) is back
+  (`ServerPlayerExitPortalLegacy1201Mixin`, answers empty) and is asked for players before 1.21.1's search in `NetherPortalBlock.getExitPortal`
+  (`NetherPortalBlockExitPortalLegacy1201Mixin`); a portal a mod's injection answers (a remembered return portal) is used while its corner is still a
+  portal block. The player's portal process counts as inside the portal during the call, as in 1.20.1.
+- **Ingredient serializer.** Forge 1.20.1's `Ingredient.getSerializer()` is back (`IngredientSerializerLegacy1201Mixin`, answers the vanilla
+  serializer) so mods' injections into it apply; a library that hands Forge the serializer of its own ingredient classes that way is asked by
+  `CraftingHelper.serializerOf` (network and JSON writing) when the class does not declare one.
 - **Mob type.** 1.20.1's `LivingEntity.getMobType()` (1.21.1: entity type tags) is back (`LivingEntityMobTypeLegacy1201Mixin`) and answers from
   the tags. For an entity whose class does not answer it itself, an UNDEAD answer (a mod's injection, an undeath effect) inverts healing and harming
   (`isInvertedHealAndHarm`) and blocks poison and regeneration (`canBeAffected`), as 1.20.1 did; legacy callers (`MiscCompat.getMobType`) ask the
-  method too. Not covered: Smite, which 1.21.1 decides by the `sensitive_to_smite` type tag. Client scenario `eidolon1201-undeath`.
+  method too. Smite and Bane of Arthropods (1.21.1: entity predicates on the `sensitive_to_smite` / `sensitive_to_bane_of_arthropods` type tags)
+  pass for an entity whose put-back method answers UNDEAD / ARTHROPOD (`EntityPredicateLegacyMobType1201Mixin`). Client scenario `eidolon1201-undeath`.
 - **Own model classes.** A `BlockModel` subclass that overrides the six-argument `bake(baker or bakery, owner, sprites, state, location, guiLight)`
   (1.19.2 and 1.20.1 shapes; 1.20.2 dropped the location) is baked through 1.21.1's five-argument bake (`mc-bridges.tsv`), the location being the
   owner model's name.

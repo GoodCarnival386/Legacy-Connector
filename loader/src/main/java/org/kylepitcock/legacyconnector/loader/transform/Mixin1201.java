@@ -115,6 +115,8 @@ final class Mixin1201 {
         final Map<String, Reshaped> reshapedInvokers = new java.util.HashMap<>();
         /** accessors of retyped fields: "owner.name+desc" of the interface method to the field's $get$ / $set$ helper row ({@link #standInRetypedAccessors}) */
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
+        /** accessors re-signed to their field's compatible 1.21.1 type ({@link #resignCompatibleAccessors}): "owner.name+oldDesc" to the new descriptor */
+        final Map<String, String> resignedAccessors = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
         int membersRenamed;
         /** selectors spelled in non-Mojang names, read through the jar's refmap ({@link #refmapSpelling}) */
@@ -518,6 +520,7 @@ final class Mixin1201 {
         // calling the helper, as a plain read or write of the field is rewritten (an interface accessor's callers are redirected instead, above)
         for (String done : classAccessorBodies(node, targets, t)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done + " reads the field through its helper");
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
+        for (String done : resignCompatibleAccessors(node, targets, h, st)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done);
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
         if (unresolvable.contains(STATIC_INIT_CALLS_REMOVED)) {
             // its static initializer (merged into the target's) would throw and fail the target class: the mixin goes, the target keeps working
@@ -538,7 +541,8 @@ final class Mixin1201 {
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         wrapShadowMapViews(node, targets, h, st.repair.notes);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
-        st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes, t);
+        // repeated: a shadow whose only user was another missing shadow (the old override a bridge pass kept as a shadow) goes once that one has gone
+        for (int pass = 0, n; pass < 4 && (n = removeUnusedMissingShadows(node, targets, h, st.repair.notes, t)) > 0; pass++) st.unusedShadowsRemoved += n;
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
         String shadow = missingShadow(node, targets, h);
         if (shadow != null) {
@@ -621,6 +625,7 @@ final class Mixin1201 {
         }
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
+        widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
@@ -628,6 +633,34 @@ final class Mixin1201 {
     }
 
     private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
+
+    /**
+     * A private method of a mixin that replaces a private method of its 1.21.1 target ({@code @Overwrite}, or a copy without annotation, which Mixin also
+     * merges as an overwrite): Mixin refuses an overwrite narrower than its target ("cannot reduce visibility"), and an access transformer of any jar in the
+     * game may widen the target at run time, which the translation cannot see. The overwrite is made public: never narrower than the target, and the
+     * method that replaces the target carries its own access either way. Returns the number widened.
+     */
+    static int widenPrivateOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx) {
+        if (targets.size() != 1 || !idx.hasClass(targets.get(0)) || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
+        int widened = 0;
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_PRIVATE) == 0 || (m.access & (org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC)) != 0
+                    || m.name.startsWith("<") || m.name.indexOf('$') >= 0) continue;
+            boolean other = false;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (!a.desc.equals(OVERWRITE) && (a.desc.startsWith("Lorg/spongepowered/") || a.desc.startsWith("Lcom/llamalad7/"))) other = true;
+                }
+            }
+            if (other) continue;
+            org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
+            if (lk == null || lk.gone() || !lk.declared().contains(m.desc)) continue;
+            m.access = (m.access & ~org.objectweb.asm.Opcodes.ACC_PRIVATE) | org.objectweb.asm.Opcodes.ACC_PUBLIC;
+            widened++;
+        }
+        return widened;
+    }
 
     /**
      * {@code @Overwrite} methods whose target is proven absent from the 1.21.1 class (no method of that name, or none with that descriptor): Mixin refuses the
@@ -928,13 +961,16 @@ final class Mixin1201 {
         if (name == null) name = invokerTargetName(m.name);
         if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) return false;
         Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
-        if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null) return false;
+        if (rule == null || rule.helper().startsWith("=")) return false;
         if (!Boolean.FALSE.equals(hasMember(target, name + m.desc, true, h, new java.util.HashSet<>()))) return false; // the host has it: Mixin applies the invoker
         String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
         Type[] args = Type.getArgumentTypes(m.desc);
         StringBuilder d = new StringBuilder("(L").append(target).append(';');
         for (Type t : args) d.append(t.getDescriptor());
         d.append(')').append(Type.getReturnType(m.desc).getDescriptor());
+        // a row that spells the helper's descriptor out takes the invoker only when it is that same receiver-first shape (Botania's
+        // AccessorLivingEntity.callCreateLootContext, row LivingEntity.createLootContext -> Loot1192.entityLootContext(LivingEntity, boolean, DamageSource))
+        if (rule.helperDesc() != null && !rule.helperDesc().equals(d.toString())) return false;
         owner.remove(a);
         st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + d);
         st.standInInstanceTests.putIfAbsent(mixinClass, target);
@@ -1407,8 +1443,16 @@ final class Mixin1201 {
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
         if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty() && st.ctorStandIns.isEmpty()
-                && st.reshapedInvokers.isEmpty()) return 0;
+                && st.reshapedInvokers.isEmpty() && st.resignedAccessors.isEmpty()) return 0;
         int n = redirectRetypedAccessors(nodes, st);
+        // re-signed accessors: the same interface method under the field's 1.21.1 type (a setter's argument and a getter's result stay valid as they are)
+        if (!st.resignedAccessors.isEmpty()) for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
+            String now = st.resignedAccessors.get(mi.owner + "." + mi.name + mi.desc);
+            if (now == null) continue;
+            mi.desc = now;
+            n++;
+        }
         // constructor invokers rewritten in place: each calling class gets the invoker's body as a private static bridge (the interface cannot be loaded)
         if (!st.ctorStandIns.isEmpty()) for (ClassNode c : nodes) {
             Map<String, String> bridges = new java.util.HashMap<>();
@@ -1871,7 +1915,11 @@ final class Mixin1201 {
             m.instructions.clear();
             m.tryCatchBlocks = new ArrayList<>();
             m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
-            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
+            // cast to what the helper takes (the target unless the row says otherwise; none for Object: a receiver the layer stands in for)
+            Type receiver = Type.getArgumentTypes(helperDesc).length > 0 ? Type.getArgumentTypes(helperDesc)[0] : Type.getObjectType(target);
+            if (receiver.getSort() == Type.OBJECT && !receiver.getInternalName().equals("java/lang/Object")) {
+                m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, receiver.getInternalName()));
+            }
             if (setter) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Type.getArgumentTypes(m.desc)[0].getOpcode(org.objectweb.asm.Opcodes.ILOAD), 1));
             m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner, rule.helperName(), helperDesc, false));
             Type ret = Type.getReturnType(m.desc);
@@ -1881,6 +1929,54 @@ final class Mixin1201 {
             m.maxStack = 3;
             m.maxLocals = Math.max(m.maxLocals, setter ? 1 + Type.getArgumentTypes(m.desc)[0].getSize() : 1);
             out.add(m.name + m.desc);
+        }
+        return out;
+    }
+
+    /**
+     * An {@code @Accessor} of a field that kept its name while 1.21.1 changed its type to a compatible one: a setter whose field type is now a super type of
+     * its argument (1.16's {@code Template.size} was a {@code BlockPos}, {@code StructureTemplate.size} is a {@code Vec3i}), a getter whose field type is now
+     * a sub type of its result. Mixin matches an accessor by field name and exact type, so it found none and the method went; it is re-signed to the field's
+     * type instead, and its call sites follow ({@link #redirectStandIns}): the values the mod passes and expects stay valid. Returns what was re-signed.
+     */
+    static List<String> resignCompatibleAccessors(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st) {
+        List<String> out = new ArrayList<>();
+        if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) return out;
+        String target = targets.get(0);
+        McMembers1201.Members host = target.startsWith("net/minecraft/") ? McMembers1201.get(target) : null;
+        if (host == null) return out;
+        for (MethodNode m : node.methods) {
+            AnnotationNode acc = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null) acc = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null) continue;
+            String name = null;
+            if (acc.values != null) for (int i = 0; i + 1 < acc.values.size(); i += 2) if ("value".equals(acc.values.get(i)) && acc.values.get(i + 1) instanceof String v) name = v;
+            if (name == null) {
+                String n = m.name.startsWith("get") || m.name.startsWith("set") ? m.name.substring(3) : m.name.startsWith("is") ? m.name.substring(2) : "";
+                if (!n.isEmpty()) name = inflect(n);
+            }
+            if (name == null) continue;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            Type ret = Type.getReturnType(m.desc);
+            boolean setter = args.length == 1 && ret.getSort() == Type.VOID;
+            if (!setter && args.length != 0) continue;
+            Type mine = setter ? args[0] : ret;
+            if (mine.getSort() != Type.OBJECT || host.fields().contains(name + ":" + mine.getDescriptor())) continue;
+            String other = null;
+            for (String f : host.fields()) {
+                if (!f.startsWith(name + ":")) continue;
+                if (other != null) { other = null; break; } // two fields of that name: not this case
+                other = f.substring(name.length() + 1);
+            }
+            if (other == null || !other.startsWith("L") || !other.endsWith(";")) continue;
+            String field = other.substring(1, other.length() - 1);
+            boolean compatible = setter ? h.isSubclassOf(mine.getInternalName(), field) : h.isSubclassOf(field, mine.getInternalName());
+            if (!compatible) continue;
+            String now = setter ? "(" + other + ")V" : "()" + other;
+            st.resignedAccessors.put(node.name + "." + m.name + m.desc, now);
+            out.add(m.name + m.desc + " re-signed to " + now + " (the field's 1.21.1 type)");
+            m.desc = now;
+            m.signature = null;
         }
         return out;
     }
@@ -2154,6 +2250,14 @@ final class Mixin1201 {
         node.methods.removeAll(goneMethods);
         node.methods.removeAll(handlers);
         for (MethodNode m : stubbed) {
+            // a compiler-made method (a javac bridge of a mixin that extends the target's superclass) the target declares itself: the target's own does the
+            // same dispatch, and a merged copy answering a default would replace it (PlayerRenderer's setupRotations bridge: no player body rotation)
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && Boolean.TRUE.equals(hasMember(target, m.name + m.desc, true, h, new java.util.HashSet<>()))) {
+                node.methods.remove(m);
+                notes.add("Mixin " + node.name + ": compiler-made method " + m.name + m.desc + " removed: it used a @Shadow member that " + target
+                        + " no longer has, and " + target + " declares the method itself");
+                continue;
+            }
             stubToDefault(m);
             notes.add("Mixin " + node.name + ": method " + m.name + " answers a default: it used a @Shadow member that " + target + " no longer has");
         }
@@ -2620,6 +2724,9 @@ final class Mixin1201 {
     /**
      * An abstract {@code @Shadow} method the 1.21.1 target no longer declares itself but inherits from a Minecraft superclass (AbstractMinecart.getHurtTime moved
      * to VehicleEntity): Mixin does not find it in the target class and refuses the whole mixin. The shadow is removed and the mixin's calls go to the declaring class.
+     * The same for a bridge javac made for a covariant {@code @Shadow} (it copies the annotation): 1.19.2 {@code ServerLevel getLevel()} came with a bridge
+     * {@code Level getLevel()} that ServerPlayer itself declared then; in 1.21.1 ServerPlayer declares only {@code serverLevel()} and inherits
+     * {@code Entity.level()}, which already answers with the server level.
      */
     static int retargetInheritedShadowMethods(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if (targets.size() != 1) return 0;
@@ -2628,7 +2735,7 @@ final class Mixin1201 {
         McMembers1201.Members own = McMembers1201.get(target);
         java.util.Map<String, String> owners = new java.util.HashMap<>(); // name+desc -> declaring superclass
         for (MethodNode m : node.methods) {
-            if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0) continue;
+            if (!abstractOrBridge(m)) continue;
             if (!hasShadow(m.invisibleAnnotations) && !hasShadow(m.visibleAnnotations)) continue;
             if (shadowHasPrefix(m.invisibleAnnotations) || shadowHasPrefix(m.visibleAnnotations)) continue;
             String key = m.name + m.desc;
@@ -2648,9 +2755,14 @@ final class Mixin1201 {
                 if (declaring != null) mi.owner = declaring;
             }
         }
-        node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 && owners.containsKey(m.name + m.desc)
+        node.methods.removeIf(m -> abstractOrBridge(m) && owners.containsKey(m.name + m.desc)
                 && (hasShadow(m.invisibleAnnotations) || hasShadow(m.visibleAnnotations)));
         return owners.size();
+    }
+
+    private static boolean abstractOrBridge(MethodNode m) {
+        int bridge = org.objectweb.asm.Opcodes.ACC_BRIDGE | org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
+        return (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 || (m.access & bridge) == bridge;
     }
 
     private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen) {
@@ -2981,6 +3093,12 @@ final class Mixin1201 {
             if (!hasAnnotation(m.visibleAnnotations, m.invisibleAnnotations, SHADOW_DESC) || m.name.indexOf('$') >= 0 || m.name.startsWith("<")) continue;
             for (String target : targets) {
                 String r = t.renamedMember(target, m.name, m.desc);
+                // a call row that renames the method in place, keeping its descriptor (1.19.2 ServerPlayer.getLevel, named level() by the 1.20.1 names, is
+                // serverLevel()): the shadow is that method under its new name, as each call of it is
+                if (r.equals(m.name) && (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) {
+                    Mc1201Tables.Call c = t.calls.get(target + "." + m.name + m.desc);
+                    if (c != null && c.helper().equals("=") && c.helperDesc() == null && !c.helperName().equals("-")) r = c.helperName();
+                }
                 if (!r.equals(m.name)) {
                     methods.put(m.name + m.desc, r);
                     m.name = r;

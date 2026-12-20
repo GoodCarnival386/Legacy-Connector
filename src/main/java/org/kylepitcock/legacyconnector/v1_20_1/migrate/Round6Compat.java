@@ -211,6 +211,16 @@ public final class Round6Compat {
         return trim.innerTexture(ArmorCompat.holder(material));
     }
 
+    /**
+     * 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} (an instance method then): the trim material's palette for that armor material, its
+     * override for it or else its asset name. 1.21.1's is a private static of the trim material and armor material entries with the same answer.
+     */
+    public static String trimPaletteSuffix(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
+        net.minecraft.world.item.armortrim.TrimMaterial trimMaterial = trim.material().value();
+        String s = material == null ? null : trimMaterial.overrideArmorMaterials().get(ArmorCompat.holder(material));
+        return s != null ? s : trimMaterial.assetName();
+    }
+
     /** {@code ArmorTrim.outerTexture(material)} for a 1.20.1 armor material. */
     public static ResourceLocation trimOuter(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
         return trim.outerTexture(ArmorCompat.holder(material));
@@ -411,6 +421,16 @@ public final class Round6Compat {
     }
 
     /**
+     * {@code x instanceof BowlFoodItem} (gone in 1.21.1): the layer's stand-in a mod's own bowl food extends ({@code LegacyBowlFoodItem}), or one of
+     * the vanilla items that were a {@code BowlFoodItem} in 1.20.1 (mushroom stew, beetroot soup, rabbit stew; plain items with a food component that
+     * leaves a bowl in 1.21.1). Suspicious stew was its own class then and is not one. A cast to the class keeps the stand-in.
+     */
+    public static boolean isBowlFood(Object item) {
+        return item instanceof LegacyBowlFoodItem || item == net.minecraft.world.item.Items.MUSHROOM_STEW
+                || item == net.minecraft.world.item.Items.BEETROOT_SOUP || item == net.minecraft.world.item.Items.RABBIT_STEW;
+    }
+
+    /**
      * {@code x instanceof} a mod's accessor of Forge's {@code StrictNBTIngredient}: a 1.20.1 subclass (moved onto {@code LegacyStrictNBTIngredient}) or the
      * strict data-component ingredient that {@code StrictNBTIngredient.of} makes here. Forge's class maps onto Ingredient, which every ingredient is.
      */
@@ -545,17 +565,35 @@ public final class Round6Compat {
         variant.unwrapKey().ifPresent(key -> tag.putString("variant", key.location().toString()));
     }
 
-    /** {@code Entity.portalEntrancePos} (field read): where the entity entered the portal it is in, null outside one. */
+    /**
+     * {@code Entity.portalEntrancePos} (field read): where the entity entered the portal it is in (its 1.21.1 portal process), else what legacy code
+     * last wrote to the field ({@link #setPortalEntrancePos}), else null.
+     */
     public static net.minecraft.core.BlockPos portalEntrancePos(net.minecraft.world.entity.Entity entity) {
-        return entity.portalProcess == null ? null : entity.portalProcess.getEntryPosition();
+        return entrance(entity.portalProcess == null ? null : entity.portalProcess.getEntryPosition(), entity);
     }
 
     /**
-     * {@code entity.portalEntrancePos = pos} (field write). Approximation: only an entity that is inside a portal this tick has a portal process to
-     * update; the 1.20.1 code could also set the field ahead of the teleport, which has no 1.21.1 counterpart.
+     * {@code entity.portalEntrancePos = pos} (field write). 1.20.1's field kept any value written, also ahead of a teleport and on an entity in no
+     * portal (a mod's probe entity that asks a teleporter for the other side of a portal sets it and hands the entity on): the value is kept for the
+     * entity (weakly) and answered by the read when the entity has no portal process; an entity inside a portal has its process updated as well.
      */
     public static void setPortalEntrancePos(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos pos) {
         if (entity.portalProcess != null && pos != null) entity.portalProcess.updateEntryPosition(pos);
+        written(entity, pos);
+    }
+
+    /** Values legacy code wrote to {@code portalEntrancePos}, per entity (identity; an entity that is gone drops its entry). */
+    private static final java.util.Map<Object, net.minecraft.core.BlockPos> PORTAL_ENTRANCE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    static void written(Object entity, net.minecraft.core.BlockPos pos) {
+        if (pos == null) PORTAL_ENTRANCE.remove(entity);
+        else PORTAL_ENTRANCE.put(entity, pos.immutable());
+    }
+
+    /** The field's value: the live portal process's entry when there is one, else the last legacy write. */
+    static net.minecraft.core.BlockPos entrance(net.minecraft.core.BlockPos fromProcess, Object entity) {
+        return fromProcess != null ? fromProcess : PORTAL_ENTRANCE.get(entity);
     }
 
     /** {@code ArmorItem.knockbackResistance} (protected field of 1.20.1): the material's value. */

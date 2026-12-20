@@ -282,10 +282,31 @@ public final class ResourceCompat {
         if (url == null || !"union".equals(url.getProtocol())) return url;
         Matcher m = UNION.matcher(url.toString());
         if (!m.matches() || m.group(1).isEmpty()) return url;
+        String entry = m.group(2) == null ? "/" : m.group(2);
+        // A union file system may serve a resource from another layer than the jar file it is named after (Beta mods' images
+        // are served beside their translated jar, which holds none): a jar:file: URL to an entry that jar lacks cannot be
+        // opened (ImageIO.read failed and the mod's texture animation never loaded), so such a resource keeps its union URL.
+        if (entry.length() > 1 && !entry.endsWith("/") && !jarHolds(m.group(1), entry.substring(1))) return url;
         try {
-            return new URL("jar:file:" + m.group(1) + "!" + (m.group(2) == null ? "/" : m.group(2)));
+            return new URL("jar:file:" + m.group(1) + "!" + entry);
         } catch (MalformedURLException e) {
             return url;
         }
+    }
+
+    /** The entry names of a jar file, read once per jar (null when it cannot be read: then every entry is assumed to be there). */
+    private static final java.util.Map<String, java.util.Optional<java.util.Set<String>>> JAR_ENTRIES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static boolean jarHolds(String encodedPath, String entry) {
+        var names = JAR_ENTRIES.computeIfAbsent(encodedPath, path -> {
+            try (var zip = new java.util.zip.ZipFile(new java.io.File(java.net.URI.create("file:" + path)))) {
+                java.util.Set<String> set = new java.util.HashSet<>();
+                zip.stream().forEach(e -> set.add(e.getName()));
+                return java.util.Optional.of(java.util.Set.copyOf(set));
+            } catch (java.io.IOException | RuntimeException e) {
+                return java.util.Optional.empty();
+            }
+        });
+        return names.map(set -> set.contains(entry)).orElse(true);
     }
 }

@@ -41,6 +41,20 @@ A	net/minecraft/world/entity/Mob	finalizeSpawn	(Lnet/minecraft/world/level/Serve
 # disconnect(nextScreen, keepResourcePacks) (its clearClientLevel only drops the level when the server reconfigures the connection)
 # (the two-argument one: every way out reaches it; the one-argument disconnect is skipped when leaving a server)
 M	net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Screen;)V	(Lnet/minecraft/client/gui/screens/Screen;Z)V	0		name=disconnect
+# Forge 1.20.1 VanillaInventoryCodeHooks.getItemHandler(level, x, y, z, side) found the item handler a hopper or dropper works with (block entities only; mods
+# add entities at its Optional.empty()); NeoForge 1.21.1 getItemHandlerAt: same parameters and answer, block capability first, then automation entities
+R	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	getItemHandler	getItemHandlerAt
+# ItemStack.isSameItemSameTags(a, b) (same item, equal NBT) is 1.21.1 isSameItemSameComponents(a, b) (same item, equal data components): call sites
+# such as Inventory.findSlotMatchingItem keep the same call, so @At targets move to it
+A	net/minecraft/world/item/ItemStack	isSameItemSameTags	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	isSameItemSameComponents	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+# A call of BlockEntity.load(tag) (a block entity reading saved data: structure placement, /data, falling blocks, BlockEntity.loadStatic) is a call of
+# loadWithComponents(tag, registries) at the same places in 1.21.1 (the R row above is for injections into load itself, whose body is loadAdditional)
+A	net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	loadWithComponents	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
+# StructureBlockEntity.loadStructure(level, unlimited, template) built the place settings and called StructureTemplate.placeInWorld; 1.21.1 private
+# placeStructure(level, template) does that part (the size check moved to its callers, so it is the unlimited case: the flag reads true). Name and
+# descriptor picked exactly: 1.21.1 has a public
+# placeStructure(ServerLevel) too
+M	net/minecraft/world/level/block/entity/StructureBlockEntity	loadStructure	(Lnet/minecraft/server/level/ServerLevel;ZLnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;)Z	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;)V	0,MixinTargetCompat.trueFlag@,1	Z	name=placeStructure
 M	net/minecraft/world/item/Item	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/MapItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/HangingEntityItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
@@ -62,6 +76,9 @@ M	net/minecraft/client/multiplayer/MultiPlayerGameMode	handlePlaceRecipe	(ILnet/
 M	net/minecraft/stats/RecipeBook	willHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)Z	(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z	MixinTargetCompat.recipeOf@0
 M	net/minecraft/world/entity/Entity	changeDimension	(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity;	(Lnet/minecraft/world/level/portal/DimensionTransition;)Lnet/minecraft/world/entity/Entity;	MixinTargetCompat.destinationLevel@0
 M	net/minecraft/client/multiplayer/ClientChunkCache	drop	(II)V	(Lnet/minecraft/world/level/ChunkPos;)V	MixinTargetCompat.chunkX@0,MixinTargetCompat.chunkZ@0
+# ArmorTrim.innerTexture/outerTexture(armorMaterial): 1.21.1 takes the material's registry entry (a handler gets the 1.20.1 material back)
+M	net/minecraft/world/item/armortrim/ArmorTrim	innerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	(Lnet/minecraft/core/Holder;)Lnet/minecraft/resources/ResourceLocation;	ArmorCompat.material@0
+M	net/minecraft/world/item/armortrim/ArmorTrim	outerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	(Lnet/minecraft/core/Holder;)Lnet/minecraft/resources/ResourceLocation;	ArmorCompat.material@0
 # --- targets of tetra and other 1.20.1 mods; R rows: owner TAB old name TAB new name (a method 1.21.1 renamed; its M row keeps the old name)
 M	net/minecraft/world/item/enchantment/EnchantmentHelper	setEnchantments	(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/ItemEnchantments;)V	MixinTargetCompat.enchantmentMap@1,0
 M	net/minecraft/world/entity/player/Player	disableShield	(Z)V	()V	MixinTargetCompat.shieldDisabledByAxe@
@@ -87,6 +104,9 @@ R	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	getSkin
 M	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	()Lnet/minecraft/client/resources/PlayerSkin;		Z	retOld=MixinTargetCompat.capeLoadedOfSkin,retNew=MixinTargetCompat.skinWithCapeLoaded
 # pure renames of methods with an unchanged descriptor (Yarn-style names that Forge mods of Fabric lineage carry, and 1.21.1 renames)
 R	net/minecraft/client/renderer/block/model/ItemOverrides	apply	resolve
+# RegistrySetBuilder$BuildState.reportRemainingUnreferencedValues reported unreferenced keys, then orphaned values; 1.21.1 split it, and the first add
+# (ordinal 0, the unreferenced key) is in reportNotCollectedHolders
+R	net/minecraft/core/RegistrySetBuilder$BuildState	reportRemainingUnreferencedValues	reportNotCollectedHolders
 R	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getBlockPathTypeRaw	getPathTypeFromState
 R	net/minecraft/world/entity/LivingEntity	isClimbing	onClimbable
 R	net/minecraft/client/gui/screens/Screen	renderDirtBackground	renderMenuBackground
@@ -108,6 +128,17 @@ E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/m
 E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
 # 1.20.1 LivingEntity.getMobType() (1.21.1: entity type tags): asked by the heal/harm and effect checks (LivingEntityMobTypeLegacy1201Mixin)
 E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
+# Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
+# classes that do not declare it (IngredientSerializerLegacy1201Mixin)
+E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;
+# Forge 1.20.1 AbstractFurnaceBlockEntity.getCapability(cap, side) / invalidateCaps() / reviveCaps() (a mod gives furnaces another capability):
+# put back by FurnaceCapabilitiesLegacy1201Mixin; NeoForge asks the furnace types through Forge1201Runtime
+E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getCapability	(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;
+E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	invalidateCaps	()V
+E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	reviveCaps	()V
+# 1.20.1 ServerPlayer.getExitPortal(level, exitPos, isNether, border): the nether portal a player arrives at (1.21.1: NetherPortalBlock.getExitPortal
+# searches); asked for players before that search (ServerPlayerExitPortalLegacy1201Mixin, NetherPortalBlockExitPortalLegacy1201Mixin)
+E	net/minecraft/server/level/ServerPlayer	getExitPortal	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/level/border/WorldBorder;)Ljava/util/Optional;
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z
@@ -257,6 +288,9 @@ S	net/minecraft/client/gui/MapRenderer$MapInstance	draw	(Lcom/mojang/blaze3d/ver
 # 1.19.2 MerchantScreen.render set itemRenderer.blitOffset = 100 before drawing each offer's items; 1.21.1 pushes the pose there (the first pushPose
 # of render), with the same locals (offers, the five ints, the iterator, the offer and its four stacks): an @Inject at the field write moves to that call
 S	net/minecraft/client/gui/screens/inventory/MerchantScreen	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	Lnet/minecraft/client/renderer/entity/ItemRenderer;blitOffset:F	Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V
+# 1.20.1 ItemStack.isDamageableItem read getTag() (the Unbreakable flag) once the item could be damaged; 1.21.1 answers from components and asks
+# has(UNBREAKABLE) (ordinal 1) at that place: a point after that read (a modifier that makes a damageable stack unbreakable) moves there
+S	net/minecraft/world/item/ItemStack	isDamageableItem	()Z	isDamageableItem	()Z	Lnet/minecraft/world/item/ItemStack;getTag()	Lnet/minecraft/world/item/ItemStack;has(Lnet/minecraft/core/component/DataComponentType;)Z	1
 # --- 1.16 DataPackRegistries.loadResources (stand-in ServerResources1165, run per server data load) passed the selected data packs to its resource manager
 # here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
 T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/List;Ljava/util/concurrent/CompletableFuture;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	reload
@@ -444,6 +478,9 @@ M	com/mojang/blaze3d/platform/GlStateManager	_drawArrays	(III)V	(IIIJ)V	0,MixinT
 M	net/minecraft/world/item/crafting/RecipeManager	getRecipeFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/crafting/RecipeHolder;)Ljava/util/Optional;	0,BridgeHelpers.container@1,2,RecipeResults1201.holderId@3	Ljava/util/Optional;	retOld=RecipeResults1201.pairOptional,retNew=RecipeResults1201.holderOptionalOfPair
 # CraftingMenu.slotChangedCraftingGrid looked the recipe up with getRecipeFor(type, container, level); 1.21.1 passes the input and the last holder
 W	net/minecraft/world/item/crafting/RecipeManager	getRecipeFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	net/minecraft/world/item/crafting/RecipeManager	getRecipeFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/crafting/RecipeHolder;)Ljava/util/Optional;	0,1,BridgeHelpers.container@2,3		in=slotChangedCraftingGrid,ret=RecipeResults1201.holderOptionalOf
+# 1.20.1 EnchantmentHelper.getFishingSpeedBonus(stack) (the Lure level) is getFishingTimeReduction(level, stack, entity) in seconds (5 per level):
+# a @ModifyExpressionValue of it (a worn item that adds Lure levels while fishing) modifies the seconds, converted to levels and back
+W	net/minecraft/world/item/enchantment/EnchantmentHelper	getFishingSpeedBonus	(Lnet/minecraft/world/item/ItemStack;)I	net/minecraft/world/item/enchantment/EnchantmentHelper	getFishingTimeReduction	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;)F	-		static,val=MixinTargetCompat.fishingSpeedLevel,back=MixinTargetCompat.fishingSpeedSeconds
 # 1.20.1 Pack(id, required, resources, title, info, compatibility, position, fixedPosition, source) is Pack(location, resources, metadata, selection)
 M	net/minecraft/server/packs/repository/Pack	<init>	(Ljava/lang/String;ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;Lnet/minecraft/network/chat/Component;Lnet/minecraft/server/packs/repository/Pack$Metadata;Lnet/minecraft/server/packs/repository/PackCompatibility;Lnet/minecraft/server/packs/repository/Pack$Position;ZLnet/minecraft/server/packs/repository/PackSource;)V	(Lnet/minecraft/server/packs/PackLocationInfo;Lnet/minecraft/server/packs/repository/Pack$ResourcesSupplier;Lnet/minecraft/server/packs/repository/Pack$Metadata;Lnet/minecraft/server/packs/PackSelectionConfig;)V	MixinTargetCompat.packId@0,MixinTargetCompat.packRequired@3,MixinTargetCompat.legacyPackSupplier@1+0,MixinTargetCompat.packTitle@0,2,MixinTargetCompat.packCompatibility@2,MixinTargetCompat.packPosition@3,MixinTargetCompat.packFixedPosition@3,MixinTargetCompat.packSource@0
 # Forge 1.19.2 Pack(id, required, Supplier<PackResources>, title, description, compatibility, position, fixedPosition, source, hidden)

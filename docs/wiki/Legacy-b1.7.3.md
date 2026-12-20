@@ -234,6 +234,12 @@ IndustrialCraft doors and MineFactory conveyors. It checks modern placement, met
 generated models, support removal, door clicks/redstone, and all 12 conveyor states for items/mobs/players,
 plus actual dropped-item ticks, pressure plate activation/release, furnace placement faces, chest neighbour
 and paired textures, and the original conveyor renderer's vertices/UVs in all 12 states.
+Which way each conveyor value runs, whether sneaking or redstone stops it, and which sprites animate differ between
+MineFactory builds, so the test takes them from the installed build: the direction its own callback gives a dropped item
+is the reference for the other entities and the slopes, the sneaking and redstone stops are checked when its class calls
+for them, and the eight custom-sheet animations are checked against their source images only for the build that has
+them (1.1.2 animates three terrain sprites; they are checked for delivery and changing pixels). MineFactory 1.1.2 and
+Equivalent Exchange 3.55 pass the Beta single-mod run (server self test only, not in a game client).
 Standard fence render type 11 uses the shared Beta renderer; custom fences continue to call the original
 ModLoader renderer. Fence tests cover isolated posts and all four neighbour directions using NetherCraft
 and IndustrialCraft 2. The shared `DoubleInventory` now delegates to both live inventories, so NetherCraft
@@ -1390,7 +1396,13 @@ For a fresh single-target run, use:
 ```text
 python tools/dev/test_b173_one.py buildcraft-client-A-core-2.1.1_b173.zip --label buildcraft-core-211 --run
 python tools/dev/test_b173_one.py "PlasticCraft_(v2.1.3)_b173.zip" --root minecraft/ --label plasticcraft-213 --run
+python tools/dev/test_b173_one.py "Millenaire0.9.zip!Millénaire 0.9/Put in mods folder/millenaire0.9.zip" --label millenaire-09 \
+    --data "Millénaire 0.9/Put in minecraft folder/" --level minecraft:normal --run
 ```
+
+`--data <folder>` copies the part of the outer archive a mod's readme puts in the minecraft folder into the game directory (empty folders
+included: Millénaire lists `buildingplans/custom`, which it never creates). `--level minecraft:normal` replaces the flat test world for
+mods whose work happens in world generation (the flat world runs no decoration, so their generators never run).
 
 Set `JAVA_HOME` to JDK 21 first. The runner stages only the selected payload into a new `run-b173-single/` directory, checks source
 hashes, binds the headless server to loopback on an ephemeral port, and writes `audit-manifest.json` and `test.log`. It does not change
@@ -1412,6 +1424,34 @@ Follow-up isolated tests and original bytecode review:
   GUI registration, liquid state, dirty-block notifications and model methods still include stubs; machines/pipes are not fully verified.
 - PlasticCraft now passes the isolated headless smoke test after shared dye/wool and armor API fixes. Spawn registration,
   achievements, healing, native armor equipment and original GUI rendering remain incomplete or unverified.
+- A rerun on 2026-12-20 (same 2.1.3 payload, a local copy) failed in the mod's own texture animation: `Class.getResource` of its
+  strip answered a `jar:file:` URL into the translated jar, which holds no images (the union file system serves them from
+  another layer), so `ImageIO.read` failed and the strip ticked with 0 frames. `ResourceCompat.legacy` now keeps the union URL
+  for an entry the named jar lacks (any mod's resource served that way, not only this one); the rerun passes: 15 blocks, 0
+  callback failures, 3 tile entities saved and loaded, 48 menus opened with matching client layouts, 134 recipes, the strip's
+  source-pixel checks. Still unverified as above. `test_b173_one.py` starts the Gradle wrapper by its absolute path (Windows
+  found no bare `gradlew.bat`).
+- IndustrialCraft v1.00 alone (2026-12-20) passes the isolated headless smoke test: 27 of 27 blocks placed, 8 tile entities
+  saved and loaded, 23 menus opened with matching client layouts, shift-click 20 of 20. Two of its shaped recipes name a pattern
+  letter with no ingredient (one key defined twice and another never; a lower-case letter for an upper-case key). Beta's
+  `CraftingManager.addRecipe` read such a letter as an empty slot and the recipe crafted; the layer dropped the whole recipe.
+  It now keeps an empty slot there (`RecipesB173.keptRow`, any mod): 257 of 259 recipes translate. The two left turn matter
+  into water and lava blocks, which have no item in the host game (counted as not translated). The generator's shift-click logs
+  an out-of-bounds index: its own container counts 3 machine slots and adds 2, so Beta failed the same way; the layer catches it.
+  Not tested in a game client.
+- Equivalent Exchange 3.53 alone (2026-12-20; the local archive holds 3.53, not the queued 3.55) passes the isolated headless
+  smoke test: 11 blocks, 42 items, 626 of 626 recipes, 128 menus opened with matching client layouts, shift-click 32 of 32.
+  It replaces vanilla farmland: it clears id 60, builds its own block there and writes `Block.FARMLAND` through
+  `ModLoader.setPrivateValue`. The layer serves that constant at run time (reads answer the id table's entry), so the write
+  failed with "no such field". Such a write to a vanilla `Block`/`Item` constant is now accepted when its value is that id's entry
+  (`ReflectionB173.vanillaConstantWrite`, any mod); any other write still fails. The replacement itself stays the vanilla block,
+  as for every replacement (counted in "replacements of vanilla blocks/items kept as the vanilla ones"). Not tested in a game client.
+- Portal Gun v5 (client payload) alone (2026-12-20) passes the isolated headless smoke test: 9 blocks, 22 items, 28 of 28
+  recipes, 4 tile entities. Its portal spawner faces its placer by reading `Minecraft.thePlayer` in `onBlockPlaced`, as a single
+  player mod could. Block placement callbacks now run in a context naming the placing player, and `Minecraft.mcc$use(world)`
+  (called before every block callback) keeps the context's acting entity when the world is the same; it used to drop it, so the
+  player read as null in any block callback inside a player action. Generic: any mod's placement callbacks. Not tested in a
+  game client.
 - The runner requires every staged entrypoint to construct and rejects logged callback failures even without exception stacks.
   A successful Gradle exit alone never establishes compatibility.
 
@@ -1504,7 +1544,43 @@ reviewed dependencies. Archives that are nested or rooted (BuildCraft's module z
 PremiumWood's `Add-to-minecraft.jar/`, ScotTools' `add-to-minecraft-jar/`, Portal Gun's `Server/Vanilla/`) must be staged by their root as
 `tools/dev/test_b173_one.py` does; dropping a whole archive into `mods/b1.7.3/` mixes builds (Portal Gun's two server builds then fail with a
 duplicate `canDespawn`, GuiAPI as a mod set shadows the shim's own GuiAPI with `VerifyError`). Jar-mod archives that replace vanilla classes
-(Fringe Lands, Single Player Commands, Millenaire) have no ModLoader entry point and are not testable this way.
+(Fringe Lands, Single Player Commands) have no ModLoader entry point and are not testable this way. Millénaire 0.9 is a mods-folder zip
+with a `mod_Millenaire` entry point plus a data folder (see `--data` above); the 0.9 archive has no vanilla-class edits.
+
+### Millénaire 0.9 alone (2026-12-20)
+
+Run alone on a normal world with its data folder (server self test, not in a game client): spawn preparation completes and its own
+generator builds a village (`New village generated at -512/0/16`, town hall and lumberman hut placed by its building plans); 3 blocks,
+31 items, every villager type hosted with its original renderer. Three generic loader fixes came from it:
+
+- **Byte height loops.** Beta heights fit a byte, so mods counted them in `byte` loops; Millénaire's world-info scan runs
+  `for (byte y = ...; y <= min(baseline + 25, 127); y++)`, which can never pass 127 and wraps to -128 forever once the modern terrain puts
+  a village baseline above 102. `ByteLoopCounter` keeps such a counter as an int when its step jumps straight back to a header comparing it
+  (nothing changes below 128; a byte wrapped on purpose elsewhere keeps its narrowing). Before the fix the world stopped at 51% spawn
+  preparation.
+- **`AddRenderer` on a dedicated server.** `ClientOnlyMethodGuard` returned at once from methods that reach a client class on every path,
+  which included ModLoader's `AddRenderer(Map)` whenever it builds a shim model (`new ModelBiped()`); the server then captured no
+  renderer and hosted none of the mod's mobs, so a client would register entity types the server lacks. `AddRenderer` is no longer
+  guarded (the layer calls it on both sides; constructing the models needs no client).
+- **MCP package in generic signatures.** A mod built in MCP's `net.minecraft.src` and moved to the default package by its release
+  obfuscator keeps `net/minecraft/src/<Class>` in generic signatures; those now name the mod's own moved class instead of 29 synthesized
+  stand-ins (Millénaire: 36 synthesized classes down to 7; the rest are MCP names of vanilla classes, also signature-only).
+
+### Screens, models and renderers on a dedicated server (2026-12-20)
+
+The client-method guard (2026-12-09) also emptied the drawing methods of Beta mods' own screens, entity models and entity renderers
+on a dedicated server. The Beta host drives exactly those there: an original screen runs as a server GUI session (its drawing calls
+become frames for the player's client), and an original model or renderer is drawn there to capture its geometry. Mo' Creatures 2.12.2
+then failed its model, GUI-session and renderer self tests (no parts captured, no drawing commands). A Beta class whose superclass
+chain reaches the shim's `Screen`, `EntityModel` or `EntityRenderer` is no longer guarded; other client uses (the `Minecraft` singleton's
+player, particles) still are. Suite `b173-mocreatures` (the inner `MoCreatures.zip` of the 2.12.2 archive as a flat file) keeps it
+covered. Server self test only, not run in a game client.
+
+Client scenario `b173-millenaire-village` (hidden window; jars and data as flat files in `suite-jars-older/b1.7.3`, passed through
+`SEARCH_EXTRA`): Millénaire alone on a normal world. It finds a villager the village spawned, counts the village's built blocks around
+it, checks that the client draws the villager through the hosted-animal renderer, and takes shots (the villager with the mod's own name
+tag and activity, "Resting"; the village from above and from inside). PASS on 2026-12-20. The village behaviour (work, trade, building
+over time) is not checked yet.
 
 | Set | Before | After |
 |---|---|---|
@@ -1532,7 +1608,7 @@ is synthesized, so a mod's chest subclass gets a null block entity (Pfaeff); (4)
 unverified here: BabyAnimals, NetherCraft, Fossil, Zeppelin, Dragon); (5) Portal Gun `mod_PortalGun.getInstance()` is null during block callbacks;
 (6) an unregistered legacy `Biome` instance in a mod dimension falls back with one logged failure (Labyrinths).
 
-Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`); `verify.py`
+Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether b173-mocreatures` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`); `verify.py`
 reports `b173Mod`, `b173Blk`, `b173CbF` (failed legacy callbacks) and `b173TstF` (self tests that logged `TEST failed`). The stub list was regenerated
 (`tools/compat/probe.py <dir> --mc b1.7.3 --json raw.json --dry-run --no-history`, then `tools/dev/agent-tasks/make_stub_list.py b1.7.3 raw.json`):
 placeholders 2686 to 2528, unlinkable members 296 unchanged.

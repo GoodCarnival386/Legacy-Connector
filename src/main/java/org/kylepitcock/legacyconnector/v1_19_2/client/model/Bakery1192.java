@@ -15,8 +15,9 @@ import net.minecraft.resources.ResourceLocation;
  * The model baker of the bake in progress, for 1.18.2 and 1.19.2 models.
  *
  * <p>Up to 1.19.2, models and geometries were baked with the {@code ModelBakery}; 1.19.3 gave them a {@code ModelBaker} instead, which is where the calls
- * they make on the bakery ({@code getModel}, {@code bake}) live now. The layer passes them no bakery (null) and keeps the baker of the bake in progress
- * per thread; forward stage C turns their bakery calls into {@link #getModel}/{@link #bake}.</p>
+ * they make on the bakery ({@code getModel}, {@code bake}) live now. The layer passes them the bakery the baker belongs to ({@link #bakeryOf}; null
+ * for a baker of no bakery) and keeps the baker of the bake in progress per thread; forward stage C turns their bakery calls into
+ * {@link #getModel}/{@link #bake}.</p>
  */
 public final class Bakery1192 {
     private static final ThreadLocal<ModelBaker> BAKER = new ThreadLocal<>();
@@ -43,6 +44,40 @@ public final class Bakery1192 {
         }
         return baker;
     }
+
+    /**
+     * The bakery a 1.21.1 baker belongs to (vanilla's baker is an inner class of the bakery), or null. Legacy models get it in place of the bakery they
+     * were baked with: a model that binds a method of it ({@code bakery::getModel}, which javac null-checks when the reference is made) failed on
+     * null even though stage C sends the call itself to {@link #getModel}.
+     */
+    public static ModelBakery bakeryOf(ModelBaker baker) {
+        if (baker == null) return null;
+        java.lang.reflect.Field f = OUTER.get(baker.getClass());
+        if (f == null) return null;
+        try {
+            return (ModelBakery) f.get(baker);
+        } catch (IllegalAccessException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static final ClassValue<java.lang.reflect.Field> OUTER = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Field computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !ModelBakery.class.isAssignableFrom(f.getType())) continue;
+                    try {
+                        f.setAccessible(true);
+                        return f;
+                    } catch (RuntimeException e) {
+                        return null;
+                    }
+                }
+            }
+            return null;
+        }
+    };
 
     /** The baker of the bake in progress on this thread, or null outside one. */
     public static ModelBaker current() {
